@@ -36,6 +36,7 @@ export function ScorecardList({
 }) {
   const t = useTranslations("features.candidates.scorecardList");
   const tStages = useTranslations("labels.pipeline.stages");
+  const tCriteria = useTranslations("features.scorecardCriteria");
   return (
     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-1">
       {hiddenCount > 0 ? (
@@ -69,6 +70,30 @@ export function ScorecardList({
                   <Badge variant="neutral">{stageLabel(scorecard.stageName, tStages)}</Badge>
                 ) : null}
               </div>
+              {scorecard.criteria && scorecard.criteria.length > 0 ? (
+                <div className="space-y-1.5">
+                  {scorecard.criteriaVersion ? (
+                    <p className="text-xs text-muted-foreground">
+                      {tCriteria("heading", { version: scorecard.criteriaVersion })}
+                    </p>
+                  ) : null}
+                  <ul className="space-y-1.5">
+                    {scorecard.criteria.map((entry) => (
+                      <li key={entry.key} className="rounded-[var(--radius-inner)] bg-card-inset px-3 py-2 text-sm">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <span className="min-w-0 font-medium break-words hyphens-auto">{entry.label}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {tCriteria(`ratings.${entry.rating ?? 0}`)}
+                          </span>
+                        </div>
+                        {entry.note ? (
+                          <p className="mt-1 whitespace-pre-line break-words">{entry.note}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {scorecard.comment ? (
                 <p className="whitespace-pre-line text-sm">{scorecard.comment}</p>
               ) : null}
@@ -84,6 +109,12 @@ export function ScorecardList({
                 <span>
                   {scorecard.isMine ? t("you") : (scorecard.authorName ?? t("someone"))} ·{" "}
                   <RelativeTime value={scorecard.createdAt} />
+                  {scorecard.editedAt ? (
+                    <>
+                      {" · "}
+                      {tCriteria("edited")} <RelativeTime value={scorecard.editedAt} />
+                    </>
+                  ) : null}
                 </span>
               </p>
             </div>

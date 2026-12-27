@@ -870,8 +870,8 @@
             "keywords": "mentions légales, information IA, avertissement sur les offres, transparence salariale, Canada"
           },
           "blindFeedback": {
-            "title": "Avis à l’aveugle",
-            "keywords": "évaluations à l’aveugle, biais, masquer les avis des autres, avis indépendants"
+            "title": "Évaluation à l’aveugle",
+            "keywords": "masquer les autres évaluations, biais, évaluations anonymes, avis indépendants, évaluation à l’aveugle stricte, masquer le score"
           },
           "rejectionReasons": {
             "title": "Motifs de rejet",
@@ -10305,7 +10305,8 @@
         "responseDaysSaved": "Délai de réponse enregistré",
         "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365.",
         "withdrawTitle": "Retirer une candidature",
-        "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l'offre en cours est close et vous êtes prévenu."
+        "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l’offre en cours est close et votre équipe est prévenue.",
+        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11361,11 +11362,24 @@
         "connectZoom": "Connecter Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Avis à l’aveugle",
-        "description": "Les intervieweurs ne voient les grilles d’évaluation des autres sur un candidat qu’après avoir soumis la leur, afin qu’un avis n’influence pas le suivant. Les propriétaires, les administrateurs et les rôles qui modifient les postes voient toujours tous les avis.",
-        "enabled": "Les avis à l’aveugle sont activés.",
-        "disabled": "Les avis à l’aveugle sont désactivés. Toutes les personnes ayant accès voient toutes les grilles d’évaluation.",
-        "updateFailed": "Impossible de mettre à jour le paramètre."
+        "title": "Évaluation à l’aveugle",
+        "description": "Choisissez qui doit donner son propre avis avant de voir les fiches des autres et le score automatique.",
+        "saved": "Réglage de l’évaluation à l’aveugle enregistré.",
+        "updateFailed": "Impossible de mettre à jour le réglage.",
+        "modes": {
+          "off": {
+            "title": "Désactivée",
+            "description": "Toutes les personnes ayant accès voient toutes les fiches et tous les scores."
+          },
+          "standard": {
+            "title": "Intervieweurs",
+            "description": "Les intervieweurs les voient après avoir envoyé la leur. Les propriétaires, les administrateurs et les rôles qui modifient les offres voient toujours tout."
+          },
+          "strict": {
+            "title": "Stricte",
+            "description": "Toute personne qui doit encore un avis sur une candidature, y compris les décideurs, ne les voit qu’après l’envoi."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Comment l’activer",
@@ -12739,6 +12753,95 @@
         "pastDate": "Cette date est déjà passée pour la personne responsable.",
         "failed": "Impossible d'enregistrer la relance."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Critères, version {version}",
+      "help": "Notez ce que vous avez observé pendant l’entretien. Ce que vous n’avez pas évalué ne compte ni pour ni contre.",
+      "withheld": "Certains critères de ce poste sont privés et ne figurent pas dans votre formulaire. Votre note globale et votre commentaire comptent comme d’habitude.",
+      "lookFor": "Ce qu’il faut observer",
+      "ratings": {
+        "0": "Non évalué",
+        "1": "Absent",
+        "2": "En dessous",
+        "3": "Conforme",
+        "4": "Solide"
+      },
+      "evidencePlaceholder": "Éléments observés, avec vos mots",
+      "evidenceFor": "Éléments pour {criterion}",
+      "editing": "Vous avez déjà envoyé cette évaluation. L’enregistrement la met à jour.",
+      "restored": "Votre brouillon non envoyé a été restauré. Vous seul pouvez le voir, dans ce navigateur.",
+      "stale": "Cette évaluation a été enregistrée ailleurs après le début de votre brouillon. L’enregistrement la remplace par ce que vous voyez ici.",
+      "discard": "Supprimer mon brouillon",
+      "conflict": "Cette évaluation a été enregistrée ailleurs entre-temps. Vérifiez votre texte et enregistrez de nouveau.",
+      "edited": "Modifié"
+    },
+    "portalSetup": {
+      "stepLabel": "Portail candidat",
+      "stepDesc": "Oui, non ou plus tard",
+      "heading": "Les candidats doivent-ils avoir un portail ?",
+      "intro": "Une page privée où les candidats suivent leurs candidatures. Nous le recommandons, et rien n’est activé tant que vous ne choisissez pas oui.",
+      "loading": "Vérification de ce que proposerait votre portail",
+      "loadFailed": "Impossible de charger cette étape. Vous pouvez aussi décider plus tard dans Paramètres → Portail candidat.",
+      "retry": "Réessayer",
+      "candidatesTitle": "Ce qu’obtiennent les candidats",
+      "getStatus": "L’étape de chaque candidature, les entretiens, les documents et les offres",
+      "getApplications": "Leurs candidatures, entretiens, documents et offres",
+      "getSelfService": "Leur profil, CV, disponibilités et demandes de confidentialité",
+      "getEmailLink": "Un bouton dans l’e-mail de confirmation qui les connecte",
+      "getMessages": "Un espace pour poser des questions à votre équipe sur une candidature",
+      "getWithdraw": "La possibilité de retirer eux-mêmes une candidature",
+      "teamTitle": "Ce que cela demande à votre équipe",
+      "teamMessages": "Répondre aux questions des candidats",
+      "teamWithdraw": "Suivre les retraits : les entretiens sont annulés et votre équipe est prévenue",
+      "teamStages": "Nommer les étapes de façon compréhensible pour les candidats",
+      "teamPrivacy": "Traiter les demandes de copie ou de suppression de données personnelles",
+      "needsTitle": "Ce qu’il faut",
+      "signIn": "Les candidats se connectent avec :",
+      "address": "Adresse :",
+      "oneWorkspace": "Un seul espace de travail par installation peut avoir le portail.",
+      "emailReady": "L’envoi d’e-mails est configuré.",
+      "noEmailTitle": "L’envoi d’e-mails n’est pas configuré",
+      "noEmailLoses": "Les candidats ne reçoivent ni e-mail de confirmation ni e-mail de connexion, et ne peuvent pas changer d’adresse e-mail.",
+      "noEmailAccessCode": "Pour donner accès à quelqu’un, créez un lien à usage unique sur sa fiche candidat et envoyez-le vous-même.",
+      "noEmailProvider": "Les nouveaux candidats ne peuvent entrer qu’avec le fournisseur de connexion que vous avez relié.",
+      "noEmailNoWayIn": "Les nouveaux candidats n’auraient aucun moyen d’entrer. Activez les codes d’accès dans les méthodes de connexion.",
+      "noEmailReplies": "Vos réponses à leurs questions n’apparaissent que dans le portail.",
+      "noEmailSettings": "Les candidats ne reçoivent aucun e-mail de cet espace de travail.",
+      "localAddress": "Cette adresse ne fonctionne que sur votre machine ou votre réseau. Les candidats ne pourront pas l’ouvrir tant que Harly n’a pas d’adresse publique (HARLY_URL).",
+      "offNote": "Non inclus pour l’instant : {features}. Vous pouvez l’activer dans Paramètres → Portail candidat.",
+      "offMessages": "questions à l’équipe",
+      "offWithdraw": "retrait d’une candidature",
+      "choiceLegend": "Activer le portail candidat ?",
+      "recommended": "Recommandé",
+      "choice": {
+        "yes": {
+          "title": "Oui, l’activer",
+          "description": "Les candidats pourront se connecter comme décrit ci-dessus, dès maintenant."
+        },
+        "no": {
+          "title": "Non",
+          "description": "Le portail reste désactivé. Vous pourrez l’activer dans les Paramètres."
+        },
+        "later": {
+          "title": "Décider plus tard",
+          "description": "Rien ne change. L’accueil le rappelle aux propriétaires et administrateurs jusqu’à ce que l’un d’eux réponde."
+        }
+      },
+      "onTitle": "Le portail candidat est activé",
+      "onBody": "Vous pouvez le modifier ou le désactiver dans Paramètres → Portail candidat.",
+      "taken": "Un autre espace de travail de cette installation a déjà le portail candidat. Un seul peut l’avoir à la fois, il reste donc désactivé ici.",
+      "twoPortals": "Le portail est aussi activé dans un autre espace de travail. Les candidats non connectés ne peuvent atteindre aucune page de connexion tant que plusieurs espaces l’ont.",
+      "alreadyOn": "Le portail candidat a été activé entre-temps. Désactivez-le dans les Paramètres si vous n’en voulez pas.",
+      "saveFailed": "Votre réponse n’a pas pu être enregistrée. Réessayez.",
+      "setUpEmail": "Configurer l’envoi d’e-mails",
+      "setUpEmailHelp": "Pour que les candidats reçoivent les confirmations et les liens de connexion",
+      "invitation": {
+        "title": "Laissez les candidats suivre leurs candidatures",
+        "body": "Le portail candidat est désactivé. Voyez ce qu’il propose et ce qu’il demande avant de décider.",
+        "review": "Voir les détails",
+        "dismiss": "Non, merci"
+      },
+      "offNoteSettings": "Non inclus pour l’instant : {features}. Vous pouvez l’activer plus bas, dans les options du portail."
     }
   },
   "labels": {

@@ -870,8 +870,8 @@
             "keywords": "avisos legais, aviso de IA, texto nas vagas, transparência salarial, Canadá"
           },
           "blindFeedback": {
-            "title": "Feedback às cegas",
-            "keywords": "avaliação às cegas, viés, ocultar avaliações dos outros, pareceres independentes"
+            "title": "Avaliação às cegas",
+            "keywords": "ocultar outras avaliações, viés, avaliações anônimas, revisões independentes, avaliação às cegas rigorosa, ocultar pontuação"
           },
           "rejectionReasons": {
             "title": "Motivos de rejeição",
@@ -10305,7 +10305,8 @@
         "responseDaysSaved": "Prazo de resposta salvo",
         "responseDaysInvalid": "Informe um número inteiro de dias entre 1 e 365.",
         "withdrawTitle": "Retirar uma candidatura",
-        "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e você é avisado."
+        "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e a sua equipe é avisada.",
+        "optionsWhenOff": "Essas opções valem quando o portal está ativado."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11361,11 +11362,24 @@
         "connectZoom": "Conectar Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Feedback às cegas",
-        "description": "Os entrevistadores só veem as fichas de avaliação de outras pessoas sobre um candidato depois de enviarem a sua, para que uma opinião não influencie a próxima. Proprietários, administradores e papéis que editam vagas sempre veem todo o feedback.",
-        "enabled": "O feedback às cegas está ativado.",
-        "disabled": "O feedback às cegas está desativado. Todos com acesso veem todas as fichas de avaliação.",
-        "updateFailed": "Não foi possível atualizar a configuração."
+        "title": "Avaliação às cegas",
+        "description": "Escolha quem precisa dar a própria avaliação antes de ver as fichas dos outros e a pontuação automática.",
+        "saved": "Configuração da avaliação às cegas salva.",
+        "updateFailed": "Não foi possível atualizar a configuração.",
+        "modes": {
+          "off": {
+            "title": "Desativada",
+            "description": "Todas as pessoas com acesso veem todas as fichas e pontuações."
+          },
+          "standard": {
+            "title": "Entrevistadores",
+            "description": "Os entrevistadores as veem depois de enviar a própria. Proprietários, administradores e funções que editam vagas sempre veem tudo."
+          },
+          "strict": {
+            "title": "Rigorosa",
+            "description": "Quem ainda deve uma avaliação sobre uma candidatura, inclusive quem decide, só as vê depois de enviar a própria."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Como ativar",
@@ -12739,6 +12753,95 @@
         "pastDate": "Essa data já passou para quem é responsável.",
         "failed": "Não foi possível salvar o acompanhamento."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Critérios, versão {version}",
+      "help": "Avalie o que você observou na entrevista. O que você não avaliar não conta nem a favor nem contra.",
+      "withheld": "Alguns critérios desta vaga são privados e não fazem parte do seu formulário. Sua nota geral e seu comentário contam normalmente.",
+      "lookFor": "O que observar",
+      "ratings": {
+        "0": "Não avaliado",
+        "1": "Ausente",
+        "2": "Abaixo",
+        "3": "Atende",
+        "4": "Forte"
+      },
+      "evidencePlaceholder": "Evidências com suas palavras",
+      "evidenceFor": "Evidências de {criterion}",
+      "editing": "Você já enviou esta avaliação. Salvar a atualiza.",
+      "restored": "Restauramos seu rascunho não enviado. Só você pode vê-lo, neste navegador.",
+      "stale": "Esta avaliação foi salva em outro lugar depois que você começou o rascunho. Salvar a substitui pelo que você vê aqui.",
+      "discard": "Descartar meu rascunho",
+      "conflict": "Enquanto isso, esta avaliação foi salva em outro lugar. Confira seu texto e salve novamente.",
+      "edited": "Editado"
+    },
+    "portalSetup": {
+      "stepLabel": "Portal do candidato",
+      "stepDesc": "Sim, não ou depois",
+      "heading": "Os candidatos devem ter um portal?",
+      "intro": "Uma página privada onde os candidatos acompanham as candidaturas. Recomendamos, e nada é ativado a menos que você escolha sim.",
+      "loading": "Verificando o que o seu portal ofereceria",
+      "loadFailed": "Não foi possível carregar esta etapa. Você também pode decidir depois em Configurações → Portal do candidato.",
+      "retry": "Tentar novamente",
+      "candidatesTitle": "O que os candidatos recebem",
+      "getStatus": "A fase de cada candidatura, entrevistas, documentos e propostas",
+      "getApplications": "Suas candidaturas, entrevistas, documentos e propostas",
+      "getSelfService": "Perfil, currículo, disponibilidade e pedidos de privacidade",
+      "getEmailLink": "Um botão no e-mail de confirmação que já faz o acesso",
+      "getMessages": "Um espaço para perguntar à sua equipe sobre uma candidatura",
+      "getWithdraw": "A possibilidade de retirar uma candidatura por conta própria",
+      "teamTitle": "O que exige da sua equipe",
+      "teamMessages": "Responder às perguntas dos candidatos",
+      "teamWithdraw": "Acompanhar desistências: as entrevistas são canceladas e a sua equipe é avisada",
+      "teamStages": "Dar às fases nomes que os candidatos entendam",
+      "teamPrivacy": "Atender pedidos de cópia ou exclusão de dados pessoais",
+      "needsTitle": "O que é necessário",
+      "signIn": "Os candidatos entram com:",
+      "address": "Endereço:",
+      "oneWorkspace": "Apenas um espaço de trabalho por instalação pode ter o portal.",
+      "emailReady": "O envio de e-mail está configurado.",
+      "noEmailTitle": "O envio de e-mail não está configurado",
+      "noEmailLoses": "Os candidatos não recebem e-mail de confirmação nem de acesso e não podem mudar o endereço de e-mail.",
+      "noEmailAccessCode": "Para dar acesso a alguém, crie um link de uso único no registro do candidato e envie você mesmo.",
+      "noEmailProvider": "Novos candidatos só conseguem entrar com o provedor de acesso que você conectou.",
+      "noEmailNoWayIn": "Novos candidatos não teriam como entrar. Ative os códigos de acesso nos métodos de acesso.",
+      "noEmailReplies": "Suas respostas às perguntas aparecem apenas no portal.",
+      "noEmailSettings": "Os candidatos não recebem nenhum e-mail deste espaço de trabalho.",
+      "localAddress": "Este endereço só funciona na sua máquina ou rede. Os candidatos não conseguirão abri-lo até o Harly ter um endereço público (HARLY_URL).",
+      "offNote": "Por enquanto não inclui: {features}. Você pode ativar em Configurações → Portal do candidato.",
+      "offMessages": "perguntas à equipe",
+      "offWithdraw": "retirar uma candidatura",
+      "choiceLegend": "Ativar o portal do candidato?",
+      "recommended": "Recomendado",
+      "choice": {
+        "yes": {
+          "title": "Sim, ativar",
+          "description": "Os candidatos poderão entrar como descrito acima, a partir de agora."
+        },
+        "no": {
+          "title": "Não",
+          "description": "O portal continua desativado. Você pode ativá-lo nas Configurações."
+        },
+        "later": {
+          "title": "Decidir depois",
+          "description": "Nada muda. A página inicial lembra proprietários e administradores até alguém responder."
+        }
+      },
+      "onTitle": "O portal do candidato está ativado",
+      "onBody": "Você pode ajustar ou desativar em Configurações → Portal do candidato.",
+      "taken": "Outro espaço de trabalho desta instalação já tem o portal do candidato. Só um pode tê-lo por vez, então aqui ele continua desativado.",
+      "twoPortals": "O portal também está ativado em outro espaço de trabalho. Candidatos sem sessão não alcançam nenhuma página de acesso enquanto mais de um espaço o tiver.",
+      "alreadyOn": "O portal do candidato foi ativado nesse meio-tempo. Desative nas Configurações se não quiser.",
+      "saveFailed": "Não foi possível salvar sua resposta. Tente novamente.",
+      "setUpEmail": "Configurar o envio de e-mail",
+      "setUpEmailHelp": "Para os candidatos receberem confirmações e links de acesso",
+      "invitation": {
+        "title": "Deixe os candidatos acompanharem as candidaturas",
+        "body": "O portal do candidato está desativado. Veja o que ele oferece e exige antes de decidir.",
+        "review": "Ver os detalhes",
+        "dismiss": "Não, obrigado"
+      },
+      "offNoteSettings": "Por enquanto não inclui: {features}. Você pode ativar abaixo, nas opções do portal."
     }
   },
   "labels": {

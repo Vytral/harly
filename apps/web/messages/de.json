@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blindes Feedback",
-            "keywords": "verdeckte Bewertungen, Voreingenommenheit, Scorecards verbergen, unabhängiges Feedback"
+            "keywords": "andere Bewertungen verbergen, Voreingenommenheit, anonyme Bewertungen, unabhängige Bewertungen, strenges blindes Feedback, Punktzahl verbergen"
           },
           "rejectionReasons": {
             "title": "Ablehnungsgründe",
@@ -10266,11 +10266,11 @@
         "off": "Aus",
         "enablePortalAria": "Portal aktivieren",
         "portalTitle": "Kandidatenportal",
-        "portalDescription": "Ein Self-Service-Portal, in dem sich Kandidaten anmelden, ihre Bewerbungen verfolgen und ihr Profil aktualisieren können.",
+        "portalDescription": "Ein Self-Service-Portal, in dem sich Bewerbende anmelden, ihre Bewerbungen verfolgen und ihr Profil aktualisieren können.",
         "portalUrlLabel": "Portal-URL:",
         "authenticationLabel": "Authentifizierung",
         "authenticationMethods": "Passwort · Zugangscode · Magic Link · OAuth · Passkeys",
-        "candidateViewsLabel": "Ansichten für Kandidaten",
+        "candidateViewsLabel": "Ansichten für Bewerbende",
         "candidateViews": "Bewerbungen · Stellen · Profil",
         "signInMethodsLabel": "Anmeldemethoden",
         "signInMethodsValue": "Unten auswählen",
@@ -10280,7 +10280,7 @@
         "edit": "Bearbeiten",
         "configure": "Einrichten",
         "configureTitle": "{provider}-Anmeldung einrichten",
-        "configureDescription": "Nutze {provider} als OAuth-Anbieter, damit sich Kandidaten mit ihrem bestehenden Konto im Portal anmelden können.",
+        "configureDescription": "Nutze {provider} als OAuth-Anbieter, damit sich Bewerbende mit ihrem bestehenden Konto im Portal anmelden können.",
         "credentialsNote": "Zugangsdaten werden verschlüsselt gespeichert. Das Secret wird nie wieder angezeigt.",
         "disconnect": "Trennen",
         "cancel": "Abbrechen",
@@ -10291,21 +10291,22 @@
         "clientSecretKeepExisting": "(leer lassen, um das vorhandene beizubehalten)",
         "clientSecretPlaceholder": "Client Secret einfügen",
         "redirectUriLabel": "Autorisierte Weiterleitungs-URI",
-        "providerDescription": "Kandidaten melden sich mit ihrem {provider}-Konto an.",
+        "providerDescription": "Bewerbende melden sich mit ihrem {provider}-Konto an.",
         "portalOptionsHeading": "Portal-Optionen",
         "showStatusTitle": "Bewerbungsstatus anzeigen",
-        "showStatusDescription": "Kandidaten sehen, in welcher Phase der Pipeline sie sich befinden, zum Beispiel „Screening“ oder „Vorstellungsgespräch“.",
+        "showStatusDescription": "Bewerbende sehen, in welcher Phase der Pipeline sie sich befinden, zum Beispiel „Screening“ oder „Vorstellungsgespräch“.",
         "showTeamTitle": "Einstellungsteam anzeigen",
-        "showTeamDescription": "Zeigt Kandidaten Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
+        "showTeamDescription": "Zeigt Bewerbenden Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
         "noSignInMethods": "Keine",
         "messagesTitle": "Fragen an das Team",
-        "messagesDescription": "Kandidaten können Ihnen aus ihrer Bewerbung schreiben und Ihre Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet.",
+        "messagesDescription": "Bewerbende können dir aus ihrer Bewerbung schreiben und deine Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet.",
         "responseDaysTitle": "Standard-Antwortzeit (Tage)",
-        "responseDaysDescription": "Kandidaten erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
+        "responseDaysDescription": "Bewerbende erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
         "responseDaysSaved": "Antwortzeit gespeichert",
         "responseDaysInvalid": "Gib eine ganze Zahl von 1 bis 365 Tagen ein.",
         "withdrawTitle": "Bewerbung zurückziehen",
-        "withdrawDescription": "Bewerbende können ihre Bewerbung im Portal selbst schließen. Anstehende Gespräche werden abgesagt, ein offenes Angebot wird geschlossen und du wirst informiert."
+        "withdrawDescription": "Bewerbende können ihre Bewerbung im Portal selbst schließen. Anstehende Gespräche werden abgesagt, ein offenes Angebot wird geschlossen und dein Team wird informiert.",
+        "optionsWhenOff": "Diese Optionen gelten, sobald das Portal eingeschaltet ist."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11362,10 +11363,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blindes Feedback",
-        "description": "Interviewer sehen die Bewertungsbögen anderer zu einem Kandidaten erst, nachdem sie ihren eigenen abgegeben haben, damit eine Meinung die nächste nicht beeinflusst. Inhaber, Admins und Rollen, die Stellen bearbeiten, sehen immer alles Feedback.",
-        "enabled": "Blindes Feedback ist aktiviert.",
-        "disabled": "Blindes Feedback ist deaktiviert. Alle mit Zugriff sehen alle Bewertungsbögen.",
-        "updateFailed": "Die Einstellung konnte nicht aktualisiert werden."
+        "description": "Lege fest, wer zuerst eigenes Feedback abgeben muss, bevor die Bewertungen anderer und die automatische Punktzahl sichtbar werden.",
+        "saved": "Einstellung für blindes Feedback gespeichert.",
+        "updateFailed": "Die Einstellung konnte nicht geändert werden.",
+        "modes": {
+          "off": {
+            "title": "Aus",
+            "description": "Alle mit Zugriff sehen alle Bewertungsbögen und Punktzahlen."
+          },
+          "standard": {
+            "title": "Interviewende",
+            "description": "Interviewende sehen sie, nachdem sie ihre eigene Bewertung abgegeben haben. Inhaber, Admins und Rollen, die Stellen bearbeiten, sehen immer alles."
+          },
+          "strict": {
+            "title": "Streng",
+            "description": "Wer noch Feedback zu einer Person schuldet, auch wer über sie entscheidet, sieht sie erst nach der eigenen Abgabe."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "So aktivierst du sie",
@@ -12739,6 +12753,95 @@
         "pastDate": "Dieses Datum ist für die zuständige Person schon vorbei.",
         "failed": "Die Wiedervorlage konnte nicht gespeichert werden."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Kriterien, Version {version}",
+      "help": "Bewerte, was du im Gespräch gesehen hast. Was du nicht beurteilt hast, zählt weder dafür noch dagegen.",
+      "withheld": "Einige Kriterien dieser Stelle sind privat und gehören nicht zu deinem Formular. Deine Gesamtbewertung und dein Kommentar zählen wie gewohnt.",
+      "lookFor": "Worauf du achten solltest",
+      "ratings": {
+        "0": "Nicht beurteilt",
+        "1": "Fehlt",
+        "2": "Darunter",
+        "3": "Erfüllt",
+        "4": "Stark"
+      },
+      "evidencePlaceholder": "Belege in deinen eigenen Worten",
+      "evidenceFor": "Belege für {criterion}",
+      "editing": "Du hast diese Bewertung bereits abgegeben. Speichern aktualisiert sie.",
+      "restored": "Dein noch nicht abgegebener Entwurf wurde wiederhergestellt. Nur du kannst ihn in diesem Browser sehen.",
+      "stale": "Diese Bewertung wurde an anderer Stelle gespeichert, nachdem du deinen Entwurf begonnen hattest. Speichern ersetzt sie durch das, was du hier siehst.",
+      "discard": "Meinen Entwurf verwerfen",
+      "conflict": "Diese Bewertung wurde inzwischen an anderer Stelle gespeichert. Prüfe deinen Text und speichere erneut.",
+      "edited": "Bearbeitet"
+    },
+    "portalSetup": {
+      "stepLabel": "Kandidatenportal",
+      "stepDesc": "Ja, nein oder später",
+      "heading": "Sollen Bewerbende ein Portal bekommen?",
+      "intro": "Eine private Seite, auf der Bewerbende ihre Bewerbungen verfolgen. Wir empfehlen es, und nichts wird eingeschaltet, solange du nicht Ja wählst.",
+      "loading": "Wir prüfen, was dein Portal bieten würde",
+      "loadFailed": "Dieser Schritt konnte nicht geladen werden. Du kannst auch später unter Einstellungen → Kandidatenportal entscheiden.",
+      "retry": "Erneut versuchen",
+      "candidatesTitle": "Was Bewerbende bekommen",
+      "getStatus": "Die Phase jeder Bewerbung, Gespräche, Dokumente und Angebote",
+      "getApplications": "Ihre Bewerbungen, Gespräche, Dokumente und Angebote",
+      "getSelfService": "Ihr Profil, ihren Lebenslauf, ihre Verfügbarkeit und Datenschutzanfragen",
+      "getEmailLink": "Eine Schaltfläche in der Bestätigungs-E-Mail, die sie direkt anmeldet",
+      "getMessages": "Die Möglichkeit, deinem Team Fragen zu einer Bewerbung zu stellen",
+      "getWithdraw": "Die Möglichkeit, eine Bewerbung selbst zurückzuziehen",
+      "teamTitle": "Was es von deinem Team verlangt",
+      "teamMessages": "Fragen von Bewerbenden beantworten",
+      "teamWithdraw": "Rückzüge im Blick behalten: Gespräche werden abgesagt und dein Team wird informiert",
+      "teamStages": "Pipeline-Phasen so benennen, dass Bewerbende sie verstehen",
+      "teamPrivacy": "Anfragen zu Kopie oder Löschung personenbezogener Daten bearbeiten",
+      "needsTitle": "Was es braucht",
+      "signIn": "Bewerbende melden sich an mit:",
+      "address": "Adresse:",
+      "oneWorkspace": "Pro Installation kann nur ein Workspace das Portal haben.",
+      "emailReady": "Der E-Mail-Versand ist eingerichtet.",
+      "noEmailTitle": "Der E-Mail-Versand ist nicht eingerichtet",
+      "noEmailLoses": "Bewerbende erhalten weder Bestätigungs- noch Anmelde-E-Mails und können ihre E-Mail-Adresse nicht ändern.",
+      "noEmailAccessCode": "Um jemanden hereinzulassen, erstelle im Kandidatenprofil einen Einmal-Link und schick ihn selbst.",
+      "noEmailProvider": "Neue Bewerbende kommen nur über den Anmeldeanbieter herein, den du verbunden hast.",
+      "noEmailNoWayIn": "Neue Bewerbende kämen gar nicht hinein. Schalte bei den Anmeldemethoden die Zugangscodes ein.",
+      "noEmailReplies": "Deine Antworten auf ihre Fragen erscheinen nur im Portal.",
+      "noEmailSettings": "Bewerbende erhalten keine E-Mails von diesem Workspace.",
+      "localAddress": "Diese Adresse funktioniert nur auf deinem Rechner oder in deinem Netzwerk. Bewerbende können sie erst öffnen, wenn Harly eine öffentliche Adresse hat (HARLY_URL).",
+      "offNote": "Vorerst nicht enthalten: {features}. Du kannst das unter Einstellungen → Kandidatenportal einschalten.",
+      "offMessages": "Fragen an das Team",
+      "offWithdraw": "Bewerbung zurückziehen",
+      "choiceLegend": "Kandidatenportal einschalten?",
+      "recommended": "Empfohlen",
+      "choice": {
+        "yes": {
+          "title": "Ja, einschalten",
+          "description": "Bewerbende können sich ab sofort wie oben beschrieben anmelden."
+        },
+        "no": {
+          "title": "Nein",
+          "description": "Das Portal bleibt aus. Du kannst es in den Einstellungen einschalten."
+        },
+        "later": {
+          "title": "Später entscheiden",
+          "description": "Nichts ändert sich. Die Startseite erinnert Inhaber und Administratoren daran, bis jemand antwortet."
+        }
+      },
+      "onTitle": "Das Kandidatenportal ist eingeschaltet",
+      "onBody": "Du kannst es unter Einstellungen → Kandidatenportal anpassen oder ausschalten.",
+      "taken": "Ein anderer Workspace dieser Installation hat bereits das Kandidatenportal. Es kann nur einer haben, deshalb bleibt es hier aus.",
+      "twoPortals": "Das Portal ist auch in einem anderen Workspace eingeschaltet. Nicht angemeldete Bewerbende erreichen keine der Anmeldeseiten, bis nur noch ein Workspace es hat.",
+      "alreadyOn": "Das Kandidatenportal wurde inzwischen eingeschaltet. Schalte es in den Einstellungen aus, wenn du es nicht möchtest.",
+      "saveFailed": "Deine Antwort konnte nicht gespeichert werden. Versuche es erneut.",
+      "setUpEmail": "E-Mail-Versand einrichten",
+      "setUpEmailHelp": "Damit Bewerbende Bestätigungen und Anmeldelinks erhalten",
+      "invitation": {
+        "title": "Lass Bewerbende ihre Bewerbungen verfolgen",
+        "body": "Das Kandidatenportal ist ausgeschaltet. Sieh dir an, was es bietet und braucht, bevor du entscheidest.",
+        "review": "Details ansehen",
+        "dismiss": "Nein, danke"
+      },
+      "offNoteSettings": "Vorerst nicht enthalten: {features}. Du kannst das unten bei den Portal-Optionen einschalten."
     }
   },
   "labels": {
