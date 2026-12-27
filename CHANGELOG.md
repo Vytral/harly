@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Changed
+
+- Updated dependencies to current patch and minor releases, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
+
 ## [0.6.4] - 2026-12-26
 
 This patch is about reliability: it repairs imports, candidate and interview emails, the candidate portal, offer documents, DocuSeal and Slack delivery, and automations. Upgrading from 0.6.3 requires no new database migrations. Read **Changed** before upgrading if you use automations that reject on a score, or data retention.
