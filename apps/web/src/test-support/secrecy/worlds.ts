@@ -96,6 +96,8 @@ export async function buildWorld(input: {
     organizationId: workspaceId,
     portalShowApplicationStatus: options.showStatus ?? true,
     portalShowHiringTeam: true,
+    candidatePortalEnabled: true,
+    candidateMessagesEnabled: true,
   });
 
   async function addJob(label: string, title: string, jobSlug: string, publishedAt: Date) {
@@ -291,6 +293,36 @@ export async function buildWorld(input: {
     textBody: "Hello Casey",
     messageId: `<${randomUUID()}@example.test>`,
     receivedAt: at(-9),
+  });
+  // A portal conversation: their question, the team's answer and its notice,
+  // and mail in the same thread that is not for them.
+  const [conversation] = await db
+    .insert(mailThreads)
+    .values({ id: id("portal thread"), workspaceId, candidateId, applicationId, source: "provider", subject: "Question", normalizedSubject: "question", participantEmail: email, portalAt: at(-6), lastMessageAt: at(-5) })
+    .returning({ id: mailThreads.id });
+  await db.insert(mailMessages).values(
+    [
+      { direction: "inbound" as const, fromEmail: email, toEmails: [], textBody: "When will I hear from you?", receivedAt: at(-6) },
+      { direction: "outbound" as const, fromEmail: "team@example.test", toEmails: [email], textBody: "Soon.", receivedAt: at(-5) },
+      { direction: "inbound" as const, fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "Internal remark", receivedAt: at(-5) },
+    ].map((message) => ({
+      ...message,
+      workspaceId,
+      threadId: conversation!.id,
+      candidateId,
+      applicationId,
+      subject: "Question",
+      messageId: `<${randomUUID()}@example.test>`,
+    })),
+  );
+  await db.insert(candidatePortalNotifications).values({
+    id: id("message notification"),
+    workspaceId,
+    candidateId,
+    type: "message_received",
+    title: "New message",
+    metadata: { applicationId },
+    createdAt: at(-5),
   });
   await db.insert(consentRecords).values({
     workspaceId,
