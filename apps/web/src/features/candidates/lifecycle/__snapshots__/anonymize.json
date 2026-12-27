@@ -161,7 +161,7 @@
    "other: kept"
   ],
   "candidates": [
-   "mine: updated address=null anonymized_at=\"<time>\" avatar_url=null earliest_start_date=null education_entries=[] email=\"redacted+mine.candidate@anonymized.invalid\" experience_entries=[] first_name=\"Redacted\" github_url=null headline=null interview_availability=null last_name=\"Candidate\" linkedin_url=null location=null notice_period=null phone=null search_text=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
+   "mine: updated address=null anonymized_at=\"<time>\" avatar_url=null earliest_start_date=null education_entries=[] email=\"redacted+mine.candidate@anonymized.invalid\" experience_entries=[] first_name=\"Redacted\" github_url=null headline=null interview_availability=null last_activity_at=\"<time>\" last_name=\"Candidate\" linkedin_url=null location=null notice_period=null phone=null search_text=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
    "other: kept"
   ],
   "consent_records": [
