@@ -371,6 +371,31 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       expect((await requestsOf(target)).map((row) => row.updatedAt)).toEqual(rows.map((row) => row.updatedAt));
     });
 
+    it("does not ask again who already owes feedback on an interview", async () => {
+      const target = await newTarget();
+      const [interview] = await db
+        .insert(interviews)
+        .values({
+          workspaceId: fx.workspaceId,
+          applicationId: target.applicationId,
+          candidateId: target.candidateId,
+          jobId: fx.jobId,
+          interviewerId: ana,
+          title: "Screen",
+          type: "screening",
+          scheduledAt: new Date(Date.now() - 86_400_000),
+        })
+        .returning({ id: interviews.id });
+      await db.insert(interviewFeedbackRequests).values({
+        workspaceId: fx.workspaceId,
+        interviewId: interview!.id,
+        userId: ana,
+        dueAt: new Date(Date.now() + 86_400_000),
+      });
+      const runId = await run([action("request_feedback", { reviewers: "members", members: [ana, bo] })], target);
+      expect(await outputOf(runId)).toMatchObject({ requested: 1, alreadyOpen: 1 });
+    });
+
     it("leaves out reviewers without access, and may ask the workflow's creator", async () => {
       const target = await newTarget();
       const runId = await run(
