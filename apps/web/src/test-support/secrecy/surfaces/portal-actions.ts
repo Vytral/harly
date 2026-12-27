@@ -31,14 +31,14 @@ async function after(world: World, result: unknown) {
 const notification = () => import("@/features/portal/notification-actions");
 
 export const portalActionSurfaces: Surface[] = [
-  action("confirm interview attendance", ["portal/interview-actions#confirmInterviewAttendanceAction"], "swept", async (world) => {
+  action("confirm interview attendance", ["portal/interview-actions#confirmInterviewAttendanceAction"], "after", async (world) => {
     const { confirmInterviewAttendanceAction } = await import("@/features/portal/interview-actions");
     return after(world, await confirmInterviewAttendanceAction(await seenInterview(world)));
   }),
   action(
     "ask to reschedule an interview",
     ["portal/interview-actions#requestInterviewRescheduleAction", "portal/interview-actions#syncCandidateTimeZoneAction"],
-    "swept",
+    "after",
     async (world) => {
       const actions = await import("@/features/portal/interview-actions");
       await actions.syncCandidateTimeZoneAction({ timeZone: "Europe/Madrid" });
@@ -71,7 +71,7 @@ export const portalActionSurfaces: Surface[] = [
     "document actions",
     ["portal/document-actions#createDocumentSigningViewAction", "portal/document-actions#submitDocumentRequestAction"],
     // The answer carries the interviews.
-    "swept",
+    "after",
     async (world) => {
       const documents = await import("@/features/portal/document-actions");
       const signing = await documents.createDocumentSigningViewAction({ requestId: world.ids.signatureRequest });

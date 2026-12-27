@@ -99,6 +99,9 @@ export const variants: Variant[] = [
     later: {
       "candidate emails and calendar files": "swept",
       "automations started by the rejection": "swept",
+      "confirm interview attendance": "swept",
+      "ask to reschedule an interview": "swept",
+      "document actions": "swept",
     },
   },
   {
@@ -164,8 +167,6 @@ export const variants: Variant[] = [
     rejected: (world) => reject(world),
     told: true,
     phases: TOLD,
-    // No rejection notice is written, only the cancelled interview's.
-    later: { "portal notifications page": "swept", "portal profile": "swept", "notification actions": "swept" },
   },
   {
     // Cancelled with the decision, so that nobody turns up. A recruiter

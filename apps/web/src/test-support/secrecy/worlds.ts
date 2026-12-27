@@ -98,7 +98,7 @@ export async function buildWorld(input: {
     portalShowHiringTeam: true,
   });
 
-  async function addJob(label: string, title: string, jobSlug: string) {
+  async function addJob(label: string, title: string, jobSlug: string, publishedAt: Date) {
     const jobId = id(label);
     await db.insert(jobs).values({
       id: jobId,
@@ -110,7 +110,8 @@ export async function buildWorld(input: {
       description: "Synthetic role",
       applicationConfig: { sections: { profile: { resume: { visibility: "disabled" } } } } as never,
       status: "open",
-      publishedAt: at(-30),
+      // Never the same moment: lists ordered by it would come out in any order.
+      publishedAt,
       createdAt: at(-30),
       updatedAt: at(-30),
       createdById: userId,
@@ -119,8 +120,8 @@ export async function buildWorld(input: {
     for (const row of rows) id(`${label} stage ${row.kind ?? row.order}`, row.id);
     return { jobId, stages: Object.fromEntries(rows.map((row) => [row.kind, row.id])) as Record<string, string> };
   }
-  const main = await addJob("job", "Backend Engineer", "backend-engineer");
-  const other = await addJob("other job", "Data Analyst", "data-analyst");
+  const main = await addJob("job", "Backend Engineer", "backend-engineer", at(-30));
+  const other = await addJob("other job", "Data Analyst", "data-analyst", at(-31));
 
   const candidateId = id("candidate");
   await db.insert(candidates).values({
@@ -166,7 +167,9 @@ export async function buildWorld(input: {
       title: label,
       scheduledAt,
       status,
-      interviewerId: userId,
+      // A past interview with someone to ask would be picked up by the feedback
+      // cron of whatever else runs against this database.
+      interviewerId: status === "scheduled" ? userId : null,
       // Only the upcoming one may be due a reminder.
       reminderSentAt: status === "scheduled" ? null : at(-9),
       createdAt: at(-9),
@@ -337,6 +340,9 @@ async function deliver(workspaceId: string, email: string) {
   const { sendInterviewReminders } = await import("@/features/interviews/reminders");
   const { processEmailOutbox } = await import("@/lib/email/outbox-processor");
   await settle();
+  // The email first: once it left, any run of the sweep may follow it, here or
+  // in another test, so it always runs here.
+  await processEmailOutbox({ workspaceId });
   await cancelInterviewsAfterRejectionNotice(db, { workspaceId });
   await sendInterviewReminders(new Date(), 100, { workspaceId });
   await processEmailOutbox({ workspaceId });

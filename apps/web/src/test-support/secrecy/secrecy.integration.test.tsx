@@ -103,8 +103,11 @@ describe.skipIf(!runPipelineIntegration)("a held rejection is indistinguishable 
       updatedAt: new Date(),
     });
   });
+  async function removeWorlds() {
+    for (const id of workspaces.splice(0)) await db.delete(organization).where(eq(organization.id, id));
+  }
   afterAll(async () => {
-    for (const id of workspaces) await db.delete(organization).where(eq(organization.id, id));
+    await removeWorlds();
     await db.delete(user).where(eq(user.id, userId));
   });
 
@@ -146,6 +149,8 @@ describe.skipIf(!runPipelineIntegration)("a held rejection is indistinguishable 
           failures.push(`[${phase}] ${surface.name}:\n${describeDifferences(unexplained)}`);
         }
       }
+      // Gone at once, so no cron of a parallel test keeps working on them.
+      await removeWorlds();
     }
     for (const entry of variant.known ?? []) {
       if (!used.has(entry)) failures.push(`known difference no longer happens: ${entry.surface} (${entry.reason})`);

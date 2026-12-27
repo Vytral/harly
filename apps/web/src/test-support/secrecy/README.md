@@ -39,7 +39,7 @@ defineSurface({
 - `acts: true` for anything that writes. Those run after the reading surfaces.
 - `heldOnly: true` for a slow surface that never reveals. Each variant and phase
   builds new twins and reads every other surface, so keep `observe` cheap; the
-  whole suite takes about 45 seconds.
+  whole suite takes 40 to 50 seconds on its own.
 
 If it needs rows the twin worlds do not have, add them in `worlds.ts` with dates
 derived from `base`, and register their ids with `id()`. A new way of holding a
