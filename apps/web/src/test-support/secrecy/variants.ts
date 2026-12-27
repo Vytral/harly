@@ -111,10 +111,12 @@ async function archiveStep(world: World, from = "interview", into = "screening")
 
 /** What a recruiter does to a booking link, as the cron does to interviews. */
 async function revokeInvitations(world: World) {
+  const mine = eq(interviewInvitations.workspaceId, world.workspaceId);
+  await db.update(interviewInvitations).set({ tokenVersion: 2 }).where(mine);
   await db
     .update(interviewInvitations)
-    .set({ tokenVersion: 2 })
-    .where(eq(interviewInvitations.workspaceId, world.workspaceId));
+    .set({ status: "revoked" })
+    .where(and(mine, eq(interviewInvitations.status, "open")));
 }
 
 const REVOKED_STATUS = /\.(stored|invitations)\[\d+\]\.status$/;
@@ -179,25 +181,13 @@ export const variants: Variant[] = [
         reason: "applying again is accepted then, so there is no repeated application to be told about",
       },
       { surface: "withdraw the application", phases: ["swept"], path: /^\$\.mail/, reason: "the mailbox holds the second application's confirmation" },
+      // The team revoking reads "revoked"; the export keeps a held-closed one as it was.
       {
-        surface: "invitation reminders, expiry and unfinished bookings",
+        surface: "portal data export (json)",
         phases: ["swept"],
-        path: /^\$\.(reminded|expired|mail|told|seen)/,
-        reason: "the open link is revoked when the notice was due, so it is neither reminded nor expired",
-      },
-      // The same revocation, read back beside what pressing a button did.
-      ...[
-        "asking for other times",
-        "booking a time",
-        "moving a booked interview",
-        "asking the team for a change",
-        "cancelling and booking again",
-      ].map((surface) => ({
-        surface,
-        phases: ["swept" as const],
-        path: REVOKED_STATUS,
+        path: /^\$\.body\.interviewInvitations\[\d+\]\.status$/,
         reason: "the open link is revoked when the notice was due",
-      })),
+      },
     ],
   },
   { name: "held, rejected by a background run", rejected: async (world) => void (await bulkReject(world)), told: true, phases: TOLD },

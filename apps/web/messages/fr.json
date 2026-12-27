@@ -1361,7 +1361,10 @@
       "signDocumentsBody": "{orgName} a besoin de votre signature pour {jobTitle}. Lisez les documents et signez-les.",
       "signDocuments": "Consulter et signer",
       "alsoWaiting": "Également en attente",
-      "dueBy": "À faire avant le {date}"
+      "dueBy": "À faire avant le {date}",
+      "bookingTitle": "Choisissez l’heure de votre entretien",
+      "bookingBody": "{orgName} vous a invité à un entretien pour {jobTitle} ({interview}). Choisissez le créneau qui vous convient.",
+      "chooseTime": "Choisir un créneau"
     },
     "nav": {
       "home": "Accueil",

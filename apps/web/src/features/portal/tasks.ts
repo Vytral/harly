@@ -4,6 +4,8 @@
  * disagree. Free of server-only imports: client components use it too.
  */
 import { canCandidateUpload, type DocumentRequestStatus } from "@/features/documents/requests-shared";
+import { interviewTypeTitle } from "@/features/interviews/shared";
+import type { PortalBooking } from "@/features/scheduling/portal";
 import type { PortalInterviewItemData } from "./PortalInterviewItem";
 
 export type DocumentRequestAction = "upload" | "sign";
@@ -36,16 +38,30 @@ export function interviewIsUpcoming(
   return interview.status === "scheduled" && interview.scheduledAt > now;
 }
 
+/** What the candidate may still do by themselves with this interview. */
+export function selfServiceFor(
+  interviewId: string,
+  bookings: readonly PortalBooking[],
+): PortalInterviewItemData["selfService"] {
+  for (const booking of bookings) {
+    if (booking.state === "booked" && booking.interviewId === interviewId) {
+      return { invitationId: booking.invitationId, reschedule: booking.reschedule, cancel: booking.cancel };
+    }
+  }
+  return undefined;
+}
+
 type TaskContext = { applicationId: string; jobTitle: string; deadline: Date | null };
 
 export type PortalTask = TaskContext &
   (
     | { kind: "offer"; offerTitle: string | null; requiresSignature: boolean }
     | { kind: "documents"; action: DocumentRequestAction; count: number }
+    | { kind: "booking"; invitationId: string; interviewTitle: string }
     | { kind: "interview"; interview: PortalInterviewItemData }
   );
 
-const KIND_ORDER: Record<PortalTask["kind"], number> = { offer: 0, documents: 1, interview: 2 };
+const KIND_ORDER: Record<PortalTask["kind"], number> = { offer: 0, documents: 1, booking: 2, interview: 3 };
 
 /**
  * Everything the candidate has to do across their open applications, the
@@ -69,6 +85,10 @@ export function candidateTasks(input: {
     signatureExpiresAt: string | null;
   }>;
   interviews: ReadonlyArray<PortalInterviewItemData & { applicationId: string }>;
+  /** Invitations (`listPortalBookings`); the open ones are a choice to make. */
+  bookings?: readonly PortalBooking[];
+  /** Names an invitation that has no name of its own. */
+  tInterviews?: Parameters<typeof interviewTypeTitle>[0];
   now: Date;
 }): PortalTask[] {
   const { now } = input;
@@ -113,6 +133,20 @@ export function candidateTasks(input: {
     if (deadline && (!task.deadline || deadline < task.deadline)) task.deadline = deadline;
   }
   tasks.push(...documents.values());
+
+  for (const booking of input.bookings ?? []) {
+    const jobTitle = jobTitles.get(booking.applicationId);
+    if (jobTitle === undefined || booking.state !== "open") continue;
+    tasks.push({
+      kind: "booking",
+      applicationId: booking.applicationId,
+      jobTitle,
+      deadline: booking.expiresAt,
+      invitationId: booking.invitationId,
+      interviewTitle:
+        booking.interviewName || (input.tInterviews ? interviewTypeTitle(input.tInterviews, booking.type) : booking.type),
+    });
+  }
 
   for (const interview of input.interviews) {
     const jobTitle = jobTitles.get(interview.applicationId);
