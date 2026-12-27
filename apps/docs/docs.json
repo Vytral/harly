@@ -75,6 +75,7 @@
           "integrations/lever",
           "integrations/email",
           "integrations/google-calendar",
+          "integrations/calendar-feeds",
           "integrations/microsoft",
           "integrations/video",
           "integrations/notifications",

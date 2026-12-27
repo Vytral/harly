@@ -3080,7 +3080,8 @@
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
-      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
+      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again.",
+      "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
     },
     "duplicates": {
       "tab": "Duplicates",
@@ -6112,7 +6113,8 @@
         "sectionWhen": "When",
         "sectionPeople": "Interviewers",
         "sectionWhere": "Where",
-        "sectionMessages": "Messages"
+        "sectionMessages": "Messages",
+        "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12170,7 +12172,6 @@
         "previewHint": "For a {minutes}-minute interview, at least 24 hours ahead, in the next 14 days. Times in {zone}.",
         "previewStale": "Save to update this list.",
         "previewEmpty": "No bookable time in the next 14 days.",
-        "calendarNotConnected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
         "existingUnchanged": "Interviews already scheduled stay as they are.",
         "reload": "Load the latest version",
         "saved": "Availability saved.",
@@ -12200,6 +12201,11 @@
           "builtIn": "Using the built-in default: Monday to Friday, 9 to 5.",
           "reset": "Restore Monday to Friday, 9 to 5",
           "noHours": "Choose at least one day."
+        },
+        "calendar": {
+          "not_connected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
+          "feed": "Times that are busy in the connected calendar feed are not offered.",
+          "feed_unreadable": "The connected calendar feed could not be read, so it counts as not checked."
         }
       },
       "public": {
@@ -12434,6 +12440,44 @@
         "jobLabel": "Default interview type for this job",
         "noDefault": "None",
         "defaultFailed": "The default could not be saved. Try again."
+      },
+      "calendarFeed": {
+        "title": "Calendar feed",
+        "description": "Paste your calendar's private ICS address so Harly can see when you are busy. Harly only reads and keeps start and end times, never titles, people or places.",
+        "connected": "A calendar feed is connected.",
+        "lastRead": "Last read: {when}.",
+        "neverRead": "Not read yet.",
+        "problem": "The last check failed: {reason}",
+        "notChecked": "Until the feed can be read, your times count as not checked, not as free: after six hours candidates are no longer offered times with you, unless an interview type allows it.",
+        "urlLabel": "Private ICS address",
+        "replaceLabel": "New address",
+        "urlHint": "It starts with https or webcal. Anyone who has it can read your calendar, so Harly stores it encrypted and never shows it again.",
+        "add": "Add feed",
+        "replace": "Replace address",
+        "test": "Test address",
+        "check": "Read now",
+        "remove": "Remove feed",
+        "confirmRemove": "Remove it? Select again",
+        "working": "Reading the calendar…",
+        "found": "{count, plural, =0 {The calendar was read. No busy times in the next 2 weeks.} one {# busy time in the next 2 weeks.} other {# busy times in the next 2 weeks.}}",
+        "saved": "Feed saved.",
+        "removed": "Feed removed.",
+        "unsupported": "Calendar feeds are not available on this deployment.",
+        "errors": {
+          "invalid_url": "that is not a private calendar address (https or webcal, without a user name).",
+          "blocked_address": "the address points to a private or blocked network.",
+          "unreachable": "the server did not answer.",
+          "rejected": "the server refused the request. The address may have changed.",
+          "too_large": "the calendar is larger than 5 MB.",
+          "not_calendar": "the address does not return a calendar.",
+          "malformed": "the calendar file is damaged or incomplete.",
+          "unsupported": "the calendar uses a repeat rule or time zone Harly cannot read.",
+          "too_complex": "the calendar has too many events or repeats to read.",
+          "forbidden": "you cannot change this.",
+          "rate_limited": "too many tries. Wait a minute.",
+          "not_found": "there is no feed to read.",
+          "failed": "something went wrong. Try again."
+        }
       }
     },
     "candidateFilters": {
@@ -16630,6 +16674,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Your feedback is requested on {candidateName}",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly cannot read your calendar feed",
+        "body": "Your times count as not checked until it can. Open your account to test the address."
       }
     },
     "onboarding": {

@@ -3080,7 +3080,8 @@
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
       "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
-      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in.",
+      "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
     },
     "duplicates": {
       "tab": "Dubbelen",
@@ -6112,7 +6113,8 @@
         "sectionWhen": "Wanneer",
         "sectionPeople": "Interviewers",
         "sectionWhere": "Waar",
-        "sectionMessages": "Berichten"
+        "sectionMessages": "Berichten",
+        "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12170,7 +12172,6 @@
         "previewHint": "Voor een gesprek van {minutes} minuten, minstens 24 uur vooraf, in de komende 14 dagen. Tijden in {zone}.",
         "previewStale": "Sla op om deze lijst bij te werken.",
         "previewEmpty": "Geen boekbare tijd in de komende 14 dagen.",
-        "calendarNotConnected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
         "existingUnchanged": "Al geplande gesprekken blijven zoals ze zijn.",
         "reload": "Nieuwste versie laden",
         "saved": "Beschikbaarheid opgeslagen.",
@@ -12200,6 +12201,11 @@
           "builtIn": "De ingebouwde standaard: maandag tot en met vrijdag, 9 tot 17 uur.",
           "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
           "noHours": "Kies minstens één dag."
+        },
+        "calendar": {
+          "not_connected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
+          "feed": "Tijden die bezet zijn in de gekoppelde agendafeed worden niet aangeboden.",
+          "feed_unreadable": "De gekoppelde agendafeed kon niet worden gelezen en geldt als niet gecontroleerd."
         }
       },
       "public": {
@@ -12434,6 +12440,44 @@
         "jobLabel": "Standaard gesprekstype voor deze vacature",
         "noDefault": "Geen",
         "defaultFailed": "Opslaan is mislukt. Probeer het opnieuw."
+      },
+      "calendarFeed": {
+        "title": "Agendafeed",
+        "description": "Plak het privé-ICS-adres van je agenda, zodat Harly ziet wanneer je bezet bent. Harly leest en bewaart alleen begin- en eindtijden, nooit titels, personen of locaties.",
+        "connected": "Er is een agendafeed gekoppeld.",
+        "lastRead": "Laatst gelezen: {when}.",
+        "neverRead": "Nog niet gelezen.",
+        "problem": "De laatste controle is mislukt: {reason}",
+        "notChecked": "Zolang de feed niet gelezen kan worden, gelden je tijden als niet gecontroleerd, niet als vrij: na zes uur krijgen kandidaten geen tijden meer met je aangeboden, tenzij een gesprekstype dat toestaat.",
+        "urlLabel": "Privé-ICS-adres",
+        "replaceLabel": "Nieuw adres",
+        "urlHint": "Het begint met https of webcal. Wie het heeft, kan je agenda lezen. Daarom slaat Harly het versleuteld op en toont het nooit meer.",
+        "add": "Feed toevoegen",
+        "replace": "Adres vervangen",
+        "test": "Adres testen",
+        "check": "Nu lezen",
+        "remove": "Feed verwijderen",
+        "confirmRemove": "Verwijderen? Kies nogmaals",
+        "working": "Agenda wordt gelezen…",
+        "found": "{count, plural, =0 {De agenda is gelezen. Geen bezette tijden in de komende 2 weken.} one {# bezette tijd in de komende 2 weken.} other {# bezette tijden in de komende 2 weken.}}",
+        "saved": "Feed opgeslagen.",
+        "removed": "Feed verwijderd.",
+        "unsupported": "Agendafeeds zijn niet beschikbaar in deze installatie.",
+        "errors": {
+          "invalid_url": "dit is geen privé-agendaadres (https of webcal, zonder gebruikersnaam).",
+          "blocked_address": "het adres verwijst naar een privé- of geblokkeerd netwerk.",
+          "unreachable": "de server reageerde niet.",
+          "rejected": "de server heeft het verzoek geweigerd. Mogelijk is het adres gewijzigd.",
+          "too_large": "de agenda is groter dan 5 MB.",
+          "not_calendar": "het adres levert geen agenda op.",
+          "malformed": "het agendabestand is beschadigd of onvolledig.",
+          "unsupported": "de agenda gebruikt een herhaling of tijdzone die Harly niet kan lezen.",
+          "too_complex": "de agenda heeft te veel afspraken of herhalingen.",
+          "forbidden": "je kunt dit niet wijzigen.",
+          "rate_limited": "te veel pogingen. Wacht een minuut.",
+          "not_found": "er is geen feed om te lezen.",
+          "failed": "er ging iets mis. Probeer het opnieuw."
+        }
       }
     },
     "candidateFilters": {
@@ -16630,6 +16674,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Je feedback over {candidateName} wordt gevraagd",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly kan je agendafeed niet lezen",
+        "body": "Tot die tijd gelden je tijden als niet gecontroleerd. Open je account om het adres te testen."
       }
     },
     "onboarding": {
