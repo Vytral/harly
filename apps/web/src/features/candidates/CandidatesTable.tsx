@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import {
+  Archive,
   CheckCircle2,
   Download,
   Mail,
@@ -20,6 +21,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
+  Tag,
   Trash2,
   User,
   UserPlus,
@@ -57,6 +59,10 @@ import {
 import { toSafeCsv } from "@/lib/csv";
 import { candidateHref, directoryOrigin } from "@/features/candidates/origin";
 import { BulkEmailDrawer } from "@/features/candidates/BulkEmailDrawer";
+import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkRuns } from "@/features/bulk/BulkRuns";
+import { APPLICATION_ACTIONS, type BulkActionKind } from "@/features/bulk/types";
+import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import {
   RejectDialog,
   type RejectTarget,
@@ -168,6 +174,9 @@ function candidateToCsvRow(row: CandidateRow): string[] {
 }
 
 // Leading BOM helps Excel detect UTF-8 (accented names, etc.) on download.
+/** The most people the email composer takes; more are emailed in the background. */
+const MAX_BULK_EMAIL = 50;
+
 const UTF8_BOM = String.fromCharCode(0xfeff);
 
 function downloadCsv(filename: string, rows: string[][]) {
@@ -330,7 +339,14 @@ export function CandidatesTable({
   const [ownerOpen, setOwnerOpen] = useState(false);
   const list = useCandidateRows(firstRows, nextCursor, search);
   const rows = list.rows;
-  const selection = useSelection(rows.map((row) => row.id), { resetKey: search });
+  const selection = useSelection(rows.map((row) => row.id), {
+    total: total?.value,
+    totalCapped: total?.capped,
+    resetKey: search,
+  });
+  const [bulkRequest, setBulkRequest] = useState<BulkRequest | null>(null);
+  const [bulkStarted, setBulkStarted] = useState<string | null>(null);
+  const tBulk = useTranslations("features.bulk.actions");
   const selected = selection.selected;
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
@@ -678,9 +694,23 @@ export function CandidatesTable({
   }
 
   const selectedCount = selectedRows.length;
+  const everyMatch = selection.allMatching;
+  /** Past what one request takes (or every match), the action runs in the background. */
+  const background = (limit: number) => everyMatch || selectedCount > limit;
+
+  function openBulk(action: BulkActionKind) {
+    setBulkRequest({
+      action,
+      selection: everyMatch
+        ? { kind: "directory", search }
+        : APPLICATION_ACTIONS.has(action)
+          ? { kind: "ids", applicationIds: selectedRows.flatMap((row) => row.applicationId ?? []) }
+          : { kind: "ids", candidateIds: selectedRows.map((row) => row.id) },
+    });
+  }
 
   function exportCsv() {
-    if (selectedCount > 0) {
+    if (selectedCount > 0 && !everyMatch) {
       downloadCsv(`candidates-${new Date().toISOString().slice(0, 10)}.csv`, [
         [t("fullName"), t("email"), t("phone"), t("location"), t("role"), t("department"), t("stage"), t("status"), t("source"), t("tags"), t("appliedAt")],
         ...selectedRows.map(candidateToCsvRow),
@@ -824,6 +854,7 @@ export function CandidatesTable({
   const totalCount = total?.value ?? rows.length;
   return (
     <>
+      <BulkRuns startedId={bulkStarted} />
       <DataTableCard>
         <Filters
           search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), debounceMs: 350 }}
@@ -926,53 +957,87 @@ export function CandidatesTable({
         />
       </DataTableCard>
 
-      <BulkActionBar count={selectedCount} onClear={selection.clear}>
-        <BulkAction disabled={isPending} onClick={() => setBulkEmailOpen(true)}>
+      <BulkActionBar count={selectedCount} onClear={selection.clear} selectAll={selection.selectAll}>
+        <BulkAction
+          disabled={isPending}
+          onClick={() => (background(MAX_BULK_EMAIL) ? openBulk("email") : setBulkEmailOpen(true))}
+        >
           <Mail />
           {t("email")}
         </BulkAction>
         {canAssignOwner ? (
-          <BulkAction disabled={isPending} onClick={() => setOwnerOpen(true)}>
-            <UserPlus />
-            {tOwner("bulkAction")}
-          </BulkAction>
-        ) : null}
-        <WithGateReason
-          reason={bulkAllow("hired") ? null : "needsAcceptedOffer"}
-          message={tGate("bulkHireNeedsOffers")}
-        >
-          <BulkAction disabled={isPending || !bulkAllow("hired")} onClick={() => runBulk("hired")}>
-            <CheckCircle2 />
-            {t("markHired")}
-          </BulkAction>
-        </WithGateReason>
-        {canReject ? (
-          <WithGateReason
-            reason={bulkAllow("rejected") ? null : "applicationClosed"}
-            message={tGate("bulkSomeClosed")}
-          >
+          <>
             <BulkAction
-              disabled={isPending || !bulkAllow("rejected")}
-              onClick={() => runBulk("rejected")}
+              disabled={isPending}
+              onClick={() => (background(MAX_OWNER_BULK) ? openBulk("owner") : setOwnerOpen(true))}
             >
+              <UserPlus />
+              {tOwner("bulkAction")}
+            </BulkAction>
+            <BulkAction disabled={isPending} onClick={() => openBulk("tag")}>
+              <Tag />
+              {tBulk("tag")}
+            </BulkAction>
+            <BulkAction disabled={isPending} onClick={() => openBulk("pool")}>
+              <Archive />
+              {tBulk("pool")}
+            </BulkAction>
+          </>
+        ) : null}
+        {everyMatch ? null : (
+          <WithGateReason
+            reason={bulkAllow("hired") ? null : "needsAcceptedOffer"}
+            message={tGate("bulkHireNeedsOffers")}
+          >
+            <BulkAction disabled={isPending || !bulkAllow("hired")} onClick={() => runBulk("hired")}>
+              <CheckCircle2 />
+              {t("markHired")}
+            </BulkAction>
+          </WithGateReason>
+        )}
+        {canReject ? (
+          background(MAX_BULK_APPLICATIONS) ? (
+            <BulkAction disabled={isPending} onClick={() => openBulk("reject")}>
               <XCircle />
               {t("reject")}
             </BulkAction>
-          </WithGateReason>
+          ) : (
+            <WithGateReason
+              reason={bulkAllow("rejected") ? null : "applicationClosed"}
+              message={tGate("bulkSomeClosed")}
+            >
+              <BulkAction
+                disabled={isPending || !bulkAllow("rejected")}
+                onClick={() => runBulk("rejected")}
+              >
+                <XCircle />
+                {t("reject")}
+              </BulkAction>
+            </WithGateReason>
+          )
         ) : null}
-        {bulkAllow("active") ? (
+        {!everyMatch && bulkAllow("active") ? (
           <BulkAction disabled={isPending} onClick={() => runBulk("active")}>
             <RotateCcw />
             {t("reactivate")}
           </BulkAction>
         ) : null}
-        {canDelete ? (
+        {canDelete && !everyMatch ? (
           <BulkAction danger disabled={isPending} onClick={runBulkDelete}>
             <Trash2 />
             {t("delete")}
           </BulkAction>
         ) : null}
       </BulkActionBar>
+
+      <BulkDialog
+        request={bulkRequest}
+        onClose={() => setBulkRequest(null)}
+        onStarted={(id) => {
+          setBulkStarted(id);
+          selection.clear();
+        }}
+      />
 
       <AssignOwnerDialog
         open={ownerOpen}

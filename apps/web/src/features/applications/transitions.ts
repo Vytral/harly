@@ -46,6 +46,7 @@ import type {
   TransitionSource,
 } from "@/features/applications/hooks/types";
 import {
+  enqueuePipelineEmail,
   sendPipelineEmails,
   type PipelineEmail,
 } from "@/features/pipeline/emails";
@@ -1329,6 +1330,8 @@ export async function finishTransitionEffects(input: {
   effects: readonly TransitionEffects[];
   automationRunId?: string;
   database?: typeof db;
+  /** A bulk run tells the team once, when it ends, instead of per application. */
+  quiet?: boolean;
 }): Promise<{ emailWarning?: string }> {
   const database = input.database ?? db;
   const events = input.effects.flatMap((effect) => effect.events);
@@ -1347,6 +1350,7 @@ export async function finishTransitionEffects(input: {
         eventId: event.eventId,
         parentRunId: input.automationRunId,
         database,
+        quiet: input.quiet,
       },
     );
   }
@@ -1478,6 +1482,12 @@ export async function transitionApplications(input: {
   holdSeconds?: number;
   source?: TransitionSource;
   /**
+   * `queue` writes candidate email to the outbox inside the transaction and
+   * leaves delivery to its worker: a crash cannot lose it, and nothing waits on
+   * the provider. The default delivers after the commit.
+   */
+  emails?: "deliver" | "queue";
+  /**
    * Writes committed together with the transition (bulk item status). Also
    * sees the applications that did not change.
    */
@@ -1581,6 +1591,15 @@ export async function transitionApplications(input: {
           await applyToApplication(tx, ctx, row, planned, plans[index]!, rejection, null),
         );
       }
+      if (input.emails === "queue") {
+        for (const { effects } of results) {
+          for (const email of effects.emails) {
+            await enqueuePipelineEmail(input.workspaceId, email, input.actor.userId ?? undefined, {
+              database: tx as unknown as typeof db,
+            });
+          }
+        }
+      }
       await input.inTransaction?.(tx, results);
       return results;
     })
@@ -1594,9 +1613,12 @@ export async function transitionApplications(input: {
     const { emailWarning } = await finishTransitionEffects({
       workspaceId: input.workspaceId,
       actorUserId: input.actor.userId,
-      effects: applied.map((item) => item.effects),
+      effects: applied.map((item) =>
+        input.emails === "queue" ? { ...item.effects, emails: [] } : item.effects,
+      ),
       automationRunId: input.automationRunId,
       database,
+      quiet: Boolean(input.source?.bulkOperationId),
     });
     return { applications: applied, emailWarning };
   };

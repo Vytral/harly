@@ -57,6 +57,7 @@ work:
 | `candidate-reconciliation` | daily |
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
+| `bulk-operations` | 10 seconds (runs background actions on many people, at most 20 seconds a round; a run whose app stops resumes after two minutes) |
 | `mailbox-sync` | 2 minutes |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 

@@ -471,6 +471,50 @@ applications, Harly asks which application it applies to. Hired candidates can't
 be moved to the trash, and the pipeline board leaves out candidates in the
 trash.
 
+### Actions on many people
+
+Small selections act at once, as before: up to 100 applications for move,
+reject, hire, withdraw and reactivate, 200 for owners and 50 people for email.
+A larger selection, **every match of a filter**, and **Add tag** or **Add to
+talent pool** of any size run in the background, up to 10,000 people at a time.
+From the candidates list those are reject, set owner, add tag, add to talent
+pool and email; the pipeline list also has move. Hiring, reactivating and moving
+to the trash stay one request at a time, and the board keeps its limits.
+
+1. Choose what to do, then **Review**. Harly counts exactly who it applies to and
+   who is left out, by reason, with a few names. For email it shows how many get
+   one and a sample.
+2. Confirm. The selection is fixed at that moment: people who start matching
+   later are not added, and anyone whose application changed after the review is
+   left out.
+3. Watch the progress or leave the page. **Stop** ends it before the next person;
+   what is done stays done.
+4. **View results** lists who was done, left out or failed, with the reason, and
+   downloads it as CSV. **Retry** runs the failed ones again. The result stays on
+   the page for a day.
+
+Each person is checked again when their turn comes: still in the stage you saw,
+still open, not merged or anonymized, and still within your role. If you lose the
+permission or leave the workspace, the rest fails. Candidate email follows the
+[stage email rule](#stage-email-rule), and nobody gets more than one email from
+one action. People who cannot be emailed right now are left out. People whose
+role is limited to certain jobs only act on those jobs, and only the person who
+started an action can see it.
+
+A rejection keeps its reason and note, and can hold the email. People with a sent
+offer are left out unless you include them, which withdraws the offer. An offer
+waiting for a signature at an outside provider is always rejected one at a time.
+
+**Undo** is offered after a move or a rejection until one of its emails has been
+sent. It puts each application back if nothing changed it since, without emailing
+anyone. It does not restore withdrawn offers or canceled interviews.
+
+Webhooks and automations receive every change, one per person; automation rate
+limits apply, so their runs can trail behind. Team members get **one** notice per
+action instead of one per person, chat integrations get none, and a new owner is
+told once. Harly deletes finished actions after 90 days; the changes stay in each
+record's timeline.
+
 ### Filter the candidate list
 
 A filter can hold several values: **Stage: Screening, Interview** matches either
@@ -484,9 +528,10 @@ The pipeline board and list have the same filters except department, job and
 stage, which the job picker and the columns or tabs cover. They search name,
 email and application source. Counts on columns and tabs reflect the filters.
 
-On the pipeline, **Select all in this column** (board) and **Select all
-matching** (list) also select applications that are not loaded yet, up to 200.
-The limits of each [bulk action](#bulk-actions-and-search) still apply.
+On the pipeline, **Select all in this column** (board) selects applications that
+are not loaded yet, up to 200. **Select all matching** (list) and **Select all
+that match** (candidates) reach every match; past what one request takes, the
+action runs as a [background action](#actions-on-many-people).
 
 The list loads 50 people at a time. **Load more** adds the next ones and keeps
 your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly

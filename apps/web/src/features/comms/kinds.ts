@@ -218,8 +218,8 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
+    types: ["bulk.completed"],
     planned: [
-      "bulk.completed",
       "evaluation_run_finished",
       "import.ready_to_review",
       "import.finished",
