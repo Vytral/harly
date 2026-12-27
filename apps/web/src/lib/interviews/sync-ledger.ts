@@ -63,13 +63,6 @@ export class InterviewProviderReconciliationError extends Error {
   }
 }
 
-/**
- * An attempt is compared with when the interview was moved, which the database
- * dates: on this process's clock, a database that is ahead would make the
- * meeting look untried and the sweep would replace it a second time.
- */
-const databaseClock = sql`clock_timestamp()`;
-
 function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.slice(0, 2000);
@@ -94,7 +87,7 @@ async function beginInterviewSync(input: {
         operation: input.operation,
         status: "pending",
         attempts: 1,
-        lastAttemptAt: databaseClock,
+        lastAttemptAt: new Date(),
         nextRetryAt: null,
         lastError: null,
         // Inline calls lock the row too, so the retry cron cannot claim a sync
@@ -108,7 +101,7 @@ async function beginInterviewSync(input: {
           operation: input.operation,
           status: "pending",
           attempts: sql`${interviewSyncs.attempts} + 1`,
-          lastAttemptAt: databaseClock,
+          lastAttemptAt: new Date(),
           nextRetryAt: null,
           lastError: null,
           lockedAt: new Date(),
@@ -320,7 +313,7 @@ export async function claimInterviewSync(input: {
     .set({
       status: "pending",
       attempts: sql`${interviewSyncs.attempts} + 1`,
-      lastAttemptAt: databaseClock,
+      lastAttemptAt: now,
       nextRetryAt: null,
       lastError: null,
       lockedAt: now,
