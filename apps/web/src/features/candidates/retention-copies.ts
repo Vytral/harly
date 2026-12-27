@@ -14,8 +14,8 @@ import {
   candidatePortalNotifications,
   candidatePortalPasskeys,
   candidatePortalSessions,
+  candidates,
   db,
-  documentAssociations,
   documents,
   domainEventOutbox,
   emailOutbox,
@@ -29,6 +29,7 @@ import {
 } from "@harly/db";
 
 import { workspaceStorageKeyFromUrl } from "./data";
+import { candidateDocuments } from "./retention-documents";
 import {
   clearAssessmentText,
   clearExtendedCandidateData,
@@ -37,6 +38,7 @@ import {
   teamRecordIds,
   type PayloadMatches,
 } from "./retention-team-text";
+import type { ChatPerson } from "./retention-chats";
 
 /**
  * Personal data of a candidate that lives outside the `candidates` row: what
@@ -67,6 +69,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "delivery",
   "documentId",
   "documentsDeleted",
+  "documentsRetained",
   "dueAt",
   "emailSent",
   "featured",
@@ -92,10 +95,12 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "referralId",
   "referredById",
   "requestId",
+  "retainedReasons",
   "reviewerIds",
   "reviewerNames",
   "scheduledAt",
   "score",
+  "settled",
   "source",
   "stageId",
   "status",
@@ -164,10 +169,13 @@ function stringField(value: unknown, key: string): string | null {
  * Stored objects only these copies point at: application snapshot files and
  * mail attachments. Delete them before the rows, or nothing references them.
  */
-export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<string[]> {
-  const applicationIds = await applicationIdsOf(db, ref);
+export async function candidateCopyStorageKeys(
+  ref: CandidateRef,
+  executor: Executor = db,
+): Promise<string[]> {
+  const applicationIds = await applicationIdsOf(executor, ref);
   const [snapshots, attachments, messages, signatures] = await Promise.all([
-    db
+    executor
       .select({ snapshot: applications.snapshot })
       .from(applications)
       .where(
@@ -176,7 +184,7 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
           eq(applications.candidateId, ref.candidateId),
         ),
       ),
-    db
+    executor
       .select({ storageKey: mailAttachments.storageKey })
       .from(mailAttachments)
       .innerJoin(mailMessages, eq(mailMessages.id, mailAttachments.messageId))
@@ -187,7 +195,7 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
           or(linkedMessages(ref, applicationIds), linkedThreads(ref, applicationIds)),
         ),
       ),
-    db
+    executor
       .select({ attachments: candidateMessages.attachments })
       .from(candidateMessages)
       .where(
@@ -196,7 +204,7 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
           eq(candidateMessages.candidateId, ref.candidateId),
         ),
       ),
-    extendedStorageKeys(ref),
+    extendedStorageKeys(ref, executor),
   ]);
 
   const snapshotKeys = snapshots
@@ -225,7 +233,7 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
  * address another candidate record also has, or a teammate who once applied, is
  * left out: deleting by it would remove mail that is not about this candidate.
  */
-async function addressesOnlyOf(tx: Tx, ref: CandidateRef): Promise<string[]> {
+async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[]> {
   const rows = (await tx.execute(sql`
     with own as (
       select lower(c."email") as email from "candidates" c
@@ -284,6 +292,42 @@ async function deletedDocumentIdsOf(
   return ids.filter((id) => !existing.some((row) => row.id === id));
 }
 
+/**
+ * Who the candidate is, for finding mentions of them: the ids of their records
+ * and, while retention has not erased them yet, their addresses, phones and names.
+ */
+async function personOf(
+  executor: Executor,
+  ref: CandidateRef,
+  relatedIds: readonly string[],
+): Promise<ChatPerson> {
+  const [row] = await executor
+    .select()
+    .from(candidates)
+    .where(and(eq(candidates.id, ref.candidateId), eq(candidates.workspaceId, ref.workspaceId)));
+  const snapshots = await executor
+    .select({ snapshot: applications.snapshot })
+    .from(applications)
+    .where(and(eq(applications.workspaceId, ref.workspaceId), eq(applications.candidateId, ref.candidateId)));
+  const profiles = [
+    ...(row && !row.anonymizedAt ? [row] : []),
+    ...snapshots.map((entry) => entry.snapshot as Record<string, unknown>),
+  ];
+  const names = profiles.flatMap((profile) => {
+    const firstName = stringField(profile, "firstName");
+    const lastName = stringField(profile, "lastName");
+    return firstName || lastName ? [{ firstName, lastName }] : [];
+  });
+  return {
+    ids: relatedIds,
+    emails: await addressesOnlyOf(executor, ref).then((emails) =>
+      emails.filter((email) => !email.endsWith("@anonymized.invalid")),
+    ),
+    phones: profiles.flatMap((profile) => stringField(profile, "phone") ?? []),
+    names,
+  };
+}
+
 /** Every id a stored copy may use for this candidate. */
 async function relatedRecordsOf(
   executor: Executor,
@@ -305,6 +349,12 @@ async function relatedRecordsOf(
   };
 }
 
+export async function candidateOwnedIds(executor: Executor, ref: CandidateRef) {
+  const applicationIds = await applicationIdsOf(executor, ref);
+  const { offerIds } = await teamRecordIds(executor, ref, applicationIds);
+  return { applicationIds, offerIds };
+}
+
 /**
  * Find, for a batch of candidates and before any transaction, the stored
  * payloads `clearCandidateCopies` has to clear for each of them.
@@ -314,28 +364,14 @@ export async function findCandidatePayloads(
 ): Promise<Map<string, PayloadMatches>> {
   const targets = [];
   for (const ref of refs) {
-    const applicationIds = await applicationIdsOf(db, ref);
-    const targetsOf = (type: string, ids: readonly string[]) =>
-      and(eq(documentAssociations.targetType, type), inArray(documentAssociations.targetId, [...ids]));
-    const associated = await db
-      .select({ id: documentAssociations.documentId })
-      .from(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, ref.workspaceId),
-          or(
-            targetsOf("candidate", [ref.candidateId]),
-            applicationIds.length > 0 ? targetsOf("application", applicationIds) : undefined,
-          ),
-        ),
-      );
-    const { relatedIds } = await relatedRecordsOf(
-      db,
-      ref,
-      applicationIds,
-      associated.map((row) => row.id),
-    );
-    targets.push({ ...ref, relatedIds });
+    const owned = await candidateOwnedIds(db, ref);
+    const found = await candidateDocuments(db, ref, owned);
+    const { relatedIds } = await relatedRecordsOf(db, ref, owned.applicationIds, [
+      ...found.erase,
+      ...found.keep.map((row) => row.id),
+    ]);
+    const person = await personOf(db, ref, relatedIds);
+    targets.push({ ...ref, terms: [...relatedIds, ...person.emails] });
   }
   return findPayloadMatches(targets);
 }
@@ -360,26 +396,6 @@ export async function clearCandidateCopies(
   }
   const applicationIds = locked.map((row) => row.id);
   const addresses = await addressesOnlyOf(tx, ref);
-
-  if (applicationIds.length > 0) {
-    await tx
-      .update(applications)
-      .set({
-        coverLetter: null,
-        rejectionNote: null,
-        // Attribution (campaign, referrer host) describes the channel, not the
-        // person, and source metrics need it.
-        snapshot: sql`case when ${applications.snapshot} ? 'attribution'
-          then jsonb_build_object('attribution', ${applications.snapshot}->'attribution')
-          else '{}'::jsonb end`,
-        // Not an update of the application: keep the date metrics read.
-        updatedAt: sql`${applications.updatedAt}`,
-      })
-      .where(inArray(applications.id, applicationIds));
-    await tx
-      .delete(applicationAnswers)
-      .where(inArray(applicationAnswers.applicationId, applicationIds));
-  }
 
   // Correspondence.
   await tx.delete(mailMessages).where(linkedMessages(ref, applicationIds));
@@ -424,6 +440,28 @@ export async function clearCandidateCopies(
     applicationIds,
     ref.documentIds ?? [],
   );
+  // Read before anything below erases where it comes from.
+  const person = await personOf(tx, ref, relatedIds);
+  if (applicationIds.length > 0) {
+    await tx
+      .update(applications)
+      .set({
+        coverLetter: null,
+        rejectionNote: null,
+        // Attribution (campaign, referrer host) describes the channel, not the
+        // person, and source metrics need it.
+        snapshot: sql`case when ${applications.snapshot} ? 'attribution'
+          then jsonb_build_object('attribution', ${applications.snapshot}->'attribution')
+          else '{}'::jsonb end`,
+        // Not an update of the application: keep the date metrics read.
+        updatedAt: sql`${applications.updatedAt}`,
+      })
+      .where(inArray(applications.id, applicationIds));
+    await tx
+      .delete(applicationAnswers)
+      .where(inArray(applicationAnswers.applicationId, applicationIds));
+  }
+
   const idPattern = relatedIds.join("|");
   const mentions = (payload: SQL) => sql`${payload} ~ ${idPattern}`;
   await tx
@@ -446,9 +484,8 @@ export async function clearCandidateCopies(
     .where(
       and(
         eq(notifications.workspaceId, workspaceId),
-        mentions(
-          sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, ''))`,
-        ),
+        // A workflow alert can name them and carry only its run's id.
+        sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, '')) ~ ${[...relatedIds, ...ref.payloads.workflowRuns].join("|")}`,
       ),
     );
   await tx
@@ -475,6 +512,11 @@ export async function clearCandidateCopies(
         or(
           inArray(domainEventOutbox.aggregateId, relatedIds),
           mentions(sql`${domainEventOutbox.payload}::text`),
+          // An inbound webhook names them only by their address.
+          ...addresses.map(
+            (address) =>
+              sql`position(${JSON.stringify(address)} in lower(${domainEventOutbox.payload}::text)) > 0`,
+          ),
         ),
       ),
     );
@@ -525,5 +567,6 @@ export async function clearCandidateCopies(
     records,
     relatedIds,
     ref.payloads,
+    person,
   );
 }

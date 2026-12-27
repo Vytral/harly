@@ -64,6 +64,7 @@ export async function POST(request: NextRequest) {
         payloads.get(candidate.id),
       );
       if (outcome === "cleaned") cleaned += 1;
+      else if (outcome === "busy") skipped += 1;
       else failed += 1;
     }
     const counters = {

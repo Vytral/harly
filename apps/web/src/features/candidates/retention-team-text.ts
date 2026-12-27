@@ -1,18 +1,18 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import {
   aiActionReceipts,
-  aiConversationCandidates,
-  aiConversations,
+  aiMessages,
   apiIdempotencyKeys,
   automationAiJobs,
   automationAiProposals,
   candidateNotes,
   candidateReferrals,
   candidateTags,
+  candidates,
   db,
   documentRequests,
   interviewFeedbackRequests,
@@ -31,7 +31,10 @@ import {
   workflowNodeExecutions,
   workflowRuns,
   workflowRunSteps,
+  workflowWebhookReceipts,
 } from "@harly/db";
+
+import { clearCandidateChats, type ChatPerson } from "./retention-chats";
 
 /**
  * What the team wrote about a candidate, and the automation and AI copies of
@@ -47,19 +50,73 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
 type CandidateRef = { candidateId: string; workspaceId: string };
 
-/** Stored payloads with no candidate column, so only reading them finds them. */
+const SEARCH_OVERLAP_MS = 60_000;
+
+/** Stored where the column cannot be empty, like the "Redacted Candidate" name. */
+const REDACTED = "Redacted";
+
+/** Not a change to the record: keep the date that lists and metrics read. */
+const keep = (column: AnyPgColumn): SQL => sql`${column}`;
+
+/**
+ * Stored payloads with no candidate column, so only reading them finds them.
+ * `newer` selects, through an index, the rows written after a search started.
+ */
 const PAYLOADS = {
-  workflowRuns: { table: workflowRuns, columns: [workflowRuns.triggerPayload, workflowRuns.contextSnapshot] },
-  aiActionReceipts: { table: aiActionReceipts, columns: [aiActionReceipts.result] },
-  apiIdempotencyKeys: { table: apiIdempotencyKeys, columns: [apiIdempotencyKeys.responseBody] },
-  automationAiJobs: { table: automationAiJobs, columns: [automationAiJobs.input, automationAiJobs.result] },
-  automationAiProposals: { table: automationAiProposals, columns: [automationAiProposals.simulation] },
+  workflowRuns: {
+    table: workflowRuns,
+    columns: [workflowRuns.triggerPayload, workflowRuns.contextSnapshot],
+    // (status, started_at): a run still open can have gained them at any time.
+    newer: (_workspaceId: string, since: Date) =>
+      or(
+        eq(workflowRuns.status, "running"),
+        and(
+          inArray(workflowRuns.status, ["succeeded", "failed", "skipped", "dead_letter", "cancelled"]),
+          gte(workflowRuns.startedAt, since),
+        ),
+      ),
+  },
+  aiActionReceipts: {
+    table: aiActionReceipts,
+    columns: [aiActionReceipts.result],
+    newer: (workspaceId: string, since: Date) =>
+      and(eq(aiActionReceipts.workspaceId, workspaceId), gte(aiActionReceipts.createdAt, since)),
+  },
+  apiIdempotencyKeys: {
+    table: apiIdempotencyKeys,
+    columns: [apiIdempotencyKeys.responseBody],
+    // Keys expire after they are written, so the expiry index finds new ones.
+    newer: (workspaceId: string, since: Date) =>
+      and(eq(apiIdempotencyKeys.workspaceId, workspaceId), gte(apiIdempotencyKeys.expiresAt, since)),
+  },
+  automationAiJobs: {
+    table: automationAiJobs,
+    columns: [automationAiJobs.input, automationAiJobs.result],
+    newer: (workspaceId: string, since: Date) =>
+      and(eq(automationAiJobs.workspaceId, workspaceId), gte(automationAiJobs.createdAt, since)),
+  },
+  automationAiProposals: {
+    table: automationAiProposals,
+    columns: [automationAiProposals.simulation],
+    newer: (workspaceId: string, since: Date) =>
+      and(eq(automationAiProposals.workspaceId, workspaceId), gte(automationAiProposals.expiresAt, since)),
+  },
+  aiMessages: {
+    table: aiMessages,
+    columns: [aiMessages.parts],
+    // A chat saved meanwhile is handled where it is saved.
+    newer: () => sql`false`,
+  },
 } as const;
 
-/** Rows of those tables that refer to one candidate, by table. */
-export type PayloadMatches = Record<keyof typeof PAYLOADS, string[]>;
+type PayloadName = keyof typeof PAYLOADS;
 
-const UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** Rows of those tables that refer to one candidate, and when they were looked for. */
+export type PayloadMatches = Record<PayloadName, string[]> & { since: Date };
+
+/** Ids, and addresses: an inbound webhook names a person only by their address. */
+const REFERENCE_PATTERN =
+  "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[[:alnum:]._%+-]+@[[:alnum:].-]+\\.[[:alpha:]]{2,})";
 
 const text = (columns: readonly AnyPgColumn[]) =>
   sql`concat_ws(' ', ${sql.join(
@@ -67,14 +124,22 @@ const text = (columns: readonly AnyPgColumn[]) =>
     sql`, `,
   )})`;
 
+const escape = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A whole reference, so "ann@x.test" never matches "joann@x.test". */
+const pattern = (terms: readonly string[]) =>
+  `(^|[^[:alnum:]._%+-])(${terms.map(escape).join("|")})($|[^[:alnum:]_%+-])`;
+
 /**
- * One pass over each table for a whole batch of candidates: every id a row
- * holds is looked up among theirs. A pass reads the whole table, so it runs
- * once per batch and outside the transactions that hold locks.
+ * One pass over each table for a whole batch of candidates: every id or address
+ * a row holds is looked up among theirs. A pass reads the whole table, so it
+ * runs once per batch and outside the transactions that hold locks.
  */
 export async function findPayloadMatches(
-  targets: ReadonlyArray<CandidateRef & { relatedIds: readonly string[] }>,
+  targets: ReadonlyArray<CandidateRef & { terms: readonly string[] }>,
 ): Promise<Map<string, PayloadMatches>> {
+  const [clock] = (await db.execute(sql`select clock_timestamp() as now`)) as unknown as Array<{ now: string }>;
+  // Back a little: a row is stamped when its transaction starts, not when it commits.
+  const since = new Date(new Date(clock!.now).getTime() - SEARCH_OVERLAP_MS);
   const found = new Map<string, PayloadMatches>();
   const owners = new Map<string, string[]>();
   for (const target of targets) {
@@ -84,25 +149,28 @@ export async function findPayloadMatches(
       apiIdempotencyKeys: [],
       automationAiJobs: [],
       automationAiProposals: [],
+      aiMessages: [],
+      since,
     });
-    for (const id of target.relatedIds) {
-      owners.set(id, [...(owners.get(id) ?? []), target.candidateId]);
+    for (const term of target.terms) {
+      const key = term.toLowerCase();
+      owners.set(key, [...(owners.get(key) ?? []), target.candidateId]);
     }
   }
   if (owners.size === 0) return found;
-  const ids = [...owners.keys()].join(",");
+  const terms = JSON.stringify([...owners.keys()]);
   const workspaces = [...new Set(targets.map((target) => target.workspaceId))].join(",");
 
   for (const [name, { table, columns }] of Object.entries(PAYLOADS)) {
     const rows = (await db.execute(sql`
-      select distinct ${table.id} as "row", match.id[1] as "ref"
-      from ${table}, lateral regexp_matches(${text(columns)}, ${UUID_PATTERN}, 'g') as match(id)
+      select distinct ${table.id} as "row", lower(match.ref[1]) as "ref"
+      from ${table}, lateral regexp_matches(${text(columns)}, ${REFERENCE_PATTERN}, 'g') as match(ref)
       where ${table.workspaceId} = any(string_to_array(${workspaces}, ','))
-        and match.id[1] = any(string_to_array(${ids}, ','))
+        and lower(match.ref[1]) in (select jsonb_array_elements_text(${terms}::jsonb))
     `)) as unknown as Array<{ row: string; ref: string }>;
     for (const { row, ref } of rows) {
       for (const candidateId of owners.get(ref) ?? []) {
-        const list = found.get(candidateId)![name as keyof PayloadMatches];
+        const list = found.get(candidateId)![name as PayloadName];
         if (!list.includes(row)) list.push(row);
       }
     }
@@ -110,11 +178,29 @@ export async function findPayloadMatches(
   return found;
 }
 
-/** Stored where the column cannot be empty, like the "Redacted Candidate" name. */
-const REDACTED = "Redacted";
-
-/** Not a change to the record: keep the date that lists and metrics read. */
-const keep = (column: AnyPgColumn): SQL => sql`${column}`;
+/** Add what was written since the search, under the transaction's locks. */
+async function withNewerMatches(
+  tx: Tx,
+  workspaceId: string,
+  terms: readonly string[],
+  matches: PayloadMatches,
+): Promise<PayloadMatches> {
+  const all = { ...matches };
+  for (const [name, { table, columns, newer }] of Object.entries(PAYLOADS)) {
+    const rows = await tx
+      .select({ id: table.id })
+      .from(table)
+      .where(
+        and(
+          eq(table.workspaceId, workspaceId),
+          newer(workspaceId, matches.since),
+          sql`lower(${text(columns)}) ~ ${pattern(terms)}`,
+        ),
+      );
+    all[name as PayloadName] = [...new Set([...matches[name as PayloadName], ...rows.map((row) => row.id)])];
+  }
+  return all;
+}
 
 /** Interviews, offers, scorecards, notes and tasks: the ids payloads refer to. */
 export async function teamRecordIds(
@@ -243,8 +329,8 @@ export async function clearAssessmentText(
 }
 
 /** Files only the extended group points at. Delete them before its rows. */
-export async function extendedStorageKeys(ref: CandidateRef): Promise<string[]> {
-  const signatures = await db
+export async function extendedStorageKeys(ref: CandidateRef, executor: Executor = db): Promise<string[]> {
+  const signatures = await executor
     .select({ storageKey: savedSignatures.storageKey })
     .from(savedSignatures)
     .where(
@@ -268,7 +354,8 @@ export async function clearExtendedCandidateData(
   applicationIds: readonly string[],
   records: Awaited<ReturnType<typeof teamRecordIds>>,
   relatedIds: readonly string[],
-  matches: PayloadMatches,
+  found: PayloadMatches,
+  person: ChatPerson,
 ): Promise<void> {
   const { candidateId, workspaceId } = ref;
   const { interviewIds, offerIds } = records;
@@ -349,22 +436,6 @@ export async function clearExtendedCandidateData(
       ),
     );
 
-  // AI chats about this candidate, as candidate deletion does.
-  await tx.delete(aiConversations).where(
-    and(
-      eq(aiConversations.workspaceId, workspaceId),
-      or(
-        eq(aiConversations.candidateId, candidateId),
-        inArray(
-          aiConversations.id,
-          tx
-            .select({ id: aiConversationCandidates.conversationId })
-            .from(aiConversationCandidates)
-            .where(eq(aiConversationCandidates.candidateId, candidateId)),
-        ),
-      ),
-    ),
-  );
   await tx
     .update(mailIdempotencyKeys)
     .set({ error: null, updatedAt: keep(mailIdempotencyKeys.updatedAt) })
@@ -380,14 +451,16 @@ export async function clearExtendedCandidateData(
       ),
     );
 
-  // The rows found before the transaction, checked again under it.
-  const pattern = relatedIds.join("|");
-  const stillMentions = (name: keyof PayloadMatches) => {
+  // Rows found before the transaction plus newer ones, checked again under it.
+  const terms = [...relatedIds, ...person.emails].map((term) => term.toLowerCase());
+  const matches = await withNewerMatches(tx, workspaceId, terms, found);
+  await clearCandidateChats(tx, ref, person, matches.aiMessages);
+  const stillMentions = (name: PayloadName) => {
     const { table, columns } = PAYLOADS[name];
     return and(
       eq(table.workspaceId, workspaceId),
       inArray(table.id, matches[name]),
-      sql`${text(columns)} ~ ${pattern}`,
+      sql`lower(${text(columns)}) ~ ${pattern(terms)}`,
     )!;
   };
   if (matches.aiActionReceipts.length > 0) {
@@ -403,9 +476,19 @@ export async function clearExtendedCandidateData(
       .where(stillMentions("apiIdempotencyKeys"));
   }
   if (matches.automationAiJobs.length > 0) {
+    // A job not yet run would run on their data.
     await tx
       .update(automationAiJobs)
-      .set({ input: {}, result: null, error: null, updatedAt: keep(automationAiJobs.updatedAt) })
+      .set({
+        status: sql`case when ${automationAiJobs.status} in ('queued', 'running') then 'cancelled' else ${automationAiJobs.status} end`,
+        input: {},
+        result: null,
+        error: null,
+        lockedAt: null,
+        lockedBy: null,
+        leaseUntil: null,
+        updatedAt: keep(automationAiJobs.updatedAt),
+      })
       .where(stillMentions("automationAiJobs"));
   }
   if (matches.automationAiProposals.length > 0) {
@@ -415,18 +498,109 @@ export async function clearExtendedCandidateData(
       .where(stillMentions("automationAiProposals"));
   }
   if (matches.workflowRuns.length > 0) {
-    await clearAutomationRuns(tx, stillMentions("workflowRuns"));
+    await clearAutomationRuns(tx, ref, terms, stillMentions("workflowRuns"));
+  }
+  // The sender's id for an inbound webhook can be their address.
+  if (person.emails.length > 0) {
+    await tx
+      .update(workflowWebhookReceipts)
+      .set({ externalEventId: sql`'redacted:' || ${workflowWebhookReceipts.id}::text` })
+      .where(
+        and(
+          eq(workflowWebhookReceipts.workspaceId, workspaceId),
+          sql`lower(${workflowWebhookReceipts.externalEventId}) ~ ${pattern(person.emails)}`,
+        ),
+      );
   }
 }
 
+/** Replace every object that names one of `terms`, without reaching past another candidate. */
+function pruned(value: unknown, terms: readonly string[], others: readonly string[]): unknown {
+  if (typeof value === "string") {
+    return terms.some((term) => value.toLowerCase().includes(term)) ? REDACTED : value;
+  }
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => pruned(item, terms, others));
+  const holds = (ids: readonly string[]) => {
+    const json = JSON.stringify(value).toLowerCase();
+    return ids.some((id) => json.includes(id));
+  };
+  const namesThem = Object.values(value).some(
+    (child) => typeof child === "string" && terms.some((term) => child.toLowerCase().includes(term)),
+  );
+  if (namesThem && !holds(others)) return {};
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, pruned(child, terms, others)]));
+}
+
+/** Other candidates a run's data refers to: their share of it must survive. */
+async function othersIn(tx: Tx, ref: CandidateRef, data: unknown): Promise<string[]> {
+  const ids = [...new Set(JSON.stringify(data).toLowerCase().match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) ?? [])];
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .select({ id: candidates.id })
+    .from(candidates)
+    .where(and(eq(candidates.workspaceId, ref.workspaceId), inArray(candidates.id, ids), ne(candidates.id, ref.candidateId)));
+  return rows.map((row) => row.id);
+}
+
+/** A worker holds one of these runs right now: come back when it has finished. */
+export class CandidateBusyError extends Error {
+  constructor() {
+    super("An automation run about this candidate is executing.");
+  }
+}
+
+const RUN_LOCK_MS = 5 * 60_000;
+
 /** Runs about this candidate keep their status and dates, not their data. */
-async function clearAutomationRuns(tx: Tx, aboutCandidate: SQL) {
-  const runs = await tx
-    .select({ id: workflowRuns.id })
-    .from(workflowRuns)
-    .where(aboutCandidate)
-    .for("update");
-  const runIds = runs.map((row) => row.id);
+async function clearAutomationRuns(tx: Tx, ref: CandidateRef, terms: readonly string[], aboutCandidate: SQL) {
+  const runs = await tx.select().from(workflowRuns).where(aboutCandidate).for("update");
+  if (runs.length === 0) return;
+  const clock = Date.now();
+  const executing = runs.some(
+    (run) =>
+      run.status === "running" &&
+      run.lockedBy !== null &&
+      (run.engineVersion === 2
+        ? run.logicalStatus === "running" && (run.leaseUntil?.getTime() ?? 0) > clock
+        : (run.lockedAt?.getTime() ?? 0) > clock - RUN_LOCK_MS),
+  );
+  if (executing) throw new CandidateBusyError();
+
+  // A run about several candidates loses only this one's data and goes on.
+  const runIds: string[] = [];
+  for (const run of runs) {
+    const data = [run.triggerPayload, run.contextSnapshot];
+    const others = await othersIn(tx, ref, data);
+    if (others.length === 0) {
+      runIds.push(run.id);
+      continue;
+    }
+    await tx
+      .update(workflowRuns)
+      .set({
+        triggerPayload: pruned(run.triggerPayload, terms, others),
+        contextSnapshot: pruned(run.contextSnapshot, terms, others),
+        updatedAt: keep(workflowRuns.updatedAt),
+      })
+      .where(eq(workflowRuns.id, run.id));
+    for (const node of await tx.select().from(workflowNodeExecutions).where(eq(workflowNodeExecutions.runId, run.id))) {
+      await tx
+        .update(workflowNodeExecutions)
+        .set({
+          inputSnapshot: pruned(node.inputSnapshot, terms, others),
+          output: pruned(node.output, terms, others),
+          updatedAt: keep(workflowNodeExecutions.updatedAt),
+        })
+        .where(eq(workflowNodeExecutions.id, node.id));
+    }
+    for (const step of await tx.select().from(workflowRunSteps).where(eq(workflowRunSteps.runId, run.id))) {
+      await tx
+        .update(workflowRunSteps)
+        .set({ actionInput: pruned(step.actionInput, terms, others), result: pruned(step.result, terms, others) })
+        .where(eq(workflowRunSteps.id, step.id));
+    }
+  }
   if (runIds.length === 0) return;
 
   // An unfinished run has nothing left to act on once its data is gone.
@@ -485,7 +659,10 @@ async function clearAutomationRuns(tx: Tx, aboutCandidate: SQL) {
   if (executions.length > 0) {
     await tx
       .update(workflowNodeAttempts)
-      .set({ errorDetails: null })
+      .set({
+        errorDetails: null,
+        status: sql`case when ${workflowNodeAttempts.status} in ('running', 'waiting') then 'cancelled' else ${workflowNodeAttempts.status} end`,
+      })
       .where(inArray(workflowNodeAttempts.executionId, executions.map((row) => row.id)));
   }
   await tx
