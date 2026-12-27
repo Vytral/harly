@@ -39,6 +39,7 @@ export const POST = withApi(
       url: values.url,
       events: values.events,
       description: values.description,
+      filters: values.filters,
     });
     const response = apiOk(
       { ...serializeWebhookEndpoint(endpoint), secret },

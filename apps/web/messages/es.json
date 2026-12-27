@@ -2689,6 +2689,29 @@
       "noDescription": "Aún no hay descripción.",
       "applicationHint": "Las preguntas que responden los candidatos al postularse y qué campos son obligatorios.",
       "advancedHint": "Palabras clave, fotos de la oficina y otros ajustes de la página del puesto."
+    },
+    "duplicateDialog": {
+      "title": "Duplicar “{title}”",
+      "description": "Obtienes un borrador nuevo. El puesto original no cambia.",
+      "copiedTitle": "Se copia",
+      "notCopiedTitle": "No se copia",
+      "copied": {
+        "posting": "Texto de la oferta y ajustes del puesto, incluida su regla de correos por etapa",
+        "stages": "Etapas del proceso con sus plazos, reglas de correo, avisos al equipo y tipo de entrevista",
+        "form": "Formulario de postulación y preguntas",
+        "documents": "Documentos requeridos",
+        "kits": "Guías de entrevista",
+        "criteria": "Criterios de evaluación, como borrador sin publicar. Los criterios privados siguen siendo privados."
+      },
+      "notCopied": {
+        "people": "Personas: candidatos, postulaciones y el equipo de selección. Tú quedas como reclutador.",
+        "links": "Dirección pública, enlaces de reserva y todo lo ya enviado",
+        "history": "Historial: entrevistas, puntuaciones, ofertas, tareas y aprobaciones",
+        "publication": "Publicación y fecha de cierre",
+        "automations": "Automatizaciones configuradas para el puesto original"
+      },
+      "cancel": "Cancelar",
+      "confirm": "Duplicar puesto"
     }
   },
   "emailPreference": {
@@ -3058,6 +3081,21 @@
       "notifyCandidate": "Avisar al candidato de los cambios",
       "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos.",
       "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio."
+    },
+    "duplicates": {
+      "tab": "Duplicados",
+      "title": "Posibles duplicados",
+      "description": "Perfiles que comparten correo, teléfono, enlace de perfil o nombre completo.",
+      "count": "{count, plural, one {# par por revisar} other {# pares por revisar}}",
+      "countMore": "Los {count} pares más probables. Aparecen más a medida que resuelves estos.",
+      "notSame": "No son la misma persona",
+      "notSameFor": "No son la misma persona: {first} y {second}",
+      "review": "Revisar fusión",
+      "reviewFor": "Revisar la fusión de {first} y {second}",
+      "dismissed": "Este par no se volverá a sugerir.",
+      "emptyTitle": "No hay duplicados que revisar",
+      "emptyDescription": "Aquí aparecen los pares nuevos cuando dos perfiles comparten datos de identidad.",
+      "added": "Añadido el {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6499,6 +6537,30 @@
           "experienceYears": "Años de experiencia",
           "educationEntries": "Educación",
           "experienceEntries": "Experiencia laboral"
+        },
+        "blockers": {
+          "sameCandidate": "Elige dos candidatos distintos.",
+          "anonymized": "No se puede fusionar un candidato cuyos datos se anonimizaron.",
+          "openPrivacyRequest": "Uno de ellos tiene una solicitud de privacidad o una eliminación en curso. Termínala antes de fusionar.",
+          "sameJob": "Los dos tienen una postulación en curso para {job}. Primero rechaza o retira una.",
+          "outOfScope": "Uno de ellos tiene postulaciones en puestos a los que no tienes acceso, así que no puedes fusionarlos.",
+          "legalHold": "Hay documentos de uno de ellos bajo retención legal. Libérala antes de fusionar.",
+          "bulkRunning": "Una acción en segundo plano aún está procesando a uno de ellos. Espera a que termine o detenla.",
+          "rejectionPending": "Todavía no se ha enviado un correo de rechazo a uno de ellos. Fusiona cuando se haya enviado.",
+          "alreadyMerged": "Estos perfiles ya se fusionaron. Recarga la página."
+        },
+        "stays": "Se conserva",
+        "goes": "Se fusiona en él",
+        "noApplications": "Sin postulaciones",
+        "lostTitle": "Qué se pierde",
+        "losses": {
+          "profile": "El perfil separado de {name} ({email}) y los datos que no conserves abajo",
+          "sessions": "{count, plural, one {Se cierra # sesión del portal} other {Se cierran # sesiones del portal}}",
+          "password": "Su contraseña del portal: se conserva la del perfil que queda",
+          "links": "{count, plural, one {# enlace enviado por correo deja de funcionar} other {# enlaces enviados por correo dejan de funcionar}}",
+          "invitations": "{count, plural, one {Se retira # invitación de reserva abierta. Envía una nueva.} other {Se retiran # invitaciones de reserva abiertas. Envía nuevas.}}",
+          "tags": "{count, plural, one {# etiqueta repetida} other {# etiquetas repetidas}}",
+          "poolEntry": "Su entrada en la bolsa de talento: queda la otra"
         }
       },
       "availabilityCard": {
@@ -7161,7 +7223,7 @@
         "deleteEndpointDescription": "Harly dejará de enviar eventos a <code>{url}</code> y se borrará su historial de entregas. No se puede deshacer.",
         "deleteEndpoint": "Eliminar endpoint",
         "rotateSecretTitle": "¿Regenerar el secreto de firma?",
-        "rotateSecretDescription": "El secreto anterior dejará de funcionar de inmediato. Actualiza ya tu servidor con el nuevo, o rechazará las peticiones de Harly.",
+        "rotateSecretDescription": "Recibirás un secreto nuevo, que se muestra una sola vez. Mientras los dos sean válidos, Harly sigue firmando con el anterior y añade una segunda cabecera firmada con el nuevo.",
         "rotateSecret": "Regenerar secreto",
         "newSigningSecret": "Nuevo secreto de firma",
         "endpointCreated": "Endpoint creado",
@@ -7175,7 +7237,8 @@
           "active": "Activo",
           "paused": "Pausado",
           "failing": "Con errores",
-          "new": "Esperando el primer evento"
+          "new": "Esperando el primer evento",
+          "off": "Desactivado"
         },
         "noDeliveriesYet": "Aún no hay entregas",
         "lastDelivered": "Última entrega {at}",
@@ -7246,7 +7309,58 @@
         "statusFailed": "Fallido",
         "attempts": "{count, plural, one {# intento} other {# intentos}}",
         "nextAutomaticRetry": "Próximo reintento automático {when}",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "overlapLegend": "Mantener el secreto anterior durante",
+        "overlap": {
+          "h24": "24 horas (recomendado)",
+          "h1": "1 hora",
+          "h168": "7 días",
+          "h0": "Nada: deja de funcionar ya (si se ha filtrado)"
+        },
+        "rotationTitle": "El secreto anterior dejará de firmar {when}",
+        "rotationBody": "Hasta entonces, comprueba el secreto nuevo con <code>X-Harly-Signature-256-New</code>. Después firmará <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Retirar ya el secreto anterior",
+        "oldSecretRetired": "Secreto anterior retirado",
+        "turnOff": "Desactivar (los eventos no se guardan)",
+        "turnOn": "Activar",
+        "endpointTurnedOff": "Endpoint desactivado",
+        "endpointTurnedOn": "Endpoint activado",
+        "pausedTitle": "Pausado {when}",
+        "pausedBody": "{count, plural, =0 {No hay nada en espera. Los eventos nuevos se acumulan hasta que reanudes.} one {# entrega en espera. Los eventos nuevos se acumulan hasta que reanudes.} other {# entregas en espera. Los eventos nuevos se acumulan hasta que reanudes.}}",
+        "resume": "Reanudar",
+        "resumeAndReplay": "Reanudar y reenviar fallidas",
+        "resumedAndReplayed": "{count, plural, =0 {Reanudado} one {Reanudado. # entrega en cola de nuevo} other {Reanudado. # entregas en cola de nuevo}}",
+        "onlyFor": "Solo para: {list}",
+        "anotherJob": "Una oferta que no puedes ver",
+        "filterTitle": "Solo para algunas ofertas (opcional)",
+        "filterHelp": "Elige ofertas o departamentos, o nada para todas. Los eventos que no tratan de una oferta, como un candidato nuevo, se envían siempre.",
+        "filterJobs": "Solo estas ofertas",
+        "filterDepartments": "Solo estos departamentos",
+        "filterNoJobs": "Todavía no hay ofertas.",
+        "showExample": "Ver ejemplo",
+        "hideExample": "Ocultar ejemplo",
+        "searchLabel": "Buscar entregas",
+        "searchPlaceholder": "ID de registro, evento o entrega, código de estado o error",
+        "search": "Buscar",
+        "statusFilter": "Filtrar por estado",
+        "eventFilter": "Filtrar por evento",
+        "anyStatus": "Cualquier estado",
+        "anyEvent": "Cualquier evento",
+        "statusWaiting": "En espera",
+        "noMatches": "Ninguna entrega coincide",
+        "noMatchesHint": "Cambia la búsqueda o los filtros.",
+        "loadOlder": "Ver entregas anteriores",
+        "replayMark": "Reenvío",
+        "replayFailedSince": "Reenviar lo que falló en",
+        "replayFailed": "Reenviar fallidas",
+        "period": {
+          "h1": "la última hora",
+          "h24": "las últimas 24 horas",
+          "h168": "los últimos 7 días",
+          "h720": "los últimos 30 días"
+        },
+        "replayQueued": "{count, plural, =0 {No hay nada que reenviar} one {# entrega en cola de nuevo} other {# entregas en cola de nuevo}}{skipped, plural, =0 {} one {. # ya no se puede enviar} other {. # ya no se pueden enviar}}",
+        "replayQueuedMore": "{count} entregas en cola de nuevo. Quedan más: vuelve a reenviar en un momento."
       }
     },
     "documentTemplates": {
@@ -9168,12 +9282,9 @@
         },
         "couldNotRemove": "No se pudo quitar del banco de talento.",
         "removed": "Quitado del banco de talento.",
-        "couldNotRemoveCandidates": "No se pudieron quitar los candidatos.",
-        "bulkRemoved": "{count, plural, one {Quitado # candidato del banco de talento.} other {Quitados # candidatos del banco de talento.}}",
         "emptyTitle": "No hay candidatos en el banco de talento",
         "emptyDescription": "Añade candidatos a la bolsa desde su perfil o desde la lista de candidatos para tenerlos disponibles para futuros puestos.",
         "notScored": "Sin puntuar",
-        "addedOn": "Añadido el {date}",
         "actionsFor": "Acciones para {name}",
         "viewProfile": "Ver perfil",
         "assignToJob": "Asignar a puesto",
@@ -9184,8 +9295,6 @@
         "noMatchTitle": "Ningún candidato coincide con estos filtros",
         "noMatchDescription": "Prueba con otro nombre, correo, habilidad u origen.",
         "clearFilters": "Quitar filtros",
-        "selectAll": "Seleccionar a todos los candidatos",
-        "selectCandidate": "Seleccionar a {name}",
         "headers": {
           "candidate": "Candidato",
           "skills": "Habilidades",
@@ -9195,15 +9304,20 @@
           "actions": "Acciones"
         },
         "remove": "Quitar",
-        "nounSingular": "candidato",
-        "nounPlural": "candidatos",
         "bulkCandidates": "{count, plural, one {# candidato} other {# candidatos}}",
-        "browseCandidates": "Explorar candidatos",
         "tagFilter": "Etiqueta",
         "skillFilter": "Habilidad",
         "loadMore": "Cargar más",
         "loading": "Cargando…",
-        "couldNotLoad": "No se pudieron cargar más candidatos."
+        "couldNotLoad": "No se pudieron cargar más candidatos.",
+        "tableLabel": "Bolsa de talento",
+        "consentEnded": "Consentimiento finalizado",
+        "consentFilter": "Consentimiento",
+        "consents": {
+          "live": "Vigente",
+          "ended": "Caducado o retirado",
+          "none": "Nunca se pidió"
+        }
       }
     },
     "portal": {
@@ -13928,7 +14042,8 @@
         "owner": "Asignar responsable",
         "tag": "Añadir etiqueta",
         "pool": "Añadir al banco de talento",
-        "email": "Escribir"
+        "email": "Escribir",
+        "poolRemove": "Quitar del banco de talento"
       },
       "dialog": {
         "chooseHint": "Nada cambia hasta que lo revises.",
@@ -13973,7 +14088,8 @@
           "owner": "Asignar responsable",
           "tag": "Añadir una etiqueta",
           "pool": "Añadir al banco de talento",
-          "email": "Escribir a candidatos"
+          "email": "Escribir a candidatos",
+          "poolRemove": "Quitar del banco de talento"
         },
         "confirm": {
           "move": "Mover {count, plural, one {# candidatura} other {# candidaturas}}",
@@ -13981,7 +14097,8 @@
           "owner": "Asignar responsable a {count, plural, one {# candidatura} other {# candidaturas}}",
           "tag": "Etiquetar a {count, plural, one {# persona} other {# personas}}",
           "pool": "Añadir a {count, plural, one {# persona} other {# personas}}",
-          "email": "Escribir a {count, plural, one {# persona} other {# personas}}"
+          "email": "Escribir a {count, plural, one {# persona} other {# personas}}",
+          "poolRemove": "Quitar a {count, plural, one {# persona} other {# personas}}"
         },
         "moveNeedsOneJob": "Estas personas no son todas de la misma vacante. Filtra la lista por vacante o muévelas desde el pipeline de esa vacante."
       },
@@ -14022,7 +14139,9 @@
         "invalidStage": "esa etapa ya no está disponible",
         "emailRule": "los correos de etapa están desactivados",
         "conflict": "alguien lo cambió en el mismo momento",
-        "error": "no se pudo completar"
+        "error": "no se pudo completar",
+        "notInPool": "no está en el banco de talento",
+        "consentEnded": "el consentimiento para contactarle caducó o se retiró"
       },
       "runs": {
         "region": "Acciones en segundo plano",
@@ -14033,7 +14152,8 @@
           "tag": "Añadiendo una etiqueta",
           "pool": "Añadiendo al banco de talento",
           "email": "Escribiendo a candidatos",
-          "undo": "Deshaciendo"
+          "undo": "Deshaciendo",
+          "poolRemove": "Quitando del banco de talento"
         },
         "finished": "{done, number} hechos, {skipped, number} fuera, {failed, number} con error",
         "stopped": "Detenida. {done, number} hechos, {skipped, number} fuera, {failed, number} con error",
@@ -15980,7 +16100,10 @@
           "scorecardSubmitted": "Alguien envía o actualiza el feedback de una entrevista.",
           "applicationOwnerChanged": "Una postulación se asigna a otro responsable o queda sin asignar.",
           "candidateTagAdded": "Se añade una etiqueta a un candidato. El evento solo lleva identificadores.",
-          "candidateTagRemoved": "Se quita una etiqueta a un candidato. El evento solo lleva identificadores."
+          "candidateTagRemoved": "Se quita una etiqueta a un candidato. El evento solo lleva identificadores.",
+          "criteriaPublished": "Se publican nuevos criterios de evaluación de una oferta.",
+          "evaluationReviewed": "Alguien confirma o cambia un veredicto.",
+          "evaluationRunCompleted": "Termina una reevaluación."
         }
       }
     },
@@ -16364,6 +16487,10 @@
       "feedbackReminder": {
         "title": "{actor} está esperando tu feedback sobre {candidateName}",
         "body": "{job}"
+      },
+      "webhookPaused": {
+        "title": "Webhook en pausa",
+        "body": "Los envíos a {host} fallaban una y otra vez, así que Harly pausó el endpoint. Los eventos nuevos están en espera."
       }
     },
     "onboarding": {
@@ -18122,8 +18249,15 @@
         "rotateSecretFailed": "No se pudo rotar el secreto.",
         "loadDeliveriesFailed": "No se pudieron cargar los envíos.",
         "replayDeliveryFailed": "No se pudo reenviar la entrega.",
-        "endpointPaused": "Este endpoint está en pausa. Reanúdalo para enviar un evento de prueba.",
-        "sendTestFailed": "No se pudo enviar el evento de prueba."
+        "endpointPaused": "Este endpoint está desactivado. Actívalo para enviar un evento de prueba.",
+        "sendTestFailed": "No se pudo enviar el evento de prueba.",
+        "unknownJob": "Una oferta del filtro ya no existe. Quítala y vuelve a guardar.",
+        "rotationInProgress": "Aún hay una rotación en curso. Retira primero el secreto anterior.",
+        "notSubscribed": "Este endpoint ya no pide este evento.",
+        "bodyRemoved": "El contenido de esta entrega ya no se conserva, así que no se puede reenviar.",
+        "subjectErased": "La persona de esta entrega se ha suprimido, así que no se reenvía.",
+        "endpointOff": "Este endpoint está desactivado. Actívalo primero.",
+        "tooMany": "Demasiados reenvíos seguidos. Espera unos minutos y vuelve a intentarlo."
       }
     },
     "security": {

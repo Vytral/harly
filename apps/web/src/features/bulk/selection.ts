@@ -8,6 +8,8 @@ import { parseCandidateFilter } from "@/features/filters/candidate-filter";
 import { listCandidateIds } from "@/features/filters/candidate-page";
 import { pipelineFilter } from "@/features/pipeline/filter";
 import { pipelineWhere } from "@/features/pipeline/filter-sql";
+import { listPoolIds } from "@/features/pool/data";
+import { parsePoolFilter } from "@/features/pool/url-filters";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
 
 import type { TargetRef } from "./classify";
@@ -52,6 +54,10 @@ export async function resolveSelection(
             .where(and(eq(applications.workspaceId, actor.workspaceId), inArray(applications.id, ids)))
         : [];
     }
+  } else if (selection.kind === "pool") {
+    // People, not applications: an action on applications finds none.
+    const ids = await listPoolIds(actor, parsePoolFilter(params(selection.search)), MAX_BULK_TARGETS + 1);
+    pairs = ids.map((candidateId) => ({ candidateId, applicationId: null }));
   } else if (selection.kind === "directory") {
     pairs = await listCandidateIds(actor, parseCandidateFilter(params(selection.search)), {
       max: MAX_BULK_TARGETS + 1,

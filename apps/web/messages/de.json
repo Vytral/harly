@@ -2689,6 +2689,29 @@
       "noDescription": "Noch keine Beschreibung.",
       "applicationHint": "Die Fragen, die Kandidat:innen bei der Bewerbung beantworten, und welche Felder Pflicht sind.",
       "advancedHint": "Schlagwörter, Bürofotos und weitere Einstellungen für die Stellenseite."
+    },
+    "duplicateDialog": {
+      "title": "„{title}“ duplizieren",
+      "description": "Du bekommst einen neuen Entwurf. Die ursprüngliche Stelle bleibt, wie sie ist.",
+      "copiedTitle": "Wird kopiert",
+      "notCopiedTitle": "Wird nicht kopiert",
+      "copied": {
+        "posting": "Ausschreibungstext und Einstellungen der Stelle, auch die Regel für Phasen-E-Mails",
+        "stages": "Pipeline-Phasen mit Fristen, E-Mail-Regeln, Teamhinweisen und Interviewart",
+        "form": "Bewerbungsformular und Fragen",
+        "documents": "Geforderte Dokumente",
+        "kits": "Interviewleitfäden",
+        "criteria": "Bewertungskriterien als unveröffentlichter Entwurf. Private Kriterien bleiben privat."
+      },
+      "notCopied": {
+        "people": "Personen: Kandidaten, Bewerbungen und das Hiring-Team. Du wirst Recruiter der Stelle.",
+        "links": "Öffentliche Adresse, Buchungslinks und alles bereits Verschickte",
+        "history": "Verlauf: Interviews, Bewertungen, Angebote, Aufgaben und Freigaben",
+        "publication": "Veröffentlichung und Enddatum",
+        "automations": "Für die ursprüngliche Stelle eingerichtete Automatisierungen"
+      },
+      "cancel": "Abbrechen",
+      "confirm": "Stelle duplizieren"
     }
   },
   "emailPreference": {
@@ -3058,6 +3081,21 @@
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
       "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor."
+    },
+    "duplicates": {
+      "tab": "Dubletten",
+      "title": "Mögliche Dubletten",
+      "description": "Profile mit gleicher E-Mail, Telefonnummer, Profillink oder gleichem vollen Namen.",
+      "count": "{count, plural, one {# Paar zu prüfen} other {# Paare zu prüfen}}",
+      "countMore": "Die {count} wahrscheinlichsten Paare. Weitere erscheinen, wenn du diese bearbeitest.",
+      "notSame": "Nicht dieselbe Person",
+      "notSameFor": "Nicht dieselbe Person: {first} und {second}",
+      "review": "Zusammenführung prüfen",
+      "reviewFor": "Zusammenführung von {first} und {second} prüfen",
+      "dismissed": "Dieses Paar wird nicht mehr vorgeschlagen.",
+      "emptyTitle": "Keine Dubletten zu prüfen",
+      "emptyDescription": "Neue Paare erscheinen hier, wenn zwei Profile dieselben Identitätsdaten haben.",
+      "added": "Hinzugefügt am {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6499,6 +6537,30 @@
           "experienceYears": "Jahre Berufserfahrung",
           "educationEntries": "Ausbildung",
           "experienceEntries": "Berufserfahrung"
+        },
+        "blockers": {
+          "sameCandidate": "Wähle zwei verschiedene Kandidaten.",
+          "anonymized": "Ein Kandidat mit anonymisierten Daten kann nicht zusammengeführt werden.",
+          "openPrivacyRequest": "Für einen von beiden läuft eine Datenschutzanfrage oder Löschung. Schließe sie vor dem Zusammenführen ab.",
+          "sameJob": "Beide haben eine laufende Bewerbung für {job}. Lehne zuerst eine ab oder ziehe sie zurück.",
+          "outOfScope": "Einer von beiden hat Bewerbungen auf Stellen, auf die du keinen Zugriff hast. Du kannst sie nicht zusammenführen.",
+          "legalHold": "Dokumente von einem der beiden unterliegen einer rechtlichen Aufbewahrungssperre. Hebe sie vor dem Zusammenführen auf.",
+          "bulkRunning": "Eine Hintergrundaktion bearbeitet noch einen von beiden. Warte, bis sie fertig ist, oder stoppe sie.",
+          "rejectionPending": "Eine Absage-E-Mail an einen von beiden wurde noch nicht gesendet. Führe sie zusammen, nachdem sie verschickt ist.",
+          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu."
+        },
+        "stays": "Bleibt",
+        "goes": "Wird hineingeführt",
+        "noApplications": "Keine Bewerbungen",
+        "lostTitle": "Was verloren geht",
+        "losses": {
+          "profile": "Das eigene Profil von {name} ({email}) und die Angaben, die du unten nicht behältst",
+          "sessions": "{count, plural, one {# Portalsitzung wird abgemeldet} other {# Portalsitzungen werden abgemeldet}}",
+          "password": "Sein Portalpasswort: Es bleibt das des verbleibenden Profils",
+          "links": "{count, plural, one {# per E-Mail verschickter Link funktioniert nicht mehr} other {# per E-Mail verschickte Links funktionieren nicht mehr}}",
+          "invitations": "{count, plural, one {# offene Buchungseinladung wird zurückgezogen. Sende eine neue.} other {# offene Buchungseinladungen werden zurückgezogen. Sende neue.}}",
+          "tags": "{count, plural, one {# doppeltes Tag} other {# doppelte Tags}}",
+          "poolEntry": "Sein Talentpool-Eintrag: Der andere bleibt"
         }
       },
       "availabilityCard": {
@@ -7161,7 +7223,7 @@
         "deleteEndpointDescription": "Harly sendet keine Ereignisse mehr an <code>{url}</code>, der Zustellverlauf wird entfernt. Das lässt sich nicht rückgängig machen.",
         "deleteEndpoint": "Endpunkt löschen",
         "rotateSecretTitle": "Signaturgeheimnis erneuern?",
-        "rotateSecretDescription": "Das alte Geheimnis funktioniert sofort nicht mehr. Aktualisiere deinen Server direkt mit dem neuen, sonst lehnt er Harly-Anfragen ab.",
+        "rotateSecretDescription": "Du bekommst ein neues Geheimnis, das nur einmal angezeigt wird. Solange beide gelten, signiert Harly weiter mit dem alten und ergänzt einen zweiten Header, der mit dem neuen signiert ist.",
         "rotateSecret": "Geheimnis erneuern",
         "newSigningSecret": "Neues Signaturgeheimnis",
         "endpointCreated": "Endpunkt erstellt",
@@ -7175,7 +7237,8 @@
           "active": "Aktiv",
           "paused": "Pausiert",
           "failing": "Fehlerhaft",
-          "new": "Wartet auf das erste Ereignis"
+          "new": "Wartet auf das erste Ereignis",
+          "off": "Ausgeschaltet"
         },
         "noDeliveriesYet": "Noch keine Zustellungen",
         "lastDelivered": "Zuletzt zugestellt {at}",
@@ -7246,7 +7309,58 @@
         "statusFailed": "Fehlgeschlagen",
         "attempts": "{count, plural, one {# Versuch} other {# Versuche}}",
         "nextAutomaticRetry": "Nächster automatischer Versuch {when}",
-        "retry": "Wiederholen"
+        "retry": "Wiederholen",
+        "overlapLegend": "Das alte Geheimnis behalten für",
+        "overlap": {
+          "h24": "24 Stunden (empfohlen)",
+          "h1": "1 Stunde",
+          "h168": "7 Tage",
+          "h0": "Gar nicht: Es gilt ab sofort nicht mehr (falls es bekannt geworden ist)"
+        },
+        "rotationTitle": "Das alte Geheimnis signiert nur noch bis {when}",
+        "rotationBody": "Bis dahin prüfst du das neue Geheimnis mit <code>X-Harly-Signature-256-New</code>. Danach signiert es <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Altes Geheimnis jetzt abschalten",
+        "oldSecretRetired": "Altes Geheimnis abgeschaltet",
+        "turnOff": "Ausschalten (Ereignisse werden nicht gespeichert)",
+        "turnOn": "Einschalten",
+        "endpointTurnedOff": "Endpunkt ausgeschaltet",
+        "endpointTurnedOn": "Endpunkt eingeschaltet",
+        "pausedTitle": "Pausiert {when}",
+        "pausedBody": "{count, plural, =0 {Nichts wartet. Neue Ereignisse werden gesammelt, bis du fortsetzt.} one {# Zustellung wartet. Neue Ereignisse werden gesammelt, bis du fortsetzt.} other {# Zustellungen warten. Neue Ereignisse werden gesammelt, bis du fortsetzt.}}",
+        "resume": "Fortsetzen",
+        "resumeAndReplay": "Fortsetzen und Fehlgeschlagene erneut senden",
+        "resumedAndReplayed": "{count, plural, =0 {Fortgesetzt} one {Fortgesetzt. # Zustellung erneut eingereiht} other {Fortgesetzt. # Zustellungen erneut eingereiht}}",
+        "onlyFor": "Nur für: {list}",
+        "anotherJob": "Eine Stelle, die du nicht sehen kannst",
+        "filterTitle": "Nur für bestimmte Stellen (optional)",
+        "filterHelp": "Wähle Stellen oder Abteilungen, oder nichts für alle. Ereignisse ohne Bezug zu einer Stelle, etwa neue Kandidaten, werden immer gesendet.",
+        "filterJobs": "Nur diese Stellen",
+        "filterDepartments": "Nur diese Abteilungen",
+        "filterNoJobs": "Es gibt noch keine Stellen.",
+        "showExample": "Beispiel anzeigen",
+        "hideExample": "Beispiel ausblenden",
+        "searchLabel": "Zustellungen durchsuchen",
+        "searchPlaceholder": "Datensatz-, Ereignis- oder Zustellungs-ID, Statuscode oder Fehler",
+        "search": "Suchen",
+        "statusFilter": "Nach Status filtern",
+        "eventFilter": "Nach Ereignis filtern",
+        "anyStatus": "Jeder Status",
+        "anyEvent": "Jedes Ereignis",
+        "statusWaiting": "Wartet",
+        "noMatches": "Keine passenden Zustellungen",
+        "noMatchesHint": "Ändere die Suche oder die Filter.",
+        "loadOlder": "Ältere Zustellungen anzeigen",
+        "replayMark": "Erneut gesendet",
+        "replayFailedSince": "Fehlgeschlagene erneut senden aus",
+        "replayFailed": "Erneut senden",
+        "period": {
+          "h1": "der letzten Stunde",
+          "h24": "den letzten 24 Stunden",
+          "h168": "den letzten 7 Tagen",
+          "h720": "den letzten 30 Tagen"
+        },
+        "replayQueued": "{count, plural, =0 {Nichts erneut zu senden} one {# Zustellung erneut eingereiht} other {# Zustellungen erneut eingereiht}}{skipped, plural, =0 {} one {. # kann nicht mehr gesendet werden} other {. # können nicht mehr gesendet werden}}",
+        "replayQueuedMore": "{count} Zustellungen erneut eingereiht. Es gibt noch mehr: Sende gleich noch einmal."
       }
     },
     "documentTemplates": {
@@ -9168,12 +9282,9 @@
         },
         "couldNotRemove": "Konnte nicht aus dem Pool entfernt werden.",
         "removed": "Aus dem Pool entfernt.",
-        "couldNotRemoveCandidates": "Kandidaten konnten nicht entfernt werden.",
-        "bulkRemoved": "{count, plural, one {# Kandidat} other {# Kandidaten}} aus dem Pool entfernt.",
         "emptyTitle": "Keine Kandidaten im Pool",
         "emptyDescription": "Füge Kandidaten über ihr Profil oder die Kandidatenliste zum Pool hinzu, um sie für künftige Stellen verfügbar zu halten.",
         "notScored": "Nicht bewertet",
-        "addedOn": "Hinzugefügt am {date}",
         "actionsFor": "Aktionen für {name}",
         "viewProfile": "Profil ansehen",
         "assignToJob": "Stelle zuweisen",
@@ -9184,8 +9295,6 @@
         "noMatchTitle": "Keine Kandidaten entsprechen diesen Filtern",
         "noMatchDescription": "Probiere einen anderen Namen, eine andere E-Mail, Fähigkeit oder Quelle.",
         "clearFilters": "Filter zurücksetzen",
-        "selectAll": "Alle Kandidaten auswählen",
-        "selectCandidate": "{name} auswählen",
         "headers": {
           "candidate": "Kandidat",
           "skills": "Fähigkeiten",
@@ -9195,15 +9304,20 @@
           "actions": "Aktionen"
         },
         "remove": "Entfernen",
-        "nounSingular": "Kandidat",
-        "nounPlural": "Kandidaten",
         "bulkCandidates": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
-        "browseCandidates": "Kandidat:innen durchsuchen",
         "tagFilter": "Tag",
         "skillFilter": "Fähigkeit",
         "loadMore": "Mehr laden",
         "loading": "Wird geladen…",
-        "couldNotLoad": "Weitere Bewerbungen konnten nicht geladen werden."
+        "couldNotLoad": "Weitere Bewerbungen konnten nicht geladen werden.",
+        "tableLabel": "Talentpool",
+        "consentEnded": "Einwilligung beendet",
+        "consentFilter": "Einwilligung",
+        "consents": {
+          "live": "Gültig",
+          "ended": "Abgelaufen oder widerrufen",
+          "none": "Nie erfragt"
+        }
       }
     },
     "portal": {
@@ -13928,7 +14042,8 @@
         "owner": "Zuständigkeit festlegen",
         "tag": "Schlagwort hinzufügen",
         "pool": "In den Talentpool",
-        "email": "E-Mail"
+        "email": "E-Mail",
+        "poolRemove": "Aus dem Talentpool entfernen"
       },
       "dialog": {
         "chooseHint": "Nichts ändert sich, bevor du es geprüft hast.",
@@ -13973,7 +14088,8 @@
           "owner": "Zuständigkeit festlegen",
           "tag": "Schlagwort hinzufügen",
           "pool": "Zum Talentpool hinzufügen",
-          "email": "Bewerbende anschreiben"
+          "email": "Bewerbende anschreiben",
+          "poolRemove": "Aus dem Talentpool entfernen"
         },
         "confirm": {
           "move": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} verschieben",
@@ -13981,7 +14097,8 @@
           "owner": "Zuständigkeit für {count, plural, one {# Bewerbung} other {# Bewerbungen}} festlegen",
           "tag": "{count, plural, one {# Person} other {# Personen}} markieren",
           "pool": "{count, plural, one {# Person} other {# Personen}} hinzufügen",
-          "email": "{count, plural, one {# Person} other {# Personen}} anschreiben"
+          "email": "{count, plural, one {# Person} other {# Personen}} anschreiben",
+          "poolRemove": "{count, plural, one {# Person} other {# Personen}} entfernen"
         },
         "moveNeedsOneJob": "Diese Personen gehören nicht alle zu einer Stelle. Filtere die Liste nach Stelle oder verschiebe sie in der Pipeline der Stelle."
       },
@@ -14022,7 +14139,9 @@
         "invalidStage": "diese Phase gibt es nicht mehr",
         "emailRule": "Phasen-E-Mails sind ausgeschaltet",
         "conflict": "gleichzeitig von jemand anderem geändert",
-        "error": "konnte nicht ausgeführt werden"
+        "error": "konnte nicht ausgeführt werden",
+        "notInPool": "nicht im Talentpool",
+        "consentEnded": "Einwilligung zur Kontaktaufnahme abgelaufen oder widerrufen"
       },
       "runs": {
         "region": "Aktionen im Hintergrund",
@@ -14033,7 +14152,8 @@
           "tag": "Schlagwort wird hinzugefügt",
           "pool": "Wird zum Talentpool hinzugefügt",
           "email": "Bewerbende werden angeschrieben",
-          "undo": "Wird rückgängig gemacht"
+          "undo": "Wird rückgängig gemacht",
+          "poolRemove": "Wird aus dem Talentpool entfernt"
         },
         "finished": "{done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
         "stopped": "Angehalten. {done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
@@ -15980,7 +16100,10 @@
           "scorecardSubmitted": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
           "applicationOwnerChanged": "Eine Bewerbung wird einer anderen Person zugewiesen oder die Zuweisung entfernt.",
           "candidateTagAdded": "Ein Tag wird hinzugefügt. Das Ereignis enthält nur IDs.",
-          "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs."
+          "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs.",
+          "criteriaPublished": "Neue Bewertungskriterien einer Stelle werden veröffentlicht.",
+          "evaluationReviewed": "Jemand bestätigt oder ändert ein Urteil.",
+          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen."
         }
       }
     },
@@ -16364,6 +16487,10 @@
       "feedbackReminder": {
         "title": "{actor} wartet auf dein Feedback zu {candidateName}",
         "body": "{job}"
+      },
+      "webhookPaused": {
+        "title": "Webhook pausiert",
+        "body": "Zustellungen an {host} sind wiederholt fehlgeschlagen, deshalb hat Harly den Endpunkt pausiert. Neue Ereignisse warten."
       }
     },
     "onboarding": {
@@ -18122,8 +18249,15 @@
         "rotateSecretFailed": "Das Secret konnte nicht rotiert werden.",
         "loadDeliveriesFailed": "Zustellungen konnten nicht geladen werden.",
         "replayDeliveryFailed": "Die Zustellung konnte nicht erneut ausgeführt werden.",
-        "endpointPaused": "Dieser Endpunkt ist pausiert. Setze ihn fort, um ein Test-Event zu senden.",
-        "sendTestFailed": "Das Test-Event konnte nicht gesendet werden."
+        "endpointPaused": "Dieser Endpunkt ist ausgeschaltet. Schalte ihn ein, um ein Test-Event zu senden.",
+        "sendTestFailed": "Das Test-Event konnte nicht gesendet werden.",
+        "unknownJob": "Eine Stelle im Filter gibt es nicht mehr. Entferne sie und speichere erneut.",
+        "rotationInProgress": "Ein Wechsel läuft noch. Schalte zuerst das alte Geheimnis ab.",
+        "notSubscribed": "Dieser Endpunkt fordert dieses Ereignis nicht mehr an.",
+        "bodyRemoved": "Der Inhalt dieser Zustellung wird nicht mehr gespeichert und kann nicht erneut gesendet werden.",
+        "subjectErased": "Die Person, um die es geht, wurde gelöscht. Die Zustellung wird nicht erneut gesendet.",
+        "endpointOff": "Dieser Endpunkt ist ausgeschaltet. Schalte ihn zuerst ein.",
+        "tooMany": "Zu viele erneute Sendungen auf einmal. Warte ein paar Minuten und versuch es erneut."
       }
     },
     "security": {

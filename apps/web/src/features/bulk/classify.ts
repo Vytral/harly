@@ -19,6 +19,7 @@ import {
 
 import { referencedVariables } from "@/features/candidates/bulk-email";
 import { jobsAccessibleToMember, loadJobAccessTargets } from "@/features/jobs/member-access";
+import { consentEndedAmong } from "@/features/pool/consent";
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
@@ -259,7 +260,7 @@ async function checkOwner(
 
 async function checkAlready(
   workspaceId: string,
-  params: Extract<BulkParams, { action: "tag" | "pool" }>,
+  params: Extract<BulkParams, { action: "tag" | "pool" | "poolRemove" }>,
   targets: Target[],
 ) {
   const held = new Set<string>();
@@ -288,6 +289,10 @@ async function checkAlready(
             );
     for (const row of rows) held.add(row.candidateId);
   }
+  if (params.action === "poolRemove") {
+    for (const target of targets) if (!held.has(target.candidateId)) set(target, "notInPool");
+    return;
+  }
   const reason = params.action === "tag" ? "alreadyTagged" : "alreadyInPool";
   for (const target of targets) if (held.has(target.candidateId)) set(target, reason);
 }
@@ -315,10 +320,17 @@ async function checkEmail(
   const pending = await pendingRejectionNotices(workspaceId, theirs.map((row) => row.id));
   const notReady = new Set(theirs.flatMap((row) => (pending.has(row.id) ? [row.candidateId] : [])));
   const applied = new Set(theirs.map((row) => row.candidateId));
+  const ended = new Set<string>();
+  if (params.talentPool) {
+    for (const part of chunks(open.map((target) => target.candidateId))) {
+      for (const id of await consentEndedAmong(workspaceId, part)) ended.add(id);
+    }
+  }
   const needsJob = referencedVariables(`${params.subject}\n${params.body}`).includes(NEEDS_APPLICATION);
   for (const target of open) {
+    if (ended.has(target.candidateId)) set(target, "consentEnded");
     // One reason for all of these, so none of them can be told apart.
-    if (
+    else if (
       notReady.has(target.candidateId) ||
       isSampleEmailAddress(target.email) ||
       blocked.has(target.email.trim().toLowerCase())
@@ -339,7 +351,7 @@ export async function classify(
   if (!APPLICATION_ACTIONS.has(params.action)) {
     const targets = await candidateTargets(actor, refs);
     if (params.action === "email") await checkEmail(actor.workspaceId, params, targets);
-    else if (params.action === "tag" || params.action === "pool") {
+    else if (params.action === "tag" || params.action === "pool" || params.action === "poolRemove") {
       await checkAlready(actor.workspaceId, params, targets);
     }
     return targets;

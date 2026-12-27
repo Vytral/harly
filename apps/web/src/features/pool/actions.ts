@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 import { db } from "@harly/db";
@@ -136,61 +136,6 @@ export async function removeFromPoolAction(input: {
     .update(poolEntries)
     .set({ removedAt: new Date() })
     .where(eq(poolEntries.id, entry.id));
-
-  revalidatePath("/dashboard/talent-pool");
-  revalidatePath("/dashboard/candidates");
-  return { success: true };
-}
-
-const bulkRemoveFromPoolSchema = z.object({
-  candidateIds: z.array(z.string().uuid()).min(1).max(100),
-});
-
-export async function bulkRemoveFromPoolAction(input: {
-  candidateIds: string[];
-}): Promise<PoolActionState> {
-  const t = await getTranslations("server.pool.actions");
-  const parsed = bulkRemoveFromPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: t("invalidSelection") };
-
-  const { organization: workspace } = await requirePermission("candidates:edit");
-
-  // Only candidates the caller can reach are considered; the rest are treated
-  // exactly like candidates that are not in the pool.
-  const reachableIds: string[] = [];
-  for (const candidateId of new Set(parsed.data.candidateIds)) {
-    try {
-      await requireCandidatePermission("candidates:edit", candidateId);
-      reachableIds.push(candidateId);
-    } catch {
-      // Out of scope or unknown: skipped without revealing which.
-    }
-  }
-
-  // Find active pool entries for these candidates
-  const entriesToRemove = reachableIds.length
-    ? await db
-        .select({ id: poolEntries.id, candidateId: poolEntries.candidateId })
-        .from(poolEntries)
-        .where(
-          and(
-            eq(poolEntries.workspaceId, workspace.id),
-            isNull(poolEntries.removedAt),
-            inArray(poolEntries.candidateId, reachableIds),
-          ),
-        )
-    : [];
-
-  if (entriesToRemove.length === 0) {
-    return { success: false, error: t("noCandidatesInPool") };
-  }
-
-  const now = new Date();
-  await Promise.all(
-    entriesToRemove.map((e) =>
-      db.update(poolEntries).set({ removedAt: now }).where(eq(poolEntries.id, e.id)),
-    ),
-  );
 
   revalidatePath("/dashboard/talent-pool");
   revalidatePath("/dashboard/candidates");

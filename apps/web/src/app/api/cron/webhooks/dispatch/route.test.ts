@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/webhooks/dispatch", () => ({ dispatchDueWebhooks: mocks.webhooks }));
+vi.mock("@/server/webhooks/maintenance", () => ({ maintainWebhooks: async () => undefined }));
 vi.mock("@/server/notify/slack", () => ({ dispatchDueSlack: mocks.slack, purgeOldSlackDeliveries: mocks.purge }));
 vi.mock("@/server/cron-auth", () => ({ authorizeCron: async () => ({ ok: true, release: mocks.release }) }));
 vi.mock("@/server/cron-runs", () => ({ startCronRun: () => ({ finish: mocks.finish }) }));
