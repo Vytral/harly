@@ -28,6 +28,9 @@ import {
   type ImportItemView,
   type ImportPhase,
   type ImportPreview,
+  type ImportPreviewFilter,
+  type ImportPreviewKind,
+  type ImportPreviewRow,
   type ImportRunStatus,
   type ImportRunView,
   type ImportSourceKey,
@@ -440,7 +443,7 @@ function view(
       pause: status === "fetching" || status === "committing" || status === "files",
       resume: Boolean(phase),
       cancel: !TERMINAL_STATUSES.includes(status) && status !== "undoing",
-      retry: status === "completed_with_errors",
+      retry: status === "completed_with_errors" && counts.retryable > 0,
       forgetCredentials: live,
       undo: canUndo(run) && actorHoldsPermission(access, "candidates:delete") && counts.created + counts.linked > 0,
     },
@@ -460,7 +463,7 @@ export async function getImportRun(actor: ImportActor, id: string): Promise<Impo
 }
 
 /** The caller's own recent runs, or everyone's for who manages integrations. */
-export async function listImportRuns(actor: ImportActor, limit = 20): Promise<ImportRunView[]> {
+export async function listImportRuns(actor: ImportActor, limit = 20, offset = 0): Promise<ImportRunView[]> {
   const access = await resolveActorAccess(actor.workspaceId, actor.userId);
   if (!access || !actorHoldsPermission(access, "candidates:edit")) throw new ImportError("forbidden");
   const rows = await db
@@ -472,8 +475,9 @@ export async function listImportRuns(actor: ImportActor, limit = 20): Promise<Im
         actorHoldsPermission(access, "integrations:manage") ? undefined : eq(importRuns.createdById, actor.userId),
       ),
     )
-    .orderBy(desc(importRuns.createdAt))
-    .limit(Math.min(Math.max(limit, 1), 50));
+    .orderBy(desc(importRuns.createdAt), desc(importRuns.id))
+    .limit(Math.min(Math.max(limit, 1), 50))
+    .offset(Math.max(Math.trunc(offset) || 0, 0));
   const views: ImportRunView[] = [];
   for (const row of rows) {
     try {
@@ -497,13 +501,7 @@ const FILTERS: Record<ImportItemFilter, SQL | undefined> = {
 
 const rowNumber = sql<number>`(${importItems.decision}->>'row')::int`;
 
-export async function listImportItems(
-  actor: ImportActor,
-  id: string,
-  options: { filter?: ImportItemFilter; cursor?: number | null; limit?: number } = {},
-): Promise<{ items: ImportItemView[]; nextCursor: number | null }> {
-  const { run } = await loadRun(actor, id);
-  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+async function itemPage(run: ImportRun, filter: ImportItemFilter, cursor: number | null | undefined, limit: number) {
   const rows = await db
     .select({
       item: importItems,
@@ -512,7 +510,7 @@ export async function listImportItems(
     })
     .from(importItems)
     .leftJoin(candidates, and(eq(candidates.id, importItems.recordId), eq(candidates.workspaceId, run.workspaceId)))
-    .where(and(runItems(run), FILTERS[options.filter ?? "all"], options.cursor ? gt(rowNumber, options.cursor) : undefined))
+    .where(and(runItems(run), FILTERS[filter], cursor ? gt(rowNumber, cursor) : undefined))
     .orderBy(asc(rowNumber))
     .limit(limit + 1);
   const items: ImportItemView[] = rows.slice(0, limit).map(({ item, row, email }) => ({
@@ -531,41 +529,141 @@ export async function listImportItems(
   return { items, nextCursor: rows.length > limit ? (items.at(-1)?.row ?? null) : null };
 }
 
-/** What committing would do, computed from the staged records alone. */
-export async function previewImportRun(actor: ImportActor, id: string): Promise<ImportPreview> {
+export async function listImportItems(
+  actor: ImportActor,
+  id: string,
+  options: { filter?: ImportItemFilter; cursor?: number | null; limit?: number } = {},
+): Promise<{ items: ImportItemView[]; nextCursor: number | null }> {
   const { run } = await loadRun(actor, id);
-  if (run.status !== "ready" && run.status !== "draft") throw new ImportError("not_allowed", id);
-  const rows = (await db.execute(sql`
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+  return itemPage(run, options.filter ?? "all", options.cursor, limit);
+}
+
+/** Every record of a run, for the results file. */
+export async function exportImportItems(actor: ImportActor, id: string): Promise<ImportItemView[]> {
+  const { run } = await loadRun(actor, id);
+  const items: ImportItemView[] = [];
+  let cursor: number | null = null;
+  do {
+    const page: { items: ImportItemView[]; nextCursor: number | null } = await itemPage(run, "all", cursor, 2_000);
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor !== null);
+  return items;
+}
+
+/**
+ * Every staged record with what committing would do to it, computed from the
+ * staged data alone. Mirrors the refusals in `commit.ts`.
+ */
+function classified(run: ImportRun): SQL {
+  const jobId = jobIdOf(run);
+  return sql`
     with trashed as materialized (
       select "id", lower("email") as email from "candidates"
       where "workspace_id" = ${run.workspaceId} and "deleted_at" is not null
     ),
     staged as (
-      select i."status", i."candidate_email" as email, i."error_code",
-        nullif(i."data"->>'personId', '') as person
+      select (i."decision"->>'row')::int as row, i."status", i."candidate_email" as email, i."error_code",
+        i."external_id", nullif(i."data"->>'personId', '') as person,
+        nullif(trim(i."data"->'values'->>'firstName'), '') as first_name,
+        nullif(trim(i."data"->'values'->>'lastName'), '') as last_name
       from "import_items" i where i."workspace_id" = ${run.workspaceId} and i."run_id" = ${run.id}
     ),
-    matched as (
-      select s.*, coalesce(r."record_id", live."id") as live_id, t."id" as trashed_id
+    ranked as (
+      select s.*, case when s.status = 'pending' then row_number() over (partition by s.status, s.email order by s.row) end as nth
       from staged s
+    ),
+    matched as (
+      select s.*, c."id" as match_id, c."first_name" as match_first, c."last_name" as match_last,
+        c."anonymized_at", c."deleted_at", t."id" as trashed_id,
+        exists (select 1 from "applications" a where a."workspace_id" = ${run.workspaceId} and a."candidate_id" = c."id"
+          and a."job_id" = ${jobId}::uuid and a."status" in ('active', 'hired')) as in_job,
+        exists (select 1 from "external_refs" ar
+          join "applications" a on a."workspace_id" = ar."workspace_id" and a."id" = ar."record_id"
+          where ar."workspace_id" = ${run.workspaceId} and ar."source" = ${run.source} and ar."entity" = 'application'
+            and ar."external_id" = (case when s.external_id like 'row:%'
+              then coalesce(s.person, encode(sha256(convert_to(s.email, 'UTF8')), 'hex'))
+              else s.external_id end) || ':' || ${jobId}) as imported_before
+      from ranked s
       left join "external_refs" r on r."workspace_id" = ${run.workspaceId} and r."source" = ${run.source}
         and r."entity" = 'candidate' and r."external_id" = s.person
-      left join "candidates" live on live."workspace_id" = ${run.workspaceId} and live."deleted_at" is null
-        and lower(live."email") = s.email
+      left join lateral (
+        select "id" from "candidates" where "workspace_id" = ${run.workspaceId} and "deleted_at" is null
+          and lower("email") = s.email order by "created_at" limit 1
+      ) live on true
+      left join "candidates" c on c."workspace_id" = ${run.workspaceId} and c."id" = coalesce(r."record_id", live."id")
       left join lateral (select "id" from trashed where trashed.email = s.email limit 1) t on true
-    )
+    ),
+    classified as (
+      select row, email, nullif(concat_ws(' ', first_name, last_name), '') as name,
+        case
+          when error_code = 'unreadable' then 'unreadable'
+          when status = 'failed' then 'invalid'
+          when status <> 'pending' then 'unavailable'
+          when anonymized_at is not null then 'anonymized'
+          when deleted_at is not null or (match_id is null and trashed_id is not null) then 'trashed'
+          when imported_before or in_job then 'already_in_job'
+          when nth > 1 then 'repeated'
+          when match_id is not null then 'existing'
+          else 'new'
+        end as kind,
+        case when status <> 'pending' then error_code end as reason,
+        match_id is not null and anonymized_at is null and deleted_at is null
+          and lower(concat_ws(' ', first_name, last_name)) <> lower(concat_ws(' ', trim(match_first), trim(match_last))) as name_differs
+      from matched
+    )`;
+}
+
+async function loadPreviewable(actor: ImportActor, id: string): Promise<ImportRun> {
+  const { run } = await loadRun(actor, id);
+  if (run.status !== "ready" && run.status !== "draft") throw new ImportError("not_allowed", id);
+  return run;
+}
+
+/** What committing would do, in numbers. */
+export async function previewImportRun(actor: ImportActor, id: string): Promise<ImportPreview> {
+  const run = await loadPreviewable(actor, id);
+  const rows = (await db.execute(sql`
+    ${classified(run)}
     select
       count(*)::int as total,
-      count(*) filter (where status = 'pending' and live_id is null and trashed_id is null)::int as "newPeople",
-      count(*) filter (where status = 'pending' and live_id is not null)::int as "existingPeople",
-      count(*) filter (where status = 'pending' and exists (
-        select 1 from "applications" a where a."workspace_id" = ${run.workspaceId} and a."candidate_id" = live_id
-          and a."job_id" = ${jobIdOf(run)}::uuid and a."status" in ('active', 'hired')))::int as "alreadyInJob",
-      count(*) filter (where status = 'pending' and live_id is null and trashed_id is not null)::int as trashed,
-      count(*) filter (where status = 'failed')::int as invalid,
-      count(*) filter (where error_code = 'unreadable')::int as unreadable
-    from matched
+      count(*) filter (where kind = 'new')::int as "newPeople",
+      count(*) filter (where kind in ('existing', 'already_in_job'))::int as "existingPeople",
+      count(*) filter (where kind = 'already_in_job')::int as "alreadyInJob",
+      count(*) filter (where kind in ('trashed', 'anonymized'))::int as trashed,
+      count(*) filter (where kind = 'invalid')::int as invalid,
+      count(*) filter (where kind = 'unreadable')::int as unreadable,
+      count(*) filter (where kind = 'repeated')::int as repeated
+    from classified
   `)) as unknown as ImportPreview[];
   const preview = rows[0]!;
   return { ...preview, unreadable: preview.unreadable + Number((run.counts as { unlisted?: number }).unlisted ?? 0) };
+}
+
+const PREVIEW_GROUPS: Partial<Record<ImportPreviewFilter, readonly ImportPreviewKind[]>> = {
+  add: ["new", "existing"],
+  leftOut: ["already_in_job", "trashed", "anonymized", "repeated", "invalid", "unreadable", "unavailable"],
+};
+
+/** The same, record by record, so that a person can check before starting. */
+export async function listImportPreviewRows(
+  actor: ImportActor,
+  id: string,
+  options: { filter?: ImportPreviewFilter; cursor?: number | null; limit?: number } = {},
+): Promise<{ rows: ImportPreviewRow[]; nextCursor: number | null }> {
+  const run = await loadPreviewable(actor, id);
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+  const filter = options.filter ?? "all";
+  const kinds = filter === "all" ? null : (PREVIEW_GROUPS[filter] ?? [filter]);
+  const rows = (await db.execute(sql`
+    ${classified(run)}
+    select row, email, name, kind, reason, name_differs as "nameDiffers" from classified
+    where row > ${options.cursor ?? 0}
+      ${kinds ? sql`and kind in (${sql.join(kinds.map((kind) => sql`${kind}`), sql`, `)})` : sql``}
+    order by row
+    limit ${limit + 1}
+  `)) as unknown as Omit<ImportPreviewRow, "reasonMessage">[];
+  const page = rows.slice(0, limit).map((row) => ({ ...row, reasonMessage: null }));
+  return { rows: page, nextCursor: rows.length > limit ? page.at(-1)!.row : null };
 }

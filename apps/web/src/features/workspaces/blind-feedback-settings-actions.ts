@@ -7,42 +7,48 @@ import { getTranslations } from "@/i18n/server";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import type { BlindFeedbackMode } from "@/features/scorecards/blind-mode";
 import { logAuditEvent } from "@/lib/audit-log";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
 export type BlindFeedbackActionResult = { ok: boolean; error?: string };
 
-const saveSchema = z.object({ enabled: z.boolean() });
+const saveSchema = z.object({ mode: z.enum(["off", "standard", "strict"]) });
 
 /**
- * Turns blind feedback on or off. While on, an interviewer sees other
- * people's scorecards on an application only after submitting their own;
- * owners, admins and roles that edit jobs always see everything. Requires
- * settings:edit.
+ * Who sees other people's scorecards and the automatic score before giving
+ * their own feedback: nobody is blinded (`off`), interviewers are (`standard`;
+ * owners, admins and roles that edit jobs see everything), or anyone who owes
+ * feedback is (`strict`). Requires settings:edit.
  */
-export async function saveBlindFeedbackEnabledAction(
-  enabled: boolean,
+export async function saveBlindFeedbackModeAction(
+  mode: BlindFeedbackMode,
 ): Promise<BlindFeedbackActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
   const t = await getTranslations("server.workspaces.blindFeedbackSettingsActions");
 
-  const parsed = saveSchema.safeParse({ enabled });
+  const parsed = saveSchema.safeParse({ mode });
   if (!parsed.success) return { ok: false, error: t("invalidSetting") };
 
+  const values = {
+    blindFeedbackEnabled: parsed.data.mode !== "off",
+    blindFeedbackStrict: parsed.data.mode === "strict",
+  };
   await db
     .insert(workspaceSettings)
-    .values({ organizationId: context.organization.id, blindFeedbackEnabled: parsed.data.enabled })
+    .values({ organizationId: context.organization.id, ...values })
     .onConflictDoUpdate({
       target: workspaceSettings.organizationId,
-      set: { blindFeedbackEnabled: parsed.data.enabled, updatedAt: new Date() },
+      set: { ...values, updatedAt: new Date() },
     });
 
   await logAuditEvent({
     workspaceId: context.organization.id,
     actorId: context.user.id,
     actorEmail: context.user.email,
-    action: parsed.data.enabled ? "settings.blind_feedback_enabled" : "settings.blind_feedback_disabled",
+    action: values.blindFeedbackEnabled ? "settings.blind_feedback_enabled" : "settings.blind_feedback_disabled",
+    metadata: { mode: parsed.data.mode },
     severity: "info",
   });
 

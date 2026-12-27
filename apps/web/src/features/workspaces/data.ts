@@ -59,6 +59,7 @@ export type WorkspaceBranding = {
   useResumePhoto: boolean;
   /** Interviewers see others' scorecards only after submitting their own. */
   blindFeedbackEnabled: boolean;
+  blindFeedbackStrict: boolean;
   /** IANA reporting time zone; null means UTC. */
   timezone: string | null;
 };
@@ -168,6 +169,7 @@ async function getWorkspaceBranding(
     gravatarEnabled: settings?.gravatarEnabled ?? true,
     useResumePhoto: settings?.useResumePhoto ?? true,
     blindFeedbackEnabled: settings?.blindFeedbackEnabled ?? true,
+    blindFeedbackStrict: settings?.blindFeedbackStrict ?? false,
     timezone: settings?.timezone ?? null,
   };
 }

@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blinde feedback",
-            "keywords": "blind beoordelen, vooroordelen, scorecards van anderen verbergen, onafhankelijke feedback"
+            "keywords": "andere beoordelingen verbergen, vooringenomenheid, anonieme beoordelingen, onafhankelijke beoordelingen, strenge blinde feedback, score verbergen"
           },
           "rejectionReasons": {
             "title": "Afwijzingsredenen",
@@ -2670,7 +2670,8 @@
       "trashEmpty": "De prullenbak is leeg",
       "trashEmptyDescription": "Verwijderde kandidaten verschijnen hier en kunnen worden hersteld.",
       "emptyTitle": "Nog geen kandidaten",
-      "emptyDescription": "Deel je openbare vacaturepagina of importeer kandidaten vanuit een ander ATS."
+      "emptyDescription": "Deel je openbare vacaturepagina of importeer kandidaten vanuit een ander ATS.",
+      "importCandidates": "Kandidaten importeren"
     },
     "directoryChrome": {
       "filters": "Filters",
@@ -5831,100 +5832,6 @@
           "maybe": "Misschien",
           "no": "Nee"
         }
-      },
-      "importCandidatesDrawer": {
-        "importCandidates": "Kandidaten importeren",
-        "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
-        "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
-        "jobLabel": "Vacature",
-        "selectJob": "Kies een vacature",
-        "sourceLabel": "Bron",
-        "importSourceAria": "Importbron",
-        "sources": {
-          "csv": "CSV-bestand",
-          "genericCandidate": "kandidaat",
-          "genericSource": "bron"
-        },
-        "sourceHints": {
-          "csv": "Upload een spreadsheet",
-          "greenhouse": "Harvest-API-sleutel",
-          "workable": "Subdomein + token",
-          "ashby": "Alleen-lezen-API-sleutel",
-          "lever": "Opportunities-sleutel",
-          "join": "API-token"
-        },
-        "csvHelp": "De eerste rij moet kolomkoppen bevatten. Gebruik Volledige naam of Voornaam + Achternaam, plus E-mail. CSV, CSV met puntkomma's en TSV worden ondersteund.",
-        "downloadTemplate": "Sjabloon downloaden",
-        "truncated": "Alleen de eerste 500 rijen van {fileName} worden geïmporteerd.",
-        "fileTooLarge": "Dit bestand is groter dan 5 MB. Splits het in kleinere bestanden en probeer het opnieuw.",
-        "close": "Sluiten",
-        "cancel": "Annuleren",
-        "importing": "Importeren…",
-        "importCount": "Importeer {count, plural, one {# kandidaat} other {# kandidaten}}",
-        "greenhouseKeyLabel": "Greenhouse-API-sleutel",
-        "greenhouseKeyPlaceholder": "Harvest-API-sleutel",
-        "greenhouseHelp": "Importeert geschikte kandidaten in de gekozen vacature. Vereist de machtiging Harvest Candidates. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
-        "importGreenhouse": "Greenhouse-kandidaten importeren",
-        "workableCredentials": "Workable-inloggegevens",
-        "subdomain": "Subdomein",
-        "subdomainPlaceholder": "bijv. acme",
-        "workableTokenLabel": "API-toegangstoken",
-        "workableTokenPlaceholder": "Door beheerder gegenereerd token",
-        "workableHelp": "Gebruik een door een beheerder gemaakte token met alleen de scope <code>r_candidates</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
-        "importWorkable": "Workable-kandidaten importeren",
-        "ashbyKeyLabel": "Ashby-API-sleutel",
-        "ashbyKeyPlaceholder": "Ashby-API-sleutel",
-        "ashbyHelp": "Gebruik een door een beheerder gemaakte sleutel met de scope <code>candidatesRead</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
-        "importAshby": "Ashby-kandidaten importeren",
-        "leverKeyLabel": "Lever-API-sleutel",
-        "leverKeyPlaceholder": "Lever-API-sleutel",
-        "leverHelp": "Gebruik een alleen-lezensleutel met toegang tot Opportunities. Harly importeert de kandidaatgegevens. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
-        "importLever": "Lever-kandidaten importeren",
-        "joinTokenLabel": "JOIN API-token",
-        "joinTokenPlaceholder": "API-token van JOIN",
-        "joinHelp": "Maak deze in JOIN onder User Settings → API Credentials. Gebruik een aparte token met toegang tot sollicitaties. Profielen worden geïmporteerd, cv-bijlagen niet. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
-        "importJoin": "JOIN-kandidaten importeren",
-        "mapColumns": "Kolommen koppelen",
-        "notMapped": "Niet gekoppeld",
-        "columnNumber": "Kolom {number}",
-        "preview": "Voorbeeld",
-        "notProvided": "Niet opgegeven",
-        "previewSummary": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren.",
-        "previewSummaryTruncated": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren. Eerste {shown} getoond.",
-        "importedSummary": "<strong>{count}</strong> {count, plural, one {kandidaat} other {kandidaten}} geïmporteerd.",
-        "alreadyInPipeline": "{count} al in de pipeline van deze vacature.",
-        "skippedSummary": "{count} {count, plural, one {onvolledig {source}-profiel overgeslagen} other {onvolledige {source}-profielen overgeslagen}}.",
-        "skippedRows": "{count, plural, one {# rij} other {# rijen}} overgeslagen:",
-        "rowError": "Rij {row}: {reason}",
-        "rowErrorWithEmail": "Rij {row} ({email}): {reason}",
-        "fileErrors": {
-          "needsHeaderAndRow": "Het bestand heeft een kopregel en minstens één kandidaat nodig.",
-          "noCandidateRows": "Het bestand bevat geen kandidaatrijen.",
-          "duplicateHeader": "De kolomkop \"{header}\" komt vaker voor. Hernoem de dubbele kolommen en probeer het opnieuw."
-        },
-        "mappingErrors": {
-          "duplicateColumn": "Elke bronkolom kan maar één keer worden gekoppeld.",
-          "nameRequired": "Koppel {fullName}, of {firstName} en {lastName}.",
-          "emailRequired": "Koppel de kolom {email}."
-        },
-        "runsInBackground": "De import loopt op de achtergrond. Je kunt dit sluiten en later terugkomen.",
-        "reading": "{source} wordt gelezen: tot nu toe {count, plural, one {# record} other {# records}}…",
-        "progress": "Kandidaten toevoegen: {done} van {total}…",
-        "downloading": "Cv’s downloaden: nog {count, plural, one {#} other {#}}…",
-        "waiting": "{source} vroeg om rustiger aan te doen. De import gaat vanzelf verder.",
-        "paused": "Import gepauzeerd.",
-        "needsAuth": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
-        "pause": "Pauzeren",
-        "resume": "Hervatten",
-        "cancelImport": "Import annuleren",
-        "forgetCredentials": "Toegangsgegevens nu vergeten",
-        "cancelled": "Import geannuleerd. Al toegevoegde kandidaten blijven staan.",
-        "retryFailed": "Mislukte opnieuw proberen",
-        "requestFailed": "Het verzoek is mislukt. Controleer de import voordat je het opnieuw probeert.",
-        "includeResumes": "Ook cv’s importeren",
-        "triggerAutomations": "Automatiseringen en webhooks uitvoeren voor geïmporteerde sollicitaties",
-        "triggerAutomationsHelp": "Standaard uit: een import telt niet als nieuwe sollicitaties.",
-        "filesFailed": "{count, plural, one {# cv kon} other {# cv’s konden}} niet worden geïmporteerd."
       },
       "candidateReferrals": {
         "updateError": "Verwijzing kon niet worden bijgewerkt.",
@@ -10299,13 +10206,14 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen u vanuit hun sollicitatie schrijven en daar uw antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
         "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
         "withdrawTitle": "Een sollicitatie intrekken",
-        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je krijgt bericht."
+        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11362,10 +11270,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blinde feedback",
-        "description": "Interviewers zien de beoordelingsformulieren van anderen over een kandidaat pas nadat ze hun eigen hebben ingediend, zodat de ene mening de volgende niet beïnvloedt. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alle feedback.",
-        "enabled": "Blinde feedback staat aan.",
-        "disabled": "Blinde feedback staat uit. Iedereen met toegang ziet alle beoordelingsformulieren.",
-        "updateFailed": "De instelling kon niet worden bijgewerkt."
+        "description": "Kies wie eerst eigen feedback moet geven voordat de beoordelingen van anderen en de automatische score zichtbaar worden.",
+        "saved": "Instelling voor blinde feedback opgeslagen.",
+        "updateFailed": "De instelling kon niet worden bijgewerkt.",
+        "modes": {
+          "off": {
+            "title": "Uit",
+            "description": "Iedereen met toegang ziet alle beoordelingen en scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers zien ze nadat ze hun eigen beoordeling hebben ingediend. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alles."
+          },
+          "strict": {
+            "title": "Streng",
+            "description": "Wie nog feedback over een kandidaat moet geven, ook beslissers, ziet ze pas na het indienen."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Zo schakel je het in",
@@ -12703,6 +12624,382 @@
         "ownerNoAccess": "Die persoon kan deze sollicitatie niet zien.",
         "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
         "failed": "De opvolging kon niet worden opgeslagen."
+      }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria, versie {version}",
+      "help": "Beoordeel wat je in het gesprek hebt gezien. Wat je niet hebt beoordeeld, telt niet voor en niet tegen.",
+      "withheld": "Sommige criteria van deze vacature zijn privé en staan niet in je formulier. Je totaaloordeel en je opmerking tellen zoals altijd.",
+      "lookFor": "Waar je op let",
+      "ratings": {
+        "0": "Niet beoordeeld",
+        "1": "Ontbreekt",
+        "2": "Onder niveau",
+        "3": "Voldoet",
+        "4": "Sterk"
+      },
+      "evidencePlaceholder": "Onderbouwing in je eigen woorden",
+      "evidenceFor": "Onderbouwing voor {criterion}",
+      "editing": "Je hebt deze beoordeling al ingediend. Opslaan werkt haar bij.",
+      "restored": "Je niet-ingediende concept is hersteld. Alleen jij kunt het zien, in deze browser.",
+      "stale": "Deze beoordeling is ergens anders opgeslagen nadat je aan je concept begon. Opslaan vervangt haar door wat je hier ziet.",
+      "discard": "Mijn concept verwijderen",
+      "conflict": "Deze beoordeling is intussen ergens anders opgeslagen. Controleer je tekst en sla opnieuw op.",
+      "edited": "Bewerkt"
+    },
+    "portalSetup": {
+      "stepLabel": "Kandidatenportaal",
+      "stepDesc": "Ja, nee of later",
+      "heading": "Krijgen kandidaten een portaal?",
+      "intro": "Een privépagina waar kandidaten hun sollicitaties volgen. We raden het aan, en er wordt niets ingeschakeld tenzij je voor ja kiest.",
+      "loading": "We kijken wat je portaal zou bieden",
+      "loadFailed": "Deze stap kon niet worden geladen. Je kunt ook later beslissen via Instellingen → Kandidatenportaal.",
+      "retry": "Opnieuw proberen",
+      "candidatesTitle": "Wat kandidaten krijgen",
+      "getStatus": "De fase van elke sollicitatie, gesprekken, documenten en aanbiedingen",
+      "getApplications": "Hun sollicitaties, gesprekken, documenten en aanbiedingen",
+      "getSelfService": "Hun profiel, cv, beschikbaarheid en privacyverzoeken",
+      "getEmailLink": "Een knop in de bevestigingsmail waarmee ze meteen inloggen",
+      "getMessages": "Een plek om je team vragen te stellen over een sollicitatie",
+      "getWithdraw": "De mogelijkheid om zelf een sollicitatie in te trekken",
+      "teamTitle": "Wat het van je team vraagt",
+      "teamMessages": "Vragen van kandidaten beantwoorden",
+      "teamWithdraw": "Intrekkingen opvolgen: gesprekken worden geannuleerd en je team krijgt bericht",
+      "teamStages": "Pipelinefasen zo noemen dat kandidaten ze begrijpen",
+      "teamPrivacy": "Verzoeken om een kopie of verwijdering van persoonsgegevens afhandelen",
+      "needsTitle": "Wat ervoor nodig is",
+      "signIn": "Kandidaten loggen in met:",
+      "address": "Adres:",
+      "oneWorkspace": "Per installatie kan maar één werkruimte het portaal hebben.",
+      "emailReady": "E-mail verzenden is ingesteld.",
+      "noEmailTitle": "E-mail verzenden is niet ingesteld",
+      "noEmailLoses": "Kandidaten krijgen geen bevestigings- of inlogmail en kunnen hun e-mailadres niet wijzigen.",
+      "noEmailAccessCode": "Om iemand binnen te laten, maak je op het kandidaatprofiel een eenmalige link en stuur je die zelf.",
+      "noEmailProvider": "Nieuwe kandidaten kunnen alleen binnenkomen met de inlogprovider die je hebt gekoppeld.",
+      "noEmailNoWayIn": "Nieuwe kandidaten zouden niet kunnen binnenkomen. Zet toegangscodes aan bij de inlogmethoden.",
+      "noEmailReplies": "Je antwoorden op hun vragen staan alleen in het portaal.",
+      "noEmailSettings": "Kandidaten krijgen geen e-mail van deze werkruimte.",
+      "localAddress": "Dit adres werkt alleen op je eigen computer of netwerk. Kandidaten kunnen het pas openen als Harly een openbaar adres heeft (HARLY_URL).",
+      "offNote": "Voorlopig niet inbegrepen: {features}. Je kunt dit aanzetten via Instellingen → Kandidatenportaal.",
+      "offMessages": "vragen aan het team",
+      "offWithdraw": "een sollicitatie intrekken",
+      "choiceLegend": "Het kandidatenportaal aanzetten?",
+      "recommended": "Aanbevolen",
+      "choice": {
+        "yes": {
+          "title": "Ja, aanzetten",
+          "description": "Kandidaten kunnen vanaf nu inloggen zoals hierboven beschreven."
+        },
+        "no": {
+          "title": "Nee",
+          "description": "Het portaal blijft uit. Je kunt het aanzetten bij Instellingen."
+        },
+        "later": {
+          "title": "Later beslissen",
+          "description": "Er verandert niets. De startpagina herinnert eigenaren en beheerders eraan tot iemand antwoordt."
+        }
+      },
+      "onTitle": "Het kandidatenportaal staat aan",
+      "onBody": "Je kunt het wijzigen of uitzetten via Instellingen → Kandidatenportaal.",
+      "taken": "Een andere werkruimte in deze installatie heeft het kandidatenportaal al. Er kan er maar één tegelijk, dus hier blijft het uit.",
+      "twoPortals": "Het portaal staat ook in een andere werkruimte aan. Niet-ingelogde kandidaten bereiken geen enkele inlogpagina zolang meer dan één werkruimte het heeft.",
+      "alreadyOn": "Het kandidatenportaal is intussen aangezet. Zet het uit bij Instellingen als je het niet wilt.",
+      "saveFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+      "setUpEmail": "E-mail verzenden instellen",
+      "setUpEmailHelp": "Zodat kandidaten bevestigingen en inloglinks krijgen",
+      "invitation": {
+        "title": "Laat kandidaten hun sollicitaties volgen",
+        "body": "Het kandidatenportaal staat uit. Bekijk wat het biedt en nodig heeft voordat je beslist.",
+        "review": "Details bekijken",
+        "dismiss": "Nee, bedankt"
+      },
+      "offNoteSettings": "Voorlopig niet inbegrepen: {features}. Je kunt dit hieronder bij de portaalopties aanzetten."
+    },
+    "importRuns": {
+      "title": "Imports",
+      "backToCandidates": "Kandidaten",
+      "intro": "Haal mensen uit een bestand of ander systeem naar een van je vacatures. Je ziet wat er zou gebeuren voordat er iets wordt aangemaakt.",
+      "chooseSource": "Waarvandaan?",
+      "requestFailed": "De aanvraag is mislukt. Controleer de import voordat je het opnieuw probeert.",
+      "number": "{value, number}",
+      "sources": {
+        "csv": {
+          "name": "CSV-bestand",
+          "hint": "Een spreadsheet uit elke bron"
+        },
+        "ashby": {
+          "hint": "Kandidaten, met een API-sleutel"
+        },
+        "lever": {
+          "hint": "Opportunities, met een API-sleutel"
+        },
+        "workable": {
+          "hint": "Kandidaten, met subdomein en token"
+        },
+        "join": {
+          "hint": "Sollicitaties, met een API-token"
+        },
+        "greenhouse": {
+          "hint": "Niet via de API beschikbaar: gebruik CSV"
+        }
+      },
+      "status": {
+        "draft": "Niet gestart",
+        "connected": "Verbonden",
+        "mapping": "Koppelen",
+        "fetching": "Bezig met lezen",
+        "ready": "Klaar om te controleren",
+        "committing": "Bezig met toevoegen",
+        "files": "Cv’s kopiëren",
+        "completed": "Voltooid",
+        "completed_with_errors": "Voltooid met fouten",
+        "paused": "Gepauzeerd",
+        "needs_auth": "Toegang nodig",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd",
+        "undoing": "Bezig met terugdraaien",
+        "undone": "Teruggedraaid"
+      },
+      "credentials": {
+        "rule": "Harly bewaart dit versleuteld, alleen zolang de import het nodig heeft en nooit langer dan 72 uur. Je kunt het altijd wissen met ‘Nu vergeten’ op de pagina van de import.",
+        "ashby": {
+          "apiKey": "Ashby-API-sleutel",
+          "help": "Een beheerder maakt hem aan in Ashby. Hij heeft de machtiging candidatesRead nodig, verder niets."
+        },
+        "lever": {
+          "apiKey": "Lever-API-sleutel",
+          "help": "Gebruik een alleen-lezen sleutel met toegang tot Opportunities (en cv’s, als je die importeert)."
+        },
+        "workable": {
+          "subdomain": "Workable-subdomein",
+          "apiToken": "API-toegangstoken",
+          "help": "Het subdomein is het eerste deel van het adres van je account. Het token heeft alleen de scope r_candidates nodig."
+        },
+        "join": {
+          "apiToken": "JOIN-API-token",
+          "help": "Maak het aan in JOIN onder User Settings → API Credentials. JOIN biedt API-toegang alleen in sommige abonnementen."
+        }
+      },
+      "coverage": {
+        "bringsTitle": "Wat meekomt",
+        "leavesOutTitle": "Wat niet meekomt",
+        "brings": {
+          "csvFields": "Naam, e-mail, telefoon, locatie, profiellinks en kopregel, uit de kolommen die je kiest",
+          "contact": "Naam, e-mail, telefoon, locatie en profiellinks",
+          "tags": "Tags of vaardigheden, als vaardigheden",
+          "currentRole": "Huidige functie, bedrijf en opleiding",
+          "career": "Kopregel, werkervaring en opleiding als het profiel die heeft",
+          "resumesOptional": "Cv’s, als je daarom vraagt"
+        },
+        "leavesOut": {
+          "resumes": "Cv’s en andere bestanden",
+          "extraColumns": "Kolommen zonder passend veld",
+          "jobs": "Je vacatures: iedereen komt in de ene open vacature die je kiest. Gesloten vacatures en concepten kunnen niets importeren",
+          "stages": "Fases, uitkomsten en sollicitatiedata: iedereen begint in de eerste fase, met de datum van de import",
+          "history": "De geschiedenis: notities, feedback, beoordelingen, berichten, gesprekken en aanbiedingen",
+          "updates": "Updates: wie al in Harly staat, wordt alleen op e-mail herkend en het profiel verandert niet. Opnieuw uitvoeren voegt alleen toe wat ontbreekt"
+        },
+        "erased": "Als je iemand definitief hebt gewist of geanonimiseerd, kent Harly die persoon niet meer: opnieuw importeren maakt een nieuw profiel."
+      },
+      "greenhouse": {
+        "title": "Importeren via de Greenhouse-API werkt niet meer",
+        "body": "Greenhouse heeft op 31 augustus 2026 de gebruikte API-versie (Harvest v1) verwijderd en Harly kan de opvolger nog niet gebruiken. Exporteer je kandidaten uit Greenhouse als CSV en importeer dat bestand.",
+        "useCsv": "Een CSV-bestand importeren"
+      },
+      "setup": {
+        "title": "Importeren uit: {source}",
+        "job": "Vacature",
+        "selectJob": "Kies een open vacature",
+        "jobHelp": "Iedereen wordt aan deze vacature toegevoegd. Alleen vacatures die open staan worden getoond.",
+        "noJobsTitle": "Geen open vacature",
+        "noJobsBody": "Geïmporteerde mensen komen in de pipeline van een vacature. Publiceer er eerst een en kom terug.",
+        "goToJobs": "Naar vacatures",
+        "resumes": "Ook cv’s importeren",
+        "resumesHelp": "Bestanden tot 10 MB. Ze worden opgeslagen, niet geanalyseerd. De toegang wordt bewaard tot ze gekopieerd zijn.",
+        "working": "Bezig…",
+        "check": "{count, plural, one {# rij} other {# rijen}} met Harly vergelijken",
+        "read": "Uit {source} lezen",
+        "nothingYet": "Er wordt nog niets toegevoegd. Eerst controleer je het resultaat.",
+        "sending": "Rijen worden verzonden. Houd deze pagina open:",
+        "replaceTitle": "De andere import annuleren en deze starten?",
+        "replaceBody": "Wat al is toegevoegd blijft. De toegangsgegevens worden gewist.",
+        "replaceConfirm": "Annuleren en deze starten",
+        "otherMember": "Een ander lid heeft hem gestart. Die persoon, of een beheerder met toegang tot integraties, kan hem afronden of annuleren.",
+        "openActive": "Die import openen"
+      },
+      "file": {
+        "label": "Bestand",
+        "help": "De eerste rij bevat de kolomnamen. CSV, CSV met puntkomma’s of TSV, tot {max, number} rijen en 20 MB.",
+        "template": "Sjabloon downloaden",
+        "tooLarge": "Dit bestand is groter dan 20 MB. Splits het en importeer de delen.",
+        "truncated": "Alleen de eerste {max, number} rijen van {fileName} worden gelezen.",
+        "map": "Welke kolom is wat?",
+        "notMapped": "Niet importeren",
+        "column": "Kolom {number}",
+        "noName": "Geen naam",
+        "sample": "Eerste rijen, zoals ze gelezen worden",
+        "duplicateHeader": "De kolomnaam ‘{header}’ komt twee keer voor. Hernoem er een en probeer opnieuw.",
+        "needsHeaderAndRow": "Het bestand heeft een rij kolomnamen en minstens één persoon nodig.",
+        "noCandidateRows": "Het bestand heeft kolomnamen maar geen personen.",
+        "mapping": {
+          "duplicateColumn": "Elke kolom kan maar één keer worden gebruikt.",
+          "nameRequired": "Kies een kolom voor {fullName}, of voor zowel {firstName} als {lastName}.",
+          "emailRequired": "Kies de kolom voor {email}."
+        }
+      },
+      "preview": {
+        "draft": "Harly heeft {count, plural, one {# rij} other {# rijen}} ontvangen. Heeft je bestand er meer, dan is het uploaden onderbroken: verwijder dit en upload het opnieuw.",
+        "title": "Wat er zou gebeuren",
+        "nothingWritten": "{source} is gelezen. Er is nog niets aan Harly toegevoegd.",
+        "tiles": {
+          "new": "Nieuwe profielen",
+          "existing": "Al in Harly, toegevoegd aan de vacature",
+          "leftOut": "Overgeslagen",
+          "invalid": "Waarvan onleesbaar of ongeldig"
+        },
+        "rules": "Mensen worden alleen op e-mailadres herkend. Harly zoekt niet naar dezelfde persoon onder een ander adres en wijzigt bestaande profielen niet.",
+        "filterLabel": "Welke rijen tonen",
+        "filters": {
+          "all": "Alle",
+          "add": "Worden toegevoegd",
+          "existing": "Al in Harly",
+          "leftOut": "Overgeslagen"
+        },
+        "row": "Rij",
+        "name": "Naam",
+        "email": "E-mail",
+        "outcome": "Resultaat",
+        "kind": {
+          "new": "Nieuw profiel",
+          "existing": "Al in Harly: toegevoegd aan de vacature",
+          "already_in_job": "Overgeslagen: al in deze vacature of eerder geïmporteerd",
+          "trashed": "Overgeslagen: in de prullenbak. Zet eerst terug",
+          "anonymized": "Overgeslagen: geanonimiseerd en niet hersteld",
+          "repeated": "Zelfde e-mail als een eerdere rij: één keer toegevoegd",
+          "invalid": "Ongeldig",
+          "unreadable": "Onleesbaar: voornaam, achternaam of e-mail ontbreekt",
+          "unavailable": "Overgeslagen"
+        },
+        "nameDiffers": "Het profiel in Harly heeft een andere naam en behoudt die.",
+        "emptyTitle": "Geen rijen",
+        "emptyBody": "Kies een ander filter om de rest te zien.",
+        "automations": "Als nieuwe sollicitaties behandelen",
+        "automationsHelp": "Standaard uit. Staat het aan, dan draaien automatiseringen en webhooks voor elke toegevoegde sollicitatie.",
+        "automationsTitle": "Automatiseringen uitvoeren voor {count, plural, one {# sollicitatie} other {# sollicitaties}}?",
+        "automationsBody": "Je automatiseringen kunnen deze mensen mailen en webhooks melden elke sollicitatie aan andere systemen. Verzonden berichten haal je niet terug, ook niet door de import terug te draaien.",
+        "resumesGone": "De toegangsgegevens zijn gewist, dus cv’s kunnen niet worden gekopieerd.",
+        "start": "{count, plural, one {# sollicitatie} other {# sollicitaties}} toevoegen",
+        "discard": "Verwijderen",
+        "discardTitle": "Deze import verwijderen?",
+        "discardBody": "Er is niets toegevoegd. Wat gelezen is wordt gewist, samen met de toegang.",
+        "expires": "Een import die niet binnen 24 uur start, wordt verwijderd."
+      },
+      "run": {
+        "gone": "Je kunt deze import niet meer zien. Misschien is je toegang veranderd.",
+        "reading": "{source} wordt gelezen: {count, plural, one {# record} other {# records}} tot nu toe",
+        "adding": "Mensen aan de vacature toevoegen",
+        "files": "Cv’s kopiëren",
+        "undoing": "Wat de import toevoegde wordt verwijderd",
+        "headline": {
+          "completed": "De import is klaar",
+          "completed_with_errors": "Klaar, maar niet alles is gelukt",
+          "failed": "De import kon niet verder",
+          "cancelled": "Geannuleerd. Wat al is toegevoegd blijft",
+          "paused": "Gepauzeerd. Er gebeurt niets tot je hervat",
+          "needs_auth": "Voer de toegangsgegevens opnieuw in om door te gaan",
+          "undone": "De import is teruggedraaid"
+        },
+        "waiting": "{source} vraagt om te vertragen. Het gaat om {time} vanzelf verder.",
+        "background": "Je kunt deze pagina verlaten. De import gaat door en staat onder Imports.",
+        "tiles": {
+          "created": "Nieuwe profielen",
+          "linked": "Bestaande profielen toegevoegd",
+          "skipped": "Overgeslagen",
+          "failed": "Mislukt",
+          "resumes": "Cv’s gekopieerd",
+          "resumesFailed": "Cv’s niet gekopieerd",
+          "removed": "Verwijderd",
+          "kept": "Behouden"
+        },
+        "unreadable": "{count, plural, one {# record had} other {# records hadden}} geen voornaam, achternaam of e-mail en kon niet worden gelezen.",
+        "continue": "Import voortzetten",
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "retry": "Mislukte opnieuw proberen",
+        "cancel": "Import annuleren",
+        "keep": "Laten doorlopen",
+        "cancelTitle": "Deze import annuleren?",
+        "cancelBody": "{count, plural, =0 {Er is nog niets toegevoegd.} one {De # toegevoegde sollicitatie blijft.} other {De # toegevoegde sollicitaties blijven.}} Hervatten kan niet meer en de toegang wordt gewist.",
+        "forget": "Nu vergeten",
+        "forgetTitle": "Toegangsgegevens nu wissen?",
+        "forgetBody": "Heeft de import ze nog nodig, dan stopt hij tot iemand ze opnieuw invoert.",
+        "stored": "De toegangsgegevens zijn versleuteld opgeslagen en worden uiterlijk {date} gewist.",
+        "startedBy": "Gestart door {name}"
+      },
+      "history": {
+        "title": "Eerdere imports",
+        "runName": "{source} naar {job}",
+        "unknownJob": "een verwijderde vacature",
+        "result": "{added, number} toegevoegd{removed, plural, =0 {} other {, # verwijderd}}",
+        "import": "Import",
+        "status": "Status",
+        "added": "Resultaat",
+        "by": "Door",
+        "date": "Datum",
+        "emptyTitle": "Nog geen imports",
+        "emptyBody": "Kies hierboven een bron. Elke import verschijnt hier, met het resultaat en de mogelijkheid tot terugdraaien.",
+        "older": "Oudere tonen"
+      },
+      "results": {
+        "records": "Records",
+        "download": "Resultaten downloaden (CSV)",
+        "retention": "Adressen van niet toegevoegde records worden een week na afloop gewist.",
+        "noEmail": "Geen adres bewaard",
+        "reason": "Reden",
+        "keptBecause": "Behouden bij terugdraaien omdat",
+        "outcome": {
+          "pending": "In afwachting",
+          "created": "Nieuw profiel",
+          "linked": "Bestaand profiel, toegevoegd aan de vacature",
+          "skipped": "Overgeslagen",
+          "failed": "Mislukt",
+          "removed": "Verwijderd bij terugdraaien"
+        },
+        "filterLabel": "Welke records tonen",
+        "filters": {
+          "problems": "Problemen",
+          "created": "Nieuw",
+          "linked": "Bestaand",
+          "all": "Alle",
+          "kept": "Behouden"
+        },
+        "emptyTitle": "Niets hier",
+        "emptyBody": "Geen record voldoet aan dit filter."
+      },
+      "undo": {
+        "title": "Deze import terugdraaien",
+        "expired": "Terugdraaien kon tot 30 dagen na afloop.",
+        "noPermission": "Terugdraaien vereist het recht om kandidaten te verwijderen.",
+        "intro": "Mogelijk tot {date}. Alleen wat sindsdien niemand heeft aangeraakt wordt verwijderd: je ziet eerst de lijst.",
+        "review": "Controleren wat verwijderd zou worden",
+        "reviewing": "Elk record wordt gecontroleerd…",
+        "tiles": {
+          "delete": "Profielen verwijderd",
+          "unlink": "Sollicitaties verwijderd, profiel blijft",
+          "keep": "Blijven ongewijzigd"
+        },
+        "why": "Waarom sommige blijven",
+        "reasonCount": "{reason} ({count, number})",
+        "nothing": "Er kan niets worden verwijderd: elk record is sinds de import gebruikt.",
+        "confirm": "Import terugdraaien",
+        "confirmTitle": "Deze import terugdraaien?",
+        "confirmBody": "Wat iemand wijzigt voordat het aan de beurt is, blijft ook.",
+        "willDelete": "{count, plural, one {# profiel wordt definitief verwijderd, met sollicitatie en bestanden} other {# profielen worden definitief verwijderd, met sollicitaties en bestanden}}",
+        "willUnlink": "{count, plural, one {# bestaand profiel verliest de geïmporteerde sollicitatie} other {# bestaande profielen verliezen de geïmporteerde sollicitatie}}",
+        "willKeep": "{count, plural, one {# record blijft} other {# records blijven}}",
+        "ack": "{count, plural, one {Ik begrijp dat # profiel definitief wordt verwijderd} other {Ik begrijp dat # profielen definitief worden verwijderd}}",
+        "keptReason": "Behouden: {reason}",
+        "keptTitle": "Wat behouden is"
       }
     }
   },

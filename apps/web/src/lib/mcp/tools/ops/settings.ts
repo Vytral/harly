@@ -569,7 +569,7 @@ export const settingsTools: McpToolDefinition[] = [
     name: "settings_portal_update",
     title: "Update candidate portal settings",
     description:
-      "Turn the candidate portal on or off and choose what candidates see (application status, hiring team). Only passed fields change. Portal sign-in credentials (Google / GitHub / LinkedIn) cannot be set through MCP.",
+      "Turn the candidate portal on or off and choose what candidates see (application status, hiring team). Only passed fields change. Only one workspace per installation can have the portal on. Portal sign-in credentials (Google / GitHub / LinkedIn) cannot be set through MCP.",
     group: "settings",
     scope: "settings:write",
     permission: "settings:edit",

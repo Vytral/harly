@@ -35,7 +35,7 @@ vi.mock("@/features/search/workspace-search", () => ({ resolveSearchActor: vi.fn
 vi.mock("@/features/review/queue", () => ({ getReviewQueue: mocks.getReviewQueue }));
 vi.mock("@/lib/gravatar", () => ({ getWorkspaceGravatarEnabled: vi.fn(async () => false) }));
 vi.mock("@/features/candidates/CandidatesTable", () => ({ CandidatesTable: () => null }));
-vi.mock("@/features/candidates/import/ImportCandidatesDrawer", () => ({ ImportCandidatesDrawer: () => null }));
+vi.mock("@/features/imports/ui/sources", () => ({ sourceMeta: () => undefined }));
 vi.mock("@/features/candidates/TrashCandidateActions", () => ({ TrashCandidateActions: () => null }));
 vi.mock("@/features/candidates/AddCandidateDrawer", () => ({ AddCandidateDrawer: () => null }));
 vi.mock("@/features/saved-views/data", () => ({ listMySavedViews: vi.fn(async () => []) }));

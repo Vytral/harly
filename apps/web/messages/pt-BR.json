@@ -870,8 +870,8 @@
             "keywords": "avisos legais, aviso de IA, texto nas vagas, transparência salarial, Canadá"
           },
           "blindFeedback": {
-            "title": "Feedback às cegas",
-            "keywords": "avaliação às cegas, viés, ocultar avaliações dos outros, pareceres independentes"
+            "title": "Avaliação às cegas",
+            "keywords": "ocultar outras avaliações, viés, avaliações anônimas, revisões independentes, avaliação às cegas rigorosa, ocultar pontuação"
           },
           "rejectionReasons": {
             "title": "Motivos de rejeição",
@@ -2670,7 +2670,8 @@
       "trashEmpty": "A lixeira está vazia",
       "trashEmptyDescription": "Candidatos excluídos aparecem aqui e podem ser restaurados.",
       "emptyTitle": "Ainda não há candidatos",
-      "emptyDescription": "Compartilhe seu mural público de vagas ou importe candidatos de outro ATS."
+      "emptyDescription": "Compartilhe seu mural público de vagas ou importe candidatos de outro ATS.",
+      "importCandidates": "Importar candidatos"
     },
     "directoryChrome": {
       "filters": "Filtros",
@@ -5831,100 +5832,6 @@
           "maybe": "Talvez",
           "no": "Não"
         }
-      },
-      "importCandidatesDrawer": {
-        "importCandidates": "Importar candidatos",
-        "description": "Traga candidatos para uma vaga a partir de um arquivo CSV ou de outro ATS.",
-        "noJobs": "Crie uma vaga antes de importar candidatos. Cada linha importada é adicionada ao funil de uma vaga.",
-        "jobLabel": "Vaga",
-        "selectJob": "Selecione uma vaga",
-        "sourceLabel": "Origem",
-        "importSourceAria": "Origem da importação",
-        "sources": {
-          "csv": "Arquivo CSV",
-          "genericCandidate": "candidato",
-          "genericSource": "origem"
-        },
-        "sourceHints": {
-          "csv": "Envie uma planilha",
-          "greenhouse": "Chave de API do Harvest",
-          "workable": "Subdomínio + token",
-          "ashby": "Chave de API somente leitura",
-          "lever": "Chave de oportunidades",
-          "join": "Token de API"
-        },
-        "csvHelp": "A primeira linha deve conter os cabeçalhos das colunas. Use Full name ou First name + Last name, além de Email. São aceitos CSV, CSV separado por ponto e vírgula e TSV.",
-        "downloadTemplate": "Baixar modelo",
-        "truncated": "Somente as primeiras 500 linhas de {fileName} serão importadas.",
-        "fileTooLarge": "Este arquivo tem mais de 5 MB. Divida-o em arquivos menores e tente novamente.",
-        "close": "Fechar",
-        "cancel": "Cancelar",
-        "importing": "Importando…",
-        "importCount": "Importar {count, plural, one {# candidato} other {# candidatos}}",
-        "greenhouseKeyLabel": "Chave de API do Greenhouse",
-        "greenhouseKeyPlaceholder": "Chave de API do Harvest",
-        "greenhouseHelp": "Importa os candidatos elegíveis para a vaga selecionada. Exige a permissão Harvest Candidates. A chave é guardada criptografada somente até o fim da importação, por no máximo 72 horas, e pode ser apagada a qualquer momento.",
-        "importGreenhouse": "Importar candidatos do Greenhouse",
-        "workableCredentials": "Credenciais do Workable",
-        "subdomain": "Subdomínio",
-        "subdomainPlaceholder": "ex.: acme",
-        "workableTokenLabel": "Token de acesso à API",
-        "workableTokenPlaceholder": "Token gerado por administrador",
-        "workableHelp": "Use um token gerado por um administrador apenas com o escopo <code>r_candidates</code>. O Harly lê os perfis completos. A chave é guardada criptografada somente até o fim da importação, por no máximo 72 horas, e pode ser apagada a qualquer momento.",
-        "importWorkable": "Importar candidatos do Workable",
-        "ashbyKeyLabel": "Chave de API do Ashby",
-        "ashbyKeyPlaceholder": "Chave de API do Ashby",
-        "ashbyHelp": "Use uma chave gerada por um administrador com o escopo <code>candidatesRead</code>. O Harly lê os perfis completos. A chave é guardada criptografada somente até o fim da importação, por no máximo 72 horas, e pode ser apagada a qualquer momento.",
-        "importAshby": "Importar candidatos do Ashby",
-        "leverKeyLabel": "Chave de API do Lever",
-        "leverKeyPlaceholder": "Chave de API do Lever",
-        "leverHelp": "Use uma chave somente leitura com acesso a Opportunities. O Harly importa os dados dos candidatos. A chave é guardada criptografada somente até o fim da importação, por no máximo 72 horas, e pode ser apagada a qualquer momento.",
-        "importLever": "Importar candidatos do Lever",
-        "joinTokenLabel": "Token de API do JOIN",
-        "joinTokenPlaceholder": "Token de API do JOIN",
-        "joinHelp": "Crie-o no JOIN em User Settings → API Credentials. Use um token dedicado com acesso às candidaturas. Os perfis são importados, mas os currículos anexados não são baixados. A chave é guardada criptografada somente até o fim da importação, por no máximo 72 horas, e pode ser apagada a qualquer momento.",
-        "importJoin": "Importar candidatos do JOIN",
-        "mapColumns": "Mapear colunas",
-        "notMapped": "Sem mapeamento",
-        "columnNumber": "Coluna {number}",
-        "preview": "Prévia",
-        "notProvided": "Não informado",
-        "previewSummary": "{total, plural, one {# linha encontrada} other {# linhas encontradas}}, {ready} prontas para importar.",
-        "previewSummaryTruncated": "{total, plural, one {# linha encontrada} other {# linhas encontradas}}, {ready} prontas para importar. Mostrando as primeiras {shown}.",
-        "importedSummary": "<strong>{count}</strong> {count, plural, one {candidato importado} other {candidatos importados}}.",
-        "alreadyInPipeline": "{count} já estão no funil desta vaga.",
-        "skippedSummary": "{count} {count, plural, one {perfil incompleto de {source} ignorado} other {perfis incompletos de {source} ignorados}}.",
-        "skippedRows": "{count, plural, one {# linha ignorada:} other {# linhas ignoradas:}}",
-        "rowError": "Linha {row}: {reason}",
-        "rowErrorWithEmail": "Linha {row} ({email}): {reason}",
-        "fileErrors": {
-          "needsHeaderAndRow": "O arquivo precisa de uma linha de cabeçalho e de pelo menos um candidato.",
-          "noCandidateRows": "O arquivo não contém linhas de candidatos.",
-          "duplicateHeader": "O cabeçalho \"{header}\" está repetido. Renomeie as colunas duplicadas e tente novamente."
-        },
-        "mappingErrors": {
-          "duplicateColumn": "Cada coluna de origem só pode ser mapeada uma vez.",
-          "nameRequired": "Mapeie {fullName} ou {firstName} e {lastName}.",
-          "emailRequired": "Mapeie a coluna {email}."
-        },
-        "runsInBackground": "A importação continua em segundo plano. Você pode fechar e voltar depois.",
-        "reading": "Lendo {source}: {count, plural, one {# registro} other {# registros}} até agora…",
-        "progress": "Adicionando candidatos: {done} de {total}…",
-        "downloading": "Baixando currículos: {count, plural, one {falta #} other {faltam #}}…",
-        "waiting": "{source} pediu para ir mais devagar. A importação continua sozinha.",
-        "paused": "Importação pausada.",
-        "needsAuth": "Informe a credencial novamente para continuar.",
-        "pause": "Pausar",
-        "resume": "Retomar",
-        "cancelImport": "Cancelar importação",
-        "forgetCredentials": "Esquecer a credencial agora",
-        "cancelled": "Importação cancelada. Os candidatos já adicionados permanecem.",
-        "retryFailed": "Tentar novamente o que falhou",
-        "requestFailed": "A solicitação falhou. Confira a importação antes de tentar novamente.",
-        "includeResumes": "Importar também os currículos",
-        "triggerAutomations": "Executar automações e webhooks para as candidaturas importadas",
-        "triggerAutomationsHelp": "Desativado por padrão: uma importação não é tratada como novas candidaturas.",
-        "filesFailed": "{count, plural, one {# currículo não pôde ser importado} other {# currículos não puderam ser importados}}."
       },
       "candidateReferrals": {
         "updateError": "Não foi possível atualizar a indicação.",
@@ -10305,7 +10212,8 @@
         "responseDaysSaved": "Prazo de resposta salvo",
         "responseDaysInvalid": "Informe um número inteiro de dias entre 1 e 365.",
         "withdrawTitle": "Retirar uma candidatura",
-        "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e você é avisado."
+        "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e a sua equipe é avisada.",
+        "optionsWhenOff": "Essas opções valem quando o portal está ativado."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11361,11 +11269,24 @@
         "connectZoom": "Conectar Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Feedback às cegas",
-        "description": "Os entrevistadores só veem as fichas de avaliação de outras pessoas sobre um candidato depois de enviarem a sua, para que uma opinião não influencie a próxima. Proprietários, administradores e papéis que editam vagas sempre veem todo o feedback.",
-        "enabled": "O feedback às cegas está ativado.",
-        "disabled": "O feedback às cegas está desativado. Todos com acesso veem todas as fichas de avaliação.",
-        "updateFailed": "Não foi possível atualizar a configuração."
+        "title": "Avaliação às cegas",
+        "description": "Escolha quem precisa dar a própria avaliação antes de ver as fichas dos outros e a pontuação automática.",
+        "saved": "Configuração da avaliação às cegas salva.",
+        "updateFailed": "Não foi possível atualizar a configuração.",
+        "modes": {
+          "off": {
+            "title": "Desativada",
+            "description": "Todas as pessoas com acesso veem todas as fichas e pontuações."
+          },
+          "standard": {
+            "title": "Entrevistadores",
+            "description": "Os entrevistadores as veem depois de enviar a própria. Proprietários, administradores e funções que editam vagas sempre veem tudo."
+          },
+          "strict": {
+            "title": "Rigorosa",
+            "description": "Quem ainda deve uma avaliação sobre uma candidatura, inclusive quem decide, só as vê depois de enviar a própria."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Como ativar",
@@ -12703,6 +12624,382 @@
         "ownerNoAccess": "Essa pessoa não pode ver esta candidatura.",
         "pastDate": "Essa data já passou para quem é responsável.",
         "failed": "Não foi possível salvar o acompanhamento."
+      }
+    },
+    "scorecardCriteria": {
+      "heading": "Critérios, versão {version}",
+      "help": "Avalie o que você observou na entrevista. O que você não avaliar não conta nem a favor nem contra.",
+      "withheld": "Alguns critérios desta vaga são privados e não fazem parte do seu formulário. Sua nota geral e seu comentário contam normalmente.",
+      "lookFor": "O que observar",
+      "ratings": {
+        "0": "Não avaliado",
+        "1": "Ausente",
+        "2": "Abaixo",
+        "3": "Atende",
+        "4": "Forte"
+      },
+      "evidencePlaceholder": "Evidências com suas palavras",
+      "evidenceFor": "Evidências de {criterion}",
+      "editing": "Você já enviou esta avaliação. Salvar a atualiza.",
+      "restored": "Restauramos seu rascunho não enviado. Só você pode vê-lo, neste navegador.",
+      "stale": "Esta avaliação foi salva em outro lugar depois que você começou o rascunho. Salvar a substitui pelo que você vê aqui.",
+      "discard": "Descartar meu rascunho",
+      "conflict": "Enquanto isso, esta avaliação foi salva em outro lugar. Confira seu texto e salve novamente.",
+      "edited": "Editado"
+    },
+    "portalSetup": {
+      "stepLabel": "Portal do candidato",
+      "stepDesc": "Sim, não ou depois",
+      "heading": "Os candidatos devem ter um portal?",
+      "intro": "Uma página privada onde os candidatos acompanham as candidaturas. Recomendamos, e nada é ativado a menos que você escolha sim.",
+      "loading": "Verificando o que o seu portal ofereceria",
+      "loadFailed": "Não foi possível carregar esta etapa. Você também pode decidir depois em Configurações → Portal do candidato.",
+      "retry": "Tentar novamente",
+      "candidatesTitle": "O que os candidatos recebem",
+      "getStatus": "A fase de cada candidatura, entrevistas, documentos e propostas",
+      "getApplications": "Suas candidaturas, entrevistas, documentos e propostas",
+      "getSelfService": "Perfil, currículo, disponibilidade e pedidos de privacidade",
+      "getEmailLink": "Um botão no e-mail de confirmação que já faz o acesso",
+      "getMessages": "Um espaço para perguntar à sua equipe sobre uma candidatura",
+      "getWithdraw": "A possibilidade de retirar uma candidatura por conta própria",
+      "teamTitle": "O que exige da sua equipe",
+      "teamMessages": "Responder às perguntas dos candidatos",
+      "teamWithdraw": "Acompanhar desistências: as entrevistas são canceladas e a sua equipe é avisada",
+      "teamStages": "Dar às fases nomes que os candidatos entendam",
+      "teamPrivacy": "Atender pedidos de cópia ou exclusão de dados pessoais",
+      "needsTitle": "O que é necessário",
+      "signIn": "Os candidatos entram com:",
+      "address": "Endereço:",
+      "oneWorkspace": "Apenas um espaço de trabalho por instalação pode ter o portal.",
+      "emailReady": "O envio de e-mail está configurado.",
+      "noEmailTitle": "O envio de e-mail não está configurado",
+      "noEmailLoses": "Os candidatos não recebem e-mail de confirmação nem de acesso e não podem mudar o endereço de e-mail.",
+      "noEmailAccessCode": "Para dar acesso a alguém, crie um link de uso único no registro do candidato e envie você mesmo.",
+      "noEmailProvider": "Novos candidatos só conseguem entrar com o provedor de acesso que você conectou.",
+      "noEmailNoWayIn": "Novos candidatos não teriam como entrar. Ative os códigos de acesso nos métodos de acesso.",
+      "noEmailReplies": "Suas respostas às perguntas aparecem apenas no portal.",
+      "noEmailSettings": "Os candidatos não recebem nenhum e-mail deste espaço de trabalho.",
+      "localAddress": "Este endereço só funciona na sua máquina ou rede. Os candidatos não conseguirão abri-lo até o Harly ter um endereço público (HARLY_URL).",
+      "offNote": "Por enquanto não inclui: {features}. Você pode ativar em Configurações → Portal do candidato.",
+      "offMessages": "perguntas à equipe",
+      "offWithdraw": "retirar uma candidatura",
+      "choiceLegend": "Ativar o portal do candidato?",
+      "recommended": "Recomendado",
+      "choice": {
+        "yes": {
+          "title": "Sim, ativar",
+          "description": "Os candidatos poderão entrar como descrito acima, a partir de agora."
+        },
+        "no": {
+          "title": "Não",
+          "description": "O portal continua desativado. Você pode ativá-lo nas Configurações."
+        },
+        "later": {
+          "title": "Decidir depois",
+          "description": "Nada muda. A página inicial lembra proprietários e administradores até alguém responder."
+        }
+      },
+      "onTitle": "O portal do candidato está ativado",
+      "onBody": "Você pode ajustar ou desativar em Configurações → Portal do candidato.",
+      "taken": "Outro espaço de trabalho desta instalação já tem o portal do candidato. Só um pode tê-lo por vez, então aqui ele continua desativado.",
+      "twoPortals": "O portal também está ativado em outro espaço de trabalho. Candidatos sem sessão não alcançam nenhuma página de acesso enquanto mais de um espaço o tiver.",
+      "alreadyOn": "O portal do candidato foi ativado nesse meio-tempo. Desative nas Configurações se não quiser.",
+      "saveFailed": "Não foi possível salvar sua resposta. Tente novamente.",
+      "setUpEmail": "Configurar o envio de e-mail",
+      "setUpEmailHelp": "Para os candidatos receberem confirmações e links de acesso",
+      "invitation": {
+        "title": "Deixe os candidatos acompanharem as candidaturas",
+        "body": "O portal do candidato está desativado. Veja o que ele oferece e exige antes de decidir.",
+        "review": "Ver os detalhes",
+        "dismiss": "Não, obrigado"
+      },
+      "offNoteSettings": "Por enquanto não inclui: {features}. Você pode ativar abaixo, nas opções do portal."
+    },
+    "importRuns": {
+      "title": "Importações",
+      "backToCandidates": "Candidatos",
+      "intro": "Traga pessoas de um arquivo ou de outro sistema para uma das suas vagas. Você vê o que aconteceria antes de qualquer coisa ser criada.",
+      "chooseSource": "De onde?",
+      "requestFailed": "A solicitação falhou. Confira a importação antes de tentar de novo.",
+      "number": "{value, number}",
+      "sources": {
+        "csv": {
+          "name": "Arquivo CSV",
+          "hint": "Uma planilha de qualquer origem"
+        },
+        "ashby": {
+          "hint": "Candidatos, com uma chave de API"
+        },
+        "lever": {
+          "hint": "Oportunidades, com uma chave de API"
+        },
+        "workable": {
+          "hint": "Candidatos, com subdomínio e token"
+        },
+        "join": {
+          "hint": "Candidaturas, com um token de API"
+        },
+        "greenhouse": {
+          "hint": "Indisponível pela API: use CSV"
+        }
+      },
+      "status": {
+        "draft": "Não iniciada",
+        "connected": "Conectada",
+        "mapping": "Mapeando",
+        "fetching": "Lendo",
+        "ready": "Pronta para revisar",
+        "committing": "Adicionando",
+        "files": "Copiando currículos",
+        "completed": "Concluída",
+        "completed_with_errors": "Concluída com erros",
+        "paused": "Pausada",
+        "needs_auth": "Precisa da credencial",
+        "failed": "Falhou",
+        "cancelled": "Cancelada",
+        "undoing": "Desfazendo",
+        "undone": "Desfeita"
+      },
+      "credentials": {
+        "rule": "O Harly guarda isso criptografado, só enquanto a importação precisa e nunca por mais de 72 horas. Você pode apagar quando quiser com “Esquecer agora” na página da importação.",
+        "ashby": {
+          "apiKey": "Chave de API do Ashby",
+          "help": "Um administrador a cria no Ashby. Precisa da permissão candidatesRead; não conceda mais nada."
+        },
+        "lever": {
+          "apiKey": "Chave de API do Lever",
+          "help": "Use uma chave somente leitura com acesso a Opportunities (e aos currículos, se for importá-los)."
+        },
+        "workable": {
+          "subdomain": "Subdomínio do Workable",
+          "apiToken": "Token de acesso à API",
+          "help": "O subdomínio é a primeira parte do endereço da sua conta. O token precisa apenas do escopo r_candidates."
+        },
+        "join": {
+          "apiToken": "Token de API do JOIN",
+          "help": "Crie-o no JOIN em User Settings → API Credentials. O JOIN oferece a API apenas em alguns planos."
+        }
+      },
+      "coverage": {
+        "bringsTitle": "O que é importado",
+        "leavesOutTitle": "O que fica de fora",
+        "brings": {
+          "csvFields": "Nome, e-mail, telefone, local, links de perfil e título, das colunas que você escolher",
+          "contact": "Nome, e-mail, telefone, local e links de perfil",
+          "tags": "Tags ou habilidades, como habilidades",
+          "currentRole": "Cargo atual, empresa e instituição de ensino",
+          "career": "Título, experiência e formação quando o perfil tiver",
+          "resumesOptional": "Currículos, se você pedir"
+        },
+        "leavesOut": {
+          "resumes": "Currículos e outros arquivos",
+          "extraColumns": "Colunas sem campo correspondente",
+          "jobs": "Suas vagas: todos vão para a única vaga aberta que você escolher. Vagas fechadas e rascunhos não recebem importação",
+          "stages": "Etapas, resultados e datas de candidatura: todos começam na primeira etapa, com a data da importação",
+          "history": "O histórico: notas, feedback, avaliações, mensagens, entrevistas e propostas",
+          "updates": "Atualizações: quem já está no Harly é reconhecido apenas pelo e-mail e o perfil não muda. Repetir a importação só adiciona o que falta"
+        },
+        "erased": "Se você apagou definitivamente ou anonimizou alguém, o Harly não o reconhece mais: importar de novo cria um novo perfil."
+      },
+      "greenhouse": {
+        "title": "A importação pela API do Greenhouse não funciona mais",
+        "body": "O Greenhouse removeu em 31 de agosto de 2026 a versão da API usada (Harvest v1) e o Harly ainda não consegue usar a nova. Exporte seus candidatos do Greenhouse como CSV e importe o arquivo.",
+        "useCsv": "Importar um arquivo CSV"
+      },
+      "setup": {
+        "title": "Importar de: {source}",
+        "job": "Vaga",
+        "selectJob": "Escolha uma vaga aberta",
+        "jobHelp": "Todos são adicionados a esta vaga. Só aparecem vagas abertas a candidaturas.",
+        "noJobsTitle": "Nenhuma vaga aberta",
+        "noJobsBody": "As pessoas importadas entram no funil de uma vaga. Publique uma e volte.",
+        "goToJobs": "Ir para vagas",
+        "resumes": "Importar também os currículos",
+        "resumesHelp": "Arquivos de até 10 MB. São armazenados, não analisados. A credencial é mantida até serem copiados.",
+        "working": "Processando…",
+        "check": "Comparar {count, plural, one {# linha} other {# linhas}} com o Harly",
+        "read": "Ler do {source}",
+        "nothingYet": "Nada é adicionado ainda. Primeiro você revisa o resultado.",
+        "sending": "Enviando linhas. Mantenha esta página aberta:",
+        "replaceTitle": "Cancelar a outra importação e começar esta?",
+        "replaceBody": "O que ela já adicionou permanece. A credencial dela é apagada.",
+        "replaceConfirm": "Cancelar e começar esta",
+        "otherMember": "Outra pessoa a iniciou. Ela, ou um administrador com acesso a integrações, pode concluir ou cancelar.",
+        "openActive": "Abrir essa importação"
+      },
+      "file": {
+        "label": "Arquivo",
+        "help": "A primeira linha contém os nomes das colunas. CSV, CSV com ponto e vírgula ou TSV, até {max, number} linhas e 20 MB.",
+        "template": "Baixar um modelo",
+        "tooLarge": "O arquivo passa de 20 MB. Divida-o e importe as partes.",
+        "truncated": "Só as primeiras {max, number} linhas de {fileName} serão lidas.",
+        "map": "Qual coluna é o quê?",
+        "notMapped": "Não importar",
+        "column": "Coluna {number}",
+        "noName": "Sem nome",
+        "sample": "Primeiras linhas, como serão lidas",
+        "duplicateHeader": "O nome de coluna “{header}” aparece duas vezes. Renomeie um e tente de novo.",
+        "needsHeaderAndRow": "O arquivo precisa de uma linha com os nomes das colunas e pelo menos uma pessoa.",
+        "noCandidateRows": "O arquivo tem nomes de colunas, mas nenhuma pessoa.",
+        "mapping": {
+          "duplicateColumn": "Cada coluna só pode ser usada uma vez.",
+          "nameRequired": "Escolha uma coluna para {fullName}, ou para {firstName} e {lastName}.",
+          "emailRequired": "Escolha a coluna de {email}."
+        }
+      },
+      "preview": {
+        "draft": "O Harly recebeu {count, plural, one {# linha} other {# linhas}}. Se o seu arquivo tiver mais, o envio foi interrompido: descarte e envie novamente.",
+        "title": "O que aconteceria",
+        "nothingWritten": "{source} foi lido. Nada foi adicionado ao Harly ainda.",
+        "tiles": {
+          "new": "Novos perfis",
+          "existing": "Já no Harly, entram na vaga",
+          "leftOut": "Ficam de fora",
+          "invalid": "Dessas, ilegíveis ou inválidas"
+        },
+        "rules": "As pessoas são reconhecidas apenas pelo e-mail. O Harly não procura a mesma pessoa com outro endereço nem altera perfis existentes.",
+        "filterLabel": "Quais linhas mostrar",
+        "filters": {
+          "all": "Todas",
+          "add": "Serão adicionadas",
+          "existing": "Já no Harly",
+          "leftOut": "Ficam de fora"
+        },
+        "row": "Linha",
+        "name": "Nome",
+        "email": "E-mail",
+        "outcome": "Resultado",
+        "kind": {
+          "new": "Novo perfil",
+          "existing": "Já no Harly: entra na vaga",
+          "already_in_job": "Fora: já está nesta vaga ou foi importado antes",
+          "trashed": "Fora: está na lixeira. Restaure antes",
+          "anonymized": "Fora: anonimizado e não é restaurado",
+          "repeated": "Mesmo e-mail de uma linha anterior: adicionado uma vez",
+          "invalid": "Inválida",
+          "unreadable": "Ilegível: falta nome, sobrenome ou e-mail",
+          "unavailable": "Fora"
+        },
+        "nameDiffers": "O perfil no Harly tem outro nome e o mantém.",
+        "emptyTitle": "Nenhuma linha aqui",
+        "emptyBody": "Escolha outro filtro para ver o restante.",
+        "automations": "Tratar como novas candidaturas",
+        "automationsHelp": "Desativado por padrão. Ativado, automações e webhooks são executados para cada candidatura adicionada.",
+        "automationsTitle": "Executar automações para {count, plural, one {# candidatura} other {# candidaturas}}?",
+        "automationsBody": "Suas automações podem enviar e-mails a essas pessoas e os webhooks avisam outros sistemas. O que foi enviado não volta, nem desfazendo a importação.",
+        "resumesGone": "A credencial foi apagada, então os currículos não podem ser copiados.",
+        "start": "Adicionar {count, plural, one {# candidatura} other {# candidaturas}}",
+        "discard": "Descartar",
+        "discardTitle": "Descartar esta importação?",
+        "discardBody": "Nada foi adicionado. O que foi lido é apagado, junto com a credencial.",
+        "expires": "Uma importação não iniciada em 24 horas é descartada."
+      },
+      "run": {
+        "gone": "Você não pode mais ver esta importação. Seu acesso pode ter mudado.",
+        "reading": "Lendo {source}: {count, plural, one {# registro} other {# registros}} até agora",
+        "adding": "Adicionando pessoas à vaga",
+        "files": "Copiando currículos",
+        "undoing": "Removendo o que a importação adicionou",
+        "headline": {
+          "completed": "A importação terminou",
+          "completed_with_errors": "Concluída, mas alguns registros não entraram",
+          "failed": "A importação não pôde continuar",
+          "cancelled": "Cancelada. O que já foi adicionado permanece",
+          "paused": "Pausada. Nada acontece até você retomar",
+          "needs_auth": "Informe a credencial novamente para continuar",
+          "undone": "A importação foi desfeita"
+        },
+        "waiting": "{source} pediu para ir mais devagar. Continua sozinha às {time}.",
+        "background": "Você pode sair desta página. A importação continua e fica em Importações.",
+        "tiles": {
+          "created": "Novos perfis",
+          "linked": "Perfis existentes adicionados",
+          "skipped": "Fora",
+          "failed": "Falharam",
+          "resumes": "Currículos copiados",
+          "resumesFailed": "Currículos não copiados",
+          "removed": "Removidos",
+          "kept": "Mantidos"
+        },
+        "unreadable": "{count, plural, one {# registro não tinha} other {# registros não tinham}} nome, sobrenome ou e-mail e não pôde ser lido.",
+        "continue": "Continuar a importação",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "retry": "Tentar de novo o que falhou",
+        "cancel": "Cancelar importação",
+        "keep": "Deixar continuar",
+        "cancelTitle": "Cancelar esta importação?",
+        "cancelBody": "{count, plural, =0 {Nada foi adicionado ainda.} one {A candidatura já adicionada permanece.} other {As # candidaturas já adicionadas permanecem.}} Não poderá ser retomada e a credencial é apagada.",
+        "forget": "Esquecer agora",
+        "forgetTitle": "Apagar a credencial agora?",
+        "forgetBody": "Se a importação ainda precisar dela, para até alguém informá-la de novo.",
+        "stored": "A credencial está guardada criptografada e será apagada até {date}.",
+        "startedBy": "Iniciada por {name}"
+      },
+      "history": {
+        "title": "Importações anteriores",
+        "runName": "{source} para {job}",
+        "unknownJob": "uma vaga excluída",
+        "result": "{added, number} adicionadas{removed, plural, =0 {} other {, # removidas}}",
+        "import": "Importação",
+        "status": "Status",
+        "added": "Resultado",
+        "by": "Por",
+        "date": "Data",
+        "emptyTitle": "Nenhuma importação ainda",
+        "emptyBody": "Escolha uma origem acima. Cada importação aparece aqui, com o que fez e como desfazer.",
+        "older": "Mostrar anteriores"
+      },
+      "results": {
+        "records": "Registros",
+        "download": "Baixar resultados (CSV)",
+        "retention": "Os e-mails dos registros não adicionados são apagados uma semana após o fim.",
+        "noEmail": "Sem e-mail guardado",
+        "reason": "Motivo",
+        "keptBecause": "Mantido ao desfazer porque",
+        "outcome": {
+          "pending": "Aguardando",
+          "created": "Novo perfil",
+          "linked": "Perfil existente, adicionado à vaga",
+          "skipped": "Fora",
+          "failed": "Falhou",
+          "removed": "Removido ao desfazer"
+        },
+        "filterLabel": "Quais registros mostrar",
+        "filters": {
+          "problems": "Problemas",
+          "created": "Novos",
+          "linked": "Existentes",
+          "all": "Todos",
+          "kept": "Mantidos"
+        },
+        "emptyTitle": "Nada aqui",
+        "emptyBody": "Nenhum registro corresponde a este filtro."
+      },
+      "undo": {
+        "title": "Desfazer esta importação",
+        "expired": "Era possível desfazer até 30 dias após o fim.",
+        "noPermission": "Desfazer exige permissão para excluir candidatos.",
+        "intro": "Possível até {date}. Só é removido o que ninguém alterou desde então: você vê a lista antes de qualquer coisa.",
+        "review": "Revisar o que seria removido",
+        "reviewing": "Verificando cada registro…",
+        "tiles": {
+          "delete": "Perfis excluídos",
+          "unlink": "Candidaturas removidas, perfil mantido",
+          "keep": "Mantidos como estão"
+        },
+        "why": "Por que alguns são mantidos",
+        "reasonCount": "{reason} ({count, number})",
+        "nothing": "Nada pode ser removido: todos os registros foram usados desde a importação.",
+        "confirm": "Desfazer a importação",
+        "confirmTitle": "Desfazer esta importação?",
+        "confirmBody": "O que alguém alterar antes da vez também é mantido.",
+        "willDelete": "{count, plural, one {# perfil é excluído definitivamente, com candidatura e arquivos} other {# perfis são excluídos definitivamente, com candidaturas e arquivos}}",
+        "willUnlink": "{count, plural, one {# perfil existente perde a candidatura importada} other {# perfis existentes perdem a candidatura importada}}",
+        "willKeep": "{count, plural, one {# registro é mantido} other {# registros são mantidos}}",
+        "ack": "{count, plural, one {Entendo que # perfil será excluído para sempre} other {Entendo que # perfis serão excluídos para sempre}}",
+        "keptReason": "Mantido: {reason}",
+        "keptTitle": "O que foi mantido"
       }
     }
   },

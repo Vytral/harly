@@ -9,7 +9,11 @@ import { isInvitationMail } from "./side-effects";
 async function forgetRateLimits() {
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@harly/db");
-  await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%'`);
+  // Only the shared visitor's: the counters of single links belong to other tests.
+  await db.execute(sql`
+    delete from "rate_limit_buckets"
+    where "key" like 'portal:schedule-%' and "key" !~ '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-'
+  `);
 }
 
 const page = async (token: string) =>

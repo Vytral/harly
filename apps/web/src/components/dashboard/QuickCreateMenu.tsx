@@ -55,7 +55,7 @@ const HIRING: CreateAction[] = [
     label: "importCandidates",
     hint: "importHint",
     icon: FileUp,
-    href: "/dashboard/candidates?import=csv" as Route,
+    href: "/dashboard/candidates/import?source=csv" as Route,
     permission: "candidates:edit",
   },
 ];

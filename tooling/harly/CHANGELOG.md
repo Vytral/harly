@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `harly downgrade status`, `check`, `prepare`, `restore` and `discard` prepare a 0.7 installation to go back to 0.6, and put everything back when you upgrade again.
+
+### Changed
+
+- `harly update --to 0.6.x` on a 0.7 installation refuses until the data has been prepared with `harly downgrade prepare`.
+
 ## 0.8.1 — 2026-12-26
 
 ### Fixed

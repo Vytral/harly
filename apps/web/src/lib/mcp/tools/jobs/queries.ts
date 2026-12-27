@@ -14,6 +14,7 @@ import {
   workspaceSettings,
 } from "@harly/db";
 
+import { applicantSql } from "@/features/applications/imported";
 import { jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import type { JobListRow } from "./helpers";
@@ -77,7 +78,7 @@ export async function listJobsPage(filters: JobListFilters): Promise<{ rows: Job
         deletedAt: jobs.deletedAt,
         applicants: sql<number>`count(${applications.id})::int`,
         activeApplicants: sql<number>`count(*) filter (where ${applications.status} = 'active')::int`,
-        newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
+        newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz and ${applicantSql()})::int`,
         lastAppliedAt: sql<Date | null>`max(${applications.appliedAt})`,
       })
       .from(jobs)
@@ -195,7 +196,7 @@ export async function applicationActivity(jobId: string): Promise<ApplicationAct
       status: applications.status,
       count: sql<number>`count(*)::int`,
       lastAppliedAt: sql<Date | null>`max(${applications.appliedAt})`,
-      newThisWeek: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
+      newThisWeek: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz and ${applicantSql()})::int`,
     })
     .from(applications)
     .innerJoin(candidates, eq(candidates.id, applications.candidateId))
