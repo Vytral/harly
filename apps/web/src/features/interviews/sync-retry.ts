@@ -38,6 +38,7 @@ import { createLogger } from "@/lib/logger";
 import { interviewTypeTitle } from "@/features/interviews/shared";
 import { resolveInterviewZone } from "@/features/interviews/email-queue";
 import { loadInterviewAttendeeEmails } from "@/features/interviews/participants";
+import { queueReplacedLinkEmail } from "@/features/interviews/link-email";
 
 const log = createLogger("interview-sync-actions");
 
@@ -399,6 +400,15 @@ export async function retryInterviewSyncForWorkspace(input: {
         success: false,
         error: t("providerFailed", { provider: providerLabel }),
       };
+    }
+    if (interview.meetLink) {
+      // The meeting is made: an email that cannot be queued must not undo that.
+      await queueReplacedLinkEmail({
+        workspaceId: workspace.id,
+        interviewId: interview.id,
+        oldLink: interview.meetLink,
+        database,
+      }).catch((error) => log.error(error, "replaced link email failed"));
     }
     return { success: true };
   } catch (error) {

@@ -14879,7 +14879,8 @@
         "emailChanged": "Alterou o e-mail pelo portal",
         "interviewMovedByCandidate": "A pessoa candidata remarcou a entrevista",
         "interviewCanceledByCandidate": "A pessoa candidata cancelou a entrevista",
-        "interviewMovedFromTo": "De {from} para {to}"
+        "interviewMovedFromTo": "De {from} para {to}",
+        "interviewEffectsFailed": "Não foi possível concluir a reserva"
       },
       "origin": {
         "review": "Fila de revisão",
@@ -15256,7 +15257,11 @@
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Novo link de acesso",
         "teamDigest": "Resumo para a equipe",
-        "applicationDraftLink": "Link de rascunho de candidatura"
+        "applicationDraftLink": "Link de rascunho de candidatura",
+        "interviewInvitation": "Convite para reservar",
+        "interviewReminder": "Lembrete de entrevista",
+        "interviewLinkReady": "Link da entrevista pronto",
+        "interviewTimesNeeded": "Novos horários necessários"
       },
       "summary": {
         "applicationFallback": "Candidatura",
@@ -15853,6 +15858,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} cancelou a entrevista",
         "body": "Para {job}. O horário está livre novamente."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Não há mais horários para {candidateName}",
+        "body": "Para {job}. Amplie o período ou adicione entrevistadores."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} não reservou a tempo",
+        "body": "O convite para {job} expirou."
+      },
+      "interviewEffectsFailed": {
+        "title": "A reserva de {candidateName} está incompleta",
+        "body": "Para {job}. Não foi possível criar a confirmação ou o link da reunião. Verifique a entrevista."
+      },
+      "interviewSyncFailed": {
+        "title": "Falha no link ou calendário de {candidateName}",
+        "body": "Para {job}. O Harly parou de tentar. Verifique a entrevista."
       },
       "feedbackRequestedMany": {
         "title": "{actor} pediu seu feedback sobre {count, plural, one {# candidatura} other {# candidaturas}}",

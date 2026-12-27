@@ -7,7 +7,7 @@ import {
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
 
-import { aiFailureForceState, isCallerAbort } from "./health-model";
+import { aiFailureForceState, aiFailureMessage, isCallerAbort } from "./health-model";
 
 type HealthRecorder = {
   success: (workspaceId: string, startedAt: Date) => Promise<void>;
@@ -20,6 +20,7 @@ const defaultRecorder: HealthRecorder = {
   failure: (workspaceId, error) =>
     recordIntegrationFailure(workspaceId, "ai", error, {
       forceState: aiFailureForceState(error),
+      message: aiFailureMessage(error),
     }),
 };
 
@@ -90,4 +91,22 @@ export function withAiHealth(model: LanguageModel, workspaceId: string | undefin
     return model;
   }
   return wrapLanguageModel({ model, middleware: aiHealthMiddleware(workspaceId) });
+}
+
+/** The same reporting for a call that is not a language model (embeddings). */
+export async function reportAiCall<T>(
+  workspaceId: string | undefined,
+  call: () => Promise<T>,
+  recorder: HealthRecorder = defaultRecorder,
+): Promise<T> {
+  if (!workspaceId) return call();
+  const startedAt = new Date();
+  try {
+    const result = await call();
+    void recorder.success(workspaceId, startedAt).catch(() => undefined);
+    return result;
+  } catch (error) {
+    if (!isCallerAbort(error)) void recorder.failure(workspaceId, error).catch(() => undefined);
+    throw error;
+  }
 }

@@ -383,7 +383,31 @@
       "bulk_completed": "Action groupée terminée",
       "import_finished": "Import terminé",
       "interview_times_needed": "Créneaux d’entretien nécessaires",
+      "interview_invitation_expired": "Lien de réservation expiré sans usage",
+      "interview_effects_failed": "Échec de la préparation de l’entretien",
       "update": "Nouveauté"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Rappel : choisissez un créneau pour votre entretien chez {company}",
+    "preview": "Choisissez un créneau pour votre entretien {job}.",
+    "heading": "Choisissez un créneau",
+    "body": "Bonjour {name}, vous n’avez pas encore choisi de créneau pour votre entretien pour le poste de <strong>{job}</strong> chez {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "Le lien de votre entretien chez {company}",
+    "preview": "Le lien de votre {type} le {when}.",
+    "heading": "Votre lien est prêt",
+    "body": "Bonjour {name}, voici le lien de votre {type} pour le poste de <strong>{job}</strong> chez {company}.",
+    "outro": "Conservez cet e-mail pour rejoindre l’appel. Le fichier joint met à jour votre calendrier."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} a besoin d’autres créneaux d’entretien",
+    "preview": "{name} attend de nouveaux créneaux pour {job}.",
+    "heading": "Nouveaux créneaux nécessaires",
+    "greeting": "Bonjour {name},",
+    "note": "{name} indique qu’aucun des créneaux proposés pour {job} ne convient. Sa note figure sur l’invitation.",
+    "noSlots": "Il ne reste aucun créneau à proposer à {name} pour {job}. Élargissez la période ou ajoutez des intervieweurs.",
+    "action": "Ouvrir dans Harly"
   }
 }
