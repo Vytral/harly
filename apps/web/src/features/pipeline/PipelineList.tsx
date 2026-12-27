@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useEffect, useEffectEvent, useId, useMemo, useState, useTransition } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,13 +9,17 @@ import { useTranslations } from "next-intl";
 import { useEnumLabels } from "@/lib/enum-labels";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import {
+  Archive,
   ArrowRightLeft,
   CalendarClock,
   CheckCircle2,
+  Link2,
   Mail,
+  MessageSquare,
   MoreHorizontal,
   RotateCcw,
   Search,
+  Tag,
   User,
   UserMinus,
   UserPlus,
@@ -36,6 +40,7 @@ import { moveNoticeToast, type MoveNoticeToast } from "@/features/comms/move-rep
 import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
 import { PipelineFilters, usePipelineSearch } from "@/features/pipeline/PipelineFilters";
 import { ALL_STAGES, PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
+import { PIPELINE_FILTER_KEYS } from "@/features/pipeline/filter";
 import type { PipelinePage } from "@/features/pipeline/pages";
 import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
 import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
@@ -64,8 +69,17 @@ import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { PipelineSpine } from "@/components/ui/PipelineSpine";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  BulkAction,
+  BulkActionBar,
+  DataTable,
+  DataTableCard,
+  useSelection,
+  type Column,
+} from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -141,32 +155,21 @@ export function PipelineList({
   const [ownerOpen, setOwnerOpen] = useState(false);
   const tOwner = useTranslations("features.candidates.ownership");
   const tPaging = useTranslations("features.pipeline.paging");
+  const tTable = useTranslations("candidates.table");
+  const tFilter = useTranslations("features.candidateFilters");
   const tReview = useTranslations("features.reviewSession.entry");
-  const [selection, setSelection] = useState(() => ({ search, ids: new Set<string>() }));
-  // A new filter starts with nothing selected.
-  if (selection.search !== search) setSelection({ search, ids: new Set() });
-  const selected = selection.ids;
-  /** "Every match of this tab" for more people than the screen holds: the server reads the filter. */
-  const [everyMatch, setEveryMatch] = useState<string | null>(null);
   const [bulkRequest, setBulkRequest] = useState<BulkRequest | null>(null);
   const [bulkStarted, setBulkStarted] = useState<string | null>(null);
   const tBulk = useTranslations("features.bulk.actions");
-  const setSelected = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
-    setSelection((current) => ({
-      ...current,
-      ids: typeof next === "function" ? next(current.ids) : next,
-    }));
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
   const [emailMove, setEmailMove] = useState<{ ids: string[]; stage: PipelineStage } | null>(null);
   const t = useTranslations("features.pipeline.PipelineList");
-  const labels = useEnumLabels();
   const tGate = useTranslations("features.applications.gating");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const tStages = useTranslations("labels.pipeline.stages");
   const tBoard = useTranslations("labels.pipeline.board");
-  const selectAllId = useId();
   const [isPending, startTransition] = useTransition();
 
   const origin = useMemo(
@@ -200,35 +203,22 @@ export function PipelineList({
   const count = activeStage === ALL_STAGES ? pages.total : (pages.counts[activeStage] ?? 0);
   const remaining = slice?.cursor ? Math.max(1, count - filtered.length) : 0;
 
-  const allVisibleSelected =
-    filtered.length > 0 && filtered.every((a) => selected.has(a.id));
-
-  const allMatching = everyMatch === `${activeStage}?${search}`;
-
-  function toggleAll() {
-    setEveryMatch(null);
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allVisibleSelected) filtered.forEach((a) => next.delete(a.id));
-      else filtered.forEach((a) => next.add(a.id));
-      return next;
-    });
-  }
-
-  function toggleOne(id: string) {
-    setEveryMatch(null);
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  const selectedIds = useMemo(
-    () => filtered.filter((a) => selected.has(a.id)).map((a) => a.id),
-    [filtered, selected],
+  // Another stage or filter is another set of people: nothing stays selected.
+  const view = `${activeStage}?${search}`;
+  const selection = useSelection(
+    filtered.map((a) => a.id),
+    { total: count, resetKey: view },
   );
+  const selectedIds = useMemo(
+    () => filtered.filter((a) => selection.selected.has(a.id)).map((a) => a.id),
+    [filtered, selection.selected],
+  );
+  const allMatching = selection.allMatching;
+  const currentView = useRef(view);
+  useEffect(() => {
+    currentView.current = view;
+  });
+  const clearFilters = useUrlFilters(PIPELINE_FILTER_KEYS).clear;
 
   const applicationsById = useMemo(
     () =>
@@ -246,11 +236,12 @@ export function PipelineList({
    */
   async function selectAllMatching() {
     if (count > MAX_OWNER_BULK) {
-      setEveryMatch(`${activeStage}?${search}`);
+      selection.selectAllMatching();
       return;
     }
     const all = await pages.loadAll(activeStage, count);
-    if (all) setSelected(new Set(all.map((a) => a.id)));
+    // The recruiter may have changed tab or filter while they were being read.
+    if (all && currentView.current === view) selection.select(all.map((a) => a.id));
   }
 
   function rejectTargetsFor(ids: string[]): RejectTarget[] {
@@ -282,7 +273,7 @@ export function PipelineList({
           kind === "moved" ? t("movedCount", { count }) : t("updatedCount", { count }),
         );
       }
-      setSelected(new Set());
+      selection.clear();
       router.refresh();
     } else {
       toast.error(result.error ?? t("updateFailed"));
@@ -412,11 +403,6 @@ export function PipelineList({
   const tFeedback = useTranslations("features.feedback.selection");
   const copyReviewLink = useCopyReviewLink();
 
-  function clearSelection() {
-    setEveryMatch(null);
-    setSelected(new Set());
-  }
-
   function openBulk(action: BulkActionKind) {
     setBulkRequest({
       action,
@@ -438,320 +424,296 @@ export function PipelineList({
     });
   }
 
-  const bulkButtons = (actions: BulkActionKind[]) =>
-    actions.map((action) => (
-      <Button key={action} size="sm" variant="outline" disabled={isPending} onClick={() => openBulk(action)}>
-        {tBulk(action)}
-      </Button>
-    ));
+  const bulkIcons: Partial<Record<BulkActionKind, typeof Mail>> = {
+    email: Mail,
+    owner: UserPlus,
+    tag: Tag,
+    pool: Archive,
+    move: ArrowRightLeft,
+    reject: XCircle,
+  };
+  const bulkButton = (action: BulkActionKind, label: string = tBulk(action)) => {
+    const Icon = bulkIcons[action]!;
+    return (
+      <BulkAction disabled={isPending} onClick={() => openBulk(action)}>
+        <Icon aria-hidden />
+        {label}
+      </BulkAction>
+    );
+  };
 
   const reviewStage = orderedStages.find(
     (stage) => stage.id === activeStage && !terminalOutcomeOfStage(stage),
   );
 
+  const nameOf = (a: PipelineApplication) => `${a.candidateFirstName} ${a.candidateLastName}`;
+  const profileHref = (a: PipelineApplication) => candidateHref(a.candidateId, origin, a.id);
+  /** `f` on the focused row or one of its controls. */
+  const followUpOn = (event: React.KeyboardEvent, a: PipelineApplication) => {
+    if (canFollowUp && a.status === "active") onFollowUpKey(event, () => setFollowUp(a));
+  };
+
+  const identity = (a: PipelineApplication) => <Identity application={a} href={profileHref(a)} />;
+  const stageCell = (a: PipelineApplication) => (
+    <StageCell application={a} stage={stageById.get(a.currentStageId)} spineStages={orderedSpineStages} />
+  );
+
+  const rowActions = (a: PipelineApplication) => (
+    // Also from the open menu, which is outside the row in the document.
+    <div onKeyDown={(event) => followUpOn(event, a)}>
+      <RowActions
+        name={nameOf(a)}
+        status={a.status}
+        stages={orderedStages}
+        currentStageId={a.currentStageId}
+        profileHref={profileHref(a)}
+        emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}
+        disabled={isPending}
+        hasAcceptedOffer={a.hasAcceptedOffer}
+        onFollowUp={canFollowUp && a.status === "active" ? () => setFollowUp(a) : undefined}
+        onSchedule={canSchedule && a.status === "active" ? () => setScheduling(a.id) : undefined}
+        onMove={(stage) => moveToStage([a.id], stage)}
+        onStatus={(status) => void applyStatus([a.id], status)}
+      />
+    </div>
+  );
+
+  const columns: Column<PipelineApplication>[] = [
+    { id: "candidate", header: t("candidateHeader"), cell: identity },
+    { id: "stage", header: t("stageHeader"), cell: stageCell },
+    { id: "status", header: tTable("status"), cell: (a) => <ApplicationStatusBadge status={a.status} /> },
+    {
+      id: "actions",
+      header: <span className="sr-only">{tTable("actions")}</span>,
+      align: "end",
+      cell: rowActions,
+    },
+  ];
+
   return (
-    <Card className="gap-0 py-0">
-      {/* Toolbar: filters, then pill stage tabs */}
-      <div className="flex flex-col gap-1 pb-4 pt-1">
-        {/* The bar brings its own side padding. */}
-        <div className="sm:px-1">
-          <PipelineFilters />
-        </div>
-        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5">
-          <div
-            role="tablist"
-            aria-label={t("filterByStage")}
-            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
-          >
-            <StageTab
-              label={t("all")}
-              count={pages.total}
-              active={activeStage === ALL_STAGES}
-              onClick={() => setActiveStage(ALL_STAGES)}
-            />
-            {orderedStages.map((stage) => (
+    <>
+      <DataTableCard>
+        {/* Toolbar: filters, then pill stage tabs */}
+        <div className="flex flex-col gap-1 pb-4 pt-1">
+          {/* The bar brings its own side padding. */}
+          <div className="sm:px-1">
+            <PipelineFilters />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5">
+            <div
+              role="tablist"
+              aria-label={t("filterByStage")}
+              className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
+            >
               <StageTab
-                key={stage.id}
-                label={stageLabel(stage.name, tStages)}
-                count={pages.counts[stage.id] ?? 0}
-                active={activeStage === stage.id}
-                onClick={() => setActiveStage(stage.id)}
+                label={t("all")}
+                count={pages.total}
+                active={activeStage === ALL_STAGES}
+                onClick={() => setActiveStage(ALL_STAGES)}
               />
-            ))}
-          </div>
-          {reviewStage && count > 0 ? (
-            <Button asChild variant="outline" size="sm">
-              <Link
-                href={reviewSessionHref({ kind: "stage", jobId, stageId: reviewStage.id, search }) as Route}
-              >
-                {tReview("reviewStage")}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <BulkRuns startedId={bulkStarted} />
-
-      {/* Bulk bar */}
-      {selectedIds.length > 0 || allMatching ? (
-        <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-2 duration-200 animate-in fade-in slide-in-from-top-1 sm:mx-5">
-          <span className="text-sm font-medium text-near-ink">{t("selectedCount", { count: allMatching ? count : selectedIds.length })}</span>
-          <div className="ml-auto flex flex-wrap gap-2">
-            {allMatching ? null : (
-              <>
-                {canAskFeedback ? (
-                  <Button size="sm" variant="outline" disabled={isPending} onClick={() => setAsking(selectedIds)}>
-                    {tFeedback("ask")}
-                  </Button>
-                ) : null}
-                <Button size="sm" variant="outline" onClick={() => void copyReviewLink(selectedIds)}>
-                  {tFeedback("copyLink")}
-                </Button>
-              </>
-            )}
-            {background ? (
-              bulkButtons(["move", "reject", ...(canAssignOwner ? (["owner", "tag", "pool"] as const) : []), "email"])
-            ) : (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" disabled={isPending}>
-                      <ArrowRightLeft className="size-4" />
-                      {t("moveToStage")}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                    {orderedStages.map((stage) => {
-                      const state = bulkDestinationState(policy, terminalOutcomeOfStage(stage), selectedIds.length);
-                      return (
-                        <DropdownMenuItem
-                          key={stage.id}
-                          disabled={state.state !== "allowed"}
-                          onSelect={() => moveToStage(selectedIds, stage)}
-                        >
-                          <span>
-                            {stageLabel(stage.name, tStages)}
-                            {state.state === "disabled" ? (
-                              <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
-                            ) : null}
-                          </span>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <WithGateReason {...blocked.gate(policy.hire)}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={isPending || policy.hire.state !== "allowed"}
-                    onClick={() => void applyStatus(selectedIds, "hired")}
-                  >
-                    <CheckCircle2 className="size-4 text-success-olive" />
-                    {t("hire")}
-                  </Button>
-                </WithGateReason>
-                <WithGateReason {...blocked.gate(policy.reject)}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={isPending || policy.reject.state !== "allowed"}
-                    onClick={() => void applyStatus(selectedIds, "rejected")}
-                  >
-                    <XCircle className="size-4 text-destructive" />
-                    {t("reject")}
-                  </Button>
-                </WithGateReason>
-                {policy.reactivate.state !== "hidden" ? (
-                  <WithGateReason {...blocked.gate(policy.reactivate)}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={isPending || policy.reactivate.state !== "allowed"}
-                      onClick={() => void applyStatus(selectedIds, "active")}
-                    >
-                      <RotateCcw className="size-4" />
-                      {t("reactivate")}
-                    </Button>
-                  </WithGateReason>
-                ) : null}
-                {policy.assignOwner.state !== "hidden" ? (
-                  <WithGateReason {...blocked.gate(policy.assignOwner)}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={isPending || policy.assignOwner.state !== "allowed"}
-                      onClick={() => setOwnerOpen(true)}
-                    >
-                      <UserPlus className="size-4" />
-                      {tOwner("bulkAction")}
-                    </Button>
-                  </WithGateReason>
-                ) : null}
-                {canAssignOwner ? bulkButtons(["tag", "pool"]) : null}
-              </>
-            )}
-            <Button size="sm" variant="ghost" onClick={clearSelection}>
-              {t("clear")}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Rows */}
-      <div className="overflow-hidden rounded-b-[var(--radius-card)]">
-        <div className="flex items-center gap-3 border-y border-hairline px-4 py-2.5 sm:px-5">
-          <Checkbox
-            id={selectAllId}
-            checked={allVisibleSelected}
-            onCheckedChange={toggleAll}
-            aria-label={t("selectAllVisible", { count: filtered.length })}
-          />
-          <label htmlFor={selectAllId} className="text-[12.5px] font-medium text-soft-ink">{t("selectAllVisible", { count: filtered.length })}</label>
-          {allVisibleSelected && remaining > 0 && !allMatching ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={pages.loading.has(activeStage)}
-              onClick={() => void selectAllMatching()}
-            >
-              {tPaging("selectAllMatching", { count })}
-            </Button>
-          ) : null}
-          <span className="type-col-head ml-auto hidden uppercase sm:block">{t("stageHeader")}</span>
-        </div>
-        <div className="divide-y divide-hairline">
-          {filtered.map((a) => {
-            const fullName = `${a.candidateFirstName} ${a.candidateLastName}`;
-            const isSelected = selected.has(a.id);
-            const currentStage = stageById.get(a.currentStageId);
-            const href = candidateHref(a.candidateId, origin, a.id);
-            const stageName = currentStage?.name ?? t("unknownStage");
-            return (
-              <div
-                key={a.id}
-                role="button"
-                tabIndex={0}
-                aria-label={t("openProfile", { name: fullName })}
-                data-state={isSelected ? "selected" : undefined}
-                onClick={() => router.push(href as Route)}
-                onKeyDown={(e) => {
-                  if (canFollowUp && a.status === "active") onFollowUpKey(e, () => setFollowUp(a));
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    router.push(href as Route);
-                  }
-                }}
-                className="group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3.5 transition-colors hover:bg-row-wash/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink data-[state=selected]:bg-lime-wash sm:px-5 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto]"
-              >
-                <div onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    checked={isSelected}
-                    onCheckedChange={() => toggleOne(a.id)}
-                    aria-label={t("selectCandidate", { name: fullName })}
-                  />
-                </div>
-                <Link
-                  href={href as Route}
-                  onClick={(event) => event.stopPropagation()}
-                  className="flex min-w-0 items-center gap-3"
-                >
-                  <UserAvatar
-                    name={fullName}
-                    src={a.candidateAvatarUrl}
-                    fallbackSrcs={a.candidateAvatarFallbackSrcs}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-near-ink">
-                      {fullName}
-                    </p>
-                    <p className="truncate text-xs text-soft-ink">
-                      {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
-                    </p>
-                  </div>
-                </Link>
-                <div className="col-start-2 min-w-0 sm:col-auto">
-                  <p className="text-xs font-medium text-near-ink">{stageLabel(stageName, tStages)}</p>
-                  <PipelineSpine
-                    current={stageName}
-                    currentId={a.currentStageId}
-                    currentKind={currentStage?.kind ?? null}
-                    stages={orderedSpineStages}
-                    className="mt-1.5 max-w-40"
-                  />
-                  <p className="mt-1 text-xs text-soft-ink">
-                    {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
-                    {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
-                  </p>
-                  {isOverSla({
-                    status: a.status,
-                    enteredAt: a.lastStageMovedAt ?? a.createdAt,
-                    slaDays: a.slaDays,
-                  }) ? (
-                    <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
-                  ) : null}
-                </div>
-                <div
-                  className="col-start-2 flex items-center gap-1 sm:col-auto sm:self-center"
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => {
-                    if (canFollowUp && a.status === "active") onFollowUpKey(e, () => setFollowUp(a));
-                    e.stopPropagation();
-                  }}
-                >
-                  <ApplicationStatusBadge status={a.status} />
-                  <RowActions
-                    name={fullName}
-                    status={a.status}
-                    stages={orderedStages}
-                    currentStageId={a.currentStageId}
-                    profileHref={href}
-                    emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}
-                    disabled={isPending}
-                    hasAcceptedOffer={a.hasAcceptedOffer}
-                    onFollowUp={canFollowUp && a.status === "active" ? () => setFollowUp(a) : undefined}
-                    onSchedule={canSchedule && a.status === "active" ? () => setScheduling(a.id) : undefined}
-                    onMove={(stage) => moveToStage([a.id], stage)}
-                    onStatus={(status) => void applyStatus([a.id], status)}
-                  />
-                </div>
-              </div>
-            );
-          })}
-          {!slice ? (
-            <p role="status" className="px-6 py-14 text-center text-sm text-soft-ink">
-              {tPaging("loading")}
-            </p>
-          ) : filtered.length === 0 && remaining === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <Search className="size-5 text-quiet-mist" />
-              <p className="text-sm text-soft-ink">
-                {t("noCandidates")}
-              </p>
+              {orderedStages.map((stage) => (
+                <StageTab
+                  key={stage.id}
+                  label={stageLabel(stage.name, tStages)}
+                  count={pages.counts[stage.id] ?? 0}
+                  active={activeStage === stage.id}
+                  onClick={() => setActiveStage(stage.id)}
+                />
+              ))}
             </div>
-          ) : null}
-        </div>
-        {remaining > 0 ? (
-          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-hairline px-4 py-3">
-            <span className="text-xs tabular-nums text-soft-ink">
-              {tPaging("shownOf", { shown: filtered.length, count })}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pages.loading.has(activeStage)}
-              aria-busy={pages.loading.has(activeStage) || undefined}
-              onClick={() => void pages.loadMore(activeStage)}
-            >
-              {tPaging("showMore", { count: Math.min(PIPELINE_PAGE_SIZE, remaining) })}
-            </Button>
+            {reviewStage && count > 0 ? (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={reviewSessionHref({ kind: "stage", jobId, stageId: reviewStage.id, search }) as Route}
+                >
+                  {tReview("reviewStage")}
+                </Link>
+              </Button>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+        </div>
+
+        <BulkRuns startedId={bulkStarted} />
+
+        <div className="flex min-h-11 items-center border-t border-hairline px-4 py-2.5 text-small text-soft-ink sm:px-5">
+          <p aria-live="polite" className="tabular-nums">
+            {remaining > 0
+              ? tPaging("shownOf", { shown: filtered.length, count })
+              : tFilter("total", { count })}
+          </p>
+        </div>
+
+        <div
+          onKeyDown={(event) => {
+            if (event.defaultPrevented) return;
+            const index = (event.target as HTMLElement).closest("[data-row-index]")?.getAttribute("data-row-index");
+            const row = index == null ? undefined : filtered[Number(index)];
+            if (row) followUpOn(event, row);
+          }}
+        >
+          {!slice && pages.failed.has(activeStage) ? (
+            <ErrorState description={tPaging("couldNotLoad")} onRetry={() => void pages.open(activeStage)} />
+          ) : (
+            <DataTable
+              label={t("candidateHeader")}
+              rows={filtered}
+              rowId={(a) => a.id}
+              rowLabel={nameOf}
+              onRowClick={(a) => router.push(profileHref(a) as Route)}
+              columns={columns}
+              selection={selection}
+              loading={!slice || pages.loading.has(activeStage)}
+              loadMore={
+                remaining > 0 || filtered.length > PIPELINE_PAGE_SIZE
+                  ? {
+                      hasMore: remaining > 0,
+                      loading: pages.loading.has(activeStage),
+                      onLoadMore: () => void pages.loadMore(activeStage),
+                    }
+                  : undefined
+              }
+              renderMobileRow={(a) => (
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    {identity(a)}
+                    {stageCell(a)}
+                    <ApplicationStatusBadge status={a.status} />
+                  </div>
+                  <div className="shrink-0 pt-2">{rowActions(a)}</div>
+                </div>
+              )}
+              empty={
+                <EmptyState
+                  variant="filtered"
+                  icon={Search}
+                  className="animate-none"
+                  title={t("noCandidates")}
+                  description={search ? tTable("noMatchesDescription") : null}
+                  action={
+                    search ? (
+                      <Button variant="outline" size="sm" onClick={clearFilters}>
+                        {tTable("clearFilters")}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              }
+            />
+          )}
+        </div>
+      </DataTableCard>
+
+      <BulkActionBar
+        count={selectedIds.length}
+        onClear={selection.clear}
+        selectAll={selection.selectAll && { ...selection.selectAll, onSelect: () => void selectAllMatching() }}
+      >
+        {background ? bulkButton("email") : null}
+        {allMatching ? null : (
+          <>
+            {canAskFeedback ? (
+              <BulkAction disabled={isPending} onClick={() => setAsking(selectedIds)}>
+                <MessageSquare aria-hidden />
+                {tFeedback("ask")}
+              </BulkAction>
+            ) : null}
+            <BulkAction disabled={isPending} onClick={() => void copyReviewLink(selectedIds)}>
+              <Link2 aria-hidden />
+              {tFeedback("copyLink")}
+            </BulkAction>
+          </>
+        )}
+        {background ? (
+          <>
+            {canAssignOwner ? (
+              <>
+                {bulkButton("owner")}
+                {bulkButton("tag")}
+                {bulkButton("pool")}
+              </>
+            ) : null}
+            {bulkButton("move")}
+            {bulkButton("reject")}
+          </>
+        ) : (
+          <>
+            {policy.assignOwner.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.assignOwner)}>
+                <BulkAction
+                  disabled={isPending || policy.assignOwner.state !== "allowed"}
+                  onClick={() => setOwnerOpen(true)}
+                >
+                  <UserPlus aria-hidden />
+                  {tOwner("bulkAction")}
+                </BulkAction>
+              </WithGateReason>
+            ) : null}
+            {canAssignOwner ? (
+              <>
+                {bulkButton("tag")}
+                {bulkButton("pool")}
+              </>
+            ) : null}
+            <WithGateReason {...blocked.gate(policy.hire)}>
+              <BulkAction
+                disabled={isPending || policy.hire.state !== "allowed"}
+                onClick={() => void applyStatus(selectedIds, "hired")}
+              >
+                <CheckCircle2 aria-hidden />
+                {t("hire")}
+              </BulkAction>
+            </WithGateReason>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <BulkAction disabled={isPending}>
+                  <ArrowRightLeft aria-hidden />
+                  {tBulk("move")}
+                </BulkAction>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
+                {orderedStages.map((stage) => {
+                  const state = bulkDestinationState(policy, terminalOutcomeOfStage(stage), selectedIds.length);
+                  return (
+                    <DropdownMenuItem
+                      key={stage.id}
+                      disabled={state.state !== "allowed"}
+                      onSelect={() => moveToStage(selectedIds, stage)}
+                    >
+                      <span>
+                        {stageLabel(stage.name, tStages)}
+                        {state.state === "disabled" ? (
+                          <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <WithGateReason {...blocked.gate(policy.reject)}>
+              <BulkAction
+                disabled={isPending || policy.reject.state !== "allowed"}
+                onClick={() => void applyStatus(selectedIds, "rejected")}
+              >
+                <XCircle aria-hidden />
+                {t("reject")}
+              </BulkAction>
+            </WithGateReason>
+            {policy.reactivate.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.reactivate)}>
+                <BulkAction
+                  disabled={isPending || policy.reactivate.state !== "allowed"}
+                  onClick={() => void applyStatus(selectedIds, "active")}
+                >
+                  <RotateCcw aria-hidden />
+                  {t("reactivate")}
+                </BulkAction>
+              </WithGateReason>
+            ) : null}
+          </>
+        )}
+      </BulkActionBar>
 
       <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
       {scheduling ? (
@@ -767,7 +729,7 @@ export function PipelineList({
         onClose={() => setBulkRequest(null)}
         onStarted={(id) => {
           setBulkStarted(id);
-          clearSelection();
+          selection.clear();
         }}
       />
 
@@ -792,14 +754,14 @@ export function PipelineList({
         onOpenChange={setOwnerOpen}
         applicationIds={selectedIds}
         subject={tOwner("bulkSubject", { count: selectedIds.length })}
-        onDone={() => setSelected(new Set())}
+        onDone={selection.clear}
       />
 
       <RejectDialog
         open={rejectOpen}
         onOpenChange={setRejectOpen}
         targets={rejectTargets}
-        onRejected={() => setSelected(new Set())}
+        onRejected={selection.clear}
       />
 
       <StageEmailMoveDialog
@@ -830,13 +792,73 @@ export function PipelineList({
         }}
         target={hireWithoutOffer}
         onHired={() => {
-          setSelected(new Set());
+          selection.clear();
           router.refresh();
         }}
       />
-    </Card>
+    </>
   );
 }
+
+/*
+ * The two heavy cells are memoized: the shared table draws every row twice (table
+ * and phone list), and ticking a box renders all of them again.
+ */
+const Identity = memo(function Identity({ application: a, href }: { application: PipelineApplication; href: string }) {
+  const t = useTranslations("features.pipeline.PipelineList");
+  const labels = useEnumLabels();
+  const name = `${a.candidateFirstName} ${a.candidateLastName}`;
+  return (
+    <Link
+      href={href as Route}
+      className="group/name flex min-w-0 max-w-[360px] items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+    >
+      <UserAvatar name={name} src={a.candidateAvatarUrl} fallbackSrcs={a.candidateAvatarFallbackSrcs} size="sm" />
+      <div className="min-w-0">
+        <p className="truncate font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {name}
+        </p>
+        <p className="truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
+        </p>
+      </div>
+    </Link>
+  );
+});
+
+const StageCell = memo(function StageCell({
+  application: a,
+  stage,
+  spineStages,
+}: {
+  application: PipelineApplication;
+  stage: PipelineStage | undefined;
+  spineStages: Array<{ id: string; name: string; kind: PipelineStage["kind"] }>;
+}) {
+  const t = useTranslations("features.pipeline.PipelineList");
+  const tOwner = useTranslations("features.candidates.ownership");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const stageName = stage?.name ?? t("unknownStage");
+  return (
+    <div className="min-w-0 py-2">
+      <p className="text-xs font-medium text-near-ink">{stageLabel(stageName, tStages)}</p>
+      <PipelineSpine
+        current={stageName}
+        currentId={a.currentStageId}
+        currentKind={stage?.kind ?? null}
+        stages={spineStages}
+        className="mt-1.5 max-w-40"
+      />
+      <p className="mt-1 text-xs text-soft-ink">
+        {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
+        {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
+      </p>
+      {isOverSla({ status: a.status, enteredAt: a.lastStageMovedAt ?? a.createdAt, slaDays: a.slaDays }) ? (
+        <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
+      ) : null}
+    </div>
+  );
+});
 
 function RowActions({
   name,

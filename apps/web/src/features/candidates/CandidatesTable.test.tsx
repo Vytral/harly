@@ -67,4 +67,12 @@ describe("candidates table", () => {
     expect(html).toContain("No one matches with “Status: Hired”. Try without it.");
     expect(html).toContain("Clear “Status: Hired”");
   });
+
+  it("announces the chosen sort on its column", () => {
+    const sorted = (search: string) => render(<CandidatesTable rows={[row]} total={{ value: 1, capped: false }} search={search} />);
+    expect(sorted("sort=name").match(/aria-sort="ascending"/g)).toHaveLength(1);
+    expect(sorted("").match(/aria-sort="descending"/g)).toHaveLength(1);
+    expect(sorted("sort=oldest")).toContain('aria-sort="ascending"');
+    expect(sorted("sort=modified")).not.toContain("aria-sort");
+  });
 });
