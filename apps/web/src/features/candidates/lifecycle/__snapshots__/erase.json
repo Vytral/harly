@@ -1,0 +1,411 @@
+{
+ "result": "{\"applications\":1,\"candidateFiles\":1,\"legacyMessages\":1,\"mailAttachments\":1,\"mailMessages\":1,\"mailThreads\":1,\"documents\":1,\"documentVersions\":1,\"signatureArtifacts\":1,\"savedSignatures\":1,\"interviews\":0,\"externalInterviewResources\":0,\"externalSignatureRequests\":0,\"storageObjects\":8,\"durationMs\":0}",
+ "storage": [
+  "mailboxes/WS/attachments/mineword",
+  "mailboxes/WS/legacy/mineword",
+  "workspaces/WS/artifacts/mineword",
+  "workspaces/WS/avatar/mineword",
+  "workspaces/WS/documents/mineword",
+  "workspaces/WS/files/mineword",
+  "workspaces/WS/signatures/mineword",
+  "workspaces/WS/versions/mineword"
+ ],
+ "tables": {
+  "activity_events": [
+   "mine: deleted x2",
+   "mine: kept",
+   "other: kept x3"
+  ],
+  "ai_action_receipts": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "ai_conversation_candidates": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "ai_conversations": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "ai_evaluation_revisions": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "ai_evaluations": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "ai_messages": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "api_idempotency_keys": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "api_keys": [
+   "-: kept x2"
+  ],
+  "application_answers": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "application_drafts": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "application_questions": [
+   "-: kept x2"
+  ],
+  "application_stage_history": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "applications": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "audit_logs": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "automation_ai_jobs": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "automation_ai_proposals": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "bulk_operation_items": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "bulk_operations": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "candidate_deletion_jobs": [
+   "mine: updated candidate_id=null",
+   "other: kept"
+  ],
+  "candidate_demographics": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_duplicate_dismissals": [
+   "mine+other: deleted"
+  ],
+  "candidate_embeddings": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_files": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_links": [
+   "mine: deleted",
+   "mine: kept x2",
+   "other: kept x3"
+  ],
+  "candidate_messages": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_notes": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_challenges": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_codes": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_credentials": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_magic_links": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_notifications": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_passkeys": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_portal_sessions": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_referrals": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_requests": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_survey_invites": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidate_survey_responses": [
+   "-: kept x2"
+  ],
+  "candidate_tags": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "candidates": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "consent_records": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "document_associations": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "document_request_packages": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "document_requests": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "document_versions": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "documents": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "domain_event_outbox": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "dsar_requests": [
+   "mine: updated candidate_id=null",
+   "other: kept"
+  ],
+  "email_outbox": [
+   "mine: deleted",
+   "mine: kept x2",
+   "other: kept x3"
+  ],
+  "email_suppressions": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "evaluation_criterion_results": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "evaluation_jobs": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "evaluation_reviews": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "external_refs": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "hiring_decisions": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "import_items": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "import_runs": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "interview_feedback_requests": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "interview_holds": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "interview_invitations": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "interview_participants": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "interview_syncs": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "interviews": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "job_alert_subscriptions": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "job_stages": [
+   "-: kept x6"
+  ],
+  "jobs": [
+   "-: kept"
+  ],
+  "mail_attachments": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "mail_idempotency_keys": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "mail_messages": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "mail_threads": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "mail_unification_migrations": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "notifications": [
+   "mine: deleted",
+   "mine: kept",
+   "other: kept x2"
+  ],
+  "offer_approvals": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "offers": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "organization": [
+   "-: kept"
+  ],
+  "pool_entries": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "sample_data_items": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "saved_signatures": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "scorecards": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "signature_artifacts": [
+   "mine: updated document_id=null",
+   "other: kept"
+  ],
+  "signature_envelopes": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "signature_events": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "signature_evidence_events": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "signature_recipients": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "slack_deliveries": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "subscriptions": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "talent_consents": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "tasks": [
+   "mine: deleted",
+   "mine: updated interview_id=null",
+   "other: kept x2"
+  ],
+  "team_email_queue": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "user": [
+   "-: kept"
+  ],
+  "webhook_deliveries": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "webhook_delivery_attempts": [
+   "mine: deleted",
+   "other: kept"
+  ],
+  "webhook_endpoints": [
+   "-: kept x2"
+  ],
+  "workflow_action_effects": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_definitions": [
+   "mine: kept",
+   "other: kept"
+  ],
+  "workflow_node_attempts": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_node_executions": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_run_steps": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_runs": [
+   "mine: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_trigger_log": [
+   "mine: kept",
+   "other: kept"
+  ]
+ }
+}

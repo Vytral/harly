@@ -1,0 +1,153 @@
+{
+ "schemaVersion": "1.0",
+ "exportedAt": "<time>",
+ "candidate": {
+  "firstName": "mineword",
+  "lastName": "mineword",
+  "email": "mineword@example.test",
+  "phone": "mineword wrote this",
+  "address": "mineword wrote this",
+  "location": "mineword wrote this",
+  "linkedinUrl": "mineword wrote this",
+  "githubUrl": "mineword wrote this",
+  "websiteUrl": "mineword wrote this",
+  "headline": "mineword wrote this",
+  "summary": "mineword wrote this",
+  "skills": [
+   "mineword wrote this"
+  ],
+  "experienceYears": null,
+  "educationEntries": [
+   {
+    "text": "mineword wrote this"
+   }
+  ],
+  "experienceEntries": [
+   {
+    "text": "mineword wrote this"
+   }
+  ],
+  "createdAt": "<time>",
+  "updatedAt": "<time>"
+ },
+ "applications": [
+  {
+   "id": "mine.application",
+   "jobTitle": "Fixture job",
+   "status": "rejected",
+   "source": "linkedin",
+   "coverLetter": "mineword wrote this",
+   "snapshot": {
+    "email": "mineword@example.test",
+    "firstName": "mineword",
+    "resumeUrl": "workspaces/WS/snapshot-resume/mineword"
+   },
+   "appliedAt": "<time>",
+   "createdAt": "<time>",
+   "updatedAt": "<time>",
+   "answers": [
+    {
+     "label": "Why",
+     "type": "long_text",
+     "answer": "mineword wrote this"
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "fileName": "mineword wrote this",
+   "fileType": null,
+   "fileSize": null,
+   "parsedSummary": "mineword wrote this",
+   "parsedSkills": [
+    "mineword wrote this"
+   ],
+   "parsedEducation": null,
+   "parsedExperienceYears": null,
+   "parsedExperience": [],
+   "parsedEducationItems": [],
+   "createdAt": "<time>"
+  }
+ ],
+ "tags": [
+  {
+   "label": "mineword wrote this",
+   "createdAt": "<time>"
+  }
+ ],
+ "consents": [
+  {
+   "type": "data_processing",
+   "text": "mineword wrote this",
+   "granted": true,
+   "withdrawnAt": null,
+   "createdAt": "<time>"
+  }
+ ],
+ "aiEvaluations": [
+  {
+   "applicationId": "mine.application",
+   "source": "ai",
+   "engine": "harly",
+   "engineVersion": "legacy",
+   "rubricVersion": "legacy",
+   "inputHash": null,
+   "outputHash": null,
+   "candidateFactsSnapshot": null,
+   "skillProfilesSnapshot": null,
+   "evaluationMetadataSnapshot": null,
+   "criterionDetailsSnapshot": null,
+   "impactHighlightsSnapshot": null,
+   "evidenceCoverage": null,
+   "confidence": null,
+   "requiresHumanReview": true,
+   "provider": "rules",
+   "modelId": "rules-v2",
+   "score": null,
+   "recommendation": "maybe",
+   "summary": "mineword wrote this",
+   "strengths": [],
+   "gaps": [],
+   "criteria": [],
+   "usedResume": false,
+   "createdAt": "<time>",
+   "updatedAt": "<time>"
+  }
+ ],
+ "aiEvaluationRevisions": [
+  {
+   "evaluationId": "mine.evaluation",
+   "applicationId": "mine.application",
+   "revision": 1,
+   "snapshot": {
+    "text": "mineword wrote this"
+   },
+   "createdAt": "<time>"
+  }
+ ],
+ "evaluationEvidence": [
+  {
+   "evaluationId": "mine.evaluation",
+   "criterionKey": "craft",
+   "label": "Craft",
+   "status": "met",
+   "score": null,
+   "weight": null,
+   "evidence": null,
+   "evidenceSource": null,
+   "confidence": null,
+   "missingReason": null
+  }
+ ],
+ "messages": [
+  {
+   "direction": "inbound",
+   "fromEmail": "mineword@example.test",
+   "toEmails": [],
+   "subject": "mineword wrote this",
+   "textBody": "mineword wrote this",
+   "receivedAt": "<time>"
+  }
+ ]
+}
