@@ -181,6 +181,8 @@ function guardFor(input: {
           status: "booked",
           interviewId: interview.id,
           candidateTimeZone: input.timeZone,
+          // Set again once this booking's effects have run.
+          effectsCompletedAt: null,
           updatedAt: new Date(),
         })
         .where(and(eq(interviewInvitations.id, id), eq(interviewInvitations.status, "open")))

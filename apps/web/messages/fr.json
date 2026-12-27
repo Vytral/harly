@@ -13853,7 +13853,8 @@
         },
         "withdrewInPortal": "Candidature retirée depuis le portail",
         "withdrewInPortalBecause": "Candidature retirée depuis le portail ({reason})",
-        "emailChanged": "A changé son adresse e-mail depuis le portail"
+        "emailChanged": "A changé son adresse e-mail depuis le portail",
+        "interviewEffectsFailed": "La réservation n’a pas pu être finalisée"
       },
       "origin": {
         "review": "File de révision",
@@ -14227,7 +14228,11 @@
         "offerReminder": "Rappel d’offre",
         "candidateBulk": "Message au candidat",
         "applicationAlreadyReceived": "Avis de candidature en double",
-        "candidateFirstEntryLink": "Nouveau lien de connexion"
+        "candidateFirstEntryLink": "Nouveau lien de connexion",
+        "interviewInvitation": "Invitation à réserver",
+        "interviewReminder": "Rappel d’entretien",
+        "interviewLinkReady": "Lien d’entretien prêt",
+        "interviewTimesNeeded": "Nouveaux créneaux nécessaires"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -14797,6 +14802,22 @@
       "candidateResumeUpdated": {
         "title": "Nouveau CV de {name}",
         "body": "Les évaluations existantes n'ont pas été relancées."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Plus de créneaux pour {candidateName}",
+        "body": "Pour {job}. Élargissez la période ou ajoutez des intervieweurs."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} n’a pas réservé à temps",
+        "body": "L’invitation pour {job} a expiré."
+      },
+      "interviewEffectsFailed": {
+        "title": "La réservation de {candidateName} est incomplète",
+        "body": "Pour {job}. La confirmation ou le lien de réunion n’a pas pu être créé. Vérifiez l’entretien."
+      },
+      "interviewSyncFailed": {
+        "title": "Échec du lien ou du calendrier pour {candidateName}",
+        "body": "Pour {job}. Harly n’essaie plus. Vérifiez l’entretien."
       }
     },
     "onboarding": {

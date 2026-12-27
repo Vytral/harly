@@ -81,12 +81,20 @@ export function staleInterviewEmailReason(
     scheduledAt: Date;
     updatedAt: Date;
     applicationStatus?: string;
+    meetLink?: string | null;
   } | null,
+  location?: string,
 ): string | null {
   if (!current) return null;
   if (kind === "interview.canceled") return null;
   if (current.status !== "scheduled")
     return "The interview is no longer scheduled.";
+  if (kind === "interview.link_ready") {
+    if (applicationClosed(current)) return APPLICATION_CLOSED_NOTE;
+    return current.meetLink !== location || current.scheduledAt.toISOString() !== payload.scheduledAt
+      ? "The interview or its link changed after this email was queued."
+      : null;
+  }
   if (kind === "interview.reminder") {
     return applicationClosed(current) ? APPLICATION_CLOSED_NOTE : null;
   }
@@ -113,6 +121,7 @@ export async function currentInterviewState(
       applicationId: interviews.applicationId,
       status: interviews.status,
       scheduledAt: interviews.scheduledAt,
+      meetLink: interviews.meetLink,
       updatedAt: interviews.updatedAt,
       applicationStatus: applications.status,
     })
@@ -250,7 +259,7 @@ type Composition = OutboxContext &
     current: Current;
   };
 
-/** The four candidate interview emails differ only in what they say. */
+/** The candidate interview emails differ only in what they say. */
 export function defineInterviewKind(definition: {
   kind: string;
   /** Renders and sends the email. A throw is recorded as a refused send. */
@@ -283,7 +292,7 @@ export function defineInterviewKind(definition: {
         payload.interviewId,
         database,
       );
-      const stale = staleInterviewEmailReason(row.kind, payload, current);
+      const stale = staleInterviewEmailReason(row.kind, payload, current, payload.location);
       if (stale) return { done: await cancel(stale) };
       return { data: { when, current } };
     },

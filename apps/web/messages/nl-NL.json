@@ -13853,7 +13853,8 @@
         },
         "withdrewInPortal": "Ingetrokken via het portaal",
         "withdrewInPortalBecause": "Ingetrokken via het portaal ({reason})",
-        "emailChanged": "E-mailadres gewijzigd via het portaal"
+        "emailChanged": "E-mailadres gewijzigd via het portaal",
+        "interviewEffectsFailed": "Boeking kon niet worden afgerond"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -14227,7 +14228,11 @@
         "offerReminder": "Herinnering voor aanbod",
         "candidateBulk": "Bericht aan kandidaat",
         "applicationAlreadyReceived": "Melding van dubbele sollicitatie",
-        "candidateFirstEntryLink": "Nieuwe inloglink"
+        "candidateFirstEntryLink": "Nieuwe inloglink",
+        "interviewInvitation": "Uitnodiging om te boeken",
+        "interviewReminder": "Gespreksherinnering",
+        "interviewLinkReady": "Gesprekslink klaar",
+        "interviewTimesNeeded": "Nieuwe tijden nodig"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -14797,6 +14802,22 @@
       "candidateResumeUpdated": {
         "title": "Nieuw cv van {name}",
         "body": "Bestaande beoordelingen zijn niet opnieuw uitgevoerd."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Geen tijden meer voor {candidateName}",
+        "body": "Voor {job}. Verruim de periode of voeg interviewers toe."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} heeft niet op tijd geboekt",
+        "body": "De uitnodiging voor {job} is verlopen."
+      },
+      "interviewEffectsFailed": {
+        "title": "De boeking van {candidateName} is onvolledig",
+        "body": "Voor {job}. De bevestiging of de vergaderlink kon niet worden gemaakt. Controleer het gesprek."
+      },
+      "interviewSyncFailed": {
+        "title": "Link of agenda mislukt voor {candidateName}",
+        "body": "Voor {job}. Harly probeert het niet meer. Controleer het gesprek."
       }
     },
     "onboarding": {

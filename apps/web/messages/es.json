@@ -13853,7 +13853,8 @@
         },
         "withdrewInPortal": "Se retiró desde el portal",
         "withdrewInPortalBecause": "Se retiró desde el portal ({reason})",
-        "emailChanged": "Cambió su correo desde el portal"
+        "emailChanged": "Cambió su correo desde el portal",
+        "interviewEffectsFailed": "No se pudo completar la reserva"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -14227,7 +14228,11 @@
         "offerReminder": "Recordatorio de oferta",
         "candidateBulk": "Mensaje al candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
-        "candidateFirstEntryLink": "Nuevo enlace de acceso"
+        "candidateFirstEntryLink": "Nuevo enlace de acceso",
+        "interviewInvitation": "Invitación para reservar",
+        "interviewReminder": "Recordatorio de entrevista",
+        "interviewLinkReady": "Enlace de entrevista listo",
+        "interviewTimesNeeded": "Faltan horarios"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -14797,6 +14802,22 @@
       "candidateResumeUpdated": {
         "title": "Nuevo currículum de {name}",
         "body": "Las evaluaciones existentes no se volvieron a ejecutar."
+      },
+      "interviewNoTimesLeft": {
+        "title": "No quedan horarios para {candidateName}",
+        "body": "Para {job}. Amplía el plazo o añade entrevistadores."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} no reservó a tiempo",
+        "body": "La invitación para {job} ha caducado."
+      },
+      "interviewEffectsFailed": {
+        "title": "La reserva de {candidateName} está incompleta",
+        "body": "Para {job}. No se pudo crear la confirmación o el enlace de la reunión. Revisa la entrevista."
+      },
+      "interviewSyncFailed": {
+        "title": "Falló el enlace o el calendario de {candidateName}",
+        "body": "Para {job}. Harly ha dejado de reintentarlo. Revisa la entrevista."
       }
     },
     "onboarding": {

@@ -13853,7 +13853,8 @@
         },
         "withdrewInPortal": "Im Portal zurückgezogen",
         "withdrewInPortalBecause": "Im Portal zurückgezogen ({reason})",
-        "emailChanged": "E-Mail-Adresse im Portal geändert"
+        "emailChanged": "E-Mail-Adresse im Portal geändert",
+        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -14227,7 +14228,11 @@
         "offerReminder": "Angebotserinnerung",
         "candidateBulk": "Nachricht an Kandidaten",
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
-        "candidateFirstEntryLink": "Neuer Anmeldelink"
+        "candidateFirstEntryLink": "Neuer Anmeldelink",
+        "interviewInvitation": "Buchungseinladung",
+        "interviewReminder": "Gesprächserinnerung",
+        "interviewLinkReady": "Gesprächslink verfügbar",
+        "interviewTimesNeeded": "Neue Termine nötig"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -14797,6 +14802,22 @@
       "candidateResumeUpdated": {
         "title": "Neuer Lebenslauf von {name}",
         "body": "Vorhandene Bewertungen wurden nicht neu ausgeführt."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Keine Termine mehr für {candidateName}",
+        "body": "Für {job}. Erweitere den Zeitraum oder füge Interviewer hinzu."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} hat nicht rechtzeitig gebucht",
+        "body": "Die Einladung für {job} ist abgelaufen."
+      },
+      "interviewEffectsFailed": {
+        "title": "Die Buchung von {candidateName} ist unvollständig",
+        "body": "Für {job}. Die Bestätigung oder der Meeting-Link konnte nicht erstellt werden. Prüfe das Gespräch."
+      },
+      "interviewSyncFailed": {
+        "title": "Link oder Kalender für {candidateName} fehlgeschlagen",
+        "body": "Für {job}. Harly versucht es nicht mehr. Prüfe das Gespräch."
       }
     },
     "onboarding": {

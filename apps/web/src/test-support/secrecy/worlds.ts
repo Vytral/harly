@@ -212,6 +212,9 @@ export async function buildWorld(input: {
     type: "technical",
     mode: "video",
     durationMins: 30,
+    // With `expiresAt` ten days out, the first reminder is due at `base`.
+    expiryDays: 14,
+    reminderDays: [2, 5],
     groups: [{ mode: "all", userIds: [userId] }],
   };
   async function invite(label: string, booked: string | null) {
@@ -238,7 +241,8 @@ export async function buildWorld(input: {
   await db.insert(emailOutbox).values({
     workspaceId,
     kind: "interview.invitation",
-    dedupeKey: `invitation-${workspaceId}`,
+    // The key the product gives it: reminders look for it.
+    dedupeKey: `interview-invitation:${openInvitation.invitationId}:1:sent`,
     payload: {
       invitationId: openInvitation.invitationId,
       tokenVersion: 1,

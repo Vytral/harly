@@ -94,6 +94,10 @@ async function revokeInvitations(world: World) {
     .update(interviewInvitations)
     .set({ tokenVersion: 2 })
     .where(eq(interviewInvitations.workspaceId, world.workspaceId));
+  await db
+    .update(interviewInvitations)
+    .set({ status: "revoked" })
+    .where(and(eq(interviewInvitations.workspaceId, world.workspaceId), eq(interviewInvitations.status, "open")));
 }
 
 export const variants: Variant[] = [
@@ -250,6 +254,7 @@ export const variants: Variant[] = [
       // A closed job takes no more bookings, whatever the application.
       "asking for other times": "never",
       "booking invitation email": "never",
+      "invitation reminders, expiry and unfinished bookings": "never",
     },
   },
   {

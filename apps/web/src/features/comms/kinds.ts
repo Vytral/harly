@@ -139,12 +139,18 @@ export const NOTIFICATION_KINDS = {
       "interview.completed",
       "interview.no_show",
       "interview.reschedule_requested",
-      "interview.times_needed",
-    ],
-    planned: [
       "interview.invitation_expired",
-      "interview.calendar_unreadable",
+      "interview.effects_failed",
     ],
+    planned: ["interview.calendar_unreadable"],
+  }),
+  /** The candidate is waiting for other times: emailed unless turned off. */
+  "interview.times_needed": kind({
+    category: "interviews",
+    audience: "job",
+    admins: true,
+    types: ["interview.times_needed"],
+    defaultEmail: "now",
   }),
   "feedback.due": kind({
     category: "feedback",
