@@ -1,6 +1,7 @@
 /**
  * What duplicating a job does with everything the schema ties to a job. A test
- * reads the schema and fails for a table or column that is not decided here.
+ * reads the schema and fails for a table or `jobs` column that is not decided
+ * here; stage columns are decided in `features/pipeline/stage-copy.ts`.
  */
 
 /** Columns of `jobs` the copy takes from the original as they are. */
@@ -48,31 +49,6 @@ export const UNCOPIED_JOB_COLUMNS: Record<string, string> = {
   closedReason: "history",
   deletedAt: "history",
   createdById: "whoever duplicates",
-  createdAt: "new",
-  updatedAt: "new",
-};
-
-export const COPIED_STAGE_COLUMNS = [
-  "workspaceId",
-  "name",
-  "publicName",
-  "color",
-  "order",
-  "kind",
-  "slaDays",
-  "emailConfig",
-  "emailMode",
-  // Without the people it names: see `duplicate.ts`.
-  "teamNotice",
-  "candidateNextStep",
-  "candidateResponseDays",
-  "interviewTemplateId",
-] as const;
-
-export const UNCOPIED_STAGE_COLUMNS: Record<string, string> = {
-  id: "new",
-  jobId: "the new job",
-  archivedAt: "retired stages are history and are not copied",
   createdAt: "new",
   updatedAt: "new",
 };

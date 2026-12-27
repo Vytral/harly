@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "Wird nicht kopiert",
       "copied": {
         "posting": "Ausschreibungstext und Einstellungen der Stelle, auch die Regel für Phasen-E-Mails",
-        "stages": "Pipeline-Phasen mit Fristen, E-Mail-Regeln und Interviewart",
+        "stages": "Pipeline-Phasen mit Fristen, E-Mail-Regeln, Teamhinweisen und Interviewart",
         "form": "Bewerbungsformular und Fragen",
         "documents": "Geforderte Dokumente",
         "kits": "Interviewleitfäden",
         "criteria": "Bewertungskriterien als unveröffentlichter Entwurf. Private Kriterien bleiben privat."
       },
       "notCopied": {
-        "people": "Personen: Kandidaten, Bewerbungen, das Hiring-Team und in Phasenhinweisen genannte Teammitglieder. Du wirst Recruiter der Stelle.",
+        "people": "Personen: Kandidaten, Bewerbungen und das Hiring-Team. Du wirst Recruiter der Stelle.",
         "links": "Öffentliche Adresse, Buchungslinks und alles bereits Verschickte",
         "history": "Verlauf: Interviews, Bewertungen, Angebote, Aufgaben und Freigaben",
         "publication": "Veröffentlichung und Enddatum",

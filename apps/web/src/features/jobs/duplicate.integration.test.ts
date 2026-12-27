@@ -48,7 +48,9 @@ vi.mock("@/features/workspaces/context", () => ({
 
 import { saveDraft } from "@/features/evaluations/criteria";
 
-import { COPIED_JOB_COLUMNS, COPIED_STAGE_COLUMNS, JOB_TABLES } from "./duplicate-coverage";
+import { STAGE_COPIED_COLUMNS } from "@/features/pipeline/stage-copy";
+
+import { COPIED_JOB_COLUMNS, JOB_TABLES } from "./duplicate-coverage";
 import { duplicateJob } from "./duplicate";
 
 describe.skipIf(!runPipelineIntegration)("duplicating a job (database)", () => {
@@ -227,14 +229,13 @@ describe.skipIf(!runPipelineIntegration)("duplicating a job (database)", () => {
     const to = await stagesOf(copy!.id);
     expect(to).toHaveLength(from.length);
     for (const [index, stage] of to.entries()) {
-      for (const column of COPIED_STAGE_COLUMNS) {
-        if (column === "teamNotice") continue;
+      for (const column of STAGE_COPIED_COLUMNS) {
         expect(stage[column], `${stage.name} ${column}`).toEqual(from[index]![column]);
       }
       expect(stage.id).not.toBe(from[index]!.id);
     }
     const screening = to.find((stage) => stage.kind === "screening")!;
-    expect(screening.teamNotice).toEqual({ owner: true, team: false });
+    expect(screening.teamNotice).toEqual({ owner: true, team: false, userIds: [viewer] });
 
     const kits = await db.select().from(interviewKits).where(eq(interviewKits.jobId, copy!.id));
     expect(kits.map((kit) => [kit.name, kit.stageId]).sort()).toEqual([

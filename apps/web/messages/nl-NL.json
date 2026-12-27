@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "Wordt niet gekopieerd",
       "copied": {
         "posting": "Vacaturetekst en instellingen van de vacature, ook de regel voor fase-e-mails",
-        "stages": "Pijplijnfasen met hun termijnen, e-mailregels en gesprekstype",
+        "stages": "Pijplijnfasen met hun termijnen, e-mailregels, teammeldingen en gesprekstype",
         "form": "Sollicitatieformulier en vragen",
         "documents": "Vereiste documenten",
         "kits": "Gespreksleidraden",
         "criteria": "Beoordelingscriteria, als niet-gepubliceerd concept. Privécriteria blijven privé."
       },
       "notCopied": {
-        "people": "Mensen: kandidaten, sollicitaties, het hiringteam en teamleden die in fasemeldingen worden genoemd. Jij wordt de recruiter.",
+        "people": "Mensen: kandidaten, sollicitaties en het hiringteam. Jij wordt de recruiter.",
         "links": "Openbaar adres, boekingslinks en alles wat al is verstuurd",
         "history": "Geschiedenis: gesprekken, scores, aanbiedingen, taken en goedkeuringen",
         "publication": "Publicatie en sluitingsdatum",

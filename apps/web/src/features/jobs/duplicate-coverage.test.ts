@@ -4,13 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import * as schema from "@harly/db";
 
-import {
-  COPIED_JOB_COLUMNS,
-  COPIED_STAGE_COLUMNS,
-  JOB_TABLES,
-  UNCOPIED_JOB_COLUMNS,
-  UNCOPIED_STAGE_COLUMNS,
-} from "./duplicate-coverage";
+import { COPIED_JOB_COLUMNS, JOB_TABLES, UNCOPIED_JOB_COLUMNS } from "./duplicate-coverage";
 
 const tables = (Object.values(schema) as unknown[])
   .filter((value): value is PgTable => value instanceof PgTable)
@@ -34,11 +28,8 @@ describe("what duplicating a job copies", () => {
     expect(Object.keys(JOB_TABLES).filter((name) => !jobOwned.includes(name))).toEqual([]);
   });
 
-  it.each([
-    ["jobs", schema.jobs, COPIED_JOB_COLUMNS, UNCOPIED_JOB_COLUMNS],
-    ["job_stages", schema.jobStages, COPIED_STAGE_COLUMNS, UNCOPIED_STAGE_COLUMNS],
-  ] as const)("decides every column of %s, once", (_name, table, copied, uncopied) => {
-    const decided = [...copied, ...Object.keys(uncopied)];
-    expect([...decided].sort()).toEqual(Object.keys(getTableColumns(table)).sort());
+  it("decides every column of jobs, once", () => {
+    const decided = [...COPIED_JOB_COLUMNS, ...Object.keys(UNCOPIED_JOB_COLUMNS)];
+    expect([...decided].sort()).toEqual(Object.keys(getTableColumns(schema.jobs)).sort());
   });
 });

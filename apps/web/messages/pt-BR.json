@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "Não é copiado",
       "copied": {
         "posting": "Texto do anúncio e configurações da vaga, incluindo a regra de e-mails por etapa",
-        "stages": "Etapas do funil com prazos, regras de e-mail e tipo de entrevista",
+        "stages": "Etapas do funil com prazos, regras de e-mail, avisos à equipe e tipo de entrevista",
         "form": "Formulário de candidatura e perguntas",
         "documents": "Documentos exigidos",
         "kits": "Roteiros de entrevista",
         "criteria": "Critérios de avaliação, como rascunho não publicado. Os critérios privados continuam privados."
       },
       "notCopied": {
-        "people": "Pessoas: candidatos, candidaturas, a equipe de contratação e colegas citados nos avisos de etapa. Você passa a ser o recrutador.",
+        "people": "Pessoas: candidatos, candidaturas e a equipe de contratação. Você passa a ser o recrutador.",
         "links": "Endereço público, links de agendamento e tudo o que já foi enviado",
         "history": "Histórico: entrevistas, pontuações, propostas, tarefas e aprovações",
         "publication": "Publicação e data de encerramento",

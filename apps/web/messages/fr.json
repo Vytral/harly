@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "Non copié",
       "copied": {
         "posting": "Texte de l’annonce et réglages du poste, y compris la règle d’e-mails d’étape",
-        "stages": "Étapes du pipeline avec leurs délais, règles d’e-mail et type d’entretien",
+        "stages": "Étapes du pipeline avec leurs délais, règles d’e-mail, avis à l’équipe et type d’entretien",
         "form": "Formulaire de candidature et questions",
         "documents": "Documents demandés",
         "kits": "Guides d’entretien",
         "criteria": "Critères d’évaluation, en brouillon non publié. Les critères privés restent privés."
       },
       "notCopied": {
-        "people": "Les personnes : candidats, candidatures, équipe de recrutement et collègues nommés dans les avis d’étape. Vous en devenez le recruteur.",
+        "people": "Les personnes : candidats, candidatures et équipe de recrutement. Vous en devenez le recruteur.",
         "links": "Adresse publique, liens de réservation et tout ce qui a déjà été envoyé",
         "history": "L’historique : entretiens, scores, offres, tâches et validations",
         "publication": "Publication et date de clôture",

@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "Not copied",
       "copied": {
         "posting": "Posting text and job settings, including its stage email rule",
-        "stages": "Pipeline stages with their time limits, email rules and interview type",
+        "stages": "Pipeline stages with their time limits, email rules, team notices and interview type",
         "form": "Application form and questions",
         "documents": "Document requirements",
         "kits": "Interview kits",
         "criteria": "Evaluation criteria, as an unpublished draft. Private criteria stay private."
       },
       "notCopied": {
-        "people": "People: candidates, applications, the hiring team and teammates named in stage notices. You become its recruiter.",
+        "people": "People: candidates, applications and the hiring team. You become its recruiter.",
         "links": "Public address, booking links and anything already sent",
         "history": "History: interviews, scores, offers, tasks and approvals",
         "publication": "Publication and closing date",

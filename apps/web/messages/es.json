@@ -2655,14 +2655,14 @@
       "notCopiedTitle": "No se copia",
       "copied": {
         "posting": "Texto de la oferta y ajustes del puesto, incluida su regla de correos por etapa",
-        "stages": "Etapas del proceso con sus plazos, reglas de correo y tipo de entrevista",
+        "stages": "Etapas del proceso con sus plazos, reglas de correo, avisos al equipo y tipo de entrevista",
         "form": "Formulario de postulación y preguntas",
         "documents": "Documentos requeridos",
         "kits": "Guías de entrevista",
         "criteria": "Criterios de evaluación, como borrador sin publicar. Los criterios privados siguen siendo privados."
       },
       "notCopied": {
-        "people": "Personas: candidatos, postulaciones, el equipo de selección y las personas nombradas en los avisos de etapa. Tú quedas como reclutador.",
+        "people": "Personas: candidatos, postulaciones y el equipo de selección. Tú quedas como reclutador.",
         "links": "Dirección pública, enlaces de reserva y todo lo ya enviado",
         "history": "Historial: entrevistas, puntuaciones, ofertas, tareas y aprobaciones",
         "publication": "Publicación y fecha de cierre",

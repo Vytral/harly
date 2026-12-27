@@ -14,11 +14,12 @@ import {
 } from "@harly/db";
 
 import { copyCriteriaAsDraft } from "@/features/evaluations/criteria";
+import { copiedStageValues } from "@/features/pipeline/stage-copy";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 
 import { createJob, getDashboardJob, type CreateJobOptions } from "./data";
-import { COPIED_JOB_COLUMNS, COPIED_STAGE_COLUMNS } from "./duplicate-coverage";
+import { COPIED_JOB_COLUMNS } from "./duplicate-coverage";
 import { jobToFormValues } from "./form-values";
 import type { JobLifecycleSource } from "./lifecycle";
 import { checkJobCreateScope, type JobCreateScopeResult } from "./status";
@@ -64,15 +65,9 @@ async function copyJobSetup(
     .orderBy(asc(jobStages.order));
   const stageIds = new Map<string, string>();
   for (const stage of stages) {
-    const notice = stage.teamNotice;
     const [copy] = await tx
       .insert(jobStages)
-      .values({
-        ...pick(stage, COPIED_STAGE_COLUMNS),
-        jobId: job.id,
-        // Named teammates belong to the original's hiring team.
-        teamNotice: notice ? { owner: notice.owner, team: notice.team } : null,
-      })
+      .values(copiedStageValues(stage, { workspaceId, jobId: job.id }))
       .returning({ id: jobStages.id });
     stageIds.set(stage.id, copy!.id);
   }
