@@ -19,6 +19,10 @@ const state = vi.hoisted(() => ({
   mailboxId: "",
   notify: vi.fn(async (_input: unknown) => undefined),
 }));
+const registry = vi.hoisted(() => ({
+  inboundMessageHandlers: [] as import("./inbound").InboundMessageHandler[],
+}));
+vi.mock("./handlers", () => registry);
 
 vi.mock("imapflow", () => ({
   ImapFlow: class {
@@ -90,6 +94,7 @@ describe.skipIf(process.env.RUN_MAILBOX_INTEGRATION !== "1")("candidate mail (da
   });
   beforeEach(async () => {
     state.notify.mockClear();
+    registry.inboundMessageHandlers.length = 0;
     await db.delete(mailThreads).where(eq(mailThreads.workspaceId, workspaceId));
   });
 
@@ -145,5 +150,116 @@ describe.skipIf(process.env.RUN_MAILBOX_INTEGRATION !== "1")("candidate mail (da
     expect(thread).toMatchObject({ candidateId, unreadCount: 1 });
     expect(state.notify).toHaveBeenCalledTimes(1);
     expect(await events()).toEqual([]);
+  });
+
+  describe("handlers", () => {
+    let calls: Array<[string, unknown]>;
+    const handler = (name: string, fail: { tx?: boolean; after?: boolean } = {}) => ({
+      name,
+      inTransaction: async (_tx: unknown, message: unknown) => {
+        calls.push([`${name}:tx`, message]);
+        if (fail.tx) throw new Error(`${name} failed`);
+      },
+      afterCommit: async (message: unknown) => {
+        calls.push([`${name}:after`, message]);
+        if (fail.after) throw new Error(`${name} failed`);
+      },
+    });
+    const synced = (uid: number, from = sender) => ({
+      uid,
+      flags: new Set<string>(),
+      source: Buffer.from(
+        `From: ${from}\r\nTo: jobs@example.test\r\nMessage-ID: <h-${uid}@example.test>\r\nSubject: Hello ${uid}\r\nDate: ${new Date().toUTCString()}\r\n\r\nHi\r\n`,
+      ),
+    });
+    const delivered = (id: string, from = sender) =>
+      ({
+        from,
+        to: ["jobs@example.test"],
+        subject: "Hello",
+        textBody: "Hi",
+        htmlBody: null,
+        messageId: id,
+        inReplyTo: null,
+        references: [],
+        receivedAt: new Date(),
+        attachments: [],
+        senderAuthenticated: true,
+      }) as never;
+    const paths = [
+      {
+        channel: "mailbox",
+        receive: async (from?: string) => {
+          state.messages = [synced(10, from)];
+          await syncMailbox(workspaceId);
+        },
+      },
+      {
+        channel: "provider",
+        receive: (from?: string) => processInboundEmail(delivered("<h-hook@example.test>", from), workspaceId),
+      },
+    ];
+
+    beforeEach(() => {
+      calls = [];
+    });
+
+    it.each(paths)("run once per new candidate message ($channel)", async ({ channel, receive }) => {
+      registry.inboundMessageHandlers.push(handler("a", { after: true }), handler("b"));
+      await receive();
+      await receive();
+
+      const [message] = await stored();
+      expect(calls.map(([name]) => name)).toEqual(["a:tx", "b:tx", "a:after", "b:after"]);
+      for (const [, payload] of calls) {
+        expect(payload).toMatchObject({
+          workspaceId,
+          candidateId,
+          applicationId: null,
+          threadId: message!.threadId,
+          messageId: message!.id,
+          channel,
+          receivedAt: expect.any(Date),
+          alreadyRead: false,
+        });
+      }
+    });
+
+    it.each(paths)("leave the message unstored for a retry when one fails ($channel)", async ({ receive }) => {
+      registry.inboundMessageHandlers.push(handler("a", { tx: true }));
+      await expect(receive()).rejects.toThrow("a failed");
+      expect(await stored()).toEqual([]);
+      expect(state.notify).not.toHaveBeenCalled();
+
+      registry.inboundMessageHandlers.length = 0;
+      registry.inboundMessageHandlers.push(handler("b"));
+      calls = [];
+      await receive();
+      expect(await stored()).toHaveLength(1);
+      expect(calls.map(([name]) => name)).toEqual(["b:tx", "b:after"]);
+      expect(await db.select().from(mailThreads).where(eq(mailThreads.workspaceId, workspaceId))).toHaveLength(1);
+    });
+
+    it.each(paths)("stay silent for a sender who is no candidate ($channel)", async ({ receive }) => {
+      registry.inboundMessageHandlers.push(handler("a"));
+      await receive("stranger@example.test");
+      expect(await stored()).toHaveLength(1);
+      expect(calls).toEqual([]);
+    });
+
+    it("stay silent for the mailbox's own mail", async () => {
+      registry.inboundMessageHandlers.push(handler("a"));
+      state.messages = [
+        {
+          ...synced(11),
+          source: Buffer.from(
+            `From: jobs@example.test\r\nTo: ${sender}\r\nMessage-ID: <own@example.test>\r\nSubject: Ours\r\nDate: ${new Date().toUTCString()}\r\n\r\nHi\r\n`,
+          ),
+        },
+      ];
+      await syncMailbox(workspaceId);
+      expect(await stored()).toEqual([expect.objectContaining({ candidateId, direction: "outbound" })]);
+      expect(calls).toEqual([]);
+    });
   });
 });
