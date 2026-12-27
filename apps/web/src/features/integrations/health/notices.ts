@@ -49,6 +49,9 @@ async function connections(workspaceId: string) {
 const login = (account: string | null | undefined) =>
   account?.includes("@") ? account.trim().toLowerCase() : null;
 
+/** Workspaces this process is announcing: a burst of failures reads the settings once. */
+const announcing = new Set<string>();
+
 /**
  * Tell the people who can fix them about integrations of this workspace that
  * started needing attention. One notice per breakage, however many failures and
@@ -56,11 +59,13 @@ const login = (account: string | null | undefined) =>
  * Never throws: the caller is a provider call or a scheduler.
  */
 export async function notifyIntegrationProblems(workspaceId: string, now = new Date()): Promise<number> {
-  if (isDemoMode()) return 0;
+  if (isDemoMode() || announcing.has(workspaceId)) return 0;
+  announcing.add(workspaceId);
   try {
+    // Read before the transaction, so it never waits for a second connection.
     const known = await connections(workspaceId);
     const announced = await db.transaction(async (tx) => {
-      // Whoever holds the lock handles the workspace; the others have nothing to add.
+      // One worker per workspace; whatever it misses is left for the next failure or sweep.
       const [lock] = await tx.execute<{ locked: boolean }>(
         sql`select pg_try_advisory_xact_lock(hashtext(${`integration-notice:${workspaceId}`})) as locked`,
       );
@@ -133,6 +138,8 @@ export async function notifyIntegrationProblems(workspaceId: string, now = new D
   } catch (error) {
     log.error({ err: error }, "Integration problem could not be announced");
     return 0;
+  } finally {
+    announcing.delete(workspaceId);
   }
 }
 
