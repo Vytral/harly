@@ -23,6 +23,7 @@ const TONES: Record<InvitationStaffState, StatusPillTone> = {
   booked: "success",
   expired: "neutral",
   revoked: "neutral",
+  canceled: "warning",
   on_hold: "warning",
   closed: "neutral",
 };
@@ -90,6 +91,9 @@ export function InvitationList({
                           expires: date.format(new Date(invitation.expiresAt)),
                         })}
                   </p>
+                  {invitation.rescheduleCount > 0 ? (
+                    <p className="text-sm text-soft-ink">{t("movedByCandidate", { count: invitation.rescheduleCount })}</p>
+                  ) : null}
                   {invitation.note ? (
                     <p className="whitespace-pre-line text-sm text-near-ink [overflow-wrap:anywhere]">
                       {t("candidateNote", { note: invitation.note })}

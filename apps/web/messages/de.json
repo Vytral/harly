@@ -11680,9 +11680,42 @@
         "noteSent": "Gesendet. Das Team meldet sich bei dir.",
         "noteFailed": "Deine Nachricht wurde nicht gesendet. Versuche es erneut.",
         "bookedTitle": "Dein Interview ist gebucht",
-        "bookedBody": "Wir haben dir die Bestätigung per E-Mail geschickt. Um etwas zu ändern, antworte auf diese E-Mail.",
+        "bookedBody": "Wir haben dir die Bestätigung per E-Mail geschickt. Heb die E-Mail auf: Ihr Link bringt dich hierher zurück.",
         "downloadCalendar": "Kalenderdatei herunterladen",
-        "googleCalendar": "Zu Google Kalender hinzufügen"
+        "googleCalendar": "Zu Google Kalender hinzufügen",
+        "movedNotice": "Dein Interview wurde verschoben. Wir schicken dir die neue Uhrzeit per E-Mail.",
+        "changed": "Das Interview hat sich inzwischen geändert. So ist der aktuelle Stand.",
+        "whereYouAre": "Dort, wo du jetzt bist: {date}",
+        "changeHeading": "Ändern oder absagen",
+        "changeUntil": "Du kannst es bis {date} ändern.",
+        "movesLeft": "{count, plural, one {Du kannst es noch # Mal verschieben.} other {Du kannst es noch # Mal verschieben.}}",
+        "chooseAnother": "Anderen Termin wählen",
+        "cancelInterview": "Interview absagen",
+        "askTeam": "Dem Team eine Nachricht schicken",
+        "askLabel": "Was soll sich ändern?",
+        "moveBody": "Dein jetziger Termin bleibt gebucht, bis du einen neuen bestätigst. Das Team wird informiert und dein Kalendereintrag aktualisiert.",
+        "noOtherTimes": "Im Moment gibt es keine anderen Zeiten. Dein Interview bleibt, wie es ist.",
+        "keepTime": "Jetzigen Termin behalten",
+        "reasonLabel": "Grund (optional, nur das Recruiting-Team sieht ihn)",
+        "changeFailed": "Etwas ist schiefgelaufen. Nichts wurde geändert. Versuch es noch einmal.",
+        "cancelTitle": "Dieses Interview absagen?",
+        "cancelBodyRebook": "Dein Termin wird frei und das Team wird informiert. Danach kannst du auf dieser Seite einen neuen Termin wählen.",
+        "cancelBodyFinal": "Dein Termin wird frei und das Team wird informiert. Auf dieser Seite kannst du keinen neuen Termin wählen; du kannst dem Team eine Nachricht schicken.",
+        "cancelConfirm": "Ja, Interview absagen",
+        "cancelling": "Wird abgesagt…",
+        "keepInterview": "Interview behalten",
+        "cancelledTitle": "Dein Interview ist abgesagt",
+        "cancelledBody": "Um einen neuen Termin zu vereinbaren, schick dem Team eine Nachricht.",
+        "cancelledChoose": "Dein Interview wurde abgesagt. Unten kannst du einen neuen Termin wählen.",
+        "refused": {
+          "not_allowed": "Die Uhrzeit lässt sich auf dieser Seite nicht ändern.",
+          "too_late": "Das Interview beginnt zu bald, um die Uhrzeit hier noch zu ändern.",
+          "limit": "Über diesen Link lässt sich das Interview nicht noch einmal verschieben."
+        },
+        "cancelRefused": {
+          "not_allowed": "Auf dieser Seite lässt es sich nicht absagen.",
+          "too_late": "Das Interview beginnt zu bald, um es hier noch abzusagen."
+        }
       },
       "invitations": {
         "tabsLabel": "Kalenderansichten",
@@ -11731,7 +11764,8 @@
           "expired": "Abgelaufen",
           "revoked": "Widerrufen",
           "on_hold": "Zurückgestellt (Absage steht aus)",
-          "closed": "Nicht mehr offen"
+          "closed": "Nicht mehr offen",
+          "canceled": "Selbst abgesagt"
         },
         "fields": {
           "application": "Bewerbung",
@@ -11766,7 +11800,8 @@
           "not_open": "Die Einladung ist nicht mehr offen. Ein gebuchtes Interview wird als Interview abgesagt.",
           "already_open": "Es gibt bereits eine andere offene Einladung dieses Typs.",
           "failed": "Etwas ist schiefgelaufen. Versuche es erneut."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {# Mal selbst verschoben} other {# Mal selbst verschoben}}"
       }
     },
     "candidateFilters": {
@@ -14491,7 +14526,10 @@
         },
         "withdrewInPortal": "Im Portal zurückgezogen",
         "withdrewInPortalBecause": "Im Portal zurückgezogen ({reason})",
-        "emailChanged": "E-Mail-Adresse im Portal geändert"
+        "emailChanged": "E-Mail-Adresse im Portal geändert",
+        "interviewMovedByCandidate": "Von der Bewerbungsperson verschoben",
+        "interviewCanceledByCandidate": "Von der Bewerbungsperson abgesagt",
+        "interviewMovedFromTo": "{from} auf {to}"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -15442,6 +15480,18 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} hat mehrere Bewerbungen für {jobTitle} geändert"
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} hat das Interview verschoben",
+        "body": "Für {job}. Die neue Uhrzeit steht im Profil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} hat ein Interview verschoben, während eine Absage aussteht",
+        "body": "Für {job}. Es wird abgesagt, sobald die Absage mitgeteilt ist. Prüf die Uhrzeit."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} hat das Interview abgesagt",
+        "body": "Für {job}. Der Termin ist wieder frei."
       }
     },
     "onboarding": {

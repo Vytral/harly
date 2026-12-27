@@ -24,6 +24,7 @@ export default defineInterviewKind({
     interviewTypeLabel,
     interviewModeLabel,
     calendarAttachments,
+    manageUrl,
   }) {
     const interviewSubject = interviewRescheduledSubject({
       companyName: payload.companyName,
@@ -46,6 +47,7 @@ export default defineInterviewKind({
           startIso: when.toISOString(),
           durationMins: payload.durationMins,
           candidateMessage: payload.candidateMessage,
+          manageUrl,
         }),
         ...(await candidateOptions({
           email: payload.candidateEmail,

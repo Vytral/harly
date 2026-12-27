@@ -162,7 +162,9 @@
     "duration": "Duração",
     "join": "Entrar na reunião",
     "details": "Detalhes da entrevista",
-    "message": "Mensagem de {company}"
+    "message": "Mensagem de {company}",
+    "manage": "Alterar ou cancelar esta entrevista",
+    "rebook": "Escolher um novo horário"
   },
   "signatureInvitation": {
     "subject": "{company} pediu que você assine {document}",
@@ -366,6 +368,8 @@
       "webhook_received": "Webhook recebido",
       "criteria_published": "Critérios de avaliação publicados",
       "interview_booked": "Entrevista agendada pelo candidato",
+      "interview_candidate_moved": "Entrevista remarcada pelo candidato",
+      "interview_candidate_canceled": "Entrevista cancelada pelo candidato",
       "bulk_completed": "Ação em lote concluída",
       "import_finished": "Importação concluída",
       "interview_times_needed": "Faltam horários para a entrevista",

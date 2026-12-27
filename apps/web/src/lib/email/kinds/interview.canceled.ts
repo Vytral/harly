@@ -17,6 +17,7 @@ export default defineInterviewKind({
     interviewTypeLabel,
     calendarAttachments,
     current,
+    manageUrl,
   }) {
     const interviewSubject = interviewCanceledSubject({
       companyName: payload.companyName,
@@ -32,7 +33,9 @@ export default defineInterviewKind({
           ...common,
           interviewType: interviewTypeLabel,
           when: whenLabel,
-          offerNewTime: !current || current.applicationStatus === "active",
+          // With a link to book again, "reply and we will find a time" would contradict it.
+          offerNewTime: !manageUrl && (!current || current.applicationStatus === "active"),
+          manageUrl,
         }),
         ...(await candidateOptions({
           email: payload.candidateEmail,

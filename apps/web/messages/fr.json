@@ -11680,9 +11680,42 @@
         "noteSent": "Envoyé. L’équipe vous recontactera.",
         "noteFailed": "Votre message n’a pas été envoyé. Réessayez.",
         "bookedTitle": "Votre entretien est réservé",
-        "bookedBody": "Nous vous avons envoyé la confirmation par e-mail. Pour la modifier, répondez à cet e-mail.",
+        "bookedBody": "Nous vous avons envoyé la confirmation par e-mail. Conservez ce message : son lien vous ramène ici.",
         "downloadCalendar": "Télécharger le fichier d’agenda",
-        "googleCalendar": "Ajouter à Google Agenda"
+        "googleCalendar": "Ajouter à Google Agenda",
+        "movedNotice": "Votre entretien a été déplacé. Nous vous envoyons le nouvel horaire par e-mail.",
+        "changed": "Cet entretien a changé entre-temps. Voici où il en est.",
+        "whereYouAre": "Là où vous êtes actuellement : {date}",
+        "changeHeading": "Modifier ou annuler",
+        "changeUntil": "Vous pouvez le modifier jusqu’au {date}.",
+        "movesLeft": "{count, plural, one {Vous pouvez encore le déplacer # fois.} other {Vous pouvez encore le déplacer # fois.}}",
+        "chooseAnother": "Choisir un autre horaire",
+        "cancelInterview": "Annuler l’entretien",
+        "askTeam": "Envoyer un mot à l’équipe",
+        "askLabel": "Que faut-il changer ?",
+        "moveBody": "Votre horaire actuel reste réservé tant que vous n’en avez pas confirmé un autre. L’équipe est prévenue et votre agenda est mis à jour.",
+        "noOtherTimes": "Aucun autre horaire n’est disponible pour le moment. Votre entretien reste inchangé.",
+        "keepTime": "Garder l’horaire actuel",
+        "reasonLabel": "Motif (facultatif, visible uniquement par l’équipe de recrutement)",
+        "changeFailed": "Une erreur s’est produite. Rien n’a été modifié. Réessayez.",
+        "cancelTitle": "Annuler cet entretien ?",
+        "cancelBodyRebook": "Votre créneau est libéré et l’équipe est prévenue. Vous pourrez ensuite choisir un nouvel horaire sur cette page.",
+        "cancelBodyFinal": "Votre créneau est libéré et l’équipe est prévenue. Vous ne pourrez pas choisir un nouvel horaire sur cette page ; vous pouvez envoyer un mot à l’équipe.",
+        "cancelConfirm": "Oui, annuler l’entretien",
+        "cancelling": "Annulation…",
+        "keepInterview": "Garder l’entretien",
+        "cancelledTitle": "Votre entretien est annulé",
+        "cancelledBody": "Pour convenir d’un autre moment, envoyez un mot à l’équipe.",
+        "cancelledChoose": "Votre entretien a été annulé. Vous pouvez choisir un nouvel horaire ci-dessous.",
+        "refused": {
+          "not_allowed": "L’horaire ne peut pas être modifié sur cette page.",
+          "too_late": "L’entretien est trop proche pour changer l’horaire ici.",
+          "limit": "Ce lien ne permet pas de déplacer à nouveau l’entretien."
+        },
+        "cancelRefused": {
+          "not_allowed": "Il ne peut pas être annulé sur cette page.",
+          "too_late": "L’entretien est trop proche pour être annulé ici."
+        }
       },
       "invitations": {
         "tabsLabel": "Vues de l’agenda",
@@ -11731,7 +11764,8 @@
           "expired": "Expirée",
           "revoked": "Révoquée",
           "on_hold": "En suspens (refus en attente)",
-          "closed": "N’est plus ouverte"
+          "closed": "N’est plus ouverte",
+          "canceled": "Annulé par la personne candidate"
         },
         "fields": {
           "application": "Candidature",
@@ -11766,7 +11800,8 @@
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
           "failed": "Une erreur s’est produite. Réessayez."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Déplacé # fois par la personne candidate} other {Déplacé # fois par la personne candidate}}"
       }
     },
     "candidateFilters": {
@@ -14491,7 +14526,10 @@
         },
         "withdrewInPortal": "Candidature retirée depuis le portail",
         "withdrewInPortalBecause": "Candidature retirée depuis le portail ({reason})",
-        "emailChanged": "A changé son adresse e-mail depuis le portail"
+        "emailChanged": "A changé son adresse e-mail depuis le portail",
+        "interviewMovedByCandidate": "La personne candidate a déplacé l’entretien",
+        "interviewCanceledByCandidate": "La personne candidate a annulé l’entretien",
+        "interviewMovedFromTo": "{from} vers {to}"
       },
       "origin": {
         "review": "File de révision",
@@ -15442,6 +15480,18 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} a mis à jour plusieurs candidatures pour {jobTitle}"
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} a déplacé son entretien",
+        "body": "Pour {job}. Le nouvel horaire figure sur son profil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} a déplacé un entretien alors qu’un refus est en attente",
+        "body": "Pour {job}. Il sera annulé dès que le refus lui aura été communiqué. Vérifiez l’horaire."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} a annulé son entretien",
+        "body": "Pour {job}. Le créneau est de nouveau libre."
       }
     },
     "onboarding": {

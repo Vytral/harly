@@ -3,6 +3,8 @@
  * time, no reason a time is missing, nobody who could be chosen. Client-safe.
  */
 
+import type { ChangeRefusal } from "./change-policy";
+
 export const MAX_NOTE_LENGTH_PUBLIC = 1000;
 
 export type PublicHeader = {
@@ -24,7 +26,10 @@ export type PublicInvitation =
   | { state: "closed" }
   | { state: "rate_limited" }
   | { state: "expired"; header: PublicHeader }
-  | { state: "open"; header: PublicHeader; slots: string[] }
+  /** `cancelled`: they cancelled a booking and may choose again. */
+  | { state: "open"; header: PublicHeader; slots: string[]; cancelled?: true }
+  /** They cancelled and may not choose again here. */
+  | { state: "cancelled"; header: PublicHeader; startsAt: string; timeZone: string | null }
   | {
       state: "booked";
       header: PublicHeader;
@@ -33,6 +38,9 @@ export type PublicInvitation =
       /** The zone they booked in. */
       timeZone: string | null;
       location: string | null;
+      /** ISO; orders the calendar file after the ones already sent. */
+      updatedAt: string;
+      change: PublicChange;
     };
 
 export type BookResult =
@@ -43,5 +51,29 @@ export type BookResult =
   | { status: "expired" }
   | { status: "rate_limited" }
   | { status: "error" };
+
+export type PublicChange = {
+  reschedule: "ok" | ChangeRefusal;
+  cancel: "ok" | Exclude<ChangeRefusal, "limit">;
+  /** ISO; changes are possible until then. */
+  changeBy: string;
+  movesLeft: number;
+  /** After cancelling they can book again on this link. */
+  rebookAfterCancel: boolean;
+  /** Times it can move to; empty unless `reschedule` is "ok". */
+  slots: string[];
+};
+
+/** What the candidate was looking at when they pressed a button. */
+export type SeenBooking = { interviewId: string; startsAt: string };
+
+export type RescheduleResult =
+  | { status: "moved" }
+  | { status: "taken"; slots: string[] }
+  | { status: "changed" | "closed" | "rate_limited" | "error" | ChangeRefusal };
+
+export type CancelResult = {
+  status: "cancelled" | "changed" | "closed" | "not_allowed" | "too_late" | "rate_limited" | "error";
+};
 
 export type NoteResult = { status: "sent" | "closed" | "rate_limited" | "error" };
