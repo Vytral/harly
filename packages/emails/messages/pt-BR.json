@@ -236,5 +236,32 @@
       "heading": "Seu feedback está pendente",
       "body": "Olá, {name}, compartilhe como foi a <strong>{type}</strong> com <strong>{candidate}</strong> para <strong>{job}</strong>. A equipe está aguardando."
     }
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirme seu novo e-mail para {company}",
+      "heading": "Confirme seu novo e-mail",
+      "body": "Alguém pediu para usar este endereço em uma conta de candidato da {company}. Abra o link e confirme. Ele funciona uma vez, por uma hora.",
+      "button": "Confirmar este e-mail",
+      "notice": "Se você não pediu isso, ignore este e-mail. Nada muda."
+    },
+    "unavailable": {
+      "subject": "Sobre sua solicitação na {company}",
+      "heading": "Este endereço não pode ser usado",
+      "body": "Alguém pediu para usar este endereço em uma conta de candidato da {company}. Ele não pode ser usado nessa conta e nada mudou.",
+      "notice": "Se você não pediu isso, pode ignorar este e-mail."
+    },
+    "requested": {
+      "subject": "Troca de e-mail solicitada na {company}",
+      "heading": "Troca de e-mail solicitada",
+      "body": "Foi pedida a troca do e-mail da sua conta de candidato na {company} para {email}. Nada muda até que esse endereço seja confirmado.",
+      "notice": "Se não foi você, entre no portal, cancele o pedido no seu perfil e troque sua senha."
+    },
+    "changed": {
+      "subject": "Seu e-mail na {company} foi alterado",
+      "heading": "Seu e-mail foi alterado",
+      "body": "Sua conta de candidato na {company} agora usa {email}. Você saiu de todas as sessões.",
+      "notice": "Se não foi você, fale com a {company} imediatamente."
+    }
   }
 }

@@ -261,14 +261,19 @@ export async function savePortalUiOptionsAction(input: {
   showHiringTeam: boolean;
   /** Left as it is when absent. */
   candidateMessages?: boolean;
+  candidateWithdraw?: boolean;
 }): Promise<PortalSettingsResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
 
-  const messages =
-    typeof input.candidateMessages === "boolean"
+  const messages = {
+    ...(typeof input.candidateMessages === "boolean"
       ? { candidateMessagesEnabled: input.candidateMessages }
-      : {};
+      : {}),
+    ...(typeof input.candidateWithdraw === "boolean"
+      ? { candidateWithdrawEnabled: input.candidateWithdraw }
+      : {}),
+  };
   await db
     .insert(workspaceSettings)
     .values({

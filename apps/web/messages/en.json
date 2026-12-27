@@ -3272,6 +3272,13 @@
       "emailSetup": "Email setup",
       "replyRouting": "Reply routing",
       "jobCriteria": "Scoring criteria"
+    },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "Confirm your email",
+        "title": "Confirm your email",
+        "invalid": "This link is no longer valid. You can ask for a new one from your profile."
+      }
     }
   },
   "ui": {
@@ -4249,7 +4256,8 @@
         "rejectionHold": {
           "waiting": "Waiting until the candidate has been told about the rejection.",
           "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
-          "withdrawn": "Not run: the rejection was undone before the candidate was told."
+          "withdrawn": "Not run: the rejection was undone before the candidate was told.",
+          "candidateWithdrew": "Not run: the candidate withdrew the application after this run started."
         },
         "statusNames": {
           "running": "running",
@@ -5770,6 +5778,13 @@
           "educationEntries": "Education",
           "experienceEntries": "Work experience"
         }
+      },
+      "availabilityCard": {
+        "title": "Availability",
+        "startDate": "Earliest start date",
+        "noticePeriod": "Notice period",
+        "interviewTimes": "Best times to interview",
+        "note": "Stated by the candidate. Not used for scoring."
       }
     },
     "careerPage": {
@@ -8769,7 +8784,8 @@
         "onlineProfiles": "Online profiles",
         "profileUpdated": "Profile updated",
         "saving": "Saving…",
-        "saveProfile": "Save profile"
+        "saveProfile": "Save profile",
+        "emailChangeHint": "Change it under Email address, below."
       },
       "portalSecurityCard": {
         "continueToPage": "Continue to the page you were opening",
@@ -8828,6 +8844,76 @@
         "sent": "Sent. {company} will reply here.",
         "offline": "Your message could not be sent. Check your connection and try again. Your text is still here.",
         "closed": "This application is closed, so new messages can no longer be sent to {company}."
+      },
+      "PortalWithdraw": {
+        "title": "Withdraw your application",
+        "intro": "No longer interested? You can close this application yourself.",
+        "open": "Withdraw application",
+        "dialogTitle": "Withdraw this application?",
+        "dialogDescription": "{job} at {company}. This is what happens:",
+        "consequenceInterviews": "Upcoming interviews are cancelled.",
+        "consequenceOffer": "The offer waiting for your answer is closed.",
+        "consequenceFinal": "You cannot undo this. Only {company} can reopen it.",
+        "consequenceApplyAgain": "You can apply again later.",
+        "reasonLabel": "Reason (optional)",
+        "reasonNone": "Prefer not to say",
+        "noteLabel": "Anything you want {company} to know (optional)",
+        "keep": "Keep my application",
+        "confirm": "Withdraw",
+        "withdrawing": "Withdrawing…",
+        "done": "Your application was withdrawn. You can apply again later.",
+        "reasons": {
+          "accepted_other_offer": "I accepted another offer",
+          "not_right_role": "The role is not right for me",
+          "salary": "Salary",
+          "location": "Location",
+          "timing": "Timing",
+          "personal": "Personal reasons",
+          "other": "Other"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Your resume",
+        "current": "{file}, sent {date}",
+        "none": "You have not sent a resume yet.",
+        "hint": "PDF, Word or text, up to 10 MB. The team is told, and earlier files are kept.",
+        "replace": "Replace resume",
+        "add": "Upload resume",
+        "uploading": "Uploading…",
+        "sent": "Your new resume was sent.",
+        "wrongType": "Choose a PDF, Word or text file.",
+        "tooLarge": "The file is larger than 10 MB.",
+        "uploadFailed": "The file could not be uploaded. Try again."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Availability",
+        "startDate": "Earliest start date",
+        "noticePeriod": "Notice period",
+        "interviewTimes": "Best times to interview",
+        "description": "Shown to the hiring team. It is never used to score you.",
+        "interviewTimesHint": "For example: weekday mornings.",
+        "save": "Save availability",
+        "saving": "Saving…",
+        "saved": "Saved."
+      },
+      "PortalEmailChangeCard": {
+        "title": "Email address",
+        "current": "You sign in with {email}.",
+        "pending": "Waiting for you to confirm {email}. Check that inbox.",
+        "cancel": "Cancel this change",
+        "newEmail": "New email",
+        "hint": "We send a link there. Nothing changes until you confirm it.",
+        "password": "Your current password",
+        "send": "Send confirmation link",
+        "sending": "Sending…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "Use {email} to sign in to your account at {company}. You will be signed out everywhere.",
+        "confirm": "Confirm this email",
+        "confirming": "Confirming…",
+        "done": "Your email is now {email}. Sign in with it.",
+        "signIn": "Sign in",
+        "used": "Already done. Sign in to {company} with your new email."
       }
     },
     "publicJob": {
@@ -9943,7 +10029,9 @@
         "responseDaysTitle": "Default response time (days)",
         "responseDaysDescription": "Candidates are told to expect news within this time, unless a stage sets its own. Leave empty to promise nothing.",
         "responseDaysSaved": "Response time saved",
-        "responseDaysInvalid": "Enter a whole number of days from 1 to 365."
+        "responseDaysInvalid": "Enter a whole number of days from 1 to 365.",
+        "withdrawTitle": "Withdraw an application",
+        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and you are told."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13001,7 +13089,19 @@
         "feedbackRequested": "Feedback requested",
         "feedbackRequestedFrom": "Feedback requested from {names}",
         "mergedDuplicate": "Merged duplicate profile {name} into this candidate",
-        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate"
+        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate",
+        "withdrawReasons": {
+          "accepted_other_offer": "accepted another offer",
+          "not_right_role": "role not right",
+          "salary": "salary",
+          "location": "location",
+          "timing": "timing",
+          "personal": "personal reasons",
+          "other": "other reason"
+        },
+        "withdrewInPortal": "Withdrew in the portal",
+        "withdrewInPortalBecause": "Withdrew in the portal ({reason})",
+        "emailChanged": "Changed their email in the portal"
       },
       "origin": {
         "review": "Review queue",
@@ -13895,6 +13995,16 @@
       "candidateResponseOverdue": {
         "title": "Response date passed: {name}",
         "body": "The date given to the candidate for {job} has passed."
+      },
+      "candidateWithdrew": {
+        "title": "{name} withdrew their application for {job}"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} withdrew from {job} (a rejection was pending)"
+      },
+      "candidateResumeUpdated": {
+        "title": "New resume from {name}",
+        "body": "Existing evaluations were not run again."
       }
     },
     "onboarding": {
@@ -15163,6 +15273,30 @@
         "closed": "This application is closed to new messages.",
         "rateLimited": "You have sent several messages in a short time. Try again later.",
         "subject": "Question about {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Your session expired. Sign in again.",
+        "failed": "That did not work. Try again.",
+        "invalid": "Check what you entered.",
+        "withdraw_unavailable": "This application cannot be withdrawn here.",
+        "withdraw_changed": "This changed since you opened the page. Check the current status.",
+        "withdraw_accepted_offer": "You accepted an offer for this application. Contact the hiring team.",
+        "withdraw_signing": "Your signature is being confirmed, so this cannot be withdrawn now.",
+        "withdraw_try_again": "The signature service did not answer. Try again in a few minutes.",
+        "withdraw_rate_limited": "Too many attempts. Try again tomorrow.",
+        "resume_unavailable": "You can replace your resume while an application is open.",
+        "resume_invalid": "That file could not be read as a resume. Use a PDF, Word or text file up to 10 MB.",
+        "resume_rate_limited": "You have replaced your resume several times today. Try again tomorrow.",
+        "email_unavailable": "Your email cannot be changed here.",
+        "email_invalid": "Enter a valid email address.",
+        "email_same": "That is already your email.",
+        "email_password": "The password is not correct.",
+        "email_sign_in_again": "For your security, sign out, sign in again and then change your email.",
+        "email_signature_pending": "A document is waiting for your signature. Sign it first, or ask the team.",
+        "email_rate_limited": "Too many attempts. Try again later.",
+        "confirm_invalid": "This link is no longer valid.",
+        "confirm_unavailable": "This address cannot be used for your account.",
+        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again."
       }
     },
     "applications": {

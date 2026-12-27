@@ -127,7 +127,7 @@ export const NOINDEX_PATH_PREFIXES = [
  * Pages whose address is the credential: the URL must not leave in a Referer
  * header, and the response must not be kept by any cache.
  */
-export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c"] as const;
+export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/portal/email-change"] as const;
 
 export function isTokenLinkPath(pathname: string): boolean {
   return TOKEN_LINK_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));

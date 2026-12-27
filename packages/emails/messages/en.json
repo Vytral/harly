@@ -236,5 +236,32 @@
       "heading": "Your feedback is due",
       "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
     }
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirm your new email for {company}",
+      "heading": "Confirm your new email",
+      "body": "Someone asked to use this address for a candidate account at {company}. Open the link and confirm. It works once, for one hour.",
+      "button": "Confirm this email",
+      "notice": "If you did not ask for this, ignore this email. Nothing changes."
+    },
+    "unavailable": {
+      "subject": "About your request at {company}",
+      "heading": "This address cannot be used",
+      "body": "Someone asked to use this address for a candidate account at {company}. It cannot be used for that account, and nothing has changed.",
+      "notice": "If you did not ask for this, you can ignore this email."
+    },
+    "requested": {
+      "subject": "A change of email was requested at {company}",
+      "heading": "Email change requested",
+      "body": "A change of the email of your candidate account at {company} to {email} was requested. Nothing changes until that address is confirmed.",
+      "notice": "If it was not you, sign in to the portal, cancel the request in your profile and change your password."
+    },
+    "changed": {
+      "subject": "Your email at {company} was changed",
+      "heading": "Your email was changed",
+      "body": "Your candidate account at {company} now uses {email}. You have been signed out everywhere.",
+      "notice": "If it was not you, contact {company} right away."
+    }
   }
 }

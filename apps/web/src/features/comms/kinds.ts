@@ -153,11 +153,15 @@ export const NOTIFICATION_KINDS = {
   "candidate.reply": kind({
     category: "candidate_replies",
     audience: "job",
-    types: ["email.received", "candidate.message", "candidate.response_overdue"],
-    planned: [
-      "candidate.request",
+    types: [
+      "email.received",
+      "candidate.message",
+      "candidate.response_overdue",
       "candidate.withdrew",
       "candidate.resume_updated",
+    ],
+    planned: [
+      "candidate.request",
       "candidate_review_requested",
     ],
   }),

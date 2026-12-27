@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/features/candidates/actions", () => ({}));
+vi.mock("@/features/portal/availability", () => ({ readAvailability: async () => null }));
 vi.mock("@/features/candidates/data", () => ({
   findSuspectDuplicates: vi.fn(async () => []),
   getCandidateProfile: vi.fn(),

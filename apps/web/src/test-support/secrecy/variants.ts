@@ -136,6 +136,7 @@ export const variants: Variant[] = [
     known: [
       { surface: "apply again from the portal", phases: ["swept"], path: /^\$\.(ok|error)$/, reason: "re-applying opens up once the notice was due" },
       { surface: "apply again from the public API", phases: ["swept"], path: /^\$\.mail/, reason: "the second application is confirmed by email" },
+      { surface: "withdraw the application", phases: ["swept"], path: /^\$\.mail/, reason: "the mailbox holds the second application's confirmation" },
     ],
   },
   {
@@ -184,6 +185,8 @@ export const variants: Variant[] = [
   },
   {
     name: "second application",
+    // Another application stays open, so the resume can always be replaced.
+    later: { "replace the resume": "never" },
     world: { secondApplication: true },
     rejected: (world) => reject(world),
     told: true,

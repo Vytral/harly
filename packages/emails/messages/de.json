@@ -236,5 +236,32 @@
       "heading": "Dein Feedback ist fällig",
       "body": "Hallo {name}, bitte teile mit, wie das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> gelaufen ist. Das Team wartet darauf."
     }
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Bestätige deine neue E-Mail-Adresse für {company}",
+      "heading": "Neue E-Mail-Adresse bestätigen",
+      "body": "Jemand möchte diese Adresse für ein Bewerberkonto bei {company} verwenden. Öffne den Link und bestätige. Er gilt einmal, für eine Stunde.",
+      "button": "Diese Adresse bestätigen",
+      "notice": "Wenn du das nicht angefordert hast, ignoriere diese E-Mail. Es ändert sich nichts."
+    },
+    "unavailable": {
+      "subject": "Zu deiner Anfrage bei {company}",
+      "heading": "Diese Adresse kann nicht verwendet werden",
+      "body": "Jemand wollte diese Adresse für ein Bewerberkonto bei {company} verwenden. Für dieses Konto ist das nicht möglich, und nichts wurde geändert.",
+      "notice": "Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren."
+    },
+    "requested": {
+      "subject": "Änderung der E-Mail-Adresse bei {company} angefordert",
+      "heading": "Änderung der E-Mail-Adresse angefordert",
+      "body": "Die E-Mail-Adresse deines Bewerberkontos bei {company} soll auf {email} geändert werden. Es ändert sich nichts, bis diese Adresse bestätigt ist.",
+      "notice": "Wenn du das nicht warst, melde dich im Portal an, brich die Anfrage in deinem Profil ab und ändere dein Passwort."
+    },
+    "changed": {
+      "subject": "Deine E-Mail-Adresse bei {company} wurde geändert",
+      "heading": "Deine E-Mail-Adresse wurde geändert",
+      "body": "Dein Bewerberkonto bei {company} verwendet jetzt {email}. Du wurdest überall abgemeldet.",
+      "notice": "Wenn du das nicht warst, wende dich sofort an {company}."
+    }
   }
 }

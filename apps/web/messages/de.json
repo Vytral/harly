@@ -3272,6 +3272,13 @@
       "emailSetup": "E-Mail-Einrichtung",
       "replyRouting": "Antwort-Routing",
       "jobCriteria": "Bewertungskriterien"
+    },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "E-Mail bestätigen",
+        "title": "E-Mail-Adresse bestätigen",
+        "invalid": "Dieser Link ist nicht mehr gültig. Du kannst in deinem Profil einen neuen anfordern."
+      }
     }
   },
   "ui": {
@@ -4249,7 +4256,8 @@
         "rejectionHold": {
           "waiting": "Wartet, bis die Absage der Bewerbung mitgeteilt wurde.",
           "cancelled": "Nicht ausgeführt: Die Absage-E-Mail wurde abgebrochen, die Absage wurde also nicht mitgeteilt.",
-          "withdrawn": "Nicht ausgeführt: Die Absage wurde zurückgenommen, bevor sie mitgeteilt wurde."
+          "withdrawn": "Nicht ausgeführt: Die Absage wurde zurückgenommen, bevor sie mitgeteilt wurde.",
+          "candidateWithdrew": "Nicht ausgeführt: Die Bewerbung wurde nach dem Start zurückgezogen."
         },
         "statusNames": {
           "running": "läuft",
@@ -5770,6 +5778,13 @@
           "educationEntries": "Ausbildung",
           "experienceEntries": "Berufserfahrung"
         }
+      },
+      "availabilityCard": {
+        "title": "Verfügbarkeit",
+        "startDate": "Frühester Starttermin",
+        "noticePeriod": "Kündigungsfrist",
+        "interviewTimes": "Beste Zeiten für Gespräche",
+        "note": "Angabe der Person. Fließt nicht in die Bewertung ein."
       }
     },
     "careerPage": {
@@ -8638,7 +8653,8 @@
         "onlineProfiles": "Online-Profile",
         "profileUpdated": "Profil aktualisiert",
         "saving": "Wird gespeichert…",
-        "saveProfile": "Profil speichern"
+        "saveProfile": "Profil speichern",
+        "emailChangeHint": "Du kannst sie unten unter E-Mail-Adresse ändern."
       },
       "portalSecurityCard": {
         "continueToPage": "Weiter zur Seite, die du öffnen wolltest",
@@ -8697,6 +8713,76 @@
         "sent": "Gesendet. {company} antwortet Ihnen hier.",
         "offline": "Ihre Nachricht konnte nicht gesendet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut. Ihr Text ist noch da.",
         "closed": "Diese Bewerbung ist abgeschlossen. Neue Nachrichten an {company} sind nicht mehr möglich."
+      },
+      "PortalWithdraw": {
+        "title": "Bewerbung zurückziehen",
+        "intro": "Kein Interesse mehr? Du kannst diese Bewerbung selbst schließen.",
+        "open": "Bewerbung zurückziehen",
+        "dialogTitle": "Diese Bewerbung zurückziehen?",
+        "dialogDescription": "{job} bei {company}. Das passiert dann:",
+        "consequenceInterviews": "Anstehende Gespräche werden abgesagt.",
+        "consequenceOffer": "Das Angebot, das auf deine Antwort wartet, wird geschlossen.",
+        "consequenceFinal": "Du kannst das nicht rückgängig machen. Nur {company} kann sie wieder öffnen.",
+        "consequenceApplyAgain": "Du kannst dich später erneut bewerben.",
+        "reasonLabel": "Grund (optional)",
+        "reasonNone": "Keine Angabe",
+        "noteLabel": "Was {company} wissen soll (optional)",
+        "keep": "Bewerbung behalten",
+        "confirm": "Zurückziehen",
+        "withdrawing": "Wird zurückgezogen…",
+        "done": "Deine Bewerbung wurde zurückgezogen. Du kannst dich später erneut bewerben.",
+        "reasons": {
+          "accepted_other_offer": "Ich habe ein anderes Angebot angenommen",
+          "not_right_role": "Die Stelle passt nicht zu mir",
+          "salary": "Gehalt",
+          "location": "Standort",
+          "timing": "Zeitpunkt",
+          "personal": "Persönliche Gründe",
+          "other": "Sonstiges"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Dein Lebenslauf",
+        "current": "{file}, gesendet am {date}",
+        "none": "Du hast noch keinen Lebenslauf gesendet.",
+        "hint": "PDF, Word oder Text, bis 10 MB. Das Team wird informiert, frühere Dateien bleiben erhalten.",
+        "replace": "Lebenslauf ersetzen",
+        "add": "Lebenslauf hochladen",
+        "uploading": "Wird hochgeladen…",
+        "sent": "Dein neuer Lebenslauf wurde gesendet.",
+        "wrongType": "Wähle eine PDF-, Word- oder Textdatei.",
+        "tooLarge": "Die Datei ist größer als 10 MB.",
+        "uploadFailed": "Die Datei konnte nicht hochgeladen werden. Versuche es erneut."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Verfügbarkeit",
+        "startDate": "Frühester Starttermin",
+        "noticePeriod": "Kündigungsfrist",
+        "interviewTimes": "Beste Zeiten für Gespräche",
+        "description": "Das Einstellungsteam sieht es. Es fließt nie in deine Bewertung ein.",
+        "interviewTimesHint": "Zum Beispiel: werktags vormittags.",
+        "save": "Verfügbarkeit speichern",
+        "saving": "Wird gespeichert…",
+        "saved": "Gespeichert."
+      },
+      "PortalEmailChangeCard": {
+        "title": "E-Mail-Adresse",
+        "current": "Du meldest dich mit {email} an.",
+        "pending": "{email} wartet auf deine Bestätigung. Sieh in diesem Postfach nach.",
+        "cancel": "Änderung abbrechen",
+        "newEmail": "Neue E-Mail-Adresse",
+        "hint": "Wir senden dorthin einen Link. Es ändert sich nichts, bis du ihn bestätigst.",
+        "password": "Dein aktuelles Passwort",
+        "send": "Bestätigungslink senden",
+        "sending": "Wird gesendet…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "{email} für die Anmeldung bei {company} verwenden. Du wirst überall abgemeldet.",
+        "confirm": "Diese Adresse bestätigen",
+        "confirming": "Wird bestätigt…",
+        "done": "Deine E-Mail-Adresse ist jetzt {email}. Melde dich damit an.",
+        "signIn": "Anmelden",
+        "used": "Bereits erledigt. Melde dich bei {company} mit deiner neuen Adresse an."
       }
     },
     "publicJob": {
@@ -9812,7 +9898,9 @@
         "responseDaysTitle": "Standard-Antwortzeit (Tage)",
         "responseDaysDescription": "Kandidaten erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
         "responseDaysSaved": "Antwortzeit gespeichert",
-        "responseDaysInvalid": "Gib eine ganze Zahl von 1 bis 365 Tagen ein."
+        "responseDaysInvalid": "Gib eine ganze Zahl von 1 bis 365 Tagen ein.",
+        "withdrawTitle": "Bewerbung zurückziehen",
+        "withdrawDescription": "Bewerbende können ihre Bewerbung im Portal selbst schließen. Anstehende Gespräche werden abgesagt, ein offenes Angebot wird geschlossen und du wirst informiert."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13001,7 +13089,19 @@
         "feedbackRequested": "Feedback angefragt",
         "feedbackRequestedFrom": "Feedback angefragt bei {names}",
         "mergedDuplicate": "Doppeltes Profil {name} mit diesem Kandidaten zusammengeführt",
-        "mergedDuplicateUnnamed": "Ein doppeltes Profil mit diesem Kandidaten zusammengeführt"
+        "mergedDuplicateUnnamed": "Ein doppeltes Profil mit diesem Kandidaten zusammengeführt",
+        "withdrawReasons": {
+          "accepted_other_offer": "anderes Angebot angenommen",
+          "not_right_role": "Stelle passt nicht",
+          "salary": "Gehalt",
+          "location": "Standort",
+          "timing": "Zeitpunkt",
+          "personal": "persönliche Gründe",
+          "other": "anderer Grund"
+        },
+        "withdrewInPortal": "Im Portal zurückgezogen",
+        "withdrewInPortalBecause": "Im Portal zurückgezogen ({reason})",
+        "emailChanged": "E-Mail-Adresse im Portal geändert"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -13895,6 +13995,16 @@
       "candidateResponseOverdue": {
         "title": "Antworttermin verstrichen: {name}",
         "body": "Der dem Kandidaten genannte Termin für {job} ist verstrichen."
+      },
+      "candidateWithdrew": {
+        "title": "{name} hat die Bewerbung für {job} zurückgezogen"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} hat sich bei {job} zurückgezogen (eine Absage stand aus)"
+      },
+      "candidateResumeUpdated": {
+        "title": "Neuer Lebenslauf von {name}",
+        "body": "Vorhandene Bewertungen wurden nicht neu ausgeführt."
       }
     },
     "onboarding": {
@@ -15163,6 +15273,30 @@
         "closed": "Zu dieser Bewerbung sind keine neuen Nachrichten mehr möglich.",
         "rateLimited": "Sie haben in kurzer Zeit mehrere Nachrichten gesendet. Versuchen Sie es später erneut.",
         "subject": "Frage zu {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+        "failed": "Das hat nicht geklappt. Versuche es erneut.",
+        "invalid": "Prüfe deine Eingaben.",
+        "withdraw_unavailable": "Diese Bewerbung kann hier nicht zurückgezogen werden.",
+        "withdraw_changed": "Seit dem Öffnen der Seite hat sich etwas geändert. Prüfe den aktuellen Stand.",
+        "withdraw_accepted_offer": "Du hast für diese Bewerbung ein Angebot angenommen. Wende dich an das Einstellungsteam.",
+        "withdraw_signing": "Deine Unterschrift wird gerade bestätigt. Ein Rückzug ist jetzt nicht möglich.",
+        "withdraw_try_again": "Der Signaturdienst hat nicht geantwortet. Versuche es in ein paar Minuten erneut.",
+        "withdraw_rate_limited": "Zu viele Versuche. Versuche es morgen erneut.",
+        "resume_unavailable": "Du kannst deinen Lebenslauf ersetzen, solange eine Bewerbung offen ist.",
+        "resume_invalid": "Die Datei konnte nicht als Lebenslauf gelesen werden. Nutze PDF, Word oder Text bis 10 MB.",
+        "resume_rate_limited": "Du hast deinen Lebenslauf heute schon mehrmals ersetzt. Versuche es morgen erneut.",
+        "email_unavailable": "Deine E-Mail-Adresse kann hier nicht geändert werden.",
+        "email_invalid": "Gib eine gültige E-Mail-Adresse ein.",
+        "email_same": "Das ist bereits deine E-Mail-Adresse.",
+        "email_password": "Das Passwort ist nicht richtig.",
+        "email_sign_in_again": "Melde dich zu deiner Sicherheit ab und wieder an und ändere dann die Adresse.",
+        "email_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe zuerst oder frage das Team.",
+        "email_rate_limited": "Zu viele Versuche. Versuche es später erneut.",
+        "confirm_invalid": "Dieser Link ist nicht mehr gültig.",
+        "confirm_unavailable": "Diese Adresse kann für dein Konto nicht verwendet werden.",
+        "confirm_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe und bestätige dann erneut."
       }
     },
     "applications": {

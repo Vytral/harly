@@ -3272,6 +3272,13 @@
       "emailSetup": "Configuración de correo",
       "replyRouting": "Enrutamiento de respuestas",
       "jobCriteria": "Criterios de puntuación"
+    },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "Confirma tu correo",
+        "title": "Confirma tu correo",
+        "invalid": "Este enlace ya no es válido. Puedes pedir uno nuevo desde tu perfil."
+      }
     }
   },
   "ui": {
@@ -4249,7 +4256,8 @@
         "rejectionHold": {
           "waiting": "En espera hasta que se comunique el rechazo al candidato.",
           "cancelled": "No se ejecutó: se canceló el correo de rechazo, así que el candidato no lo sabe.",
-          "withdrawn": "No se ejecutó: el rechazo se anuló antes de comunicárselo al candidato."
+          "withdrawn": "No se ejecutó: el rechazo se anuló antes de comunicárselo al candidato.",
+          "candidateWithdrew": "No se ejecutó: el candidato retiró la postulación después de iniciarse."
         },
         "statusNames": {
           "running": "en curso",
@@ -5770,6 +5778,13 @@
           "educationEntries": "Educación",
           "experienceEntries": "Experiencia laboral"
         }
+      },
+      "availabilityCard": {
+        "title": "Disponibilidad",
+        "startDate": "Fecha de inicio más temprana",
+        "noticePeriod": "Plazo de preaviso",
+        "interviewTimes": "Mejores horarios para entrevistas",
+        "note": "Indicado por el candidato. No se usa para puntuar."
       }
     },
     "careerPage": {
@@ -8638,7 +8653,8 @@
         "onlineProfiles": "Perfiles en línea",
         "profileUpdated": "Perfil actualizado",
         "saving": "Guardando…",
-        "saveProfile": "Guardar perfil"
+        "saveProfile": "Guardar perfil",
+        "emailChangeHint": "Cámbialo en Correo electrónico, más abajo."
       },
       "portalSecurityCard": {
         "continueToPage": "Continuar a la página que estabas abriendo",
@@ -8697,6 +8713,76 @@
         "sent": "Enviado. {company} te responderá aquí.",
         "offline": "No se pudo enviar tu mensaje. Revisa tu conexión y vuelve a intentarlo. Tu texto sigue aquí.",
         "closed": "Esta candidatura está cerrada, así que ya no se pueden enviar mensajes nuevos a {company}."
+      },
+      "PortalWithdraw": {
+        "title": "Retirar tu postulación",
+        "intro": "¿Ya no te interesa? Puedes cerrar esta postulación tú mismo.",
+        "open": "Retirar postulación",
+        "dialogTitle": "¿Retirar esta postulación?",
+        "dialogDescription": "{job} en {company}. Esto es lo que pasará:",
+        "consequenceInterviews": "Se cancelan las entrevistas pendientes.",
+        "consequenceOffer": "La oferta que espera tu respuesta se cierra.",
+        "consequenceFinal": "No puedes deshacerlo. Solo {company} puede reabrirla.",
+        "consequenceApplyAgain": "Puedes volver a postularte más adelante.",
+        "reasonLabel": "Motivo (opcional)",
+        "reasonNone": "Prefiero no decirlo",
+        "noteLabel": "Algo que quieras que {company} sepa (opcional)",
+        "keep": "Mantener mi postulación",
+        "confirm": "Retirar",
+        "withdrawing": "Retirando…",
+        "done": "Tu postulación fue retirada. Puedes volver a postularte más adelante.",
+        "reasons": {
+          "accepted_other_offer": "Acepté otra oferta",
+          "not_right_role": "El puesto no es para mí",
+          "salary": "Salario",
+          "location": "Ubicación",
+          "timing": "El momento",
+          "personal": "Motivos personales",
+          "other": "Otro"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Tu currículum",
+        "current": "{file}, enviado el {date}",
+        "none": "Todavía no enviaste un currículum.",
+        "hint": "PDF, Word o texto, hasta 10 MB. Se avisa al equipo y los archivos anteriores se conservan.",
+        "replace": "Reemplazar currículum",
+        "add": "Subir currículum",
+        "uploading": "Subiendo…",
+        "sent": "Tu nuevo currículum fue enviado.",
+        "wrongType": "Elige un archivo PDF, Word o de texto.",
+        "tooLarge": "El archivo supera los 10 MB.",
+        "uploadFailed": "No se pudo subir el archivo. Inténtalo de nuevo."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Disponibilidad",
+        "startDate": "Fecha de inicio más temprana",
+        "noticePeriod": "Plazo de preaviso",
+        "interviewTimes": "Mejores horarios para entrevistas",
+        "description": "Lo ve el equipo de selección. Nunca se usa para puntuarte.",
+        "interviewTimesHint": "Por ejemplo: mañanas entre semana.",
+        "save": "Guardar disponibilidad",
+        "saving": "Guardando…",
+        "saved": "Guardado."
+      },
+      "PortalEmailChangeCard": {
+        "title": "Correo electrónico",
+        "current": "Inicias sesión con {email}.",
+        "pending": "Falta que confirmes {email}. Revisa esa bandeja.",
+        "cancel": "Cancelar este cambio",
+        "newEmail": "Nuevo correo",
+        "hint": "Enviamos un enlace allí. No cambia nada hasta que lo confirmes.",
+        "password": "Tu contraseña actual",
+        "send": "Enviar enlace de confirmación",
+        "sending": "Enviando…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "Usar {email} para entrar a tu cuenta en {company}. Se cerrarán todas tus sesiones.",
+        "confirm": "Confirmar este correo",
+        "confirming": "Confirmando…",
+        "done": "Tu correo ahora es {email}. Inicia sesión con él.",
+        "signIn": "Iniciar sesión",
+        "used": "Ya está hecho. Inicia sesión en {company} con tu nuevo correo."
       }
     },
     "publicJob": {
@@ -9812,7 +9898,9 @@
         "responseDaysTitle": "Plazo de respuesta por defecto (días)",
         "responseDaysDescription": "Se indica a los candidatos que esperen noticias en este plazo, salvo que una etapa fije el suyo. Déjalo vacío para no prometer nada.",
         "responseDaysSaved": "Plazo de respuesta guardado",
-        "responseDaysInvalid": "Introduce un número entero de días entre 1 y 365."
+        "responseDaysInvalid": "Introduce un número entero de días entre 1 y 365.",
+        "withdrawTitle": "Retirar una postulación",
+        "withdrawDescription": "Los candidatos pueden cerrar su propia postulación desde el portal. Se cancelan las entrevistas pendientes, se cierra la oferta abierta y se avisa al equipo."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13001,7 +13089,19 @@
         "feedbackRequested": "Feedback solicitado",
         "feedbackRequestedFrom": "Feedback solicitado a {names}",
         "mergedDuplicate": "Se fusionó el perfil duplicado {name} con este candidato",
-        "mergedDuplicateUnnamed": "Se fusionó un perfil duplicado con este candidato"
+        "mergedDuplicateUnnamed": "Se fusionó un perfil duplicado con este candidato",
+        "withdrawReasons": {
+          "accepted_other_offer": "aceptó otra oferta",
+          "not_right_role": "el puesto no encaja",
+          "salary": "salario",
+          "location": "ubicación",
+          "timing": "el momento",
+          "personal": "motivos personales",
+          "other": "otro motivo"
+        },
+        "withdrewInPortal": "Se retiró desde el portal",
+        "withdrewInPortalBecause": "Se retiró desde el portal ({reason})",
+        "emailChanged": "Cambió su correo desde el portal"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -13895,6 +13995,16 @@
       "candidateResponseOverdue": {
         "title": "Plazo de respuesta vencido: {name}",
         "body": "La fecha indicada al candidato para {job} ya ha pasado."
+      },
+      "candidateWithdrew": {
+        "title": "{name} retiró su postulación a {job}"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} se retiró de {job} (había un rechazo pendiente)"
+      },
+      "candidateResumeUpdated": {
+        "title": "Nuevo currículum de {name}",
+        "body": "Las evaluaciones existentes no se volvieron a ejecutar."
       }
     },
     "onboarding": {
@@ -15163,6 +15273,30 @@
         "closed": "Esta candidatura ya no admite mensajes nuevos.",
         "rateLimited": "Has enviado varios mensajes en poco tiempo. Inténtalo más tarde.",
         "subject": "Consulta sobre {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Tu sesión expiró. Inicia sesión de nuevo.",
+        "failed": "No funcionó. Inténtalo de nuevo.",
+        "invalid": "Revisa lo que escribiste.",
+        "withdraw_unavailable": "Esta postulación no se puede retirar desde aquí.",
+        "withdraw_changed": "Esto cambió desde que abriste la página. Revisa el estado actual.",
+        "withdraw_accepted_offer": "Aceptaste una oferta en esta postulación. Contacta al equipo de selección.",
+        "withdraw_signing": "Tu firma se está confirmando, así que no se puede retirar ahora.",
+        "withdraw_try_again": "El servicio de firma no respondió. Inténtalo en unos minutos.",
+        "withdraw_rate_limited": "Demasiados intentos. Inténtalo mañana.",
+        "resume_unavailable": "Puedes reemplazar tu currículum mientras haya una postulación abierta.",
+        "resume_invalid": "No se pudo leer el archivo como currículum. Usa PDF, Word o texto de hasta 10 MB.",
+        "resume_rate_limited": "Ya reemplazaste tu currículum varias veces hoy. Inténtalo mañana.",
+        "email_unavailable": "Tu correo no se puede cambiar desde aquí.",
+        "email_invalid": "Escribe un correo válido.",
+        "email_same": "Ese ya es tu correo.",
+        "email_password": "La contraseña no es correcta.",
+        "email_sign_in_again": "Por seguridad, cierra sesión, vuelve a entrar y entonces cambia tu correo.",
+        "email_signature_pending": "Hay un documento esperando tu firma. Fírmalo primero o consulta al equipo.",
+        "email_rate_limited": "Demasiados intentos. Inténtalo más tarde.",
+        "confirm_invalid": "Este enlace ya no es válido.",
+        "confirm_unavailable": "Esta dirección no se puede usar en tu cuenta.",
+        "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar."
       }
     },
     "applications": {

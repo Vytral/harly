@@ -236,5 +236,32 @@
       "heading": "Tu feedback está pendiente",
       "body": "Hola, {name}: cuéntanos cómo fue la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong>. El equipo está esperando tu feedback."
     }
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirma tu nuevo correo para {company}",
+      "heading": "Confirma tu nuevo correo",
+      "body": "Alguien pidió usar esta dirección en una cuenta de candidato de {company}. Abre el enlace y confirma. Sirve una sola vez, durante una hora.",
+      "button": "Confirmar este correo",
+      "notice": "Si no lo pediste, ignora este correo. No cambia nada."
+    },
+    "unavailable": {
+      "subject": "Sobre tu solicitud en {company}",
+      "heading": "Esta dirección no se puede usar",
+      "body": "Alguien pidió usar esta dirección en una cuenta de candidato de {company}. No se puede usar en esa cuenta y no ha cambiado nada.",
+      "notice": "Si no lo pediste, puedes ignorar este correo."
+    },
+    "requested": {
+      "subject": "Se pidió cambiar un correo en {company}",
+      "heading": "Cambio de correo solicitado",
+      "body": "Se pidió cambiar el correo de tu cuenta de candidato en {company} a {email}. No cambia nada hasta que esa dirección se confirme.",
+      "notice": "Si no fuiste tú, entra al portal, cancela la solicitud en tu perfil y cambia tu contraseña."
+    },
+    "changed": {
+      "subject": "Se cambió tu correo en {company}",
+      "heading": "Tu correo cambió",
+      "body": "Tu cuenta de candidato en {company} ahora usa {email}. Se cerraron todas tus sesiones.",
+      "notice": "Si no fuiste tú, contacta a {company} de inmediato."
+    }
   }
 }

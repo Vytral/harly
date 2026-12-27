@@ -115,6 +115,7 @@ function RunRow({
     [REJECTION_HOLD_CODES.waiting]: t("rejectionHold.waiting"),
     [REJECTION_HOLD_CODES.cancelled]: t("rejectionHold.cancelled"),
     [REJECTION_HOLD_CODES.withdrawn]: t("rejectionHold.withdrawn"),
+    [REJECTION_HOLD_CODES.candidateWithdrew]: t("rejectionHold.candidateWithdrew"),
     // Kept in sync with `dispatch.ts`, which is server-only.
     WORKFLOW_DEFINITION_UNREADABLE: t("unreadableDefinition"),
   }[run.error ?? ""];

@@ -261,6 +261,21 @@ export async function resolvePortalSession(
   };
 }
 
+/** When this session signed in, or null when it is not a live one. */
+export async function portalSessionStartedAt(rawToken: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ createdAt: candidatePortalSessions.createdAt })
+    .from(candidatePortalSessions)
+    .where(
+      and(
+        eq(candidatePortalSessions.tokenHash, hashToken(rawToken)),
+        gt(candidatePortalSessions.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return row?.createdAt ?? null;
+}
+
 export async function deletePortalSession(rawToken: string): Promise<void> {
   await db
     .delete(candidatePortalSessions)
