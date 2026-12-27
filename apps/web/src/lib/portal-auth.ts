@@ -12,6 +12,7 @@ import {
   organization,
   workspaceSettings,
 } from "@harly/db";
+import { revokeCandidateLinks } from "@/features/candidate-links/service";
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 
 export type PortalSession = {
@@ -221,6 +222,8 @@ export async function createPortalSession(
       userAgent: userAgent ?? null,
       expiresAt,
     });
+  // Once they are in, a first-entry link still in their mailbox is only a risk.
+  await revokeCandidateLinks(db, { workspaceId, candidateId, purposes: ["first_entry"] });
   return raw;
 }
 

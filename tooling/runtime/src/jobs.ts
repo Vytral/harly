@@ -143,7 +143,6 @@ export const baseJobs: Job[] = [
     name: "candidate-care",
     path: "/api/cron/candidate-care",
     intervalMs: 60 * 60_000,
-    doesNoWorkYet: true,
   },
 ];
 

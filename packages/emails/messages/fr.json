@@ -236,5 +236,19 @@
       "heading": "Votre avis est attendu",
       "body": "Bonjour {name}, merci de partager votre retour sur l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong>. L’équipe l’attend."
     }
+  },
+  "candidateNotice": {
+    "button": "Voir votre candidature",
+    "signsIn": "Ce bouton vous connecte une seule fois et reste valable 7 jours. Ne transférez pas cet e-mail.",
+    "alreadyReceived": {
+      "subject": "Nous avons déjà votre candidature pour {job}",
+      "heading": "Nous avons déjà votre candidature",
+      "body": "Quelqu'un, probablement vous, a de nouveau postulé au poste {job} chez {company}. Votre première candidature est bien enregistrée et aucune autre n'a été créée. Si ce n'était pas vous, vous pouvez ignorer cet e-mail."
+    },
+    "newLink": {
+      "subject": "Votre nouveau lien de connexion pour {company}",
+      "heading": "Voici votre nouveau lien",
+      "body": "Vous avez demandé un nouveau lien pour consulter votre candidature chez {company}. Si ce n'est pas le cas, vous pouvez ignorer cet e-mail."
+    }
   }
 }

@@ -3629,6 +3629,34 @@
       "emailSetup": "Email setup",
       "replyRouting": "Reply routing",
       "jobCriteria": "Scoring criteria"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Your link",
+        "invalidTitle": "This link is no longer valid",
+        "invalidBody": "Sign in to the candidate portal to see your applications.",
+        "busyTitle": "Too many attempts",
+        "busyBody": "Wait a few minutes, then open the link again.",
+        "sentTitle": "Check your email",
+        "sentBody": "If this link can be replaced, a new one is on its way to the address the first one was sent to. It can take a few minutes.",
+        "doneTitle": "Already done",
+        "doneBody": "You are signed in.",
+        "signIn": "Sign in",
+        "open": "Go to your applications",
+        "switchAccount": "You are signed in as {email}. Continuing signs you out of that account."
+      },
+      "firstEntry": {
+        "validTitle": "See your application",
+        "validBody": "Continue to sign in to the {company} candidate portal as {email}.",
+        "validNote": "This link works once. If you do not recognize the address, close this page.",
+        "submit": "Continue",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link signs in once. You can ask for a new one at the same email address.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Links work for 7 days. You can ask for a new one at the same email address.",
+        "renew": "Send me a new link",
+        "signInInstead": "Sign in another way"
+      }
     }
   },
   "ui": {
@@ -13899,7 +13927,9 @@
         "reportScheduled": "Scheduled report",
         "automationEmail": "Automation email",
         "offerReminder": "Offer reminder",
-        "candidateBulk": "Message to candidate"
+        "candidateBulk": "Message to candidate",
+        "applicationAlreadyReceived": "Repeated application notice",
+        "candidateFirstEntryLink": "New sign-in link"
       },
       "summary": {
         "applicationFallback": "Application",

@@ -123,6 +123,12 @@ export const variants: Variant[] = [
     known: [
       { surface: "apply again from the portal", phases: ["swept"], path: /^\$\.(ok|error)$/, reason: "re-applying opens up once the notice was due" },
       { surface: "apply again from the public API", phases: ["swept"], path: /^\$\.mail/, reason: "the second application is confirmed by email" },
+      {
+        surface: "candidate links, first entry and the repeated application notice",
+        phases: ["swept"],
+        path: /^\$\.(mails|opened|links)/,
+        reason: "applying again is accepted then, so there is no repeated application to be told about",
+      },
     ],
   },
   {

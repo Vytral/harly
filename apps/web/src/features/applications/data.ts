@@ -8,6 +8,7 @@ import {
 import { resolveSelfIdForm } from "@/features/compliance/self-id-form";
 
 import { and, desc, eq } from "drizzle-orm";
+import { after } from "next/server";
 
 import { db, jobs, organization, workspaceSettings } from "@harly/db";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/features/applications/consent";
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
+import { createLogger } from "@/lib/logger";
 
 export type PublicApplicationResult =
   | { ok: true; applicationId: string; candidateId: string }
@@ -201,12 +203,33 @@ export async function createPublicApplication(
     },
     locale: options.locale,
   });
-  if (!outcome.ok) return publicApplicationFailure(publicFailureCode(outcome.code));
+  if (!outcome.ok) {
+    // The visitor is told nothing; the owner of the address is.
+    if (outcome.code === "alreadyApplied") {
+      noticeAfterResponse({ workspaceId: job.workspaceId, jobId: job.id, email: values.email });
+    }
+    return publicApplicationFailure(publicFailureCode(outcome.code));
+  }
   return {
     ok: true,
     applicationId: outcome.application.id,
     candidateId: outcome.candidate.id,
   };
+}
+
+function noticeAfterResponse(input: { workspaceId: string; jobId: string; email: string }) {
+  const work = () =>
+    import("@/features/candidate-links/notices")
+      .then(({ sendAlreadyAppliedNotice }) => sendAlreadyAppliedNotice(input))
+      .catch((error) =>
+        createLogger("applications").error({ error }, "repeated application notice failed"),
+      );
+  try {
+    after(work);
+  } catch {
+    // No request scope (a script or a test): run it detached.
+    void work();
+  }
 }
 
 /**

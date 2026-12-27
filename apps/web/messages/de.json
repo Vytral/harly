@@ -3629,6 +3629,34 @@
       "emailSetup": "E-Mail-Einrichtung",
       "replyRouting": "Antwort-Routing",
       "jobCriteria": "Bewertungskriterien"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Ihr Link",
+        "invalidTitle": "Dieser Link ist nicht mehr gültig",
+        "invalidBody": "Melden Sie sich im Bewerberportal an, um Ihre Bewerbungen zu sehen.",
+        "busyTitle": "Zu viele Versuche",
+        "busyBody": "Warten Sie einige Minuten und öffnen Sie den Link erneut.",
+        "sentTitle": "Prüfen Sie Ihr Postfach",
+        "sentBody": "Wenn dieser Link ersetzt werden kann, ist ein neuer an die Adresse unterwegs, an die der erste ging. Das kann einige Minuten dauern.",
+        "doneTitle": "Bereits erledigt",
+        "doneBody": "Sie sind angemeldet.",
+        "signIn": "Anmelden",
+        "open": "Zu Ihren Bewerbungen",
+        "switchAccount": "Sie sind als {email} angemeldet. Wenn Sie fortfahren, werden Sie von diesem Konto abgemeldet."
+      },
+      "firstEntry": {
+        "validTitle": "Bewerbung ansehen",
+        "validBody": "Fahren Sie fort, um sich im Bewerberportal von {company} als {email} anzumelden.",
+        "validNote": "Dieser Link funktioniert einmal. Wenn Sie die Adresse nicht kennen, schließen Sie diese Seite.",
+        "submit": "Weiter",
+        "usedTitle": "Dieser Link wurde bereits verwendet",
+        "usedBody": "Jeder Link meldet einmal an. Sie können an dieselbe E-Mail-Adresse einen neuen anfordern.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Links sind 7 Tage gültig. Sie können an dieselbe E-Mail-Adresse einen neuen anfordern.",
+        "renew": "Neuen Link senden",
+        "signInInstead": "Anders anmelden"
+      }
     }
   },
   "ui": {
@@ -13899,7 +13927,9 @@
         "reportScheduled": "Geplanter Bericht",
         "automationEmail": "Automatisierungs-E-Mail",
         "offerReminder": "Angebotserinnerung",
-        "candidateBulk": "Nachricht an Kandidaten"
+        "candidateBulk": "Nachricht an Kandidaten",
+        "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
+        "candidateFirstEntryLink": "Neuer Anmeldelink"
       },
       "summary": {
         "applicationFallback": "Bewerbung",

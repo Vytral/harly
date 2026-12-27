@@ -3629,6 +3629,34 @@
       "emailSetup": "Configuration des e-mails",
       "replyRouting": "Routage des réponses",
       "jobCriteria": "Critères d’évaluation"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Votre lien",
+        "invalidTitle": "Ce lien n'est plus valable",
+        "invalidBody": "Connectez-vous à l'espace candidat pour voir vos candidatures.",
+        "busyTitle": "Trop de tentatives",
+        "busyBody": "Patientez quelques minutes, puis ouvrez de nouveau le lien.",
+        "sentTitle": "Consultez votre messagerie",
+        "sentBody": "Si ce lien peut être remplacé, un nouveau est en route vers l'adresse qui a reçu le premier. Cela peut prendre quelques minutes.",
+        "doneTitle": "C'est déjà fait",
+        "doneBody": "Vous êtes connecté.",
+        "signIn": "Se connecter",
+        "open": "Voir vos candidatures",
+        "switchAccount": "Vous êtes connecté en tant que {email}. Si vous continuez, vous serez déconnecté de ce compte."
+      },
+      "firstEntry": {
+        "validTitle": "Voir votre candidature",
+        "validBody": "Continuez pour vous connecter à l'espace candidat de {company} en tant que {email}.",
+        "validNote": "Ce lien fonctionne une seule fois. Si vous ne reconnaissez pas l'adresse, fermez cette page.",
+        "submit": "Continuer",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Chaque lien permet une seule connexion. Vous pouvez en demander un nouveau à la même adresse e-mail.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Les liens sont valables 7 jours. Vous pouvez en demander un nouveau à la même adresse e-mail.",
+        "renew": "M'envoyer un nouveau lien",
+        "signInInstead": "Se connecter autrement"
+      }
     }
   },
   "ui": {
@@ -13899,7 +13927,9 @@
         "reportScheduled": "Rapport planifié",
         "automationEmail": "E-mail d’automatisation",
         "offerReminder": "Rappel d’offre",
-        "candidateBulk": "Message au candidat"
+        "candidateBulk": "Message au candidat",
+        "applicationAlreadyReceived": "Avis de candidature en double",
+        "candidateFirstEntryLink": "Nouveau lien de connexion"
       },
       "summary": {
         "applicationFallback": "Candidature",

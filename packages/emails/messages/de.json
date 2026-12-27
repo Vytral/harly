@@ -236,5 +236,19 @@
       "heading": "Dein Feedback ist fällig",
       "body": "Hallo {name}, bitte teile mit, wie das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> gelaufen ist. Das Team wartet darauf."
     }
+  },
+  "candidateNotice": {
+    "button": "Bewerbung ansehen",
+    "signsIn": "Diese Schaltfläche meldet Sie einmalig an und ist 7 Tage gültig. Leiten Sie diese E-Mail nicht weiter.",
+    "alreadyReceived": {
+      "subject": "Ihre Bewerbung für {job} liegt uns bereits vor",
+      "heading": "Ihre Bewerbung liegt uns bereits vor",
+      "body": "Jemand, vermutlich Sie, hat sich erneut auf die Stelle {job} bei {company} beworben. Ihre erste Bewerbung ist vorhanden, eine zweite wurde nicht angelegt. Falls Sie das nicht waren, können Sie diese E-Mail ignorieren."
+    },
+    "newLink": {
+      "subject": "Ihr neuer Anmeldelink für {company}",
+      "heading": "Hier ist Ihr neuer Link",
+      "body": "Sie haben einen neuen Link angefordert, um Ihre Bewerbung bei {company} anzusehen. Falls nicht, können Sie diese E-Mail ignorieren."
+    }
   }
 }

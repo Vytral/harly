@@ -236,5 +236,19 @@
       "heading": "Je feedback is verschuldigd",
       "body": "Hallo {name}, laat weten hoe het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gegaan. Het team wacht erop."
     }
+  },
+  "candidateNotice": {
+    "button": "Je sollicitatie bekijken",
+    "signsIn": "Met deze knop log je eenmalig in. Hij werkt 7 dagen. Stuur deze e-mail niet door.",
+    "alreadyReceived": {
+      "subject": "We hebben je sollicitatie voor {job} al",
+      "heading": "We hebben je sollicitatie al",
+      "body": "Iemand, waarschijnlijk jij, heeft opnieuw gesolliciteerd op {job} bij {company}. Je eerste sollicitatie staat er en er is geen tweede aangemaakt. Was jij het niet, dan kun je deze e-mail negeren."
+    },
+    "newLink": {
+      "subject": "Je nieuwe inloglink voor {company}",
+      "heading": "Hier is je nieuwe link",
+      "body": "Je hebt om een nieuwe link gevraagd om je sollicitatie bij {company} te bekijken. Heb je dat niet gedaan, dan kun je deze e-mail negeren."
+    }
   }
 }
