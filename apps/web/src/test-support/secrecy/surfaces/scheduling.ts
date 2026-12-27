@@ -40,7 +40,7 @@ export const invitationEmailSurface = defineSurface({
 /** What the cron jobs do to a candidate's invitations without anyone asking. */
 const upkeepSurface = defineSurface({
   name: "invitation reminders, expiry and unfinished bookings",
-  covers: { emails: ["interview.invitation", "interview.scheduled", "interview.link_ready"] },
+  covers: { emails: ["interview.invitation", "interview.scheduled", "interview.link.ready"] },
   reveals: "after",
   acts: true,
   observe: async (world) => {

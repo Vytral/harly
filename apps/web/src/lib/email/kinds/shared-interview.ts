@@ -89,7 +89,7 @@ export function staleInterviewEmailReason(
   if (kind === "interview.canceled") return null;
   if (current.status !== "scheduled")
     return "The interview is no longer scheduled.";
-  if (kind === "interview.link_ready") {
+  if (kind === "interview.link.ready") {
     if (applicationClosed(current)) return APPLICATION_CLOSED_NOTE;
     return current.meetLink !== location || current.scheduledAt.toISOString() !== payload.scheduledAt
       ? "The interview or its link changed after this email was queued."

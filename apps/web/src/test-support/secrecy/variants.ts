@@ -94,10 +94,6 @@ async function revokeInvitations(world: World) {
     .update(interviewInvitations)
     .set({ tokenVersion: 2 })
     .where(eq(interviewInvitations.workspaceId, world.workspaceId));
-  await db
-    .update(interviewInvitations)
-    .set({ status: "revoked" })
-    .where(and(eq(interviewInvitations.workspaceId, world.workspaceId), eq(interviewInvitations.status, "open")));
 }
 
 export const variants: Variant[] = [
@@ -160,6 +156,12 @@ export const variants: Variant[] = [
         reason: "applying again is accepted then, so there is no repeated application to be told about",
       },
       { surface: "withdraw the application", phases: ["swept"], path: /^\$\.mail/, reason: "the mailbox holds the second application's confirmation" },
+      {
+        surface: "invitation reminders, expiry and unfinished bookings",
+        phases: ["swept"],
+        path: /^\$\.(reminded|expired|mail|told|seen)/,
+        reason: "the open link is revoked when the notice was due, so it is neither reminded nor expired",
+      },
     ],
   },
   {
@@ -254,7 +256,6 @@ export const variants: Variant[] = [
       // A closed job takes no more bookings, whatever the application.
       "asking for other times": "never",
       "booking invitation email": "never",
-      "invitation reminders, expiry and unfinished bookings": "never",
     },
   },
   {

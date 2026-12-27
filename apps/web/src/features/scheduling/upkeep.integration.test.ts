@@ -239,7 +239,7 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await flush();
       expect(await sendLinkReadyEmails({ only: only() })).toBe(0);
 
-      expect(await outbox("interview.link_ready")).toHaveLength(1);
+      expect(await outbox("interview.link.ready")).toHaveLength(1);
       expect(mail.filter((sent) => sent.to === invitation.email)).toHaveLength(1);
     });
 
@@ -255,7 +255,7 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await db.update(interviews).set({ meetLink: "https://meet.example.test/second" }).where(eq(interviews.id, interviewId));
       await flush();
 
-      expect((await outbox("interview.link_ready"))[0]!.status).toBe("cancelled");
+      expect((await outbox("interview.link.ready"))[0]!.status).toBe("cancelled");
       expect(mail).toHaveLength(0);
     });
 
@@ -419,18 +419,18 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
 
     it("goes to the team when the notice stays unread, without the note", async () => {
       await asked();
-      const queued = await outbox("interview.times_needed");
+      const queued = await outbox("interview.times.needed");
       expect(queued.length).toBeGreaterThan(0);
       expect(JSON.stringify(queued.map((entry) => entry.payload))).not.toContain("Only evenings");
       await flush();
-      expect((await outbox("interview.times_needed")).every((entry) => entry.status === "sent")).toBe(true);
+      expect((await outbox("interview.times.needed")).every((entry) => entry.status === "sent")).toBe(true);
     });
 
     it("is dropped when the notice was read first", async () => {
       await asked();
       await db.update(notifications).set({ readAt: new Date() }).where(eq(notifications.workspaceId, fx.workspaceId));
       await flush();
-      expect((await outbox("interview.times_needed")).every((entry) => entry.status === "cancelled")).toBe(true);
+      expect((await outbox("interview.times.needed")).every((entry) => entry.status === "cancelled")).toBe(true);
       expect(mail).toHaveLength(0);
     });
 
@@ -438,7 +438,7 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       const invitation = await invite({}, { sendEmail: false });
       await sendNoTimesNote(invitationToken(invitation.id, invitation.tokenVersion), "Only evenings");
       await flush();
-      expect((await outbox("interview.times_needed")).every((entry) => entry.status === "pending")).toBe(true);
+      expect((await outbox("interview.times.needed")).every((entry) => entry.status === "pending")).toBe(true);
     });
   });
 });

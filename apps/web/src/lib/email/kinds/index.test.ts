@@ -27,6 +27,7 @@ describe("outbox kind registry", () => {
     expect(unsuppressed.sort()).toEqual([
       "application.received.recruiter",
       "interview.interviewer",
+      "interview.times.needed",
       "native.signature.invitation",
       "native.signature.notice",
       "native.signature.otp",

@@ -1,8 +1,8 @@
 {
   "email_kind:application.repeated.candidate": "rule:emails_held",
   "email_kind:candidate.entry.link": "rule:emails_held",
-  "email_kind:interview.link_ready": "rule:emails_held",
-  "email_kind:interview.times_needed": "rule:emails_held",
+  "email_kind:interview.link.ready": "rule:emails_held",
+  "email_kind:interview.times.needed": "rule:emails_held",
   "ai_evaluations.input_warnings": "ignored",
   "ai_evaluations.reviewed_at": "ignored",
   "ai_evaluations.reviewed_by_id": "ignored",

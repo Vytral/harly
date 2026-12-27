@@ -7,7 +7,7 @@ import { defineInterviewKind } from "./shared-interview";
 
 /** The video link a provider made after the confirmation had gone. */
 export default defineInterviewKind({
-  kind: "interview.link_ready",
+  kind: "interview.link.ready",
   summaryDetails: ({ payload }) => payload.location ?? "",
   async compose({
     row,

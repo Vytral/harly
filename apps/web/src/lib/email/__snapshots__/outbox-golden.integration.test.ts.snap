@@ -864,6 +864,72 @@ exports[`outbox golden record > enqueue interview.interviewer: stored payload an
 ]
 `;
 
+exports[`outbox golden record > enqueue interview.invitation: stored payload and default dedupe key 1`] = `
+[
+  {
+    "dedupeKey": "eb03a318a807a3ecd34a1c19f9abf5265fb8eaaae1946993301b5890efd4c6d5",
+    "payload": {
+      "candidateEmail": "GOLDEN.CANDIDATE@EXAMPLE.TEST",
+      "recipientLocale": "de",
+    },
+  },
+  {
+    "dedupeKey": "fe1498d90fee5d3bec7773753441c76aa7a7b6598cd68b273a7578da98fc7309",
+    "payload": {
+      "recipientLocale": "en",
+      "to": "golden.candidate@example.test",
+    },
+  },
+  {
+    "dedupeKey": "29c3f6a6be88d1e7c349ae08a7821352712ffc63d2080d650092dc5b357f62b7",
+    "payload": {
+      "offerId": "0a0a0a0a-0000-4000-8000-000000000004",
+      "recipientLocale": "en",
+    },
+  },
+  {
+    "dedupeKey": "85e70cf1641fd769c131e4330c0062d5125caf1240e81b39197168019e5c94c8",
+    "payload": {
+      "recipientEmail": "golden.candidate@example.test",
+      "recipientLocale": "en",
+    },
+  },
+]
+`;
+
+exports[`outbox golden record > enqueue interview.link.ready: stored payload and default dedupe key 1`] = `
+[
+  {
+    "dedupeKey": "5250267ba15173bb213c6013e7af064e8d59164381556f24dfb52e68e7251790",
+    "payload": {
+      "candidateEmail": "GOLDEN.CANDIDATE@EXAMPLE.TEST",
+      "recipientLocale": "de",
+    },
+  },
+  {
+    "dedupeKey": "f984bd82d24f16fd954de9e6c8c89c158476a1c6314d619df8835db0db6baebf",
+    "payload": {
+      "recipientLocale": "en",
+      "to": "golden.candidate@example.test",
+    },
+  },
+  {
+    "dedupeKey": "cfc02cb06f310ca9761aa48345307fe2e59170714a237d8c08fbded23f49d976",
+    "payload": {
+      "offerId": "0a0a0a0a-0000-4000-8000-000000000004",
+      "recipientLocale": "en",
+    },
+  },
+  {
+    "dedupeKey": "d3915f11a6b1026d011747ca60e4275d21bf5f07631d10e290ec5cfa9c41f8ff",
+    "payload": {
+      "recipientEmail": "golden.candidate@example.test",
+      "recipientLocale": "en",
+    },
+  },
+]
+`;
+
 exports[`outbox golden record > enqueue interview.reminder: stored payload and default dedupe key 1`] = `
 [
   {
@@ -958,6 +1024,35 @@ exports[`outbox golden record > enqueue interview.scheduled: stored payload and 
     "payload": {
       "recipientEmail": "golden.candidate@example.test",
       "recipientLocale": "en",
+    },
+  },
+]
+`;
+
+exports[`outbox golden record > enqueue interview.times.needed: stored payload and default dedupe key 1`] = `
+[
+  {
+    "dedupeKey": "e395478c62879bdbdcd7f33f3810f841a14c7912c49c0961ce6930bb26f94e32",
+    "payload": {
+      "candidateEmail": "GOLDEN.CANDIDATE@EXAMPLE.TEST",
+    },
+  },
+  {
+    "dedupeKey": "04e946c1b02eee611a21521ce51f18b364e28d500c78d3e1bbc59032fe06d4a1",
+    "payload": {
+      "to": "golden.candidate@example.test",
+    },
+  },
+  {
+    "dedupeKey": "e85001bc465641dd9348f0c21b9700fa34984163c8dc8827cb82458485031f2c",
+    "payload": {
+      "offerId": "0a0a0a0a-0000-4000-8000-000000000004",
+    },
+  },
+  {
+    "dedupeKey": "99f2ebf88a1cb2bbe349f011a82f9a1d55ba4f17bba4743388ecdd9f1f330113",
+    "payload": {
+      "recipientEmail": "golden.candidate@example.test",
     },
   },
 ]
@@ -1725,6 +1820,454 @@ exports[`outbox golden record > interview candidate gone 1`] = `
     "status": "pending",
   },
   "sends": [],
+}
+`;
+
+exports[`outbox golden record > interview link ready 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [
+    {
+      "applicationId": null,
+      "candidateId": "0a0a0a0a-0000-4000-8000-000000000002",
+      "direction": "outbound",
+      "fromEmail": "jobs@example.test",
+      "mailboxId": null,
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "participantEmail": "golden.candidate@example.test",
+      "readAt": 2031-03-01T09:00:00.000Z,
+      "receivedAt": 2031-03-01T09:00:00.000Z,
+      "source": "provider",
+      "subject": "Your meeting link for your interview at Golden Co",
+      "textBody": "provider text",
+      "toEmails": [
+        "golden.candidate@example.test",
+      ],
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": [
+        {
+          "content": "BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Harly//Interview//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:0a0a0a0a-0000-4000-8000-000000000005@harly
+DTSTAMP:20310301T090000Z
+SEQUENCE:1930000000
+DTSTART:20310304T153000Z
+DTEND:20310304T161500Z
+SUMMARY:Screening interview — Golden Engineer
+DESCRIPTION:Bring a portfolio.
+LOCATION:https://meet.example.test/golden
+ORGANIZER;CN="Golden Co":mailto:team@example.test
+ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE;CN="Golden V
+ an Candidate":mailto:golden.candidate@example.test
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR
+",
+          "contentType": "text/calendar; charset=utf-8; method=REQUEST",
+          "filename": "invite.ics",
+        },
+      ],
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>The link for your screening interview on Tue, 4 Mar 2031, 4:30 PM (Europe/Madrid).</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">The link for your screening interview on Tue, 4 Mar 2031, 4:30 PM (Europe/Madrid).<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Your link is ready</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hi Golden, here is the link for your screening interview for the <span style="color:rgb(23,23,23);font-weight:600">Golden Engineer</span> role at Golden Co.</p><table style="background-color:#eaf6c8;border-radius:12px;margin:4px 0 24px;padding:4px 22px;width:100%"><tbody><tr><td style="padding:0"><table style="border-collapse:collapse;width:100%"><tbody><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">When</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Tue, 4 Mar 2031, 4:30 PM (Europe/Madrid)</td></tr><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Format</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Video call</td></tr><tr style="border-bottom:0"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Duration</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">45 min</td></tr></tbody></table></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://meet.example.test/golden" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Join the meeting</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Button not working? Copy and paste this link into your browser:<!-- --> <a href="https://meet.example.test/golden" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://meet.example.test/golden</a></p></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bring a portfolio.</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Keep this email to join the call. The attached file updates your calendar.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Sent by Golden Co<!-- --> · <!-- -->Powered by<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "replyTo": "team@example.test",
+      "subject": "Your meeting link for your interview at Golden Co",
+      "text": "GGolden Co
+
+Your link is ready
+
+Hi Golden, here is the link for your screening interview for the Golden Engineer role at Golden Co.
+
+When
+Tue, 4 Mar 2031, 4:30 PM (Europe/Madrid)
+Format
+Video call
+Duration
+45 min
+
+Join the meeting https://meet.example.test/golden
+
+Button not working? Copy and paste this link into your browser: https://meet.example.test/golden
+
+Bring a portfolio.
+
+Keep this email to join the call. The attached file updates your calendar.
+
+Sent by Golden Co · Powered by Harly https://harly.dev",
+      "to": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > interview link ready application closed 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 1,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "The application is no longer active.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "cancelled",
+  },
+  "sends": [],
+}
+`;
+
+exports[`outbox golden record > interview link ready changed 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 1,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "The interview or its link changed after this email was queued.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "cancelled",
+  },
+  "sends": [],
+}
+`;
+
+exports[`outbox golden record > interview link ready de 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [
+    {
+      "applicationId": null,
+      "candidateId": "0a0a0a0a-0000-4000-8000-000000000002",
+      "direction": "outbound",
+      "fromEmail": "jobs@example.test",
+      "mailboxId": null,
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "participantEmail": "golden.candidate@example.test",
+      "readAt": 2031-03-01T09:00:00.000Z,
+      "receivedAt": 2031-03-01T09:00:00.000Z,
+      "source": "provider",
+      "subject": "Dein Link zum Gespräch bei Golden Co",
+      "textBody": "provider text",
+      "toEmails": [
+        "golden.candidate@example.test",
+      ],
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": [
+        {
+          "content": "BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Harly//Interview//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:0a0a0a0a-0000-4000-8000-000000000005@harly
+DTSTAMP:20310301T090000Z
+SEQUENCE:1930000000
+DTSTART:20310304T153000Z
+DTEND:20310304T161500Z
+SUMMARY:Screening-Gespräch — Golden Engineer
+DESCRIPTION:Bring a portfolio.
+LOCATION:https://meet.example.test/golden
+ORGANIZER;CN="Golden Co":mailto:team@example.test
+ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE;CN="Golden V
+ an Candidate":mailto:golden.candidate@example.test
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR
+",
+          "contentType": "text/calendar; charset=utf-8; method=REQUEST",
+          "filename": "invite.ics",
+        },
+      ],
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="de"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Der Link für dein screening-gespräch am Di., 4 März 2031, 16:30 (Europe/Madrid).</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Der Link für dein screening-gespräch am Di., 4 März 2031, 16:30 (Europe/Madrid).<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Dein Link ist da</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hallo Golden, hier ist der Link für dein screening-gespräch für die Stelle <span style="color:rgb(23,23,23);font-weight:600">Golden Engineer</span> bei Golden Co.</p><table style="background-color:#eaf6c8;border-radius:12px;margin:4px 0 24px;padding:4px 22px;width:100%"><tbody><tr><td style="padding:0"><table style="border-collapse:collapse;width:100%"><tbody><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Wann</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Di., 4 März 2031, 16:30 (Europe/Madrid)</td></tr><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Format</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Videoanruf</td></tr><tr style="border-bottom:0"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Dauer</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">45 min</td></tr></tbody></table></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://meet.example.test/golden" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Am Meeting teilnehmen</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Die Schaltfläche funktioniert nicht? Kopiere diesen Link und füge ihn in deinen Browser ein:<!-- --> <a href="https://meet.example.test/golden" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://meet.example.test/golden</a></p></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bring a portfolio.</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bewahre diese E-Mail auf, um am Anruf teilzunehmen. Die angehängte Datei aktualisiert deinen Kalender.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Gesendet von Golden Co<!-- --> · <!-- -->Bereitgestellt von<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "replyTo": "team@example.test",
+      "subject": "Dein Link zum Gespräch bei Golden Co",
+      "text": "GGolden Co
+
+Dein Link ist da
+
+Hallo Golden, hier ist der Link für dein screening-gespräch für die Stelle Golden Engineer bei Golden Co.
+
+Wann
+Di., 4 März 2031, 16:30 (Europe/Madrid)
+Format
+Videoanruf
+Dauer
+45 min
+
+Am Meeting teilnehmen https://meet.example.test/golden
+
+Die Schaltfläche funktioniert nicht? Kopiere diesen Link und füge ihn in deinen Browser ein: https://meet.example.test/golden
+
+Bring a portfolio.
+
+Bewahre diese E-Mail auf, um am Anruf teilzunehmen. Die angehängte Datei aktualisiert deinen Kalender.
+
+Gesendet von Golden Co · Bereitgestellt von Harly https://harly.dev",
+      "to": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > interview link ready: refused on the last attempt 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 5,
+    "lastError": "Email provider did not accept the interview email.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > interview link ready: sender throws 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "Email provider did not accept the interview email.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > interview link ready: unknown delivery outcome 1`] = `
+{
+  "activity": [],
+  "alerts": [
+    {
+      "actorId": null,
+      "detail": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+      "outboxId": "0a0a0a0a-0000-4000-8000-000000000006",
+      "problem": "failed",
+      "recipientEmail": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "failed",
+  },
 }
 `;
 
@@ -3679,6 +4222,532 @@ exports[`outbox golden record > interviewer stale 1`] = `
     "status": "cancelled",
   },
   "sends": [],
+}
+`;
+
+exports[`outbox golden record > invitation 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [
+    {
+      "applicationId": null,
+      "candidateId": "0a0a0a0a-0000-4000-8000-000000000002",
+      "direction": "outbound",
+      "fromEmail": "jobs@example.test",
+      "mailboxId": null,
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "participantEmail": "golden.candidate@example.test",
+      "readAt": 2031-03-01T09:00:00.000Z,
+      "receivedAt": 2031-03-01T09:00:00.000Z,
+      "source": "provider",
+      "subject": "Choose a time for your interview: Golden Engineer at Golden Co",
+      "textBody": "Choose a time for your interview: Golden Engineer at Golden Co",
+      "toEmails": [
+        "golden.candidate@example.test",
+      ],
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": "golden-outbox-user",
+      "attachments": undefined,
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Pick the interview time that suits you for Golden Engineer.</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Pick the interview time that suits you for Golden Engineer.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Choose your interview time</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hi Golden, we would like to meet you for <span style="color:rgb(23,23,23);font-weight:600">Golden Engineer</span> at Golden Co. Pick the time that suits you best.</p><table style="background-color:#eaf6c8;border-radius:12px;margin:4px 0 24px;padding:4px 22px;width:100%"><tbody><tr><td style="padding:0"><table style="border-collapse:collapse;width:100%"><tbody><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Interview</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Systems round</td></tr><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Format</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Video call</td></tr><tr style="border-bottom:0"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Duration</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">45 min</td></tr></tbody></table></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bring a portfolio.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Choose a time</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Button not working? Copy and paste this link into your browser:<!-- --> <a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk</a></p></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">This link works until March 15, 2031. If the time you need is not there, you can tell us on the same page.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Sent by Golden Co<!-- --> · <!-- -->Powered by<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "replyTo": "team@example.test",
+      "subject": "Choose a time for your interview: Golden Engineer at Golden Co",
+      "text": "GGolden Co
+
+Choose your interview time
+
+Hi Golden, we would like to meet you for Golden Engineer at Golden Co. Pick the time that suits you best.
+
+Interview
+Systems round
+Format
+Video call
+Duration
+45 min
+
+Bring a portfolio.
+
+Choose a time https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+Button not working? Copy and paste this link into your browser: https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+This link works until March 15, 2031. If the time you need is not there, you can tell us on the same page.
+
+Sent by Golden Co · Powered by Harly https://harly.dev",
+      "to": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > invitation reminder 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [
+    {
+      "applicationId": null,
+      "candidateId": "0a0a0a0a-0000-4000-8000-000000000002",
+      "direction": "outbound",
+      "fromEmail": "jobs@example.test",
+      "mailboxId": null,
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "participantEmail": "golden.candidate@example.test",
+      "readAt": 2031-03-01T09:00:00.000Z,
+      "receivedAt": 2031-03-01T09:00:00.000Z,
+      "source": "provider",
+      "subject": "Reminder: choose a time for your interview at Golden Co",
+      "textBody": "Reminder: choose a time for your interview at Golden Co",
+      "toEmails": [
+        "golden.candidate@example.test",
+      ],
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": undefined,
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Choose a time for your Golden Engineer interview.</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Choose a time for your Golden Engineer interview.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Choose a time</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hi Golden, you have not chosen a time for your interview for the <span style="color:rgb(23,23,23);font-weight:600">Golden Engineer</span> role at Golden Co yet.</p><table style="background-color:#eaf6c8;border-radius:12px;margin:4px 0 24px;padding:4px 22px;width:100%"><tbody><tr><td style="padding:0"><table style="border-collapse:collapse;width:100%"><tbody><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Interview</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Systems round</td></tr><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Format</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Video call</td></tr><tr style="border-bottom:0"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Duration</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">45 min</td></tr></tbody></table></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bring a portfolio.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Choose a time</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Button not working? Copy and paste this link into your browser:<!-- --> <a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk</a></p></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">This link works until March 15, 2031. If the time you need is not there, you can tell us on the same page.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Sent by Golden Co<!-- --> · <!-- -->Powered by<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "replyTo": "team@example.test",
+      "subject": "Reminder: choose a time for your interview at Golden Co",
+      "text": "GGolden Co
+
+Choose a time
+
+Hi Golden, you have not chosen a time for your interview for the Golden Engineer role at Golden Co yet.
+
+Interview
+Systems round
+Format
+Video call
+Duration
+45 min
+
+Bring a portfolio.
+
+Choose a time https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+Button not working? Copy and paste this link into your browser: https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+This link works until March 15, 2031. If the time you need is not there, you can tell us on the same page.
+
+Sent by Golden Co · Powered by Harly https://harly.dev",
+      "to": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > invitation reminder answered 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 1,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "The candidate has answered.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "cancelled",
+  },
+  "sends": [],
+}
+`;
+
+exports[`outbox golden record > invitation reminder es 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [
+    {
+      "applicationId": null,
+      "candidateId": "0a0a0a0a-0000-4000-8000-000000000002",
+      "direction": "outbound",
+      "fromEmail": "jobs@example.test",
+      "mailboxId": null,
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "participantEmail": "golden.candidate@example.test",
+      "readAt": 2031-03-01T09:00:00.000Z,
+      "receivedAt": 2031-03-01T09:00:00.000Z,
+      "source": "provider",
+      "subject": "Recordatorio: elige hora para tu entrevista en Golden Co",
+      "textBody": "Recordatorio: elige hora para tu entrevista en Golden Co",
+      "toEmails": [
+        "golden.candidate@example.test",
+      ],
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": undefined,
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="es"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Elige hora para tu entrevista de Golden Engineer.</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Elige hora para tu entrevista de Golden Engineer.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Elige una hora</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hola Golden, todavía no has elegido hora para tu entrevista para el puesto de <span style="color:rgb(23,23,23);font-weight:600">Golden Engineer</span> en Golden Co.</p><table style="background-color:#eaf6c8;border-radius:12px;margin:4px 0 24px;padding:4px 22px;width:100%"><tbody><tr><td style="padding:0"><table style="border-collapse:collapse;width:100%"><tbody><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Entrevista</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Systems round</td></tr><tr style="border-bottom:1px solid rgba(68,82,15,0.12)"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Formato</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">Videollamada</td></tr><tr style="border-bottom:0"><td style="color:#44520f;font-size:13px;font-weight:500;padding:14px 0;vertical-align:top;width:38%">Duración</td><td style="color:#171717;font-size:14px;font-weight:600;padding:14px 0;text-align:left">45 min</td></tr></tbody></table></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bring a portfolio.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Elegir hora</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">¿No funciona el botón? Copia y pega este enlace en tu navegador:<!-- --> <a href="https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk</a></p></td></tr></tbody></table><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Este enlace funciona hasta el 15 de marzo de 2031. Si no aparece una hora que te sirva, puedes decírnoslo en la misma página.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Enviado por Golden Co<!-- --> · <!-- -->Con tecnología de<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "replyTo": "team@example.test",
+      "subject": "Recordatorio: elige hora para tu entrevista en Golden Co",
+      "text": "GGolden Co
+
+Elige una hora
+
+Hola Golden, todavía no has elegido hora para tu entrevista para el puesto de Golden Engineer en Golden Co.
+
+Entrevista
+Systems round
+Formato
+Videollamada
+Duración
+45 min
+
+Bring a portfolio.
+
+Elegir hora https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+¿No funciona el botón? Copia y pega este enlace en tu navegador: https://ats.example.test/schedule/0a0a0a0a-0000-4000-8000-000000000009.A5okVnpBlcbATjvWn98jSk3h8bpY6ayXj7V3-8J2kEk
+
+Este enlace funciona hasta el 15 de marzo de 2031. Si no aparece una hora que te sirva, puedes decírnoslo en la misma página.
+
+Enviado por Golden Co · Con tecnología de Harly https://harly.dev",
+      "to": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > invitation revoked 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 1,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "The invitation is no longer open.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "cancelled",
+  },
+  "sends": [],
+}
+`;
+
+exports[`outbox golden record > invitation: refused on the last attempt 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 5,
+    "lastError": "Email provider did not accept the invitation.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > invitation: sender throws 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "golden boom",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > invitation: unknown delivery outcome 1`] = `
+{
+  "activity": [],
+  "alerts": [
+    {
+      "actorId": "golden-outbox-user",
+      "detail": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+      "outboxId": "0a0a0a0a-0000-4000-8000-000000000006",
+      "problem": "failed",
+      "recipientEmail": "golden.candidate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "failed",
+  },
 }
 `;
 
@@ -8232,6 +9301,318 @@ exports[`outbox golden record > stage status hidden 1`] = `
     "status": "cancelled",
   },
   "sends": [],
+}
+`;
+
+exports[`outbox golden record > times needed 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": undefined,
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Golden Candidate is waiting for new times for Golden Engineer.</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Golden Candidate is waiting for new times for Golden Engineer.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">New times needed</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Hi Rae,</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Golden Candidate wrote that none of the times offered for Golden Engineer work. Their note is on the invitation.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://ats.example.test/dashboard/candidates/x" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Open in Harly</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Button not working? Copy and paste this link into your browser:<!-- --> <a href="https://ats.example.test/dashboard/candidates/x" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://ats.example.test/dashboard/candidates/x</a></p></td></tr></tbody></table></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Sent by Golden Co<!-- --> · <!-- -->Powered by<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "subject": "Golden Candidate needs other interview times",
+      "text": "GGolden Co
+
+New times needed
+
+Hi Rae,
+
+Golden Candidate wrote that none of the times offered for Golden Engineer work. Their note is on the invitation.
+
+Open in Harly https://ats.example.test/dashboard/candidates/x
+
+Button not working? Copy and paste this link into your browser: https://ats.example.test/dashboard/candidates/x
+
+Sent by Golden Co · Powered by Harly https://harly.dev",
+      "to": "golden.teammate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > times needed invitation revoked 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 1,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "The invitation no longer waits for times.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "cancelled",
+  },
+  "sends": [],
+}
+`;
+
+exports[`outbox golden record > times needed no slots fr 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 0,
+    "processed": 1,
+    "sent": 1,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": null,
+    "locked": false,
+    "providerMessageId": "<provider@example.test>",
+    "retryScheduled": false,
+    "sent": true,
+    "status": "sent",
+  },
+  "sends": [
+    {
+      "actorUserId": null,
+      "attachments": undefined,
+      "headers": {
+        "X-Harly-Outbox-Id": "0a0a0a0a-0000-4000-8000-000000000006",
+      },
+      "html": "<!DOCTYPE html><html dir="ltr" lang="fr"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><title>Golden Candidate attend de nouveaux créneaux pour Golden Engineer.</title><style></style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuOKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2) format('woff2');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style><style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 700;
+      mso-font-alt: 'Arial';
+      src: url(https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKfMZg.ttf) format('truetype');
+    }
+
+    * {
+      font-family: 'Inter', Arial, Helvetica, sans-serif;
+    }
+  </style></head><body dir="ltr" lang="en" style="background-color:rgb(245,245,244);margin:0;padding:0"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Golden Candidate attend de nouveaux créneaux pour Golden Engineer.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:rgb(245,245,244);font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5;color:rgb(23,23,23);margin:0;padding:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:640px;margin-right:auto;margin-left:auto"><tbody><tr style="width:100%"><td style="padding-right:16px;padding-left:16px;padding-top:64px;padding-bottom:24px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0px 76px 21px 0px rgb(63,98,18,0),0px 49px 19px 0px rgb(63,98,18,0.01),0px 27px 16px 0px rgb(63,98,18,0.05),0px 12px 12px 0px rgb(63,98,18,0.09),0px 3px 7px 0px rgb(17,17,17,0.1);border-radius:8px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-radius:8px;border-style:solid;border-width:1px;background-color:rgb(255,255,255);border-top:4px solid #123456"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:64px"><p style="font-size:14px;line-height:24px;margin:0;color:rgb(23,23,23);margin-top:0;margin-bottom:0;margin-left:0;margin-right:0"><span style="background-color:#3f6212;border-radius:7px;color:#eaf6c8;display:inline-block;font-size:14px;font-weight:700;height:26px;line-height:26px;text-align:center;vertical-align:middle;width:26px">G</span><span style="color:#171717;font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-left:9px;vertical-align:middle">Golden Co</span></p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="mobile:px-6!" style="text-align:left"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-top:32px;padding-bottom:56px"><p style="font-size:40px;line-height:1.05;letter-spacing:-1px;font-family:Inter,Arial,sans-serif;color:rgb(23,23,23);margin:0;margin-bottom:14px;font-weight:500;margin-top:0;margin-left:0;margin-right:0">Nouveaux créneaux nécessaires</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Bonjour Rae,</p><p style="font-size:14px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(86,86,79);margin:0;margin-bottom:16px;margin-top:0;margin-left:0;margin-right:0">Il ne reste aucun créneau à proposer à Golden Candidate pour Golden Engineer. Élargissez la période ou ajoutez des intervieweurs.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-bottom:20px"><tbody><tr><td><a href="https://ats.example.test/dashboard/candidates/x" style="line-height:1.5;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:rgb(63,98,18);font-size:14px;font-family:Inter,Arial,sans-serif;color:rgb(251,255,249);border-style:none;padding-right:16px;padding-left:16px;padding-bottom:10px;padding-top:10px;text-align:center;box-sizing:border-box;text-decoration-line:none" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:15px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:7.5px">Ouvrir dans Harly</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a><p style="font-size:12px;line-height:1.5;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:12px;margin-bottom:0;margin-left:0;margin-right:0">Le bouton ne fonctionne pas ? Copiez et collez ce lien dans votre navigateur :<!-- --> <a href="https://ats.example.test/dashboard/candidates/x" style="color:rgb(138,138,131);text-decoration-line:underline;word-break:break-all" target="_blank">https://ats.example.test/dashboard/candidates/x</a></p></td></tr></tbody></table></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-color:rgb(236,236,234);border-top-style:solid;border-top-width:1px"><tbody><tr><td style="padding-right:40px;padding-left:40px;padding-bottom:32px;padding-top:32px"><p style="font-size:13px;line-height:1.5;letter-spacing:-0.039px;font-family:Inter,Arial,sans-serif;color:rgb(138,138,131);margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Envoyé par Golden Co<!-- --> · <!-- -->Propulsé par<!-- --> <a href="https://harly.dev" style="color:#44520f;text-decoration-line:none;font-weight:600;text-decoration:underline" target="_blank">Harly</a></p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+      "idempotencyKey": "0a0a0a0a-0000-4000-8000-000000000006",
+      "messageId": "<0a0a0a0a-0000-4000-8000-000000000006@ats.example.test>",
+      "subject": "Golden Candidate a besoin d’autres créneaux d’entretien",
+      "text": "GGolden Co
+
+Nouveaux créneaux nécessaires
+
+Bonjour Rae,
+
+Il ne reste aucun créneau à proposer à Golden Candidate pour Golden Engineer. Élargissez la période ou ajoutez des intervieweurs.
+
+Ouvrir dans Harly https://ats.example.test/dashboard/candidates/x
+
+Le bouton ne fonctionne pas ? Copiez et collez ce lien dans votre navigateur : https://ats.example.test/dashboard/candidates/x
+
+Envoyé par Golden Co · Propulsé par Harly https://harly.dev",
+      "to": "golden.teammate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+}
+`;
+
+exports[`outbox golden record > times needed: refused on the last attempt 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 5,
+    "lastError": "Email provider did not accept the email.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > times needed: sender throws 1`] = `
+{
+  "activity": [],
+  "alerts": [],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "golden boom",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": true,
+    "sent": false,
+    "status": "pending",
+  },
+}
+`;
+
+exports[`outbox golden record > times needed: unknown delivery outcome 1`] = `
+{
+  "activity": [],
+  "alerts": [
+    {
+      "actorId": null,
+      "detail": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+      "outboxId": "0a0a0a0a-0000-4000-8000-000000000006",
+      "problem": "failed",
+      "recipientEmail": "golden.teammate@example.test",
+      "workspaceId": "golden-outbox-ws",
+    },
+  ],
+  "conversations": [],
+  "offerEvents": [],
+  "offerStatus": "draft",
+  "result": {
+    "failed": 1,
+    "processed": 1,
+    "sent": 0,
+    "skipped": 0,
+  },
+  "row": {
+    "attempts": 1,
+    "lastError": "Delivery outcome unknown: the mail server stopped responding after the message was handed over. It was not sent again. Check the sent folder before retrying from the Delivery log.",
+    "locked": false,
+    "providerMessageId": null,
+    "retryScheduled": false,
+    "sent": false,
+    "status": "failed",
+  },
 }
 `;
 

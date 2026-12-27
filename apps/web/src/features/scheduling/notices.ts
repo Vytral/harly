@@ -106,7 +106,7 @@ export async function notifyTimesNeeded(
         workspaceId: subject.workspaceId,
         userId: to.userId,
         mode: "now",
-        kind: "interview.times_needed",
+        kind: "interview.times.needed",
         payload: {
           recipientUserId: to.userId,
           recipientEmail: to.email,

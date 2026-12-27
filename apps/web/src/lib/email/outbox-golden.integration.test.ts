@@ -19,6 +19,7 @@ import {
   emailOutbox,
   emailSuppressions,
   emailTemplates,
+  interviewInvitations,
   interviews,
   jobStages,
   jobs,
@@ -86,6 +87,7 @@ const INTERVIEW = id(5);
 const ROW = id(6);
 const TEMPLATE_REJECTION_PICKED = id(7);
 const DOCUMENT = id(8);
+const INVITATION = id(9);
 const EMAIL = "golden.candidate@example.test";
 const SAMPLE = "golden@sample.invalid";
 const WHEN = "2031-03-04T15:30:00.000Z";
@@ -202,6 +204,45 @@ const composed = {
   candidateId: CANDIDATE,
   subject: "Golden news",
   bodyHtml: '<p>Hello <a href="https://example.test">there</a></p><script>x()</script>',
+};
+
+const invitationRow = (set: Partial<typeof interviewInvitations.$inferInsert> = {}) => () =>
+  db.insert(interviewInvitations).values({
+    id: INVITATION,
+    workspaceId: WS,
+    applicationId: APPLICATION,
+    candidateId: CANDIDATE,
+    jobId: JOB,
+    rules: { v: 1, type: "technical", mode: "video", durationMins: 45, groups: [{ mode: "all", userIds: [USER] }] },
+    expiresAt: new Date("2031-03-15T12:00:00.000Z"),
+    ...set,
+  });
+const invitation = {
+  invitationId: INVITATION,
+  tokenVersion: 1,
+  candidateEmail: EMAIL,
+  candidateName: "Golden Van Candidate",
+  companyName: "Golden Co",
+  jobTitle: "Golden Engineer",
+  interviewName: "Systems round",
+  interviewTypeId: "technical",
+  modeId: "video",
+  durationMins: 45,
+  candidateMessage: "Bring a portfolio.",
+  replyTo: "team@example.test",
+};
+const linked = (link: string) => interviewState({ meetLink: link });
+const timesNeeded = {
+  recipientUserId: USER,
+  recipientEmail: "golden.teammate@example.test",
+  recipientName: "Rae",
+  noticeKey: "golden-notice",
+  invitationId: INVITATION,
+  reason: "candidate_note",
+  candidateName: "Golden Candidate",
+  companyName: "Golden Co",
+  jobTitle: "Golden Engineer",
+  candidateUrl: "https://ats.example.test/dashboard/candidates/x",
 };
 
 type Case = {
@@ -337,6 +378,25 @@ const CASES: Case[] = [
   c("privacy request incomplete", "privacy.request.received", {}),
   c("privacy request candidate gone", "privacy.request.received", { candidateEmail: "nobody@example.test" }),
   c("privacy request sample", "privacy.request.received", { candidateEmail: SAMPLE }),
+  c("invitation", "interview.invitation", invitation, { setup: invitationRow(), actor: true, failures: true }),
+  c("invitation reminder", "interview.invitation", { ...invitation, reminder: true }, { setup: invitationRow() }),
+  c("invitation reminder es", "interview.invitation", { ...invitation, reminder: true, recipientLocale: "es" }, { setup: invitationRow() }),
+  c("invitation reminder answered", "interview.invitation", { ...invitation, reminder: true }, { setup: invitationRow({ noteAt: NOW }) }),
+  c("invitation revoked", "interview.invitation", invitation, { setup: invitationRow({ status: "revoked" }) }),
+
+  c("interview link ready", "interview.link.ready", interview, { setup: linked(interview.location), failures: true }),
+  c("interview link ready de", "interview.link.ready", { ...interview, recipientLocale: "de" }, { setup: linked(interview.location) }),
+  c("interview link ready changed", "interview.link.ready", interview, { setup: linked("https://meet.example.test/other") }),
+  c("interview link ready application closed", "interview.link.ready", interview, { setup: async () => { await linked(interview.location)(); await rejected(); } }),
+
+  c("times needed", "interview.times.needed", timesNeeded, { setup: invitationRow(), failures: true }),
+  c("times needed no slots fr", "interview.times.needed", { ...timesNeeded, reason: "no_slots" }, {
+    setup: async () => {
+      await invitationRow()();
+      await db.update(user).set({ preferredEmailLocale: "fr" }).where(eq(user.id, USER));
+    },
+  }),
+  c("times needed invitation revoked", "interview.times.needed", timesNeeded, { setup: invitationRow({ status: "revoked" }) }),
   c("unknown kind", "team.digest", { to: "owner@example.test" }),
 ];
 
@@ -476,7 +536,7 @@ describe.skipIf(!runPipelineIntegration)("outbox golden record", () => {
   });
 
   it("covers every kind", () => {
-    expect(new Set(CASES.map((testCase) => testCase.kind)).size).toBe(20);
+    expect(new Set(CASES.map((testCase) => testCase.kind)).size).toBe(23);
   });
 
   it.each(CASES)("$name", async (testCase) => {

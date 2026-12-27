@@ -19,7 +19,7 @@ const INCOMPLETE = "Missing recipient or context.";
  * a delay, and not sent when the in-app notice was read in the meantime.
  */
 export default defineOutboxKind({
-  kind: "interview.times_needed",
+  kind: "interview.times.needed",
   payload: z.looseObject({
     recipientUserId: required(INCOMPLETE),
     recipientEmail: required(INCOMPLETE),

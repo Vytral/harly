@@ -263,7 +263,7 @@ export async function sendLinkReadyEmails(options: TickOptions = {}): Promise<nu
       const tl = await getTranslations("labels.interviews");
       await enqueueEmailOutbox(
         invitation.workspaceId,
-        "interview.link_ready",
+        "interview.link.ready",
         {
           interviewId: interview.id,
           revision: interview.updatedAt.getTime(),
