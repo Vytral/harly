@@ -66,6 +66,7 @@ export async function suggestScorecardAttributesWithAI(
   });
 
   recordAiUsage({
+    workspaceId: config.healthWorkspaceId,
     surface: "suggest_scorecard_attributes",
     provider: config.provider,
     modelId: config.modelId,

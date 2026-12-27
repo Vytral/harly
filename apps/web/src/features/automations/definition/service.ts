@@ -38,6 +38,7 @@ import {
   validateGraphForPublish,
 } from "../publish-validation";
 import { listAutomaticEraseNodeIds } from "../erase-policy";
+import { assertMayAimSecrets } from "../secrets/guard";
 
 export type HydratedWorkflow = WorkflowDefinition & {
   draftRevision: number;
@@ -330,6 +331,13 @@ export async function createWorkflowWithDraft(input: {
   const name = parsed.name.trim() || UNTITLED_WORKFLOW_NAME;
 
   const database = input.database ?? db;
+  await assertMayAimSecrets({
+    database,
+    workspaceId: input.workspaceId,
+    actorId: input.createdById,
+    next: graph,
+    baselines: [],
+  });
   return database.transaction(async (tx) => {
     const [row] = await tx
       .insert(workflowDefinitions)
@@ -443,6 +451,13 @@ export async function saveWorkflowDraft(input: {
       : def.engineVersion === 2
         ? currentGraph
         : legacyToGraph(nextRecipe);
+    await assertMayAimSecrets({
+      database,
+      workspaceId: input.workspaceId,
+      actorId: input.actorId,
+      next: graph,
+      baselines: [currentGraph],
+    });
     const contentHash = semanticGraphHash(graph);
     const layout =
       input.layout ?? (draft.layout as EditorLayout) ?? emptyLayout();
@@ -896,6 +911,27 @@ export async function rollbackVersionToDraft(input: {
           });
     const contentHash = semanticGraphHash(graph);
     const draft = await ensureDraftRow(tx, def, input.actorId);
+    const [live] = def.publishedVersionId
+      ? await tx
+          .select({ graph: workflowDefinitionVersions.graph })
+          .from(workflowDefinitionVersions)
+          .where(
+            and(
+              eq(workflowDefinitionVersions.workspaceId, input.workspaceId),
+              eq(workflowDefinitionVersions.id, def.publishedVersionId),
+            ),
+          )
+          .limit(1)
+      : [];
+    await assertMayAimSecrets({
+      database: db,
+      workspaceId: input.workspaceId,
+      actorId: input.actorId,
+      next: graph,
+      baselines: [draft.graph, live?.graph].flatMap((raw) =>
+        raw ? [parseStoredGraph(raw)] : [],
+      ),
+    });
     const [updatedDraft] = await tx
       .update(workflowDrafts)
       .set({

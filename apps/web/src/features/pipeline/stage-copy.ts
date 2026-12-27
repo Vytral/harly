@@ -5,7 +5,8 @@ import type { JobStage, jobStages } from "@harly/db";
  * is either copied or listed in `STAGE_COLUMNS_NOT_COPIED` with its reason;
  * `stage-copy.test.ts` compares both lists with the schema, so a new column
  * cannot be silently dropped. Any code that copies stages (job duplication,
- * templates) must go through `copiedStageValues`.
+ * templates) must go through `copiedStageValues`. Copies stay in one workspace:
+ * team notices and interview types name its members and records.
  */
 export const STAGE_COPIED_COLUMNS = [
   "name",
@@ -15,6 +16,11 @@ export const STAGE_COPIED_COLUMNS = [
   "kind",
   "slaDays",
   "emailConfig",
+  "emailMode",
+  "teamNotice",
+  "candidateNextStep",
+  "candidateResponseDays",
+  "interviewTemplateId",
 ] as const satisfies readonly (keyof JobStage)[];
 
 export const STAGE_COLUMNS_NOT_COPIED = {

@@ -59,6 +59,7 @@ const RECOMMENDATION_CLASS: Record<string, string> = {
   yes: "bg-primary/10 text-primary",
   maybe: "bg-warning/15 text-warning",
   no: "bg-destructive/10 text-destructive",
+  needs_information: "bg-muted text-muted-foreground",
 };
 
 type PoolT = ReturnType<typeof useTranslations>;
@@ -217,14 +218,18 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
   }
 
   function renderScore(candidate: PoolCandidate) {
-    if (candidate.bestScore == null) {
+    if (candidate.bestScore == null && !candidate.bestRecommendation) {
       return <span className="text-[13px] text-quiet-mist">{t("notScored")}</span>;
     }
     return (
       <div className="flex items-center gap-1.5">
-        <span className={cn("font-medium", scoreTone(candidate.bestScore))}>
-          {candidate.bestScore}
-        </span>
+        {candidate.bestScore == null ? (
+          <span className="text-quiet-mist">—</span>
+        ) : (
+          <span className={cn("font-medium", scoreTone(candidate.bestScore))}>
+            {candidate.bestScore}
+          </span>
+        )}
         {candidate.bestRecommendation ? (
           <Badge
             className={cn(

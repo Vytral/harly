@@ -30,7 +30,7 @@ import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
-import { jobHasPrivateCriteria } from "@/features/evaluations/published-criteria";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -1803,7 +1803,6 @@ export async function generateEmailDraftAction(input: {
       firstName: candidates.firstName,
       lastName: candidates.lastName,
       jobTitle: jobs.title,
-      jobId: jobs.id,
       stageName: jobStages.name,
     })
     .from(candidates)
@@ -1862,9 +1861,10 @@ export async function generateEmailDraftAction(input: {
 
   // Also grab latest AI evaluation for context.
   const { aiEvaluations } = await import("@harly/db");
-  const [evalRow] = row.applicationId
+  const [storedEvaluation] = row.applicationId
     ? await db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
@@ -1878,6 +1878,10 @@ export async function generateEmailDraftAction(input: {
         )
         .orderBy(desc(aiEvaluations.updatedAt))
         .limit(1)
+    : [];
+  // The draft is for the candidate: no text that may repeat a private criterion.
+  const [evalRow] = storedEvaluation
+    ? await shareableEvaluationText([storedEvaluation], "outside")
     : [];
 
   let threadSubject: string | null = null;
@@ -1952,10 +1956,7 @@ export async function generateEmailDraftAction(input: {
       senderName: user.name,
       aiScore: evalRow?.score ?? null,
       aiRecommendation: evalRow?.recommendation ?? null,
-      // The stored summary can name a private criterion.
-      aiEvaluationSummary: (row.jobId && (await jobHasPrivateCriteria(workspace.id, row.jobId)))
-        ? null
-        : (evalRow?.summary ?? null),
+      aiEvaluationSummary: evalRow?.summary || null,
       additionalInstructions: parsed.data.additionalInstructions ?? null,
       threadSubject,
       messages: threadContext,

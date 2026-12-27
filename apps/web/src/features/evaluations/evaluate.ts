@@ -1,0 +1,418 @@
+import "server-only";
+
+import { and, eq } from "drizzle-orm";
+
+import {
+  applicationAnswers,
+  applicationQuestions,
+  applications,
+  candidates,
+  db,
+  jobs,
+} from "@harly/db";
+
+import {
+  aiEngineVersion,
+  sourceScopedEvaluationFields,
+  VERDICT_PROMPT_VERSION,
+} from "@/features/evaluations/source-fields";
+import {
+  findReusableCandidateFacts,
+  getPublishedRubric,
+  persistCandidateEvaluation,
+  type EvaluationJobLease,
+  type PublishedRubric,
+} from "@/features/evaluations/service";
+import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { logAiCandidateDecision } from "@/lib/ai/governance";
+import {
+  judgeCandidateWithAI,
+  scoreCandidateWithAI,
+  type ScoreCandidateInput,
+} from "@/lib/ai/surfaces/score-candidate";
+import type { EvaluationMode } from "@/lib/evaluation/mode";
+import type { Recommendation, Verdict } from "@/lib/evaluation/projection";
+import {
+  evaluateCandidateWithRulesAsync,
+  RULES_EVALUATION_VERSION,
+} from "@/lib/evaluation/rules";
+import {
+  interviewOnlyVerdict,
+  projectVerdicts,
+  rulesVerdicts,
+  type VerdictNarrative,
+} from "@/lib/evaluation/verdicts";
+import { loadResumeDocument } from "@/lib/resume/load-resume-text";
+
+/**
+ * - `manual`, `auto` and `workflow` differ only in the timeline entry and in
+ *   that a workflow also emits `evaluation.completed`;
+ * - `run` (re-evaluation of many applications) emits nothing per application;
+ * - `preview` never writes an evaluation, a timeline entry or an event.
+ */
+export type EvaluationTrigger = "manual" | "auto" | "workflow" | "run" | "preview";
+
+export type EvaluateApplicationInput = {
+  workspaceId: string;
+  applicationId: string;
+  /** Who asked; null when nobody did. Permission is checked by the caller. */
+  actor: { id: string; email?: string } | null;
+  trigger: EvaluationTrigger;
+  /** `rules` skips the provider even when one is configured. */
+  engine?: "rules" | "ai";
+  /** Preview only: a version of this job other than the published one. */
+  rubricId?: string;
+  lease?: EvaluationJobLease;
+  /** Workflow run that asked, so its own event cannot loop it. */
+  parentRunId?: string;
+  database?: typeof db;
+};
+
+export type EvaluationOutcome = {
+  applicationId: string;
+  candidateId: string;
+  jobId: string;
+  /** Null for a preview. */
+  evaluationId: string | null;
+  /** False when nothing was written. */
+  changed: boolean;
+  source: "ai" | "rules";
+  /** A provider is configured but this result came from the rules. */
+  aiFellBack: boolean;
+  score: number | null;
+  recommendation: Recommendation;
+  requiresHumanReview: boolean;
+  /** Published version used; null when the job has none. */
+  rubric: { id: string; version: number } | null;
+  /** Per criterion, only with a version. */
+  verdicts: Verdict[] | null;
+  summary: string;
+};
+
+/**
+ * The one evaluation pipeline. The rules engine always runs; a configured
+ * provider replaces its judgement and any provider failure falls back to it.
+ * Returns null when the application is not in the workspace.
+ */
+export async function evaluateApplication(
+  input: EvaluateApplicationInput,
+): Promise<EvaluationOutcome | null> {
+  const { workspaceId, applicationId, trigger } = input;
+  const database = input.database ?? db;
+  const persist = trigger !== "preview";
+  if (persist && input.rubricId) throw new Error("Only a preview can evaluate a chosen version.");
+
+  const [row] = await database
+    .select({
+      applicationId: applications.id,
+      candidateId: candidates.id,
+      jobId: jobs.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      headline: candidates.headline,
+      location: candidates.location,
+      skills: candidates.skills,
+      experienceYears: candidates.experienceYears,
+      jobTitle: jobs.title,
+      jobDescription: jobs.description,
+      jobRequirements: jobs.requirements,
+      jobSector: jobs.sector,
+      jobExperienceLevel: jobs.experienceLevel,
+      jobEducation: jobs.education,
+      jobKeywords: jobs.keywords,
+      evaluationMode: jobs.evaluationMode,
+      appliedAt: applications.appliedAt,
+      applicationCreatedAt: applications.createdAt,
+    })
+    .from(applications)
+    .innerJoin(
+      candidates,
+      and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, applications.candidateId)),
+    )
+    .innerJoin(jobs, and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, applications.jobId)))
+    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
+    .limit(1);
+  if (!row) return null;
+
+  const aiConfig = input.engine === "rules" ? null : await getWorkspaceAiConfig(workspaceId);
+  const [resume, answerRows] = await Promise.all([
+    // Unreadable sources resolve to text: null, a profile-only evaluation.
+    loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
+    database
+      .select({
+        question: applicationQuestions.label,
+        askedAs: applicationAnswers.questionLabel,
+        answer: applicationAnswers.answer,
+      })
+      .from(applicationAnswers)
+      .innerJoin(
+        applicationQuestions,
+        and(
+          eq(applicationQuestions.workspaceId, workspaceId),
+          eq(applicationQuestions.id, applicationAnswers.questionId),
+        ),
+      )
+      .where(
+        and(
+          eq(applicationAnswers.workspaceId, workspaceId),
+          eq(applicationAnswers.applicationId, applicationId),
+        ),
+      )
+      .orderBy(applicationQuestions.order),
+  ]);
+
+  const evaluationMode: EvaluationMode =
+    row.evaluationMode === "relaxed" || row.evaluationMode === "strict"
+      ? row.evaluationMode
+      : "balanced";
+  const referenceDate = row.appliedAt ?? row.applicationCreatedAt;
+  const skills = Array.isArray(row.skills) ? (row.skills as string[]) : [];
+  // Also the input fingerprint: changing its shape re-records every evaluation.
+  const scoreInput = {
+    job: {
+      title: row.jobTitle,
+      description: row.jobDescription,
+      requirements: row.jobRequirements,
+      sector: row.jobSector,
+      experienceLevel: row.jobExperienceLevel,
+      education: row.jobEducation,
+      keywords: Array.isArray(row.jobKeywords) ? (row.jobKeywords as string[]) : [],
+      evaluationMode,
+    },
+    candidate: {
+      fullName: `${row.firstName} ${row.lastName}`,
+      headline: row.headline,
+      location: row.location,
+      resumeText: resume.text,
+      // What the candidate was asked then, not the question's current wording.
+      answers: answerRows.map((answer) => ({
+        question: answer.askedAs ?? answer.question,
+        answer: answer.answer,
+      })),
+      skills,
+      experienceYears: row.experienceYears,
+    },
+    // Pin current-role math to an immutable application event. A missing
+    // appliedAt must not silently fall through to wall-clock time.
+    referenceDate:
+      referenceDate && !Number.isNaN(new Date(referenceDate).getTime())
+        ? new Date(referenceDate).toISOString()
+        : "1970-01-01T00:00:00.000Z",
+    sourceDocument: resume.document ?? undefined,
+  } satisfies ScoreCandidateInput & { referenceDate: string; sourceDocument: unknown };
+
+  const rubric = await getPublishedRubric(workspaceId, row.jobId, {
+    rubricId: input.rubricId,
+    database,
+  });
+  if (input.rubricId && !rubric) throw new Error("That criteria version does not belong to this job.");
+  const reusableFacts = await findReusableCandidateFacts({
+    workspaceId,
+    applicationId,
+    resumeText: resume.text,
+  });
+  const rules = await evaluateCandidateWithRulesAsync({
+    ...scoreInput,
+    rubric: rubric
+      ? { version: `job-rubric-v${rubric.version}`, criteria: rubric.criteria }
+      : undefined,
+    candidateFacts: reusableFacts ?? undefined,
+  });
+
+  const usage = {
+    workspaceId,
+    jobId: row.jobId,
+    // Previews are accounted apart from the evaluations that run on their own.
+    surface: persist ? "score" : "score_preview",
+  };
+  const judged = rubric
+    ? await judgeAgainstVersion({ rubric, aiConfig, scoreInput, rules, usage, mode: evaluationMode })
+    : null;
+  const legacy = judged ? null : await scoreWithoutVersion({ aiConfig, scoreInput, rules, usage });
+  const source = judged?.source ?? legacy!.source;
+  const result = judged?.result ?? legacy!.result;
+  const ai = source === "ai" ? aiConfig : null;
+  const requiresHumanReview = judged
+    ? judged.projection.requiresHumanReview
+    : sourceScopedEvaluationFields(source, rules, legacy!.result).requiresHumanReview;
+
+  const outcome: EvaluationOutcome = {
+    applicationId,
+    candidateId: row.candidateId,
+    jobId: row.jobId,
+    evaluationId: null,
+    changed: false,
+    source,
+    aiFellBack: Boolean(aiConfig) && source === "rules",
+    score: result.score,
+    recommendation: result.recommendation,
+    requiresHumanReview,
+    rubric: rubric ? { id: rubric.id, version: rubric.version } : null,
+    verdicts: judged?.verdicts ?? null,
+    summary: result.summary,
+  };
+  if (!persist) return outcome;
+
+  const persisted = await persistCandidateEvaluation({
+    workspaceId,
+    candidateId: row.candidateId,
+    applicationId,
+    jobId: row.jobId,
+    rubricId: rubric?.id,
+    source,
+    provider: ai ? ai.provider : "harly",
+    modelId: ai ? ai.modelId : RULES_EVALUATION_VERSION,
+    engine: ai ? "provider-ai" : "harly-rules",
+    engineVersion: ai
+      ? aiEngineVersion(ai.modelId, evaluationMode, rubric ? VERDICT_PROMPT_VERSION : undefined)
+      : `${RULES_EVALUATION_VERSION}:${evaluationMode}`,
+    rubricVersion: rules.rubric.version,
+    rubricSnapshot: rules.rubric,
+    result,
+    ...(judged
+      ? {
+          verdictRows: judged.rows,
+          criterionDetailsSnapshot: judged.result.criteria,
+          evidenceCoverage: judged.projection.coverage,
+          confidence: ai ? null : rules.confidence,
+          requiresHumanReview,
+        }
+      : sourceScopedEvaluationFields(source, rules, legacy!.result)),
+    candidateFactsSnapshot: rules.candidateFacts,
+    skillProfilesSnapshot: rules.skillProfiles,
+    evaluationMetadataSnapshot: rubric
+      ? {
+          ...rules.metadata,
+          rubricId: rubric.id,
+          ...(ai ? { modelId: ai.modelId, promptVersion: VERDICT_PROMPT_VERSION } : {}),
+        }
+      : rules.metadata,
+    impactHighlightsSnapshot: rules.impactHighlights,
+    usedResume: resume.text !== null,
+    generatedById: input.actor?.id ?? null,
+    inputFingerprintSource: rubric
+      ? { ...scoreInput, rubric: { id: rubric.id, version: rubric.version } }
+      : scoreInput,
+    lease: input.lease,
+    database,
+    activity: {
+      actorId: input.actor?.id ?? null,
+      jobTitle: row.jobTitle,
+      trigger:
+        trigger === "auto" ? { auto: true } : trigger === "workflow" ? { workflow: true } : undefined,
+    },
+  });
+  outcome.evaluationId = persisted.id;
+  outcome.changed = persisted.changed;
+
+  if (trigger === "workflow") {
+    // Dynamic import breaks a module cycle: the automations engine calls this,
+    // and emitting reaches the engine again. The event lets a workflow branch
+    // on this same evaluation.
+    const { emitWebhookEvent } = await import("@/server/webhooks/emit");
+    await emitWebhookEvent(
+      workspaceId,
+      "evaluation.completed",
+      {
+        application: { id: applicationId, jobId: row.jobId },
+        candidate: { id: row.candidateId },
+        evaluation: {
+          id: persisted.id,
+          score: result.score,
+          recommendation: result.recommendation,
+          source,
+          ...(outcome.rubric ? { rubric: outcome.rubric, requiresHumanReview } : {}),
+        },
+      },
+      { parentRunId: input.parentRunId, database },
+    ).catch((error) => console.error("Failed to emit evaluation.completed", applicationId, error));
+  }
+
+  if (ai) {
+    await logAiCandidateDecision({
+      workspaceId,
+      candidateId: row.candidateId,
+      applicationId,
+      jobId: row.jobId,
+      provider: ai.provider,
+      modelId: ai.modelId,
+      actor: input.actor?.email ? { id: input.actor.id, email: input.actor.email } : undefined,
+      inputFingerprintSource: scoreInput,
+      outputFingerprintSource: result,
+      inputSummary: {
+        usedResume: resume.text !== null,
+        answerCount: answerRows.length,
+        skillsCount: skills.length,
+      },
+      outputSummary: {
+        score: result.score,
+        recommendation: result.recommendation,
+        criteriaCount: result.criteria.length,
+      },
+    });
+  }
+
+  return outcome;
+}
+
+type AiConfig = Awaited<ReturnType<typeof getWorkspaceAiConfig>>;
+type Rules = Awaited<ReturnType<typeof evaluateCandidateWithRulesAsync>>;
+type Usage = { workspaceId: string; jobId: string; surface: string };
+
+/** Provider failures are never logged with the answer, which quotes the candidate. */
+function logFallback(error: unknown) {
+  console.warn(
+    "AI evaluation unavailable; falling back to deterministic rules",
+    error instanceof Error ? error.name : "unknown error",
+  );
+}
+
+/** Jobs without published criteria: criteria derived from the job fields. */
+async function scoreWithoutVersion(input: {
+  aiConfig: AiConfig;
+  scoreInput: ScoreCandidateInput;
+  rules: Rules;
+  usage: Usage;
+}) {
+  if (input.aiConfig) {
+    try {
+      const result = await scoreCandidateWithAI(input.aiConfig, input.scoreInput, input.usage);
+      return { source: "ai" as const, result };
+    } catch (error) {
+      logFallback(error);
+    }
+  }
+  return { source: "rules" as const, result: input.rules.result };
+}
+
+async function judgeAgainstVersion(input: {
+  rubric: PublishedRubric;
+  aiConfig: AiConfig;
+  scoreInput: ScoreCandidateInput;
+  rules: Rules;
+  usage: Usage;
+  mode: EvaluationMode;
+}) {
+  const { criteria } = input.rubric;
+  let source: "ai" | "rules" = "rules";
+  let verdicts: Verdict[] | null = null;
+  let narrative: VerdictNarrative | undefined;
+  if (input.aiConfig) {
+    try {
+      const asked = criteria.filter((criterion) => criterion.assessedIn !== "interview");
+      const answer = await judgeCandidateWithAI(input.aiConfig, input.scoreInput, asked, input.usage);
+      const byKey = new Map(answer.verdicts.map((verdict) => [verdict.key, verdict]));
+      verdicts = criteria.map((c) => byKey.get(c.key) ?? interviewOnlyVerdict(c.key));
+      narrative = answer;
+      source = "ai";
+    } catch (error) {
+      logFallback(error);
+    }
+  }
+  verdicts ??= rulesVerdicts(criteria, input.rules, input.scoreInput.candidate.experienceYears);
+  return {
+    source,
+    verdicts,
+    ...projectVerdicts({ criteria, verdicts, mode: input.mode, narrative }),
+  };
+}

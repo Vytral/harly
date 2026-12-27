@@ -66,7 +66,7 @@ export async function generateMailboxSummaryWithAI(
     prompt: `Summarize this recruiting email thread for a human recruiter. Return a short summary, the candidate's latest intent, one recommended next step, and unanswered questions.\n\n${transcript(input)}`,
     output: Output.object({ schema: summarySchema, name: "mailbox_thread_summary" }),
   });
-  recordAiUsage({ surface: "mailbox_summary", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
+  recordAiUsage({ workspaceId: config.healthWorkspaceId, surface: "mailbox_summary", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no mailbox summary.");
   return result.output;
 }
@@ -82,7 +82,7 @@ export async function generateMailboxReplyWithAI(
     prompt: `Draft a concise, professional reply to this email thread. Preserve the candidate's latest intent and ask only necessary follow-up questions.\n\n${transcript(input)}`,
     output: Output.object({ schema: replySchema, name: "mailbox_reply_draft" }),
   });
-  recordAiUsage({ surface: "mailbox_reply", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
+  recordAiUsage({ workspaceId: config.healthWorkspaceId, surface: "mailbox_reply", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no mailbox reply.");
   return result.output;
 }

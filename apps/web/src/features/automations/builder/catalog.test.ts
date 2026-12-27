@@ -4,6 +4,7 @@ import { makeT } from "@/test-support/translator";
 import { actionMeta, pickableActions, triggerCatalog, triggerMeta } from "./catalog";
 import { ACTION_TYPES, WORKFLOW_EVENTS, workflowInputSchema } from "../schema";
 import { WORKFLOW_TEMPLATES } from "./templates";
+import { registeredActionTypes } from "../registry";
 
 const t = makeT("labels.automations");
 
@@ -24,33 +25,8 @@ describe("catalog — action metadata covers every action type", () => {
   });
 
   it("pickable actions are exactly the registered types", () => {
-    const registered = [
-      "move_stage",
-      "set_status",
-      "add_note",
-      "add_tag",
-      "remove_tag",
-      "create_task",
-      "send_slack",
-      "send_email",
-      "send_booking_link",
-      "request_documents",
-      "generate_document",
-      "reschedule_interview",
-      "cancel_interview",
-      "send_document_for_signature",
-      "schedule_interview",
-      "http_request",
-      "send_telegram",
-      "send_discord",
-      "send_in_app_alert",
-      "create_offer",
-      "send_offer",
-      "ai_score",
-      "erase_candidate_data",
-    ];
     const pickable = pickableActions(undefined, t).map((a) => a.type).sort();
-    expect(pickable).toEqual([...registered].sort());
+    expect(pickable).toEqual(registeredActionTypes().sort());
   });
 
   it("uses the server manifest as the source of available action versions", () => {

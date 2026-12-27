@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
@@ -207,7 +209,9 @@ export type AiEvaluationCriterion = {
   /** Null means unverified / unknown — never coerce to 0 for display. */
   score: number | null;
   evidence: string | null;
-  status?: "met" | "partially_met" | "not_met" | "not_demonstrated" | "unknown";
+  status?: VerdictStatus;
+  /** For a disqualifier, `met` means the disqualifying condition applies. */
+  disqualifier?: boolean;
   evidenceStrength?: string;
   lastEvidenceDate?: string;
   /** Phase 6 (§22.4): deterministic vs semantic provenance for review badges. */
@@ -231,7 +235,7 @@ export type CandidateAiEvaluationItem = {
   provider: string;
   modelId: string;
   score: number | null;
-  recommendation: "strong_yes" | "yes" | "maybe" | "no";
+  recommendation: Recommendation;
   summary: string;
   strengths: string[];
   gaps: string[];
@@ -337,10 +341,7 @@ function criterionDetailsByLabel(value: unknown): Map<string, Pick<AiEvaluationC
         ? entry.evidence.method
         : null;
     const evidenceObj = isRecord(entry.evidence) ? entry.evidence : null;
-    const status = typeof entry.status === "string" &&
-      ["met", "partially_met", "not_met", "not_demonstrated", "unknown"].includes(entry.status)
-      ? entry.status as AiEvaluationCriterion["status"]
-      : undefined;
+    const status = typeof entry.status === "string" ? readVerdictStatus(entry.status) : undefined;
     const evidenceStrength = typeof entry.evidenceStrength === "string"
       ? entry.evidenceStrength
       : evidenceObj && typeof evidenceObj.strength === "string"
@@ -1215,6 +1216,7 @@ export async function getCandidateProfile(candidateId: string) {
     .select({
       id: aiEvaluations.id,
       applicationId: aiEvaluations.applicationId,
+      rubricId: aiEvaluations.rubricId,
       source: aiEvaluations.source,
       engineVersion: aiEvaluations.engineVersion,
       rubricVersion: aiEvaluations.rubricVersion,
@@ -1932,7 +1934,7 @@ export async function getCandidateProfile(candidateId: string) {
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,
-    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
+    aiEvaluations: (await shareableEvaluationText(aiEvaluationRows, actor)).filter((row) => inProfileScope(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
       id: row.id,
@@ -1958,6 +1960,9 @@ export async function getCandidateProfile(candidateId: string) {
         // The rules snapshot is the rules engine's own breakdown; an AI score
         // shows the AI's criteria (rows saved before this fix still carry a
         // rules snapshot next to an AI score, so gate on the source).
+        const stored = Array.isArray(row.criteria) ? (row.criteria as AiEvaluationCriterion[]) : [];
+        // Verdict rows of a published version are complete as stored.
+        if (stored.some((criterion) => "key" in criterion)) return stored;
         if (row.source === "rules" && details.size > 0) {
           return [...details.values()].map((detail) => ({
             label: detail.label ?? "",
@@ -1969,9 +1974,8 @@ export async function getCandidateProfile(candidateId: string) {
             matchMethod: detail.matchMethod,
           }));
         }
-        if (!Array.isArray(row.criteria)) return [];
         // Legacy adapter only: merge sparse status onto truncated criteria JSON.
-        return (row.criteria as AiEvaluationCriterion[]).map((criterion) => {
+        return stored.map((criterion) => {
           const detail = details.get(criterion.label);
           return detail ? { ...criterion, ...detail } : criterion;
         });

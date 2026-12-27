@@ -72,7 +72,7 @@ Typical examples:
     | **Source** | `application.source` | Where the application came from |
     | **Job** | `job.title`, `job.department`, `job.location` | |
     | **Job level** | `job.experienceLevel` | The experience text set on the job |
-    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80` |
+    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80`. Empty, not 0, when there is too little information to score: comparisons do not match, and `ai.recommendation` is `needs_information` |
 
     A field is only available when the event carries that record: `application.*`
     conditions need an application trigger.
@@ -103,9 +103,10 @@ Typical examples:
     | **Erase candidate data** | Hides the candidate from normal views and queues durable, permissioned erasure with retry and legal-hold handling |
     | **HTTP request** | Calls an external endpoint with the event payload |
 
-    HTTP actions support workspace secret references so credentials do not appear
-    in workflow payloads. Outbound requests use the same SSRF protections as
-    webhooks — loopback, private, and metadata addresses are blocked.
+    HTTP actions can send [automation secrets](#automation-secrets), so
+    credentials do not appear in the workflow. Outbound requests use the same
+    SSRF protections as webhooks — loopback, private, and metadata addresses
+    are blocked.
   </Step>
   <Step title="Preview and enable">
     Use the Test tab to choose a candidate, set a reproducible virtual start, and
@@ -199,6 +200,46 @@ steps of a skipped run do not run either.
 
 [Webhooks](/developers/webhooks) are not held back: they report
 `application.rejected` as soon as the rejection is recorded.
+
+## Automation secrets
+
+Keep tokens and passwords for HTTP request steps in **Settings → Developers &
+API → Automation secrets**. Managing them needs `integrations:manage`.
+
+1. Choose **New secret**, give it a name such as `PARTNER_TOKEN`, and paste the
+   value.
+2. In the HTTP request step, write `{{secrets.PARTNER_TOKEN}}` where the value
+   belongs in the headers or the body:
+
+   ```text
+   Authorization: Bearer {{secrets.PARTNER_TOKEN}}
+   ```
+
+Placeholders work in headers and in the body, not in the URL.
+
+- **Write-only.** The value is stored encrypted with the same key as other
+  integration credentials (`AI_ENCRYPTION_KEY`, or a key derived from
+  `BETTER_AUTH_SECRET`). Harly never shows it again. To change it, choose
+  **Replace value**.
+- **Format.** Names start with a letter and use letters, digits, hyphens and
+  underscores, up to 128 characters. Values are one line of ASCII, 8 to 8192
+  characters, with no spaces at either end.
+- **Run history.** If the receiver echoes a secret back, Harly replaces it with
+  `[secret]` before saving the response. A receiver that transforms the value,
+  for example by encoding it, is not covered, so only send secrets to services
+  you trust.
+- **Who can choose the destination.** A secret goes to the URL written in the
+  step. Adding or changing a request that sends one, including by restoring an
+  older version, needs `integrations:manage`. This also applies to requests
+  whose URL, headers or body come from the event or an earlier step. People
+  with only `automations:manage` can still edit the rest of the workflow.
+- **Rename and delete.** The list shows which automations use each secret. A
+  name that any version of an automation refers to cannot change. Deleting a
+  secret shows the affected automations first; their HTTP requests fail until a
+  secret with that name exists again.
+
+Creating, replacing, editing and deleting a secret are recorded in the audit
+log, without the value.
 
 ## HTTP action details
 

@@ -43,8 +43,22 @@ A job can have up to 30 criteria.
 
 Private criteria and all guidance stay with the hiring team: everyone who can view
 the job sees them, and a configured AI provider receives them when it evaluates an
-application. They are not part of the career page, job feeds, structured data,
-the candidate portal, the public API, webhooks or AI email drafts.
+application. Harly does not put them in the career page, job feeds, structured
+data, the candidate portal, the public API, webhooks or AI email drafts. A data
+export a candidate requests includes private criterion names with their results.
+
+An AI's (or the rules engine's) summary, strengths, gaps and notes can restate a
+private label or guidance. When the version an application was evaluated on has a
+private criterion or any guidance:
+
+- members who cannot view jobs see the score, recommendation and evidence
+  coverage, without that text, in the app, in Harly AI chat and over MCP;
+- AI email drafts are written without it;
+- automations receive `ai.summary` (and strengths and gaps) empty, so a condition
+  on the summary does not match and nothing can copy it into an email or a
+  webhook;
+- a candidate's data export keeps each criterion's name and result, and leaves
+  out the free text and all guidance.
 
 Public criterion names are shown to candidates only when the published version
 opts in. Disqualifiers and guidance are never included.

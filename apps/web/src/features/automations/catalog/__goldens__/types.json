@@ -1,0 +1,2866 @@
+{
+  "actionTypes": [
+    "move_stage",
+    "set_status",
+    "add_note",
+    "add_tag",
+    "remove_tag",
+    "request_documents",
+    "generate_document",
+    "send_document_for_signature",
+    "send_email",
+    "send_booking_link",
+    "send_slack",
+    "send_telegram",
+    "send_discord",
+    "send_in_app_alert",
+    "schedule_interview",
+    "reschedule_interview",
+    "cancel_interview",
+    "create_offer",
+    "send_offer",
+    "create_task",
+    "erase_candidate_data",
+    "http_request",
+    "ai_score",
+    "ai_summarize",
+    "ai_decide"
+  ],
+  "triggers": [
+    "application.created",
+    "application.stage_changed",
+    "application.status_changed",
+    "application.hired",
+    "application.rejected",
+    "application.withdrawn",
+    "offer.accepted",
+    "offer.declined",
+    "scorecard.submitted",
+    "candidate.created",
+    "candidate.updated",
+    "interview.scheduled",
+    "interview.rescheduled",
+    "interview.completed",
+    "interview.canceled",
+    "task.completed",
+    "job.published",
+    "document.signature_sent",
+    "document.signature_changed",
+    "document.signature_voided",
+    "evaluation.completed",
+    "webhook.received"
+  ],
+  "registered": [
+    "move_stage",
+    "set_status",
+    "ai_score",
+    "erase_candidate_data",
+    "add_note",
+    "add_tag",
+    "remove_tag",
+    "request_documents",
+    "generate_document",
+    "send_document_for_signature",
+    "schedule_interview",
+    "reschedule_interview",
+    "cancel_interview",
+    "create_offer",
+    "send_offer",
+    "create_task",
+    "send_slack",
+    "send_telegram",
+    "send_discord",
+    "send_in_app_alert",
+    "send_email",
+    "send_booking_link",
+    "http_request"
+  ],
+  "planSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "number",
+        "const": 1
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "trigger": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "application.created",
+              "application.stage_changed",
+              "application.status_changed",
+              "application.hired",
+              "application.rejected",
+              "application.withdrawn",
+              "offer.accepted",
+              "offer.declined",
+              "scorecard.submitted",
+              "candidate.created",
+              "candidate.updated",
+              "interview.scheduled",
+              "interview.rescheduled",
+              "interview.completed",
+              "interview.canceled",
+              "task.completed",
+              "job.published",
+              "document.signature_sent",
+              "document.signature_changed",
+              "document.signature_voided",
+              "evaluation.completed",
+              "webhook.received"
+            ]
+          },
+          "filter": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "actionType": {
+              "type": "string",
+              "enum": [
+                "move_stage",
+                "set_status",
+                "add_note",
+                "add_tag",
+                "remove_tag",
+                "request_documents",
+                "generate_document",
+                "send_document_for_signature",
+                "send_email",
+                "send_booking_link",
+                "send_slack",
+                "send_telegram",
+                "send_discord",
+                "send_in_app_alert",
+                "schedule_interview",
+                "reschedule_interview",
+                "cancel_interview",
+                "create_offer",
+                "send_offer",
+                "create_task",
+                "erase_candidate_data",
+                "http_request",
+                "ai_score",
+                "ai_summarize",
+                "ai_decide"
+              ]
+            },
+            "toolVersion": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "failurePolicy": {
+              "default": "stop",
+              "type": "string",
+              "enum": [
+                "stop",
+                "route_error",
+                "continue"
+              ]
+            },
+            "input": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "literal"
+                          },
+                          "value": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "trigger"
+                          },
+                          "path": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "fallback": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "path"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "output"
+                          },
+                          "nodeId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                          },
+                          "path": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "fallback": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "nodeId",
+                          "path"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "id",
+            "actionType"
+          ]
+        }
+      },
+      "branches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "conditions": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema1"
+                },
+                {
+                  "maxItems": 50,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/__schema1"
+                  }
+                }
+              ]
+            },
+            "trueSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "falseSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "delays": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "mode": {
+              "default": "duration",
+              "type": "string",
+              "enum": [
+                "duration",
+                "next_local"
+              ]
+            },
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2592000000
+            },
+            "localTime": {
+              "type": "string",
+              "maxLength": 8
+            },
+            "timeZone": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "approvals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "eligibleActorIds": {
+              "default": [],
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rule": {
+              "default": "any",
+              "type": "string",
+              "enum": [
+                "any",
+                "all"
+              ]
+            },
+            "deadlineHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            },
+            "approvedSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "rejectedSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "expiredSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "waits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "event",
+                "document_package"
+              ]
+            },
+            "eventName": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "resourceId": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "literal"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "trigger"
+                    },
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "fallback": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "path"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "output"
+                    },
+                    "nodeId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                    },
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "fallback": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "nodeId",
+                    "path"
+                  ]
+                }
+              ]
+            },
+            "resourceType": {
+              "type": "string",
+              "enum": [
+                "package",
+                "document"
+              ]
+            },
+            "deadlineHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2160
+            },
+            "matchedSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "expiredSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "completedSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "declinedSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            },
+            "cancelledSteps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "actionType": {
+                    "type": "string",
+                    "enum": [
+                      "move_stage",
+                      "set_status",
+                      "add_note",
+                      "add_tag",
+                      "remove_tag",
+                      "request_documents",
+                      "generate_document",
+                      "send_document_for_signature",
+                      "send_email",
+                      "send_booking_link",
+                      "send_slack",
+                      "send_telegram",
+                      "send_discord",
+                      "send_in_app_alert",
+                      "schedule_interview",
+                      "reschedule_interview",
+                      "cancel_interview",
+                      "create_offer",
+                      "send_offer",
+                      "create_task",
+                      "erase_candidate_data",
+                      "http_request",
+                      "ai_score",
+                      "ai_summarize",
+                      "ai_decide"
+                    ]
+                  },
+                  "toolVersion": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "failurePolicy": {
+                    "default": "stop",
+                    "type": "string",
+                    "enum": [
+                      "stop",
+                      "route_error",
+                      "continue"
+                    ]
+                  },
+                  "input": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "literal"
+                                },
+                                "value": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "value"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "trigger"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "path"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "output"
+                                },
+                                "nodeId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "fallback": {
+                                  "$ref": "#/$defs/__schema0"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "nodeId",
+                                "path"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "actionType"
+                ]
+              }
+            }
+          },
+          "required": [
+            "id",
+            "kind"
+          ]
+        }
+      },
+      "flow": {
+        "$ref": "#/$defs/__schema2"
+      },
+      "operationalPolicy": {
+        "type": "object",
+        "properties": {
+          "maxRunsPerMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "maxExternalActionsPerMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "circuitBreakerThreshold": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "circuitBreakerCooldownSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 86400
+          },
+          "circuitOpenUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "required": [
+      "version",
+      "name",
+      "trigger"
+    ],
+    "$defs": {
+      "__schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/__schema0"
+            }
+          }
+        ]
+      },
+      "__schema1": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "leaf"
+              },
+              "field": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "candidate"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "application"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "job"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "ai"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "trigger"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "literal"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ]
+                  }
+                ]
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "ne",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte",
+                  "in",
+                  "not_in",
+                  "includes",
+                  "starts_with",
+                  "ends_with",
+                  "contains",
+                  "is_set",
+                  "is_empty",
+                  "match_any",
+                  "regex"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "op",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "and"
+              },
+              "children": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "or"
+              },
+              "children": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "not"
+              },
+              "child": {
+                "$ref": "#/$defs/__schema1"
+              }
+            },
+            "required": [
+              "type",
+              "child"
+            ]
+          }
+        ]
+      },
+      "__schema2": {
+        "maxItems": 500,
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "action"
+                },
+                "step": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "actionType": {
+                      "type": "string",
+                      "enum": [
+                        "move_stage",
+                        "set_status",
+                        "add_note",
+                        "add_tag",
+                        "remove_tag",
+                        "request_documents",
+                        "generate_document",
+                        "send_document_for_signature",
+                        "send_email",
+                        "send_booking_link",
+                        "send_slack",
+                        "send_telegram",
+                        "send_discord",
+                        "send_in_app_alert",
+                        "schedule_interview",
+                        "reschedule_interview",
+                        "cancel_interview",
+                        "create_offer",
+                        "send_offer",
+                        "create_task",
+                        "erase_candidate_data",
+                        "http_request",
+                        "ai_score",
+                        "ai_summarize",
+                        "ai_decide"
+                      ]
+                    },
+                    "toolVersion": {
+                      "default": 1,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "failurePolicy": {
+                      "default": "stop",
+                      "type": "string",
+                      "enum": [
+                        "stop",
+                        "route_error",
+                        "continue"
+                      ]
+                    },
+                    "input": {
+                      "default": {},
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "literal"
+                                  },
+                                  "value": {
+                                    "$ref": "#/$defs/__schema0"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "value"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "trigger"
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "fallback": {
+                                    "$ref": "#/$defs/__schema0"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "path"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "output"
+                                  },
+                                  "nodeId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80,
+                                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "fallback": {
+                                    "$ref": "#/$defs/__schema0"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "nodeId",
+                                  "path"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "actionType"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "step"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "branch"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "conditions": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/__schema1"
+                    },
+                    {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema1"
+                      }
+                    }
+                  ]
+                },
+                "trueFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "falseFlow": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "mode": {
+                  "default": "duration",
+                  "type": "string",
+                  "enum": [
+                    "duration",
+                    "next_local"
+                  ]
+                },
+                "durationMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2592000000
+                },
+                "localTime": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "timeZone": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "delay"
+                }
+              },
+              "required": [
+                "id",
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "approval"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "eligibleActorIds": {
+                  "default": [],
+                  "maxItems": 50,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "rule": {
+                  "default": "any",
+                  "type": "string",
+                  "enum": [
+                    "any",
+                    "all"
+                  ]
+                },
+                "deadlineHours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 720
+                },
+                "approvedFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "rejectedFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "expiredFlow": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "wait"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "waitKind": {
+                  "type": "string",
+                  "enum": [
+                    "event",
+                    "document_package"
+                  ]
+                },
+                "eventName": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "resourceId": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "literal"
+                        },
+                        "value": {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "trigger"
+                        },
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "fallback": {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "path"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "output"
+                        },
+                        "nodeId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                        },
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "fallback": {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "nodeId",
+                        "path"
+                      ]
+                    }
+                  ]
+                },
+                "resourceType": {
+                  "type": "string",
+                  "enum": [
+                    "package",
+                    "document"
+                  ]
+                },
+                "deadlineHours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2160
+                },
+                "matchedFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "expiredFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "completedFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "declinedFlow": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "cancelledFlow": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "waitKind"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

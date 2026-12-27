@@ -6,8 +6,13 @@ import { applications, candidates, db, workflowRuns } from "@harly/db";
 
 import { rejectionNotices } from "@/features/portal/rejection-visibility";
 
-import { resolveAutomationTarget, targetFromTrigger, type AutomationTarget } from "./registry";
-import { ACTION_CANDIDATE_VISIBILITY, REJECTION_HOLD_CODES } from "./rejection-hold-policy";
+import {
+  getAutomationTool,
+  resolveAutomationTarget,
+  targetFromTrigger,
+  type AutomationTarget,
+} from "./registry";
+import { REJECTION_HOLD_CODES } from "./rejection-hold-policy";
 import type { ActionType } from "./schema";
 
 /** Database side of `rejection-hold-policy.ts`. */
@@ -65,21 +70,18 @@ async function rejectionsBehind(
   return found;
 }
 
-async function writesToCandidate(
+async function candidateEmailOf(
   database: typeof db,
   workspaceId: string,
   candidateId: string | null,
-  input: Record<string, unknown>,
-): Promise<boolean> {
-  const requested = typeof input.toEmail === "string" ? input.toEmail.trim().toLowerCase() : "";
-  if (!requested) return true;
-  if (!candidateId) return false;
+): Promise<string | null> {
+  if (!candidateId) return null;
   const [candidate] = await database
     .select({ email: candidates.email })
     .from(candidates)
     .where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, candidateId)))
     .limit(1);
-  return candidate?.email.toLowerCase() === requested;
+  return candidate?.email ?? null;
 }
 
 /**
@@ -102,8 +104,9 @@ export async function rejectionHold(request: {
 }): Promise<RejectionHold | null> {
   const { workspaceId, actionType, input } = request;
   const database = request.database ?? db;
-  const visibility = ACTION_CANDIDATE_VISIBILITY[actionType];
-  if (visibility === "internal") return null;
+  // A type without a handler cannot do anything to hold.
+  const visible = getAutomationTool(actionType, 1)?.candidateVisible ?? false;
+  if (visible === false) return null;
 
   const payload = (request.run.triggerPayload ?? {}) as Record<string, unknown>;
   const resolved = await resolveAutomationTarget({
@@ -116,8 +119,10 @@ export async function rejectionHold(request: {
   // An invalid target fails in the step itself.
   const target = resolved.ok ? resolved.target : targetFromTrigger(payload);
   if (
-    visibility === "email" &&
-    !(await writesToCandidate(database, workspaceId, target.candidateId, input))
+    typeof visible === "function" &&
+    !visible(input, {
+      candidateEmail: await candidateEmailOf(database, workspaceId, target.candidateId),
+    })
   ) {
     return null;
   }

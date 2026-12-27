@@ -46,8 +46,8 @@ import {
   type EvaluationCriterionInput,
 } from "./rubric-schema";
 
-export { getPublicCriteria, getPublishedCriteria } from "./published-criteria";
-export type { Criterion, PublicCriterion, PublishedCriteria } from "./published-criteria";
+export { getPublicCriteria } from "./published-criteria";
+export type { Criterion, PublicCriterion } from "./published-criteria";
 
 /**
  * The scoring-criteria lifecycle: one mutable draft per job, immutable
@@ -255,7 +255,7 @@ export async function getCriteria(jobId: string, access?: ActorAccess): Promise<
   return {
     published: versions.find((item) => item.status === "published") ?? null,
     draft: draftRow ? await toDraft(draftRow, rows) : null,
-    versions: versions.map(({ criteria: _criteria, ...summary }) => summary),
+    versions: versions.map((item) => ({ ...item, criteria: undefined })),
     implicit: implicitCriteria(job),
     questions: jobQuestions(job),
   };

@@ -85,14 +85,13 @@ import {
   getCriteria,
   getCriteriaDiff,
   getPublicCriteria,
-  getPublishedCriteria,
   getPublishImpact,
   publishDraft,
   restoreVersion,
   saveDraft,
   suggestFromJob,
 } from "./criteria";
-import { getPublishedRulesRubric } from "./service";
+import { getPublishedRubric } from "./service";
 
 const skill = (label: string, extra: object = {}) => ({
   label,
@@ -184,9 +183,8 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
     const state = await getCriteria(jobId);
     expect(state).toMatchObject({ published: null, draft: null, versions: [] });
     expect(state.implicit.map((item) => item.label)).toEqual(["Python", "Experience"]);
-    await saveDraft(jobId, state.implicit.map(({ position: _position, ...item }) => item), null);
-    expect(await getPublishedCriteria(jobId, { workspaceId: fx.workspaceId })).toBeNull();
-    expect(await getPublishedRulesRubric(fx.workspaceId, jobId)).toBeNull();
+    await saveDraft(jobId, state.implicit, null);
+    expect(await getPublishedRubric(fx.workspaceId, jobId)).toBeNull();
     expect(await rubrics(jobId)).toHaveLength(1);
   });
 
@@ -196,11 +194,9 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
     const result = await publishDraft(jobId, { expectedUpdatedAt: draft.updatedAt, note: "First" });
     expect(result).toEqual({ rubricId: draft.rubricId, version: 1, changed: true });
 
-    const published = await getPublishedCriteria(jobId, { workspaceId: fx.workspaceId });
-    expect(published).toMatchObject({ rubricId: draft.rubricId, version: 1 });
+    const published = await getPublishedRubric(fx.workspaceId, jobId);
+    expect(published).toMatchObject({ id: draft.rubricId, version: 1 });
     expect(published!.criteria[0]).toMatchObject({ key: "python", description: "Guidance", assessedIn: "both" });
-    expect((await getPublishedRulesRubric(fx.workspaceId, jobId))!.version).toBe("job-rubric-v1");
-
     const state = await getCriteria(jobId);
     expect(state.draft).toBeNull();
     expect(state.versions).toMatchObject([{ version: 1, status: "published", note: "First", criteriaCount: 1 }]);
@@ -251,7 +247,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
         saveDraft(jobId, [skill("Unseen")], draft.updatedAt),
       ]);
       expect([published, saved].filter((r) => r.status === "fulfilled")).toHaveLength(1);
-      const live = await getPublishedCriteria(jobId, { workspaceId: fx.workspaceId });
+      const live = await getPublishedRubric(fx.workspaceId, jobId);
       if (published.status === "fulfilled") expect(live!.criteria[0]!.label).toBe("Seen");
       else expect(live).toBeNull();
     }
@@ -296,7 +292,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
     expect(await getCriteriaDiff(jobId)).toMatchObject({ fromVersion: 1, mustHaveChanged: ["python"] });
     expect(await discardDraft(jobId)).toEqual({ discarded: true });
     expect(await discardDraft(jobId)).toEqual({ discarded: false });
-    expect((await getPublishedCriteria(jobId, { workspaceId: fx.workspaceId }))!.version).toBe(1);
+    expect((await getPublishedRubric(fx.workspaceId, jobId))!.version).toBe(1);
   });
 
   it("validates gates and question links", async () => {
@@ -336,7 +332,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
     actAs(other.userId, "owner", other.workspaceId);
     for (const write of writes) await expect(write()).rejects.toThrow();
     await expect(getCriteria(jobId)).rejects.toThrow();
-    expect(await getPublishedCriteria(jobId, { workspaceId: other.workspaceId })).toBeNull();
+    expect(await getPublishedRubric(other.workspaceId, jobId)).toBeNull();
 
     actAs(fx.userId, "owner");
     expect((await getCriteria(jobId)).draft!.updatedAt).toBe(draft.updatedAt);
@@ -380,7 +376,8 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
     if (!copy.ok) throw new Error(copy.code);
     const state = await getCriteria(copy.job.id);
     expect(state.published).toBeNull();
-    expect(state.draft!.criteria).toMatchObject([{ key: "python", isPrivate: true }]);
+    expect(state.draft!.criteria).toMatchObject([{ label: "Python", isPrivate: true }]);
+    expect(state.draft!.criteria[0]!.key).toMatch(/^private-[0-9a-f]{8}$/);
   });
 
   it("suggests from the posting by rules, without AI, and stores nothing", async () => {
@@ -481,6 +478,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
       applicationId,
       candidateId,
       jobId,
+      rubricId: (await getPublishedRubric(fx.workspaceId, jobId))!.id,
       source: "ai",
       provider: "openai",
       modelId: "fake",
@@ -564,7 +562,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
       {} as never,
     );
     expect(preview).toMatchObject({ published: false, impact: { scored: 0 } });
-    expect((await getPublishedCriteria(jobId, { workspaceId: fx.workspaceId }))!.version).toBe(1);
+    expect((await getPublishedRubric(fx.workspaceId, jobId))!.version).toBe(1);
 
     actAs(manager, `scoped-${tag}`);
     await expect(tool("jobs_get_criteria").run({ jobId }, {} as never)).rejects.toThrow();

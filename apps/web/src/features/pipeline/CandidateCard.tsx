@@ -55,12 +55,13 @@ type CandidateCardOverlayProps = {
  */
 const recommendationLabelKey: Record<
   NonNullable<PipelineApplication["aiRecommendation"]>,
-  "fitStrong" | "fitGood" | "fitPossible" | "fitWeak"
+  "fitStrong" | "fitGood" | "fitPossible" | "fitWeak" | "fitNeedsInformation"
 > = {
   strong_yes: "fitStrong",
   yes: "fitGood",
   maybe: "fitPossible",
   no: "fitWeak",
+  needs_information: "fitNeedsInformation",
 };
 
 /** Dot colour per shared score band (lib/evaluation/score-band.ts). */
@@ -75,7 +76,7 @@ function AiFitNote({
   recommendation,
   source,
 }: {
-  score: number;
+  score: number | null;
   recommendation: PipelineApplication["aiRecommendation"];
   source: PipelineApplication["evaluationSource"];
 }) {
@@ -90,14 +91,16 @@ function AiFitNote({
             aria-hidden="true"
             className={cn(
               "size-1.5 rounded-full",
-              dotTone(scoreBand(score)),
+              score === null ? "bg-quiet-mist" : dotTone(scoreBand(score)),
             )}
           />
           {label}
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI", score })}
+        {score === null
+          ? t("noScoreTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })
+          : t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI", score })}
       </TooltipContent>
     </Tooltip>
   );
@@ -255,7 +258,7 @@ export function CandidateCard({
               {fullName}
             </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">
-              {application.aiScore != null ? (
+              {application.aiRecommendation != null ? (
                 <AiFitNote
                   score={application.aiScore}
                   recommendation={application.aiRecommendation}

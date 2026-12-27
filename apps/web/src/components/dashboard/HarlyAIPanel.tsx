@@ -351,6 +351,7 @@ const REC_TONE: Record<string, string> = {
   yes: "text-success-olive",
   maybe: "text-warning-clay",
   no: "text-danger-rust",
+  needs_information: "text-muted-foreground",
 };
 
 // ── Card primitives ──────────────────────────────────────────────────────────
@@ -476,6 +477,7 @@ function ToolResultCard({
       yes: t("recommendYes"),
       maybe: t("recommendMaybe"),
       no: t("recommendNo"),
+      needs_information: t("recommendNeedsInformation"),
       advance: t("recommendAdvance"),
       hold: t("recommendHold"),
     };
@@ -604,14 +606,16 @@ function ToolResultCard({
     o.scored === true
   ) {
     const rec = String(o.recommendation ?? "");
-    const score = Number(o.score ?? 0);
+    // Null: not enough information to score. Never shown as 0.
+    const score = typeof o.score === "number" ? o.score : null;
     const strengths = Array.isArray(o.strengths)
       ? (o.strengths as string[])
       : [];
     const gaps = Array.isArray(o.gaps) ? (o.gaps as string[]) : [];
-    const band = scoreBand(score);
-    const tone =
-      band === "strong" || band === "good"
+    const band = score === null ? null : scoreBand(score);
+    const tone = band === null
+      ? "from-muted to-muted text-muted-foreground"
+      : band === "strong" || band === "good"
         ? "from-emerald-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400"
         : band === "mixed"
           ? "from-amber-500/15 to-amber-500/5 text-amber-600 dark:text-amber-400"
@@ -625,7 +629,7 @@ function ToolResultCard({
               tone,
             )}
           >
-            {score}
+            {score ?? "—"}
           </div>
           <div className="flex min-w-0 flex-col">
             <span
@@ -1286,12 +1290,13 @@ function ToolResultCard({
   if (toolName === "compareCandidates" && Array.isArray(o.compared)) {
     const list = o.compared as Array<{
       applicationId: string;
-      score: number;
+      score: number | null;
       recommendation: string;
       summary: string;
     }>;
     if (list.length === 0) return null;
-    const tone = (score: number) => {
+    const tone = (score: number | null) => {
+      if (score === null) return "text-muted-foreground";
       const band = scoreBand(score);
       return band === "strong" || band === "good"
         ? "text-emerald-600 dark:text-emerald-400"
@@ -1313,7 +1318,7 @@ function ToolResultCard({
                 tone(c.score),
               )}
             >
-              {c.score}
+              {c.score ?? "—"}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
               <span

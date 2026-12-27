@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Recommendation } from "@/lib/evaluation/projection";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -19,6 +20,7 @@ import {
   user,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
 import type { Permission } from "@/features/workspaces/permissions";
@@ -38,7 +40,7 @@ export type ApplicationSearchFilters = {
   query?: string;
   minScore?: number;
   maxScore?: number;
-  recommendation?: "strong_yes" | "yes" | "maybe" | "no";
+  recommendation?: Recommendation;
   appliedAfter?: Date;
   appliedBefore?: Date;
   sort: "recent" | "oldest" | "score";
@@ -322,8 +324,10 @@ export async function compareApplications(
       appliedAt: applications.appliedAt,
       score: aiEvaluations.score,
       recommendation: aiEvaluations.recommendation,
+      evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      rubricId: aiEvaluations.rubricId,
       summary: aiEvaluations.summary,
       strengths: aiEvaluations.strengths,
       gaps: aiEvaluations.gaps,
@@ -347,5 +351,5 @@ export async function compareApplications(
     )
     .groupBy(scorecards.applicationId, scorecards.rating);
 
-  return { rows, ratings };
+  return { rows: await shareableEvaluationText(rows, viewer), ratings };
 }

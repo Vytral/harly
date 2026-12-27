@@ -208,6 +208,55 @@ that a nav entry's `requiredPermission` matches the guard of the page it links t
 - Keep responses for denied and unknown records identical when that protects
   against account enumeration.
 
+## How to add an automation entry
+
+Automation actions, triggers and condition fields live in
+`apps/web/src/features/automations/catalog/`, one file each. The file name is the
+id, and the file default-exports its definition:
+
+| Entry | File | Helper |
+| --- | --- | --- |
+| Action | `actions/<type>.ts`, for example `actions/add_tag.ts` | `defineAction` |
+| Trigger | `triggers/<event>.ts`, for example `triggers/offer.accepted.ts` | `defineTrigger` |
+| Condition field | `fields/<kind>.<path>.ts`, for example `fields/job.title.ts` | `defineField` |
+
+1. Copy the closest entry and fill in the definition. `catalog/define.ts`
+   documents every property. Ids are stored in published workflows: never rename
+   one, and never change the contract of a published `version`.
+2. Add the English text under `labels.automations.catalog` in
+   `apps/web/messages/en.json`, in an object of its own for the entry, and add it
+   to the other five catalogs too (the check fails on a missing key). A trigger
+   needs `label`, `blurb` and `phrase`; an action needs `label`, `blurb` and a key
+   for each inspector field, option, translated placeholder and new binding
+   output.
+3. Run `pnpm --filter web generate:automation-capabilities` and commit the files
+   it changes. CI runs `check:automation-capabilities`. If `catalog/generated/`
+   or the capability matrix conflicts in a merge, do not edit it by hand: run the
+   generator again.
+4. `catalog/__goldens__/` records the entries that predate the split
+   (`legacy-order.ts`). A new entry does not change it; if a golden test fails,
+   your change altered existing behaviour.
+
+Rules for actions:
+
+- The generator evaluates entry files without a database or environment. Keep
+  top-level imports light (schemas and pure helpers) and load services, `@harly/db`
+  and `catalog/support/runtime` with `await import()` inside `run`.
+- `run` acts as the workflow's creator. Enforce workspace scope in every query
+  and make the effect idempotent with `ctx.effectKey`.
+- Declare `candidateVisible`: whether the candidate could notice the step. Use a
+  function of the input when it depends on the recipient. It is what keeps a
+  delayed rejection from being given away (`rejection-hold.ts`).
+- Declare `publish.requires` for the records the step needs, and the trigger's
+  `provides` for the records its payload always carries.
+- Declare `rejects` when the step can reject or erase a candidate, so a score can
+  never do it without approval.
+
+A new trigger also needs its domain event in `server/events/registry.ts` and
+`server/webhooks/events.ts`. A condition field entry only controls the builder's
+quick picks (`quickPick`); evaluation is in `conditions.ts`, and the values and
+dead fields told to the builder, AI and MCP are in `condition-fields.ts`.
+
 ## Documentation, configuration, and release changes
 
 - Add new environment variables to `.env.example` with safe placeholders and

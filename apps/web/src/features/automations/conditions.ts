@@ -13,6 +13,8 @@ import {
   jobStages,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
+
 import type {
   ConditionNode,
   Conditions,
@@ -130,7 +132,11 @@ export async function loadConditionContext(input: {
         )
         .orderBy(desc(aiEvaluations.createdAt))
         .limit(1);
-      if (aiRow) ai = aiRow as unknown as Record<string, unknown>;
+      // A workflow can put these fields in an email or a webhook.
+      if (aiRow) {
+        const [shareable] = await shareableEvaluationText([aiRow], "outside", database);
+        ai = shareable as unknown as Record<string, unknown>;
+      }
     }
   } else if (input.candidateId) {
     const [row] = await database

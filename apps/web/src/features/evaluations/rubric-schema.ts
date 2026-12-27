@@ -67,6 +67,8 @@ export const evaluationCriterionInputSchema = z.strictObject({
     .optional(),
   /** Id of the job's application question that answers this criterion. */
   questionKey: z.string().trim().min(1).max(100).nullable().optional(),
+  /** Accepted so a criterion can be sent back as read; the list order decides. */
+  position: z.number().int().nonnegative().optional(),
 });
 
 export const criteriaListSchema = z
@@ -158,7 +160,7 @@ export function toEffectiveCriterion(criterion: EvaluationCriterionInput): Effec
     Object.entries(criterion.anchors ?? {}).filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
   return {
-    key: criterion.key ?? criterionKeyFrom(criterion.label),
+    key: criterion.key ?? generatedKey(criterion),
     label: criterion.label,
     type: criterion.type,
     importance: excluded ? "required" : criterion.importance,
@@ -177,12 +179,23 @@ export function toEffectiveCriterion(criterion: EvaluationCriterionInput): Effec
   };
 }
 
+/**
+ * Keys travel where labels must not (events, exports), so a private criterion's
+ * generated key does not spell its label out.
+ */
+function generatedKey(item: EvaluationCriterionInput): string {
+  if (!item.isPrivate) return criterionKeyFrom(item.label);
+  let hash = 0x811c9dc5;
+  for (const char of item.label) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+  return `private-${hash.toString(16).padStart(8, "0")}`;
+}
+
 /** Effective criteria with a unique key each; keys already given are kept. */
 export function toEffectiveCriteria(criteria: EvaluationCriterionInput[]): EffectiveRubricCriterion[] {
   const taken = new Set(criteria.flatMap((item) => (item.key ? [item.key.toLowerCase()] : [])));
   return criteria.map((item) => {
     if (item.key) return toEffectiveCriterion(item);
-    const base = criterionKeyFrom(item.label);
+    const base = generatedKey(item);
     let key = base;
     for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
     taken.add(key);
