@@ -761,41 +761,31 @@ export async function suggestFromJob(
 }
 
 /**
- * For job duplication, after the caller's own checks: the source's published
- * version becomes the new job's draft. Nothing is published.
+ * The criteria of a duplicated job: the published version, or else the one
+ * being written, becomes the new job's draft. Nothing is published, and each
+ * criterion keeps its privacy. Runs in the transaction that creates the job.
  */
-export async function copyPublishedCriteriaAsDraft(input: {
-  workspaceId: string;
-  sourceJobId: string;
-  jobId: string;
-  userId: string;
-}): Promise<void> {
-  const source = (await findVersions(db, input.workspaceId, input.sourceJobId)).find(
-    (row) => row.status === "published",
-  );
+export async function copyCriteriaAsDraft(
+  tx: Tx,
+  input: { workspaceId: string; sourceJobId: string; jobId: string; userId: string },
+): Promise<void> {
+  const source =
+    (await findVersions(tx, input.workspaceId, input.sourceJobId)).find((row) => row.status === "published") ??
+    (await findDraft(tx, input.workspaceId, input.sourceJobId));
   if (!source) return;
   const criteria = (await loadRubricCriteria([source.id])).get(source.id)!;
   if (criteria.length === 0) return;
-  await db.transaction(async (tx) => {
-    await lockCriteria(tx, input.workspaceId, input.jobId);
-    const [target] = await tx
-      .select({ id: jobs.id })
-      .from(jobs)
-      .where(and(eq(jobs.id, input.jobId), eq(jobs.workspaceId, input.workspaceId)))
-      .limit(1);
-    if (!target || (await findDraft(tx, input.workspaceId, input.jobId))) return;
-    const id = randomUUID();
-    await tx.insert(evaluationRubrics).values({
-      id,
-      workspaceId: input.workspaceId,
-      jobId: input.jobId,
-      status: "draft",
-      configHash: `draft:${id}`,
-      version: await nextVersion(tx, input.workspaceId, input.jobId),
-      publishCriteria: source.publishCriteria ?? false,
-      createdById: input.userId,
-      updatedAt: new Date(),
-    });
-    await writeCriteria(tx, id, criteria);
+  const id = randomUUID();
+  await tx.insert(evaluationRubrics).values({
+    id,
+    workspaceId: input.workspaceId,
+    jobId: input.jobId,
+    status: "draft",
+    configHash: `draft:${id}`,
+    version: 1,
+    publishCriteria: source.publishCriteria ?? false,
+    createdById: input.userId,
+    updatedAt: new Date(),
   });
+  await writeCriteria(tx, id, criteria);
 }
