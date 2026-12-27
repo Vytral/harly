@@ -5689,6 +5689,7 @@
         "sendToCount": "{count, plural, =0 {Senden} one {An # senden} other {An # senden}}",
         "skippedSample": "{count} Beispielkandidaten übersprungen.",
         "skippedSuppressed": "{count} übersprungen, weil sie gerade nicht angeschrieben werden können.",
+        "skippedConsentEnded": "{count} übersprungen, weil die Einwilligung zur Kontaktaufnahme abgelaufen oder widerrufen ist und keine aktive Bewerbung vorliegt.",
         "skippedMissingValue": "{count} übersprungen, weil für sie eine Variable keinen Wert hat."
       },
       "CandidateActionBar": {

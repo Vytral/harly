@@ -5689,6 +5689,7 @@
         "sendToCount": "{count, plural, =0 {Enviar} one {Enviar a #} other {Enviar a #}}",
         "skippedSample": "{count} candidatos de muestra omitidos.",
         "skippedSuppressed": "{count} omitidos porque ahora no se les puede escribir.",
+        "skippedConsentEnded": "{count} omitidos porque su consentimiento para contactarles caducó o se retiró y no tienen ninguna postulación activa.",
         "skippedMissingValue": "{count} omitidos porque una variable no tiene valor para ellos."
       },
       "CandidateActionBar": {

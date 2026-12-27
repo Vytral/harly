@@ -5689,6 +5689,7 @@
         "sendToCount": "{count, plural, =0 {Envoyer} one {Envoyer à #} other {Envoyer à #}}",
         "skippedSample": "{count} candidats d’exemple ignorés.",
         "skippedSuppressed": "{count} ignorés car ils ne peuvent pas recevoir d’e-mail pour le moment.",
+        "skippedConsentEnded": "{count} ignorés car leur consentement au contact a expiré ou a été retiré, et ils n’ont aucune candidature active.",
         "skippedMissingValue": "{count} ignorés car une variable n’a pas de valeur pour eux."
       },
       "CandidateActionBar": {
