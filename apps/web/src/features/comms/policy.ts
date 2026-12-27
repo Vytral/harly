@@ -27,6 +27,8 @@ export type SkipReason =
   | "caller_skipped"
   | "no_address"
   | "suppressed"
+  /** The rejection email was cancelled, so nothing may give the news away. */
+  | "rejection_not_told"
   | "not_applicable";
 
 export type ApplicationStatus = "active" | "hired" | "rejected" | "withdrawn";

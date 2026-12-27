@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 
 import { applications, candidates, db, workflowRuns } from "@harly/db";
 
-import { rejectionNotices } from "@/features/portal/rejection-visibility";
+import { rejectionNotices, rejectionTold } from "@/features/portal/rejection-visibility";
 
 import { resolveAutomationTarget, targetFromTrigger, type AutomationTarget } from "./registry";
 import { ACTION_CANDIDATE_VISIBILITY, REJECTION_HOLD_CODES } from "./rejection-hold-policy";
@@ -148,7 +148,7 @@ export async function rejectionHold(request: {
     if (notice.application_status !== "rejected") {
       if (behind.has(applicationId)) return { kind: "drop", code: REJECTION_HOLD_CODES.withdrawn };
     } else if (notice.email_status === "cancelled") {
-      if (notice.held) return { kind: "drop", code: REJECTION_HOLD_CODES.cancelled };
+      if (rejectionTold(notice) === "never") return { kind: "drop", code: REJECTION_HOLD_CODES.cancelled };
     } else {
       const release = new Date(new Date(notice.notice_at).getTime() + EMAIL_GRACE_MS);
       if (release > now && (!until || release > until)) until = release;

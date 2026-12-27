@@ -1,14 +1,15 @@
 import "server-only";
 
-import type { db } from "@harly/db";
+import { and, eq, inArray } from "drizzle-orm";
+
+import { jobs, jobStages, workspaceSettings, type db } from "@harly/db";
 
 import type { EmailMode, NotificationCategory } from "./kinds";
 import type { StageEmailSetting } from "./policy";
 
 /**
- * The only place comms reads rules and preferences. Their columns and tables do
- * not exist yet, so every workspace reads as 0.6.4; the packages that add them
- * change this file and nothing else.
+ * The only place comms reads rules and preferences. The team's preferences are
+ * not read yet, so every member reads as 0.6.4.
  */
 
 export type CategoryPreference = { inApp?: boolean; email?: EmailMode };
@@ -34,12 +35,31 @@ type Read = (
   database: typeof db,
 ) => Promise<CommsSettings>;
 
-export const readCommsSettings: Read = async () => ({
-  stageEmailPolicy: null,
-  stageEmailDelayMinutes: 2,
-  candidateSenderMode: "member",
-  reviewRejectionHoldMinutes: 10,
-  stageModes: new Map(),
-  teamDefaults: {},
-  preferences: new Map(),
-});
+export const readCommsSettings: Read = async ({ workspaceId, stageIds }, database) => {
+  const [workspace] = await database
+    .select({
+      stageEmailPolicy: workspaceSettings.stageEmailPolicy,
+      stageEmailDelayMinutes: workspaceSettings.stageEmailDelayMinutes,
+      candidateSenderMode: workspaceSettings.candidateSenderMode,
+      reviewRejectionHoldMinutes: workspaceSettings.reviewRejectionHoldMinutes,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  const stages = stageIds.length
+    ? await database
+        .select({ id: jobStages.id, stage: jobStages.emailMode, job: jobs.stageEmailMode })
+        .from(jobStages)
+        .innerJoin(jobs, and(eq(jobs.id, jobStages.jobId), eq(jobs.workspaceId, workspaceId)))
+        .where(and(eq(jobStages.workspaceId, workspaceId), inArray(jobStages.id, [...stageIds])))
+    : [];
+  return {
+    stageEmailPolicy: workspace?.stageEmailPolicy ?? null,
+    stageEmailDelayMinutes: workspace?.stageEmailDelayMinutes ?? 2,
+    candidateSenderMode: workspace?.candidateSenderMode ?? "member",
+    reviewRejectionHoldMinutes: workspace?.reviewRejectionHoldMinutes ?? 10,
+    stageModes: new Map(stages.map(({ id, stage, job }) => [id, { stage, job }])),
+    teamDefaults: {},
+    preferences: new Map(),
+  };
+};

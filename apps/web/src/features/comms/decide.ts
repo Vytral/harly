@@ -14,7 +14,7 @@ import {
 } from "@harly/db";
 
 import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
-import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
+import { rejectionNotices, rejectionTold } from "@/features/portal/rejection-visibility";
 
 import {
   activeMembers,
@@ -138,9 +138,14 @@ export async function decide(input: DecideInput, database: typeof db = db): Prom
   return (await decideMany([input], database))[0]!;
 }
 
+export type DecideOptions = {
+  /** `false` answers for the candidate only, with `team` left empty. */
+  team?: boolean;
+};
+
 /**
  * `decide()` for many events of one workspace, without side effects and with a
- * query count that does not grow with them: at most 8 for the candidate side
+ * query count that does not grow with them: at most 10 for the candidate side
  * and, for the team, 4 more plus up to two per distinct non-owner member role.
  *
  * Moves into the same stage count as one bulk move: in a workspace with no rule,
@@ -150,13 +155,14 @@ export async function decide(input: DecideInput, database: typeof db = db): Prom
 export async function decideMany(
   inputs: readonly DecideInput[],
   database: typeof db = db,
+  options: DecideOptions = {},
 ): Promise<Decision[]> {
   if (inputs.length === 0) return [];
   const workspaceId = inputs[0]!.workspaceId;
   if (inputs.some((input) => input.workspaceId !== workspaceId)) {
     throw new Error("decideMany takes the events of one workspace.");
   }
-  const facts = await loadFacts(workspaceId, inputs, database);
+  const facts = await loadFacts(workspaceId, inputs, database, options.team !== false);
   return inputs.map((input) => decideOne(input, facts));
 }
 
@@ -188,6 +194,8 @@ type Facts = {
   /** Lowercased addresses to the strongest block: every email, or bulk only. */
   suppressed: Map<string, "all" | "bulk">;
   holds: Map<string, Date>;
+  /** Applications, or candidates, whose rejection the candidate is never to hear of. */
+  untold: Set<string>;
   showStatus: boolean;
   members: ActiveMember[];
   teams: Map<string, Set<string>>;
@@ -205,6 +213,7 @@ async function loadFacts(
   workspaceId: string,
   inputs: readonly DecideInput[],
   database: typeof db,
+  withTeam: boolean,
 ): Promise<Facts> {
   const events = inputs.map((input) => input.event);
   const applicationIds = unique(
@@ -328,20 +337,26 @@ async function loadFacts(
           ),
         )
     : [];
-  const notices = waiting.length
-    ? await pendingRejectionNotices(
-        workspaceId,
-        unique([...waiting.map((event) => event.applicationId), ...theirs.map((row) => row.id)]),
-      )
-    : new Map<string, Date>();
-  const holds = new Map<string, Date>(notices);
+  const notices = await rejectionNotices(
+    workspaceId,
+    waiting.length
+      ? unique([...waiting.map((event) => event.applicationId), ...theirs.map((row) => row.id)])
+      : [],
+  );
+  const now = new Date();
+  const holds = new Map<string, Date>();
+  const untold = new Set<string>();
+  for (const [applicationId, notice] of notices) {
+    const told = rejectionTold(notice);
+    const dueAt = new Date(notice.notice_at);
+    if (told !== "told" && dueAt > now) holds.set(applicationId, dueAt);
+    if (told === "never" && notice.application_status === "rejected") untold.add(applicationId);
+  }
   for (const candidateId of unlinked) {
-    const held = latest(
-      theirs
-        .filter((row) => row.candidateId === candidateId)
-        .flatMap((row) => notices.get(row.id) ?? []),
-    );
+    const own = theirs.filter((row) => row.candidateId === candidateId);
+    const held = latest(own.flatMap((row) => holds.get(row.id) ?? []));
     if (held) holds.set(candidateId, held);
+    if (own.some((row) => untold.has(row.id))) untold.add(candidateId);
   }
 
   const [workspace] = events.some((event) => event.kind !== "team")
@@ -352,7 +367,8 @@ async function loadFacts(
         .limit(1)
     : [];
 
-  const members = events.some(hasTeam) ? await activeMembers(workspaceId, database) : [];
+  const members =
+    withTeam && events.some(hasTeam) ? await activeMembers(workspaceId, database) : [];
   const jobIds = unique([
     ...applicationRows.map((row) => row.jobId),
     ...events.map((event) => (event.kind === "team" ? event.jobId : null)),
@@ -379,6 +395,7 @@ async function loadFacts(
       suppressionRows.map((row) => [row.email, row.reason === "unsubscribe" ? "bulk" : "all"]),
     ),
     holds,
+    untold,
     showStatus: workspace?.show !== false,
     members,
     teams,
@@ -414,16 +431,17 @@ function decideOne(input: DecideInput, facts: Facts): Decision {
   const choice = input.choice ?? "default";
 
   if (event.kind === "candidate_message") {
-    const held =
-      event.purpose === "automation" || event.purpose === "system"
-        ? facts.holds.get(event.applicationId ?? event.candidateId)
-        : undefined;
+    const unattended = event.purpose === "automation" || event.purpose === "system";
+    const subject = event.applicationId ?? event.candidateId;
+    const held = unattended ? facts.holds.get(subject) : undefined;
     const verdict: EmailVerdict =
       choice === "skip"
         ? { send: false, reason: "caller_skipped", askUser: false }
         : !address
           ? { send: false, reason: "no_address", askUser: false }
-          : { send: true, askUser: false };
+          : unattended && facts.untold.has(subject)
+            ? { send: false, reason: "rejection_not_told", askUser: false }
+            : { send: true, askUser: false };
     return {
       ...nothing,
       candidate: candidateDecision(verdict, {
