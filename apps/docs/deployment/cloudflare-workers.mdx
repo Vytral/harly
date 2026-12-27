@@ -29,7 +29,7 @@ pnpm --filter web check:workers
 
 Run TypeScript validation as a separate command so Webpack can release memory first. Include the typecheck in release CI. The package check enforces Cloudflare’s 64 MiB uncompressed upload limit before deployment.
 
-The build ends with `cloudflare/optimize-bundle.mjs`, which stores code that Next.js repeats only once and replaces build machine paths, so the Worker has the same size from any checkout folder. It needs a Node.js heap of up to 4 GB. If an updated dependency changes what it looks for, it leaves that part as built and prints a warning. Deploy what `build:workers` produced: running `opennextjs-cloudflare build` on its own skips this step and the result can exceed the limit.
+The build ends with `cloudflare/optimize-bundle.mjs`, which stores code that Next.js repeats only once and replaces build machine paths, so the Worker has the same size from any checkout folder. It uses up to about 4 GB of memory and well under a minute. If an updated dependency changes what it looks for, it leaves that part as built and prints a warning. Deploy what `build:workers` produced: running `opennextjs-cloudflare build` on its own skips this step and the result can exceed the limit.
 
 `check:workers` measures what Wrangler would upload and prints the room left under the limit, the largest parts and what changed since `apps/web/cloudflare/size-baseline.json`. It warns with less than 2 MiB left and fails above the limit; CI also fails with less than 512 KiB left. After a deliberate change in size, record a new baseline with `pnpm --filter web check:workers:baseline`.
 
