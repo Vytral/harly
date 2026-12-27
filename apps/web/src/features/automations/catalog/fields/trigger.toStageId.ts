@@ -1,3 +1,3 @@
 import { defineField } from "../define";
 
-export default defineField({ kind: "trigger", path: "toStageId" });
+export default defineField({ kind: "trigger", path: "toStageId", quickPick: true });

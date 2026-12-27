@@ -57,11 +57,10 @@ export const chatMessageSchema = z.object({
 });
 
 /**
- * `candidateVisible` for a message with explicit recipients. No explicit
- * recipient means the candidate, and so does an unknown candidate address.
+ * `candidateVisible` for an email with an optional fixed recipient. Without one
+ * it goes to the candidate.
  */
-export function reachesCandidate(recipients: readonly string[], candidateEmail: string | null): boolean {
-  if (recipients.length === 0 || !candidateEmail) return true;
-  const wanted = candidateEmail.toLowerCase();
-  return recipients.some((email) => email.toLowerCase() === wanted);
+export function reachesCandidate(recipient: unknown, candidateEmail: string | null): boolean {
+  const requested = typeof recipient === "string" ? recipient.trim().toLowerCase() : "";
+  return !requested || candidateEmail?.toLowerCase() === requested;
 }

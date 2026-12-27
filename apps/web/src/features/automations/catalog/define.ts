@@ -68,13 +68,15 @@ export type ActionResult = {
 
 /** What a `candidateVisible` function knows besides the action input. */
 export type CandidateVisibilityContext = {
-  /** Null when unknown; a fixed recipient must then count as the candidate. */
+  /** Null when the step has no candidate, so no fixed recipient can be one. */
   candidateEmail: string | null;
 };
 
 /**
- * Whether running the action can show or send something to the candidate. The
- * guard for held (delayed) rejections defers these.
+ * Whether the candidate could notice the action: a status or portal change, a
+ * message to them, or a call that may cause one. A delayed rejection is not given
+ * away early: these steps wait for its email (`rejection-hold.ts`). `false` only
+ * reaches the team; a function decides by who the step writes to.
  */
 export type CandidateVisible<Input> =
   | boolean
@@ -213,6 +215,8 @@ export type TriggerDefinition = {
 export type FieldDefinition = {
   kind: "candidate" | "application" | "job" | "ai" | "trigger";
   path: string;
+  /** Offered in the builder's field list and as an event value to bind. */
+  quickPick: boolean;
 };
 
 export function defineAction<Input>(definition: ActionDefinition<Input>): ActionDefinition<Input> {

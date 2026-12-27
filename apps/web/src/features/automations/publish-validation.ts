@@ -5,6 +5,14 @@ import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateGraph } from "./definition/validate";
 import { validateEraseCandidatePublishRules } from "./erase-policy";
 import { validateScoreRejectionRules } from "./score-rejection-policy";
+import {
+  conditionLeaves,
+  deadFieldReplacement,
+  fieldId,
+  isDeadField,
+  leafProblem,
+  leafSignature,
+} from "./condition-fields";
 
 /**
  * Per-node publish errors. `nodeId` is stable for the v1 linear recipe
@@ -98,6 +106,53 @@ function nameIssue(name: string): WorkflowValidationIssue[] {
           code: "nameRequired",
         },
       ];
+}
+
+/**
+ * Conditions that cannot do what they say. Not part of
+ * `validateGraphForPublish`, which also guards switching a live workflow back
+ * on. Clauses already live in `liveGraph` are let through, so an unrelated edit
+ * of a published workflow can still be published.
+ */
+export function validateConditionFields(
+  graph: WorkflowGraphV2,
+  liveGraph?: WorkflowGraphV2 | null,
+): WorkflowValidationIssue[] {
+  const live = new Set(
+    (liveGraph?.nodes ?? []).flatMap((node) =>
+      node.type === "condition" ? conditionLeaves(node.tree).map(leafSignature) : [],
+    ),
+  );
+  const issues: WorkflowValidationIssue[] = [];
+  for (const node of graph.nodes) {
+    if (node.type !== "condition") continue;
+    for (const leaf of conditionLeaves(node.tree)) {
+      if (live.has(leafSignature(leaf))) continue;
+      const field = fieldId(leaf.field);
+      const issue = (code: string, message: string, values: Record<string, string>) =>
+        issues.push({ nodeId: node.id, fieldPath: "tree", code, message, values });
+      if (isDeadField(leaf.field)) {
+        const replacement = deadFieldReplacement(leaf.field);
+        issue(
+          replacement ? "conditionFieldReplaced" : "conditionFieldUnknown",
+          `The condition field ${field} does not exist, so it can never match.${replacement ? ` Use ${replacement}.` : " Remove it."}`,
+          { field, replacement: replacement ?? "" },
+        );
+        continue;
+      }
+      const problem = leafProblem(leaf);
+      if (problem === "missingValue") {
+        issue("conditionValueMissing", `Choose a value for the condition on ${field}.`, { field });
+      } else if (problem === "operator") {
+        issue(
+          "conditionOperatorUnsupported",
+          `${field} is a list. Use includes, match_any, is_set or is_empty.`,
+          { field },
+        );
+      }
+    }
+  }
+  return issues;
 }
 
 /**

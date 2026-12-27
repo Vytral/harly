@@ -1307,107 +1307,138 @@ export const CATALOG: CatalogDto = {
   "fields": [
     {
       "kind": "candidate",
-      "path": "firstName"
+      "path": "firstName",
+      "quickPick": true
     },
     {
       "kind": "candidate",
-      "path": "lastName"
+      "path": "lastName",
+      "quickPick": true
     },
     {
       "kind": "candidate",
-      "path": "email"
+      "path": "email",
+      "quickPick": true
     },
     {
       "kind": "candidate",
-      "path": "location"
+      "path": "location",
+      "quickPick": true
     },
     {
       "kind": "candidate",
-      "path": "source"
-    },
-    {
-      "kind": "candidate",
-      "path": "headline"
+      "path": "headline",
+      "quickPick": true
     },
     {
       "kind": "application",
-      "path": "status"
+      "path": "status",
+      "quickPick": true
     },
     {
       "kind": "application",
-      "path": "stage"
+      "path": "currentStageId",
+      "quickPick": true
     },
     {
       "kind": "application",
-      "path": "jobId"
+      "path": "jobId",
+      "quickPick": true
     },
     {
       "kind": "application",
-      "path": "source"
+      "path": "source",
+      "quickPick": true
     },
     {
       "kind": "job",
-      "path": "title"
+      "path": "title",
+      "quickPick": true
     },
     {
       "kind": "job",
-      "path": "department"
+      "path": "department",
+      "quickPick": true
     },
     {
       "kind": "job",
-      "path": "location"
+      "path": "location",
+      "quickPick": true
     },
     {
       "kind": "job",
-      "path": "employmentType"
+      "path": "employmentType",
+      "quickPick": true
     },
     {
       "kind": "job",
-      "path": "workplaceType"
-    },
-    {
-      "kind": "job",
-      "path": "seniority"
+      "path": "workplaceType",
+      "quickPick": true
     },
     {
       "kind": "ai",
-      "path": "score"
+      "path": "score",
+      "quickPick": true
     },
     {
       "kind": "ai",
-      "path": "recommendation"
+      "path": "recommendation",
+      "quickPick": true
     },
     {
       "kind": "ai",
-      "path": "summary"
-    },
-    {
-      "kind": "ai",
-      "path": "tags"
+      "path": "summary",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "jobId"
+      "path": "jobId",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "toStageId"
+      "path": "toStageId",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "toStageName"
+      "path": "toStageName",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "candidateId"
+      "path": "candidateId",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "applicationId"
+      "path": "applicationId",
+      "quickPick": true
     },
     {
       "kind": "trigger",
-      "path": "interview.id"
+      "path": "interview.id",
+      "quickPick": true
+    },
+    {
+      "kind": "application",
+      "path": "stageKind",
+      "quickPick": false
+    },
+    {
+      "kind": "candidate",
+      "path": "tagLabels",
+      "quickPick": false
+    },
+    {
+      "kind": "job",
+      "path": "experienceLevel",
+      "quickPick": false
+    },
+    {
+      "kind": "trigger",
+      "path": "toStageKind",
+      "quickPick": false
     }
   ]
 };

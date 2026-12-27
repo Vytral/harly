@@ -3869,7 +3869,8 @@
         "close": "Cerrar",
         "recipeCount": "{count, plural, one {# receta} other {# recetas}}",
         "noRecipesTitle": "Aún no hay automatizaciones",
-        "browseTemplates": "Explorar plantillas"
+        "browseTemplates": "Explorar plantillas",
+        "deadCondition": "Tiene una condición que no puede funcionar tal como está. Ábrela para corregirla."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Necesita tu aprobación",
@@ -4013,7 +4014,29 @@
         "candidateSource": "Origen del candidato",
         "scorePlaceholder": "Puntuación (0-100)",
         "listPlaceholder": "uno, dos, tres",
-        "valuePlaceholder": "Valor"
+        "valuePlaceholder": "Valor",
+        "stageKinds": {
+          "applied": "Postulado",
+          "screening": "Preselección",
+          "interview": "Entrevista",
+          "offer": "Oferta",
+          "hired": "Contratado",
+          "rejected": "Rechazado",
+          "withdrawn": "Retirado",
+          "custom": "Personalizada"
+        },
+        "anyStageOfKind": "Cualquier etapa de este tipo",
+        "specificStage": "Etapa de una vacante concreta",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} no existe, así que esta condición nunca puede cumplirse.",
+          "always": "{field} no existe, así que siempre está vacío y esta condición se cumple siempre.",
+          "draftOnly": "El reemplazo solo cambia el borrador. Revisa el valor y después publica.",
+          "replace": "Usar {field}",
+          "remove": "Ningún campo guarda esta información. Quita la condición o elige otro campo.",
+          "banner": "Algunas condiciones usan campos que no existen: {fields}.",
+          "review": "Revisar"
+        }
       },
       "documentItemsEditor": {
         "hint": "Cada elemento se convierte en una solicitud al portal.",
@@ -4058,6 +4081,11 @@
         "cancelRun": "Cancelar ejecución",
         "noStepsRecorded": "No hay pasos registrados.",
         "attempts": "{count, plural, one {# intento registrado} other {# intentos registrados}}",
+        "rejectionHold": {
+          "waiting": "En espera hasta que se comunique el rechazo al candidato.",
+          "cancelled": "No se ejecutó: se canceló el correo de rechazo, así que el candidato no lo sabe.",
+          "withdrawn": "No se ejecutó: el rechazo se anuló antes de comunicárselo al candidato."
+        },
         "statusNames": {
           "running": "en curso",
           "succeeded": "completado",
@@ -11483,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Crear tarea de preselección al cambiar de etapa",
-            "description": "Cuando una postulación pasa a Preselección telefónica, asigna una tarea de preselección a su responsable."
+            "description": "Cuando una postulación pasa a una etapa de preselección, crea una tarea de preselección."
           },
           "tagVipCandidates": {
             "name": "Etiquetar candidatos con buen encaje",
@@ -11547,7 +11575,11 @@
         "scoreRejectionApprovalRequired": "Una automatización no puede rechazar a un candidato ni borrar sus datos por una puntuación o recomendación de evaluación sin la aprobación de una persona. Añade un paso de aprobación entre la puntuación y esta acción.",
         "actionUnavailable": "{action} no está disponible para ejecutarse.",
         "actionIssue": "Acción {index}: {message}",
-        "graphInvalid": "El grafo del flujo no es válido: {detail}"
+        "graphInvalid": "El grafo del flujo no es válido: {detail}",
+        "conditionFieldReplaced": "El campo de condición {field} no existe. Usa {replacement}.",
+        "conditionFieldUnknown": "El campo de condición {field} no existe. Quita la condición.",
+        "conditionValueMissing": "Elige un valor para la condición sobre {field}.",
+        "conditionOperatorUnsupported": "{field} es una lista. Usa un operador como «incluye» o «tiene valor»."
       },
       "lifecycle": {
         "stages": {
@@ -12927,7 +12959,9 @@
           "wouldRunClock": "Se ejecutaría aquí. El reloj virtual avanzó {minutes} min. No se realizó ningún efecto externo.",
           "wouldRun": "Se ejecutaría aquí. No se realizó ningún efecto externo.",
           "actionUnavailable": "El grafo contiene una acción que no está disponible en este entorno de ejecución.",
-          "sampleFilterMismatch": "El evento de muestra no pasó el filtro del disparador."
+          "sampleFilterMismatch": "El evento de muestra no pasó el filtro del disparador.",
+          "deadFieldNever": "{field} no existe, así que esa condición nunca se cumple.",
+          "deadFieldAlways": "{field} no existe, así que esa condición siempre se cumple."
         },
         "noCandidateToPreview": "No se encontró ningún candidato para previsualizar.",
         "candidateNotFound": "No se encontró el candidato.",

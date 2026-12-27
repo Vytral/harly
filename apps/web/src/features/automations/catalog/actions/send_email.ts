@@ -28,7 +28,7 @@ export default defineAction<z.infer<typeof sendEmailSchema>>({
   permission: operationPermission("email.send"),
   category: "messaging",
   effect: "external_write",
-  candidateVisible: (input, { candidateEmail }) => reachesCandidate(input.toEmail ? [input.toEmail] : [], candidateEmail),
+  candidateVisible: (input, { candidateEmail }) => reachesCandidate(input.toEmail, candidateEmail),
   targetFields: ["candidateId"],
   outputFields: ["outboxId", "queued"],
   integrationRequirements: ["email"],

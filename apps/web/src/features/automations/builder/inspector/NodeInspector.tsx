@@ -41,7 +41,9 @@ export type InspectorBuilderData = {
   }[];
   members: { id: string; name: string; email?: string }[];
   stageNames: string[];
-  stages?: { id: string; name: string; jobId: string }[];
+  stages?: { id: string; name: string; jobId: string; jobTitle: string }[];
+  sources?: string[];
+  experienceLevels?: string[];
   jobs: { id: string; title: string }[];
   emailTemplates: { id: string; name: string; subject: string; type: string }[];
   documentTemplates: WorkflowDocumentTemplateSnapshot[];
@@ -335,7 +337,9 @@ function InspectorForm({
           <ConditionPanel
             value={node.tree ?? []}
             onChange={(tree) => onChangeNode({ ...node, tree })}
-            stageNames={builderData.stageNames}
+            stages={builderData.stages}
+            sources={builderData.sources}
+            experienceLevels={builderData.experienceLevels}
             jobs={builderData.jobs}
             tags={builderData.tags}
           />

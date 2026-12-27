@@ -1,3 +1,0 @@
-import { defineField } from "../define";
-
-export default defineField({ kind: "ai", path: "tags" });

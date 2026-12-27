@@ -22,7 +22,7 @@ export default defineAction<z.infer<typeof sendBookingLinkSchema>>({
   permission: operationPermission("email.send"),
   category: "messaging",
   effect: "external_write",
-  candidateVisible: (input, { candidateEmail }) => reachesCandidate(input.toEmail ? [input.toEmail] : [], candidateEmail),
+  candidateVisible: (input, { candidateEmail }) => reachesCandidate(input.toEmail, candidateEmail),
   targetFields: ["candidateId", "applicationId"],
   outputFields: ["outboxId", "bookingUrl", "queued"],
   integrationRequirements: ["cal"],

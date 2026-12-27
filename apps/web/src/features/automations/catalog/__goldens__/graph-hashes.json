@@ -15,9 +15,9 @@
     },
     {
       "id": "review-low-match-juniors",
-      "summary": "When a candidate applies, if job.seniority equals \"junior\" and ai.score is less than 40, then create a task \"Review low-match applicant\" and add the \"needs review\" tag.",
+      "summary": "When a candidate applies, if job.experienceLevel contains \"junior\" and ai.score is less than 40, then create a task \"Review low-match applicant\" and add the \"needs review\" tag.",
       "compiled": {
-        "contentHash": "623aa5643965b9a59ed649e8db9389d0da060db4dce77c59ec9e04351dda099c",
+        "contentHash": "7318dbf8e5285849fba8dc9efb5c1b88637d1a3c01d73b6d85b6eff556c16aba",
         "topoOrder": [
           "trigger",
           "condition",
@@ -31,14 +31,12 @@
     },
     {
       "id": "screening-task-on-stage",
-      "summary": "When an application changes stage, if trigger.toStageName equals \"Phone screen\", then create a task \"Phone screen candidate\".",
+      "summary": "When an application changes stage where toStageKind is \"screening\", then create a task \"Phone screen candidate\".",
       "compiled": {
-        "contentHash": "9076dfc63a97b86f6a14028a3f204fb930967de283043d490bd739595cfc7d56",
+        "contentHash": "b3171f69a0deb46e90bd9728fa98270810143b34318411af076599eb7dc1b388",
         "topoOrder": [
           "trigger",
-          "condition",
           "action_0",
-          "end_stopped",
           "end_completed"
         ],
         "issues": []

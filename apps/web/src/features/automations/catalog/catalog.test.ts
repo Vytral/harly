@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { CONDITION_FIELD_GUIDE, deadFieldReplacement, fieldRef, isDeadField } from "../condition-fields";
 import { getAutomationTool, registeredActionTypes } from "../registry";
 import type { ActionDefinition } from "./define";
 import { toClientAction, toDescriptor, toManifest } from "./derive";
@@ -61,30 +62,44 @@ describe("candidateVisible", () => {
       "set_status",
       "erase_candidate_data",
       "request_documents",
+      "send_document_for_signature",
       "schedule_interview",
       "reschedule_interview",
       "cancel_interview",
       "send_offer",
+      "http_request",
     ]);
+    const byRecipient = registeredActionTypes().filter(
+      (type) => typeof getAutomationTool(type, 1)!.candidateVisible === "function",
+    );
+    expect(byRecipient).toEqual(["send_email", "send_booking_link"]);
   });
 
   it.each(["send_email", "send_booking_link"] as const)("follows the recipient of %s", (type) => {
     const candidate = "cand@example.test";
     expect(visible(type, {}, candidate)).toBe(true);
-    expect(visible(type, { toEmail: "CAND@example.test" }, candidate)).toBe(true);
+    expect(visible(type, { toEmail: " CAND@example.test " }, candidate)).toBe(true);
     expect(visible(type, { toEmail: "manager@example.test" }, candidate)).toBe(false);
-    // Without the candidate's address a fixed recipient could be the candidate.
-    expect(visible(type, { toEmail: "manager@example.test" }, null)).toBe(true);
+    // No candidate: a fixed recipient cannot be one, the default recipient would be.
+    expect(visible(type, { toEmail: "manager@example.test" }, null)).toBe(false);
+    expect(visible(type, {}, null)).toBe(true);
+  });
+});
+
+describe("condition fields", () => {
+  const ids = async () => (await loadCatalog([catalogDir])).fields.map(({ id }) => id);
+
+  it("has an entry for every field offered to AI and MCP clients, and every replacement", async () => {
+    const fields = await ids();
+    for (const { field } of CONDITION_FIELD_GUIDE) expect(fields).toContain(field);
+    for (const id of fields) {
+      const replacement = deadFieldReplacement(fieldRef(id));
+      if (replacement) expect(fields).toContain(replacement);
+    }
   });
 
-  it("follows the signers of a signature request", () => {
-    const candidate = "cand@example.test";
-    const type = "send_document_for_signature";
-    const signer = (email: string) => ({ email, name: "Signer" });
-    expect(visible(type, {}, candidate)).toBe(true);
-    expect(visible(type, { recipientEmail: "manager@example.test" }, candidate)).toBe(false);
-    expect(visible(type, { recipients: [signer("manager@example.test"), signer(candidate)] }, candidate)).toBe(true);
-    // Listed signers replace the single recipient, as the handler does.
-    expect(visible(type, { recipientEmail: candidate, recipients: [signer("manager@example.test")] }, candidate)).toBe(false);
+  it("offers no dead field, except the event value that can still be bound", async () => {
+    const dead = (await ids()).filter((id) => isDeadField(fieldRef(id)));
+    expect(dead).toEqual(["trigger.interview.id"]);
   });
 });

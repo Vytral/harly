@@ -170,7 +170,6 @@
         "lastName",
         "email",
         "location",
-        "source",
         "headline"
       ],
       "label": "Candidate",
@@ -180,7 +179,7 @@
       "kind": "application",
       "paths": [
         "status",
-        "stage",
+        "currentStageId",
         "jobId",
         "source"
       ],
@@ -194,8 +193,7 @@
         "department",
         "location",
         "employmentType",
-        "workplaceType",
-        "seniority"
+        "workplaceType"
       ],
       "label": "Job",
       "blurb": "Fields on the job the application is for."
@@ -205,8 +203,7 @@
       "paths": [
         "score",
         "recommendation",
-        "summary",
-        "tags"
+        "summary"
       ],
       "label": "AI insight",
       "blurb": "The latest automatic evaluation score and summary for the candidate."

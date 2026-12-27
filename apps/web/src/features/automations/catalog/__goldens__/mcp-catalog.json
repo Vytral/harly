@@ -25,6 +25,48 @@
       "evaluation.completed",
       "webhook.received"
     ],
+    "conditionFields": [
+      {
+        "field": "application.stageKind",
+        "values": "applied, screening, interview, offer, hired, rejected, withdrawn or custom. The stable meaning of the current stage."
+      },
+      {
+        "field": "application.currentStageId",
+        "values": "A stage id from automations_resolve_resources."
+      },
+      {
+        "field": "application.status",
+        "values": "active, hired, rejected or withdrawn."
+      },
+      {
+        "field": "application.source",
+        "values": "Where the application came from, e.g. public_form, portal, api, sourced, csv_import, manual."
+      },
+      {
+        "field": "candidate.tagLabels",
+        "values": "Array of tag labels. Only includes, match_any, is_set and is_empty."
+      },
+      {
+        "field": "candidate.location",
+        "values": "Text. Also firstName, lastName, email and headline."
+      },
+      {
+        "field": "job.title",
+        "values": "Text. Also department, location, employmentType and workplaceType."
+      },
+      {
+        "field": "job.experienceLevel",
+        "values": "Free text set on the job."
+      },
+      {
+        "field": "ai.score",
+        "values": "0 to 100, from the latest evaluation. Also recommendation and summary."
+      },
+      {
+        "field": "trigger.toStageKind",
+        "values": "Only on application.stage_changed."
+      }
+    ],
     "actions": [
       {
         "type": "move_stage",
@@ -531,6 +573,48 @@
       "document.signature_voided",
       "evaluation.completed",
       "webhook.received"
+    ],
+    "conditionFields": [
+      {
+        "field": "application.stageKind",
+        "values": "applied, screening, interview, offer, hired, rejected, withdrawn or custom. The stable meaning of the current stage."
+      },
+      {
+        "field": "application.currentStageId",
+        "values": "A stage id from automations_resolve_resources."
+      },
+      {
+        "field": "application.status",
+        "values": "active, hired, rejected or withdrawn."
+      },
+      {
+        "field": "application.source",
+        "values": "Where the application came from, e.g. public_form, portal, api, sourced, csv_import, manual."
+      },
+      {
+        "field": "candidate.tagLabels",
+        "values": "Array of tag labels. Only includes, match_any, is_set and is_empty."
+      },
+      {
+        "field": "candidate.location",
+        "values": "Text. Also firstName, lastName, email and headline."
+      },
+      {
+        "field": "job.title",
+        "values": "Text. Also department, location, employmentType and workplaceType."
+      },
+      {
+        "field": "job.experienceLevel",
+        "values": "Free text set on the job."
+      },
+      {
+        "field": "ai.score",
+        "values": "0 to 100, from the latest evaluation. Also recommendation and summary."
+      },
+      {
+        "field": "trigger.toStageKind",
+        "values": "Only on application.stage_changed."
+      }
     ],
     "actions": [
       {

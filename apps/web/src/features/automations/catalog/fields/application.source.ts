@@ -1,3 +1,3 @@
 import { defineField } from "../define";
 
-export default defineField({ kind: "application", path: "source" });
+export default defineField({ kind: "application", path: "source", quickPick: true });

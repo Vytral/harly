@@ -132,7 +132,7 @@ const FIELD_KIND_ROWS: Array<{ kind: FieldKindMeta["kind"]; paths: string[] }> =
   ["candidate", "application", "job", "ai", "trigger", "literal"] as const
 ).map((kind) => ({
   kind,
-  paths: CATALOG.fields.filter((field) => field.kind === kind).map((field) => field.path),
+  paths: CATALOG.fields.filter((field) => field.kind === kind && field.quickPick).map((field) => field.path),
 }));
 
 export function fieldKindMeta(kind: FieldKindMeta["kind"], t: BuilderT): FieldKindMeta {

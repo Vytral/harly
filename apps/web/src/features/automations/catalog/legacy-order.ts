@@ -40,11 +40,10 @@ export const LEGACY_ORDER = {
   ],
   fields: [
     "candidate.firstName", "candidate.lastName", "candidate.email", "candidate.location",
-    "candidate.source", "candidate.headline", "application.status", "application.stage",
+    "candidate.headline", "application.status", "application.currentStageId",
     "application.jobId", "application.source", "job.title", "job.department", "job.location",
-    "job.employmentType", "job.workplaceType", "job.seniority", "ai.score",
-    "ai.recommendation", "ai.summary", "ai.tags", "trigger.jobId", "trigger.toStageId",
-    "trigger.toStageName", "trigger.candidateId", "trigger.applicationId",
-    "trigger.interview.id",
+    "job.employmentType", "job.workplaceType", "ai.score", "ai.recommendation", "ai.summary",
+    "trigger.jobId", "trigger.toStageId", "trigger.toStageName", "trigger.candidateId",
+    "trigger.applicationId", "trigger.interview.id",
   ],
 } as const;

@@ -31,6 +31,7 @@ import { describeGraphWorkflow, describeWorkflow, graphActionCount } from "./bui
 import { triggerMeta } from "./builder/catalog";
 import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
+import { deadLeaves } from "./condition-fields";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { PendingWorkflowApproval } from "./data";
 
@@ -222,6 +223,9 @@ function WorkflowCard({
         tl,
       );
   const actionCount = graph ? graphActionCount(graph) : workflow.actions.length;
+  const hasDeadCondition = graph
+    ? graph.nodes.some((node) => node.type === "condition" && deadLeaves(node.tree).length > 0)
+    : deadLeaves(workflow.conditions ?? []).length > 0;
   const canToggle = workflow.status === "published" || workflow.status === "paused";
 
   const statusLabel = workflow.hasUnpublishedChanges
@@ -268,6 +272,9 @@ function WorkflowCard({
             </span>
           </span>
           <span className="mt-0.5 line-clamp-1 block text-[13px] text-soft-ink">{nl}</span>
+          {hasDeadCondition ? (
+            <span className="mt-0.5 block text-xs text-danger-rust">{t("deadCondition")}</span>
+          ) : null}
           <span className="mt-1 block text-xs text-quiet-mist">
             {t.rich("workflowMeta", {
               trigger: meta.label,

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { interpolateTemplate } from "@/features/email-templates/interpolate";
 
 import { defineAction } from "../define";
-import { emptyToUndef, reachesCandidate, id } from "../support/schemas";
+import { emptyToUndef, id } from "../support/schemas";
 
 const sendDocumentForSignatureSchema = z.object({
   documentId: z.preprocess(emptyToUndef, z.string().min(1).optional()),
@@ -35,11 +35,7 @@ export default defineAction<z.infer<typeof sendDocumentForSignatureSchema>>({
   permission: "documents:manage",
   category: "documents",
   effect: "external_write",
-  candidateVisible: (input, { candidateEmail }) =>
-    reachesCandidate(
-      input.recipients?.map((recipient) => recipient.email) ?? (input.recipientEmail ? [input.recipientEmail] : []),
-      candidateEmail,
-    ),
+  candidateVisible: true,
   targetFields: ["applicationId", "candidateId"],
   outputFields: ["documentId", "documentRequestId", "envelopeId", "recipientId"],
   integrationRequirements: [],

@@ -44,17 +44,6 @@
     }
   },
   {
-    "id": "candidate:source",
-    "group": "candidate",
-    "label": "source",
-    "example": "source",
-    "origin": "Candidate",
-    "binding": {
-      "kind": "trigger",
-      "path": "candidate.source"
-    }
-  },
-  {
     "id": "candidate:headline",
     "group": "candidate",
     "label": "headline",
@@ -77,14 +66,14 @@
     }
   },
   {
-    "id": "application:stage",
+    "id": "application:currentStageId",
     "group": "application",
-    "label": "stage",
-    "example": "stage",
+    "label": "currentStageId",
+    "example": "application_123",
     "origin": "Application",
     "binding": {
       "kind": "trigger",
-      "path": "application.stage"
+      "path": "application.currentStageId"
     }
   },
   {
@@ -162,17 +151,6 @@
     "binding": {
       "kind": "trigger",
       "path": "job.workplaceType"
-    }
-  },
-  {
-    "id": "job:seniority",
-    "group": "job",
-    "label": "seniority",
-    "example": "seniority",
-    "origin": "Job",
-    "binding": {
-      "kind": "trigger",
-      "path": "job.seniority"
     }
   },
   {

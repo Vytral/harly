@@ -153,7 +153,7 @@ export default defineAction<z.infer<typeof httpRequestSchema>>({
   permission: "integrations:manage",
   category: "integrations",
   effect: "external_write",
-  candidateVisible: false,
+  candidateVisible: true,
   targetFields: [],
   outputFields: ["status", "body"],
   integrationRequirements: [],

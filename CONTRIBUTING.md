@@ -244,17 +244,18 @@ Rules for actions:
   and `catalog/support/runtime` with `await import()` inside `run`.
 - `run` acts as the workflow's creator. Enforce workspace scope in every query
   and make the effect idempotent with `ctx.effectKey`.
-- Declare `candidateVisible`: whether the step can show or send something to the
-  candidate. Use a function of the input when it depends on the recipient. A held
-  rejection relies on it.
+- Declare `candidateVisible`: whether the candidate could notice the step. Use a
+  function of the input when it depends on the recipient. It is what keeps a
+  delayed rejection from being given away (`rejection-hold.ts`).
 - Declare `publish.requires` for the records the step needs, and the trigger's
   `provides` for the records its payload always carries.
 - Declare `rejects` when the step can reject or erase a candidate, so a score can
   never do it without approval.
 
 A new trigger also needs its domain event in `server/events/registry.ts` and
-`server/webhooks/events.ts`. A new condition field only adds the builder's quick
-pick; evaluation is in `conditions.ts`.
+`server/webhooks/events.ts`. A condition field entry only controls the builder's
+quick picks (`quickPick`); evaluation is in `conditions.ts`, and the values and
+dead fields told to the builder, AI and MCP are in `condition-fields.ts`.
 
 ## Documentation, configuration, and release changes
 
