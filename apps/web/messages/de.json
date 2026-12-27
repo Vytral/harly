@@ -764,6 +764,7 @@
       "periodYear": "/ Jahr",
       "periodMonth": "/ Monat",
       "contextChanged": "Jetzt zu {name}",
+      "removedByRetention": "Diese Nachricht wurde im Rahmen der Datenaufbewahrung entfernt.",
       "mentionCandidate": "Kandidat erwähnen",
       "moreToolStatusesWithIssues": "{label} · {count} weitere ({issues} mit Problemen)",
       "stepLine": "{step}: {title}",

@@ -2,27 +2,29 @@ import "server-only";
 
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
-import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 
 import {
   aiEvaluations,
   activityEvents,
-  applications,
   candidateEmbeddings,
   candidateFiles,
   candidates,
   db,
-  documentAssociations,
-  documentLegalHolds,
-  documentVersions,
-  documents,
   evaluationJobs,
 } from "@harly/db";
 
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
 import { workspaceStorageKeyFromUrl } from "./data";
-import { candidateCopyStorageKeys, clearCandidateCopies } from "./retention-copies";
+import {
+  candidateCopyStorageKeys,
+  candidateOwnedIds,
+  clearCandidateCopies,
+  findCandidatePayloads,
+} from "./retention-copies";
+import { applyDocumentRetention, candidateDocuments, retentionSummary } from "./retention-documents";
+import { CandidateBusyError, type PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
 
@@ -32,7 +34,16 @@ const log = createLogger("candidate-retention");
  * anonymized under an older version are cleaned again, once, by the next runs.
  * Entries without a version predate this and only covered the profile.
  */
-const REDACTION_VERSION = 2;
+const REDACTION_VERSION = 3;
+
+/** How long after anonymizing the second pass runs. */
+const SETTLE_MINUTES = 10;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function payloadsOf(candidateId: string, workspaceId: string): Promise<PayloadMatches> {
+  return (await findCandidatePayloads([{ candidateId, workspaceId }])).get(candidateId)!;
+}
 
 export type RetentionOutcome =
   | "anonymized"
@@ -93,92 +104,106 @@ export async function findDueCandidatesForRetention(
   }));
 }
 
+/** A document of theirs, or of an application or offer of theirs, was ever held. */
+function underLegalHold(candidateId: SQL): SQL {
+  return sql`exists (
+    select 1 from "document_legal_holds" h
+    inner join "document_associations" da
+      on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
+    where (da."target_type" = 'candidate' and da."target_id" = ${candidateId})
+      or (da."target_type" = 'application' and da."target_id" in (
+        select a."id" from "applications" a where a."candidate_id" = ${candidateId}
+      ))
+      or (da."target_type" = 'offer' and da."target_id" in (
+        select o."id" from "offers" o where o."candidate_id" = ${candidateId}
+      ))
+  )`;
+}
+
+const openOrHired = (candidateId: SQL) => sql`exists (
+  select 1 from "applications" a where a."candidate_id" = ${candidateId} and a."status" in ('active', 'hired')
+)`;
+
+/**
+ * Lock the candidate for the rest of the transaction. Whatever would add a row
+ * for them now waits, so the checks that follow stay true until the commit.
+ */
+async function lockCandidate(tx: Tx, candidateId: string, workspaceId: string) {
+  const [candidate] = await tx
+    .select({ anonymizedAt: candidates.anonymizedAt, avatarUrl: candidates.avatarUrl })
+    .from(candidates)
+    .where(and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId)))
+    .for("update");
+  return candidate;
+}
+
+/** Why retention may not touch this candidate, read under their lock. */
+async function blockedBy(tx: Tx, candidateId: string) {
+  const [row] = (await tx.execute(sql`
+    select ${openOrHired(sql`${candidateId}::uuid`)} as "busy", ${underLegalHold(sql`${candidateId}::uuid`)} as "held"
+  `)) as unknown as Array<{ busy: boolean; held: boolean }>;
+  if (row!.busy) return "skipped_blocking_status" as const;
+  if (row!.held) return "skipped_legal_hold" as const;
+  return null;
+}
+
+/**
+ * Erase the stored files nothing kept points at. Under the candidate's lock, so
+ * no file of an application that just arrived is lost.
+ */
+async function eraseFiles(keys: Iterable<string>, kept: ReadonlySet<string>) {
+  const results = await Promise.allSettled(
+    [...new Set(keys)].filter((key) => !kept.has(key)).map((key) => storage.delete(key)),
+  );
+  if (results.some((result) => result.status === "rejected")) {
+    throw new Error("Could not erase every stored object.");
+  }
+}
+
 /**
  * Anonymize one candidate for data-retention compliance: redact PII, delete
- * their documents' stored bytes, clear the copies on applications, messages
- * and operational payloads (`retention-copies.ts`), keep the candidate +
- * pipeline rows for historical metrics. Idempotent (guarded by `anonymizedAt is null`) and safe
- * to retry — storage deletion happens before any DB write, and the whole
- * write set is one transaction.
+ * their documents except signed ones and those of accepted offers
+ * (`retention-documents.ts`), clear the copies and what was written about them
+ * (`retention-copies.ts`), and keep the candidate and pipeline rows for
+ * historical metrics. One transaction, safe to retry.
  */
 export async function anonymizeCandidateForRetention(
   candidateId: string,
   workspaceId: string,
   thresholdMonths: number,
+  /** From `findCandidatePayloads` for the whole batch; found here when absent. */
+  found?: PayloadMatches,
 ): Promise<RetentionOutcome> {
-  const [blocking] = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(and(eq(applications.candidateId, candidateId), inArray(applications.status, ["active", "hired"])))
-    .limit(1);
-  if (blocking) return "skipped_blocking_status";
-
-  const candidateApplications = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(eq(applications.candidateId, candidateId));
-  const applicationIds = candidateApplications.map((row) => row.id);
-
-  const associatedDocs = await db
-    .select({ documentId: documentAssociations.documentId })
-    .from(documentAssociations)
-    .where(
-      and(
-        eq(documentAssociations.workspaceId, workspaceId),
-        or(
-          and(eq(documentAssociations.targetType, "candidate"), eq(documentAssociations.targetId, candidateId)),
-          applicationIds.length > 0
-            ? and(eq(documentAssociations.targetType, "application"), inArray(documentAssociations.targetId, applicationIds))
-            : undefined,
-        ),
-      ),
-    );
-  const documentIds = [...new Set(associatedDocs.map((row) => row.documentId).filter((id): id is string => Boolean(id)))];
-
-  // documentLegalHolds restricts deletion of its document even after release
-  // (see the schema comment) — any hold history at all blocks this candidate.
-  if (documentIds.length > 0) {
-    const [hold] = await db
-      .select({ id: documentLegalHolds.id })
-      .from(documentLegalHolds)
-      .where(inArray(documentLegalHolds.documentId, documentIds))
-      .limit(1);
-    if (hold) return "skipped_legal_hold";
-  }
-
-  const [documentRows, versionRows, fileRows, candidateRow, copyKeys] = await Promise.all([
-    documentIds.length > 0
-      ? db.select({ storageKey: documents.storageKey }).from(documents).where(inArray(documents.id, documentIds))
-      : Promise.resolve([]),
-    documentIds.length > 0
-      ? db
-          .select({ storageKey: documentVersions.storageKey })
-          .from(documentVersions)
-          .where(inArray(documentVersions.documentId, documentIds))
-      : Promise.resolve([]),
-    db.select({ fileUrl: candidateFiles.fileUrl }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)),
-    db.select({ avatarUrl: candidates.avatarUrl }).from(candidates).where(eq(candidates.id, candidateId)).limit(1),
-    candidateCopyStorageKeys({ candidateId, workspaceId }),
-  ]);
-
-  const rawKeys = [...documentRows.map((r) => r.storageKey), ...versionRows.map((r) => r.storageKey)];
-  const urlKeys = [...fileRows.map((r) => r.fileUrl), candidateRow[0]?.avatarUrl]
-    .filter((url): url is string => Boolean(url))
-    .map((url) => workspaceStorageKeyFromUrl(workspaceId, url))
-    .filter((key): key is string => Boolean(key));
-  const storageKeys = new Set([...rawKeys, ...urlKeys, ...copyKeys]);
-
-  const storageResults = await Promise.allSettled([...storageKeys].map((key) => storage.delete(key)));
-  if (storageResults.some((result) => result.status === "rejected")) {
-    log.error({ candidateId }, "retention: could not erase every stored object, will retry next run");
-    return "failed";
-  }
-
   try {
-    await db.transaction(async (tx) => {
-      if (documentIds.length > 0) {
-        await tx.delete(documents).where(inArray(documents.id, documentIds));
+    const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
+    return await db.transaction(async (tx) => {
+      const candidate = await lockCandidate(tx, candidateId, workspaceId);
+      if (!candidate || candidate.anonymizedAt) {
+        throw new Error("Candidate was already anonymized or removed.");
       }
+      const blocked = await blockedBy(tx, candidateId);
+      if (blocked) return blocked;
+
+      const ref = { candidateId, workspaceId };
+      const owned = await candidateOwnedIds(tx, ref);
+      const theirs = await candidateDocuments(tx, ref, owned);
+      const files = await tx
+        .select({ fileUrl: candidateFiles.fileUrl })
+        .from(candidateFiles)
+        .where(eq(candidateFiles.candidateId, candidateId));
+      const urlKeys = [...files.map((file) => file.fileUrl), candidate.avatarUrl]
+        .flatMap((url) => (url ? [workspaceStorageKeyFromUrl(workspaceId, url)] : []))
+        .filter((key): key is string => Boolean(key));
+      const copyKeys = await candidateCopyStorageKeys(ref, tx);
+
+      // Before the redaction below: these still need the candidate's own details.
+      await clearCandidateCopies(tx, {
+        ...ref,
+        documentIds: [...theirs.erase, ...theirs.keep.map((row) => row.id)],
+        payloads,
+      });
+      await applyDocumentRetention(tx, ref, theirs);
+
       // Derived artifacts can retain candidate data even after the raw resume
       // is removed. They are not needed for anonymized historical metrics.
       await tx.delete(aiEvaluations).where(eq(aiEvaluations.candidateId, candidateId));
@@ -189,11 +214,8 @@ export async function anonymizeCandidateForRetention(
       // period ends it goes, even though anonymized pipeline metrics stay.
       await deleteSelfIdentification({ workspaceId, candidateId }, tx);
 
-      // Before the redaction below: it still needs the candidate's own address.
-      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds });
-
       const now = new Date();
-      const [updated] = await tx
+      await tx
         .update(candidates)
         .set({
           firstName: "Redacted",
@@ -214,9 +236,7 @@ export async function anonymizeCandidateForRetention(
           anonymizedAt: now,
           updatedAt: now,
         })
-        .where(and(eq(candidates.id, candidateId), isNull(candidates.anonymizedAt)))
-        .returning({ id: candidates.id });
-      if (!updated) throw new Error("Candidate was already anonymized or removed.");
+        .where(eq(candidates.id, candidateId));
 
       await tx.insert(activityEvents).values({
         workspaceId,
@@ -224,41 +244,50 @@ export async function anonymizeCandidateForRetention(
         entityType: "candidate",
         entityId: candidateId,
         type: "candidate.anonymized",
-        metadata: { reason: "data_retention", thresholdMonths, documentsDeleted: documentIds.length, redactionVersion: REDACTION_VERSION },
+        metadata: {
+          reason: "data_retention",
+          thresholdMonths,
+          ...retentionSummary(theirs),
+          redactionVersion: REDACTION_VERSION,
+        },
       });
+
+      // Last: a failure here rolls the rows back and the next run retries.
+      await eraseFiles([...theirs.eraseKeys, ...urlKeys, ...copyKeys], theirs.keepKeys);
+      return "anonymized" as const;
     });
   } catch (error) {
-    log.error({ error, candidateId }, "retention: anonymization transaction failed");
+    if (error instanceof CandidateBusyError) return "skipped_blocking_status";
+    log.error({ error, candidateId }, "retention: anonymization failed, will retry next run");
     return "failed";
   }
-
-  return "anonymized";
 }
 
 /**
- * Candidates anonymized before anonymization covered everything it covers now.
- * The version on the activity entry is the marker, so a cleaned candidate is
- * never selected again.
+ * Candidates anonymized before anonymization covered everything it covers now,
+ * and new ones due their second pass. The version and `settled` on the activity
+ * entry are the markers, so a finished candidate is never selected again.
  */
 export async function findAnonymizedCandidatesToClean(
   limit: number,
 ): Promise<Array<{ id: string; workspaceId: string }>> {
+  const marked = (extra: SQL) => sql`exists (
+    select 1 from "activity_events" ae
+    where ae."entity_type" = 'candidate' and ae."entity_id" = ${candidates.id}
+      and ae."type" = 'candidate.anonymized'
+      and (ae."metadata"->>'redactionVersion')::int >= ${REDACTION_VERSION} and ${extra}
+  )`;
   return db
     .select({ id: candidates.id, workspaceId: candidates.workspaceId })
     .from(candidates)
     .where(
       and(
         isNotNull(candidates.anonymizedAt),
-        sql`not exists (
-          select 1 from "activity_events" ae
-          where ae."entity_type" = 'candidate' and ae."entity_id" = ${candidates.id}
-            and ae."type" = 'candidate.anonymized'
-            and (ae."metadata"->>'redactionVersion')::int >= ${REDACTION_VERSION}
-        )`,
-        sql`not exists (
-          select 1 from "applications" a
-          where a."candidate_id" = ${candidates.id} and a."status" in ('active', 'hired')
-        )`,
+        sql`not ${marked(sql`ae."metadata"->>'settled' = 'true'`)}`,
+        // Work that was already under way can write once more; give it time.
+        sql`(not ${marked(sql`true`)} or ${candidates.anonymizedAt} <= now() - make_interval(mins => ${SETTLE_MINUTES}))`,
+        sql`not ${openOrHired(sql`${candidates.id}`)}`,
+        sql`not ${underLegalHold(sql`${candidates.id}`)}`,
       ),
     )
     .orderBy(candidates.anonymizedAt, candidates.id)
@@ -267,35 +296,40 @@ export async function findAnonymizedCandidatesToClean(
 
 /**
  * Finish the anonymization of a candidate that was anonymized under an older
- * `REDACTION_VERSION`. Idempotent; a failure leaves the marker unset, so the
- * next run retries.
+ * `REDACTION_VERSION`, or go over a recent one a second time. Idempotent; a
+ * failure leaves the marker unset, so the next run retries.
  */
 export async function cleanAnonymizedCandidate(
   candidateId: string,
   workspaceId: string,
-): Promise<"cleaned" | "failed"> {
+  found?: PayloadMatches,
+): Promise<"cleaned" | "busy" | "failed"> {
   try {
-    const storageKeys = await candidateCopyStorageKeys({ candidateId, workspaceId });
-    await Promise.all(storageKeys.map((key) => storage.delete(key)));
+    const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
     await db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select({ id: candidates.id })
-        .from(candidates)
-        .where(
-          and(
-            eq(candidates.id, candidateId),
-            eq(candidates.workspaceId, workspaceId),
-            isNotNull(candidates.anonymizedAt),
-          ),
-        )
-        .for("update");
-      if (!locked) throw new Error("The candidate is not anonymized.");
-      await clearCandidateCopies(tx, { candidateId, workspaceId });
+      const candidate = await lockCandidate(tx, candidateId, workspaceId);
+      if (!candidate?.anonymizedAt || (await blockedBy(tx, candidateId))) {
+        throw new Error("The candidate can no longer be cleaned.");
+      }
+      const ref = { candidateId, workspaceId };
+      const owned = await candidateOwnedIds(tx, ref);
+      // Only what was there when they were anonymized; later uploads are not old data.
+      const theirs = await candidateDocuments(tx, ref, owned, candidate.anonymizedAt);
+      const copyKeys = await candidateCopyStorageKeys(ref, tx);
+      await clearCandidateCopies(tx, {
+        ...ref,
+        documentIds: [...theirs.erase, ...theirs.keep.map((row) => row.id)],
+        payloads,
+      });
+      await applyDocumentRetention(tx, ref, theirs);
 
+      const summary = theirs.erase.length + theirs.keep.length > 0 ? retentionSummary(theirs) : {};
+      const marker = { redactionVersion: REDACTION_VERSION, settled: true };
       const marked = await tx
         .update(activityEvents)
         .set({
-          metadata: sql`coalesce(${activityEvents.metadata}, '{}'::jsonb) || jsonb_build_object('redactionVersion', ${REDACTION_VERSION}::int)`,
+          metadata: sql`coalesce(${activityEvents.metadata}, '{}'::jsonb) || ${JSON.stringify(marker)}::jsonb
+            || case when ${activityEvents.metadata} ? 'documentsRetained' then '{}'::jsonb else ${JSON.stringify(summary)}::jsonb end`,
           updatedAt: sql`${activityEvents.updatedAt}`,
         })
         .where(
@@ -314,12 +348,14 @@ export async function cleanAnonymizedCandidate(
           entityType: "candidate",
           entityId: candidateId,
           type: "candidate.anonymized",
-          metadata: { reason: "data_retention", redactionVersion: REDACTION_VERSION },
+          metadata: { reason: "data_retention", ...summary, ...marker },
         });
       }
+      await eraseFiles([...theirs.eraseKeys, ...copyKeys], theirs.keepKeys);
     });
     return "cleaned";
   } catch (error) {
+    if (error instanceof CandidateBusyError) return "busy";
     log.error({ error, candidateId }, "retention: could not finish an earlier anonymization, will retry next run");
     return "failed";
   }

@@ -332,6 +332,13 @@ function ToolStatus({
   );
 }
 
+/** A message data retention replaced, shown in the reader's language. */
+function isRemovedPart(part: unknown): boolean {
+  return Boolean(
+    (part as { providerMetadata?: { harly?: { removed?: boolean } } }).providerMetadata?.harly?.removed,
+  );
+}
+
 // ─── Rich tool-result cards ───────────────────────────────────────────────────
 // Render select read-tool outputs as native cards instead of leaning on the
 // model to re-describe them. Unknown shapes render nothing (the model's text
@@ -2585,7 +2592,7 @@ function HarlyChat({
               if (message.role === "user") {
                 const text = message.parts
                   .filter((p) => p.type === "text")
-                  .map((p) => (p as { text: string }).text)
+                  .map((p) => (isRemovedPart(p) ? t("removedByRetention") : (p as { text: string }).text))
                   .join("");
                 const ordinal = messages
                   .slice(0, messageIndex)
@@ -2648,7 +2655,8 @@ function HarlyChat({
 
               parts.forEach((part, i) => {
                 if (part.type === "text") {
-                  if (part.text) textParts.push(part.text);
+                  if (isRemovedPart(part)) textParts.push(t("removedByRetention"));
+                  else if (part.text) textParts.push(part.text);
                   return;
                 }
                 if (part.type === "error") {

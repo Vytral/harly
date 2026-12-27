@@ -204,8 +204,9 @@ Documents carry personal data, so Harly supports retention and expiry:
   signature status: a signed document stays signed, and the owner is notified
   that it needs review. Only a signature request that is still waiting for a
   signer when its signing link runs out becomes **Expired**.
-- **Retention:** an opt-in retention job anonymizes or removes documents after
-  a defined period, in line with your [privacy settings](/security/privacy).
+- **Retention:** when the opt-in retention job anonymizes a candidate, it
+  deletes their unsigned documents and keeps signed ones and those of accepted
+  offers. See [what anonymization keeps](/security/privacy#signed-documents).
 - **Legal hold:** a document under legal hold is protected from deletion until
   the hold is released.
 
