@@ -125,7 +125,7 @@ export type CreateInterviewOptions = {
   /** Something the new interview settles, in the same transaction. Either step may throw to refuse. */
   closing?: {
     claim(tx: Tx): Promise<void>;
-    commit(tx: Tx): Promise<PersistedDomainEvent[]>;
+    commit(tx: Tx, interview: Interview): Promise<PersistedDomainEvent[]>;
   };
   source?: InterviewSource;
   meetingProvider?: MeetingProvider;
@@ -494,7 +494,7 @@ export async function createInterview(
       }),
     );
     if (guard) pending.events.push(...(await guard.commit(tx, interview)));
-    if (options.closing) pending.events.push(...(await options.closing.commit(tx)));
+    if (options.closing) pending.events.push(...(await options.closing.commit(tx, interview)));
     return { created: interview, existing: false, candidateOverlap };
   });
 

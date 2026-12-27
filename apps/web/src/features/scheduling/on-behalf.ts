@@ -37,10 +37,12 @@ export async function closingInvitation(
         .for("update");
       if (!open) throw new SchedulingError("not_open");
     },
-    async commit(tx) {
+    // The interview keeps the link to its invitation: its type and whether
+    // interviewer names are shown come from it.
+    async commit(tx, interview) {
       const [closed] = await tx
         .update(interviewInvitations)
-        .set({ status: "revoked", closeReason: "booked_manually", updatedAt: new Date() })
+        .set({ status: "revoked", closeReason: "booked_manually", interviewId: interview.id, updatedAt: new Date() })
         .where(theirs)
         .returning();
       await releaseHolds(tx, ctx.workspaceId, invitationId);

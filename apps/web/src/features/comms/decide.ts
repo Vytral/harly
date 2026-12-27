@@ -138,7 +138,8 @@ export type TeamRecipient = {
   userId: string;
   because: "explicit" | "owner" | "team" | "follower" | "admin" | "stage_rule";
   inApp: boolean;
-  email: { mode: EmailMode; notBefore: Date | null };
+  /** `chosen`: the member or the workspace asked for this mode; it is not the built-in one. */
+  email: { mode: EmailMode; notBefore: Date | null; chosen?: true };
 };
 
 export type Decision = {
@@ -744,10 +745,11 @@ function teamFor(
       Boolean(team?.has(row.userId)) ||
       (!activeTeam && row.role === "owner");
     const chosen = own?.email ?? (emailed ? shared?.email : undefined);
+    const asked = !kind.emailLocked && chosen && kind.emailModes.includes(chosen) ? chosen : null;
     const mode = kind.emailLocked
       ? kind.defaultEmail
-      : chosen && kind.emailModes.includes(chosen)
-        ? chosen
+      : asked
+        ? asked
         : emailed
           ? kind.defaultEmail
           : "off";
@@ -756,7 +758,7 @@ function teamFor(
         userId: row.userId,
         because,
         inApp: kind.inAppLocked || (own?.inApp ?? shared?.inApp ?? true),
-        email: { mode, notBefore: null },
+        email: { mode, notBefore: null, ...(asked ? { chosen: true as const } : {}) },
       },
     ];
   });

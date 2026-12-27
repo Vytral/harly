@@ -394,7 +394,8 @@ describe.skipIf(!runPipelineIntegration)("held times, interview types and bookin
 
       await byHand(invitation.id, who.applicationId, who.candidateId, first!);
 
-      expect(await scheduled(who.applicationId)).toHaveLength(1);
+      const [made] = await scheduled(who.applicationId);
+      expect((await rowOf(invitation.id)).interviewId).toBe(made!.id);
       expect(await holdsOf(invitation.id)).toEqual([]);
       const [listed] = await listInvitations(ctx(), { applicationId: who.applicationId });
       expect(listed).toMatchObject({ state: "booked_by_team", bookingUrl: null });

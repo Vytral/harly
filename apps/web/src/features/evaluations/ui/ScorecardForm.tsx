@@ -31,7 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAiEnabled } from "@/components/ai/AiAvailability";
 import { cn } from "@/lib/utils";
 
-import { CriteriaFields } from "./CriteriaFields";
+import { CriteriaFields, type CriteriaPlan } from "./CriteriaFields";
 import { assessmentsOf, useScorecardValues, type Assessment } from "./use-scorecard-setup";
 
 const RATINGS = [
@@ -241,6 +241,8 @@ export type ScorecardFormHandle = {
 };
 
 export type ScorecardFormProps = ScorecardTarget & {
+  /** An interview kit laid over the criteria. */
+  plan?: CriteriaPlan;
   /** A draft held by the caller. The target props must be the ones it was made with. */
   controller?: ScorecardDraft;
   /** Replaces the default Save button, for a dialog or sheet footer. */
@@ -258,7 +260,7 @@ export type ScorecardFormProps = ScorecardTarget & {
  * Give it a `key` of the application (and interview) when the target can change
  * while mounted, so one candidate's draft never carries over to another.
  */
-export function ScorecardForm({ controller, footer, ref, ...target }: ScorecardFormProps) {
+export function ScorecardForm({ controller, footer, plan, ref, ...target }: ScorecardFormProps) {
   const own = useScorecardDraft(target);
   const draft = controller ?? own;
   const {
@@ -319,7 +321,7 @@ export function ScorecardForm({ controller, footer, ref, ...target }: ScorecardF
         </div>
       ) : null}
       {setup?.criteria ? (
-        <CriteriaFields criteria={setup.criteria} assessments={assessments} onChange={assess} />
+        <CriteriaFields criteria={setup.criteria} assessments={assessments} onChange={assess} plan={plan} />
       ) : null}
       <div className="space-y-2">
         <p id={ratingLabelId} className="text-small font-medium text-near-ink">{t("overallRating")}</p>

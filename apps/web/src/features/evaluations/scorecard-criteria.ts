@@ -58,7 +58,7 @@ async function findRubric(
 }
 
 /** Disqualifiers and resume-only criteria are not rated in an interview. */
-function assessed(criterion: Criterion): boolean {
+export function assessedInInterview(criterion: Criterion): boolean {
   return !criterion.excluded && criterion.assessedIn !== "application";
 }
 
@@ -71,7 +71,7 @@ export async function loadScorecardCriteria(input: {
 }): Promise<ScorecardCriteria | null> {
   const rubric = await findRubric(input, db);
   if (!rubric) return null;
-  const all = (await loadRubricCriteria([rubric.id])).get(rubric.id)!.filter(assessed);
+  const all = (await loadRubricCriteria([rubric.id])).get(rubric.id)!.filter(assessedInInterview);
   const shown = input.seesPrivate ? all : all.filter((criterion) => !criterion.isPrivate);
   if (all.length === 0) return null;
   return {
@@ -82,7 +82,8 @@ export async function loadScorecardCriteria(input: {
       key: criterion.key,
       label: criterion.label,
       guidance: input.seesPrivate ? (criterion.description ?? null) : null,
-      anchors: criterion.anchors ?? null,
+      // The anchors say what good evidence looks like: guidance, too.
+      anchors: input.seesPrivate ? (criterion.anchors ?? null) : null,
     })),
   };
 }
@@ -118,7 +119,7 @@ export async function resolveScorecardEntries(
     rubric
       ? (await loadRubricCriteria([rubric.id], database))
           .get(rubric.id)!
-          .filter((criterion) => assessed(criterion) && (input.seesPrivate || !criterion.isPrivate))
+          .filter((criterion) => assessedInInterview(criterion) && (input.seesPrivate || !criterion.isPrivate))
           .map((criterion) => [criterion.key, criterion])
       : [],
   );

@@ -337,7 +337,7 @@ const CASES: Case[] = [
   c("privacy request incomplete", "privacy.request.received", {}),
   c("privacy request candidate gone", "privacy.request.received", { candidateEmail: "nobody@example.test" }),
   c("privacy request sample", "privacy.request.received", { candidateEmail: SAMPLE }),
-  c("unknown kind", "team.digest", { to: "owner@example.test" }),
+  c("unknown kind", "newsletter.weekly", { to: "owner@example.test" }),
 ];
 
 async function html(react: React.ReactElement) {

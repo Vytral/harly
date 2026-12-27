@@ -38,7 +38,10 @@ import { PipelineFilters, usePipelineSearch } from "@/features/pipeline/Pipeline
 import { ALL_STAGES, PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
 import type { PipelinePage } from "@/features/pipeline/pages";
 import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
-import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
+import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
+import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkRuns } from "@/features/bulk/BulkRuns";
+import type { BulkActionKind } from "@/features/bulk/types";
 import { reviewSessionHref } from "@/features/review-session/shared";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
@@ -76,7 +79,7 @@ import {
 import { ShortDate } from "@/lib/date-hydration";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { bulkActionPolicy, bulkDestinationState } from "@/features/pipeline/bulk-actions";
-import { BulkLimitNotice, useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
+import { useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
 import { WithGateReason } from "@/features/applications/gate-ui";
 import {
   HireWithoutOfferDialog,
@@ -139,6 +142,11 @@ export function PipelineList({
   // A new filter starts with nothing selected.
   if (selection.search !== search) setSelection({ search, ids: new Set() });
   const selected = selection.ids;
+  /** "Every match of this tab" for more people than the screen holds: the server reads the filter. */
+  const [everyMatch, setEveryMatch] = useState<string | null>(null);
+  const [bulkRequest, setBulkRequest] = useState<BulkRequest | null>(null);
+  const [bulkStarted, setBulkStarted] = useState<string | null>(null);
+  const tBulk = useTranslations("features.bulk.actions");
   const setSelected = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
     setSelection((current) => ({
       ...current,
@@ -191,7 +199,10 @@ export function PipelineList({
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((a) => selected.has(a.id));
 
+  const allMatching = everyMatch === `${activeStage}?${search}`;
+
   function toggleAll() {
+    setEveryMatch(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (allVisibleSelected) filtered.forEach((a) => next.delete(a.id));
@@ -201,6 +212,7 @@ export function PipelineList({
   }
 
   function toggleOne(id: string) {
+    setEveryMatch(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -224,8 +236,15 @@ export function PipelineList({
     [pages.slices],
   );
 
-  /** Every match of the tab, up to the most a bulk action takes. */
+  /**
+   * Every match of the tab. Up to what an immediate action takes they are
+   * loaded; past that only the filter is kept, for a background action.
+   */
   async function selectAllMatching() {
+    if (count > MAX_OWNER_BULK) {
+      setEveryMatch(`${activeStage}?${search}`);
+      return;
+    }
     const all = await pages.loadAll(activeStage, count);
     if (all) setSelected(new Set(all.map((a) => a.id)));
   }
@@ -382,6 +401,42 @@ export function PipelineList({
   const selectedRows = selectedIds.flatMap((id) => applicationsById.get(id) ?? []);
   const policy = bulkActionPolicy(selectedRows, { canAssignOwner });
   const blocked = useBulkBlockText(selectedIds.length);
+  // Past what one request takes, the actions run in the background.
+  const background = allMatching || selectedIds.length > MAX_BULK_APPLICATIONS;
+
+  function clearSelection() {
+    setEveryMatch(null);
+    setSelected(new Set());
+  }
+
+  function openBulk(action: BulkActionKind) {
+    setBulkRequest({
+      action,
+      selection: allMatching
+        ? {
+            kind: "pipeline",
+            jobId,
+            stageId: activeStage === ALL_STAGES ? null : activeStage,
+            search,
+          }
+        : { kind: "ids", applicationIds: selectedIds },
+      ...(action === "move"
+        ? {
+            stages: orderedStages
+              .filter((stage) => !terminalOutcomeOfStage(stage))
+              .map((stage) => ({ id: stage.id, name: stageLabel(stage.name, tStages) })),
+          }
+        : {}),
+    });
+  }
+
+  const bulkButtons = (actions: BulkActionKind[]) =>
+    actions.map((action) => (
+      <Button key={action} size="sm" variant="outline" disabled={isPending} onClick={() => openBulk(action)}>
+        {tBulk(action)}
+      </Button>
+    ));
+
   const reviewStage = orderedStages.find(
     (stage) => stage.id === activeStage && !terminalOutcomeOfStage(stage),
   );
@@ -428,96 +483,100 @@ export function PipelineList({
         </div>
       </div>
 
+      <BulkRuns startedId={bulkStarted} />
+
       {/* Bulk bar */}
-      {selectedIds.length > 0 ? (
+      {selectedIds.length > 0 || allMatching ? (
         <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-2 duration-200 animate-in fade-in slide-in-from-top-1 sm:mx-5">
-          <span className="text-sm font-medium text-near-ink">{t("selectedCount", { count: selectedIds.length })}</span>
+          <span className="text-sm font-medium text-near-ink">{t("selectedCount", { count: allMatching ? count : selectedIds.length })}</span>
           <div className="ml-auto flex flex-wrap gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={isPending}>
-                  <ArrowRightLeft className="size-4" />
-                  {t("moveToStage")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                {orderedStages.map((stage) => {
-                  const state = bulkDestinationState(policy, terminalOutcomeOfStage(stage), selectedIds.length);
-                  return (
-                    <DropdownMenuItem
-                      key={stage.id}
-                      disabled={state.state !== "allowed"}
-                      onSelect={() => moveToStage(selectedIds, stage)}
+            {background ? (
+              bulkButtons(["move", "reject", ...(canAssignOwner ? (["owner", "tag", "pool"] as const) : []), "email"])
+            ) : (
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" disabled={isPending}>
+                      <ArrowRightLeft className="size-4" />
+                      {t("moveToStage")}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
+                    {orderedStages.map((stage) => {
+                      const state = bulkDestinationState(policy, terminalOutcomeOfStage(stage), selectedIds.length);
+                      return (
+                        <DropdownMenuItem
+                          key={stage.id}
+                          disabled={state.state !== "allowed"}
+                          onSelect={() => moveToStage(selectedIds, stage)}
+                        >
+                          <span>
+                            {stageLabel(stage.name, tStages)}
+                            {state.state === "disabled" ? (
+                              <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                            ) : null}
+                          </span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <WithGateReason {...blocked.gate(policy.hire)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isPending || policy.hire.state !== "allowed"}
+                    onClick={() => void applyStatus(selectedIds, "hired")}
+                  >
+                    <CheckCircle2 className="size-4 text-success-olive" />
+                    {t("hire")}
+                  </Button>
+                </WithGateReason>
+                <WithGateReason {...blocked.gate(policy.reject)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isPending || policy.reject.state !== "allowed"}
+                    onClick={() => void applyStatus(selectedIds, "rejected")}
+                  >
+                    <XCircle className="size-4 text-destructive" />
+                    {t("reject")}
+                  </Button>
+                </WithGateReason>
+                {policy.reactivate.state !== "hidden" ? (
+                  <WithGateReason {...blocked.gate(policy.reactivate)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending || policy.reactivate.state !== "allowed"}
+                      onClick={() => void applyStatus(selectedIds, "active")}
                     >
-                      <span>
-                        {stageLabel(stage.name, tStages)}
-                        {state.state === "disabled" ? (
-                          <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
-                        ) : null}
-                      </span>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <WithGateReason {...blocked.gate(policy.hire)}>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isPending || policy.hire.state !== "allowed"}
-                onClick={() => void applyStatus(selectedIds, "hired")}
-              >
-                <CheckCircle2 className="size-4 text-success-olive" />
-                {t("hire")}
-              </Button>
-            </WithGateReason>
-            <WithGateReason {...blocked.gate(policy.reject)}>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isPending || policy.reject.state !== "allowed"}
-                onClick={() => void applyStatus(selectedIds, "rejected")}
-              >
-                <XCircle className="size-4 text-destructive" />
-                {t("reject")}
-              </Button>
-            </WithGateReason>
-            {policy.reactivate.state !== "hidden" ? (
-              <WithGateReason {...blocked.gate(policy.reactivate)}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isPending || policy.reactivate.state !== "allowed"}
-                  onClick={() => void applyStatus(selectedIds, "active")}
-                >
-                  <RotateCcw className="size-4" />
-                  {t("reactivate")}
-                </Button>
-              </WithGateReason>
-            ) : null}
-            {policy.assignOwner.state !== "hidden" ? (
-              <WithGateReason {...blocked.gate(policy.assignOwner)}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isPending || policy.assignOwner.state !== "allowed"}
-                  onClick={() => setOwnerOpen(true)}
-                >
-                  <UserPlus className="size-4" />
-                  {tOwner("bulkAction")}
-                </Button>
-              </WithGateReason>
-            ) : null}
-            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                      <RotateCcw className="size-4" />
+                      {t("reactivate")}
+                    </Button>
+                  </WithGateReason>
+                ) : null}
+                {policy.assignOwner.state !== "hidden" ? (
+                  <WithGateReason {...blocked.gate(policy.assignOwner)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending || policy.assignOwner.state !== "allowed"}
+                      onClick={() => setOwnerOpen(true)}
+                    >
+                      <UserPlus className="size-4" />
+                      {tOwner("bulkAction")}
+                    </Button>
+                  </WithGateReason>
+                ) : null}
+                {canAssignOwner ? bulkButtons(["tag", "pool"]) : null}
+              </>
+            )}
+            <Button size="sm" variant="ghost" onClick={clearSelection}>
               {t("clear")}
             </Button>
           </div>
-          <BulkLimitNotice
-            count={selectedIds.length}
-            canAssignOwner={canAssignOwner}
-            onKeepFirst={(max) => setSelected(new Set(selectedIds.slice(0, max)))}
-          />
         </div>
       ) : null}
 
@@ -531,21 +590,15 @@ export function PipelineList({
             aria-label={t("selectAllVisible", { count: filtered.length })}
           />
           <label htmlFor={selectAllId} className="text-[12.5px] font-medium text-soft-ink">{t("selectAllVisible", { count: filtered.length })}</label>
-          {allVisibleSelected && remaining > 0 ? (
-            count <= MAX_OWNER_BULK ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={pages.loading.has(activeStage)}
-                onClick={() => void selectAllMatching()}
-              >
-                {tPaging("selectAllMatching", { count })}
-              </Button>
-            ) : (
-              <span className="text-xs text-soft-ink">
-                {tPaging("selectLimit", { count, max: MAX_OWNER_BULK })}
-              </span>
-            )
+          {allVisibleSelected && remaining > 0 && !allMatching ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pages.loading.has(activeStage)}
+              onClick={() => void selectAllMatching()}
+            >
+              {tPaging("selectAllMatching", { count })}
+            </Button>
           ) : null}
           <span className="type-col-head ml-auto hidden uppercase sm:block">{t("stageHeader")}</span>
         </div>
@@ -687,6 +740,15 @@ export function PipelineList({
           onScheduled={() => router.refresh()}
         />
       ) : null}
+
+      <BulkDialog
+        request={bulkRequest}
+        onClose={() => setBulkRequest(null)}
+        onStarted={(id) => {
+          setBulkStarted(id);
+          clearSelection();
+        }}
+      />
 
       {followUp ? (
         <FollowUpDialog

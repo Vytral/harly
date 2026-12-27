@@ -10,6 +10,7 @@ type WorkableCandidateListItem = { id?: string | null };
 type WorkableCandidate = {
   id?: string | null;
   resume_url?: string | null;
+  resume_metadata?: { filename?: string | null } | null;
   firstname?: string | null;
   lastname?: string | null;
   name?: string | null;
@@ -144,8 +145,9 @@ export const workableSource: SourceAdapter = {
     return { externalId: id, personId: id, values: row?.values ?? null };
   },
   async resume(credentials, id, http) {
-    const url = text((await show(credentials, id, http)).resume_url);
-    return url ? { url, fileName: decodeFileName(url) } : null;
+    const candidate = await show(credentials, id, http);
+    const url = text(candidate.resume_url);
+    return url ? { url, fileName: text(candidate.resume_metadata?.filename) || decodeFileName(url) } : null;
   },
 };
 
