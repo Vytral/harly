@@ -852,6 +852,16 @@
       "days": "{days} j dans l’étape (SLA {sla} j)",
       "empty": "Rien n’est bloqué. Vos candidats avancent.",
       "title": "Sans mouvement"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Horaires d’entretien par défaut",
+            "keywords": "disponibilité, entretien, horaires de travail, planification, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "Par exemple : français, anglais",
         "commaSeparated": "Séparées par des virgules.",
         "availabilityTitle": "Disponibilité hebdomadaire",
-        "availabilityDescription": "Plages au format HH:mm-HH:mm. Séparez plusieurs plages d’un même jour par des virgules.",
+        "availabilityDescription": "Affichée sur votre profil d’équipe et utilisée pour les entretiens tant que vous n’enregistrez pas d’horaires d’entretien propres. Plages au format HH:mm-HH:mm, séparées par des virgules.",
         "days": {
           "monday": "Lun",
           "tuesday": "Mar",
@@ -10919,6 +10929,88 @@
           "ethnicity": "Origine ethnique",
           "disability": "Handicap",
           "veteranStatus": "Statut d’ancien combattant"
+        }
+      }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Disponibilité pour les entretiens",
+        "description": "Quand Harly peut proposer aux candidats un créneau avec vous. Votre profil public ne change pas.",
+        "descriptionColleague": "Quand Harly peut proposer aux candidats un créneau avec {name}. Son profil public ne change pas.",
+        "timeZone": "Fuseau horaire",
+        "inheritZone": "Non défini : {zone}",
+        "zoneSource": {
+          "own": "réglage propre",
+          "profile": "d’après le profil",
+          "workspace": "fuseau de l’espace de travail",
+          "utc": "aucun fuseau défini"
+        },
+        "weeklyTitle": "Horaires hebdomadaires",
+        "hoursSource": {
+          "own": "Horaires d’entretien propres.",
+          "profile": "Suit la disponibilité hebdomadaire du profil.",
+          "workspace": "Horaires par défaut de l’espace de travail.",
+          "default": "Horaires par défaut : du lundi au vendredi, de 9 h à 17 h."
+        },
+        "zoneInUse": "Heures du fuseau {zone}.",
+        "useInherited": "Ne plus utiliser des horaires d’entretien propres",
+        "maxPerDay": "Entretiens au maximum par jour",
+        "maxPerWeek": "Entretiens au maximum par semaine",
+        "noLimit": "Sans limite",
+        "exceptionsTitle": "Absences et heures supplémentaires",
+        "exceptionsHint": "Les dates sont dans le fuseau ci-dessus. Les notes ne sont visibles que par cette personne et par les gestionnaires d’entretiens, jamais par les candidats. Les dates passées sont supprimées à l’enregistrement.",
+        "noExceptions": "Rien de prévu.",
+        "kind": {
+          "off": "Absence",
+          "extra": "Heures supplémentaires"
+        },
+        "add": {
+          "off": "Ajouter une absence",
+          "extra": "Ajouter des heures"
+        },
+        "removeException": "Retirer l’entrée {number}",
+        "from": "Premier jour, entrée {number}",
+        "to": "Dernier jour, entrée {number}",
+        "allDay": "Toute la journée",
+        "startTime": "Heure de début, entrée {number}",
+        "endTime": "Heure de fin, entrée {number}",
+        "note": "Note, entrée {number}",
+        "notePlaceholder": "Note (facultative)",
+        "exceptionInvalid": "Le dernier jour ne peut pas précéder le premier, la période dure un an au plus et l’heure de fin doit suivre l’heure de début.",
+        "previewTitle": "Prochains créneaux réservables",
+        "previewHint": "Pour un entretien de {minutes} minutes, au moins 24 heures à l’avance, dans les 14 prochains jours. Heures du fuseau {zone}.",
+        "previewStale": "Enregistrez pour actualiser cette liste.",
+        "previewEmpty": "Aucun créneau réservable dans les 14 prochains jours.",
+        "calendarNotConnected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
+        "existingUnchanged": "Les entretiens déjà planifiés ne changent pas.",
+        "reload": "Charger la dernière version",
+        "saved": "Disponibilité enregistrée.",
+        "errors": {
+          "forbidden": "Vous ne pouvez pas modifier ceci.",
+          "not_found": "Cette personne n’est plus membre de l’espace de travail.",
+          "conflict": "Une version plus récente a été enregistrée. Chargez-la avant d’enregistrer à nouveau.",
+          "invalid": "Vérifiez les horaires, les limites et les dates."
+        },
+        "weekly": {
+          "off": "Indisponible",
+          "start": "{day} : de",
+          "end": "{day} : à",
+          "nextDay": "le lendemain",
+          "remove": "Retirer cette plage du {day}",
+          "add": "Ajouter une plage le {day}",
+          "copy": "Copier les horaires du {day} vers d’autres jours",
+          "copyWeekdays": "Copier du lundi au vendredi",
+          "copyAll": "Copier vers tous les jours",
+          "overlap": "Ces plages se chevauchent.",
+          "empty_range": "Le début et la fin ne peuvent pas être identiques."
+        },
+        "defaults": {
+          "title": "Horaires d’entretien par défaut",
+          "description": "Utilisés pour les intervieweurs sans horaires propres, ni pour les entretiens ni sur leur profil. Chacun les applique dans son fuseau. Les entretiens déjà planifiés ne changent pas.",
+          "custom": "Horaires définis pour cet espace de travail.",
+          "builtIn": "Valeur d’origine : du lundi au vendredi, de 9 h à 17 h.",
+          "reset": "Rétablir du lundi au vendredi, de 9 h à 17 h",
+          "noHours": "Choisissez au moins un jour."
         }
       }
     }

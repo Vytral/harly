@@ -852,6 +852,16 @@
       "days": "{days}d in fase (SLA {sla}d)",
       "empty": "Niets zit vast. Je kandidaten komen vooruit.",
       "title": "Geen voortgang"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Standaard gesprekstijden",
+            "keywords": "beschikbaarheid, sollicitatiegesprek, werktijden, planning, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "bijv. Engels, Spaans",
         "commaSeparated": "Gescheiden door komma’s.",
         "availabilityTitle": "Beschikbaarheid per week",
-        "availabilityDescription": "Bereiken in HH:mm-HH:mm. Scheid meerdere bereiken op dezelfde dag met komma’s.",
+        "availabilityDescription": "Zichtbaar op je teamprofiel en gebruikt voor gesprekken zolang je geen eigen gesprekstijden opslaat. Tijdvakken als HH:mm-HH:mm; scheid meerdere met komma’s.",
         "days": {
           "monday": "Ma",
           "tuesday": "Di",
@@ -10919,6 +10929,88 @@
           "ethnicity": "Etniciteit",
           "disability": "Beperking",
           "veteranStatus": "Veteranenstatus"
+        }
+      }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Beschikbaarheid voor gesprekken",
+        "description": "Wanneer Harly kandidaten een tijd met jou mag aanbieden. Je openbare profiel verandert niet.",
+        "descriptionColleague": "Wanneer Harly kandidaten een tijd met {name} mag aanbieden. Het openbare profiel verandert niet.",
+        "timeZone": "Tijdzone",
+        "inheritZone": "Niet ingesteld: {zone}",
+        "zoneSource": {
+          "own": "eigen instelling",
+          "profile": "uit het profiel",
+          "workspace": "tijdzone van de werkruimte",
+          "utc": "geen tijdzone ingesteld"
+        },
+        "weeklyTitle": "Weekrooster",
+        "hoursSource": {
+          "own": "Eigen gesprekstijden.",
+          "profile": "Volgt de wekelijkse beschikbaarheid op het profiel.",
+          "workspace": "Standaardtijden van de werkruimte.",
+          "default": "Standaardtijden: maandag tot en met vrijdag, 9 tot 17 uur."
+        },
+        "zoneInUse": "Tijden in {zone}.",
+        "useInherited": "Geen eigen gesprekstijden meer gebruiken",
+        "maxPerDay": "Maximaal aantal gesprekken per dag",
+        "maxPerWeek": "Maximaal aantal gesprekken per week",
+        "noLimit": "Geen limiet",
+        "exceptionsTitle": "Afwezigheid en extra uren",
+        "exceptionsHint": "Datums gelden in de tijdzone hierboven. Notities zijn alleen zichtbaar voor deze persoon en voor wie gesprekken beheert, nooit voor kandidaten. Verstreken datums worden bij het opslaan verwijderd.",
+        "noExceptions": "Niets gepland.",
+        "kind": {
+          "off": "Afwezigheid",
+          "extra": "Extra uren"
+        },
+        "add": {
+          "off": "Afwezigheid toevoegen",
+          "extra": "Extra uren toevoegen"
+        },
+        "removeException": "Regel {number} verwijderen",
+        "from": "Eerste dag, regel {number}",
+        "to": "Laatste dag, regel {number}",
+        "allDay": "Hele dag",
+        "startTime": "Begintijd, regel {number}",
+        "endTime": "Eindtijd, regel {number}",
+        "note": "Notitie, regel {number}",
+        "notePlaceholder": "Notitie (optioneel)",
+        "exceptionInvalid": "De laatste dag kan niet vóór de eerste liggen, de periode duurt hoogstens een jaar en de eindtijd moet na de begintijd liggen.",
+        "previewTitle": "Eerstvolgende boekbare tijden",
+        "previewHint": "Voor een gesprek van {minutes} minuten, minstens 24 uur vooraf, in de komende 14 dagen. Tijden in {zone}.",
+        "previewStale": "Sla op om deze lijst bij te werken.",
+        "previewEmpty": "Geen boekbare tijd in de komende 14 dagen.",
+        "calendarNotConnected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
+        "existingUnchanged": "Al geplande gesprekken blijven zoals ze zijn.",
+        "reload": "Nieuwste versie laden",
+        "saved": "Beschikbaarheid opgeslagen.",
+        "errors": {
+          "forbidden": "Je kunt dit niet wijzigen.",
+          "not_found": "Deze persoon is geen lid meer van de werkruimte.",
+          "conflict": "Iemand heeft een nieuwere versie opgeslagen. Laad die voordat je opnieuw opslaat.",
+          "invalid": "Controleer de tijden, limieten en datums."
+        },
+        "weekly": {
+          "off": "Niet beschikbaar",
+          "start": "{day}: van",
+          "end": "{day}: tot",
+          "nextDay": "volgende dag",
+          "remove": "Dit tijdvak op {day} verwijderen",
+          "add": "Tijdvak toevoegen op {day}",
+          "copy": "Tijden van {day} naar andere dagen kopiëren",
+          "copyWeekdays": "Kopiëren naar maandag t/m vrijdag",
+          "copyAll": "Kopiëren naar alle dagen",
+          "overlap": "Deze tijdvakken overlappen.",
+          "empty_range": "Begin en einde kunnen niet gelijk zijn."
+        },
+        "defaults": {
+          "title": "Standaard gesprekstijden",
+          "description": "Gelden voor gesprekspartners zonder eigen tijden, niet voor gesprekken en niet op hun profiel. Iedereen past ze toe in de eigen tijdzone. Al geplande gesprekken blijven zoals ze zijn.",
+          "custom": "Tijden ingesteld voor deze werkruimte.",
+          "builtIn": "De ingebouwde standaard: maandag tot en met vrijdag, 9 tot 17 uur.",
+          "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
+          "noHours": "Kies minstens één dag."
         }
       }
     }

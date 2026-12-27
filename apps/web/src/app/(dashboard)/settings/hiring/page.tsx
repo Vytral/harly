@@ -3,6 +3,8 @@ import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
+import { getDefaultHours } from "@/features/scheduling/availability";
+import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
 import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
 import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
 import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
@@ -18,9 +20,10 @@ export const dynamic = "force-dynamic";
 export default async function HiringSettingsPage() {
   await requirePagePermission("settings:edit");
   const { context, branding } = await getWorkspaceSettingsData();
-  const [rejectionReasons, compliance] = await Promise.all([
+  const [rejectionReasons, compliance, defaultHours] = await Promise.all([
     listRejectionReasons(context.organization.id, { includeArchived: true }),
     getWorkspaceHiringCompliance(context.organization.id),
+    getDefaultHours({ workspaceId: context.organization.id, actorUserId: context.user.id }),
   ]);
 
   return (
@@ -29,6 +32,7 @@ export default async function HiringSettingsPage() {
       <RejectionReasonsCard reasons={rejectionReasons} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />
+      <DefaultHoursCard initial={defaultHours} />
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
       <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
     </div>

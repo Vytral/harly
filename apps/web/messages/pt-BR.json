@@ -852,6 +852,16 @@
       "days": "{days}d na etapa (SLA {sla}d)",
       "empty": "Nada está parado. Seus candidatos estão avançando.",
       "title": "Sem movimentação"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Horário padrão de entrevistas",
+            "keywords": "disponibilidade, entrevista, horário de trabalho, agendamento, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "Ex.: Inglês, espanhol",
         "commaSeparated": "Separados por vírgula.",
         "availabilityTitle": "Disponibilidade semanal",
-        "availabilityDescription": "Intervalos em HH:mm-HH:mm. Separe vários intervalos do mesmo dia com vírgulas.",
+        "availabilityDescription": "Aparece no seu perfil de equipe e é usada nas entrevistas enquanto você não salvar um horário de entrevistas próprio. Intervalos em HH:mm-HH:mm; separe vários com vírgulas.",
         "days": {
           "monday": "Seg",
           "tuesday": "Ter",
@@ -10919,6 +10929,88 @@
           "ethnicity": "Etnia",
           "disability": "Deficiência",
           "veteranStatus": "Condição de veterano"
+        }
+      }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Disponibilidade para entrevistas",
+        "description": "Quando o Harly pode oferecer aos candidatos um horário com você. Seu perfil público não muda.",
+        "descriptionColleague": "Quando o Harly pode oferecer aos candidatos um horário com {name}. O perfil público dessa pessoa não muda.",
+        "timeZone": "Fuso horário",
+        "inheritZone": "Não definido: {zone}",
+        "zoneSource": {
+          "own": "ajuste próprio",
+          "profile": "do perfil",
+          "workspace": "fuso do espaço de trabalho",
+          "utc": "nenhum fuso definido"
+        },
+        "weeklyTitle": "Horário semanal",
+        "hoursSource": {
+          "own": "Horário de entrevistas próprio.",
+          "profile": "Segue a disponibilidade semanal do perfil.",
+          "workspace": "Usando o horário padrão do espaço de trabalho.",
+          "default": "Usando o horário padrão: segunda a sexta, das 9h às 17h."
+        },
+        "zoneInUse": "Horários de {zone}.",
+        "useInherited": "Deixar de usar um horário de entrevistas próprio",
+        "maxPerDay": "Máximo de entrevistas por dia",
+        "maxPerWeek": "Máximo de entrevistas por semana",
+        "noLimit": "Sem limite",
+        "exceptionsTitle": "Ausências e horas extras",
+        "exceptionsHint": "As datas são do fuso acima. As notas só são vistas por essa pessoa e por quem gerencia entrevistas, nunca por candidatos. Datas passadas são removidas ao salvar.",
+        "noExceptions": "Nada previsto.",
+        "kind": {
+          "off": "Ausência",
+          "extra": "Horas extras"
+        },
+        "add": {
+          "off": "Adicionar ausência",
+          "extra": "Adicionar horas extras"
+        },
+        "removeException": "Remover a entrada {number}",
+        "from": "Primeiro dia, entrada {number}",
+        "to": "Último dia, entrada {number}",
+        "allDay": "O dia todo",
+        "startTime": "Hora de início, entrada {number}",
+        "endTime": "Hora de término, entrada {number}",
+        "note": "Nota, entrada {number}",
+        "notePlaceholder": "Nota (opcional)",
+        "exceptionInvalid": "O último dia não pode ser anterior ao primeiro, o período é de no máximo um ano e o término deve ser depois do início.",
+        "previewTitle": "Próximos horários reserváveis",
+        "previewHint": "Para uma entrevista de {minutes} minutos, com pelo menos 24 horas de antecedência, nos próximos 14 dias. Horários de {zone}.",
+        "previewStale": "Salve para atualizar esta lista.",
+        "previewEmpty": "Nenhum horário reservável nos próximos 14 dias.",
+        "calendarNotConnected": "Nenhuma agenda é consultada. O Harly usa este horário e as entrevistas registradas no Harly.",
+        "existingUnchanged": "Entrevistas já agendadas continuam como estão.",
+        "reload": "Carregar a versão mais recente",
+        "saved": "Disponibilidade salva.",
+        "errors": {
+          "forbidden": "Você não pode alterar isto.",
+          "not_found": "Essa pessoa não é mais membro do espaço de trabalho.",
+          "conflict": "Alguém salvou uma versão mais nova. Carregue-a antes de salvar de novo.",
+          "invalid": "Confira o horário, os limites e as datas."
+        },
+        "weekly": {
+          "off": "Indisponível",
+          "start": "{day}: das",
+          "end": "{day}: até",
+          "nextDay": "dia seguinte",
+          "remove": "Remover este intervalo de {day}",
+          "add": "Adicionar um intervalo em {day}",
+          "copy": "Copiar o horário de {day} para outros dias",
+          "copyWeekdays": "Copiar para segunda a sexta",
+          "copyAll": "Copiar para todos os dias",
+          "overlap": "Estes intervalos se sobrepõem.",
+          "empty_range": "Início e término não podem ser iguais."
+        },
+        "defaults": {
+          "title": "Horário padrão de entrevistas",
+          "description": "Usado para entrevistadores sem horário próprio, nem para entrevistas nem no perfil. Cada pessoa o aplica no próprio fuso. Entrevistas já agendadas continuam como estão.",
+          "custom": "Horário definido para este espaço de trabalho.",
+          "builtIn": "Usando o padrão do Harly: segunda a sexta, das 9h às 17h.",
+          "reset": "Restaurar segunda a sexta, das 9h às 17h",
+          "noHours": "Escolha pelo menos um dia."
         }
       }
     }
