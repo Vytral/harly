@@ -523,11 +523,23 @@ async function legacySteps(database: typeof db, run: WorkflowRun): Promise<{ ste
       finishedAt: row.finishedAt?.toISOString() ?? null,
       attempts: [],
       error: row.status === "failed" ? { code: "ACTION_FAILED", category: null } : null,
+      outcome: null,
       condition: null,
       wait: null,
       approval: null,
     })),
   };
+}
+
+function stepOutcome(output: unknown) {
+  const data = (output ?? {}) as { skipped?: unknown; noAccess?: unknown; withheld?: unknown };
+  const count = (value: unknown) => (typeof value === "number" ? value : 0);
+  const outcome = {
+    skipped: typeof data.skipped === "string" ? errorCode(data.skipped) : null,
+    noAccess: count(data.noAccess),
+    withheld: count(data.withheld),
+  };
+  return outcome.skipped || outcome.noAccess || outcome.withheld ? outcome : null;
 }
 
 async function graphSteps(database: typeof db, run: WorkflowRun): Promise<{ steps: RunStepView[]; version?: number }> {
@@ -611,6 +623,7 @@ async function graphSteps(database: typeof db, run: WorkflowRun): Promise<{ step
         error: failed
           ? { code: errorCode(execution.errorCode ?? "NODE_FAILED"), category: errorCode(details?.category ?? null) }
           : null,
+        outcome: execution.status === "succeeded" ? stepOutcome(execution.output) : null,
         condition:
           node?.type === "condition"
             ? {

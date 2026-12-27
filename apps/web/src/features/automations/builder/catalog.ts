@@ -164,7 +164,14 @@ export function fieldKindCatalog(t: BuilderT): FieldKindMeta[] {
  * in the action's `config` object validated by the registry's Zod schema. The
  * builder writes plain strings into config; the registry parses/coerces.
  */
-export type ConfigField =
+export type ConfigField = {
+  /** What an unset field means. */
+  defaultValue?: string;
+  showWhen?: { key: string; value: string };
+  literalOnly?: boolean;
+  min?: number;
+  max?: number;
+} & (
   | { key: string; label: string; kind: "text"; placeholder?: string; required?: boolean; maxLength?: number }
   | { key: string; label: string; kind: "datetime"; required?: boolean }
   | { key: string; label: string; kind: "textarea"; placeholder?: string; required?: boolean; maxLength?: number }
@@ -181,9 +188,13 @@ export type ConfigField =
   | { key: string; label: string; kind: "due-offset"; placeholder?: string }
   | { key: string; label: string; kind: "tag"; placeholder?: string; required?: boolean; maxLength?: number }
   | { key: string; label: string; kind: "secret-refs"; placeholder?: string }
+  | { key: string; label: string; kind: "member-list"; placeholder?: string; required?: boolean }
+  | { key: string; label: string; kind: "interview-type"; placeholder?: string; required?: boolean }
+  | { key: string; label: string; kind: "number"; placeholder?: string; required?: boolean }
   | { key: string; label: string; kind: "keyval"; placeholder?: string }
   | { key: string; label: string; kind: "document-list"; required?: boolean }
-  | { key: string; label: string; kind: "recipient-list" };
+  | { key: string; label: string; kind: "recipient-list" }
+);
 
 export type ActionMeta = {
   type: ActionType;
@@ -243,6 +254,11 @@ function resolveConfigField(actionKey: string, row: ConfigFieldSpec, t: BuilderT
     maxLength: row.maxLength,
     placeholder,
     options,
+    defaultValue: row.defaultValue,
+    showWhen: row.showWhen,
+    literalOnly: row.literalOnly,
+    min: row.min,
+    max: row.max,
   } as ConfigField;
 }
 

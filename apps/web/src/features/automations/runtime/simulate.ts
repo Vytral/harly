@@ -14,6 +14,7 @@ import {
   type NodeOutcome,
 } from "./advance";
 import { nextLocalDeadline } from "./local-time";
+import { instantOf } from "./wait-until";
 import {
   isStaticRejection,
   literalInput,
@@ -209,7 +210,7 @@ export function simulate(input: {
       );
     }
     if (fixture.status === "succeeded" && decision.type === "wait") {
-      const waitedMs = waitDurationMs(decision.node, virtualTime);
+      const waitedMs = waitDurationMs(decision.node, virtualTime, decision.until);
       virtualTime += waitedMs;
       traceRow.waitedMs = waitedMs;
     }
@@ -243,8 +244,13 @@ function simulationStart(
 function waitDurationMs(
   node: Extract<WorkflowNode, { type: "delay" | "approval" | "wait" }>,
   nowMs: number,
+  until?: JsonValue,
 ): number {
   if (node.type !== "delay") return 0;
+  if (node.mode === "until") {
+    const date = instantOf(until, node.timeZone);
+    return date ? Math.max(0, date.getTime() + (node.offsetMs ?? 0) - nowMs) : 0;
+  }
   if (node.mode === "duration") return node.durationMs ?? 0;
   if (!node.localTime) return 0;
 

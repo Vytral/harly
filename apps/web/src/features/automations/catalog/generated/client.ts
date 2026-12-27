@@ -1128,6 +1128,215 @@ export const CATALOG: CatalogDto = {
       "group": "External",
       "icon": "magic-wand",
       "config": []
+    },
+    {
+      "type": "assign_owner",
+      "version": 1,
+      "available": true,
+      "group": "Pipeline",
+      "icon": "check-circle",
+      "config": [
+        {
+          "key": "strategy",
+          "kind": "select",
+          "options": [
+            {
+              "value": "rotation"
+            },
+            {
+              "value": "least_loaded"
+            }
+          ],
+          "defaultValue": "rotation"
+        },
+        {
+          "key": "pool",
+          "kind": "select",
+          "options": [
+            {
+              "value": "job_team"
+            },
+            {
+              "value": "members"
+            }
+          ],
+          "defaultValue": "job_team"
+        },
+        {
+          "key": "members",
+          "kind": "member-list",
+          "showWhen": {
+            "key": "pool",
+            "value": "members"
+          }
+        },
+        {
+          "key": "onlyIfUnowned",
+          "kind": "toggle",
+          "defaultValue": "true"
+        }
+      ],
+      "bindings": [
+        {
+          "path": "ownerId",
+          "labelKey": "bindings.outputs.ownerId",
+          "example": "usr_123"
+        }
+      ],
+      "fixture": {
+        "applicationId": "sim-application-1",
+        "assigned": true,
+        "ownerId": "sim-user-1"
+      },
+      "publish": {
+        "requiresUnlessBound": {
+          "applicationId": "application"
+        }
+      }
+    },
+    {
+      "type": "notify_team",
+      "version": 1,
+      "available": true,
+      "group": "Communication",
+      "icon": "envelope",
+      "config": [
+        {
+          "key": "toOwner",
+          "kind": "toggle",
+          "defaultValue": "false"
+        },
+        {
+          "key": "toJobTeam",
+          "kind": "toggle",
+          "defaultValue": "false"
+        },
+        {
+          "key": "members",
+          "kind": "member-list"
+        },
+        {
+          "key": "title",
+          "kind": "text",
+          "required": true,
+          "maxLength": 160,
+          "placeholder": true
+        },
+        {
+          "key": "body",
+          "kind": "textarea",
+          "maxLength": 2000,
+          "placeholder": true
+        }
+      ],
+      "bindings": [
+        {
+          "path": "notified",
+          "labelKey": "bindings.outputs.notified",
+          "example": "2"
+        }
+      ],
+      "fixture": {
+        "notified": 2,
+        "noAccess": 0,
+        "withheld": 0
+      }
+    },
+    {
+      "type": "request_feedback",
+      "version": 1,
+      "available": true,
+      "group": "Task",
+      "icon": "chat",
+      "config": [
+        {
+          "key": "reviewers",
+          "kind": "select",
+          "options": [
+            {
+              "value": "job_team"
+            },
+            {
+              "value": "interview_panel"
+            },
+            {
+              "value": "members"
+            }
+          ],
+          "defaultValue": "job_team"
+        },
+        {
+          "key": "members",
+          "kind": "member-list",
+          "showWhen": {
+            "key": "reviewers",
+            "value": "members"
+          }
+        },
+        {
+          "key": "dueInDays",
+          "kind": "number",
+          "min": 1,
+          "max": 60,
+          "defaultValue": "2"
+        },
+        {
+          "key": "note",
+          "kind": "textarea",
+          "maxLength": 1000,
+          "placeholder": true,
+          "literalOnly": true
+        }
+      ],
+      "bindings": [
+        {
+          "path": "requested",
+          "labelKey": "bindings.outputs.requested",
+          "example": "2"
+        }
+      ],
+      "fixture": {
+        "applicationId": "sim-application-1",
+        "requested": 2,
+        "alreadyOpen": 0,
+        "noAccess": 0
+      },
+      "publish": {
+        "requiresUnlessBound": {
+          "applicationId": "application"
+        }
+      }
+    },
+    {
+      "type": "send_scheduling_link",
+      "version": 1,
+      "available": true,
+      "group": "Meetings",
+      "icon": "calendar",
+      "config": [
+        {
+          "key": "templateId",
+          "kind": "interview-type",
+          "required": true
+        }
+      ],
+      "bindings": [
+        {
+          "path": "invitationId",
+          "labelKey": "bindings.outputs.invitationId",
+          "example": "inv_123"
+        }
+      ],
+      "fixture": {
+        "applicationId": "sim-application-1",
+        "invitationId": "sim-invitation-1",
+        "created": true
+      },
+      "publish": {
+        "requiresUnlessBound": {
+          "applicationId": "application"
+        }
+      }
     }
   ],
   "triggers": [
