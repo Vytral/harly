@@ -137,6 +137,16 @@ describe.skipIf(!runPipelineIntegration)(
       expect(byName.total).toBe(1);
     });
 
+    it("exports every match in one read, with several values per filter", async () => {
+      const filter = { status: ["active" as const, "rejected" as const], stage: ["Screening", "Rejected"] };
+      const all = await listCandidateDirectory({ filter, exportAll: 100 });
+      expect(all.total).toBe(1);
+      expect(all.rows.map((row) => row.id)).toEqual([candidateId]);
+      // Above the limit nothing is returned, only how many there are.
+      const tooMany = await listCandidateDirectory({ exportAll: 0 });
+      expect(tooMany).toMatchObject({ rows: [], total: 1 });
+    });
+
     it("drops a trashed candidate from the directory, the board and its summary", async () => {
       const before = await getPipelineData(fx.jobId);
       expect(before.kind === "ready" && before.applications.length).toBe(1);

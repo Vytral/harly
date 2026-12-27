@@ -10922,6 +10922,45 @@
       "renameView": "Rename {name}",
       "deleteView": "Delete {name}"
     },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidate} other {# candidates}}",
+      "totalCapped": "{total}+ candidates",
+      "pill": "{label}: {value}",
+      "remove": "Clear “{filter}”",
+      "tryRemoving": "No one matches with “{filter}”. Try without it.",
+      "couldNotLoad": "Could not load candidates. Try again.",
+      "jobPosting": "Job posting",
+      "tagMode": "Tags match",
+      "tagModes": {
+        "any": "Any tag",
+        "all": "All tags"
+      },
+      "stageKind": "Stage type",
+      "stageKinds": {
+        "applied": "Applied",
+        "screening": "Screening",
+        "interview": "Interview",
+        "offer": "Offer",
+        "hired": "Hired",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn",
+        "custom": "Custom"
+      },
+      "ownerMe": "Me",
+      "skill": "Skill",
+      "reason": "Rejection reason",
+      "appliedFrom": "Applied from",
+      "appliedTo": "Applied until",
+      "stageDaysOver": "Days in stage, at least",
+      "contactedBefore": "Not contacted since",
+      "followUp": "Follow-up",
+      "followUps": {
+        "due": "Due",
+        "set": "Set",
+        "none": "None"
+      },
+      "referred": "Referred"
+    },
     "reviewSession": {
       "title": "Review session",
       "loading": "Loading the session",

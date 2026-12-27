@@ -10922,6 +10922,45 @@
         }
       }
     },
+    "candidateFilters": {
+      "total": "{count, plural, one {# kandidaat} other {# kandidaten}}",
+      "totalCapped": "{total}+ kandidaten",
+      "pill": "{label}: {value}",
+      "remove": "‘{filter}’ wissen",
+      "tryRemoving": "Niemand voldoet met ‘{filter}’. Probeer het zonder dit filter.",
+      "couldNotLoad": "Kandidaten laden mislukt. Probeer het opnieuw.",
+      "jobPosting": "Vacature",
+      "tagMode": "Tags overeenkomen",
+      "tagModes": {
+        "any": "Een van de tags",
+        "all": "Alle tags"
+      },
+      "stageKind": "Type fase",
+      "stageKinds": {
+        "applied": "Gesolliciteerd",
+        "screening": "Screening",
+        "interview": "Gesprek",
+        "offer": "Aanbod",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Teruggetrokken",
+        "custom": "Aangepast"
+      },
+      "ownerMe": "Ik",
+      "skill": "Vaardigheid",
+      "reason": "Reden van afwijzing",
+      "appliedFrom": "Gesolliciteerd vanaf",
+      "appliedTo": "Gesolliciteerd tot en met",
+      "stageDaysOver": "Dagen in fase, minimaal",
+      "contactedBefore": "Niet benaderd sinds",
+      "followUp": "Opvolging",
+      "followUps": {
+        "due": "Te doen",
+        "set": "Gepland",
+        "none": "Geen"
+      },
+      "referred": "Doorverwezen"
+    },
     "reviewSession": {
       "title": "Beoordelingssessie",
       "loading": "Sessie laden",

@@ -383,6 +383,29 @@ applications, Harly asks which application it applies to. Hired candidates can't
 be moved to the trash, and the pipeline board leaves out candidates in the
 trash.
 
+### Filter the candidate list
+
+A filter can hold several values: **Stage: Screening, Interview** matches either
+one, and different filters narrow each other. **Add filter** offers stage type,
+owner, tags (any or all), skill, rejection reason, applied dates, days in the
+current stage, no email sent since a date, follow-up (needs permission to see
+tasks), talent pool and referrals. The filters are kept in the page address, so
+a link or a saved view restores them, and links made before 0.7.0 still work.
+
+The list loads 50 people at a time. **Load more** adds the next ones and keeps
+your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
+offers to remove the filter you added last. With the list focused, `j` and `k`
+move, `o` opens, `x` selects and `f` goes to the search box.
+
+Anonymized people never match a search, tag, skill or rejection reason filter.
+Roles limited to certain jobs only see, filter and count what those jobs hold.
+
+**Most recent** orders people by their latest activity: a change to their
+profile or a new application. After upgrading, Harly fills that date for
+existing people in the background, a few thousand per minute. The order is
+already correct while this runs, though large lists load more slowly until it
+finishes.
+
 <Frame caption="Global candidate search and navigation across the recruiting workspace.">
   <img
     src="/images/features/candidate-search.webp"
@@ -420,8 +443,8 @@ applications, longest overdue first, under **No movement**.
 ## Saved views
 
 The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, job, stage, status, source, tag, **My candidates**,
-**No movement**, sort, and the pipeline's job and view) under a name. Apply,
+have set (search, every candidate filter, sort, and the pipeline's job and view)
+under a name. Apply,
 rename or delete a view from the same menu. Views are private to you and apply
 through your own permissions; to share a list with a colleague, send them its
 link. You can keep up to 25 views for each screen.

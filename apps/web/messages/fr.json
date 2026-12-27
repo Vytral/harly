@@ -10922,6 +10922,45 @@
         }
       }
     },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidat} other {# candidats}}",
+      "totalCapped": "{total}+ candidats",
+      "pill": "{label} : {value}",
+      "remove": "Retirer « {filter} »",
+      "tryRemoving": "Personne ne correspond avec « {filter} ». Essayez sans ce filtre.",
+      "couldNotLoad": "Impossible de charger les candidats. Réessayez.",
+      "jobPosting": "Offre d’emploi",
+      "tagMode": "Correspondance des tags",
+      "tagModes": {
+        "any": "N’importe quel tag",
+        "all": "Tous les tags"
+      },
+      "stageKind": "Type d’étape",
+      "stageKinds": {
+        "applied": "Candidature",
+        "screening": "Présélection",
+        "interview": "Entretien",
+        "offer": "Offre",
+        "hired": "Embauché",
+        "rejected": "Refusé",
+        "withdrawn": "Retiré",
+        "custom": "Personnalisée"
+      },
+      "ownerMe": "Moi",
+      "skill": "Compétence",
+      "reason": "Motif de refus",
+      "appliedFrom": "Candidature à partir du",
+      "appliedTo": "Candidature jusqu’au",
+      "stageDaysOver": "Jours dans l’étape, au moins",
+      "contactedBefore": "Sans contact depuis",
+      "followUp": "Relance",
+      "followUps": {
+        "due": "À faire",
+        "set": "Prévue",
+        "none": "Aucune"
+      },
+      "referred": "Recommandé"
+    },
     "reviewSession": {
       "title": "Session d’examen",
       "loading": "Chargement de la session",

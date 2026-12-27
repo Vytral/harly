@@ -87,6 +87,7 @@ import {
   trashCandidate,
   trashCandidates,
 } from "./data";
+import { parseCandidateFilter } from "@/features/filters/candidate-filter";
 import {
   listCandidateDirectory,
   type CandidateDirectoryFilters,
@@ -152,28 +153,25 @@ const directoryExportSchema = z.object({
   mine: z.boolean().optional(),
   overSla: z.boolean().optional(),
   sort: z.enum(["recent", "oldest", "modified", "name"]).optional(),
+  /** The directory's query string, for multi-value filters. */
+  search: z.string().max(4000).optional(),
 });
 
-export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters) {
+export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters & { search?: string }) {
   const t = await getTranslations("server.candidates.actions");
   const parsed = directoryExportSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: t("invalidExportFilters") };
 
   const context = await requirePermission("candidates:export");
-  const pageSize = 100;
-  const first = await listCandidateDirectory({ ...parsed.data, page: 1, pageSize });
+  const { search, ...fields } = parsed.data;
   const maxRows = 10_000;
-  if (first.total > maxRows) {
-    return {
-      success: false as const,
-      error: t("exportTooLarge", { total: first.total, max: maxRows }),
-    };
-  }
-
-  const rows = [...first.rows];
-  for (let page = 2; page <= Math.ceil(first.total / pageSize); page++) {
-    const next = await listCandidateDirectory({ ...parsed.data, page, pageSize });
-    rows.push(...next.rows);
+  const { rows, total } = await listCandidateDirectory({
+    ...fields,
+    filter: search === undefined ? undefined : parseCandidateFilter(new URLSearchParams(search)),
+    exportAll: maxRows,
+  });
+  if (total > maxRows) {
+    return { success: false as const, error: t("exportTooLarge", { total, max: maxRows }) };
   }
 
   const csv = toSafeCsv([

@@ -10922,6 +10922,45 @@
         }
       }
     },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidato} other {# candidatos}}",
+      "totalCapped": "{total}+ candidatos",
+      "pill": "{label}: {value}",
+      "remove": "Quitar «{filter}»",
+      "tryRemoving": "Nadie coincide con «{filter}». Prueba sin ese filtro.",
+      "couldNotLoad": "No se pudieron cargar los candidatos. Inténtalo de nuevo.",
+      "jobPosting": "Oferta de empleo",
+      "tagMode": "Coincidencia de etiquetas",
+      "tagModes": {
+        "any": "Cualquier etiqueta",
+        "all": "Todas las etiquetas"
+      },
+      "stageKind": "Tipo de fase",
+      "stageKinds": {
+        "applied": "Inscrito",
+        "screening": "Preselección",
+        "interview": "Entrevista",
+        "offer": "Oferta",
+        "hired": "Contratado",
+        "rejected": "Rechazado",
+        "withdrawn": "Retirado",
+        "custom": "Personalizada"
+      },
+      "ownerMe": "Yo",
+      "skill": "Habilidad",
+      "reason": "Motivo de rechazo",
+      "appliedFrom": "Inscrito desde",
+      "appliedTo": "Inscrito hasta",
+      "stageDaysOver": "Días en la fase, como mínimo",
+      "contactedBefore": "Sin contacto desde",
+      "followUp": "Seguimiento",
+      "followUps": {
+        "due": "Vencido",
+        "set": "Programado",
+        "none": "Ninguno"
+      },
+      "referred": "Recomendado"
+    },
     "reviewSession": {
       "title": "Sesión de revisión",
       "loading": "Cargando la sesión",

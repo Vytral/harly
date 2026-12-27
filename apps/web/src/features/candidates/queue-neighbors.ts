@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import {
   applications,
@@ -16,12 +16,9 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { getReviewQueue } from "@/features/review/queue";
-import {
-  directoryOrder,
-  directoryPredicates,
-  latestMatchingApplication,
-  type DirectoryQueryFilters,
-} from "@/features/candidates/directory-query";
+import { parseCandidateFilter, type CandidateFilter } from "@/features/filters/candidate-filter";
+import { candidateOrdering, latestMatchingApplication } from "@/features/filters/candidate-page";
+import { candidateFilterSql } from "@/features/filters/candidate-sql";
 import { myApplicationSql } from "@/features/applications/mine";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
@@ -54,7 +51,7 @@ type RankedRow = { candidateId: string; applicationId: string | null; name: stri
  * head of the list as "next".
  */
 async function neighboursFromRanked(
-  ranked: ReturnType<typeof rankedDirectory> | ReturnType<typeof rankedPipeline>,
+  ranked: ReturnType<typeof rankedPipeline>,
   match: SQL,
 ): Promise<QueuePosition> {
   const [current] = await db
@@ -101,50 +98,74 @@ async function neighboursFromRanked(
 // ── Candidate directory ───────────────────────────────────────────────────────
 
 /**
- * The directory list, ranked. Built from the same definition as
- * `listCandidateDirectory` (`directory-query`): scope, application filters,
- * text search and sort all come from one place, so the pager follows the list.
+ * The directory list, ranked. Built from the same filter SQL and order as the
+ * list itself (`features/filters`), so the pager follows the list.
  */
-function rankedDirectory(actor: WorkspaceSearchActor, origin: DirectoryOriginFilters) {
-  const filters: DirectoryQueryFilters = {
-    query: origin.q?.trim().replace(/\s+/g, " ").slice(0, 100),
-    department: origin.dept,
-    role: origin.role,
-    stage: origin.stage,
-    status: origin.status as DirectoryQueryFilters["status"],
-    source: origin.source,
-    tag: origin.tag,
-    mine: origin.mine === "1",
-    overSla: origin.stalled === "1",
-    sort: origin.sort as DirectoryQueryFilters["sort"],
-  };
-  const latestApplication = latestMatchingApplication(actor, filters, "nav_latest_application");
-  const order = sql.join(directoryOrder(filters.sort, latestApplication), sql`, `);
-
-  return db
+async function rankedDirectory(actor: WorkspaceSearchActor, filter: CandidateFilter) {
+  const ordering = await candidateOrdering(actor, filter);
+  const order = sql.join(ordering.order, sql`, `);
+  const query = db
     .select({
       candidateId: sql<string>`${candidates.id}`.as("nav_candidate_id"),
-      applicationId: sql<string | null>`${latestApplication.id}`.as("nav_application_id"),
       name: sql<string>`${candidates.firstName} || ' ' || ${candidates.lastName}`.as("nav_name"),
       rn: sql<number>`row_number() over (order by ${order})`.as("nav_rn"),
       total: sql<number>`count(*) over ()`.as("nav_total"),
     })
     .from(candidates)
-    .leftJoin(latestApplication, eq(latestApplication.candidateId, candidates.id))
-    .where(and(...directoryPredicates(actor, filters, latestApplication)))
-    .as("nav_directory");
+    .$dynamic();
+  if (ordering.latest) {
+    query.leftJoin(ordering.latest, eq(ordering.latest.candidateId, candidates.id));
+  }
+  // Wrapped: a query builder returned from an async function would be awaited.
+  return { ranked: query.where(and(...candidateFilterSql(actor, filter))).as("nav_directory") };
 }
 
 export async function getDirectoryNeighbours(
   actor: WorkspaceSearchActor,
-  filters: DirectoryOriginFilters,
+  origin: DirectoryOriginFilters,
   candidateId: string,
 ): Promise<QueuePosition> {
   if (!actorHasPermission(actor, "candidates:view")) {
     return { position: null, total: 0, prev: null, next: null };
   }
-  const ranked = rankedDirectory(actor, filters);
-  return neighboursFromRanked(ranked, eq(ranked.candidateId, candidateId));
+  const filter = parseCandidateFilter(origin);
+  const { ranked } = await rankedDirectory(actor, filter);
+  const [current] = await db
+    .select({ rn: ranked.rn, total: ranked.total })
+    .from(ranked)
+    .where(eq(ranked.candidateId, candidateId))
+    .limit(1);
+  const rn = current ? Number(current.rn) : null;
+  const rows = await db
+    .select({ candidateId: ranked.candidateId, name: ranked.name, rn: ranked.rn, total: ranked.total })
+    .from(ranked)
+    .where(inArray(ranked.rn, rn === null ? [1] : [rn - 1, rn + 1]));
+
+  // Each neighbour's link stands for the same application its list row does.
+  const ids = rows.map((row) => row.candidateId);
+  const applicationOf = new Map<string, string>();
+  if (ids.length > 0) {
+    const latest = latestMatchingApplication(actor, filter, "nav_latest_application", ids);
+    for (const row of await db.select({ candidateId: latest.candidateId, id: latest.id }).from(latest)) {
+      applicationOf.set(row.candidateId, row.id);
+    }
+  }
+  const byRank = new Map(
+    rows.map((row) => [
+      Number(row.rn),
+      {
+        candidateId: row.candidateId,
+        applicationId: applicationOf.get(row.candidateId) ?? null,
+        name: row.name,
+      },
+    ]),
+  );
+  return {
+    position: rn,
+    total: current ? Number(current.total) : Number(rows[0]?.total ?? 0),
+    prev: rn === null ? null : (byRank.get(rn - 1) ?? null),
+    next: byRank.get(rn === null ? 1 : rn + 1) ?? null,
+  };
 }
 
 // ── Pipeline (one job) ───────────────────────────────────────────────────────

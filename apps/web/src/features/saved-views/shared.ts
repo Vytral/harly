@@ -4,6 +4,8 @@
  * string of that URL. Pure and client-safe.
  */
 
+import { CANDIDATE_FILTER_KEYS } from "@/features/filters/candidate-filter";
+
 export const SAVED_VIEW_SURFACES = ["candidates", "pipeline"] as const;
 export type SavedViewSurface = (typeof SAVED_VIEW_SURFACES)[number];
 
@@ -21,7 +23,7 @@ const MAX_VALUE_LENGTH = 100;
  * trash screens) describes where the user is, not how the list is filtered.
  */
 const VIEW_PARAMS: Record<SavedViewSurface, readonly string[]> = {
-  candidates: ["q", "dept", "role", "stage", "status", "source", "tag", "mine", "stalled", "sort"],
+  candidates: CANDIDATE_FILTER_KEYS,
   pipeline: ["job", "jobId", "view", "q", "stage", "status", "hideEmpty", "mine", "stalled"],
 };
 
@@ -30,8 +32,10 @@ export function sanitizeViewQuery(surface: SavedViewSurface, search: string): st
   const source = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const params = new URLSearchParams();
   for (const key of VIEW_PARAMS[surface]) {
-    const value = source.get(key)?.trim().slice(0, MAX_VALUE_LENGTH);
-    if (value) params.set(key, value);
+    for (const raw of source.getAll(key)) {
+      const value = raw.trim().slice(0, MAX_VALUE_LENGTH);
+      if (value) params.append(key, value);
+    }
   }
   return params.toString();
 }
