@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 const listDocumentRequestsForPortal = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 const hasRecordedSignature = vi.hoisted(() => vi.fn(async () => false));
 vi.mock("@/features/portal/withdraw", () => ({ candidateWithdrawalEnabled: async () => false, hasAcceptedOffer: async () => false }));
+vi.mock("@/features/portal/messages", () => ({ listPortalMessages: async () => null }));
+vi.mock("@/features/portal/PortalMessages", () => ({ PortalMessages: () => null }));
 vi.mock("@/features/portal/PortalWithdraw", () => ({ PortalWithdraw: () => null }));
 vi.mock("@/features/documents/requests-data", () => ({ listDocumentRequestsForPortal }));
 vi.mock("@/lib/esign/offer-signature-state", () => ({ hasRecordedSignature }));
