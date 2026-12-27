@@ -1815,7 +1815,9 @@ export const candidates = pgTable(
     mergedAt: timestamp("merged_at", { withTimezone: true }),
     // Last thing that happened with this person. NULL until written or
     // backfilled; readers fall back to `updated_at`.
-    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true })
+      // Runtime only (no DDL): every insert and update of a row is activity.
+      .$onUpdate(() => new Date()),
     // Lower-cased skills, employers and titles for search. Personal data:
     // cleared wherever the profile is wiped.
     searchText: text("search_text"),
