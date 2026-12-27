@@ -91,46 +91,19 @@ export function JobCandidateRanking({
     if (showOrder) reload();
   }, [showOrder, counts]);
 
+  /** Queues a run; the scheduler works through it. */
   async function rankUnscored() {
     if (unscored === 0) return;
 
     setRanking(true);
-    let totalSucceeded = 0;
-    let totalFailed = 0;
-    let totalFellBack = 0;
     try {
-      for (let guard = 0; guard < 100; guard++) {
-        const result = await bulkGenerateAiEvaluationsForJobAction({ jobId });
-        if (!result.success) {
-          toast.error(
-            result.reason === "not_configured"
-              ? t("evaluationUnavailable")
-              : result.error ?? t("rankFailed"),
-          );
-          return;
-        }
-
-        totalSucceeded += result.succeeded;
-        totalFailed += result.failed;
-        totalFellBack += result.fellBack;
-        // Rules-scored rows still count as "unscored" for AI, so another round
-        // would re-score the same people. Stop and say so instead.
-        if (result.remaining === 0 || result.succeeded === 0 || result.fellBack > 0) break;
+      const result = await bulkGenerateAiEvaluationsForJobAction({ jobId });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
-
-      if (totalFellBack > 0) {
-        toast.warning(
-          t("fellBackWarning", { fellBack: totalFellBack, total: totalSucceeded }),
-        );
-      } else if (totalSucceeded > 0 || totalFailed > 0) {
-        toast.success(
-          totalFailed > 0
-            ? t("scoredWithFailures", { count: totalSucceeded, failed: totalFailed })
-            : t("scoredOnly", { count: totalSucceeded }),
-        );
-      } else {
-        toast.info(t("everyoneScored"));
-      }
+      if (result.queued > 0) toast.success(t("queued", { count: result.queued }));
+      else toast.info(t("everyoneScored"));
       router.refresh();
     } catch {
       toast.error(t("rankFailedRetry"));

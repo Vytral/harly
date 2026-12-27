@@ -568,7 +568,6 @@
       "candidates": "Kandidaten",
       "applications90d": "Sollicitaties (90 dagen)",
       "scored": "beoordeeld",
-      "remaining": "resterend",
       "actionLabels": {
         "moveCandidateStage": "Kandidaat verplaatst",
         "rejectCandidate": "Kandidaat afgewezen",
@@ -807,7 +806,8 @@
       "detailCandidateEmail": "E-mailadres van kandidaat",
       "rejectionEmailSent": "De afwijzingsmail wordt verstuurd",
       "rejectionEmailNotSent": "Er wordt geen e-mail verstuurd",
-      "recommendNeedsInformation": "Informatie ontbreekt"
+      "recommendNeedsInformation": "Informatie ontbreekt",
+      "queued": "in de wachtrij"
     },
     "uiBlocks": {
       "today": "vandaag",
@@ -8116,10 +8116,6 @@
         "recommendationNo": "Nee",
         "rankFailed": "Kandidaten konden niet worden gerangschikt.",
         "rankFailedRetry": "Kandidaten konden niet worden gerangschikt. Probeer het zo dadelijk opnieuw.",
-        "evaluationUnavailable": "Automatische beoordeling is nu niet beschikbaar.",
-        "fellBackWarning": "{fellBack} van {total} zijn beoordeeld met de ingebouwde regels van Harly, omdat de AI-provider geen bruikbaar antwoord gaf. Probeer het zo dadelijk opnieuw.",
-        "scoredOnly": "{count, plural, one {# kandidaat beoordeeld} other {# kandidaten beoordeeld}}",
-        "scoredWithFailures": "{count, plural, one {# kandidaat beoordeeld · {failed} mislukt} other {# kandidaten beoordeeld · {failed} mislukt}}",
         "everyoneScored": "Iedereen is al beoordeeld.",
         "heading": "Harly kan een volgorde voorstellen",
         "allRated": "{count, plural, one {Alle # actieve kandidaat beoordeeld. Jij beslist.} other {Alle # actieve kandidaten beoordeeld. Jij beslist.}}",
@@ -8132,7 +8128,8 @@
         "notEvaluated": "Niet beoordeeld",
         "basisNote": "Gebaseerd op het cv van elke kandidaat en de antwoorden op deze vacature. Harly kan zich vergissen. Jij beslist.",
         "dismiss": "Verbergen tot meer kandidaten een beoordeling nodig hebben",
-        "recommendationNeedsInformation": "Informatie ontbreekt"
+        "recommendationNeedsInformation": "Informatie ontbreekt",
+        "queued": "{count, plural, one {# sollicitatie wordt op de achtergrond beoordeeld. De voortgang staat op de vacaturepagina.} other {# sollicitaties worden op de achtergrond beoordeeld. De voortgang staat op de vacaturepagina.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Vacature wisselen"
@@ -11375,6 +11372,89 @@
         "unverifiable": "Het citaat kon niet worden gecontroleerd."
       },
       "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel."
+    },
+    "evaluationRuns": {
+      "title": "Herbeoordeling",
+      "none": "Beoordeel de sollicitaties van deze vacature opnieuw, bijvoorbeeld na het publiceren van nieuwe criteria. Dit start nooit vanzelf.",
+      "reevaluate": "Sollicitaties herbeoordelen",
+      "history": "{count, plural, one {# eerdere ronde} other {# eerdere rondes}}",
+      "status": {
+        "queued": "Wacht op de start",
+        "running": "Bezig",
+        "paused": "Gepauzeerd",
+        "completed": "Voltooid",
+        "canceled": "Geannuleerd"
+      },
+      "pause": {
+        "user": "Gepauzeerd door iemand van je team.",
+        "limit": "Gestopt bij de maandelijkse AI-tokenlimiet. Hervat zodra er ruimte is.",
+        "forbidden": "De persoon namens wie de ronde liep, mag dit niet meer. Iemand met toegang kan haar hervatten.",
+        "ai_unavailable": "De AI-provider is niet meer verbonden. Verbind hem opnieuw en hervat dan.",
+        "ai_failing": "De AI-provider faalde meerdere keren achter elkaar, dus is de ronde gestopt. Controleer de provider en hervat."
+      },
+      "superseded": "Er zijn nieuwere criteria gepubliceerd, dus is de ronde gestopt. Start een nieuwe ronde om ze te gebruiken.",
+      "progress": "Beoordeelde sollicitaties",
+      "counts": {
+        "done": "{count} bijgewerkt",
+        "unchanged": "{count} ongewijzigd",
+        "failed": "{count} mislukt",
+        "skipped": "{count} overgeslagen",
+        "removed": "{count} sindsdien verwijderd of geanonimiseerd",
+        "canceled": "{count} niet beoordeeld"
+      },
+      "fellBack": "{count, plural, one {# beoordeeld met de ingebouwde regels van Harly omdat de AI-aanroep mislukte} other {# beoordeeld met de ingebouwde regels van Harly omdat de AI-aanroep mislukte}}",
+      "usedTokens": "{tokens} tokens gebruikt",
+      "resume": "Hervatten",
+      "pauseAction": "Pauzeren",
+      "cancel": "Ronde annuleren",
+      "problems": "{count, plural, one {# niet beoordeeld: bekijk waarom} other {# niet beoordeeld: bekijk waarom}}",
+      "showMore": "Meer tonen",
+      "hiddenCandidate": "Een kandidaat",
+      "reason": {
+        "gone": "Overgeslagen: de kandidaat is verwijderd of geanonimiseerd.",
+        "closed": "Overgeslagen: de sollicitatie is na de start gesloten.",
+        "error": "Mislukt: de beoordeling kon niet worden voltooid.",
+        "interrupted": "Mislukt: de server stopte meerdere keren tijdens de beoordeling."
+      },
+      "withClosed": "inclusief gesloten sollicitaties",
+      "refused": {
+        "forbidden": "Je hebt hier geen toestemming voor.",
+        "not_found": "Niet gevonden. Laad de pagina opnieuw.",
+        "active": "Voor deze vacature loopt of pauzeert al een ronde.",
+        "nothing": "Er zijn geen sollicitaties om te beoordelen.",
+        "limit": "De maandelijkse AI-tokenlimiet is bereikt.",
+        "superseded": "Er zijn nieuwere criteria gepubliceerd. Start een nieuwe ronde."
+      },
+      "failedRequest": "Het verzoek is niet aangekomen. Probeer het opnieuw.",
+      "dialogTitle": "Sollicitaties herbeoordelen",
+      "dialogDescription": "Actieve sollicitaties worden meegenomen. Het draait op de achtergrond en kan worden gepauzeerd.",
+      "includeClosed": "Ook gesloten sollicitaties meenemen",
+      "estimating": "Schatten…",
+      "range": "{min} tot {max}",
+      "estimate": {
+        "people": "Sollicitaties",
+        "criteria": "Criteria",
+        "implicit": "Uit de vacaturevelden",
+        "version": "Versie {version}",
+        "engine": "Engine",
+        "ai": "AI ({model})",
+        "rules": "Harly-regels",
+        "calls": "AI-aanroepen",
+        "tokens": "Tokens (schatting)",
+        "limit": "Maandlimiet",
+        "left": "{left} van {limit} over",
+        "noLimit": "Niet ingesteld",
+        "callsNote": "De aanroepen omvatten een tweede die elk geciteerd bewijs controleert. Nieuwe pogingen zijn niet meegeteld.",
+        "fromHistory": "Tokens zijn geschat op basis van recente aanroepen van dit model.",
+        "assumed": "Er zijn geen eerdere aanroepen van dit model, dus het aantal tokens is een ruwe aanname.",
+        "rulesNote": "Er is geen AI-provider verbonden, dus de ingebouwde regels van Harly beoordelen. Geen AI-aanroepen en geen tokens.",
+        "overLimit": "Dit kan de maandlimiet overschrijden. De ronde stopt daar en kan later worden hervat."
+      },
+      "effects": "Controles van je team blijven bewaard en worden gemarkeerd om opnieuw te bekijken. Niemand wordt verplaatst, afgewezen of ergens over geïnformeerd, en automatiseringen draaien niet per sollicitatie.",
+      "close": "Sluiten",
+      "starting": "Starten…",
+      "start": "{count, plural, one {# sollicitatie herbeoordelen} other {# sollicitaties herbeoordelen}}",
+      "started": "{count, plural, one {# sollicitatie wordt op de achtergrond herbeoordeeld.} other {# sollicitaties worden op de achtergrond herbeoordeeld.}}"
     }
   },
   "labels": {
@@ -12345,7 +12425,8 @@
         "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
         "candidateTagAdded": "Label aan kandidaat toegevoegd",
         "candidateTagRemoved": "Label van kandidaat verwijderd",
-        "evaluationReviewed": "Evaluatie beoordeeld"
+        "evaluationReviewed": "Evaluatie beoordeeld",
+        "evaluationRunCompleted": "Beoordelingsronde voltooid"
       }
     },
     "esign": {
@@ -14332,7 +14413,8 @@
         "noPermissionDuplicateDetection": "Je hebt geen recht om AI-dubbeldetectie uit te voeren.",
         "aiNotConfigured": "AI is niet ingesteld voor deze werkruimte.",
         "duplicateDetectionFailed": "AI-dubbeldetectie is mislukt. Probeer het later opnieuw.",
-        "invalidCandidate": "Ongeldige kandidaat."
+        "invalidCandidate": "Ongeldige kandidaat.",
+        "runAlreadyActive": "Voor deze vacature loopt of pauzeert al een herbeoordeling. Zie de vacaturepagina."
       },
       "data": {
         "candidateNotFound": "Kandidaat niet gevonden.",

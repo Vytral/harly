@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { and, asc, eq } from "drizzle-orm";
 import { MockLanguageModelV4 } from "ai/test";
+import { vi } from "vitest";
 
 import {
   activityEvents,
@@ -19,6 +20,8 @@ import {
   jobs,
   workspaceSettings,
 } from "@harly/db";
+
+import { claimDueEvaluationJobs } from "@/features/evaluations/service";
 
 import { createPipelineFixture } from "./pipeline-fixture";
 
@@ -279,6 +282,28 @@ export async function storedState(workspaceId: string, applicationId: string) {
     (event) => (event.payload as { application?: { id?: string } }).application?.id === applicationId,
   );
   return { row, results, rubrics, activity, events };
+}
+
+/**
+ * What the queue of automatic evaluations would claim now, without claiming it:
+ * other test files have jobs in the same database.
+ */
+export async function claimedByQueue() {
+  const rolledBack = new Error("rolled back");
+  let claimed: Awaited<ReturnType<typeof claimDueEvaluationJobs>> = [];
+  await db
+    .transaction(async (outer) => {
+      const spy = vi
+        .spyOn(db, "transaction")
+        .mockImplementationOnce((work) => outer.transaction(work));
+      claimed = await claimDueEvaluationJobs({ workerId: "queue-probe", limit: 500 });
+      spy.mockRestore();
+      throw rolledBack;
+    })
+    .catch((error) => {
+      if (error !== rolledBack) throw error;
+    });
+  return claimed;
 }
 
 /** Usage rows are written without being awaited. */

@@ -7,6 +7,7 @@ import {
   activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
+  candidates,
   db,
   evaluationCriteria,
   evaluationCriterionResults,
@@ -324,6 +325,14 @@ export async function persistCandidateEvaluation(
       sql`select pg_advisory_xact_lock(hashtextextended(${`candidate-evaluation:${input.workspaceId}:${input.applicationId}`}, 0))`,
     );
     if (input.lease) {
+      // Candidate first, as retention locks them: it must not anonymize between
+      // the read of their material and this write.
+      const [candidate] = await tx
+        .select({ anonymizedAt: candidates.anonymizedAt })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.id, input.candidateId)))
+        .for("share");
+      if (!candidate || candidate.anonymizedAt) throw new EvaluationLeaseLostError();
       // Locks the row, so the job cannot be reclaimed before this commits.
       const [held] = await tx
         .select({ id: evaluationJobs.id })
@@ -684,13 +693,22 @@ export async function claimDueEvaluationJobs(input: {
         lastError: `Maximum attempts (${MAX_ATTEMPTS}) reached while recovering an interrupted evaluation.`,
         updatedAt: now,
       })
-      .where(and(abandonedSince(reclaimBefore), gte(evaluationJobs.attempts, MAX_ATTEMPTS)));
+      .where(
+        and(
+          isNull(evaluationJobs.runId),
+          abandonedSince(reclaimBefore),
+          gte(evaluationJobs.attempts, MAX_ATTEMPTS),
+        ),
+      );
 
     const rows = await tx
       .select()
       .from(evaluationJobs)
       .where(
-        or(
+        and(
+          // Jobs of a re-evaluation run are claimed by the run worker.
+          isNull(evaluationJobs.runId),
+          or(
           and(
             inArray(evaluationJobs.status, ["pending", "failed"]),
             or(
@@ -703,6 +721,7 @@ export async function claimDueEvaluationJobs(input: {
             ),
           ),
           and(abandonedSince(reclaimBefore), lt(evaluationJobs.attempts, MAX_ATTEMPTS)),
+          ),
         ),
       )
       .limit(input.limit ?? 25)

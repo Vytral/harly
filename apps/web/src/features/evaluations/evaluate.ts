@@ -63,8 +63,13 @@ export type EvaluateApplicationInput = {
   trigger: EvaluationTrigger;
   /** `rules` skips the provider even when one is configured. */
   engine?: "rules" | "ai";
-  /** Preview only: a version of this job other than the published one. */
-  rubricId?: string;
+  /**
+   * A version of this job other than the published one, for a preview; or the
+   * version a run was started for, where null means the implicit criteria.
+   */
+  rubricId?: string | null;
+  /** Told the tokens of each AI call, and when they are stored. */
+  onUsage?: (tokens: number, stored: Promise<void>) => void;
   lease?: EvaluationJobLease;
   /** Workflow run that asked, so its own event cannot loop it. */
   parentRunId?: string;
@@ -108,7 +113,9 @@ export async function evaluateApplication(
   const { workspaceId, applicationId, trigger } = input;
   const database = input.database ?? db;
   const persist = trigger !== "preview";
-  if (persist && input.rubricId) throw new Error("Only a preview can evaluate a chosen version.");
+  if (input.rubricId !== undefined && persist && trigger !== "run") {
+    throw new Error("Only a preview or a run can evaluate a chosen version.");
+  }
 
   const [row] = await database
     .select({
@@ -209,10 +216,10 @@ export async function evaluateApplication(
     sourceDocument: resume.document ?? undefined,
   } satisfies ScoreCandidateInput & { referenceDate: string; sourceDocument: unknown };
 
-  const rubric = await getPublishedRubric(workspaceId, row.jobId, {
-    rubricId: input.rubricId,
-    database,
-  });
+  const rubric =
+    input.rubricId === null
+      ? null
+      : await getPublishedRubric(workspaceId, row.jobId, { rubricId: input.rubricId, database });
   if (input.rubricId && !rubric) throw new Error("That criteria version does not belong to this job.");
   const reusableFacts = await findReusableCandidateFacts({
     workspaceId,
@@ -232,6 +239,7 @@ export async function evaluateApplication(
     jobId: row.jobId,
     // Previews are accounted apart from the evaluations that run on their own.
     surface: persist ? "score" : "score_preview",
+    onRecorded: input.onUsage,
   };
   const judged = rubric
     ? await judgeAgainstVersion({ rubric, aiConfig, scoreInput, rules, usage, mode: evaluationMode })
@@ -384,7 +392,12 @@ export async function evaluateApplication(
 
 type AiConfig = Awaited<ReturnType<typeof getWorkspaceAiConfig>>;
 type Rules = Awaited<ReturnType<typeof evaluateCandidateWithRulesAsync>>;
-type Usage = { workspaceId: string; jobId: string; surface: string };
+type Usage = {
+  workspaceId: string;
+  jobId: string;
+  surface: string;
+  onRecorded?: EvaluateApplicationInput["onUsage"];
+};
 
 /** Provider failures are never logged with the answer, which quotes the candidate. */
 function logFallback(error: unknown) {

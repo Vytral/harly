@@ -568,7 +568,6 @@
       "candidates": "Candidates",
       "applications90d": "Apps (90d)",
       "scored": "scored",
-      "remaining": "remaining",
       "actionLabels": {
         "moveCandidateStage": "Moved candidate",
         "rejectCandidate": "Rejected candidate",
@@ -807,7 +806,8 @@
       "detailCandidateEmail": "Candidate email",
       "rejectionEmailSent": "The rejection email is sent",
       "rejectionEmailNotSent": "No email is sent",
-      "recommendNeedsInformation": "Needs information"
+      "recommendNeedsInformation": "Needs information",
+      "queued": "queued"
     },
     "uiBlocks": {
       "today": "today",
@@ -8247,10 +8247,6 @@
         "recommendationNo": "No",
         "rankFailed": "Could not rank applicants.",
         "rankFailedRetry": "Could not rank applicants. Try again shortly.",
-        "evaluationUnavailable": "Automatic evaluation is unavailable right now.",
-        "fellBackWarning": "{fellBack} of {total} scored with Harly's built-in rules because the AI provider did not return a usable answer. Try again in a moment.",
-        "scoredOnly": "{count, plural, one {Scored # candidate} other {Scored # candidates}}",
-        "scoredWithFailures": "{count, plural, one {Scored # candidate · {failed} failed} other {Scored # candidates · {failed} failed}}",
         "everyoneScored": "Everyone is already scored.",
         "heading": "Harly can suggest an order",
         "allRated": "{count, plural, one {All # active applicant rated. Yours to overrule.} other {All # active applicants rated. Yours to overrule.}}",
@@ -8263,7 +8259,8 @@
         "notEvaluated": "Not evaluated",
         "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
         "dismiss": "Hide until more candidates need a rating",
-        "recommendationNeedsInformation": "Needs information"
+        "recommendationNeedsInformation": "Needs information",
+        "queued": "{count, plural, one {Rating # candidate in the background. Progress is on the job page.} other {Rating # candidates in the background. Progress is on the job page.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Switch job"
@@ -11375,6 +11372,89 @@
         "unverifiable": "The quote could not be checked."
       },
       "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict."
+    },
+    "evaluationRuns": {
+      "title": "Re-evaluation",
+      "none": "Score this job's applications again, for example after publishing new criteria. It never starts on its own.",
+      "reevaluate": "Re-evaluate applications",
+      "history": "{count, plural, one {# earlier run} other {# earlier runs}}",
+      "status": {
+        "queued": "Waiting to start",
+        "running": "Running",
+        "paused": "Paused",
+        "completed": "Finished",
+        "canceled": "Canceled"
+      },
+      "pause": {
+        "user": "Paused by a member of your team.",
+        "limit": "Stopped at the monthly AI token limit. Resume once there is room.",
+        "forbidden": "The person it ran as can no longer do this. Someone with access can resume it.",
+        "ai_unavailable": "The AI provider is no longer connected. Connect it again, then resume.",
+        "ai_failing": "The AI provider failed several times in a row, so it stopped. Check the provider, then resume."
+      },
+      "superseded": "Newer criteria were published, so it stopped. Start a new run to use them.",
+      "progress": "Applications evaluated",
+      "counts": {
+        "done": "{count} updated",
+        "unchanged": "{count} unchanged",
+        "failed": "{count} failed",
+        "skipped": "{count} skipped",
+        "removed": "{count} deleted or anonymized since",
+        "canceled": "{count} not evaluated"
+      },
+      "fellBack": "{count, plural, one {# used Harly's built-in rules because the AI call failed} other {# used Harly's built-in rules because the AI call failed}}",
+      "usedTokens": "{tokens} tokens used",
+      "resume": "Resume",
+      "pauseAction": "Pause",
+      "cancel": "Cancel run",
+      "problems": "{count, plural, one {# not evaluated: see why} other {# not evaluated: see why}}",
+      "showMore": "Show more",
+      "hiddenCandidate": "A candidate",
+      "reason": {
+        "gone": "Skipped: the candidate was deleted or anonymized.",
+        "closed": "Skipped: the application was closed after the run started.",
+        "error": "Failed: the evaluation could not be completed.",
+        "interrupted": "Failed: the server stopped during the evaluation several times."
+      },
+      "withClosed": "closed applications included",
+      "refused": {
+        "forbidden": "You do not have permission to do this.",
+        "not_found": "This could not be found. Reload the page.",
+        "active": "A run is already in progress or paused for this job.",
+        "nothing": "There are no applications to evaluate.",
+        "limit": "The monthly AI token limit has no room left.",
+        "superseded": "Newer criteria were published. Start a new run."
+      },
+      "failedRequest": "The request did not go through. Try again.",
+      "dialogTitle": "Re-evaluate applications",
+      "dialogDescription": "Active applications are included. It runs in the background and can be paused.",
+      "includeClosed": "Also include closed applications",
+      "estimating": "Estimating…",
+      "range": "{min} to {max}",
+      "estimate": {
+        "people": "Applications",
+        "criteria": "Criteria",
+        "implicit": "From the job's fields",
+        "version": "Version {version}",
+        "engine": "Engine",
+        "ai": "AI ({model})",
+        "rules": "Harly rules",
+        "calls": "AI calls",
+        "tokens": "Tokens (estimate)",
+        "limit": "Monthly limit",
+        "left": "{left} of {limit} left",
+        "noLimit": "None set",
+        "callsNote": "The calls include a second one that checks each quoted piece of evidence. Retries are not counted.",
+        "fromHistory": "Tokens are estimated from recent calls to this model.",
+        "assumed": "There are no earlier calls to this model, so the token figure is a rough assumption.",
+        "rulesNote": "No AI provider is connected, so Harly's built-in rules evaluate. No AI calls and no tokens.",
+        "overLimit": "This may pass the monthly limit. The run stops there and can be resumed later."
+      },
+      "effects": "Reviews your team made are kept and marked to check again. No candidate is moved, rejected or told anything, and automations do not run for each application.",
+      "close": "Close",
+      "starting": "Starting…",
+      "start": "{count, plural, one {Re-evaluate # application} other {Re-evaluate # applications}}",
+      "started": "{count, plural, one {Re-evaluating # application in the background.} other {Re-evaluating # applications in the background.}}"
     }
   },
   "labels": {
@@ -12345,7 +12425,8 @@
         "applicationOwnerChanged": "Application owner changed",
         "candidateTagAdded": "Candidate tag added",
         "candidateTagRemoved": "Candidate tag removed",
-        "evaluationReviewed": "Evaluation reviewed"
+        "evaluationReviewed": "Evaluation reviewed",
+        "evaluationRunCompleted": "Evaluation run completed"
       }
     },
     "esign": {
@@ -14332,7 +14413,8 @@
         "noPermissionDuplicateDetection": "You do not have permission to run AI duplicate detection.",
         "aiNotConfigured": "AI is not configured for this workspace.",
         "duplicateDetectionFailed": "AI duplicate detection failed. Try again later.",
-        "invalidCandidate": "Invalid candidate."
+        "invalidCandidate": "Invalid candidate.",
+        "runAlreadyActive": "A re-evaluation is already in progress or paused for this job. See the job page."
       },
       "data": {
         "candidateNotFound": "Candidate not found.",

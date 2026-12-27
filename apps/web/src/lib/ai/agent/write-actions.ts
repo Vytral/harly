@@ -1727,11 +1727,11 @@ const HANDLERS = {
       }
       return {
         success: true,
-        message: `Scored ${result.succeeded} applicants for ${input.jobTitle}.`,
+        message: result.queued
+          ? `Started rating ${result.queued} applicants for ${input.jobTitle}. They are scored in the background; the job page shows the progress.`
+          : `Every active applicant for ${input.jobTitle} already has a current score.`,
         targets: recordTargets({ jobId: input.jobId }),
-        succeeded: result.succeeded,
-        failed: result.failed,
-        remaining: result.remaining,
+        queued: result.queued,
       };
     },
   },

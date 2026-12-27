@@ -789,9 +789,8 @@ describe("AI write results name the records they changed", () => {
     vi.mocked(assignFromPoolToJobAction).mockResolvedValue({ success: true });
     vi.mocked(bulkGenerateAiEvaluationsForJobAction).mockResolvedValue({
       success: true,
-      succeeded: 2,
-      failed: 0,
-      remaining: 0,
+      queued: 2,
+      runId: "run-1",
     } as never);
   });
 

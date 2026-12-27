@@ -414,6 +414,8 @@ const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
   "criteria.published",
   // Nor is a verdict review.
   "evaluation.reviewed",
+  // A finished re-evaluation is followed on the job page.
+  "evaluation_run.completed",
 ]);
 
 /**
