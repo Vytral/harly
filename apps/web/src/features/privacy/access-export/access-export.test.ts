@@ -38,6 +38,13 @@ describe("access export archive", () => {
     expect(planned!.path).not.toContain("..-");
   });
 
+  it("labels a member's id by their part", () => {
+    const body = renderFields({ authorId: "a", decidedById: "b", applicationId: "c" });
+    expect(body).toContain("<dt>Author</dt>");
+    expect(body).toContain("<dt>Decided by</dt>");
+    expect(body).toContain("<dt>Application id</dt>");
+  });
+
   it("escapes everything in the readable document", () => {
     const body = renderFields({ note: "<script>alert(1)</script>", '"><img>': ["<b>"] });
     expect(body).not.toContain("<script>");

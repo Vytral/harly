@@ -1,4 +1,4 @@
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -208,14 +208,17 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       tableSection(context, "evaluationRevisions", {
         table: aiEvaluationRevisions,
         where: ofApplications(aiEvaluationRevisions),
-        flags: (row) =>
-          privateRubricIds.has(String((row.snapshot as { rubricId?: unknown } | null)?.rubricId)) ? ["private_criteria"] : [],
+        flags: {
+          columns: { snapshot: aiEvaluationRevisions.snapshot },
+          of: (row) =>
+            privateRubricIds.has(String((row.snapshot as { rubricId?: unknown } | null)?.rubricId)) ? ["private_criteria"] : [],
+        },
       }),
       tableSection(context, "criterionResults", {
         table: evaluationCriterionResults,
         where: inArray(evaluationCriterionResults.evaluationId, theirEvaluations),
         // A result names no version of its own; its evaluation does.
-        flags: () => (privateRubricIds.size > 0 ? ["private_criteria"] : []),
+        flags: { columns: {}, of: () => (privateRubricIds.size > 0 ? ["private_criteria"] : []) },
       }),
       tableSection(context, "criterionReviews", { table: evaluationReviews, where: ofApplications(evaluationReviews) }),
       tableSection(context, "decisions", { table: hiringDecisions, where: ofApplications(hiringDecisions) }),

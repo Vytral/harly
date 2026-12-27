@@ -5,7 +5,9 @@ export function escapeHtml(value: string): string {
 }
 
 export function humanize(key: string): string {
-  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase();
+  // A member's id reads as who they are: "authorId" as "Author", "decidedById" as "Decided by".
+  const named = key.replace(/ById$/, "By").replace(/^(author|user|owner|actor|interviewer|reviewer)Id$/, "$1");
+  const words = named.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

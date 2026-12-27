@@ -249,7 +249,10 @@ export const privacyLifecycle: CandidateLifecycle = {
             and(eq(activityEvents.entityType, "application"), inArray(activityEvents.entityId, applicationIds)),
           ),
         ),
-        flags: (row) => (context.heldApplicationIds.has(String(row.entityId)) ? ["held_rejection"] : []),
+        flags: {
+          columns: { entityId: activityEvents.entityId },
+          of: (row) => (context.heldApplicationIds.has(String(row.entityId)) ? ["held_rejection"] : []),
+        },
       }),
       tableSection(context, "emailSuppressions", {
         table: emailSuppressions,

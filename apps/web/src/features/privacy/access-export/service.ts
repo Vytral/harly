@@ -224,18 +224,18 @@ export async function buildAccessExport(
   const parts = Math.max(1, ...files.map((file) => file.part));
   if (input.part > parts) return { ok: false, reason: "invalid" };
 
-  if (input.part === 1) {
-    await audit(access, "reviewed", {
-      omitted: bySection,
-      omittedTotal: omitted.length,
-      includeNames: input.includeNames,
-      heldRejectionAcknowledged: input.heldRejectionAcknowledged,
-      parts,
-    }, request);
-    // Which entries, by id, in chunks the audit log keeps whole.
-    for (let start = 0; start < omitted.length; start += 40) {
-      await audit(access, "omitted", { entries: Object.fromEntries(omitted.slice(start, start + 40)) }, request);
-    }
+  // For every part: each request carries its own choices.
+  await audit(access, "reviewed", {
+    omitted: bySection,
+    omittedTotal: omitted.length,
+    includeNames: input.includeNames,
+    heldRejectionAcknowledged: input.heldRejectionAcknowledged,
+    part: input.part,
+    parts,
+  }, request);
+  // Which entries, by id, in chunks the audit log keeps whole.
+  for (let start = 0; start < omitted.length; start += 40) {
+    await audit(access, "omitted", { entries: Object.fromEntries(omitted.slice(start, start + 40)) }, request);
   }
 
   const locale = await getLocale();

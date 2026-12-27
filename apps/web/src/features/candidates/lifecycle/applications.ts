@@ -9,7 +9,7 @@ import {
   applicationStageHistory,
   applications,
 } from "@harly/db";
-import { columnsExcept, tableSection, version } from "./access-section";
+import { columnsExcept, tableSection } from "./access-section";
 import "server-only";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -194,7 +194,7 @@ export const applicationsLifecycle: CandidateLifecycle = {
       tableSection(context, "applications", {
         table: applications,
         where: and(eq(applications.workspaceId, workspaceId), eq(applications.candidateId, candidateId)),
-        flags: (row) => (context.heldApplicationIds.has(String(row.id)) ? ["held_rejection"] : []),
+        flags: { columns: {}, of: (row) => (context.heldApplicationIds.has(String(row.id)) ? ["held_rejection"] : []) },
         extend: jobTitles,
       }),
       tableSection(context, "answers", {

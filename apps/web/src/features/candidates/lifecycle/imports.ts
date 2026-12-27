@@ -95,7 +95,13 @@ export const importsLifecycle: CandidateLifecycle = {
     return [
       listedSection(context, "importedFrom", ["external_refs"], async () => {
         const rows = await db
-          .select()
+          .select({
+            source: externalRefs.source,
+            entity: externalRefs.entity,
+            externalId: externalRefs.externalId,
+            recordId: externalRefs.recordId,
+            createdAt: externalRefs.createdAt,
+          })
           .from(externalRefs)
           .where(
             and(
@@ -104,7 +110,7 @@ export const importsLifecycle: CandidateLifecycle = {
             ),
           )
           .orderBy(asc(externalRefs.source), asc(externalRefs.entity), asc(externalRefs.externalId));
-        return rows.map(({ workspaceId: _, ...row }) => ({
+        return rows.map((row) => ({
           id: `${row.source}:${row.entity}:${row.externalId}`,
           version: version(row.createdAt),
           fields: row,

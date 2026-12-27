@@ -57,7 +57,7 @@ export function createScrubber(input: {
     if (value && typeof value === "object") {
       return Object.fromEntries(
         Object.entries(value)
-          .filter(([name, item]) => !PRIVATE_KEY.test(name) && item !== undefined)
+          .filter(([name, item]) => name !== "candidateId" && !PRIVATE_KEY.test(name) && item !== undefined)
           .map(([name, item]) => [name, scrub(item, name)]),
       );
     }

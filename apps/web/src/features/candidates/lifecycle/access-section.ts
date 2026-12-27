@@ -40,7 +40,8 @@ export function tableSection(
     also?: string[];
     /** Readable names for the ids of a batch, by row id. */
     extend?: (rows: Row[]) => Promise<Map<string, Row>>;
-    flags?: (row: Row) => AccessFlag[];
+    /** A flag of this table's own, from the columns it needs. */
+    flags?: { columns: Columns; of: (row: Row) => AccessFlag[] };
     files?: AccessSection["files"];
   },
 ): AccessSection {
@@ -59,7 +60,7 @@ export function tableSection(
           version: stamp,
           ...(all.applicationId ? { applicationId: all.applicationId } : {}),
           ...(all.rubricId ? { rubricId: all.rubricId } : {}),
-          ...(options.flags ? (options.columns ?? columnsExcept(table)) : {}),
+          ...options.flags?.columns,
         })
         .from(table)
         .where(where)
@@ -67,7 +68,7 @@ export function tableSection(
       return (rows as Row[]).map((row) => ({
         id: String(row.id),
         version: version(row.version),
-        flags: [...flagsOf(context, row), ...(options.flags?.(row) ?? [])],
+        flags: [...flagsOf(context, row), ...(options.flags?.of(row) ?? [])],
       }));
     },
     async load(ids): Promise<AccessEntry[]> {

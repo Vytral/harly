@@ -1,5 +1,5 @@
 import { isNull } from "drizzle-orm";
-import { columnsExcept, flagsOf, inOrder, listedSection, tableSection, version } from "./access-section";
+import { columnsExcept, flagsOf, inOrder, listedSection, version } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or } from "drizzle-orm";
@@ -324,10 +324,11 @@ export const messagingLifecycle: CandidateLifecycle = {
         "earlierMessages",
         ["candidate_messages"],
         async () =>
-          (await earlierRows()).map(({ message }) => {
-            const { workspaceId: _, attachments, ...fields } = message;
-            return { id: message.id, version: version(message.updatedAt), fields };
-          }),
+          (await earlierRows()).map(({ message }) => ({
+            id: message.id,
+            version: version(message.updatedAt),
+            fields: { ...message, workspaceId: undefined, attachments: undefined },
+          })),
         async () =>
           (await earlierRows()).flatMap(({ message }) =>
             (Array.isArray(message.attachments) ? message.attachments : []).flatMap((attachment) => {
