@@ -1107,6 +1107,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, protection contre les robots, spam"
+          },
+          "status": {
+            "title": "État des intégrations",
+            "keywords": "santé, connexion rompue, tester la connexion, reconnecter"
           }
         },
         "agents": {
@@ -10531,7 +10535,8 @@
           "syncs_held": "Synchronisations d'agenda retenues",
           "webhooks_off": "Webhooks désactivés",
           "retention_paused": "Conservation des données suspendue",
-          "import_credentials_erased": "Identifiants d'importation effacés"
+          "import_credentials_erased": "Identifiants d'importation effacés",
+          "integration_health_held": "États d’intégrations mis de côté"
         },
         "notices": {
           "automationPaused": "L’automatisation « {name} » est en pause jusqu’à la prochaine mise à niveau, car la version 0.6 ne prend pas en charge {kind, select, trigger {son déclencheur ({detail})} reentryLimit {sa limite de réentrée} step {l’une de ses étapes ({detail})} action {l’une de ses actions ({detail})} actionVersion {cette version d’une action ({detail})} waitMode {son mode d’attente ({detail})} waitKind {son type d’attente ({detail})} waitEvent {l’événement qu’elle attend ({detail})} operator {un opérateur de condition ({detail})} field {un champ de condition ({detail})} other {{detail}}}.",
@@ -14336,6 +14341,87 @@
           "partly": "Sans demande pour : {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "État",
+      "description": "Ce qui fonctionne, ce qui ne fonctionne pas et quoi faire.",
+      "empty": "Aucune intégration n’est encore configurée.",
+      "notSetUp": "Non configurées :",
+      "webhooks": "Les webhooks se gèrent dans Développeurs.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "Fournisseur d’IA",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "Envoi d’e-mails",
+        "mailbox": "Boîte mail (IMAP)",
+        "captcha": "Protection anti-robots"
+      },
+      "states": {
+        "connected": "Connectée",
+        "degraded": "Ne répond pas",
+        "needs_reconnect": "À reconnecter",
+        "error": "En échec",
+        "not_connected": "Non configurée"
+      },
+      "runsAs": "Agit en tant que {account}",
+      "account": "Compte : {account}",
+      "lastSuccess": "Dernier succès : {time}",
+      "noSuccessYet": "Aucune utilisation réussie enregistrée",
+      "lastProblem": "Dernier problème : {time}.",
+      "problems": {
+        "auth": {
+          "what": "Le fournisseur n’accepte plus la connexion ou la clé enregistrée.",
+          "todo": "Reconnectez-le ou saisissez une nouvelle clé, puis testez."
+        },
+        "unreachable": {
+          "what": "Le fournisseur ne répond pas.",
+          "todo": "C’est souvent temporaire. Vérifiez l’état du fournisseur et le réseau de votre serveur, puis testez."
+        },
+        "refused": {
+          "what": "Le fournisseur refuse les requêtes de Harly.",
+          "todo": "Vérifiez les autorisations, l’offre et l’adresse configurées chez le fournisseur, puis testez."
+        },
+        "unreadable": {
+          "what": "Les identifiants enregistrés ne peuvent pas être déchiffrés.",
+          "todo": "Restaurez la clé de chiffrement utilisée auparavant par ce serveur ou saisissez à nouveau les identifiants."
+        }
+      },
+      "configure": "Configurer",
+      "configureNamed": "Configurer {name}",
+      "reconnect": "Reconnecter",
+      "reconnectNamed": "Reconnecter {name}",
+      "test": "Tester",
+      "testNamed": "Tester {name}",
+      "testing": "Test en cours…",
+      "results": {
+        "ok": "Tout fonctionne. Rien n’a été envoyé à personne.",
+        "sending_only": "La clé fonctionne. Elle permet seulement d’envoyer, le reste n’a pas pu être vérifié.",
+        "not_connected": "Ce n’est pas configuré.",
+        "auth": "Le fournisseur a refusé les identifiants enregistrés. Reconnectez-le ou saisissez une nouvelle clé.",
+        "refused": "Le fournisseur a refusé la requête. Vérifiez ses réglages.",
+        "unreachable": "Le fournisseur n’a pas répondu. Réessayez dans quelques minutes.",
+        "blocked": "Harly ne se connecte pas à cette adresse. Elle doit être publique, ou l’opérateur du serveur doit autoriser les adresses privées.",
+        "unreadable": "Les identifiants enregistrés ne peuvent pas être déchiffrés. Saisissez-les à nouveau.",
+        "rate_limited": "Trop de tests. Attendez dix minutes et réessayez.",
+        "failed": "Le test n’a pas pu être lancé."
+      },
+      "activity": {
+        "title": "Activité",
+        "by": "par {actor}",
+        "connected": "Connectée",
+        "saved": "Réglages enregistrés",
+        "disconnected": "Déconnectée",
+        "tested": "Testée",
+        "attention": "Demandait votre attention",
+        "recovered": "Fonctionne à nouveau"
+      }
     }
   },
   "labels": {
@@ -16647,6 +16733,14 @@
       "calendarFeedUnreadable": {
         "title": "Harly ne peut pas lire votre flux d'agenda",
         "body": "En attendant, vos horaires comptent comme non vérifiés. Ouvrez votre compte pour tester l'adresse."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : à reconnecter",
+        "body": "Harly ne peut plus se connecter. Reconnectez-le dans les paramètres."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : en échec",
+        "body": "Les dernières tentatives de Harly ont échoué. Voyez quoi faire dans les paramètres."
       }
     },
     "onboarding": {

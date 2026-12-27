@@ -1107,6 +1107,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, proteção contra robôs, spam"
+          },
+          "status": {
+            "title": "Status das integrações",
+            "keywords": "saúde, conexão quebrada, testar conexão, reconectar"
           }
         },
         "agents": {
@@ -10531,7 +10535,8 @@
           "syncs_held": "Sincronizações de calendário retidas",
           "webhooks_off": "Webhooks desativados",
           "retention_paused": "Retenção de dados pausada",
-          "import_credentials_erased": "Credenciais de importação apagadas"
+          "import_credentials_erased": "Credenciais de importação apagadas",
+          "integration_health_held": "Status de integrações retidos"
         },
         "notices": {
           "automationPaused": "A automação “{name}” fica pausada até você atualizar de novo, porque a 0.6 não aceita {kind, select, trigger {o gatilho dela ({detail})} reentryLimit {o limite de reentrada dela} step {uma das etapas dela ({detail})} action {uma das ações dela ({detail})} actionVersion {esta versão de uma ação ({detail})} waitMode {o modo de espera dela ({detail})} waitKind {o tipo de espera dela ({detail})} waitEvent {o evento que ela aguarda ({detail})} operator {um operador de condição ({detail})} field {um campo de condição ({detail})} other {{detail}}}.",
@@ -14336,6 +14341,87 @@
           "partly": "Sem pedido para: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "O que funciona, o que não funciona e o que fazer.",
+      "empty": "Nenhuma integração foi configurada ainda.",
+      "notSetUp": "Não configuradas:",
+      "webhooks": "Os webhooks são gerenciados em Desenvolvedores.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "Provedor de IA",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "Envio de e-mail",
+        "mailbox": "Caixa de correio (IMAP)",
+        "captcha": "Proteção contra bots"
+      },
+      "states": {
+        "connected": "Conectada",
+        "degraded": "Sem resposta",
+        "needs_reconnect": "Precisa reconectar",
+        "error": "Falhando",
+        "not_connected": "Não configurada"
+      },
+      "runsAs": "Funciona como {account}",
+      "account": "Conta: {account}",
+      "lastSuccess": "Último sucesso: {time}",
+      "noSuccessYet": "Nenhum uso bem-sucedido registrado ainda",
+      "lastProblem": "Último problema: {time}.",
+      "problems": {
+        "auth": {
+          "what": "O provedor não aceita mais o login ou a chave salvos.",
+          "todo": "Reconecte ou informe uma nova chave e teste."
+        },
+        "unreachable": {
+          "what": "O provedor não está respondendo.",
+          "todo": "Costuma ser temporário. Verifique o status do provedor e a rede do seu servidor e teste."
+        },
+        "refused": {
+          "what": "O provedor está recusando as solicitações do Harly.",
+          "todo": "Verifique no provedor as permissões, o plano e o endereço configurados e teste."
+        },
+        "unreadable": {
+          "what": "Não é possível descriptografar as credenciais salvas.",
+          "todo": "Restaure a chave de criptografia usada antes por este servidor ou informe as credenciais novamente."
+        }
+      },
+      "configure": "Configurar",
+      "configureNamed": "Configurar {name}",
+      "reconnect": "Reconectar",
+      "reconnectNamed": "Reconectar {name}",
+      "test": "Testar",
+      "testNamed": "Testar {name}",
+      "testing": "Testando…",
+      "results": {
+        "ok": "Funciona. Nada foi enviado a ninguém.",
+        "sending_only": "A chave funciona. Ela só permite enviar, então não foi possível verificar o resto.",
+        "not_connected": "Não está configurado.",
+        "auth": "O provedor recusou as credenciais salvas. Reconecte ou informe uma nova chave.",
+        "refused": "O provedor recusou a solicitação. Verifique as configurações dele.",
+        "unreachable": "O provedor não respondeu. Tente novamente em alguns minutos.",
+        "blocked": "O Harly não se conecta a esse endereço. Ele precisa ser público, ou quem administra o servidor precisa permitir endereços privados.",
+        "unreadable": "Não é possível descriptografar as credenciais salvas. Informe-as novamente.",
+        "rate_limited": "Muitos testes. Aguarde dez minutos e tente novamente.",
+        "failed": "Não foi possível executar o teste."
+      },
+      "activity": {
+        "title": "Atividade",
+        "by": "por {actor}",
+        "connected": "Conectada",
+        "saved": "Configurações salvas",
+        "disconnected": "Desconectada",
+        "tested": "Testada",
+        "attention": "Precisava de atenção",
+        "recovered": "Voltou a funcionar"
+      }
     }
   },
   "labels": {
@@ -16647,6 +16733,14 @@
       "calendarFeedUnreadable": {
         "title": "O Harly não consegue ler seu feed de agenda",
         "body": "Até lá, seus horários contam como não verificados. Abra sua conta para testar o endereço."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
+        "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} está falhando",
+        "body": "As últimas tentativas do Harly não funcionaram. Veja em Configurações o que fazer."
       }
     },
     "onboarding": {

@@ -1107,6 +1107,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, bot protection, spam"
+          },
+          "status": {
+            "title": "Integration status",
+            "keywords": "health, broken connection, test connection, reconnect"
           }
         },
         "agents": {
@@ -10662,7 +10666,8 @@
           "syncs_held": "Calendar syncs held",
           "webhooks_off": "Webhooks turned off",
           "retention_paused": "Data retention paused",
-          "import_credentials_erased": "Import credentials erased"
+          "import_credentials_erased": "Import credentials erased",
+          "integration_health_held": "Integration states held"
         },
         "notices": {
           "automationPaused": "Automation \"{name}\" is paused until you upgrade again ({kind, select, trigger {trigger {detail}} reentryLimit {re-entry limit} step {step {detail}} action {action {detail}} actionVersion {action {detail} version} waitMode {wait mode {detail}} waitKind {wait kind {detail}} waitEvent {wait event {detail}} operator {operator {detail}} field {condition field {detail}} other {{detail}}}).",
@@ -14336,6 +14341,87 @@
           "partly": "Not asked: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "What works, what does not and what to do about it.",
+      "empty": "No integration is set up yet.",
+      "notSetUp": "Not set up:",
+      "webhooks": "Webhooks are managed under Developers.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "AI provider",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "Email sending",
+        "mailbox": "Mailbox (IMAP)",
+        "captcha": "Bot protection"
+      },
+      "states": {
+        "connected": "Connected",
+        "degraded": "Not answering",
+        "needs_reconnect": "Needs reconnecting",
+        "error": "Failing",
+        "not_connected": "Not set up"
+      },
+      "runsAs": "Runs as {account}",
+      "account": "Account: {account}",
+      "lastSuccess": "Last success: {time}",
+      "noSuccessYet": "No successful use recorded yet",
+      "lastProblem": "Last problem: {time}.",
+      "problems": {
+        "auth": {
+          "what": "The provider no longer accepts the saved sign-in or key.",
+          "todo": "Reconnect it or enter a new key, then test it."
+        },
+        "unreachable": {
+          "what": "The provider has not been answering.",
+          "todo": "This is often temporary. Check the provider's status and your server's network, then test it."
+        },
+        "refused": {
+          "what": "The provider is refusing Harly's requests.",
+          "todo": "Check the permissions, plan and address configured at the provider, then test it."
+        },
+        "unreadable": {
+          "what": "The saved credentials cannot be decrypted.",
+          "todo": "Restore the encryption key this server used before, or enter the credentials again."
+        }
+      },
+      "configure": "Configure",
+      "configureNamed": "Configure {name}",
+      "reconnect": "Reconnect",
+      "reconnectNamed": "Reconnect {name}",
+      "test": "Test",
+      "testNamed": "Test {name}",
+      "testing": "Testing…",
+      "results": {
+        "ok": "It works. Nothing was sent to anyone.",
+        "sending_only": "The key works. It may only send, so nothing else could be checked.",
+        "not_connected": "It is not set up.",
+        "auth": "The provider refused the saved credentials. Reconnect it or enter a new key.",
+        "refused": "The provider refused the request. Check its settings.",
+        "unreachable": "The provider did not answer. Try again in a few minutes.",
+        "blocked": "Harly does not connect to that address. It must be a public address, or the server operator must allow private ones.",
+        "unreadable": "The saved credentials cannot be decrypted. Enter them again.",
+        "rate_limited": "Too many tests. Wait ten minutes and try again.",
+        "failed": "The test could not be run."
+      },
+      "activity": {
+        "title": "Activity",
+        "by": "by {actor}",
+        "connected": "Connected",
+        "saved": "Settings saved",
+        "disconnected": "Disconnected",
+        "tested": "Tested",
+        "attention": "Needed attention",
+        "recovered": "Working again"
+      }
     }
   },
   "labels": {
@@ -16647,6 +16733,14 @@
       "calendarFeedUnreadable": {
         "title": "Harly cannot read your calendar feed",
         "body": "Your times count as not checked until it can. Open your account to test the address."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} needs reconnecting",
+        "body": "Harly can no longer sign in. Reconnect it in Settings."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} is failing",
+        "body": "Harly's recent attempts did not work. See what to do in Settings."
       }
     },
     "onboarding": {

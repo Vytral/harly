@@ -8,6 +8,8 @@ import { getTranslations } from "@/i18n/server";
 import { db, mailboxes } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
+import { auditIntegration } from "@/features/integrations/audit";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { syncMailbox } from "@/lib/mailbox/sync";
@@ -114,12 +116,14 @@ export async function saveMailboxSettingsAction(
       });
   revalidatePath("/settings/email");
   revalidatePath("/dashboard/inbox");
+  await auditIntegration(context, "mailbox", "saved");
   return { ok: true };
 }
 
 export async function testMailboxConnectionAction(): Promise<MailboxActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "mailbox", "tested");
   const t = await getTranslations("server.workspaces.mailboxSettingsActions");
   try {
     await syncMailbox(context.organization.id);
@@ -143,5 +147,7 @@ export async function disableMailboxSettingsAction(): Promise<MailboxActionResul
 
   revalidatePath("/settings/email");
   revalidatePath("/dashboard/inbox");
+  await clearIntegrationHealth(context.organization.id, "mailbox");
+  await auditIntegration(context, "mailbox", "disconnected");
   return { ok: true };
 }

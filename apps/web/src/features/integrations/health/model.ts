@@ -7,20 +7,12 @@
  * integration test.
  */
 
+import { INTEGRATION_KEYS, isIntegrationKey, type IntegrationKey } from "@/features/integrations/catalog";
 import { sanitizeErrorMessage } from "@/lib/sanitize-error";
 
-export const INTEGRATION_HEALTH_KEYS = [
-  "zoom",
-  "gcal",
-  "outlook",
-  "slack",
-  "telegram",
-  "jitsi",
-  "docuseal",
-  "ai",
-] as const;
+export const INTEGRATION_HEALTH_KEYS = INTEGRATION_KEYS;
 
-export type IntegrationHealthKey = (typeof INTEGRATION_HEALTH_KEYS)[number];
+export type IntegrationHealthKey = IntegrationKey;
 
 /** Effective state shown to users. `not_connected` is derived, never stored. */
 export type IntegrationHealthState =
@@ -83,6 +75,9 @@ const AUTH_CODES = [
   "AADSTS700016",
   "AADSTS7000215",
   "AADSTS7000222",
+  "EAUTH",
+  "invalid_api_key",
+  "missing_api_key",
 ];
 
 /** Slack reports dead bot tokens with these codes only. */
@@ -204,7 +199,7 @@ function statusFromMessage(message: string): number | null {
 function codesFromMessage(message: string): string[] {
   return (
     message.match(
-      /\b(?:invalid_grant|invalid_client|unauthorized_client|invalid_token|token_revoked|token_expired|account_inactive|invalid_auth|not_authed|ratelimited|internal_error|fatal_error|service_unavailable|request_timeout|AADSTS\d+)\b/g,
+      /\b(?:invalid_grant|invalid_client|unauthorized_client|invalid_token|token_revoked|token_expired|account_inactive|invalid_auth|not_authed|invalid_api_key|missing_api_key|ratelimited|internal_error|fatal_error|service_unavailable|request_timeout|AADSTS\d+)\b/g,
     ) ?? []
   );
 }
@@ -555,5 +550,5 @@ export const INTEGRATION_STATE_LABEL: Record<IntegrationHealthState, string> = {
 };
 
 export function isIntegrationHealthKey(value: string): value is IntegrationHealthKey {
-  return (INTEGRATION_HEALTH_KEYS as readonly string[]).includes(value);
+  return isIntegrationKey(value);
 }

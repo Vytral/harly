@@ -4,25 +4,19 @@
  * integration's name and its settings page.
  */
 
+import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
+
 import type { IntegrationHealthKey } from "./model";
 
-export const ATTENTION_TARGET: Readonly<
-  Record<IntegrationHealthKey, { name: string; slug: string; href?: string }>
-> = {
-  zoom: { name: "Zoom", slug: "zoom" },
-  gcal: { name: "Google Calendar", slug: "google-calendar" },
-  outlook: { name: "Outlook Calendar", slug: "outlook-calendar" },
-  slack: { name: "Slack", slug: "slack" },
-  telegram: { name: "Telegram", slug: "telegram" },
-  jitsi: { name: "Jitsi Meet", slug: "jitsi" },
-  docuseal: { name: "DocuSeal", slug: "docuseal" },
-  // AI is configured on its own settings page, not under integrations.
-  ai: { name: "AI", slug: "ai", href: "/settings/ai/configure" },
-};
+export const ATTENTION_TARGET = Object.fromEntries(
+  INTEGRATION_CATALOG.map((entry) => [
+    entry.key,
+    { name: entry.name, slug: entry.slugs[0] ?? entry.key, href: entry.configureHref },
+  ]),
+) as Readonly<Record<IntegrationHealthKey, { name: string; slug: string; href: string }>>;
 
 export function reconnectHref(integration: IntegrationHealthKey): string {
-  const target = ATTENTION_TARGET[integration];
-  return target.href ?? `/settings/integrations/${target.slug}`;
+  return ATTENTION_TARGET[integration].href;
 }
 
 export function attentionMessage(
