@@ -516,13 +516,40 @@ set separately, with **Reply within** on the stage. See
 
 ## Saved views
 
-The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, every candidate filter, sort, and the pipeline's job, view and stage
-tab)
-under a name. Apply,
-rename or delete a view from the same menu. Views are private to you and apply
-through your own permissions; to share a list with a colleague, send them its
-link. You can keep up to 25 views for each screen.
+The **Views** button on **Candidates**, the pipeline, **Tasks** and
+**Talent pool** saves the filters you have set (and, on the pipeline and tasks,
+the job or board layout) under a name. The menu has two tabs: **Mine** and
+**Team**. You can keep up to 25 views of your own on each list, shared ones
+included.
+
+For each view you can:
+
+- open it;
+- **Open this list with this view**: your own default, used when you open the
+  list from the navigation. It changes nothing for anyone else;
+- **Duplicate as my own**;
+- **Rename** it, or **Replace filters with the current ones**;
+- **Share with the team**, **Stop sharing** or **Delete** it.
+
+### Views shared with the team
+
+Sharing a view needs the `candidates:edit` permission. A shared view can be
+changed by its author, while they keep that permission, and by workspace owners
+and admins. If two people change it at the same time, the second is told and
+nothing is overwritten.
+
+A shared view carries only filters, never results. Whoever opens it gets what
+their own permissions and job access allow. The search text is not shared,
+because it may hold a person's name. The view's name is visible to everyone who
+can open the list, so do not put names of people in it.
+
+If a view points at a job, department, stage, tag, skill, source or member that
+no longer exists, it still opens and says what is missing. For someone with
+access limited to certain jobs, values outside that access are blanked out, and
+the view shows as **Shared view** instead of its name.
+
+When a member leaves the workspace, their shared views stay and owners and
+admins can manage them.
 
 ## Merge duplicate candidates
 
@@ -557,6 +584,9 @@ recorded on the survivor's timeline and in the audit log.
 Candidates you want to revisit later can be kept in the talent pool rather than
 left in a closed job. Add them with a tag and a note describing why, and respect
 the retention period recorded in your [privacy settings](/security/privacy).
+The **Talent pool** list can be filtered by text, source and tag (several values
+at once); the filters are in the page address, and **Load more** brings the next
+candidates.
 
 ## Import candidates
 
