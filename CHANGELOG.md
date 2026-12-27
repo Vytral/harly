@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- Automations show what they did: an Activity tab with every run and its steps in plain words, and a Needs attention tab with what failed. Retry a run, with the automation as it is now if you changed it, retry up to 100 at once, or mark failures as dealt with. A retry is refused when it could repeat something that already happened.
 - Signed-in candidates apply with their profile and current resume already filled in. The form says what was reused, and they can change it for that application only or update their profile too.
 - One dialog to schedule interviews: pick a time while seeing when everybody is free, let the candidate choose, or offer specific times. Offered times are held for that candidate until they book or the link ends. You can also book on a candidate's behalf from an open invitation, and schedule from the pipeline list and review sessions.
 - Interview types under Settings, Hiring: length, people and rules to reuse, with a default for each job or stage.
@@ -89,6 +90,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- Automations: Needs attention also lists failures from before the upgrade; you can clear them together. A failed run can be retried once; after that, retry the new one.
 - The candidate portal uses the same application form as the public page. Phone, education, experience and any other section the job requires are now required there too.
 - Times held for a candidate count toward the daily and weekly interview limits of the people involved.
 - "Mark all as read" leaves anything newer than what you were looking at unread.
@@ -136,6 +138,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
 - Text that could repeat a private scoring criterion is withheld from emails, automations, exports and members without access to the job. Harly AI and MCP refuse to send it.
 - Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links.
