@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/check-standalone.mjs",
     "build:workers": "sh cloudflare/build.sh",
     "check:workers": "sh cloudflare/check-package.sh",
     "deploy:workers": "sh cloudflare/deploy.sh",

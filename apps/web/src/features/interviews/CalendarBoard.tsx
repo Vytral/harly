@@ -1,5 +1,8 @@
 "use client";
 
+import type { ComponentProps } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerOnly } from "@/lib/date-hydration";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -73,7 +76,16 @@ function isoDay(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function CalendarBoard({
+/** Days and times are the viewer's: the server cannot lay them out. */
+export function CalendarBoard(props: ComponentProps<typeof Board>) {
+  return (
+    <ViewerOnly fallback={<div aria-busy="true"><Skeleton className="h-[32rem] w-full rounded-[var(--radius-card)]" /></div>}>
+      <Board {...props} />
+    </ViewerOnly>
+  );
+}
+
+function Board({
   focusDate,
   monthParam,
   monthLabel,

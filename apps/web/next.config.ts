@@ -117,12 +117,16 @@ const nextConfig: NextConfig = {
     typescript: { ignoreBuildErrors: true },
     webpack(config, { isServer, webpack }) {
       if (isServer) {
+        // Only ever run in a browser (canvas, PDF viewer, automation layout), so
+        // the Worker bundle does without them.
+        config.resolve.alias = { ...config.resolve.alias, "pdfjs-dist$": false, "elkjs/lib/elk.bundled.js$": false };
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /code-highlight-client$/,
           path.join(process.cwd(), "cloudflare/shiki-server.ts"),
         ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-          /^\.\/catalogs$/,
+          // Both spellings: "./catalogs" and "@/i18n/catalogs".
+          /^(?:\.|@\/i18n)\/catalogs$/,
           path.join(process.cwd(), "src/i18n/catalogs-workers.ts"),
         ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(

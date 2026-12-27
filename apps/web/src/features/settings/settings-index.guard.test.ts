@@ -8,7 +8,8 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { catalogs } from "@/i18n/catalogs";
+import { catalogFor } from "@/i18n/catalogs";
+import { locales } from "@/i18n/config";
 import { PERMISSIONS, SETTINGS_SECTION_PERMISSION } from "@/features/workspaces/permissions";
 import { SETTINGS_ENTRIES, SETTINGS_SECTION_LABELS } from "./settings-index";
 
@@ -218,7 +219,7 @@ describe("settings search covers settings", () => {
     }
   });
 
-  it.each(Object.entries(catalogs))("has a title and two synonyms for every entry in %s", (locale, catalog) => {
+  it.each(locales.map((locale) => [locale, catalogFor(locale)] as const))("has a title and two synonyms for every entry in %s", (locale, catalog) => {
     const read = (key: string) =>
       key.split(".").reduce<unknown>(
         (node, part) => (node as Record<string, unknown> | undefined)?.[part],

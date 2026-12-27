@@ -1875,7 +1875,7 @@
         "body": "Voor deze werkruimte is een passkey vereist voordat je AI-apps kunt koppelen."
       },
       "must_change_password": {
-        "title": "Wijzig eerst uw wachtwoord",
+        "title": "Wijzig eerst je wachtwoord",
         "body": "Je moet je tijdelijke wachtwoord wijzigen voordat je AI-apps kunt koppelen."
       }
     },
@@ -5861,7 +5861,7 @@
         "replySent": "Antwoord verstuurd",
         "sentCopyNotSaved": "Antwoord verstuurd, maar er kon geen kopie in de map Verzonden van de mailbox worden bewaard.",
         "draftFailed": "Kon geen antwoord opstellen.",
-        "portalNote": "Portaalgesprek: de kandidaat ziet uw antwoorden daar."
+        "portalNote": "Portaalgesprek: de kandidaat ziet je antwoorden daar."
       },
       "interviewBriefSheet": {
         "title": "Gespreksbriefing",
@@ -8097,8 +8097,8 @@
         "replyTo": "Antwoord aan {name}…",
         "sendReply": "Antwoord versturen",
         "portalMark": "Portaal",
-        "portalOnly": "De kandidaat ziet uw antwoord in het portaal. Er wordt geen e-mail verstuurd omdat e-mailverzending niet is ingesteld.",
-        "portalAndEmail": "De kandidaat ziet uw antwoord in het portaal en per e-mail."
+        "portalOnly": "De kandidaat ziet je antwoord in het portaal. Er wordt geen e-mail verstuurd omdat e-mailverzending niet is ingesteld.",
+        "portalAndEmail": "De kandidaat ziet je antwoord in het portaal en per e-mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -9159,18 +9159,18 @@
       "PortalMessages": {
         "title": "Berichten",
         "empty": "Nog geen berichten. Stel een vraag over de functie, het proces of de volgende stap.",
-        "you": "U",
+        "you": "Jij",
         "team": "Team van {company}",
         "noText": "Dit bericht bevat geen tekst.",
-        "label": "Uw bericht",
-        "placeholder": "Typ uw vraag",
+        "label": "Je bericht",
+        "placeholder": "Typ je vraag",
         "hint": "Alleen tekst, geen bijlagen. {count} van {max} tekens.",
         "send": "Versturen",
         "sending": "Versturen…",
         "retry": "Opnieuw proberen",
         "sent": "Verstuurd. {company} antwoordt hier.",
-        "offline": "Uw bericht kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw. Uw tekst staat er nog.",
-        "closed": "Deze sollicitatie is gesloten. U kunt geen nieuwe berichten meer aan {company} sturen."
+        "offline": "Je bericht kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw. Je tekst staat er nog.",
+        "closed": "Deze sollicitatie is gesloten. Je kunt geen nieuwe berichten meer aan {company} sturen."
       },
       "PortalWithdraw": {
         "title": "Je sollicitatie intrekken",
@@ -10128,6 +10128,21 @@
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import"
+        },
+        "notices": {
+          "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# onvoltooide import wordt geannuleerd. Voer die opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.} other {# onvoltooide imports worden geannuleerd. Voer ze opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.}}",
+          "receivedEmail": "0.6 kan de bevestigingsmail voor sollicitaties niet uitzetten: nieuwe sollicitanten ontvangen die weer.",
+          "teamSender": "0.6 verstuurt e-mail aan kandidaten onder de naam van het teamlid, niet onder de teamnaam.",
+          "preferences": "0.6 negeert persoonlijke meldingsvoorkeuren: teamleden kunnen e-mail ontvangen die ze hadden uitgezet.",
+          "bookingLinks": "{count, plural, one {# openstaande boekingslink werkt pas weer nadat je hebt bijgewerkt.} other {# openstaande boekingslinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "candidateLinks": "{count, plural, one {# gemailde kandidaatlink werkt pas weer nadat je hebt bijgewerkt.} other {# gemailde kandidaatlinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "bulkOperations": "{count, plural, one {# onvoltooide bulkactie staat stil tot je weer bijwerkt.} other {# onvoltooide bulkacties staan stil tot je weer bijwerkt.}}",
+          "recordsSetAside": "{count, plural, one {# record over kandidaten wordt apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten het niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; het wordt na {days} dagen verwijderd. Werk je niet meer bij, gooi het dan nu weg (harly downgrade discard).} other {# records over kandidaten worden apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten ze niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; ze worden na {days} dagen verwijderd. Werk je niet meer bij, gooi ze dan nu weg (harly downgrade discard).}}",
+          "skippedChanged": "{record}: gewijzigd of verwijderd tijdens 0.6",
+          "skippedErased": "{record}: de kandidaat is gewist of geanonimiseerd",
+          "skippedNewer": "{record}: een nieuwere rij is ervoor in de plaats gekomen",
+          "skippedParent": "{record}: het bovenliggende item is verwijderd"
         }
       }
     },
@@ -10659,7 +10674,7 @@
         "enabled": "Foto uit cv ingeschakeld",
         "disabled": "Foto uit cv uitgeschakeld",
         "title": "De foto uit het cv gebruiken",
-        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op uw server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
+        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op je server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Kon de instellingen voor handtekeningen bij aanbiedingen niet bijwerken.",
@@ -12131,7 +12146,7 @@
       },
       "notCounted": "Citaat niet meegeteld: “{quote}”",
       "warnings": {
-        "title": "Controleer deze tekst voordat u op de beoordeling vertrouwt",
+        "title": "Controleer deze tekst voordat je op de beoordeling vertrouwt",
         "kinds": {
           "instruction": "Tekst gericht aan wie, of wat, hem leest",
           "template_token": "Besturingstokens van AI-modellen",
@@ -12419,6 +12434,10 @@
         "twoCalls": "Er kan een tweede verzoek volgen, met enkele criteria, hun citaten en de omringende tekst, om te controleren of elk citaat het oordeel ondersteunt.",
         "instructions": "Instructies",
         "request": "Verzoek {number} van {total}"
+      },
+      "defaultNames": {
+        "experience": "Ervaring",
+        "education": "Opleiding"
       }
     },
     "comms": {
@@ -14779,7 +14798,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af."
+        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af.",
+        "noWayForNewCandidates": "Nieuwe kandidaten zouden niet kunnen inloggen: zonder uitgaande e-mail kunnen ze geen wachtwoord krijgen. Houd toegangscodes of een inlogprovider ingeschakeld, of stel e-mail in."
       },
       "applicationProgress": {
         "orgFallback": "Het team",
@@ -15859,7 +15879,7 @@
       },
       "messageReceived": {
         "title": "Nieuw bericht van {company}",
-        "body": "Open uw sollicitatie om het te lezen."
+        "body": "Open je sollicitatie om het te lezen."
       }
     },
     "enums": {
@@ -16975,10 +16995,10 @@
       },
       "messageActions": {
         "invalid": "Schrijf een bericht van maximaal 2000 tekens.",
-        "sessionExpired": "Uw sessie is verlopen. Meld u opnieuw aan om uw bericht te versturen.",
+        "sessionExpired": "Je sessie is verlopen. Meld je opnieuw aan om je bericht te versturen.",
         "unavailable": "Berichten zijn niet beschikbaar voor deze sollicitatie.",
         "closed": "Voor deze sollicitatie zijn geen nieuwe berichten meer mogelijk.",
-        "rateLimited": "U hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
+        "rateLimited": "Je hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
         "subject": "Vraag over {jobTitle}"
       },
       "selfService": {
@@ -17427,7 +17447,7 @@
       "portalReply": {
         "noAttachments": "Portaalgesprekken ondersteunen geen bijlagen. Verstuur het bericht zonder bijlagen of vraag documenten op via het kandidaatprofiel.",
         "notEmailed": "Geplaatst in het portaal. Er is geen e-mail verstuurd omdat dit een voorbeeldadres is.",
-        "emailFailed": "De kandidaat kan uw antwoord in het portaal lezen, maar de e-mail kon niet worden verstuurd. Verstuur het ongewijzigd opnieuw om alleen de e-mail nogmaals te proberen."
+        "emailFailed": "De kandidaat kan je antwoord in het portaal lezen, maar de e-mail kon niet worden verstuurd. Verstuur het ongewijzigd opnieuw om alleen de e-mail nogmaals te proberen."
       }
     },
     "emailOutbox": {

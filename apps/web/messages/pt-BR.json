@@ -10128,6 +10128,21 @@
           "webhooks_off": "Webhooks desativados",
           "retention_paused": "Retenção de dados pausada",
           "import_credentials_erased": "Credenciais de importação apagadas"
+        },
+        "notices": {
+          "automationPaused": "A automação “{name}” fica pausada até você atualizar de novo, porque a 0.6 não aceita {kind, select, trigger {o gatilho dela ({detail})} reentryLimit {o limite de reentrada dela} step {uma das etapas dela ({detail})} action {uma das ações dela ({detail})} actionVersion {esta versão de uma ação ({detail})} waitMode {o modo de espera dela ({detail})} waitKind {o tipo de espera dela ({detail})} waitEvent {o evento que ela aguarda ({detail})} operator {um operador de condição ({detail})} field {um campo de condição ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# importação inacabada é cancelada. Depois de atualizar de novo, execute-a outra vez: nada é adicionado em duplicidade.} many {# importações inacabadas são canceladas. Depois de atualizar de novo, execute-as outra vez: nada é adicionado em duplicidade.} other {# importações inacabadas são canceladas. Depois de atualizar de novo, execute-as outra vez: nada é adicionado em duplicidade.}}",
+          "receivedEmail": "A 0.6 não consegue desativar o e-mail de confirmação da candidatura: novos candidatos voltarão a recebê-lo.",
+          "teamSender": "A 0.6 envia e-mails a candidatos com o nome do membro, não com o nome da equipe.",
+          "preferences": "A 0.6 ignora as preferências pessoais de notificação: membros da equipe podem receber e-mails que haviam desativado.",
+          "bookingLinks": "{count, plural, one {# link de agendamento aberto não funcionará até você atualizar de novo.} many {# links de agendamento abertos não funcionarão até você atualizar de novo.} other {# links de agendamento abertos não funcionarão até você atualizar de novo.}}",
+          "candidateLinks": "{count, plural, one {# link enviado por e-mail a candidatos não funcionará até você atualizar de novo.} many {# links enviados por e-mail a candidatos não funcionarão até você atualizar de novo.} other {# links enviados por e-mail a candidatos não funcionarão até você atualizar de novo.}}",
+          "bulkOperations": "{count, plural, one {# operação em massa inacabada fica parada até você atualizar de novo.} many {# operações em massa inacabadas ficam paradas até você atualizar de novo.} other {# operações em massa inacabadas ficam paradas até você atualizar de novo.}}",
+          "recordsSetAside": "{count, plural, one {# registro sobre candidatos é separado no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não o incluem. Apagar ou anonimizar uma pessoa remove os dela; ele é excluído após {days} dias e, se você não for atualizar de novo, descarte-o agora (harly downgrade discard).} many {# registros sobre candidatos são separados no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não os incluem. Apagar ou anonimizar uma pessoa remove os dela; eles são excluídos após {days} dias e, se você não for atualizar de novo, descarte-os agora (harly downgrade discard).} other {# registros sobre candidatos são separados no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não os incluem. Apagar ou anonimizar uma pessoa remove os dela; eles são excluídos após {days} dias e, se você não for atualizar de novo, descarte-os agora (harly downgrade discard).}}",
+          "skippedChanged": "{record}: alterado ou removido enquanto se usava a 0.6",
+          "skippedErased": "{record}: o candidato foi apagado ou anonimizado",
+          "skippedNewer": "{record}: uma linha mais recente ocupou o lugar",
+          "skippedParent": "{record}: o item do qual dependia foi excluído"
         }
       }
     },
@@ -12419,6 +12434,10 @@
         "twoCalls": "Uma segunda solicitação pode seguir, com alguns critérios, suas citações e o texto ao redor, para verificar se cada citação sustenta o veredito.",
         "instructions": "Instruções",
         "request": "Solicitação {number} de {total}"
+      },
+      "defaultNames": {
+        "experience": "Experiência",
+        "education": "Formação"
       }
     },
     "comms": {
@@ -14779,7 +14798,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth."
+        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth.",
+        "noWayForNewCandidates": "Novos candidatos não teriam como entrar: sem e-mail de saída, eles não conseguem obter uma senha. Mantenha os códigos de acesso ou um provedor de login ativado, ou configure o e-mail."
       },
       "applicationProgress": {
         "orgFallback": "A equipe",

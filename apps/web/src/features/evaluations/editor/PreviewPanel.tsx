@@ -12,6 +12,7 @@ import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { PreviewResult, PreviewVerdict } from "./data";
+import { criterionName } from "../default-names";
 import { previewCriteriaAction } from "./actions";
 import { usePreviewApplications } from "./TargetPicker";
 
@@ -195,6 +196,7 @@ function Result({ row, waiting }: { row: Row; waiting: boolean }) {
   const t = useTranslations("features.criteriaEditor.preview");
   const tSupport = useTranslations("features.evaluationSupport");
   const tEditor = useTranslations("features.criteriaEditor");
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
   const { result } = row;
   const score = (value: number | null) => (value === null ? t("noScore") : t("scoreOf", { score: value }));
   const coverage = (value: number) => t("coverageOf", { coverage: value });
@@ -234,7 +236,7 @@ function Result({ row, waiting }: { row: Row; waiting: boolean }) {
               {result.verdicts.map((verdict) => (
                 <li key={verdict.key} className="space-y-1 rounded-[var(--radius-inner)] bg-card-inset p-2.5 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="min-w-0 break-words font-medium text-near-ink">{verdict.label}</span>
+                    <span className="min-w-0 break-words font-medium text-near-ink">{criterionName(verdict, tName)}</span>
                     <StatusPill size="sm" tone={TONES[verdict.status]}>{tEditor(`verdicts.${verdict.status}`)}</StatusPill>
                   </div>
                   {verdict.quote ? (

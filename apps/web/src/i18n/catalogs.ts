@@ -7,7 +7,12 @@ import nl from "../../messages/nl-NL.json";
 import type { Locale } from "./config";
 import { mergeMessages } from "./messages";
 
-export const catalogs = { en, es, "pt-BR": pt, de, fr, "nl-NL": nl };
+const catalogs = { en, es, "pt-BR": pt, de, fr, "nl-NL": nl };
+
+/** One language as written, without the English fill. */
+export function catalogFor(locale: Locale) {
+  return catalogs[locale];
+}
 
 /** Full messages for a language, with English filling any gap. */
 export function messagesFor(locale: Locale) {

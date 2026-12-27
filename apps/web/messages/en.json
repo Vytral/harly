@@ -10259,6 +10259,21 @@
           "webhooks_off": "Webhooks turned off",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased"
+        },
+        "notices": {
+          "automationPaused": "Automation \"{name}\" is paused until you upgrade again ({kind, select, trigger {trigger {detail}} reentryLimit {re-entry limit} step {step {detail}} action {action {detail}} actionVersion {action {detail} version} waitMode {wait mode {detail}} waitKind {wait kind {detail}} waitEvent {wait event {detail}} operator {operator {detail}} field {condition field {detail}} other {{detail}}}).",
+          "importsCancelled": "{count, plural, one {# unfinished import is cancelled. After upgrading again, run it again: nothing is added twice.} other {# unfinished imports are cancelled. After upgrading again, run them again: nothing is added twice.}}",
+          "receivedEmail": "0.6 cannot turn off the application confirmation email: new applicants will receive it again.",
+          "teamSender": "0.6 sends candidate email under the member's name, not the team name.",
+          "preferences": "0.6 ignores personal notification preferences: team members may receive email they had turned off.",
+          "bookingLinks": "{count, plural, one {# open booking link will not work until you upgrade again.} other {# open booking links will not work until you upgrade again.}}",
+          "candidateLinks": "{count, plural, one {# candidate email link will not work until you upgrade again.} other {# candidate email links will not work until you upgrade again.}}",
+          "bulkOperations": "{count, plural, one {# unfinished bulk operation stops until you upgrade again.} other {# unfinished bulk operations stop until you upgrade again.}}",
+          "recordsSetAside": "{count, plural, one {# record about a candidate is set aside in the database schema harly_rollback. 0.6 data exports do not include it. Erasing or anonymising a person removes theirs, it is deleted after {days} days, and if you will not upgrade again, discard it now (harly downgrade discard).} other {# records about candidates are set aside in the database schema harly_rollback. 0.6 data exports do not include them. Erasing or anonymising a person removes theirs, they are deleted after {days} days, and if you will not upgrade again, discard them now (harly downgrade discard).}}",
+          "skippedChanged": "{record}: changed or removed while on 0.6",
+          "skippedErased": "{record}: the candidate was erased or anonymised",
+          "skippedNewer": "{record}: a newer row took its place",
+          "skippedParent": "{record}: its parent was deleted"
         }
       }
     },
@@ -12419,6 +12434,10 @@
         "twoCalls": "A second request may follow, with some criteria, their quotes and the surrounding text, to check that each quote supports its verdict.",
         "instructions": "Instructions",
         "request": "Request {number} of {total}"
+      },
+      "defaultNames": {
+        "experience": "Experience",
+        "education": "Education"
       }
     },
     "comms": {
@@ -14779,7 +14798,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first."
+        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first.",
+        "noWayForNewCandidates": "New candidates would have no way in: without outgoing email they cannot get a password. Keep access codes or a sign-in provider enabled, or set up email."
       },
       "applicationProgress": {
         "orgFallback": "The team",
