@@ -78,7 +78,8 @@ curl 'https://hiring.example.com/api/v1/candidates?limit=50&cursor=cursor_01j1ab
 
 - Do not assume a stable sort order or page number.
 - `meta.nextCursor` is absent when you have reached the last page.
-- `limit` defaults to `25` and caps at `100`.
+- `limit` defaults to `25` and caps at `100`. It must be a positive whole
+  number. Values such as `10abc` or `1.5` return `400`.
 
 ## Idempotency
 
