@@ -86,9 +86,8 @@ export const integrationsLifecycle: CandidateLifecycle = {
   },
   anonymizeExtended: clearResponses,
   async erase(context) {
-    const ids = [context.candidateId, ...context.applicationIds];
     await context.tx.delete(webhookDeliveries).where(context.mentions(WEBHOOKS));
-    await deleteEvents(context, ids);
+    await deleteEvents(context, context.relatedIds);
     await clearResponses(context);
   },
 };

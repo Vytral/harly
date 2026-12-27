@@ -35,6 +35,15 @@ async function deleteOutbox({ tx, workspaceId, candidateId, applicationIds, ment
   await tx.delete(emailOutbox).where(mentions(OUTBOX));
 }
 
+async function deleteNotifications({ tx, workspaceId, relatedIds }: RemovalContext) {
+  await tx.delete(notifications).where(
+    and(
+      eq(notifications.workspaceId, workspaceId),
+      sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, '')) ~ ${relatedIds.join("|")}`,
+    ),
+  );
+}
+
 /** Email, notifications and staff follow state (design 01). */
 export const commsLifecycle: CandidateLifecycle = {
   domain: "comms",
@@ -86,26 +95,15 @@ export const commsLifecycle: CandidateLifecycle = {
       .where(and(eq(subscriptions.workspaceId, workspaceId), eq(subscriptions.candidateId, duplicateId)));
   },
   async anonymize(context) {
-    const { tx, workspaceId, candidateId, relatedIds } = context;
+    const { tx, workspaceId, candidateId } = context;
     await tx
       .delete(teamEmailQueue)
       .where(and(eq(teamEmailQueue.workspaceId, workspaceId), eq(teamEmailQueue.candidateId, candidateId)));
     await deleteOutbox(context);
-    await tx.delete(notifications).where(
-      and(
-        eq(notifications.workspaceId, workspaceId),
-        sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, '')) ~ ${relatedIds.join("|")}`,
-      ),
-    );
+    await deleteNotifications(context);
   },
   async erase(context) {
-    const { tx, workspaceId, candidateId, applicationIds } = context;
     await deleteOutbox(context);
-    await tx.delete(notifications).where(
-      and(
-        eq(notifications.workspaceId, workspaceId),
-        sql`coalesce(${notifications.metadata}::text, '') ~ ${[candidateId, ...applicationIds].join("|")}`,
-      ),
-    );
+    await deleteNotifications(context);
   },
 };

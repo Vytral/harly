@@ -13,8 +13,7 @@
  ],
  "tables": {
   "activity_events": [
-   "mine: deleted x2",
-   "mine: kept",
+   "mine: deleted x3",
    "other: kept x3"
   ],
   "ai_action_receipts": [
@@ -292,8 +291,7 @@
    "other: kept"
   ],
   "notifications": [
-   "mine: deleted",
-   "mine: kept",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "offer_approvals": [
@@ -344,7 +342,7 @@
    "other: kept"
   ],
   "slack_deliveries": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "subscriptions": [
@@ -356,8 +354,7 @@
    "other: kept"
   ],
   "tasks": [
-   "mine: deleted",
-   "mine: updated interview_id=null",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "team_email_queue": [

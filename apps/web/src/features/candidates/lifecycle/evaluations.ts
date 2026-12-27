@@ -7,13 +7,17 @@ import {
   aiEvaluations,
   candidateEmbeddings,
   db,
+  evaluationCriteria,
   evaluationCriterionResults,
   evaluationJobs,
   evaluationReviews,
   hiringDecisions,
 } from "@harly/db";
 
+import { readVerdictStatus } from "@/lib/evaluation/projection";
+
 import { cascade, excluded, handled, type CandidateLifecycle } from "./contract";
+import { exportedRevision, OMITTED_TEXT_NOTE, withoutCommentary } from "./evaluation-export";
 import { keep } from "./values";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
@@ -95,6 +99,7 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       db
         .select({
           applicationId: aiEvaluations.applicationId,
+          rubricId: aiEvaluations.rubricId,
           source: aiEvaluations.source,
           engine: aiEvaluations.engine,
           engineVersion: aiEvaluations.engineVersion,
@@ -154,6 +159,7 @@ export const evaluationsLifecycle: CandidateLifecycle = {
           evidenceSource: evaluationCriterionResults.evidenceSource,
           confidence: evaluationCriterionResults.confidence,
           missingReason: evaluationCriterionResults.missingReason,
+          rubricId: aiEvaluations.rubricId,
         })
         .from(evaluationCriterionResults)
         .innerJoin(aiEvaluations, eq(aiEvaluations.id, evaluationCriterionResults.evaluationId))
@@ -201,10 +207,35 @@ export const evaluationsLifecycle: CandidateLifecycle = {
             )
             .orderBy(asc(hiringDecisions.createdAt), asc(hiringDecisions.id)),
     ]);
+    const rubricIds = [
+      ...evaluations.map((row) => row.rubricId),
+      ...revisions.map((row) => (row.snapshot as { rubricId?: unknown } | null)?.rubricId),
+      ...evidence.map((row) => row.rubricId),
+    ].filter((id): id is string => typeof id === "string");
+    const privateRubrics = new Set<unknown>(
+      rubricIds.length === 0
+        ? []
+        : (
+            await db
+              .select({ rubricId: evaluationCriteria.rubricId })
+              .from(evaluationCriteria)
+              .where(and(inArray(evaluationCriteria.rubricId, rubricIds), eq(evaluationCriteria.isPrivate, true)))
+          ).map((row) => row.rubricId),
+    );
+    const hasPrivate = (rubricId: unknown) => privateRubrics.has(rubricId);
     return {
-      aiEvaluations: evaluations,
-      aiEvaluationRevisions: revisions,
-      evaluationEvidence: evidence,
+      aiEvaluations: evaluations.map(({ rubricId, ...row }) =>
+        hasPrivate(rubricId) ? withoutCommentary(row) : row,
+      ),
+      aiEvaluationRevisions: revisions.map((row) => ({
+        ...row,
+        snapshot: exportedRevision(row.snapshot, hasPrivate),
+      })),
+      evaluationEvidence: evidence.map(({ rubricId, ...row }) =>
+        hasPrivate(rubricId)
+          ? { ...row, status: readVerdictStatus(row.status), missingReason: null, textOmitted: OMITTED_TEXT_NOTE }
+          : row,
+      ),
       // The criterion and its result: no notes, guidance or reviewer names.
       criterionReviews: reviews.map(({ criterionKey, label, ...review }) => ({
         ...review,

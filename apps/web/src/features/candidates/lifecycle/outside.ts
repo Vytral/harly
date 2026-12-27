@@ -14,6 +14,7 @@ export const outsideLifecycle: CandidateLifecycle = {
     invitation: STAFF,
     deployment_bootstrap: STAFF,
     interviewer_availability: STAFF,
+    scheduled_reports: STAFF,
     organization: CONFIG,
     workspace_settings: CONFIG,
   },

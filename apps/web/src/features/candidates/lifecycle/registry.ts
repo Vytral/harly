@@ -35,14 +35,6 @@ import { schedulingLifecycle } from "./scheduling";
 import { selfServiceLifecycle } from "./self-service";
 
 /**
- * Anonymization has two groups. The extended one (tags, tasks, offer and
- * request notes, pool and referral reasons, saved signature, assistant chats,
- * and the automation, AI and API copies, with their stored files) is switched
- * here as a whole.
- */
-export const ANONYMIZE_EXTENDED_DATA = true;
-
-/**
  * Every domain, in the order its hooks run. A hook may rely on what was read
  * into its context before the first one ran, not on another domain's rows:
  * `applications` comes first because moving an application carries the rows
@@ -122,7 +114,6 @@ export async function purgeDomains(context: RemovalContext) {
 /** Idempotent: clears every copy. Run it before the candidate row is redacted. */
 export async function anonymizeDomains(context: RemovalContext) {
   for (const entry of CANDIDATE_LIFECYCLE) await entry.anonymize?.(context);
-  if (!ANONYMIZE_EXTENDED_DATA) return;
   for (const entry of CANDIDATE_LIFECYCLE) await entry.anonymizeExtended?.(context);
 }
 
@@ -135,7 +126,7 @@ export async function anonymizationStorageKeys(
     for (const collect of [
       options.firstTime ? storageKeys?.purge : undefined,
       storageKeys?.anonymize,
-      ANONYMIZE_EXTENDED_DATA ? storageKeys?.anonymizeExtended : undefined,
+      storageKeys?.anonymizeExtended,
     ]) {
       for (const key of (await collect?.(context)) ?? []) keys.add(key);
     }

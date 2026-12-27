@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import {
   candidateNotes,
@@ -13,10 +13,46 @@ import {
   tasks,
 } from "@harly/db";
 
-import { cascade, excluded, handled, type CandidateLifecycle } from "./contract";
+import { cascade, excluded, handled, type CandidateLifecycle, type RemovalContext } from "./contract";
 import { keep, REDACTED } from "./values";
 
 const INTERNAL = "written by the team about the candidate, not exported";
+
+/**
+ * "New task: <title>" carries no id. Only titles no other task uses, so nobody
+ * else's notification goes with them.
+ */
+async function deleteTaskNotifications({ tx, workspaceId, records }: RemovalContext) {
+  const taskIds = records.tasks.map((row) => row.id);
+  const titles = records.tasks.map((row) => row.title).filter((title) => title !== REDACTED);
+  if (titles.length === 0) return;
+  await tx.delete(notifications).where(
+    and(
+      eq(notifications.workspaceId, workspaceId),
+      eq(notifications.type, "task.assigned"),
+      inArray(
+        notifications.title,
+        titles.map((title) => `New task: ${title}`),
+      ),
+      sql`not exists (
+        select 1 from "tasks" other
+        where other."workspace_id" = ${workspaceId}
+          and 'New task: ' || other."title" = ${notifications.title}
+          and other."id" not in (${sql.join(taskIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      )`,
+    ),
+  );
+}
+
+async function redactTasks(context: RemovalContext) {
+  const taskIds = context.records.tasks.map((row) => row.id);
+  if (taskIds.length === 0) return;
+  await deleteTaskNotifications(context);
+  await context.tx
+    .update(tasks)
+    .set({ title: REDACTED, description: null, updatedAt: keep(tasks.updatedAt) })
+    .where(inArray(tasks.id, taskIds));
+}
 
 /** What the team records about a candidate: notes, scorecards, tags, tasks, referrals, pool. */
 export const assessmentLifecycle: CandidateLifecycle = {
@@ -120,7 +156,8 @@ export const assessmentLifecycle: CandidateLifecycle = {
       })
       .where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId)));
   },
-  async anonymizeExtended({ tx, workspaceId, candidateId, records }) {
+  async anonymizeExtended(context) {
+    const { tx, workspaceId, candidateId } = context;
     await tx.delete(candidateTags).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, candidateId)));
     await tx
       .update(candidateReferrals)
@@ -131,41 +168,20 @@ export const assessmentLifecycle: CandidateLifecycle = {
       .set({ reason: null, updatedAt: keep(poolEntries.updatedAt) })
       .where(and(eq(poolEntries.workspaceId, workspaceId), eq(poolEntries.candidateId, candidateId)));
 
-    const taskIds = records.tasks.map((row) => row.id);
-    if (taskIds.length === 0) return;
-    // "New task: <title>" carries no id. Only titles no other task uses, so
-    // nobody else's notification goes with them.
-    const titles = records.tasks.map((row) => row.title).filter((title) => title !== REDACTED);
-    if (titles.length > 0) {
-      await tx.delete(notifications).where(
-        and(
-          eq(notifications.workspaceId, workspaceId),
-          eq(notifications.type, "task.assigned"),
-          inArray(
-            notifications.title,
-            titles.map((title) => `New task: ${title}`),
-          ),
-          sql`not exists (
-            select 1 from "tasks" other
-            where other."workspace_id" = ${workspaceId}
-              and 'New task: ' || other."title" = ${notifications.title}
-              and other."id" not in (${sql.join(taskIds.map((id) => sql`${id}::uuid`), sql`, `)})
-          )`,
-        ),
-      );
-    }
-    await tx
-      .update(tasks)
-      .set({ title: REDACTED, description: null, updatedAt: keep(tasks.updatedAt) })
-      .where(inArray(tasks.id, taskIds));
+    await redactTasks(context);
   },
-  async erase({ tx, workspaceId, candidateId, applicationIds }) {
+  async erase(context) {
+    const { tx, workspaceId, candidateId, applicationIds, records } = context;
+    await deleteTaskNotifications(context);
+    const taskIds = records.tasks.map((row) => row.id);
     await tx.delete(tasks).where(
       and(
         eq(tasks.workspaceId, workspaceId),
-        sql`(${tasks.candidateId} = ${candidateId}${
-          applicationIds.length > 0 ? sql` or ${inArray(tasks.applicationId, applicationIds)}` : sql``
-        })`,
+        or(
+          eq(tasks.candidateId, candidateId),
+          applicationIds.length > 0 ? inArray(tasks.applicationId, applicationIds) : undefined,
+          taskIds.length > 0 ? inArray(tasks.id, taskIds) : undefined,
+        ),
       ),
     );
   },

@@ -16,7 +16,7 @@ import {
 } from "@harly/db";
 
 import { associatedDocumentIds, candidateDocumentIds } from "./context";
-import { cascade, excluded, handled, type CandidateLifecycle, type CandidateRef, type Executor } from "./contract";
+import { cascade, excluded, handled, keptAsEvidence, type CandidateLifecycle, type CandidateRef, type Executor } from "./contract";
 import { workspaceStorageKeyFromUrl } from "./storage-key";
 import { keep, REDACTED } from "./values";
 
@@ -90,8 +90,8 @@ export const documentsLifecycle: CandidateLifecycle = {
     },
     signature_recipients: {
       merge: handled,
-      anonymize: excluded("signature evidence"),
-      erase: excluded("signature evidence"),
+      anonymize: keptAsEvidence("signature evidence"),
+      erase: keptAsEvidence("signature evidence"),
       export: excluded("signature evidence"),
     },
   },

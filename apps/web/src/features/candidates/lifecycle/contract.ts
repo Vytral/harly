@@ -22,12 +22,15 @@ export type Treatment =
   | "handled"
   /** The database does it, through this foreign key constraint. */
   | { cascade: string }
+  /** Deliberately left in place as evidence, for the reason given. */
+  | { evidence: string }
   | { excluded: string };
 
 export type TableTreatments = Record<LifecycleProcess, Treatment>;
 
 export const handled = "handled" as const;
 export const cascade = (foreignKey: string) => ({ cascade: foreignKey });
+export const keptAsEvidence = (reason: string) => ({ evidence: reason });
 export const excluded = (reason: string) => ({ excluded: reason });
 export const excludedFromAll = (reason: string): TableTreatments => ({
   merge: excluded(reason),
@@ -134,8 +137,9 @@ export type CandidateLifecycle = {
   /** Idempotent: runs again when an older anonymization is completed. */
   anonymize?: (context: RemovalContext) => Promise<void>;
   /**
-   * The extended group of anonymization, switched off as a whole by
-   * `ANONYMIZE_EXTENDED_DATA`.
+   * The extended group of anonymization (tags, tasks, notes on offers and
+   * requests, pool and referral reasons, signature image, assistant chats, and
+   * the automation, AI and API copies). Also idempotent.
    */
   anonymizeExtended?: (context: RemovalContext) => Promise<void>;
   erase?: (context: EraseContext) => Promise<void>;

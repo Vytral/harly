@@ -11,7 +11,9 @@ import {
   excluded,
   excludedFromAll,
   handled,
+  keptAsEvidence,
   type CandidateLifecycle,
+  type TableTreatments,
 } from "./contract";
 import { keep } from "./values";
 
@@ -77,7 +79,12 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "workflow",
 ] as const;
 
-const EVIDENCE = excludedFromAll("signature evidence");
+const EVIDENCE: TableTreatments = {
+  merge: excluded("signature evidence is never rewritten"),
+  anonymize: keptAsEvidence("signature evidence"),
+  erase: keptAsEvidence("signature evidence"),
+  export: excluded("signature evidence"),
+};
 
 /** Consent, privacy requests, the timeline and what is kept as evidence. */
 export const privacyLifecycle: CandidateLifecycle = {
@@ -85,13 +92,13 @@ export const privacyLifecycle: CandidateLifecycle = {
   tables: {
     consent_records: {
       merge: handled,
-      anonymize: excluded("proof of the consent given"),
+      anonymize: keptAsEvidence("proof of the consent given"),
       erase: cascade("consent_records_candidate_id_candidates_id_fk"),
       export: handled,
     },
     dsar_requests: {
       merge: handled,
-      anonymize: excluded("record of how a data request was handled"),
+      anonymize: keptAsEvidence("record of how a data request was handled"),
       erase: handled,
       export: excluded("the requests themselves"),
     },
@@ -116,8 +123,18 @@ export const privacyLifecycle: CandidateLifecycle = {
       erase: cascade("candidate_duplicate_dismissals_candidate_a_id_candidates_id_fk"),
       export: excluded("duplicate review decisions"),
     },
-    audit_logs: excludedFromAll("evidence of who did what; never rewritten"),
-    email_suppressions: excludedFromAll("keeps a do-not-mail decision enforceable"),
+    audit_logs: {
+      merge: excluded("never rewritten"),
+      anonymize: keptAsEvidence("who did what"),
+      erase: keptAsEvidence("who did what"),
+      export: excluded("internal security log"),
+    },
+    email_suppressions: {
+      merge: excluded("keyed by address"),
+      anonymize: keptAsEvidence("keeps a do-not-mail decision enforceable"),
+      erase: keptAsEvidence("keeps a do-not-mail decision enforceable"),
+      export: excluded("delivery list keyed by address"),
+    },
     sample_data_items: excludedFromAll("ids of demo records"),
     signature_envelopes: EVIDENCE,
     signature_events: EVIDENCE,
@@ -197,7 +214,7 @@ export const privacyLifecycle: CandidateLifecycle = {
         ),
       );
   },
-  async erase({ tx, workspaceId, candidateId, applicationIds, processedBy, now }) {
+  async erase({ tx, workspaceId, candidateId, applicationIds, documentIds, processedBy, now }) {
     // Voluntary self-identification answers go explicitly (the FK would also
     // cascade), so erasure never depends on a constraint staying in place.
     await deleteSelfIdentification({ workspaceId, candidateId }, tx);
@@ -213,6 +230,9 @@ export const privacyLifecycle: CandidateLifecycle = {
                   eq(activityEvents.entityType, "application"),
                   inArray(activityEvents.entityId, applicationIds),
                 )
+              : undefined,
+            documentIds.length > 0
+              ? and(eq(activityEvents.entityType, "document"), inArray(activityEvents.entityId, documentIds))
               : undefined,
           ),
         ),

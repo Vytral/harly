@@ -716,6 +716,7 @@ export async function resolveApplicationCandidate(
           isNull(candidates.deletedAt),
         ),
       )
+      .for("key share")
       .limit(1);
     if (!candidate) return { ok: false, code: "candidateNotFound" };
     return { ok: true, candidate: await fillLocale(tx, candidate, locale) };
@@ -733,6 +734,8 @@ export async function resolveApplicationCandidate(
     )
     // A live profile wins over a trashed one with the same email.
     .orderBy(sql`${candidates.deletedAt} is not null`, asc(candidates.createdAt))
+    // Waits for a merge or anonymization of that record, then reads it again.
+    .for("key share")
     .limit(1);
 
   if (found?.deletedAt && input.trashedProfile === "refuse") {
