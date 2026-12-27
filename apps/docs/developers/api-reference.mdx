@@ -42,8 +42,10 @@ workspace.
 
 | Area | Common operations | Required scopes |
 | --- | --- | --- |
-| Jobs | List, read, publish, close | `jobs:read`, `jobs:write` |
-| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
+| Jobs | List, read, publish, close, hiring team | `jobs:read`, `jobs:write`, `hiring_team:read`, `hiring_team:write` |
+| Members | List | `members:read` |
+| Rejection reasons | List | `jobs:read` |
+| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read`, `files:write` |
 | Applications | List, create, move, reject, hire, bulk create | `applications:read`, `applications:write` |
 | Interviews | List, create, update, cancel, complete | `interviews:read`, `interviews:write` |
 | Offers | Draft, send, decide, withdraw, request approval, extend the deadline. Offers carry `approvalStatus` (`pending`, `approved`, `rejected` or `null`) and `termsApproved`; an offer waiting for approval is still a `draft` | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
@@ -233,6 +235,86 @@ curl --fail-with-body -X POST \
 A rotation issues a new raw key value and invalidates the previous one. The
 response includes `key` — the new raw value, shown once.
 
+## Finding records
+
+| Endpoint | Query parameters |
+| --- | --- |
+| `GET /api/v1/candidates` | `email` (whole address), `q` (part of the name, email or headline), `tag` (label, also needs `tags:read`), `updatedSince` |
+| `GET /api/v1/applications` | `jobId`, `status`, `stageId`, `candidateId`, `updatedSince` |
+| `GET /api/v1/jobs` | `status`, `updatedSince` |
+
+`email`, `q` and `tag` ignore case. Filters combine, and results are always
+limited to what the key's creator can see. An empty `email`, `q` or `tag`
+returns `422`. See [Syncing changes](/developers/api-overview#syncing-changes)
+for `updatedSince`.
+
+```bash
+curl --fail-with-body --get 'https://hiring.example.com/api/v1/candidates' \
+  --data-urlencode 'email=test+1@example.com' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY'
+```
+
+All endpoints below need a secret key.
+
+## Members
+
+`GET /api/v1/members` (`members:read`) lists the active members, paginated with
+`limit` and `cursor`. Each has `id`, `name`, `email` and `role`. The `id` is
+what `ownerId`, interviewer and hiring team fields take; the email lets an
+integration match its own users to it.
+
+## Hiring team
+
+| Operation | Endpoint | Notes |
+| --- | --- | --- |
+| List | `GET /api/v1/jobs/{id}/hiring-team` | `userId`, `name`, `email`, `role`. |
+| Add or change | `PUT /api/v1/jobs/{id}/hiring-team/{userId}` | Body `{"role":"recruiter"}`, `hiring_manager` or `interviewer`. The member is notified. Accepts `Idempotency-Key`. A user who is not an active member returns `422`. |
+| Remove | `DELETE /api/v1/jobs/{id}/hiring-team/{userId}` | Returns `{"removed":false}` if the user was not on the team. |
+
+A job keeps at least one recruiter: removing or demoting the last one returns
+`409`.
+
+## Application answers
+
+`GET /api/v1/applications/{id}/answers` (`applications:read`) returns
+`coverLetter` and `answers`, each with `questionId`, `label` (the question as
+the candidate saw it), `type` and `answer`. Self-identification answers and
+consent records are never included, and neither are consent questions.
+
+As everywhere in the API, the key sees an application's current status,
+including a rejection whose email to the candidate is still being held. Do not
+forward statuses to candidates from an integration.
+
+## Candidate files
+
+`POST /api/v1/candidates/{id}/files` (`files:write`) attaches a resume: PDF,
+DOC, DOCX, TXT or JSON Resume, at most 10 MB. Send `fileName` with either
+`base64` or a public `https` `url`. The content must match the extension, and
+links to private or local addresses are refused. The response is `201` with the
+file, or `200` when the candidate already has the same content. The file is
+parsed like a dashboard upload, including by your AI provider when resume
+parsing uses it. Harly does not scan files for malware.
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/candidates/CANDIDATE_ID/files' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: cv-CANDIDATE_ID-1' \
+  --data '{"fileName":"resume.pdf","url":"https://files.example.com/resume.pdf"}'
+```
+
+`GET /api/v1/candidates/{id}/files/{fileId}/content` (`files:read`) answers
+`302` with a `Location` that serves the file for 60 seconds. The link stops
+working earlier if the key is revoked, its creator is deactivated or loses
+access to the candidate. Follow it at once (`curl -L`) and do not store it.
+
+## Rejection reasons
+
+`GET /api/v1/rejection-reasons` (`jobs:read`) returns `code`, `label` and
+`archived` in display order. Archived reasons are included only with
+`includeArchived=true`. Send a `code` as `reasonCode` when rejecting.
+
 ## Pipeline stages
 
 Stages belong to one job. Each stage has a `kind` (`applied`, `screening`,
@@ -294,7 +376,9 @@ tags:read          tags:write
 stages:read        stages:write
 activity:read
 pool:read          pool:write
-files:read
+files:read         files:write
+members:read
+hiring_team:read   hiring_team:write
 webhooks:read      webhooks:write
 api_keys:read      api_keys:write
 automations:read   automations:write

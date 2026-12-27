@@ -76,7 +76,7 @@ always limited by the creator's role scope as described above.
 
 | Scope | Endpoints |
 | --- | --- |
-| `jobs:read` | `GET /jobs`, `GET /jobs/{id}` |
+| `jobs:read` | `GET /jobs`, `GET /jobs/{id}`, `GET /rejection-reasons` (secret keys only) |
 | `jobs:write` | `POST /jobs`, `PATCH /jobs/{id}`; also covers `jobs:publish` and `jobs:delete` for keys created before they existed |
 | `jobs:publish` | `POST /jobs/{id}/publish`, and setting a job `open` on create or update. Closing a job (`POST /jobs/{id}/close`) needs `jobs:write`, like the dashboard. |
 | `jobs:delete` | `DELETE /jobs/{id}` |
@@ -87,8 +87,11 @@ always limited by the creator's role scope as described above.
 | `candidates:delete` | `DELETE /candidates/{id}`: moves the candidate to the trash (refused with `409` while a hired application exists). Not implied by `candidates:write`: keys created before this scope existed must be recreated with it to keep deleting. |
 | `notes:read` / `notes:write` | List and create candidate notes |
 | `tags:read` / `tags:write` | List, add, and remove candidate tags |
-| `files:read` | `GET /candidates/{id}/files` |
-| `applications:read` | `GET /applications`, `GET /applications/{id}` |
+| `files:read` | `GET /candidates/{id}/files`, `GET /candidates/{id}/files/{fileId}/content` |
+| `files:write` | `POST /candidates/{id}/files` (the creator needs `candidates:edit`) |
+| `members:read` | `GET /members` |
+| `hiring_team:read` / `hiring_team:write` | `GET /jobs/{id}/hiring-team`; `PUT` and `DELETE /jobs/{id}/hiring-team/{userId}`. Both need the creator to hold `hiring_team:manage` |
+| `applications:read` | `GET /applications`, `GET /applications/{id}`, `GET /applications/{id}/answers` |
 | `applications:write` | Create, move, and bulk-create applications, and `PATCH /applications/{id}` to set or clear its owner; also covers `applications:reject` and `applications:hire` for older keys |
 | `applications:reject` | `POST /applications/{id}/reject` |
 | `applications:hire` | `POST /applications/{id}/hire` |
@@ -116,6 +119,10 @@ always limited by the creator's role scope as described above.
   grants both webhook scopes.
 
 ## Creating keys with finer scopes
+
+`files:write`, `members:read`, `hiring_team:read` and `hiring_team:write` are
+not implied by any other scope. A key created before they existed cannot reach
+those endpoints; create a new key with them.
 
 Keys created before `jobs:publish`, `jobs:delete`, `applications:reject`,
 `applications:hire` and `offers:decide` existed keep working: the umbrella scope
