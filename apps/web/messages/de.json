@@ -8446,9 +8446,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Höchstens {max} Bewerbungen auf einmal; {count} sind ausgewählt.",
-        "limitNotice": "{count} Bewerbungen sind ausgewählt. Verschieben, Einstellen, Ablehnen und Reaktivieren geht mit höchstens {max} auf einmal.",
-        "ownerLimitNotice": "Eine verantwortliche Person kannst du höchstens {max} Bewerbungen zuweisen.",
-        "keepFirst": "Nur die ersten {max} auswählen",
         "notShown": "{count, plural, one {# nicht sichtbar} other {# nicht sichtbar}}",
         "notReopenable": "Nur abgelehnte oder zurückgezogene Bewerbungen können reaktiviert werden."
       },
@@ -8691,7 +8688,7 @@
         "couldNotLoad": "Weitere Kandidaten konnten nicht geladen werden. Versuche es erneut.",
         "selectAllMatching": "Alle {count} Treffer auswählen",
         "selectLimit": "{count} Treffer. Bis zu {max} können gleichzeitig ausgewählt werden.",
-        "selectedShown": "Die {shown} angezeigten wurden ausgewählt. Bis zu {max} können gleichzeitig ausgewählt werden.",
+        "selectedShown": "Die {shown} angezeigten wurden ausgewählt. Hier lassen sich höchstens {max} auf einmal auswählen; die Listenansicht erreicht alle.",
         "filteredDragHint": "Gefilterte Ansicht: Eine Karte, die du auf eine andere ziehst, landet direkt bei ihr. Ausgeblendete Kandidaten behalten ihre Reihenfolge. Eine unten abgelegte Karte landet am Ende der Spalte oder, wenn noch nicht alle geladen sind, nach der letzten angezeigten.",
         "partialDragHint": "Spalten sind nur teilweise geladen: Eine unten abgelegte Karte landet direkt hinter der letzten angezeigten."
       }
@@ -13063,7 +13060,8 @@
           "tag": "{count, plural, one {# Person} other {# Personen}} markieren",
           "pool": "{count, plural, one {# Person} other {# Personen}} hinzufügen",
           "email": "{count, plural, one {# Person} other {# Personen}} anschreiben"
-        }
+        },
+        "moveNeedsOneJob": "Diese Personen gehören nicht alle zu einer Stelle. Filtere die Liste nach Stelle oder verschiebe sie in der Pipeline der Stelle."
       },
       "error": {
         "notAllowed": "Das darfst du nicht.",
@@ -13120,7 +13118,9 @@
         "view": "Ergebnisse ansehen",
         "dismiss": "Ausblenden: {action}",
         "undoHint": "Rückgängig setzt die Bewerbungen zurück. Zurückgezogene Angebote und abgesagte Gespräche werden nicht wiederhergestellt.",
-        "undoEmailSent": "Rückgängig machen ist nicht möglich, weil bereits eine E-Mail versendet wurde."
+        "undoEmailSent": "Rückgängig machen ist nicht möglich, weil bereits eine E-Mail versendet wurde.",
+        "startedBy": "{action} (gestartet von {name})",
+        "formerMember": "einem früheren Mitglied"
       }
     }
   },
@@ -15221,6 +15221,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} hat mehrere Bewerbungen für {jobTitle} geändert"
+      },
+      "bulkStopped": {
+        "title": "{actorName} hat deine Sammelaktion angehalten. Bereits Erledigtes bleibt bestehen."
       }
     },
     "onboarding": {

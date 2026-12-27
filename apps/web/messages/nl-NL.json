@@ -8446,9 +8446,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Maximaal {max} sollicitaties tegelijk; er zijn er {count} geselecteerd.",
-        "limitNotice": "Er zijn {count} sollicitaties geselecteerd. Verplaatsen, aannemen, afwijzen en heractiveren kan met maximaal {max} tegelijk.",
-        "ownerLimitNotice": "Een eigenaar toewijzen kan bij maximaal {max}.",
-        "keepFirst": "Alleen de eerste {max} houden",
         "notShown": "{count, plural, one {# niet zichtbaar} other {# niet zichtbaar}}",
         "notReopenable": "Alleen afgewezen of ingetrokken sollicitaties kunnen worden geheractiveerd."
       },
@@ -8691,7 +8688,7 @@
         "couldNotLoad": "Meer kandidaten laden is mislukt. Probeer het opnieuw.",
         "selectAllMatching": "Alle {count} resultaten selecteren",
         "selectLimit": "{count} resultaten. Je kunt er maximaal {max} tegelijk selecteren.",
-        "selectedShown": "De {shown} getoonde zijn geselecteerd. Je kunt er maximaal {max} tegelijk selecteren.",
+        "selectedShown": "De {shown} getoonde zijn geselecteerd. Hier kunnen er hooguit {max} tegelijk; in de lijstweergave bereik je iedereen.",
         "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde. Een kaart die je onderaan neerzet, komt aan het einde van de kolom, of na de laatste getoonde als er nog meer te laden zijn.",
         "partialDragHint": "Kolommen zijn deels geladen: een kaart die je onderaan neerzet, komt direct na de laatste getoonde kaart."
       }
@@ -13063,7 +13060,8 @@
           "tag": "{count, plural, one {# persoon} other {# personen}} labelen",
           "pool": "{count, plural, one {# persoon} other {# personen}} toevoegen",
           "email": "{count, plural, one {# persoon} other {# personen}} e-mailen"
-        }
+        },
+        "moveNeedsOneJob": "Deze personen horen niet allemaal bij één vacature. Filter de lijst op vacature, of verplaats ze vanuit de pipeline van die vacature."
       },
       "error": {
         "notAllowed": "Je mag dit niet doen.",
@@ -13120,7 +13118,9 @@
         "view": "Resultaten bekijken",
         "dismiss": "Verbergen: {action}",
         "undoHint": "Ongedaan maken zet sollicitaties terug. Ingetrokken aanbiedingen en geannuleerde gesprekken komen niet terug.",
-        "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden."
+        "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden.",
+        "startedBy": "{action} (gestart door {name})",
+        "formerMember": "een voormalig lid"
       }
     }
   },
@@ -15221,6 +15221,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} heeft meerdere sollicitaties voor {jobTitle} bijgewerkt"
+      },
+      "bulkStopped": {
+        "title": "{actorName} heeft je bulkactie gestopt. Wat al gedaan is, blijft gedaan."
       }
     },
     "onboarding": {

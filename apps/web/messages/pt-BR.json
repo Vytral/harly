@@ -8446,9 +8446,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Até {max} candidaturas por vez; {count} estão selecionadas.",
-        "limitNotice": "{count} candidaturas estão selecionadas. Mover, contratar, reprovar e reativar aceitam até {max} por vez.",
-        "ownerLimitNotice": "Atribuir um responsável aceita até {max}.",
-        "keepFirst": "Manter as primeiras {max}",
         "notShown": "{count, plural, one {# fora da tela} other {# fora da tela}}",
         "notReopenable": "Somente candidaturas reprovadas ou retiradas podem ser reativadas."
       },
@@ -8691,7 +8688,7 @@
         "couldNotLoad": "Não foi possível carregar mais candidatos. Tente novamente.",
         "selectAllMatching": "Selecionar todos os {count} resultados",
         "selectLimit": "{count} resultados. É possível selecionar até {max} por vez.",
-        "selectedShown": "Os {shown} exibidos foram selecionados. É possível selecionar até {max} por vez.",
+        "selectedShown": "Selecionados os {shown} exibidos. Aqui dá para selecionar até {max} por vez; a visão em lista alcança todos.",
         "filteredDragHint": "Visão filtrada: um cartão solto sobre outro fica ao lado dele, e os candidatos ocultos mantêm a ordem. Um cartão solto no fim vai para o fim da coluna, ou para depois do último exibido se houver mais a carregar.",
         "partialDragHint": "Há colunas carregadas em parte: um cartão solto no fim fica logo depois do último exibido."
       }
@@ -13063,7 +13060,8 @@
           "tag": "Etiquetar {count, plural, one {# pessoa} other {# pessoas}}",
           "pool": "Adicionar {count, plural, one {# pessoa} other {# pessoas}}",
           "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}"
-        }
+        },
+        "moveNeedsOneJob": "Essas pessoas não são todas da mesma vaga. Filtre a lista por vaga ou mova-as pelo pipeline dessa vaga."
       },
       "error": {
         "notAllowed": "Você não tem permissão para fazer isso.",
@@ -13120,7 +13118,9 @@
         "view": "Ver resultados",
         "dismiss": "Ocultar: {action}",
         "undoHint": "Desfazer devolve as candidaturas. Não recupera propostas retiradas nem entrevistas canceladas.",
-        "undoEmailSent": "Não dá para desfazer porque um e-mail já foi enviado."
+        "undoEmailSent": "Não dá para desfazer porque um e-mail já foi enviado.",
+        "startedBy": "{action} (iniciada por {name})",
+        "formerMember": "um ex-membro"
       }
     }
   },
@@ -15221,6 +15221,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} atualizou várias candidaturas de {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} interrompeu sua ação em massa. O que já foi feito permanece."
       }
     },
     "onboarding": {

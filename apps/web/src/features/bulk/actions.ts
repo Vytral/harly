@@ -15,6 +15,7 @@ import { getTranslations } from "@/i18n/server";
 import { mayRun } from "./actor";
 import {
   cancelBulk,
+  moveStages,
   getBulk,
   getBulkRows,
   listBulk,
@@ -105,12 +106,18 @@ export type BulkOptions = {
   /** People who may be given ownership; each application is checked again. */
   owners: { userId: string; name: string }[];
   templates: { id: string; name: string; subject: string; body: string }[];
+  /** Move only; empty when the selection is not all in one job. */
+  stages: { id: string; name: string }[];
 };
 
-export async function getBulkOptionsAction(action: "owner" | "email"): Promise<BulkOptions> {
+export async function getBulkOptionsAction(
+  action: "owner" | "email" | "move",
+  selection?: unknown,
+): Promise<BulkOptions> {
   const actor = await resolveSearchActor();
-  const none: BulkOptions = { owners: [], templates: [] };
+  const none: BulkOptions = { owners: [], templates: [], stages: [] };
   if (!mayRun(actor, action)) return none;
+  if (action === "move") return { ...none, stages: await moveStages(actor, selection) };
   if (action === "email") {
     const rows = await db
       .select({
