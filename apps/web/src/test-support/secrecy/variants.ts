@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 
-import { db, emailOutbox } from "@harly/db";
+import { db, emailOutbox, interviewInvitations } from "@harly/db";
 
 import type { ApplicationTransition } from "@/features/applications/transitions";
 import { allowAllActor } from "@/test-support/transition-actor";
@@ -75,6 +75,14 @@ async function cancelInterview(world: World) {
   await settle();
 }
 
+/** What a recruiter does to a booking link, as the cron does to interviews. */
+async function revokeInvitations(world: World) {
+  await db
+    .update(interviewInvitations)
+    .set({ tokenVersion: 2 })
+    .where(eq(interviewInvitations.workspaceId, world.workspaceId));
+}
+
 export const variants: Variant[] = [
   { name: "held by hours", rejected: (world) => reject(world), told: true, phases: TOLD },
   {
@@ -114,7 +122,12 @@ export const variants: Variant[] = [
     },
     // The sweep still takes the interview off; to the candidate that is a
     // recruiter cancelling one.
-    activeAt: { swept: cancelInterview },
+    activeAt: {
+      swept: async (world) => {
+        await cancelInterview(world);
+        await revokeInvitations(world);
+      },
+    },
     told: false,
     phases: ["held", "before", "swept"],
     // Accepted: waiting ends when the notice was due, so that a cancelled email
@@ -187,6 +200,9 @@ export const variants: Variant[] = [
       "where you stand (dashboard)": "never",
       "portal job detail (apply again)": "never",
       "apply again from the portal": "never",
+      // A closed job takes no more bookings, whatever the application.
+      "asking for other times": "never",
+      "booking invitation email": "never",
     },
   },
   {

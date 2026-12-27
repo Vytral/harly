@@ -236,5 +236,14 @@
       "heading": "Votre avis est attendu",
       "body": "Bonjour {name}, merci de partager votre retour sur l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong>. L’équipe l’attend."
     }
+  },
+  "interviewInvitation": {
+    "subject": "Choisissez l’horaire de votre entretien : {job} chez {company}",
+    "preview": "Choisissez l’horaire d’entretien qui vous convient pour le poste {job}.",
+    "heading": "Choisissez l’horaire de votre entretien",
+    "body": "Bonjour {name}, nous souhaitons vous rencontrer pour le poste <strong>{job}</strong> chez {company}. Choisissez l’horaire qui vous convient le mieux.",
+    "interview": "Entretien",
+    "action": "Choisir un horaire",
+    "until": "Ce lien fonctionne jusqu’au {date}. Si aucun horaire ne vous convient, vous pouvez nous le signaler sur la même page."
   }
 }

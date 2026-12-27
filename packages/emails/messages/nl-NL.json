@@ -236,5 +236,14 @@
       "heading": "Je feedback is verschuldigd",
       "body": "Hallo {name}, laat weten hoe het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gegaan. Het team wacht erop."
     }
+  },
+  "interviewInvitation": {
+    "subject": "Kies een tijd voor je gesprek: {job} bij {company}",
+    "preview": "Kies het gesprekstijdstip voor {job} dat jou past.",
+    "heading": "Kies je gesprekstijd",
+    "body": "Hoi {name}, we willen je graag spreken voor de functie <strong>{job}</strong> bij {company}. Kies de tijd die jou het beste past.",
+    "interview": "Gesprek",
+    "action": "Tijd kiezen",
+    "until": "Deze link werkt tot en met {date}. Staat er geen passende tijd bij, dan kun je dat op dezelfde pagina laten weten."
   }
 }

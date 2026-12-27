@@ -17,6 +17,7 @@ import {
   documentRequests,
   documents,
   emailOutbox,
+  interviewInvitations,
   interviews,
   jobStages,
   jobs,
@@ -30,6 +31,7 @@ import {
   workspaceSettings,
 } from "@harly/db";
 
+import { invitationToken } from "@/features/scheduling/token";
 import { createPortalSession } from "@/lib/portal-auth";
 
 import { toData } from "./compare";
@@ -55,6 +57,9 @@ export type World = {
   email: string;
   ip: string;
   signingToken: string;
+  /** An open booking link and one already used. */
+  bookingToken: string;
+  bookedToken: string;
   ids: {
     candidate: string;
     job: string;
@@ -200,6 +205,51 @@ export async function buildWorld(input: {
   const interviewId = await addInterview("upcoming interview", new Date(base.getTime() + interviewHours * 3_600_000), "scheduled");
   await addInterview("completed interview", at(-4), "completed");
   await addInterview("canceled interview", at(-6), "canceled");
+
+  const rules = {
+    v: 1 as const,
+    type: "technical",
+    mode: "video",
+    durationMins: 30,
+    groups: [{ mode: "all", userIds: [userId] }],
+  };
+  async function invite(label: string, booked: string | null) {
+    const invitationId = id(`${label} invitation`);
+    await db.insert(interviewInvitations).values({
+      id: invitationId,
+      workspaceId,
+      applicationId,
+      candidateId,
+      jobId: main.jobId,
+      rules,
+      status: booked ? "booked" : "open",
+      interviewId: booked,
+      expiresAt: at(10),
+      createdById: userId,
+      createdAt: at(booked ? -9 : -1),
+      updatedAt: at(-1),
+    });
+    return { invitationId, token: id(`${label} link`, invitationToken(invitationId, 1)) };
+  }
+  const openInvitation = await invite("open", null);
+  const usedInvitation = await invite("used", interviewId);
+  // Sent before the rejection and still in the queue when it happens.
+  await db.insert(emailOutbox).values({
+    workspaceId,
+    kind: "interview.invitation",
+    dedupeKey: `invitation-${workspaceId}`,
+    payload: {
+      invitationId: openInvitation.invitationId,
+      tokenVersion: 1,
+      candidateEmail: email,
+      candidateName: "Casey Doe",
+      companyName: "Northwind",
+      jobTitle: "Backend Engineer",
+      interviewTypeId: "technical",
+      modeId: "video",
+      durationMins: 30,
+    },
+  });
 
   const offerId = id("offer");
   await db.insert(offers).values({
@@ -363,6 +413,8 @@ export async function buildWorld(input: {
     email,
     ip: `10.${randomBytes(3).join(".")}`,
     signingToken,
+    bookingToken: openInvitation.token,
+    bookedToken: usedInvitation.token,
     labels,
     enter,
     ids: {

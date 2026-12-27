@@ -234,9 +234,10 @@ export async function pendingRejectionNotices(
   workspaceId: string,
   applicationIds: readonly string[],
   now: Date = new Date(),
+  executor: Executor = db,
 ): Promise<Map<string, Date>> {
   const pending = new Map<string, Date>();
-  for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds)) {
+  for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds, executor)) {
     const dueAt = new Date(notice.notice_at);
     // Undone or withdrawn since: there is no rejection left to wait for.
     if (notice.application_status !== "rejected") continue;
