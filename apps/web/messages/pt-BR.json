@@ -1361,7 +1361,10 @@
       "signDocumentsBody": "{orgName} precisa da sua assinatura para {jobTitle}. Leia os documentos e assine.",
       "signDocuments": "Revisar e assinar",
       "alsoWaiting": "Também pendente",
-      "dueBy": "Prazo: {date}"
+      "dueBy": "Prazo: {date}",
+      "bookingTitle": "Escolha o horário da sua entrevista",
+      "bookingBody": "{orgName} convidou você para uma entrevista para {jobTitle} ({interview}). Escolha o horário que for melhor para você.",
+      "chooseTime": "Escolher horário"
     },
     "nav": {
       "home": "Início",

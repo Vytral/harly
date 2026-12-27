@@ -29,7 +29,11 @@ import { enforcePersistentRateLimit } from "@/server/api/ratelimit";
 
 import { previousEmails } from "./email-history";
 import { isMailOfCandidate } from "./mail-visibility";
-import { asCandidateSees, portalNotificationIsVisible } from "./rejection-visibility";
+import {
+  asCandidateSees,
+  portalNotificationIsVisible,
+  statusChangedAtTheCandidateSees,
+} from "./rejection-visibility";
 
 export const PORTAL_MESSAGE_MAX_LENGTH = 2000;
 /** How long after the visible end of an application the candidate can still write. */
@@ -84,11 +88,14 @@ async function ownApplication(principal: PortalPrincipal, applicationId: string)
   if (!stored) return null;
   // Status and date decide whether they can write: a held rejection must not.
   const [seen] = await asCandidateSees(principal.workspaceId, [stored]);
-  return seen ?? null;
+  if (!seen) return null;
+  const changed = await statusChangedAtTheCandidateSees(principal.workspaceId, [seen]);
+  return { ...seen, statusChangedAt: changed.get(seen.id)! };
 }
 
-function isOpen(application: { status: string; updatedAt: Date }, now = new Date()) {
-  return application.status === "active" || now.getTime() - application.updatedAt.getTime() < CLOSED_WINDOW_MS;
+/** Counted from when it ended: a later message or note does not reopen it. */
+function isOpen(application: { status: string; statusChangedAt: Date }, now = new Date()) {
+  return application.status === "active" || now.getTime() - application.statusChangedAt.getTime() < CLOSED_WINDOW_MS;
 }
 
 export async function listPortalMessages(

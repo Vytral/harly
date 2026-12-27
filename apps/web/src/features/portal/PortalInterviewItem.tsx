@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -28,6 +28,9 @@ import {
   requestInterviewRescheduleAction,
   syncCandidateTimeZoneAction,
 } from "./interview-actions";
+import { PortalChangePanel, type SelfServicePanel } from "./PortalSelfScheduling";
+import { loadPortalInvitationAction } from "./booking-actions";
+import type { ChangePolicy } from "@/features/scheduling/change-policy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +57,8 @@ export type PortalInterviewItemData = {
   candidateMessage?: string | null;
   candidateConfirmedAt?: Date | null;
   rescheduleRequestedAt?: Date | null;
+  /** Set for one they booked themselves: what its rules still let them do. */
+  selfService?: { invitationId: string; reschedule: ChangePolicy["reschedule"]; cancel: ChangePolicy["cancel"] };
 };
 
 const noopSubscribe = () => () => {};
@@ -172,8 +177,18 @@ function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemD
   );
 }
 
-function CandidateReplyActions({ interview }: { interview: PortalInterviewItemData }) {
+function CandidateReplyActions({
+  interview,
+  onPanel,
+  register,
+}: {
+  interview: PortalInterviewItemData;
+  onPanel: (panel: SelfServicePanel) => void;
+  /** Hands over a button, so focus can return to it. */
+  register: (kind: "move" | "cancel", node: HTMLButtonElement | null) => void;
+}) {
   const t = useTranslations("portal.interview");
+  const scheduling = useTranslations("features.scheduling.public");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -205,8 +220,75 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
     });
   }
 
+  const { selfService } = interview;
+  const movable = selfService?.reschedule === "ok";
+  const cancellable = selfService?.cancel === "ok";
+  // Why the rules leave it to the team, for one they booked themselves.
+  const refusals = selfService
+    ? [
+        selfService.reschedule === "ok" ? null : scheduling(`refused.${selfService.reschedule}`),
+        selfService.cancel === "ok" ? null : scheduling(`cancelRefused.${selfService.cancel}`),
+      ].filter(Boolean)
+    : [];
+  // Within the rules they act themselves; outside them they write to the team.
+  const asks = !selfService || refusals.length > 0;
+
+  function openPanel(kind: "move" | "cancel") {
+    startTransition(async () => {
+      const view = await loadPortalInvitationAction(selfService!.invitationId).catch(
+        () => ({ state: "error" }) as const,
+      );
+      if (view.state === "rate_limited" || view.state === "error") {
+        toast.error(view.state === "error" ? t("actionFailed") : scheduling("limitedBody"));
+      } else if (
+        view.state === "booked" &&
+        view.interviewId === interview.id &&
+        view.startsAt === seen.scheduledAt &&
+        view.change[kind === "move" ? "reschedule" : "cancel"] === "ok"
+      ) {
+        onPanel({ kind, invitationId: selfService!.invitationId, view });
+      } else {
+        // The page is out of date: show the interview as it is now.
+        toast.error(scheduling("changed"));
+        router.refresh();
+      }
+    });
+  }
+
+  const selfButtons = (
+    <>
+      {movable ? (
+        <Button
+          ref={(node) => register("move", node)}
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() => openPanel("move")}
+        >
+          {scheduling("chooseAnother")}
+        </Button>
+      ) : null}
+      {cancellable ? (
+        <Button
+          ref={(node) => register("cancel", node)}
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => openPanel("cancel")}
+        >
+          {scheduling("cancelInterview")}
+        </Button>
+      ) : null}
+    </>
+  );
+
   if (interview.rescheduleRequestedAt) {
-    return <span className="text-[13px] font-medium text-soft-ink">{t("rescheduleRequested")}</span>;
+    return (
+      <>
+        <span className="text-[13px] font-medium text-soft-ink">{t("rescheduleRequested")}</span>
+        {selfButtons}
+      </>
+    );
   }
   return (
     <>
@@ -225,6 +307,8 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
           {t("confirm")}
         </Button>
       )}
+      {selfButtons}
+      {asks ? (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button size="sm" variant="ghost" disabled={pending}>
@@ -234,7 +318,7 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("rescheduleTitle")}</DialogTitle>
-            <DialogDescription>{t("rescheduleDescription")}</DialogDescription>
+            <DialogDescription>{[...refusals, t("rescheduleDescription")].join(" ")}</DialogDescription>
           </DialogHeader>
           <Textarea
             value={note}
@@ -264,6 +348,7 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      ) : null}
     </>
   );
 }
@@ -278,8 +363,21 @@ export function PortalInterviewItem({
   variant?: "upcoming" | "past";
 }) {
   const t = useTranslations("portal.interview");
+  const tBooking = useTranslations("features.scheduling.public");
   const locale = useLocale();
   const past = variant === "past";
+  const [panel, setPanel] = useState<SelfServicePanel>();
+  const [notice, setNotice] = useState<"moved" | "changed">();
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const triggers = useRef<Partial<Record<"move" | "cancel", HTMLButtonElement | null>>>({});
+  const left = useRef<"move" | "cancel">(undefined);
+  // Back where the person was, once the panel is gone.
+  useEffect(() => {
+    if (panel) return;
+    if (notice) noticeRef.current?.focus();
+    else if (left.current) triggers.current[left.current]?.focus();
+    left.current = undefined;
+  }, [panel, notice]);
   const when = useLocal(
     () => `${timeRange(interview.scheduledAt, interview.durationMins, locale)} ${zoneName(interview.scheduledAt, locale)}`.trim(),
     "",
@@ -301,11 +399,12 @@ export function PortalInterviewItem({
   return (
     <article
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border border-hairline p-4 transition-[border-color,box-shadow] duration-200 sm:flex-row sm:items-center",
+        "flex flex-col gap-4 rounded-2xl border border-hairline p-4 transition-[border-color,box-shadow] duration-200 sm:flex-row sm:flex-wrap sm:items-center",
         past ? "bg-transparent" : "bg-card hover:border-foreground/15 hover:shadow-[0_2px_10px_rgba(0,0,0,0.05)]",
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-4">
+      {/* A minimum width: with many buttons they move below instead of crushing the text. */}
+      <div className="flex min-w-0 flex-1 items-center gap-4 sm:min-w-72">
         <DateTile date={interview.scheduledAt} muted={past} />
         <div className="min-w-0 flex-1">
           <h3 className={cn("truncate text-[15px] font-semibold", past ? "text-soft-ink" : "text-foreground")}>
@@ -353,8 +452,19 @@ export function PortalInterviewItem({
           {t(interview.status)}
         </span>
       ) : (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {interview.status === "scheduled" ? <CandidateReplyActions interview={interview} /> : null}
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
+          {interview.status === "scheduled" ? (
+            <CandidateReplyActions
+              interview={interview}
+              register={(kind, node) => {
+                triggers.current[kind] = node;
+              }}
+              onPanel={(next) => {
+                setNotice(undefined);
+                setPanel(next);
+              }}
+            />
+          ) : null}
           <AddToCalendar interview={interview} orgName={orgName} />
           {link ? (
             <Button size="sm" asChild>
@@ -377,6 +487,30 @@ export function PortalInterviewItem({
           ) : null}
         </div>
       )}
+      {notice ? (
+        <p
+          ref={noticeRef}
+          tabIndex={-1}
+          role="status"
+          className="basis-full rounded-[var(--radius-inner)] bg-card-inset p-3 text-sm text-near-ink"
+        >
+          {tBooking(notice === "moved" ? "movedNotice" : "changed")}
+        </p>
+      ) : null}
+      {panel && !past ? (
+        <PortalChangePanel
+          panel={panel}
+          onClose={() => {
+            left.current = panel.kind;
+            setPanel(undefined);
+          }}
+          onDone={(outcome) => {
+            left.current = panel.kind;
+            setPanel(undefined);
+            if (outcome !== "cancelled") setNotice(outcome);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

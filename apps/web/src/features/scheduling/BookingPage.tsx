@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -23,6 +23,8 @@ import { interviewModeTitle, interviewTypeTitle } from "@/features/interviews/sh
 
 import {
   MAX_NOTE_LENGTH_PUBLIC,
+  type BookingActions,
+  type BookResult,
   type NoteResult,
   type PublicHeader,
   type PublicInvitation,
@@ -34,7 +36,7 @@ const card = "rounded-[var(--radius-card)] bg-card p-5 shadow-[var(--shadow-card
 const never = () => () => undefined;
 
 /** The browser's zone; null on the server, which does not know it. */
-function useBrowserTimeZone(): string | null {
+export function useBrowserTimeZone(): string | null {
   return useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -44,6 +46,18 @@ function useBrowserTimeZone(): string | null {
 
 export function BookingPage({ token, initial }: { token: string; initial: PublicInvitation }) {
   const t = useTranslations("features.scheduling.public");
+  const router = useRouter();
+  // Kept here: the page below is another component once it shows as booked.
+  const [elsewhere, setElsewhere] = useState(false);
+  const actions = useMemo<BookingActions>(
+    () => ({
+      book: (input) => bookSlotAction(token, input),
+      note: (note) => sendNoTimesNoteAction(token, note),
+      reschedule: (input) => rescheduleSlotAction(token, input),
+      cancel: (input) => cancelSlotAction(token, input),
+    }),
+    [token],
+  );
 
   if (initial.state === "closed") return <Message title={t("closedTitle")} body={t("closedBody")} />;
   if (initial.state === "rate_limited") return <Message title={t("limitedTitle")} body={t("limitedBody")} />;
@@ -52,23 +66,37 @@ export function BookingPage({ token, initial }: { token: string; initial: Public
       <div className={card}>
         <Header header={initial.header} />
         <h2 className="mt-5 text-base font-semibold text-near-ink">{t("expiredTitle")}</h2>
-        <NoteForm token={token} expired />
+        <NoteForm send={actions.note} expired />
       </div>
     );
   }
-  if (initial.state === "booked") return <Booked token={token} invitation={initial} />;
+  if (initial.state === "booked") {
+    return <Booked token={token} actions={actions} invitation={initial} changedElsewhere={elsewhere} />;
+  }
   if (initial.state === "cancelled") {
     return (
       <div className={card}>
         <Header header={initial.header} />
         <h2 className="mt-5 text-base font-semibold text-near-ink">{t("cancelledTitle")}</h2>
         <p className="mt-2 text-sm text-soft-ink">{t("cancelledBody")}</p>
-        <NoteForm token={token} />
+        <NoteForm send={actions.note} />
       </div>
     );
   }
   return (
-    <Open token={token} header={initial.header} initialSlots={initial.slots} cancelled={Boolean(initial.cancelled)} />
+    <div className={card}>
+      <Header header={initial.header} />
+      <OpenSlots
+        actions={actions}
+        initialSlots={initial.slots}
+        cancelled={Boolean(initial.cancelled)}
+        // Booked, closed or expired: the server renders which.
+        onSettled={(status) => {
+          setElsewhere(status === "changed");
+          router.refresh();
+        }}
+      />
+    </div>
   );
 }
 
@@ -82,8 +110,6 @@ function Message({ title, body }: { title: string; body: string }) {
 }
 
 function Header({ header }: { header: PublicHeader }) {
-  const t = useTranslations("features.scheduling.public");
-  const labels = useTranslations("labels.interviews");
   return (
     <header className="space-y-3">
       {header.logoUrl ? (
@@ -95,6 +121,17 @@ function Header({ header }: { header: PublicHeader }) {
       <h1 className="font-display text-2xl font-semibold text-near-ink [overflow-wrap:anywhere] hyphens-auto">
         {header.jobTitle}
       </h1>
+      <HeaderDetails header={header} />
+    </header>
+  );
+}
+
+/** Length, mode, who and the team's message. */
+export function HeaderDetails({ header }: { header: PublicHeader }) {
+  const t = useTranslations("features.scheduling.public");
+  const labels = useTranslations("labels.interviews");
+  return (
+    <>
       <p className="text-sm text-soft-ink [overflow-wrap:anywhere]">
         {[
           header.interviewName || interviewTypeTitle(labels, header.type),
@@ -110,23 +147,23 @@ function Header({ header }: { header: PublicHeader }) {
       {header.message ? (
         <p className="whitespace-pre-line text-sm text-near-ink [overflow-wrap:anywhere]">{header.message}</p>
       ) : null}
-    </header>
+    </>
   );
 }
 
-function Open({
-  token,
-  header,
+/** The times of an open invitation. */
+export function OpenSlots({
+  actions,
   initialSlots,
   cancelled,
+  onSettled,
 }: {
-  token: string;
-  header: PublicHeader;
+  actions: BookingActions;
   initialSlots: string[];
   cancelled: boolean;
+  onSettled: (status: Exclude<BookResult["status"], "taken" | "error" | "rate_limited">) => void;
 }) {
   const t = useTranslations("features.scheduling.public");
-  const router = useRouter();
   const browserZone = useBrowserTimeZone();
   const [picked, setPicked] = useState<string>();
   const [slots, setSlots] = useState(initialSlots);
@@ -139,24 +176,21 @@ function Open({
     start(async () => {
       setProblem(undefined);
       // A lost connection is an error like any other: nothing is assumed.
-      const result = await bookSlotAction(token, { startsAt, timeZone: timeZone! }).catch(
-        () => ({ status: "error" }) as const,
-      );
+      const result = await actions
+        .book({ startsAt, timeZone: timeZone! })
+        .catch(() => ({ status: "error" }) as const);
       if (result.status === "taken") {
         setSlots(result.slots);
         setProblem("taken");
       } else if (result.status === "error" || result.status === "rate_limited") {
         setProblem(result.status);
       } else {
-        // Booked, closed or expired: the server renders which.
-        router.refresh();
+        onSettled(result.status);
       }
     });
   }
 
   return (
-    <div className={card}>
-      <Header header={header} />
       <div className="mt-6 space-y-4">
         {cancelled ? (
           <p role="status" className="rounded-[var(--radius-inner)] bg-card-inset p-3 text-sm text-near-ink">
@@ -180,7 +214,7 @@ function Open({
         ) : slots.length === 0 ? (
           <>
             <p className="text-sm text-near-ink">{t("noTimes")}</p>
-            <NoteForm token={token} />
+            <NoteForm send={actions.note} />
           </>
         ) : (
           <>
@@ -192,7 +226,7 @@ function Open({
               pending={pending}
             />
             {asking ? (
-              <NoteForm token={token} />
+              <NoteForm send={actions.note} />
             ) : (
               <Button variant="ghost" className="h-auto min-h-11 w-full whitespace-normal" onClick={() => setAsking(true)}>
                 {t("noneSuits")}
@@ -201,20 +235,16 @@ function Open({
           </>
         )}
       </div>
-    </div>
   );
 }
 
 function NoteForm({
-  token,
   expired = false,
   send,
   label,
 }: {
-  token: string;
   expired?: boolean;
-  /** Where the note goes; the invitation by default. */
-  send?: (note: string) => Promise<NoteResult>;
+  send: (note: string) => Promise<NoteResult>;
   label?: string;
 }) {
   const t = useTranslations("features.scheduling.public");
@@ -235,8 +265,7 @@ function NoteForm({
       onSubmit={(event) => {
         event.preventDefault();
         start(async () => {
-          const work = send ? send(note) : sendNoTimesNoteAction(token, note);
-          const result = await work.catch(() => ({ status: "error" }) as const);
+          const result = await send(note).catch(() => ({ status: "error" }) as const);
           setStatus(result.status);
         });
       }}
@@ -266,10 +295,14 @@ function NoteForm({
 
 function Booked({
   token,
+  actions,
   invitation,
+  changedElsewhere,
 }: {
   token: string;
+  actions: BookingActions;
   invitation: Extract<PublicInvitation, { state: "booked" }>;
+  changedElsewhere: boolean;
 }) {
   const t = useTranslations("features.scheduling.public");
   const labels = useTranslations("labels.interviews");
@@ -281,7 +314,7 @@ function Booked({
   const [panel, setPanel] = useState<"move" | "cancel" | "ask">();
   // Until the page shows the new state, its buttons would name the old time.
   const [refreshing, startRefresh] = useTransition();
-  const [notice, setNotice] = useState<"moved" | "changed">();
+  const [notice, setNotice] = useState<"moved" | "changed" | undefined>(changedElsewhere ? "changed" : undefined);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const triggers = useRef<Partial<Record<"move" | "cancel" | "ask", HTMLButtonElement | null>>>({});
   const closed = useRef<"move" | "cancel" | "ask">(undefined);
@@ -382,9 +415,9 @@ function Booked({
 
       <section aria-label={t("changeHeading")} className="mt-6 space-y-3 border-t border-hairline pt-5">
         {panel === "move" ? (
-          <MovePanel token={token} invitation={invitation} browserZone={browserZone} onDone={done} onClose={close} />
+          <MovePanel actions={actions} invitation={invitation} browserZone={browserZone} onDone={done} onClose={close} />
         ) : panel === "cancel" ? (
-          <CancelPanel token={token} invitation={invitation} onDone={done} onClose={close} />
+          <CancelPanel actions={actions} invitation={invitation} onDone={done} onClose={close} />
         ) : (
           <>
             {timeZone && (change.reschedule === "ok" || change.cancel === "ok") ? (
@@ -418,7 +451,6 @@ function Booked({
             {panel === "ask" ? (
               <>
                 <NoteForm
-                  token={token}
                   label={t("askLabel")}
                   send={(note) =>
                     askForChangeAction(token, { interviewId: invitation.interviewId, startsAt: invitation.startsAt, note })
@@ -436,17 +468,27 @@ function Booked({
   );
 }
 
-type Booking = Extract<PublicInvitation, { state: "booked" }>;
+export type Booking = Extract<PublicInvitation, { state: "booked" }>;
 
 /** A panel that replaces the buttons: its heading takes the focus, Escape leaves it. */
-function Panel({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Panel({
+  title,
+  level: Heading = "h2",
+  onClose,
+  children,
+}: {
+  title: string;
+  level?: "h2" | "h4";
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <div className="space-y-3" onKeyDown={(event) => event.key === "Escape" && onClose()}>
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold text-near-ink">
+      <Heading ref={heading} tabIndex={-1} className="text-base font-semibold text-near-ink">
         {title}
-      </h2>
+      </Heading>
       {children}
     </div>
   );
@@ -472,14 +514,16 @@ function Problem({ status }: { status: string | undefined }) {
   );
 }
 
-function MovePanel({
-  token,
+export function MovePanel({
+  actions,
   invitation,
   browserZone,
+  level,
   onDone,
   onClose,
 }: {
-  token: string;
+  actions: BookingActions;
+  level?: "h4";
   invitation: Booking;
   browserZone: string | null;
   onDone: (outcome: "moved" | "changed") => void;
@@ -498,13 +542,15 @@ function MovePanel({
   function confirm(to: string) {
     start(async () => {
       setProblem(undefined);
-      const result = await rescheduleSlotAction(token, {
-        interviewId: invitation.interviewId,
-        startsAt: invitation.startsAt,
-        to,
-        timeZone: timeZone!,
-        reason,
-      }).catch(() => ({ status: "error" }) as const);
+      const result = await actions
+        .reschedule({
+          interviewId: invitation.interviewId,
+          startsAt: invitation.startsAt,
+          to,
+          timeZone: timeZone!,
+          reason,
+        })
+        .catch(() => ({ status: "error" }) as const);
       if (result.status === "taken") {
         setFresh(result.slots);
         setProblem("taken");
@@ -518,7 +564,7 @@ function MovePanel({
   }
 
   return (
-    <Panel title={t("chooseAnother")} onClose={onClose}>
+    <Panel title={t("chooseAnother")} level={level} onClose={onClose}>
       <p className="text-sm text-soft-ink">{t("moveBody")}</p>
       <Problem status={problem} />
       {slots.length === 0 ? (
@@ -536,13 +582,15 @@ function MovePanel({
   );
 }
 
-function CancelPanel({
-  token,
+export function CancelPanel({
+  actions,
   invitation,
+  level,
   onDone,
   onClose,
 }: {
-  token: string;
+  actions: BookingActions;
+  level?: "h4";
   invitation: Booking;
   onDone: (outcome: "changed" | "cancelled") => void;
   onClose: () => void;
@@ -555,18 +603,16 @@ function CancelPanel({
   function confirm() {
     start(async () => {
       setProblem(undefined);
-      const result = await cancelSlotAction(token, {
-        interviewId: invitation.interviewId,
-        startsAt: invitation.startsAt,
-        reason,
-      }).catch(() => ({ status: "error" }) as const);
+      const result = await actions
+        .cancel({ interviewId: invitation.interviewId, startsAt: invitation.startsAt, reason })
+        .catch(() => ({ status: "error" }) as const);
       if (result.status === "error" || result.status === "rate_limited") setProblem(result.status);
       else onDone(result.status === "cancelled" ? "cancelled" : "changed");
     });
   }
 
   return (
-    <Panel title={t("cancelTitle")} onClose={onClose}>
+    <Panel title={t("cancelTitle")} level={level} onClose={onClose}>
       <p className="text-sm text-soft-ink">
         {t(invitation.change.rebookAfterCancel ? "cancelBodyRebook" : "cancelBodyFinal")}
       </p>
