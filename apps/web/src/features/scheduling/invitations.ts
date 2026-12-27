@@ -41,8 +41,6 @@ import { invitationUrl } from "./token";
  * `interviews:manage` and the member's job scope itself.
  */
 
-export { SchedulingError };
-
 const DAY_MS = 86_400_000;
 const PREVIEW_SLOTS = 40;
 const MAX_OFFERED = 10;
