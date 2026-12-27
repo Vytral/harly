@@ -40,6 +40,12 @@ export const API_SCOPES = [
   "pool:read",
   "pool:write",
   "files:read",
+  // Added for integrations (0.7.0). None is implied by an older scope (no
+  // entry in LEGACY_SCOPE_ALIASES), so existing keys gain nothing.
+  "files:write",
+  "members:read",
+  "hiring_team:read",
+  "hiring_team:write",
   "webhooks:read",
   "webhooks:write",
   // Legacy umbrella scope. Keep accepting it for existing keys/routes.

@@ -41,14 +41,17 @@ function responseEntry(
       }
     | z.ZodTypeAny,
 ) {
-  const schema = "schema" in def ? def.schema : def;
-  if (!schema || !("safeParse" in schema)) {
-    throw new Error("OpenAPI response schema is missing.");
-  }
   const response =
-    def && "schema" in def
-      ? def
-      : { description: undefined, examples: undefined };
+    "safeParse" in def
+      ? { schema: def, description: undefined, examples: undefined }
+      : def;
+  const schema = response.schema;
+  if (!schema) {
+    if (!response.description) {
+      throw new Error("OpenAPI response schema is missing.");
+    }
+    return { description: response.description };
+  }
   return {
     description: response.description ?? "OK",
     content: {

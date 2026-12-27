@@ -21,7 +21,8 @@ import {
 
 export type ContractResponse<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   description?: string;
-  schema: T;
+  /** Omitted for a response without a body (a redirect). */
+  schema?: T;
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
 
@@ -29,6 +30,8 @@ export type ContractRequestBody<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   description?: string;
   /** Default true. When false, an empty body is read as `{}`. */
   required?: boolean;
+  /** Refuse a larger body before anything buffers it. */
+  maxBytes?: number;
   schema: T;
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
@@ -115,6 +118,27 @@ export type RouteHandlerInput<TParams, TQuery, TBody> = {
 export type RouteHandler<TParams, TQuery, TBody> = (
   input: RouteHandlerInput<TParams, TQuery, TBody>,
 ) => Promise<Response>;
+
+/**
+ * Stop reading once the body passes `maxBytes`, whatever `Content-Length`
+ * claims. Reads a clone, so the request stays readable afterwards.
+ */
+async function assertBodyWithin(request: Request, maxBytes: number) {
+  const reader = request.clone().body?.getReader();
+  if (!reader) return;
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      // Not awaited: cancelling one branch of a cloned body only settles when
+      // the other branch is cancelled too.
+      void reader.cancel().catch(() => undefined);
+      throw ApiError.badRequest("Request body is too large.");
+    }
+  }
+}
 
 function unwrapSchema<T extends z.ZodTypeAny>(
   value: T | ContractRequestBody<T>,
@@ -247,6 +271,11 @@ export function buildRouteHandler<
       }
 
       if (contract.operation) requireOperation(auth, contract.operation);
+
+      const requestBody = contract.requestBody;
+      if (requestBody && "maxBytes" in requestBody && requestBody.maxBytes) {
+        await assertBodyWithin(request, requestBody.maxBytes);
+      }
 
       const idempotency =
         (contract.method === "POST" || contract.method === "PUT" || contract.method === "PATCH") && contract.idempotent
