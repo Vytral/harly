@@ -5745,6 +5745,7 @@
         "sendToCount": "{count, plural, =0 {Versturen} one {Versturen naar #} other {Versturen naar #}}",
         "skippedSample": "{count} voorbeeldkandidaten overgeslagen.",
         "skippedSuppressed": "{count} overgeslagen omdat ze nu niet gemaild kunnen worden.",
+        "skippedConsentEnded": "{count} overgeslagen omdat hun toestemming voor contact is verlopen of ingetrokken en ze geen actieve sollicitatie hebben.",
         "skippedMissingValue": "{count} overgeslagen omdat een variabele voor hen geen waarde heeft."
       },
       "CandidateActionBar": {
