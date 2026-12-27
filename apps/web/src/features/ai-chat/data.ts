@@ -328,8 +328,12 @@ export async function persistConversation(input: PersistInput): Promise<void> {
           .where(eq(aiMessages.conversationId, conversationId))
           .orderBy(asc(aiMessages.createdAt), sql`ctid`)
       : [];
+    // The last question and what follows are the turn just made: new text, also
+    // where it replaces a removed message (edit, retry). Only the history before
+    // it can be a stale copy.
+    const turn = messages.map((message) => message.role).lastIndexOf("user");
     let kept = messages.map((message, index) => {
-      const before = stored[index];
+      const before = turn < 0 || index < turn ? stored[index] : undefined;
       return before && before.role === message.role && isRemoved(before)
         ? { ...message, parts: before.parts as unknown[] }
         : message;

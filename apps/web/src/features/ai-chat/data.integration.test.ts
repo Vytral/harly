@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import {
   aiConversationCandidates,
@@ -288,5 +288,34 @@ describe.skipIf(!url)("AI chat conversation candidate linkage (AI15)", () => {
         .from(aiConversations)
         .where(eq(aiConversations.id, conversationId)),
     ).resolves.toHaveLength(1);
+  });
+
+  it("stores what is asked in this turn, even where it replaces a removed message", async () => {
+    const conversationId = randomUUID();
+    const text = (role: string, value: string) => ({ role, parts: [{ type: "text", text: value }] });
+    const removed = (role: string) => ({
+      role,
+      parts: [{ type: "text", text: "removed", providerMetadata: { harly: { removed: true } } }],
+    });
+    const save = (messages: Array<{ role: string; parts: unknown[] }>) =>
+      persistConversation({ conversationId, workspaceId, userId, messages });
+    const stored = async () =>
+      (
+        await client!.db
+          .select({ parts: aiMessages.parts })
+          .from(aiMessages)
+          .where(eq(aiMessages.conversationId, conversationId))
+          .orderBy(aiMessages.createdAt, sql`ctid`)
+      ).map((row) => (row.parts as Array<{ text: string }>)[0]!.text);
+    await save([text("user", "one"), text("assistant", "two"), removed("user"), removed("assistant")]);
+
+    // The third message edited and sent again, with its new answer.
+    await save([text("user", "one"), text("assistant", "two"), text("user", "edited"), text("assistant", "answer")]);
+    expect(await stored()).toEqual(["one", "two", "edited", "answer"]);
+
+    // A tab left open: its history must not bring back what was removed.
+    await save([removed("user"), removed("assistant")]);
+    await save([text("user", "old words"), text("assistant", "old answer"), text("user", "next"), text("assistant", "reply")]);
+    expect(await stored()).toEqual(["removed", "removed", "next", "reply"]);
   });
 });
