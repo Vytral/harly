@@ -28,6 +28,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- The application form no longer loses what a candidate typed: it stays in their browser through a reload or a lost connection, and they can turn that off. If your workspace can send email, candidates can also save an unfinished application and get a link that works once. Those drafts and their files are deleted after 14 days. This needs the `candidate-care` scheduled job.
+- The application form shows upload progress, says when the connection is gone and, on phones, counts what is still missing.
 - Candidates can move or cancel an interview they booked themselves, from the same link, within the rules you set: whether they may, how many times and until when. The team is told, and sees who changed what and why. Outside those rules, the page lets them write to the team instead.
 - Automations can start on time: after some days in a stage or since applying, before or after an interview, when feedback, a task or a document request is overdue, and before an offer expires. You choose whether an automation may run again for the same application, and can preview what is due without running it. No new scheduled job is needed.
 - Interview kits: for each job, and for a stage if you want, choose which criteria each interview covers, with questions and minutes. A coverage view shows the criteria nobody will ask about, and interviewers get a page with the kit beside the resume. Harly points out questions that may touch age, family, health or origin; that is a word list, not a legal check.
@@ -78,6 +80,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- Details read from a resume are shown to the candidate for review before they fill the form. When AI reads the resume, the form says so and offers to read it without AI.
+- If the job's questions or the privacy text change while somebody has the form open, it asks them to reload instead of accepting outdated answers.
 - Emails about an interview the candidate booked include a link to change or cancel it, and show the time in the zone the candidate last chose.
 - Automations no longer run for events from before they were published or resumed.
 - The scorecard shows its rating anchors only to members who can view jobs.
