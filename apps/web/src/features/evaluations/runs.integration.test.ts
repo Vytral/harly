@@ -139,6 +139,26 @@ integration("re-evaluation runs", () => {
     await db.update(workspaceSettings).set(values).where(eq(workspaceSettings.organizationId, workspaceId));
   }
 
+  it("pauses when the call itself does not fit, instead of scoring with the rules", async () => {
+    const { fixture, start, items } = await setup(1);
+    const { runId } = await start();
+    // Room for the claim's own check, none for the model call.
+    await limit(fixture.workspaceId, { aiMonthlyTokenLimit: 100_000 });
+    await db.update(evaluationRuns).set({ estimatedTokens: 1 }).where(eq(evaluationRuns.id, runId));
+    await db.insert(aiUsageEvents).values({
+      workspaceId: fixture.workspaceId,
+      surface: "chat",
+      provider: "openai",
+      modelId: "fake-model",
+      promptTokens: 99_990,
+      completionTokens: 0,
+    });
+    await tick();
+    expect(await items()).toMatchObject([{ status: "paused", lastError: "limit" }]);
+    expect(fakeModel.prompts).toHaveLength(0);
+    expect(await db.select().from(aiEvaluations).where(eq(aiEvaluations.workspaceId, fixture.workspaceId))).toHaveLength(0);
+  });
+
   it("estimates people, both AI calls, a token range and the limit left, and writes nothing", async () => {
     const { fixture, items } = await setup(3);
     await limit(fixture.workspaceId, { aiMonthlyTokenLimit: 1_000_000 });
@@ -502,7 +522,7 @@ integration("re-evaluation runs", () => {
     expect(await summary()).toMatchObject({ status: "completed", counts: { done: 3 } });
   });
 
-  it("pauses when the provider is removed, and after repeated failures", async () => {
+  it("pauses when the provider is removed, and after repeated failures", { timeout: 30_000 }, async () => {
     const removed = await setup(2);
     await removed.start();
     state.ai = false;

@@ -1,10 +1,12 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
-import { NoObjectGeneratedError, Output, generateText } from "ai";
+import { NoObjectGeneratedError, Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
+import { answerOfAiError } from "@/lib/ai/scrub-error";
 import { z } from "zod";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel, type AiUse } from "@/lib/ai/metered";
 import {
   UNTRUSTED_DATA_GUARDRAIL,
   neutralizeUntrustedText,
@@ -30,6 +32,8 @@ import {
   type SupportOutcome,
   type SupportReason,
 } from "@/lib/evaluation/support";
+
+const log = createLogger("ai-score");
 
 const SYSTEM_PROMPT =
   "You are a rigorous recruiting analyst. Score how well a candidate fits a " +
@@ -265,25 +269,15 @@ export type ScoreUsage = {
   workspaceId?: string;
   jobId?: string;
   surface?: string;
+  /** Shared by the calls of one evaluation: only the first meets the limit. */
+  grant?: AiUse["grant"];
   /** Told the tokens of each call, and when they are stored. */
-  onRecorded?: (tokens: number, stored: Promise<void>) => void;
+  onRecorded?: AiUse["onRecorded"];
 };
 
-function usageRecorder(config: AiModelConfig, usage: ScoreUsage) {
-  return (tokens: { inputTokens?: number; outputTokens?: number } | undefined) => {
-    const promptTokens = tokens?.inputTokens ?? 0;
-    const completionTokens = tokens?.outputTokens ?? 0;
-    const stored = recordAiUsage({
-      surface: usage.surface ?? "score",
-      workspaceId: usage.workspaceId ?? config.healthWorkspaceId,
-      jobId: usage.jobId,
-      provider: config.provider,
-      modelId: config.modelId,
-      promptTokens,
-      completionTokens,
-    });
-    usage.onRecorded?.(promptTokens + completionTokens, stored);
-  };
+function scoringModel(config: AiModelConfig, usage: ScoreUsage) {
+  const { surface = "score", workspaceId, jobId, grant, onRecorded } = usage;
+  return meteredModel(config, { surface, workspaceId, jobId, grant, onRecorded });
 }
 
 export async function scoreCandidateWithAI(
@@ -294,13 +288,12 @@ export async function scoreCandidateWithAI(
   const mode = input.job.evaluationMode ?? "balanced";
   const { jobBlock, candidateBlock, resumeCut, answersText, headline, skills } =
     buildScoringMaterial(config, input);
+  usage = { ...usage, grant: usage.grant ?? { admitted: false } };
 
   const rubricBlock =
     "\n\n## Scorecard\nReturn `criteria` with 3-6 job-derived dimensions, including the most important requirements.";
 
   const prompt = `Score this candidate against this job using the ${mode} evaluation style.\n\nEvaluation style guidance:\n- relaxed: value transferable skills and reasonable trainability; a teachable gap should not automatically prevent a yes.\n- balanced: weigh direct evidence most heavily, but allow one or two teachable gaps for a yes.\n- strict: treat missing or unverified required criteria as blockers.\n\n## Job\n${jobBlock}\n\n## Candidate\n${candidateBlock}${rubricBlock}`;
-
-  const recordUsage = usageRecorder(config, usage);
 
   // A model occasionally breaks the shape (seen: `strengths` sent as a string
   // holding half-escaped JSON). Salvage that answer when the content is
@@ -308,7 +301,7 @@ export async function scoreCandidateWithAI(
   async function attempt(): Promise<CandidateScore> {
     try {
       const result = await generateText({
-        model: getModel(config),
+        model: scoringModel(config, usage),
         instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
         prompt,
         // Scoring should be repeatable, so temperature 0 where the model takes
@@ -322,15 +315,13 @@ export async function scoreCandidateWithAI(
             "A calibrated candidate-to-job fit evaluation with evidence.",
         }),
       });
-      recordUsage(result.usage);
       if (!result.output) {
         throw new Error("AI returned no structured output for the evaluation.");
       }
       return result.output;
     } catch (error) {
       if (!NoObjectGeneratedError.isInstance(error)) throw error;
-      recordUsage(error.usage);
-      const salvaged = salvageCandidateScore(error.text);
+      const salvaged = salvageCandidateScore(answerOfAiError(error));
       if (salvaged) return salvaged;
       throw error;
     }
@@ -553,8 +544,6 @@ async function secondCheck(
   usage: ScoreUsage,
 ): Promise<Array<SupportFinding | null>> {
   const findings: Array<SupportFinding | null> = items.map(() => null);
-  const record = usageRecorder(config, usage);
-
   async function askOnce(batch: readonly SupportItem[]) {
     const nonce = newUntrustedNonce();
     // Controls sit among the real items, not at a place that gives them away.
@@ -570,14 +559,13 @@ async function secondCheck(
       )
       .join("\n");
     const result = await generateText({
-      model: getModel(config),
+      model: scoringModel(config, usage),
       instructions: SUPPORT_SYSTEM_PROMPT,
       prompt,
       abortSignal: AbortSignal.timeout(SUPPORT_TIMEOUT_MS),
       ...(acceptsTemperature(config) ? { temperature: 0 } : {}),
       output: Output.object({ schema: supportAnswerSchema, name: "evidence_support" }),
     });
-    record(result.usage);
     const byId = new Map(result.output?.items.map((entry) => [entry.id, entry.finding]));
     if (byId.size !== asked.length || asked.some((_, i) => !byId.has(`e${i + 1}`))) {
       throw new MalformedVerdictsError();
@@ -601,9 +589,8 @@ async function secondCheck(
         break;
       } catch (error) {
         const malformed = NoObjectGeneratedError.isInstance(error) || error instanceof MalformedVerdictsError;
-        if (NoObjectGeneratedError.isInstance(error)) record(error.usage);
         if (!malformed || attempt === 1) {
-          console.warn("Evidence check unavailable", error instanceof Error ? error.name : "unknown error");
+          log.warn({ err: error }, "Evidence check unavailable");
           break;
         }
       }
@@ -666,31 +653,25 @@ export async function judgeCandidateWithAI(
 ): Promise<CandidateVerdicts> {
   const { jobBlock, candidateBlock, candidate, resumeCut, headline, skills, nonce } =
     buildScoringMaterial(config, input);
-  const recordUsage = usageRecorder(config, usage);
+  // The second check belongs to this evaluation, so the limit admits it.
+  usage = { ...usage, grant: usage.grant ?? { admitted: false } };
 
   async function askOnce(chunk: readonly EvaluationCriterion[]): Promise<VerdictAnswer> {
     const prompt = verdictPrompt(jobBlock, candidateBlock, chunk);
-    let answer: VerdictAnswer;
-    try {
-      const result = await generateText({
-        model: getModel(config),
-        instructions: verdictInstructions(),
-        prompt,
-        abortSignal: AbortSignal.timeout(VERDICT_TIMEOUT_MS),
-        ...(acceptsTemperature(config) ? { temperature: 0 } : {}),
-        output: Output.object({
-          schema: verdictAnswerSchema,
-          name: "candidate_criterion_verdicts",
-          description: "One evidence-backed verdict per criterion.",
-        }),
-      });
-      recordUsage(result.usage);
-      if (!result.output) throw new Error("AI returned no structured output for the evaluation.");
-      answer = result.output;
-    } catch (error) {
-      if (NoObjectGeneratedError.isInstance(error)) recordUsage(error.usage);
-      throw error;
-    }
+    const result = await generateText({
+      model: scoringModel(config, usage),
+      instructions: verdictInstructions(),
+      prompt,
+      abortSignal: AbortSignal.timeout(VERDICT_TIMEOUT_MS),
+      ...(acceptsTemperature(config) ? { temperature: 0 } : {}),
+      output: Output.object({
+        schema: verdictAnswerSchema,
+        name: "candidate_criterion_verdicts",
+        description: "One evidence-backed verdict per criterion.",
+      }),
+    });
+    if (!result.output) throw new Error("AI returned no structured output for the evaluation.");
+    const answer = result.output;
     const asked = new Set(chunk.map((criterion) => criterion.key));
     const answered = new Set(answer.verdicts.map((verdict) => verdict.key));
     if (

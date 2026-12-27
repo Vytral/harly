@@ -64,3 +64,12 @@ export function sanitizeErrorMessage(raw: string, maxLength: number): string {
     ? `${chars.slice(0, maxLength - 1).join("")}…`
     : cleaned;
 }
+
+/** The values Drizzle appends to a failed query's message, up to where a stack begins. */
+export const DATABASE_PARAMS = /\nparams: [\s\S]*?(?=\n\s+at |$)/g;
+
+/** One short line about an error that may be stored: no values, no secrets. */
+export function storableError(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  return sanitizeErrorMessage(error.message.replace(DATABASE_PARAMS, ""), 300) || fallback;
+}

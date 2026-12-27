@@ -1,8 +1,10 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 
-import { getModel } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
 import {
   UNTRUSTED_DATA_GUARDRAIL,
   withOutputLanguage,
@@ -22,8 +24,9 @@ import {
 import type { ResumeAutofillFields } from "@/features/applications/resume-autofill";
 import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
 import { redactText, type CandidateIdentity } from "@/features/candidates/anonymize";
-import { recordAiUsage } from "@/lib/ai/usage";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
+
+const log = createLogger("resume-parse");
 
 /** Input caps (characters). Cuts happen at line boundaries and are reported. */
 export const PARSE_AUTOFILL_MAX_CHARS = 12_000;
@@ -56,7 +59,7 @@ function capInput(
   const cut = truncateAtLine(text, maxChars);
   if (cut.truncated) {
     const message = truncationDiagnostic(label, cut);
-    console.warn(message);
+    log.warn(message);
     onDiagnostic?.(message);
   }
   return cut.text;
@@ -90,7 +93,7 @@ export async function parseResumeWithAI(
   const input = capInput(text, PARSE_AUTOFILL_MAX_CHARS, "resume autofill input", options.onDiagnostic);
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "parse_resume", workspaceId: options.workspaceId, userId: options.userId }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the resume"),
     prompt: `${keywordHint}Extract the candidate's details from this resume.\n\nResume:\n${wrapUntrusted("RESUME", input)}`,
     output: Output.object({
@@ -100,15 +103,6 @@ export async function parseResumeWithAI(
     }),
     abortSignal: parseSignal(options.abortSignal),
     maxRetries: PARSE_MAX_RETRIES,
-  });
-  recordAiUsage({
-    surface: "parse_resume",
-    provider: config.provider,
-    modelId: config.modelId,
-    workspaceId: options.workspaceId ?? config.healthWorkspaceId,
-    userId: options.userId,
-    promptTokens: result.usage?.inputTokens ?? 0,
-    completionTokens: result.usage?.outputTokens ?? 0,
   });
   const { output } = result;
 
@@ -183,7 +177,7 @@ export async function parseResumeStructured(
   });
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "parse_resume_profile", workspaceId: options.workspaceId, userId: options.userId }),
     instructions: withOutputLanguage(STRUCTURED_SYSTEM_PROMPT, "the resume"),
     prompt: `Extract the candidate's structured profile from this résumé.\n\nRésumé:\n${wrapUntrusted("RESUME", input)}`,
     output: Output.object({
@@ -193,15 +187,6 @@ export async function parseResumeStructured(
     }),
     abortSignal: parseSignal(options.abortSignal),
     maxRetries: PARSE_MAX_RETRIES,
-  });
-  recordAiUsage({
-    surface: "parse_resume_profile",
-    provider: config.provider,
-    modelId: config.modelId,
-    workspaceId: options.workspaceId ?? config.healthWorkspaceId,
-    userId: options.userId,
-    promptTokens: result.usage?.inputTokens ?? 0,
-    completionTokens: result.usage?.outputTokens ?? 0,
   });
   const { output } = result;
 

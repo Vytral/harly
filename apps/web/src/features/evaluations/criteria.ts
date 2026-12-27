@@ -23,6 +23,7 @@ import {
 } from "@/features/workspaces/actor-access";
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 import { suggestCriteriaWithAI } from "@/lib/ai/surfaces/suggest-criteria";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { logAuditEvent } from "@/lib/audit-log";
 import { buildStructuredCriteria, toDraftCriteria } from "@/lib/evaluation/criteria-builder";
@@ -645,7 +646,7 @@ export type SuggestedCriterion = EffectiveRubricCriterion & {
 export type CriteriaSuggestions = {
   suggestions: SuggestedCriterion[];
   /** Why an AI proposal that was asked for is missing. */
-  aiProblem: "not_configured" | "failed" | null;
+  aiProblem: "not_configured" | "failed" | "limit" | null;
 };
 
 function postingText(job: Job): string {
@@ -717,6 +718,7 @@ export async function suggestFromJob(
           text,
           workspaceId: caller.workspaceId,
           userId: caller.userId,
+          jobId,
         });
         proposals = proposed.flatMap((item) => {
           const next = suggestion(
@@ -741,7 +743,7 @@ export async function suggestFromJob(
         });
       } catch (error) {
         log.warn({ jobId, error: error instanceof Error ? error.name : "unknown" }, "AI criteria proposal failed");
-        aiProblem = "failed";
+        aiProblem = isAiLimitError(error) ? "limit" : "failed";
       }
     }
     if (proposals.length > 0) await audit(caller, "criteria.suggested_ai", { count: proposals.length });

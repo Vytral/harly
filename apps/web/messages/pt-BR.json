@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistente",
             "keywords": "nome do assistente, avatar do chat, Harly AI, personalizar"
+          },
+          "usage": {
+            "title": "Uso e custo de IA",
+            "keywords": "tokens, gasto, consumo, preço, uso por vaga"
+          },
+          "monthlyLimit": {
+            "title": "Limite mensal de tokens de IA",
+            "keywords": "orçamento, teto, cota, aviso"
+          },
+          "parallelRequests": {
+            "title": "Requisições paralelas de IA",
+            "keywords": "concorrência, velocidade, modelo local"
+          },
+          "testModel": {
+            "title": "Testar o modelo de IA",
+            "keywords": "conexão, Ollama, local, verificar"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Diga o que precisa mudar ao rejeitar uma vaga.",
       "invalidInput": "Esse pedido não era válido. Atualize a página e tente novamente.",
       "notPermitted": "Você não tem permissão para fazer isso.",
-      "lastRecruiter": "Uma vaga precisa de pelo menos um recrutador. Adicione outro recrutador antes de remover ou alterar este."
+      "lastRecruiter": "Uma vaga precisa de pelo menos um recrutador. Adicione outro recrutador antes de remover ou alterar este.",
+      "aiLimitReached": "O limite mensal de tokens de IA foi atingido. Um administrador pode aumentá-lo em Configurações, IA, Uso."
     },
     "lifecycle": {
       "reasons": {
@@ -5409,7 +5426,9 @@
         "updated": "Atualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} critérios com evidências",
         "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação.",
-        "disqualifier": "Eliminatório"
+        "disqualifier": "Eliminatório",
+        "scoredAtLimit": "Limite mensal de IA atingido: pontuado pelas regras.",
+        "limitedByAiLimit": "Pontuado pelas regras porque o limite mensal de IA foi atingido. Confira antes de decidir."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar e-mail para # candidato} other {Enviar e-mail para # candidatos}}",
@@ -10171,6 +10190,21 @@
           "webhooks_off": "Webhooks desativados",
           "retention_paused": "Retenção de dados pausada",
           "import_credentials_erased": "Credenciais de importação apagadas"
+        },
+        "notices": {
+          "automationPaused": "A automação “{name}” fica pausada até você atualizar de novo, porque a 0.6 não aceita {kind, select, trigger {o gatilho dela ({detail})} reentryLimit {o limite de reentrada dela} step {uma das etapas dela ({detail})} action {uma das ações dela ({detail})} actionVersion {esta versão de uma ação ({detail})} waitMode {o modo de espera dela ({detail})} waitKind {o tipo de espera dela ({detail})} waitEvent {o evento que ela aguarda ({detail})} operator {um operador de condição ({detail})} field {um campo de condição ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# importação inacabada é cancelada. Depois de atualizar de novo, execute-a outra vez: nada é adicionado em duplicidade.} many {# importações inacabadas são canceladas. Depois de atualizar de novo, execute-as outra vez: nada é adicionado em duplicidade.} other {# importações inacabadas são canceladas. Depois de atualizar de novo, execute-as outra vez: nada é adicionado em duplicidade.}}",
+          "receivedEmail": "A 0.6 não consegue desativar o e-mail de confirmação da candidatura: novos candidatos voltarão a recebê-lo.",
+          "teamSender": "A 0.6 envia e-mails a candidatos com o nome do membro, não com o nome da equipe.",
+          "preferences": "A 0.6 ignora as preferências pessoais de notificação: membros da equipe podem receber e-mails que haviam desativado.",
+          "bookingLinks": "{count, plural, one {# link de agendamento aberto não funcionará até você atualizar de novo.} many {# links de agendamento abertos não funcionarão até você atualizar de novo.} other {# links de agendamento abertos não funcionarão até você atualizar de novo.}}",
+          "candidateLinks": "{count, plural, one {# link enviado por e-mail a candidatos não funcionará até você atualizar de novo.} many {# links enviados por e-mail a candidatos não funcionarão até você atualizar de novo.} other {# links enviados por e-mail a candidatos não funcionarão até você atualizar de novo.}}",
+          "bulkOperations": "{count, plural, one {# operação em massa inacabada fica parada até você atualizar de novo.} many {# operações em massa inacabadas ficam paradas até você atualizar de novo.} other {# operações em massa inacabadas ficam paradas até você atualizar de novo.}}",
+          "recordsSetAside": "{count, plural, one {# registro sobre candidatos é separado no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não o incluem. Apagar ou anonimizar uma pessoa remove os dela; ele é excluído após {days} dias e, se você não for atualizar de novo, descarte-o agora (harly downgrade discard).} many {# registros sobre candidatos são separados no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não os incluem. Apagar ou anonimizar uma pessoa remove os dela; eles são excluídos após {days} dias e, se você não for atualizar de novo, descarte-os agora (harly downgrade discard).} other {# registros sobre candidatos são separados no esquema de banco de dados harly_rollback. As exportações de dados da 0.6 não os incluem. Apagar ou anonimizar uma pessoa remove os dela; eles são excluídos após {days} dias e, se você não for atualizar de novo, descarte-os agora (harly downgrade discard).}}",
+          "skippedChanged": "{record}: alterado ou removido enquanto se usava a 0.6",
+          "skippedErased": "{record}: o candidato foi apagado ou anonimizado",
+          "skippedNewer": "{record}: uma linha mais recente ocupou o lugar",
+          "skippedParent": "{record}: o item do qual dependia foi excluído"
         }
       }
     },
@@ -10261,7 +10295,11 @@
         "endpointProxyOnly": "Use para um gateway ou proxy (LiteLLM, Azure API Management) ou um servidor de modelos como Ollama, LM Studio ou vLLM.",
         "endpointProviderProxy": "Use para o seu próprio proxy ou gateway na frente de {provider}. Hosts fora do domínio próprio de {provider} são rejeitados; nesses casos, escolha a opção compatível com OpenAI.",
         "onWithModel": "Ativada",
-        "onWithHeuristics": "Ativada (heurísticas)"
+        "onWithHeuristics": "Ativada (heurísticas)",
+        "autoScoreRulesDescription": "Pontua cada candidatura ao chegar, com as regras integradas enquanto nenhum modelo estiver ativo.",
+        "usageTitle": "Uso e limites",
+        "usageDescription": "Tokens por mês, vaga e modelo, o limite mensal e um teste do modelo.",
+        "usageOpen": "Ver uso"
       },
       "assistantBrandingCard": {
         "saved": "Assistente salvo",
@@ -12327,7 +12365,8 @@
         "add": "Adicionar selecionados ({count})",
         "dismiss": "Dispensar",
         "not_configured": "Nenhum provedor de IA configurado. Estas sugestões vêm do anúncio.",
-        "failed": "O provedor de IA não respondeu. Estas sugestões vêm do anúncio."
+        "failed": "O provedor de IA não respondeu. Estas sugestões vêm do anúncio.",
+        "limit": "O limite mensal de IA foi atingido. Estas sugestões vêm só do texto da vaga."
       },
       "copy": {
         "open": "Copiar de outra vaga",
@@ -12443,7 +12482,8 @@
           "application_answer": "Resposta do formulário",
           "profile": "Perfil"
         },
-        "notInMaterial": "O texto citado não está na candidatura."
+        "notInMaterial": "O texto citado não está na candidatura.",
+        "limitReached": "O limite mensal de IA foi atingido; esta prévia usou as regras."
       },
       "model": {
         "intro": "A vaga, os critérios e o material da candidatura exatamente como uma avaliação envia. Somente leitura. Os marcadores aleatórios em torno do texto mudam a cada chamada.",
@@ -12456,6 +12496,10 @@
         "twoCalls": "Uma segunda solicitação pode seguir, com alguns critérios, suas citações e o texto ao redor, para verificar se cada citação sustenta o veredito.",
         "instructions": "Instruções",
         "request": "Solicitação {number} de {total}"
+      },
+      "defaultNames": {
+        "experience": "Experiência",
+        "education": "Formação"
       }
     },
     "comms": {
@@ -13336,6 +13380,128 @@
         "ack": "{count, plural, one {Entendo que # perfil será excluído para sempre} other {Entendo que # perfis serão excluídos para sempre}}",
         "keptReason": "Mantido: {reason}",
         "keptTitle": "O que foi mantido"
+      }
+    },
+    "aiUsage": {
+      "title": "Uso e limites de IA",
+      "back": "Voltar às configurações de IA",
+      "intro": "Tokens usados por este espaço de trabalho. Os meses começam à meia-noite em {timeZone}.",
+      "thisMonth": "Este mês em relação ao limite",
+      "usedOfLimit": "{used} de {limit} tokens ({percent}%)",
+      "noLimit": "Não há limite mensal definido. Nada é recusado.",
+      "levelOk": "Restam {left} tokens. Proprietários e administradores são avisados em {percent}%.",
+      "levelClose": "Perto do limite: restam {left} tokens.",
+      "levelReached": "O limite foi atingido. Novas chamadas de IA são recusadas até o próximo mês ou até você aumentá-lo.",
+      "byMonth": "Tokens nos últimos 12 meses",
+      "month": "Mês",
+      "tokens": "Tokens",
+      "detailOf": "Detalhes de {month}",
+      "calls": "{count, plural, one {# chamada ao modelo} other {# chamadas ao modelo}}",
+      "evaluations": "Avaliações feitas",
+      "evaluationsSplit": "{ai} pelo modelo, {rules} pelas regras",
+      "atLimitCount": "Pontuadas por regras no limite",
+      "atLimitCountHint": "Marcadas no candidato para uma pessoa conferir",
+      "secondCheck": "Segunda verificação das evidências",
+      "secondCheckHint": "{percent}% dos tokens do mês",
+      "estimatedNote": "{tokens} desses tokens são estimados: o provedor não informou o uso (comum com modelos locais).",
+      "reservedNote": "{tokens} tokens estão reservados para chamadas sem retorno (em andamento, canceladas ou interrompidas). Eles contam para o limite.",
+      "noUsage": "Nenhuma chamada de IA neste mês.",
+      "bySurface": "Por recurso",
+      "feature": "Recurso",
+      "byModel": "Por modelo",
+      "model": "Modelo",
+      "listPrice": "Preço de tabela",
+      "notPriced": "Sem preço",
+      "priceNote": "Estimado pelo preço público de modelos hospedados; não é a sua fatura. Descontos, cache e impostos não estão incluídos. Modelos locais e endpoints próprios não têm preço.",
+      "byJob": "Por vaga",
+      "job": "Vaga",
+      "otherJobs": "Outras vagas (excluídas, fora do seu acesso ou abaixo das 10 primeiras)",
+      "noJob": "Sem vaga associada",
+      "callsHead": "Chamadas",
+      "atLimitTitle": "O que acontece no limite",
+      "atLimitIntro": "O que já começou termina, então o mês pode fechar um pouco acima do limite.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Avaliação automática",
+          "effect": "Novas candidaturas são pontuadas pelas regras, marcadas assim e sinalizadas para revisão. Uma avaliação de IA já salva não é substituída."
+        },
+        "manualEvaluation": {
+          "name": "Botão de avaliar",
+          "effect": "O mesmo, e quem clicou é informado do motivo."
+        },
+        "runs": {
+          "name": "Reavaliações em lote",
+          "effect": "São pausadas. Retome depois de aumentar o limite ou no próximo mês."
+        },
+        "automations": {
+          "name": "Etapa de pontuação em automações",
+          "effect": "A etapa falha com o motivo no histórico. Nenhuma pontuação é salva."
+        },
+        "previews": {
+          "name": "Prévias e sugestões de critérios",
+          "effect": "Mostram o resultado das regras e informam que o limite foi atingido."
+        },
+        "chat": {
+          "name": "Chat com o assistente",
+          "effect": "Uma nova mensagem recebe o aviso de que o limite foi atingido."
+        },
+        "writing": {
+          "name": "Rascunhos, resumos, sugestões e correspondência",
+          "effect": "Não fazem nada e explicam o motivo. Você pode escrever por conta própria."
+        },
+        "resumes": {
+          "name": "Leitura de currículos",
+          "effect": "O analisador integrado os lê. Os candidatos não percebem nada."
+        },
+        "duplicates": {
+          "name": "Verificação automática de duplicados",
+          "effect": "É ignorada nas candidaturas que chegarem nesse período."
+        },
+        "test": {
+          "name": "Teste do modelo",
+          "effect": "Continua funcionando e os tokens são contados."
+        }
+      },
+      "surfaces": {
+        "score": "Avaliações",
+        "score_preview": "Prévias de critérios",
+        "score_support": "Segunda verificação das evidências",
+        "score_support_preview": "Segunda verificação nas prévias",
+        "chat": "Chat com o assistente",
+        "candidate_email_draft": "Rascunhos de e-mail",
+        "mailbox_summary": "Resumos de conversas",
+        "mailbox_reply": "Sugestões de resposta",
+        "parse_resume": "Preenchimento pelo currículo",
+        "parse_resume_profile": "Perfil a partir do currículo",
+        "refine_scorecard": "Redação de feedback",
+        "suggest-criteria": "Sugestões de critérios",
+        "suggest-questions": "Sugestões de perguntas de entrevista",
+        "suggest_scorecard_attributes": "Sugestões para o scorecard",
+        "summarize_notes": "Resumos de anotações de entrevista",
+        "detect_duplicates": "Detecção de duplicados",
+        "interview_brief": "Briefings de entrevista",
+        "job_draft": "Rascunhos de vagas",
+        "screening_questions": "Perguntas de triagem",
+        "pipeline_summary": "Resumo do pipeline",
+        "matching_embedding": "Correspondência de candidatos",
+        "connection_test": "Testes do modelo"
+      },
+      "settings": {
+        "limit": "Limite mensal de tokens",
+        "limitNone": "Sem limite",
+        "limitHelp": "Tokens de entrada e saída somados. Vazio significa sem limite. Proprietários e administradores são avisados em {percent}% e no limite. A mudança vale a partir da próxima chamada.",
+        "parallel": "Requisições paralelas nas reavaliações",
+        "parallelDefault": "Padrão do provedor",
+        "parallelHelp": "De 1 a 64. Vazio usa 1 para modelos locais e endpoints próprios e 4 nos demais. Vale só para as reavaliações.",
+        "save": "Salvar",
+        "saving": "Salvando…",
+        "saved": "Limites salvos",
+        "testHelp": "Testa o modelo salvo com uma pessoa e dois critérios fictícios. Nenhum dado de candidato ou vaga é enviado.",
+        "test": "Testar modelo",
+        "testing": "Testando…",
+        "testOk": "Funciona: {seconds} s por avaliação.",
+        "testReports": "O provedor informa o uso de tokens.",
+        "testNoUsage": "O provedor não informa o uso de tokens; ele será estimado."
       }
     },
     "bulk": {
@@ -14682,7 +14848,8 @@
         "emailChanged": "Alterou o e-mail pelo portal",
         "interviewMovedByCandidate": "A pessoa candidata remarcou a entrevista",
         "interviewCanceledByCandidate": "A pessoa candidata cancelou a entrevista",
-        "interviewMovedFromTo": "De {from} para {to}"
+        "interviewMovedFromTo": "De {from} para {to}",
+        "interviewEffectsFailed": "Não foi possível concluir a reserva"
       },
       "origin": {
         "review": "Fila de revisão",
@@ -14700,7 +14867,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth."
+        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth.",
+        "noWayForNewCandidates": "Novos candidatos não teriam como entrar: sem e-mail de saída, eles não conseguem obter uma senha. Mantenha os códigos de acesso ou um provedor de login ativado, ou configure o e-mail."
       },
       "applicationProgress": {
         "orgFallback": "A equipe",
@@ -15058,7 +15226,11 @@
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Novo link de acesso",
         "teamDigest": "Resumo para a equipe",
-        "applicationDraftLink": "Link de rascunho de candidatura"
+        "applicationDraftLink": "Link de rascunho de candidatura",
+        "interviewInvitation": "Convite para reservar",
+        "interviewReminder": "Lembrete de entrevista",
+        "interviewLinkReady": "Link da entrevista pronto",
+        "interviewTimesNeeded": "Novos horários necessários"
       },
       "summary": {
         "applicationFallback": "Candidatura",
@@ -15629,6 +15801,12 @@
         "title": "Novo currículo de {name}",
         "body": "As avaliações existentes não foram refeitas."
       },
+      "aiLimitWarning": {
+        "title": "O uso de IA passou de {percent}% do limite do mês"
+      },
+      "aiLimitReached": {
+        "title": "O limite mensal de tokens de IA foi atingido"
+      },
       "bulkFinished": {
         "title": "Ação em massa concluída: {done} de {total}"
       },
@@ -15649,6 +15827,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} cancelou a entrevista",
         "body": "Para {job}. O horário está livre novamente."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Não há mais horários para {candidateName}",
+        "body": "Para {job}. Amplie o período ou adicione entrevistadores."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} não reservou a tempo",
+        "body": "O convite para {job} expirou."
+      },
+      "interviewEffectsFailed": {
+        "title": "A reserva de {candidateName} está incompleta",
+        "body": "Para {job}. Não foi possível criar a confirmação ou o link da reunião. Verifique a entrevista."
+      },
+      "interviewSyncFailed": {
+        "title": "Falha no link ou calendário de {candidateName}",
+        "body": "Para {job}. O Harly parou de tentar. Verifique a entrevista."
       }
     },
     "onboarding": {
@@ -17592,6 +17786,15 @@
         "activity": "Tem atividade após a importação.",
         "other_records": "Tem outros registros adicionados após a importação."
       }
+    },
+    "aiUsage": {
+      "limitReached": "O limite mensal de tokens de IA foi atingido. Um administrador pode aumentá-lo em Configurações, IA, Uso.",
+      "evaluationKept": "O limite mensal de tokens de IA foi atingido; a avaliação de IA atual foi mantida.",
+      "invalidLimits": "Informe um número inteiro maior que zero e de 1 a 64 requisições paralelas.",
+      "testRateLimited": "Muitos testes. Tente de novo em alguns minutos.",
+      "testNotConfigured": "Ative primeiro um provedor de IA.",
+      "testFailed": "O modelo não passou: {reason}",
+      "testNoReason": "sem resposta utilizável"
     },
     "interviewKits": {
       "errors": {

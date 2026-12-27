@@ -36,6 +36,7 @@ export default defineOutboxKind({
     candidateMessage: optional<string | null>(),
     replyTo: optional<string | null>(),
     recipientLocale: optional<string | null>(),
+    reminder: optional<boolean>(),
   }),
   async check({ row, fail, cancel }, payload) {
     if (!(await hasActiveCandidateRecipient(row.workspaceId, payload.candidateEmail))) {
@@ -51,6 +52,9 @@ export default defineOutboxKind({
     ) {
       return { done: await cancel("The invitation is no longer open.") };
     }
+    if (payload.reminder && context.invitation.noteAt) {
+      return { done: await cancel("The candidate has answered.") };
+    }
     return { data: { expiresAt: context.invitation.expiresAt } };
   },
   async deliver({ row, send, markSent, fail, candidateOptions }, payload, { expiresAt }) {
@@ -61,6 +65,7 @@ export default defineOutboxKind({
       companyName: payload.companyName,
       jobTitle: payload.jobTitle,
       locale,
+      reminder: payload.reminder,
     });
     const delivered = await send(
       {
@@ -69,6 +74,7 @@ export default defineOutboxKind({
         react: createElement(InterviewInvitation, {
           candidateName: (payload.candidateName ?? "").trim().split(/\s+/)[0] ?? "",
           locale,
+          reminder: payload.reminder,
           companyName: payload.companyName,
           companyLogoUrl: branding.logoUrl ?? undefined,
           hideBranding: branding.hideBranding,

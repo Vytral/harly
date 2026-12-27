@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import {
+  applications,
   candidateFiles,
   db,
   documentRequestPackages,
@@ -192,23 +193,36 @@ export const documentsLifecycle: CandidateLifecycle = {
     await tx.delete(savedSignatures).where(candidateSignatures({ workspaceId, candidateId }));
   },
   async export({ workspaceId, candidateId }) {
-    return {
-      files: await db
+    const [rows, sent] = await Promise.all([
+      db
         .select({
-          fileName: candidateFiles.fileName,
-          fileType: candidateFiles.fileType,
-          fileSize: candidateFiles.fileSize,
-          parsedSummary: candidateFiles.parsedSummary,
-          parsedSkills: candidateFiles.parsedSkills,
-          parsedEducation: candidateFiles.parsedEducation,
-          parsedExperienceYears: candidateFiles.parsedExperienceYears,
-          parsedExperience: candidateFiles.parsedExperience,
-          parsedEducationItems: candidateFiles.parsedEducationItems,
-          createdAt: candidateFiles.createdAt,
+          fileUrl: candidateFiles.fileUrl,
+          uploadedById: candidateFiles.uploadedById,
+          file: {
+            fileName: candidateFiles.fileName,
+            fileType: candidateFiles.fileType,
+            fileSize: candidateFiles.fileSize,
+            parsedSummary: candidateFiles.parsedSummary,
+            parsedSkills: candidateFiles.parsedSkills,
+            parsedEducation: candidateFiles.parsedEducation,
+            parsedExperienceYears: candidateFiles.parsedExperienceYears,
+            parsedExperience: candidateFiles.parsedExperience,
+            parsedEducationItems: candidateFiles.parsedEducationItems,
+            createdAt: candidateFiles.createdAt,
+          },
         })
         .from(candidateFiles)
         .where(and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, candidateId)))
-        .orderBy(asc(candidateFiles.createdAt)),
-    };
+        .orderBy(asc(candidateFiles.createdAt), asc(candidateFiles.id)),
+      db
+        .select({ snapshot: applications.snapshot })
+        .from(applications)
+        .where(and(eq(applications.workspaceId, workspaceId), eq(applications.candidateId, candidateId))),
+    ]);
+    const resumes = new Set(sent.map((row) => (row.snapshot as { resumeUrl?: unknown } | null)?.resumeUrl));
+    // What the person gave, and the resume of each application whoever added it.
+    // Other files of the team may hold their opinion: left out, and counted.
+    const theirs = rows.filter((row) => row.uploadedById === null || resumes.has(row.fileUrl));
+    return { files: theirs.map((row) => row.file), filesNotIncluded: rows.length - theirs.length };
   },
 };

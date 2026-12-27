@@ -1,13 +1,14 @@
+import { createLogger } from "@/lib/logger";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
   isStepCount,
-  streamText,
   toUIMessageStream,
   validateUIMessages,
   type InferUITools,
   type UIMessage,
 } from "ai";
+import { streamText } from "@/lib/ai/generate";
 import { AI_NOT_CONFIGURED_CODE } from "@/lib/ai/availability-shared";
 import { z } from "zod";
 
@@ -17,7 +18,6 @@ import {
   requirePermission,
 } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
-import { getModel } from "@/lib/ai/registry";
 import { toolsForProvider } from "@/lib/ai/provider-tools";
 import { buildHarlyTools } from "@/lib/ai/agent";
 import {
@@ -58,7 +58,10 @@ import {
   type HarlyToolGroup,
 } from "@/lib/ai/agent/tool-routing";
 import { persistConversation } from "@/features/ai-chat/data";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { getTranslations } from "@/i18n/server";
+import { aiLimitReached } from "@/lib/ai/budget";
+import { isAiLimitError } from "@/lib/ai/limit-error";
+import { meteredModel } from "@/lib/ai/metered";
 import {
   DEMO_CHAT_MAX_OUTPUT_TOKENS,
   DEMO_CHAT_STEP_BUDGET,
@@ -69,6 +72,8 @@ import { consumeDemoAiDailyBudget, enforceDemoChatIpLimits } from "@/lib/ai/demo
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { isDemoMode } from "@harly/config";
 import { withoutReplayedReasoning } from "@/lib/ai/replay-history";
+
+const log = createLogger("ai-chat");
 
 export const runtime = "nodejs";
 // Self-hosted (no serverless wall): automation builds chain discovery →
@@ -557,6 +562,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const limitMessage = (await getTranslations("server.aiUsage"))("limitReached");
+  if (await aiLimitReached(workspaceId)) {
+    return Response.json({ error: limitMessage, reason: "ai_limit" }, { status: 429 });
+  }
+
   // Public demo: one slot of the instance-wide daily budget per chat turn,
   // spent only now that the request has passed every other check.
   if (demo && !(await consumeDemoAiDailyBudget())) {
@@ -607,7 +617,8 @@ export async function POST(req: Request) {
   let toolDefinitionsSize: Promise<ToolDefinitionsSize> | null = null;
 
   const result = streamText({
-    model: getModel(config),
+    // Each step is counted; the limit is met once, before the first.
+    model: meteredModel(config, { surface: "chat", workspaceId, userId, grant: { admitted: false } }),
     // Stable core first (cache breakpoint: Anthropic renders tools → system,
     // so this caches the tool definitions and the core together), per-turn
     // context (date, user, surface, mentions, routing hint) last.
@@ -704,12 +715,10 @@ export async function POST(req: Request) {
               isAborted: req.signal.aborted,
             }
           : { message: String(raw), isAborted: req.signal.aborted };
-      console.error("Harly AI chat stream error", {
-        workspaceId,
-        provider: config.provider,
-        modelId: config.modelId,
-        ...details,
-      });
+      log.error(
+        { workspaceId, provider: config.provider, modelId: config.modelId, ...details },
+        "Harly AI chat stream error",
+      );
     },
   });
 
@@ -717,15 +726,6 @@ export async function POST(req: Request) {
   // without blocking streaming and tolerate cancellation/errors.
   void Promise.resolve(result.usage)
     .then((usage) => {
-      recordAiUsage({
-        surface: "chat",
-        provider: config.provider,
-        modelId: config.modelId,
-        workspaceId,
-        userId,
-        promptTokens: usage.inputTokens ?? 0,
-        completionTokens: usage.outputTokens ?? 0,
-      });
       tokenLogger?.info(
         {
           workspaceId,
@@ -744,8 +744,10 @@ export async function POST(req: Request) {
     originalMessages: messages,
     // Friendly, non-leaky message sent to the client if the stream fails
     // mid-flight (IA-05 / IA-11).
-    onError: () =>
-      "Harly AI is temporarily unavailable. Please try again in a moment.",
+    onError: (error) =>
+      isAiLimitError(error)
+        ? limitMessage
+        : "Harly AI is temporarily unavailable. Please try again in a moment.",
     onEnd: async ({ messages: finalMessages }) => {
       recordHarlyAgentTrace({
         conversationId,
@@ -770,7 +772,7 @@ export async function POST(req: Request) {
           })),
         });
       } catch (error) {
-        console.error("Failed to persist Harly AI conversation", error);
+        log.error({ err: error }, "Failed to persist Harly AI conversation");
       }
     },
   });
@@ -779,7 +781,7 @@ export async function POST(req: Request) {
     stream: uiStream,
     consumeSseStream: ({ stream }) => {
       void consumeSseStream(stream).catch((error) => {
-        console.error("Failed to consume Harly AI SSE stream", error);
+        log.error({ err: error }, "Failed to consume Harly AI SSE stream");
       });
     },
   });

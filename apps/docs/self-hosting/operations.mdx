@@ -30,6 +30,55 @@ HARLY_CACHE_MAX_MB=512
 HARLY_CACHE_MAX_AGE_DAYS=7
 ```
 
+### Candidate data in logs from 0.6.4 and earlier
+
+Up to version 0.6.4, when a call to an AI provider failed, Harly wrote the whole
+error to the server log. That error carries the request, which can include a
+candidate's resume and answers, and sometimes the model's answer. Later versions
+log only the status and the provider's error codes.
+
+You are affected if an AI provider was configured and at least one call failed.
+Upgrade first, so that nothing new is written. Then:
+
+1. **Find out without reading the content.** Count the lines, and list only the
+   days. Do not open, copy or paste them into tickets, chats or AI tools.
+
+   ```bash
+   docker compose logs --no-color --timestamps app 2>/dev/null | grep -cE 'requestBodyValues|responseBody|AI_[A-Za-z]+Error'
+   ```
+
+   ```bash
+   docker compose logs --no-color --no-log-prefix --timestamps app 2>/dev/null | grep -E 'requestBodyValues|responseBody|AI_[A-Za-z]+Error' | cut -c1-10 | sort | uniq -c
+   ```
+
+   Docker deletes a container's log together with the container, and an upgrade
+   replaces it. Zero lines after upgrading says nothing about copies elsewhere.
+2. **Look where logs are copied.** Log collectors and their archives, journald or
+   syslog, your hosting or Cloudflare dashboard, monitoring and error tracking,
+   server snapshots and backups, and files saved for a support case. Search each
+   for the same words.
+3. **Limit who can read them** while you decide.
+4. **Decide what to keep.** Ask whoever is responsible for privacy, and check for
+   a legal hold, before you delete anything. If someone without permission could
+   read those logs, assess it as a possible personal data breach: some laws set
+   short deadlines to report one.
+5. **Delete the affected entries or files,** or let a short retention period
+   remove them, in every place from step 2. Remember backups: write down when the
+   last one that holds them expires.
+6. **Check the database too.** A failed evaluation could keep part of a model's
+   answer in its error text. Back up, count, and clear it:
+
+   ```sql
+   select count(*) from evaluation_jobs where last_error ~ '(Value|Text): |params: ';
+   ```
+
+   ```sql
+   update evaluation_jobs set last_error = 'Removed' where last_error ~ '(Value|Text): |params: ';
+   ```
+7. **Provider keys.** These errors do not carry the key itself, but some providers
+   quote part of it in their message. Replace the key if the logs were exposed.
+8. **Write down** what you found, what you deleted and when.
+
 ## Scheduler and queue runbook
 
 The scheduler is a single, restartable worker. It runs the following jobs on
@@ -45,8 +94,8 @@ work:
 | `webhooks-dispatch` | 1 minute; sends due webhooks and Slack messages side by side, each for at most 22 seconds, so a slow Slack does not delay webhooks |
 | `esign-reconciliation` | 1 minute |
 | `esign-reminders` | 1 hour (at most one reminder per recipient per day) |
-| `interview-sync` | 1 minute; also cancels the interviews of a delayed rejection once the candidate has been told (gives up on a sync after 10 failed attempts, and on interviews that are canceled or already past) |
-| `interview-reminders` | 5 minutes (one reminder per interview about 24 hours ahead, feedback requests and overdue-feedback nudges) |
+| `interview-sync` | 1 minute; also cancels the interviews of a delayed rejection once the candidate has been told (gives up on a sync after 10 failed attempts, and on interviews that are canceled or already past). Also finishes self-booked interviews whose video link or emails were not made, and sends "your link is ready" |
+| `interview-reminders` | 5 minutes (one reminder per interview about 24 hours ahead, feedback requests and overdue-feedback nudges; reminders and expiry of booking links) |
 | `evaluation-jobs` | 1 minute; retries interrupted automatic evaluations and works through re-evaluation runs, taking new applications for up to 4 minutes a call. A custom scheduler should allow the request 8 minutes; if it gives up sooner the server still finishes, and the next call is refused as already running |
 | `offer-deadlines` | 5 minutes (marks offers past their respond-by date as expired, warns the team 48 hours before, and reminds candidates) |
 | `document-expiry` | 1 minute |

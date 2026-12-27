@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import pino from "pino";
 import { Writable } from "node:stream";
 
-import { LOG_REDACT_PATHS } from "./logger";
+import { LOG_REDACT_PATHS, serializeLoggedError } from "./logger";
 
 /** Build a pino logger with the production redact config, writing to memory. */
 function capture() {
@@ -14,7 +14,10 @@ function capture() {
     },
   });
   const logger = pino(
-    { redact: { paths: [...LOG_REDACT_PATHS], censor: "[redacted]" } },
+    {
+      serializers: { err: serializeLoggedError, error: serializeLoggedError },
+      redact: { paths: [...LOG_REDACT_PATHS], censor: "[redacted]" },
+    },
     stream,
   );
   return { logger, read: () => output };
@@ -61,5 +64,36 @@ describe("logger redaction", () => {
     for (const addr of ["a@x.test", "b@x.test", "c@x.test", "d@x.test", "e@x.test", "f@x.test", "g@x.test"]) {
       expect(out).not.toContain(addr);
     }
+  });
+
+  it("leaves out what an AI provider error carries of the request and the answer", async () => {
+    const { APICallError, RetryError, TypeValidationError } = await import("ai");
+    const call = new APICallError({
+      message: "Overloaded",
+      url: "https://ai.example.test/v1",
+      requestBodyValues: { input: "RESUME of Casey" },
+      statusCode: 529,
+      responseHeaders: { "x-request-id": "abc" },
+      responseBody: "echo RESUME of Casey",
+      data: { echo: "RESUME of Casey" },
+    });
+    const errors = [
+      call,
+      new RetryError({ message: "Failed after 3 attempts", reason: "maxRetriesExceeded", errors: [call, call] }),
+      new Error("Evaluation failed", { cause: call }),
+      new TypeValidationError({ value: { summary: "RESUME of Casey" }, cause: new Error("bad shape") }),
+    ];
+    for (const error of errors) {
+      const { logger, read } = capture();
+      logger.error(error, "ai call failed");
+      logger.warn({ error }, "ai call failed");
+      expect(read()).not.toContain("RESUME");
+      expect(read()).toContain("ai call failed");
+    }
+    const { logger, read } = capture();
+    logger.error(call, "ai call failed");
+    expect(read()).toContain("529");
+    // The error itself is left as it was for whoever handles it.
+    expect(call.requestBodyValues).toEqual({ input: "RESUME of Casey" });
   });
 });

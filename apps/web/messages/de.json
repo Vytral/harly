@@ -160,7 +160,7 @@
       "automations": "Automatisierungen",
       "documents": "Dokumente",
       "settings": "Einstellungen",
-      "careerPageHint": "Ihre öffentliche Jobbörse",
+      "careerPageHint": "Deine öffentliche Jobbörse",
       "templatesHint": "E-Mails und Bewertungsbögen",
       "automationsHint": "Aufgaben automatisieren",
       "documentsHint": "Dateien und Unterschriften",
@@ -352,8 +352,8 @@
       "waitingDays": "{count, plural, one {Wartet seit # Tag} other {Wartet seit # Tagen}}"
     },
     "forYouToday": {
-      "title": "Heute für Sie",
-      "empty": "Im Moment steht nichts für Sie an."
+      "title": "Heute für dich",
+      "empty": "Im Moment steht nichts für dich an."
     },
     "homePage": {
       "candidatesToReview": "Kandidaten zur Prüfung",
@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistent",
             "keywords": "Name des Assistenten, Chatbot-Avatar, Harly AI, Bot anpassen"
+          },
+          "usage": {
+            "title": "KI-Verbrauch und Kosten",
+            "keywords": "Tokens, Ausgaben, Verbrauch, Preis, Verbrauch je Stelle"
+          },
+          "monthlyLimit": {
+            "title": "Monatliches KI-Token-Limit",
+            "keywords": "Budget, Obergrenze, Kontingent, Warnung"
+          },
+          "parallelRequests": {
+            "title": "Parallele KI-Anfragen",
+            "keywords": "Gleichzeitigkeit, Tempo, lokales Modell"
+          },
+          "testModel": {
+            "title": "KI-Modell testen",
+            "keywords": "Verbindung, Ollama, lokal, prüfen"
           }
         },
         "integrations": {
@@ -1224,7 +1240,7 @@
         "placeholder": "Einstellung suchen",
         "results": "Gefundene Einstellungen",
         "count": "{count, plural, one {# Einstellung gefunden} other {# Einstellungen gefunden}}",
-        "noMatches": "Keine Einstellung passt zu „{query}“. Versuchen Sie ein anderes Wort.",
+        "noMatches": "Keine Einstellung passt zu „{query}“. Versuch ein anderes Wort.",
         "current": "Einstellungen: {section}"
       }
     }
@@ -1750,7 +1766,7 @@
       },
       "candidates:write": {
         "label": "Kandidaten verwalten",
-        "description": "Erstellen und bearbeiten Sie Kandidaten, fügen Sie Notizen und Tags hinzu, verschieben Sie Bewerbungen zwischen den Phasen und aktualisieren Sie Scorecards."
+        "description": "Erstelle und bearbeite Kandidaten, füge Notizen und Tags hinzu, verschiebe Bewerbungen zwischen den Phasen und aktualisiere Scorecards."
       },
       "jobs:read": {
         "label": "Stellenanzeigen ansehen",
@@ -1770,11 +1786,11 @@
       },
       "interviews:read": {
         "label": "Interviews ansehen",
-        "description": "Den Interviewplan, die Teilnehmenden und das Feedback lesen, auf das Sie bereits Zugriff haben."
+        "description": "Den Interviewplan, die Teilnehmenden und das Feedback lesen, auf das du bereits Zugriff hast."
       },
       "interviews:write": {
         "label": "Verwalte Interviews",
-        "description": "Planen, verschieben und stornieren Sie Vorstellungsgespräche und geben Sie Feedback."
+        "description": "Plane, verschiebe und storniere Vorstellungsgespräche und gib Feedback."
       },
       "offers:read": {
         "label": "Angebote ansehen",
@@ -1798,7 +1814,7 @@
       },
       "tasks:write": {
         "label": "Aufgaben verwalten",
-        "description": "Erstellen, aktualisieren und erledigen Sie Aufgaben."
+        "description": "Erstelle, aktualisiere und erledige Aufgaben."
       },
       "reports:read": {
         "label": "Berichte anzeigen",
@@ -1810,7 +1826,7 @@
       },
       "automations:write": {
         "label": "Automatisierungen verwalten",
-        "description": "Erstellen, bearbeiten, aktivieren und deaktivieren Sie Workflow-Automatisierungen."
+        "description": "Erstelle, bearbeite, aktiviere und deaktiviere Workflow-Automatisierungen."
       },
       "settings:read": {
         "label": "Arbeitsbereichseinstellungen anzeigen",
@@ -1852,11 +1868,11 @@
       },
       "needs_2fa": {
         "title": "Richte zunächst die Zwei-Faktor-Authentifizierung ein",
-        "body": "Dieser Arbeitsbereich erfordert eine Zwei-Faktor-Authentifizierung, bevor Sie KI-Apps verbinden können."
+        "body": "Dieser Arbeitsbereich erfordert eine Zwei-Faktor-Authentifizierung, bevor du KI-Apps verbinden kannst."
       },
       "needs_passkey": {
         "title": "Füge zuerst einen Passkey hinzu",
-        "body": "Dieser Workspace erfordert einen Passkey, bevor Sie KI-Apps verbinden können."
+        "body": "Dieser Workspace erfordert einen Passkey, bevor du KI-Apps verbinden kannst."
       },
       "must_change_password": {
         "title": "Ändere zunächst dein Passwort",
@@ -2443,7 +2459,8 @@
       "commentRequired": "Gib an, was sich ändern muss, wenn du eine Stelle ablehnst.",
       "invalidInput": "Diese Anfrage war ungültig. Lade die Seite neu und versuche es erneut.",
       "notPermitted": "Du hast dafür keine Berechtigung.",
-      "lastRecruiter": "Eine Stelle braucht mindestens einen Recruiter. Füge einen weiteren Recruiter hinzu, bevor du diesen entfernst oder änderst."
+      "lastRecruiter": "Eine Stelle braucht mindestens einen Recruiter. Füge einen weiteren Recruiter hinzu, bevor du diesen entfernst oder änderst.",
+      "aiLimitReached": "Das monatliche KI-Token-Limit ist erreicht. Ein Admin kann es unter Einstellungen, KI, Verbrauch erhöhen."
     },
     "lifecycle": {
       "reasons": {
@@ -5409,7 +5426,9 @@
         "updated": "Aktualisiert <time></time>",
         "criteriaWithEvidence": "{backed} von {total} Kriterien mit Belegen gestützt",
         "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
-        "disqualifier": "Ausschlusskriterium"
+        "disqualifier": "Ausschlusskriterium",
+        "scoredAtLimit": "Monatliches KI-Limit erreicht: per Regeln bewertet.",
+        "limitedByAiLimit": "Per Regeln bewertet, weil das monatliche KI-Limit erreicht war. Prüf das selbst, bevor du entscheidest."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
@@ -5880,7 +5899,7 @@
         "replySent": "Antwort gesendet",
         "sentCopyNotSaved": "Antwort gesendet, aber eine Kopie konnte nicht im Ordner „Gesendet“ des Postfachs gespeichert werden.",
         "draftFailed": "Die Antwort konnte nicht entworfen werden.",
-        "portalNote": "Portal-Unterhaltung: Der Kandidat sieht Ihre Antworten dort."
+        "portalNote": "Portal-Unterhaltung: Der Kandidat sieht deine Antworten dort."
       },
       "interviewBriefSheet": {
         "title": "Interview-Briefing",
@@ -8140,8 +8159,8 @@
         "replyTo": "Antworten an {name}…",
         "sendReply": "Antwort senden",
         "portalMark": "Portal",
-        "portalOnly": "Der Kandidat sieht Ihre Antwort im Portal. Es wird keine E-Mail gesendet, da der E-Mail-Versand nicht eingerichtet ist.",
-        "portalAndEmail": "Der Kandidat sieht Ihre Antwort im Portal und per E-Mail."
+        "portalOnly": "Der Kandidat sieht deine Antwort im Portal. Es wird keine E-Mail gesendet, da der E-Mail-Versand nicht eingerichtet ist.",
+        "portalAndEmail": "Der Kandidat sieht deine Antwort im Portal und per E-Mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8686,7 +8705,7 @@
         "basisNote": "Grundlage sind der Lebenslauf und die Antworten jedes Kandidaten zu dieser Stelle. Harly kann sich irren. Die Entscheidung liegt bei dir.",
         "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen",
         "recommendationNeedsInformation": "Informationen fehlen",
-        "queued": "{count, plural, one {# Bewerbung wird im Hintergrund bewertet. Den Fortschritt sehen Sie auf der Stellenseite.} other {# Bewerbungen werden im Hintergrund bewertet. Den Fortschritt sehen Sie auf der Stellenseite.}}"
+        "queued": "{count, plural, one {# Bewerbung wird im Hintergrund bewertet. Den Fortschritt siehst du auf der Stellenseite.} other {# Bewerbungen werden im Hintergrund bewertet. Den Fortschritt siehst du auf der Stellenseite.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Stelle wechseln"
@@ -10152,8 +10171,8 @@
       },
       "downgradeCard": {
         "title": "Zurück zu 0.6",
-        "description": "Bereiten Sie die Daten vor, bevor Sie eine 0.6-Version installieren. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
-        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installieren Sie jetzt die ältere Version oder machen Sie die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "description": "Bereite die Daten vor, bevor du eine 0.6-Version installierst. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
+        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt die ältere Version oder mach die Vorbereitung rückgängig, um bei dieser zu bleiben.",
         "check": "Änderungen prüfen",
         "prepare": "Für 0.6 vorbereiten",
         "confirm": "Bestätigen: Aufgaben anhalten und vorbereiten",
@@ -10171,6 +10190,21 @@
           "webhooks_off": "Deaktivierte Webhooks",
           "retention_paused": "Angehaltene Datenaufbewahrung",
           "import_credentials_erased": "Gelöschte Import-Zugangsdaten"
+        },
+        "notices": {
+          "automationPaused": "Die Automatisierung „{name}“ bleibt bis zum erneuten Aktualisieren angehalten, weil 0.6 Folgendes nicht unterstützt: {kind, select, trigger {ihren Auslöser ({detail})} reentryLimit {ihre Wiedereintrittsgrenze} step {einen ihrer Schritte ({detail})} action {eine ihrer Aktionen ({detail})} actionVersion {diese Version einer Aktion ({detail})} waitMode {ihren Wartemodus ({detail})} waitKind {ihre Warteart ({detail})} waitEvent {das Ereignis, auf das sie wartet ({detail})} operator {einen Bedingungsoperator ({detail})} field {ein Bedingungsfeld ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# unvollendeter Import wird abgebrochen. Starte ihn nach dem erneuten Aktualisieren noch einmal: Nichts wird doppelt angelegt.} other {# unvollendete Importe werden abgebrochen. Starte sie nach dem erneuten Aktualisieren noch einmal: Nichts wird doppelt angelegt.}}",
+          "receivedEmail": "0.6 kann die Bestätigungs-E-Mail zur Bewerbung nicht abschalten: Neue Bewerbende erhalten sie wieder.",
+          "teamSender": "0.6 verschickt E-Mails an Kandidaten unter dem Namen des Teammitglieds, nicht unter dem Teamnamen.",
+          "preferences": "0.6 ignoriert persönliche Benachrichtigungseinstellungen: Teammitglieder können E-Mails erhalten, die sie abgeschaltet hatten.",
+          "bookingLinks": "{count, plural, one {# offener Buchungslink funktioniert erst nach dem erneuten Aktualisieren wieder.} other {# offene Buchungslinks funktionieren erst nach dem erneuten Aktualisieren wieder.}}",
+          "candidateLinks": "{count, plural, one {# per E-Mail verschickter Kandidatenlink funktioniert erst nach dem erneuten Aktualisieren wieder.} other {# per E-Mail verschickte Kandidatenlinks funktionieren erst nach dem erneuten Aktualisieren wieder.}}",
+          "bulkOperations": "{count, plural, one {# unvollendete Massenaktion ruht bis zum erneuten Aktualisieren.} other {# unvollendete Massenaktionen ruhen bis zum erneuten Aktualisieren.}}",
+          "recordsSetAside": "{count, plural, one {# Datensatz über Kandidaten wird im Datenbankschema harly_rollback zurückgestellt. Datenexporte von 0.6 enthalten ihn nicht. Wird eine Person gelöscht oder anonymisiert, verschwinden auch ihre Daten; er wird nach {days} Tagen gelöscht. Wenn du nicht wieder aktualisieren wirst, verwirf ihn jetzt (harly downgrade discard).} other {# Datensätze über Kandidaten werden im Datenbankschema harly_rollback zurückgestellt. Datenexporte von 0.6 enthalten sie nicht. Wird eine Person gelöscht oder anonymisiert, verschwinden auch ihre Daten; sie werden nach {days} Tagen gelöscht. Wenn du nicht wieder aktualisieren wirst, verwirf sie jetzt (harly downgrade discard).}}",
+          "skippedChanged": "{record}: unter 0.6 geändert oder entfernt",
+          "skippedErased": "{record}: die Person wurde gelöscht oder anonymisiert",
+          "skippedNewer": "{record}: eine neuere Zeile ist an ihre Stelle getreten",
+          "skippedParent": "{record}: der übergeordnete Datensatz wurde gelöscht"
         }
       }
     },
@@ -10239,7 +10273,7 @@
         "keyNotNeeded": "Leer lassen, wenn kein Schlüssel nötig ist",
         "getKey": "Schlüssel holen",
         "connectOpenRouter": "Mit OpenRouter verbinden",
-        "connectOpenRouterHint": "Melden Sie sich bei OpenRouter an, und Harly speichert einen Schlüssel für Ihr eigenes Konto. Die Nutzung wird Ihrem OpenRouter-Guthaben berechnet.",
+        "connectOpenRouterHint": "Melde dich bei OpenRouter an, und Harly speichert einen Schlüssel für dein eigenes Konto. Die Nutzung wird deinem OpenRouter-Guthaben berechnet.",
         "useDefaultEndpoint": "Standardendpunkt verwenden",
         "customApiEndpoint": "Eigener API-Endpunkt",
         "apiEndpoint": "API-Endpunkt",
@@ -10261,7 +10295,11 @@
         "endpointProxyOnly": "Verwende dies für ein Gateway oder einen Proxy (LiteLLM, Azure API Management) oder einen Modellserver wie Ollama, LM Studio oder vLLM.",
         "endpointProviderProxy": "Verwende dies für deinen eigenen Proxy oder dein Gateway vor {provider}. Hosts außerhalb der Domain von {provider} werden abgelehnt; wähle dafür OpenAI-kompatibel.",
         "onWithModel": "An",
-        "onWithHeuristics": "An (Heuristiken)"
+        "onWithHeuristics": "An (Heuristiken)",
+        "autoScoreRulesDescription": "Bewertet jede neue Bewerbung beim Eingang, mit den eingebauten Regeln, solange kein Modell aktiv ist.",
+        "usageTitle": "Verbrauch und Limits",
+        "usageDescription": "Tokens nach Monat, Stelle und Modell, das Monatslimit und ein Modelltest.",
+        "usageOpen": "Verbrauch ansehen"
       },
       "assistantBrandingCard": {
         "saved": "Assistent gespeichert",
@@ -10698,7 +10736,7 @@
         "enabled": "Foto aus dem Lebenslauf aktiviert",
         "disabled": "Foto aus dem Lebenslauf deaktiviert",
         "title": "Foto aus dem Lebenslauf verwenden",
-        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf Ihrem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
+        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf deinem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Einstellungen zur Angebotssignatur konnten nicht aktualisiert werden.",
@@ -11497,13 +11535,13 @@
       "openRouterConnect": {
         "connected": "OpenRouter verbunden. Der Schlüssel wird verschlüsselt gespeichert.",
         "errors": {
-          "denied": "Der Zugriff auf OpenRouter wurde nicht gewährt. Bitte versuchen Sie es erneut.",
-          "unauthorized": "Melden Sie sich zuerst bei Harly an und versuchen Sie es dann erneut.",
-          "forbidden": "Sie haben keine Berechtigung, die KI-Einstellungen zu ändern.",
+          "denied": "Der Zugriff auf OpenRouter wurde nicht gewährt. Bitte versuche es erneut.",
+          "unauthorized": "Melde dich zuerst bei Harly an und versuche es dann erneut.",
+          "forbidden": "Du hast keine Berechtigung, die KI-Einstellungen zu ändern.",
           "no_workspace": "Für dieses Konto ist kein Workspace verfügbar.",
-          "invalid_state": "Die Verbindungsanfrage ist abgelaufen oder ungültig. Bitte starten Sie neu.",
-          "exchange_failed": "OpenRouter hat keinen Schlüssel zurückgegeben. Bitte versuchen Sie es erneut.",
-          "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+          "invalid_state": "Die Verbindungsanfrage ist abgelaufen oder ungültig. Bitte starte neu.",
+          "exchange_failed": "OpenRouter hat keinen Schlüssel zurückgegeben. Bitte versuche es erneut.",
+          "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuche es erneut.",
           "encryption": "Der Server hat keinen nutzbaren Verschlüsselungsschlüssel."
         }
       }
@@ -12014,7 +12052,7 @@
         "scorecard": "Bewertung"
       },
       "card": {
-        "missing": "Sie können diese Person nicht mehr öffnen.",
+        "missing": "Du kannst diese Person nicht mehr öffnen.",
         "loadError": "Diese Person konnte nicht geladen werden.",
         "noResume": "Kein Lebenslauf",
         "download": "{file} herunterladen",
@@ -12067,7 +12105,7 @@
       "reject": {
         "title": "{name} ablehnen",
         "reason": "Grund",
-        "hint": "Drücken Sie eine Zahl für den Grund, dann die Eingabetaste.",
+        "hint": "Drücke eine Zahl für den Grund, dann die Eingabetaste.",
         "acknowledgeOffer": "Mir ist klar, dass das Angebot zurückgezogen wird und nicht wiederhergestellt werden kann",
         "confirm": "{name} ablehnen",
         "cancel": "Abbrechen"
@@ -12094,23 +12132,23 @@
         "interviewsLost": "{count, plural, one {# abgesagtes Gespräch wird nicht wiederhergestellt.} other {# abgesagte Gespräche werden nicht wiederhergestellt.}}",
         "emailSent": "Nicht rückgängig zu machen: Die E-Mail an {name} wurde bereits gesendet. Bei Bedarf im Profil reaktivieren.",
         "emailSending": "Nicht rückgängig zu machen: Die E-Mail an {name} wird gerade gesendet.",
-        "conflict": "Nicht rückgängig zu machen: {name} wurde nach Ihrer Entscheidung geändert.",
-        "notAllowed": "Sie können dies für {name} nicht rückgängig machen.",
-        "refused": "Die Entscheidung zu {name} konnte nicht rückgängig gemacht werden. Prüfen Sie das Profil.",
-        "failed": "Das Rückgängigmachen konnte nicht bestätigt werden. Prüfen Sie zuerst das Profil."
+        "conflict": "Nicht rückgängig zu machen: {name} wurde nach deiner Entscheidung geändert.",
+        "notAllowed": "Du kannst dies für {name} nicht rückgängig machen.",
+        "refused": "Die Entscheidung zu {name} konnte nicht rückgängig gemacht werden. Prüfe das Profil.",
+        "failed": "Das Rückgängigmachen konnte nicht bestätigt werden. Prüfe zuerst das Profil."
       },
       "notice": {
-        "offline": "Sie sind offline. Nichts wurde entschieden; versuchen Sie es wieder, wenn Sie online sind.",
-        "lost": "Die Verbindung ist abgebrochen. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
-        "unknown": "Die Entscheidung konnte nicht bestätigt werden. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
-        "notAllowed": "Das dürfen Sie für diese Person nicht.",
+        "offline": "Du bist offline. Nichts wurde entschieden; versuche es wieder, wenn du online bist.",
+        "lost": "Die Verbindung ist abgebrochen. Prüfe, wo {name} steht, bevor du erneut entscheidest.",
+        "unknown": "Die Entscheidung konnte nicht bestätigt werden. Prüfe, wo {name} steht, bevor du erneut entscheidest.",
+        "notAllowed": "Das darfst du für diese Person nicht.",
         "refused": "Diese Änderung ist gerade nicht möglich. Die Karte wurde aktualisiert.",
-        "unsaved": "Speichern oder verwerfen Sie Ihre Bewertung, bevor Sie weitermachen.",
+        "unsaved": "Speichere oder verwirf deine Bewertung, bevor du weitermachst.",
         "discard": "Verwerfen"
       },
       "banner": {
         "movedBy": "{actor} hat dies {when} geändert.",
-        "movedByYou": "Sie haben dies {when} bereits geändert.",
+        "movedByYou": "Du hast dies {when} bereits geändert.",
         "movedBySomeone": "Dies hat sich seit Beginn geändert.",
         "now": "Jetzt: {stage} · {status}.",
         "keep": "So lassen",
@@ -12137,7 +12175,7 @@
         "save": "Speichern",
         "saving": "Wird gespeichert …",
         "saved": "Gespeichert",
-        "invalid": "Geben Sie eine ganze Minutenzahl von 0 bis {max} ein."
+        "invalid": "Gib eine ganze Minutenzahl von 0 bis {max} ein."
       },
       "entry": {
         "start": "Prüfung starten",
@@ -12170,7 +12208,7 @@
       },
       "notCounted": "Zitat nicht gewertet: „{quote}“",
       "warnings": {
-        "title": "Prüfen Sie diesen Text, bevor Sie sich auf die Bewertung verlassen",
+        "title": "Prüfe diesen Text, bevor du dich auf die Bewertung verlässt",
         "kinds": {
           "instruction": "Text, der sich an Lesende oder an ein KI-Modell richtet",
           "template_token": "Steuerzeichen für KI-Modelle",
@@ -12184,7 +12222,7 @@
       "title": "Bewertungskriterien",
       "subtitle": "Woran Bewerbungen auf diese Stelle gemessen werden.",
       "loading": "Wird geladen",
-      "readOnly": "Sie können diese Kriterien ansehen. Zum Ändern brauchen Sie die Berechtigung, diese Stelle zu bearbeiten.",
+      "readOnly": "Du kannst diese Kriterien ansehen. Zum Ändern brauchst du die Berechtigung, diese Stelle zu bearbeiten.",
       "untitled": "Unbenanntes Kriterium",
       "add": "Kriterium hinzufügen",
       "writeOwn": "Selbst schreiben",
@@ -12193,7 +12231,7 @@
       "discardBody": "Nicht veröffentlichte Änderungen gehen verloren, auch die Ihrer Kolleginnen und Kollegen. Veröffentlichte Versionen bleiben.",
       "retry": "Erneut versuchen",
       "saveFailed": "Der Entwurf wurde nicht gespeichert.",
-      "saveOffline": "Der Entwurf wurde nicht gespeichert: Sie scheinen offline zu sein.",
+      "saveOffline": "Der Entwurf wurde nicht gespeichert: du scheinst offline zu sein.",
       "status": {
         "saving": "Entwurf wird gespeichert…",
         "savedAt": "Entwurf gespeichert um {time}",
@@ -12207,26 +12245,26 @@
         "implicit": "Noch nichts veröffentlicht"
       },
       "conflict": {
-        "by": "{name} hat diesen Entwurf gespeichert, während Sie ihn bearbeitet haben",
-        "unknown": "Diese Kriterien wurden geändert, während Sie sie bearbeitet haben",
-        "body": "Nichts wurde überschrieben. Ihre Änderungen sind noch auf diesem Bildschirm, aber nicht gespeichert.",
+        "by": "{name} hat diesen Entwurf gespeichert, während du ihn bearbeitet hast",
+        "unknown": "Diese Kriterien wurden geändert, während du sie bearbeitet hast",
+        "body": "Nichts wurde überschrieben. Deine Änderungen sind noch auf diesem Bildschirm, aber nicht gespeichert.",
         "load": "Gespeicherten Entwurf laden",
         "loadTitle": "Gespeicherten Entwurf laden?",
-        "loadBody": "Ihre nicht gespeicherten Änderungen auf diesem Bildschirm gehen verloren.",
+        "loadBody": "Deine nicht gespeicherten Änderungen auf diesem Bildschirm gehen verloren.",
         "keep": "Meine behalten",
-        "keepTitle": "Gespeicherten Entwurf durch Ihren ersetzen?",
-        "keepBody": "Was die andere Person im Entwurf gespeichert hat, wird durch den Stand auf Ihrem Bildschirm ersetzt."
+        "keepTitle": "Gespeicherten Entwurf durch deinen ersetzen?",
+        "keepBody": "Was die andere Person im Entwurf gespeichert hat, wird durch den Stand auf deinem Bildschirm ersetzt."
       },
       "tabs": {
         "criteria": "Kriterien",
         "versions": "Versionen",
         "model": "Was das Modell erhält"
       },
-      "listHint": "Öffnen Sie ein Kriterium, um es zu bearbeiten. Alt und Pfeiltasten ändern die Reihenfolge, M schaltet „Muss“ um, N fügt eines hinzu.",
+      "listHint": "Öffne ein Kriterium, um es zu bearbeiten. Alt und Pfeiltasten ändern die Reihenfolge, M schaltet „Muss“ um, N fügt eines hinzu.",
       "shareHint": "Die Prozentwerte sind der Anteil jedes Kriteriums an der Punktzahl.",
       "empty": {
         "title": "Noch keine Kriterien",
-        "body": "Solange Sie keine veröffentlichen, bewertet Harly diese Stelle anhand ihrer Schlüsselwörter, Erfahrungsstufe und Ausbildung. Daraus leitet es diese Kriterien ab:",
+        "body": "Solange du keine veröffentlichst, bewertet Harly diese Stelle anhand ihrer Schlüsselwörter, Erfahrungsstufe und Ausbildung. Daraus leitet es diese Kriterien ab:",
         "useImplicit": "Damit beginnen"
       },
       "drag": "{name} zum Umsortieren ziehen",
@@ -12263,7 +12301,7 @@
       "knockoutHint": "Nur bei Muss-Kriterien. Die Entscheidung trifft weiterhin ein Mensch.",
       "private": "Privat",
       "privateSwitch": "Privates Kriterium",
-      "privateOn": "Bewerbende sehen es nie auf der Karriereseite, im Portal oder in E-Mails. Alle, die diese Stelle ansehen dürfen, sehen es, und Ihr KI-Anbieter erhält es beim Bewerten. Kandidatenexporte des Teams enthalten keine Kriterien. Der eigene Datenexport der Bewerbenden enthält Name und Ergebnis, nie die Hinweise. Dies garantiert keine Rechtskonformität.",
+      "privateOn": "Bewerbende sehen es nie auf der Karriereseite, im Portal oder in E-Mails. Alle, die diese Stelle ansehen dürfen, sehen es, und dein KI-Anbieter erhält es beim Bewerten. Kandidatenexporte des Teams enthalten keine Kriterien. Der eigene Datenexport der Bewerbenden enthält Name und Ergebnis, nie die Hinweise. Dies garantiert keine Rechtskonformität.",
       "privateOff": "Sein Name kann Bewerbenden gezeigt werden, wenn die veröffentlichte Version das vorsieht. Die Hinweise nie.",
       "weight": "Gewichtung",
       "exactWeight": "Genaue Gewichtung, 1 bis 100",
@@ -12293,7 +12331,7 @@
         "5": "Promotion"
       },
       "guidance": "Worauf achten (private Hinweise)",
-      "guidanceHint": "Wird Bewerbenden nie gezeigt. Ihr Recruiting-Team sieht es und der KI-Anbieter erhält es.",
+      "guidanceHint": "Wird Bewerbenden nie gezeigt. Dein Recruiting-Team sieht es und der KI-Anbieter erhält es.",
       "synonyms": "Synonyme",
       "synonymsHint": "Andere Formulierungen mit gleicher Bedeutung, durch Kommas getrennt.",
       "question": "Bewerbungsfrage, die es beantwortet",
@@ -12320,14 +12358,15 @@
         "rules": "Aus der Stellenanzeige vorschlagen",
         "ai": "Mit KI vorschlagen",
         "title": "Vorschläge",
-        "body": "Nichts wird hinzugefügt, bevor Sie es auswählen. Vorschläge sind nie Muss-Kriterien.",
+        "body": "Nichts wird hinzugefügt, bevor du es auswählst. Vorschläge sind nie Muss-Kriterien.",
         "none": "Nichts Neues vorzuschlagen.",
         "from": "Aus der Anzeige: „{sentence}“",
         "byAi": "Von der KI vorgeschlagen",
         "add": "Ausgewählte hinzufügen ({count})",
         "dismiss": "Verwerfen",
         "not_configured": "Kein KI-Anbieter eingerichtet. Diese Vorschläge stammen aus der Stellenanzeige.",
-        "failed": "Der KI-Anbieter hat nicht geantwortet. Diese Vorschläge stammen aus der Stellenanzeige."
+        "failed": "Der KI-Anbieter hat nicht geantwortet. Diese Vorschläge stammen aus der Stellenanzeige.",
+        "limit": "Das monatliche KI-Limit ist erreicht. Diese Vorschläge stammen nur aus dem Stellentext."
       },
       "copy": {
         "open": "Von anderer Stelle kopieren",
@@ -12336,7 +12375,7 @@
         "replaces": "Die veröffentlichten Kriterien ersetzen die in diesem Entwurf. Nichts wird veröffentlicht.",
         "job": "Stelle",
         "option": "{title} (Version {version})",
-        "none": "Keine andere für Sie sichtbare Stelle hat veröffentlichte Kriterien.",
+        "none": "Keine andere für dich sichtbare Stelle hat veröffentlichte Kriterien.",
         "confirm": "Kopieren",
         "cancel": "Abbrechen",
         "failed": "Die Liste konnte nicht geladen werden."
@@ -12420,7 +12459,7 @@
         "running": "{done} von {total} läuft…",
         "waiting": "Wartet…",
         "notRun": "Nicht ausgeführt.",
-        "failed": "Die Vorschau wurde nicht abgeschlossen. Versuchen Sie es erneut.",
+        "failed": "Die Vorschau wurde nicht abgeschlossen. Versuche es erneut.",
         "nothingStored": "Diese Ergebnisse werden nirgends gespeichert.",
         "fellBack": "Der KI-Anbieter ist ausgefallen; dieses Ergebnis stammt aus den Harly-Regeln.",
         "score": "Punktzahl",
@@ -12443,7 +12482,8 @@
           "application_answer": "Antwort im Bewerbungsformular",
           "profile": "Profil"
         },
-        "notInMaterial": "Der zitierte Text steht nicht in der Bewerbung."
+        "notInMaterial": "Der zitierte Text steht nicht in der Bewerbung.",
+        "limitReached": "Das monatliche KI-Limit ist erreicht, diese Vorschau nutzt die Regeln."
       },
       "model": {
         "intro": "Stelle, Kriterien und Bewerbungsunterlagen genau so, wie eine Bewertung sie sendet. Nur Lesen. Die zufälligen Markierungen um Bewerbungstexte ändern sich bei jedem Aufruf.",
@@ -12456,6 +12496,10 @@
         "twoCalls": "Eine zweite Anfrage kann folgen, mit einigen Kriterien, ihren Zitaten und dem umgebenden Text, um zu prüfen, ob jedes Zitat sein Urteil stützt.",
         "instructions": "Anweisungen",
         "request": "Anfrage {number} von {total}"
+      },
+      "defaultNames": {
+        "experience": "Berufserfahrung",
+        "education": "Ausbildung"
       }
     },
     "comms": {
@@ -12738,7 +12782,7 @@
     },
     "evaluationRuns": {
       "title": "Neubewertung",
-      "none": "Bewerten Sie die Bewerbungen dieser Stelle erneut, etwa nach dem Veröffentlichen neuer Kriterien. Das startet nie von selbst.",
+      "none": "Bewerte die Bewerbungen dieser Stelle erneut, etwa nach dem Veröffentlichen neuer Kriterien. Das startet nie von selbst.",
       "reevaluate": "Bewerbungen neu bewerten",
       "history": "{count, plural, one {# früherer Durchlauf} other {# frühere Durchläufe}}",
       "status": {
@@ -12750,12 +12794,12 @@
       },
       "pause": {
         "user": "Von einem Teammitglied angehalten.",
-        "limit": "Am monatlichen KI-Token-Limit angehalten. Setzen Sie fort, sobald wieder Spielraum besteht.",
+        "limit": "Am monatlichen KI-Token-Limit angehalten. Setze fort, sobald wieder Spielraum besteht.",
         "forbidden": "Die Person, in deren Namen er lief, darf das nicht mehr. Jemand mit Zugriff kann ihn fortsetzen.",
-        "ai_unavailable": "Der KI-Anbieter ist nicht mehr verbunden. Verbinden Sie ihn wieder und setzen Sie dann fort.",
-        "ai_failing": "Der KI-Anbieter ist mehrmals hintereinander ausgefallen, daher wurde angehalten. Prüfen Sie den Anbieter und setzen Sie fort."
+        "ai_unavailable": "Der KI-Anbieter ist nicht mehr verbunden. Verbinde ihn wieder und setze dann fort.",
+        "ai_failing": "Der KI-Anbieter ist mehrmals hintereinander ausgefallen, daher wurde angehalten. Prüfe den Anbieter und setze fort."
       },
-      "superseded": "Es wurden neuere Kriterien veröffentlicht, daher wurde angehalten. Starten Sie einen neuen Durchlauf, um sie zu verwenden.",
+      "superseded": "Es wurden neuere Kriterien veröffentlicht, daher wurde angehalten. Starte einen neuen Durchlauf, um sie zu verwenden.",
       "progress": "Bewertete Bewerbungen",
       "counts": {
         "done": "{count} aktualisiert",
@@ -12781,14 +12825,14 @@
       },
       "withClosed": "inklusive geschlossener Bewerbungen",
       "refused": {
-        "forbidden": "Sie haben dafür keine Berechtigung.",
-        "not_found": "Nicht gefunden. Laden Sie die Seite neu.",
+        "forbidden": "Du hast dafür keine Berechtigung.",
+        "not_found": "Nicht gefunden. Lade die Seite neu.",
         "active": "Für diese Stelle läuft oder pausiert bereits ein Durchlauf.",
         "nothing": "Es gibt keine Bewerbungen zu bewerten.",
         "limit": "Das monatliche KI-Token-Limit ist ausgeschöpft.",
-        "superseded": "Es wurden neuere Kriterien veröffentlicht. Starten Sie einen neuen Durchlauf."
+        "superseded": "Es wurden neuere Kriterien veröffentlicht. Starte einen neuen Durchlauf."
       },
-      "failedRequest": "Die Anfrage kam nicht durch. Versuchen Sie es erneut.",
+      "failedRequest": "Die Anfrage kam nicht durch. Versuche es erneut.",
       "dialogTitle": "Bewerbungen neu bewerten",
       "dialogDescription": "Aktive Bewerbungen sind enthalten. Der Durchlauf läuft im Hintergrund und kann angehalten werden.",
       "includeClosed": "Auch geschlossene Bewerbungen einbeziehen",
@@ -12813,7 +12857,7 @@
         "rulesNote": "Kein KI-Anbieter ist verbunden, daher bewerten Harlys eingebaute Regeln. Keine KI-Aufrufe und keine Tokens.",
         "overLimit": "Das kann das Monatslimit überschreiten. Der Durchlauf hält dort an und kann später fortgesetzt werden."
       },
-      "effects": "Prüfungen Ihres Teams bleiben erhalten und werden zur erneuten Kontrolle markiert. Niemand wird verschoben, abgelehnt oder benachrichtigt, und Automatisierungen laufen nicht für jede einzelne Bewerbung.",
+      "effects": "Prüfungen deines Teams bleiben erhalten und werden zur erneuten Kontrolle markiert. Niemand wird verschoben, abgelehnt oder benachrichtigt, und Automatisierungen laufen nicht für jede einzelne Bewerbung.",
       "close": "Schließen",
       "starting": "Wird gestartet…",
       "start": "{count, plural, one {# Bewerbung neu bewerten} other {# Bewerbungen neu bewerten}}",
@@ -13336,6 +13380,128 @@
         "ack": "{count, plural, one {Mir ist klar, dass # Profil endgültig gelöscht wird} other {Mir ist klar, dass # Profile endgültig gelöscht werden}}",
         "keptReason": "Behalten: {reason}",
         "keptTitle": "Was behalten wurde"
+      }
+    },
+    "aiUsage": {
+      "title": "KI-Verbrauch und Limits",
+      "back": "Zurück zu den KI-Einstellungen",
+      "intro": "Tokens, die dein Arbeitsbereich verbraucht hat. Monate beginnen um Mitternacht in {timeZone}.",
+      "thisMonth": "Dieser Monat im Vergleich zum Limit",
+      "usedOfLimit": "{used} von {limit} Tokens ({percent} %)",
+      "noLimit": "Du hast kein monatliches Limit festgelegt. Nichts wird abgelehnt.",
+      "levelOk": "Noch {left} Tokens. Inhaber und Admins werden bei {percent} % benachrichtigt.",
+      "levelClose": "Du bist nah am Limit: noch {left} Tokens.",
+      "levelReached": "Das Limit ist erreicht. Neue KI-Aufrufe werden bis zum nächsten Monat abgelehnt, oder bis du es erhöhst.",
+      "byMonth": "Tokens der letzten 12 Monate",
+      "month": "Monat",
+      "tokens": "Tokens",
+      "detailOf": "Details für {month}",
+      "calls": "{count, plural, one {# Modellaufruf} other {# Modellaufrufe}}",
+      "evaluations": "Erstellte Bewertungen",
+      "evaluationsSplit": "{ai} vom Modell, {rules} von den Regeln",
+      "atLimitCount": "Wegen des Limits per Regeln bewertet",
+      "atLimitCountHint": "Beim Bewerber markiert, damit ein Mensch sie prüft",
+      "secondCheck": "Zweite Prüfung der Belege",
+      "secondCheckHint": "{percent} % der Tokens dieses Monats",
+      "estimatedNote": "{tokens} dieser Tokens sind geschätzt: Der Anbieter hat keinen Verbrauch gemeldet (bei lokalen Modellen üblich).",
+      "reservedNote": "{tokens} Tokens sind für Aufrufe reserviert, die noch nichts zurückgemeldet haben (laufend, abgebrochen oder unterbrochen). Sie zählen zum Limit.",
+      "noUsage": "In diesem Monat gab es keine KI-Aufrufe.",
+      "bySurface": "Nach Funktion",
+      "feature": "Funktion",
+      "byModel": "Nach Modell",
+      "model": "Modell",
+      "listPrice": "Listenpreis",
+      "notPriced": "Kein Preis",
+      "priceNote": "Aus dem öffentlichen Listenpreis gehosteter Modelle geschätzt, das ist nicht deine Rechnung. Rabatte, Caching und Steuern fehlen. Lokale Modelle und eigene Endpunkte haben hier keinen Preis.",
+      "byJob": "Nach Stelle",
+      "job": "Stelle",
+      "otherJobs": "Weitere Stellen (gelöscht, außerhalb deines Zugriffs oder nicht unter den ersten 10)",
+      "noJob": "Keiner Stelle zugeordnet",
+      "callsHead": "Aufrufe",
+      "atLimitTitle": "Was am Limit passiert",
+      "atLimitIntro": "Begonnene Arbeit wird abgeschlossen, daher kann ein Monat etwas über dem Limit enden.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Automatische Bewertung",
+          "effect": "Neue Bewerbungen werden per Regeln bewertet, so gekennzeichnet und zur Prüfung markiert. Eine gespeicherte KI-Bewertung wird nicht ersetzt."
+        },
+        "manualEvaluation": {
+          "name": "Schaltfläche „Bewerten“",
+          "effect": "Genauso, und wer geklickt hat, erfährt den Grund."
+        },
+        "runs": {
+          "name": "Neubewertungsläufe",
+          "effect": "Pausieren und warten. Setze sie fort, nachdem du das Limit erhöht hast, oder im nächsten Monat."
+        },
+        "automations": {
+          "name": "Bewertungsschritt in Automatisierungen",
+          "effect": "Der Schritt schlägt fehl, der Grund steht im Verlauf. Es wird keine Bewertung gespeichert."
+        },
+        "previews": {
+          "name": "Kriterien-Vorschau und Vorschläge",
+          "effect": "Zeigen das Ergebnis der Regeln und melden, dass das Limit erreicht ist."
+        },
+        "chat": {
+          "name": "Assistenten-Chat",
+          "effect": "Auf eine neue Nachricht folgt der Hinweis, dass das Limit erreicht ist."
+        },
+        "writing": {
+          "name": "Entwürfe, Zusammenfassungen, Vorschläge und Matching",
+          "effect": "Tun nichts und nennen den Grund. Du kannst selbst schreiben."
+        },
+        "resumes": {
+          "name": "Lebensläufe auslesen",
+          "effect": "Der eingebaute Parser liest sie. Bewerber merken nichts davon."
+        },
+        "duplicates": {
+          "name": "Automatische Dublettenprüfung",
+          "effect": "Wird für Bewerbungen übersprungen, die in der Zeit eingehen."
+        },
+        "test": {
+          "name": "Modelltest",
+          "effect": "Funktioniert weiterhin, die Tokens werden mitgezählt."
+        }
+      },
+      "surfaces": {
+        "score": "Bewertungen",
+        "score_preview": "Kriterien-Vorschau",
+        "score_support": "Zweite Prüfung der Belege",
+        "score_support_preview": "Zweite Prüfung in der Vorschau",
+        "chat": "Assistenten-Chat",
+        "candidate_email_draft": "E-Mail-Entwürfe",
+        "mailbox_summary": "Zusammenfassungen von Unterhaltungen",
+        "mailbox_reply": "Antwortvorschläge",
+        "parse_resume": "Autofill aus dem Lebenslauf",
+        "parse_resume_profile": "Profil aus dem Lebenslauf",
+        "refine_scorecard": "Formulierung von Feedback",
+        "suggest-criteria": "Kriterienvorschläge",
+        "suggest-questions": "Vorschläge für Interviewfragen",
+        "suggest_scorecard_attributes": "Vorschläge für die Scorecard",
+        "summarize_notes": "Zusammenfassungen von Interviewnotizen",
+        "detect_duplicates": "Dublettenerkennung",
+        "interview_brief": "Interview-Briefings",
+        "job_draft": "Stellenentwürfe",
+        "screening_questions": "Screening-Fragen",
+        "pipeline_summary": "Pipeline-Überschrift",
+        "matching_embedding": "Bewerber-Matching",
+        "connection_test": "Modelltests"
+      },
+      "settings": {
+        "limit": "Monatliches Token-Limit",
+        "limitNone": "Kein Limit",
+        "limitHelp": "Eingabe- und Ausgabe-Tokens zusammen. Leer bedeutet kein Limit. Inhaber und Admins werden bei {percent} % und am Limit benachrichtigt. Änderungen gelten ab dem nächsten Aufruf.",
+        "parallel": "Parallele Anfragen bei Neubewertungsläufen",
+        "parallelDefault": "Standard des Anbieters",
+        "parallelHelp": "Von 1 bis 64. Leer nutzt 1 bei lokalen und eigenen Endpunkten, sonst 4. Gilt nur für Neubewertungsläufe.",
+        "save": "Speichern",
+        "saving": "Wird gespeichert…",
+        "saved": "Limits gespeichert",
+        "testHelp": "Testet das gespeicherte Modell mit einer erfundenen Person und zwei erfundenen Kriterien. Es werden keine Bewerber- oder Stellendaten gesendet.",
+        "test": "Modell testen",
+        "testing": "Wird getestet…",
+        "testOk": "Funktioniert: {seconds} s pro Bewertung.",
+        "testReports": "Der Anbieter meldet den Token-Verbrauch.",
+        "testNoUsage": "Der Anbieter meldet keinen Token-Verbrauch, er wird geschätzt."
       }
     },
     "bulk": {
@@ -14682,7 +14848,8 @@
         "emailChanged": "E-Mail-Adresse im Portal geändert",
         "interviewMovedByCandidate": "Von der Bewerbungsperson verschoben",
         "interviewCanceledByCandidate": "Von der Bewerbungsperson abgesagt",
-        "interviewMovedFromTo": "{from} auf {to}"
+        "interviewMovedFromTo": "{from} auf {to}",
+        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -14700,7 +14867,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Mindestens eine Anmeldemethode muss aktiv und nutzbar bleiben. Aktiviere zuerst Passwort oder Zugangscodes, oder schließe die Einrichtung von E-Mail oder OAuth ab."
+        "noUsableMethod": "Mindestens eine Anmeldemethode muss aktiv und nutzbar bleiben. Aktiviere zuerst Passwort oder Zugangscodes, oder schließe die Einrichtung von E-Mail oder OAuth ab.",
+        "noWayForNewCandidates": "Neue Bewerbende kämen nicht hinein: Ohne ausgehende E-Mail erhalten sie kein Passwort. Lass Zugangscodes oder einen Anmeldeanbieter aktiviert oder richte E-Mail ein."
       },
       "applicationProgress": {
         "orgFallback": "Das Team",
@@ -15058,7 +15226,11 @@
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
         "candidateFirstEntryLink": "Neuer Anmeldelink",
         "teamDigest": "Team-Zusammenfassung",
-        "applicationDraftLink": "Link zu einem Bewerbungsentwurf"
+        "applicationDraftLink": "Link zu einem Bewerbungsentwurf",
+        "interviewInvitation": "Buchungseinladung",
+        "interviewReminder": "Gesprächserinnerung",
+        "interviewLinkReady": "Gesprächslink verfügbar",
+        "interviewTimesNeeded": "Neue Termine nötig"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -15629,6 +15801,12 @@
         "title": "Neuer Lebenslauf von {name}",
         "body": "Vorhandene Bewertungen wurden nicht neu ausgeführt."
       },
+      "aiLimitWarning": {
+        "title": "Der KI-Verbrauch hat {percent} % des Monatslimits überschritten"
+      },
+      "aiLimitReached": {
+        "title": "Das monatliche KI-Token-Limit ist erreicht"
+      },
       "bulkFinished": {
         "title": "Sammelaktion beendet: {done} von {total} erledigt"
       },
@@ -15649,6 +15827,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} hat das Interview abgesagt",
         "body": "Für {job}. Der Termin ist wieder frei."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Keine Termine mehr für {candidateName}",
+        "body": "Für {job}. Erweitere den Zeitraum oder füge Interviewer hinzu."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} hat nicht rechtzeitig gebucht",
+        "body": "Die Einladung für {job} ist abgelaufen."
+      },
+      "interviewEffectsFailed": {
+        "title": "Die Buchung von {candidateName} ist unvollständig",
+        "body": "Für {job}. Die Bestätigung oder der Meeting-Link konnte nicht erstellt werden. Prüfe das Gespräch."
+      },
+      "interviewSyncFailed": {
+        "title": "Link oder Kalender für {candidateName} fehlgeschlagen",
+        "body": "Für {job}. Harly versucht es nicht mehr. Prüfe das Gespräch."
       }
     },
     "onboarding": {
@@ -15774,7 +15968,7 @@
       },
       "messageReceived": {
         "title": "Neue Nachricht von {company}",
-        "body": "Öffnen Sie Ihre Bewerbung, um sie zu lesen."
+        "body": "Öffne deine Bewerbung, um sie zu lesen."
       }
     },
     "enums": {
@@ -16634,7 +16828,7 @@
         "candidateNotFoundInTrash": "Kandidat im Papierkorb nicht gefunden.",
         "legalHoldBlocksErase": "Für diesen Kandidaten liegen Dokumente unter rechtlicher Aufbewahrungspflicht vor. Er kann noch nicht gelöscht werden.",
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
-        "eraseBusy": "Für diese Person läuft noch eine Automatisierung. Versuchen Sie es in einigen Minuten erneut.",
+        "eraseBusy": "Für diese Person läuft noch eine Automatisierung. Versuche es in einigen Minuten erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
         "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",
@@ -16889,11 +17083,11 @@
         "changed": "Dieses Interview hat sich geändert, seit du die Seite geöffnet hast. Prüfe die aktuellen Angaben und antworte bei Bedarf erneut."
       },
       "messageActions": {
-        "invalid": "Schreiben Sie eine Nachricht mit höchstens 2000 Zeichen.",
-        "sessionExpired": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um die Nachricht zu senden.",
+        "invalid": "Schreibe eine Nachricht mit höchstens 2000 Zeichen.",
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um die Nachricht zu senden.",
         "unavailable": "Für diese Bewerbung sind keine Nachrichten verfügbar.",
         "closed": "Zu dieser Bewerbung sind keine neuen Nachrichten mehr möglich.",
-        "rateLimited": "Sie haben in kurzer Zeit mehrere Nachrichten gesendet. Versuchen Sie es später erneut.",
+        "rateLimited": "Du hast in kurzer Zeit mehrere Nachrichten gesendet. Versuche es später erneut.",
         "subject": "Frage zu {jobTitle}"
       },
       "selfService": {
@@ -17340,9 +17534,9 @@
         "suppressed": "Diese Adresse war zuvor nicht zustellbar oder hat sich abgemeldet, daher sendet Harly keine E-Mails dorthin. Ein Admin kann die Sperre unter Einstellungen, E-Mail aufheben."
       },
       "portalReply": {
-        "noAttachments": "Portal-Unterhaltungen unterstützen keine Anhänge. Senden Sie die Nachricht ohne sie oder fordern Sie Dokumente im Kandidatenprofil an.",
+        "noAttachments": "Portal-Unterhaltungen unterstützen keine Anhänge. Sende die Nachricht ohne sie oder fordere Dokumente im Kandidatenprofil an.",
         "notEmailed": "Im Portal veröffentlicht. Es wurde keine E-Mail gesendet, da es sich um eine Beispieladresse handelt.",
-        "emailFailed": "Der Kandidat kann Ihre Antwort im Portal lesen, aber die E-Mail konnte nicht gesendet werden. Senden Sie sie unverändert erneut, um nur die E-Mail zu wiederholen."
+        "emailFailed": "Der Kandidat kann deine Antwort im Portal lesen, aber die E-Mail konnte nicht gesendet werden. Sende sie unverändert erneut, um nur die E-Mail zu wiederholen."
       }
     },
     "emailOutbox": {
@@ -17592,6 +17786,15 @@
         "activity": "Hat seit dem Import Aktivität.",
         "other_records": "Hat seit dem Import weitere Einträge."
       }
+    },
+    "aiUsage": {
+      "limitReached": "Das monatliche KI-Token-Limit ist erreicht. Ein Admin kann es unter Einstellungen, KI, Verbrauch erhöhen.",
+      "evaluationKept": "Das monatliche KI-Token-Limit ist erreicht, die aktuelle KI-Bewertung bleibt unverändert.",
+      "invalidLimits": "Gib eine ganze Zahl über null ein und 1 bis 64 parallele Anfragen.",
+      "testRateLimited": "Zu viele Tests. Versuch es in ein paar Minuten erneut.",
+      "testNotConfigured": "Aktiviere zuerst einen KI-Anbieter.",
+      "testFailed": "Das Modell hat den Test nicht bestanden: {reason}",
+      "testNoReason": "keine verwertbare Antwort"
     },
     "interviewKits": {
       "errors": {

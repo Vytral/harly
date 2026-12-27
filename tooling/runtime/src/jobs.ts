@@ -59,10 +59,13 @@ export const baseJobs: Job[] = [
     name: "interview-sync",
     path: "/api/cron/interview-sync",
     intervalMs: 60_000,
+    // Booking effects stop taking new work after 20 s; a provider call may run on.
+    timeoutMs: 120_000,
   },
   {
-    // 24 hour interview reminders, feedback requests and overdue-feedback
-    // nudges. Each step claims its rows first, so a slow run never repeats one.
+    // 24 hour interview reminders, feedback requests, overdue-feedback nudges,
+    // booking link expiry and reminders. Each step claims its rows first, so a
+    // slow run never repeats one.
     name: "interview-reminders",
     path: "/api/cron/interview-reminders",
     intervalMs: 5 * 60_000,

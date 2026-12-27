@@ -376,10 +376,36 @@
       "interview_booked": "Gesprek geboekt door de kandidaat",
       "interview_candidate_moved": "Gesprek verplaatst door de kandidaat",
       "interview_candidate_canceled": "Gesprek geannuleerd door de kandidaat",
+      "ai_budget_threshold": "Limiet voor AI-tokens bijna of helemaal bereikt",
+      "bulk_stopped": "Bulkactie gestopt door een beheerder",
       "bulk_completed": "Bulkactie afgerond",
       "import_finished": "Import afgerond",
       "interview_times_needed": "Tijden voor het gesprek nodig",
+      "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
+      "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
       "update": "Nieuws"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Herinnering: kies een tijd voor je gesprek bij {company}",
+    "preview": "Kies een tijd voor je gesprek voor {job}.",
+    "heading": "Kies een tijd",
+    "body": "Hallo {name}, je hebt nog geen tijd gekozen voor je gesprek voor de functie <strong>{job}</strong> bij {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "Je link voor je gesprek bij {company}",
+    "preview": "De link voor je {type} op {when}.",
+    "heading": "Je link staat klaar",
+    "body": "Hallo {name}, hier is de link voor je {type} voor de functie <strong>{job}</strong> bij {company}.",
+    "outro": "Bewaar deze e-mail om aan het gesprek deel te nemen. Het bijgevoegde bestand werkt je agenda bij."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} heeft andere gesprekstijden nodig",
+    "preview": "{name} wacht op nieuwe tijden voor {job}.",
+    "heading": "Nieuwe tijden nodig",
+    "greeting": "Hallo {name},",
+    "note": "{name} heeft laten weten dat geen van de aangeboden tijden voor {job} past. De notitie staat bij de uitnodiging.",
+    "noSlots": "Er zijn geen tijden meer om {name} aan te bieden voor {job}. Verruim de periode of voeg interviewers toe.",
+    "action": "Openen in Harly"
   }
 }

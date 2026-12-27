@@ -1,3 +1,4 @@
+import { storableError } from "@/lib/sanitize-error";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -15,6 +16,7 @@ import {
   markEvaluationJobFailed,
   type EvaluationJobLease,
 } from "@/features/evaluations/service";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 
 /**
  * Fire-and-forget: score a new application if auto-score is enabled for the
@@ -70,6 +72,11 @@ export async function scheduleAutoScore(
     });
     await markEvaluationJobCompleted(lease);
   } catch (error) {
+    // At the monthly limit a stored AI evaluation stays; nothing to retry.
+    if (isAiLimitError(error) && lease) {
+      await markEvaluationJobCompleted(lease);
+      return;
+    }
     if (error instanceof EvaluationLeaseLostError) {
       console.warn("Auto-score result discarded, another worker took over", applicationId);
       return;
@@ -77,7 +84,7 @@ export async function scheduleAutoScore(
     if (lease) {
       await markEvaluationJobFailed(
         lease,
-        error instanceof Error ? error.message : "Automatic evaluation failed.",
+        storableError(error, "Automatic evaluation failed."),
       );
     }
     console.error("Auto-score failed for application", applicationId, error);
@@ -133,7 +140,7 @@ export async function evaluateApplicationForWorkflow(input: {
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Candidate evaluation failed.",
+      error: storableError(error, "Candidate evaluation failed."),
     };
   }
 }
