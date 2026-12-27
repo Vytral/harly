@@ -204,6 +204,10 @@ the step is retried.
   open invitation of the same type is not sent twice. While a rejection is held
   back, the step waits like any other message to the candidate.
 
+Retrying a run does not repeat what a team step had already done, also when the
+step was reported as failed after acting and the retry is a new run on the
+current version.
+
 A step that has nothing to do succeeds and says why in the run history, for
 example that the application is closed, that nobody is eligible, or that the
 candidate was deleted, anonymized or merged into another profile.
