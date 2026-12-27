@@ -32,6 +32,9 @@ import {
 } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { effectiveSlaDays } from "@/features/pipeline/sla";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
@@ -84,6 +87,10 @@ export type PipelineApplication = {
   ownerName: string | null;
   ownerImage?: string | null;
   aiScore: number | null;
+  /** Score with its evidence coverage; null when there is no evaluation. */
+  scoreFacts?: ScoreFacts | null;
+  /** Blind feedback: the viewer owes feedback, so the evaluation is withheld. */
+  evaluationHidden?: boolean;
   evaluationSource: "ai" | "rules" | null;
   evaluationEngineVersion: string | null;
   aiRecommendation: Recommendation | null;
@@ -474,6 +481,12 @@ export async function getPipelineData(
     featuredReferralRows.map((row) => row.candidateId),
   );
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
+  const applicationIds = jobApplications.map((application) => application.id);
+  const hidden = await hiddenScoreApplicationIds(actor, applicationIds);
+  const scoreFacts = await loadScoreFacts(
+    workspace.id,
+    applicationIds.filter((id) => !hidden.has(id)),
+  );
   const stageSla = new Map(stages.map((stage) => [stage.id, stage.slaDays]));
   const [teamRow] = await db
     .select({ id: jobHiringTeam.id })
@@ -502,6 +515,16 @@ export async function getPipelineData(
           : application.evaluationSource
             ? "ai"
             : null,
+      scoreFacts: scoreFacts.get(application.id) ?? null,
+      // Blind feedback: nothing about the evaluation leaves the server.
+      ...(hidden.has(application.id)
+        ? {
+            evaluationHidden: true,
+            aiScore: null,
+            aiRecommendation: null,
+            aiSummary: null,
+          }
+        : {}),
       candidateAvatarFallbackSrcs: candidateAvatarFallbackSrcs(
         application.candidateEmail,
         candidateGithubUrl,

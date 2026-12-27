@@ -106,6 +106,8 @@ export async function evaluateApplicationForWorkflow(input: {
   success: boolean;
   /** Null when there is not enough information to score. */
   score?: number | null;
+  evidenceCoverage?: number | null;
+  evidenceCoverageBasis?: string | null;
   recommendation?: string;
   evaluationId?: string;
   error?: string;
@@ -123,6 +125,8 @@ export async function evaluateApplicationForWorkflow(input: {
     return {
       success: true,
       score: outcome.score,
+      evidenceCoverage: outcome.evidenceCoverage,
+      evidenceCoverageBasis: outcome.evidenceCoverageBasis,
       recommendation: outcome.recommendation,
       evaluationId: outcome.evaluationId!,
     };

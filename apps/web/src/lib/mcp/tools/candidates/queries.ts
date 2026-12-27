@@ -1,7 +1,9 @@
 import "server-only";
 
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
 import type { Recommendation } from "@/lib/evaluation/projection";
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import {
@@ -59,6 +61,14 @@ export async function searchApplications(actor: WorkspaceSearchActor, filters: A
   if (filters.stageId) conditions.push(eq(applications.currentStageId, filters.stageId));
   if (filters.status) conditions.push(eq(applications.status, filters.status));
   if (filters.source) conditions.push(eq(applications.source, filters.source));
+  // A withheld evaluation must not be recoverable by filtering or sorting on it.
+  const hidden = [...(await hiddenScoreApplicationIds(actor))];
+  if (
+    hidden.length &&
+    (filters.minScore !== undefined || filters.maxScore !== undefined || filters.recommendation)
+  ) {
+    conditions.push(notInArray(applications.id, hidden));
+  }
   if (filters.minScore !== undefined) conditions.push(gte(aiEvaluations.score, filters.minScore));
   if (filters.maxScore !== undefined) conditions.push(lte(aiEvaluations.score, filters.maxScore));
   if (filters.recommendation) conditions.push(eq(aiEvaluations.recommendation, filters.recommendation));
@@ -87,7 +97,11 @@ export async function searchApplications(actor: WorkspaceSearchActor, filters: A
 
   const orderBy =
     filters.sort === "score"
-      ? [sql`${aiEvaluations.score} desc nulls last`, desc(applications.appliedAt), desc(applications.id)]
+      ? [
+          hidden.length
+            ? sql`case when ${inArray(applications.id, hidden)} then null else ${aiEvaluations.score} end desc nulls last`
+            : sql`${aiEvaluations.score} desc nulls last`, desc(applications.appliedAt), desc(applications.id),
+        ]
       : filters.sort === "oldest"
         ? [asc(applications.appliedAt), asc(applications.id)]
         : [desc(applications.appliedAt), desc(applications.id)];
@@ -124,10 +138,19 @@ export async function searchApplications(actor: WorkspaceSearchActor, filters: A
     .limit(filters.limit)
     .offset(filters.offset);
 
+  const withheld = new Set(hidden);
+  const facts = await loadScoreFacts(
+    actor.workspaceId,
+    rows.map((row) => row.applicationId).filter((id) => !withheld.has(id)),
+  );
   return {
     total: Number(totalRow?.total ?? 0),
     rows: rows.map((row) => ({
       ...row,
+      facts: facts.get(row.applicationId),
+      ...(withheld.has(row.applicationId)
+        ? { evaluationHidden: true, score: null, recommendation: null, evaluationSource: null }
+        : {}),
       stageKind: effectiveStageKind({ kind: row.stageKind, name: row.stageName }),
     })),
   };
@@ -348,5 +371,19 @@ export async function compareApplications(
     )
     .groupBy(scorecards.applicationId, scorecards.rating);
 
-  return { rows, ratings };
+  const hidden = await hiddenScoreApplicationIds(viewer, applicationIds);
+  const facts = await loadScoreFacts(
+    workspaceId,
+    applicationIds.filter((id) => !hidden.has(id)),
+  );
+  return {
+    ratings,
+    hidden,
+    facts,
+    rows: rows.map((row) =>
+      hidden.has(row.applicationId)
+        ? { ...row, score: null, recommendation: null, confidence: null, requiresHumanReview: null, summary: null, strengths: null, gaps: null }
+        : row,
+    ),
+  };
 }

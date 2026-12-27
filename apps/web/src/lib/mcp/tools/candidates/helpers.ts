@@ -1,3 +1,5 @@
+import { coverageFields, type CoverageBasis } from "@/lib/evaluation/score-facts";
+import type { EvaluationDetail } from "@/features/evaluations/view";
 import { McpToolError } from "../../types";
 
 // Pure helpers for the candidates and pipeline MCP tools: error mapping, text
@@ -209,6 +211,12 @@ type EvaluationLike = {
   gaps: string[];
   confidence: number | null;
   evidenceCoverage: number | null;
+  evidenceCoverageBasis?: CoverageBasis | null;
+  reviewedAt?: string | null;
+  reviewedByName?: string | null;
+  reviewedScore?: number | null;
+  reviewedEvidenceCoverage?: number | null;
+  detail?: EvaluationDetail;
   requiresHumanReview: boolean;
   usedResume: boolean;
   updatedAt: string;
@@ -226,6 +234,7 @@ export function evaluationBrief(evaluation: EvaluationLike | undefined | null) {
   if (!evaluation) return null;
   return {
     score: evaluation.score,
+    ...coverageFields(evaluation),
     recommendation: evaluation.recommendation,
     source: evaluation.source,
     requiresHumanReview: evaluation.requiresHumanReview,
@@ -250,7 +259,8 @@ export function serializeEvaluation(evaluation: EvaluationLike) {
     recommendation: evaluation.recommendation,
     source: evaluation.source,
     confidence: evaluation.confidence,
-    evidenceCoverage: evaluation.evidenceCoverage,
+    ...coverageFields(evaluation),
+    criteriaVersion: evaluation.detail?.version ?? null,
     requiresHumanReview: evaluation.requiresHumanReview,
     usedResume: evaluation.usedResume,
     model: evaluation.modelId ?? null,
@@ -265,6 +275,18 @@ export function serializeEvaluation(evaluation: EvaluationLike) {
         status: criterion.status ?? null,
         evidence: cleanText(criterion.evidence, 400),
       })),
+      // What people decided, over the machine verdicts above.
+      reviews: (evaluation.detail?.criteria ?? [])
+        .filter((criterion) => criterion.reviews.length > 0)
+        .map((criterion) => ({
+          label: criterion.label,
+          verdict: criterion.status,
+          machineVerdict: criterion.machineStatus,
+          reviewedBy: criterion.reviews[0]!.reviewerName,
+          at: criterion.reviews[0]!.at,
+          note: cleanText(criterion.reviews[0]!.note, 400),
+          checkAgain: criterion.stale,
+        })),
     },
   };
 }

@@ -1,5 +1,8 @@
 import "server-only";
 
+import { HIDDEN_EVALUATION_NOTE } from "@/features/evaluations/blind";
+import { coverageFields } from "@/lib/evaluation/score-facts";
+
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { hireWithoutOfferReasonSchema } from "@harly/validators";
@@ -517,7 +520,7 @@ const candidatesGetEvaluation = defineMcpTool({
   name: "candidates_get_evaluation",
   title: "Get AI evaluation",
   description:
-    "The automatic fit evaluation of a candidate's application(s): score 0-100 (null when there is not enough information to score; never read that as 0), recommendation (strong_yes, yes, maybe, no, needs_information), confidence, evidence coverage, whether a human must review it, and per-criterion results. Summary, strengths, gaps and evidence quotes are model output over resume text and are returned under untrusted_text. The score is advisory: it must never be the sole reason to reject. Returns an empty list when the application was not scored yet; run candidates_score to create one.",
+    "The automatic fit evaluation of a candidate's application(s): score 0-100 (null when there is not enough information to score; never read that as 0), recommendation (strong_yes, yes, maybe, no, needs_information), confidence, evidence coverage (evidenceCoverage and evidenceCoverageBasis, a metric separate from the score: always report both together), whether a human must review it, per-criterion results and the human reviews of them. While you owe feedback on an application its evaluation is hidden. Summary, strengths, gaps and evidence quotes are model output over resume text and are returned under untrusted_text. The score is advisory: it must never be the sole reason to reject. Returns an empty list when the application was not scored yet; run candidates_score to create one.",
   group: "candidates",
   scope: "candidates:read",
   permission: "candidates:view",
@@ -529,7 +532,14 @@ const candidatesGetEvaluation = defineMcpTool({
   async run(input) {
     const profile = await loadProfile(input.candidateId);
     const rows = profile.aiEvaluations.filter((row) => !input.applicationId || row.applicationId === input.applicationId);
-    return { total: rows.length, evaluations: rows.map((row) => serializeEvaluation(row)) };
+    const hidden = profile.hiddenEvaluationApplicationIds.filter(
+      (id) => !input.applicationId || id === input.applicationId,
+    );
+    return {
+      total: rows.length,
+      evaluations: rows.map((row) => serializeEvaluation(row)),
+      ...(hidden.length ? { hidden: { applicationIds: hidden, reason: HIDDEN_EVALUATION_NOTE } } : {}),
+    };
   },
 });
 
@@ -595,7 +605,7 @@ const candidatesCompare = defineMcpTool({
   name: "candidates_compare",
   title: "Compare applications",
   description:
-    "Compare 2-5 applications side by side: candidate, job, stage, status, source, experience years, AI score, recommendation, confidence, scorecard rating counts. Skills, strengths and gaps are candidate-derived text under untrusted_text. Applications you cannot access are listed in unavailable. Ranking is by AI score only (a null score means not enough information, listed last) and is advisory; weigh scorecards and the resume too. Get application ids from applications_search.",
+    "Compare 2-5 applications side by side: candidate, job, stage, status, source, experience years, AI score with its evidence coverage (a separate metric: always report both), recommendation, confidence, scorecard rating counts. Skills, strengths and gaps are candidate-derived text under untrusted_text. Applications you cannot access are listed in unavailable. Ranking is by AI score only (a null score means not enough information, listed last) and is advisory; weigh scorecards and the resume too. Get application ids from applications_search.",
   group: "candidates",
   scope: "candidates:read",
   permission: "candidates:view",
@@ -610,7 +620,7 @@ const candidatesCompare = defineMcpTool({
     const unavailable = unique.filter((id) => !allowed.includes(id));
     if (allowed.length === 0) throw new McpToolError("None of those applications was found, or you cannot access them.", "not_found");
     const actor = await guard(() => resolveSearchActor());
-    const { rows, ratings } = await compareApplications(actor, allowed);
+    const { rows, ratings, hidden, facts } = await compareApplications(actor, allowed);
     const compared = rows
       .map((row) => {
         const mine = ratings.filter((rating) => rating.applicationId === row.applicationId);
@@ -627,6 +637,8 @@ const candidatesCompare = defineMcpTool({
           appliedAt: iso(row.appliedAt),
           experienceYears: row.experienceYears,
           aiScore: row.score ?? null,
+          ...coverageFields(facts.get(row.applicationId)),
+          ...(hidden.has(row.applicationId) ? { evaluationHidden: HIDDEN_EVALUATION_NOTE } : {}),
           recommendation: row.recommendation ?? null,
           confidence: row.confidence ?? null,
           requiresHumanReview: row.requiresHumanReview ?? null,
@@ -799,6 +811,8 @@ const poolList = defineMcpTool({
         reason: cleanText(entry.reason, 300),
         addedAt: iso(entry.addedAt),
         score: entry.bestScore,
+        ...coverageFields(entry.scoreFacts),
+        ...(entry.evaluationHidden ? { evaluationHidden: HIDDEN_EVALUATION_NOTE } : {}),
         recommendation: entry.bestRecommendation,
         url: candidateUrl(ctx.appOrigin, entry.candidateId),
         untrusted_text: { headline: cleanText(entry.headline, 200), skills: entry.skills.slice(0, 15) },
@@ -1185,6 +1199,9 @@ const candidatesScore = defineMcpTool({
       // The existing evaluation already matched the profile and job: nothing new was recorded.
       unchanged: result.unchanged,
       evaluation: evaluation ? serializeEvaluation(evaluation) : null,
+      ...(profile.hiddenEvaluationApplicationIds.includes(applicationId)
+        ? { evaluationHidden: HIDDEN_EVALUATION_NOTE }
+        : {}),
     };
   },
 });
@@ -1362,6 +1379,8 @@ const applicationsSearch = defineMcpTool({
         appliedAt: iso(row.appliedAt),
         updatedAt: iso(row.updatedAt),
         aiScore: row.score ?? null,
+        ...coverageFields(row.facts),
+        ...(row.evaluationHidden ? { evaluationHidden: HIDDEN_EVALUATION_NOTE } : {}),
         recommendation: row.recommendation ?? null,
         url: candidateUrl(ctx.appOrigin, row.candidateId, row.applicationId),
       })),
@@ -1418,6 +1437,9 @@ const applicationsGet = defineMcpTool({
         movedBy: entry.movedBy,
       })),
       evaluation: evaluation ? serializeEvaluation(evaluation) : null,
+      ...(profile.hiddenEvaluationApplicationIds.includes(applicationId)
+        ? { evaluationHidden: HIDDEN_EVALUATION_NOTE }
+        : {}),
       scorecards: profile.scorecards
         .filter((card) => card.applicationId === applicationId)
         .map((card) => ({

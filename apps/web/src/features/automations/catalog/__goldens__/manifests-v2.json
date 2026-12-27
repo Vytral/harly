@@ -244,6 +244,8 @@
     "outputFields": [
       "applicationId",
       "score",
+      "evidenceCoverage",
+      "evidenceCoverageBasis",
       "recommendation",
       "evaluationId"
     ],
@@ -269,6 +271,18 @@
         "type": "number",
         "nullable": true,
         "description": "Candidate match score. Null when there is too little evidence to score."
+      },
+      {
+        "path": "evidenceCoverage",
+        "type": "number",
+        "nullable": true,
+        "description": "Share (0-100) with evidence. A separate metric from the score; see evidenceCoverageBasis for what it counts."
+      },
+      {
+        "path": "evidenceCoverageBasis",
+        "type": "string",
+        "nullable": true,
+        "description": "published_criteria_weight, job_criteria_weight or criteria_with_quotes."
       },
       {
         "path": "recommendation",

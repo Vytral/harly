@@ -29,6 +29,8 @@ import {
 import { useDaysSince } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { scoreBand, type ScoreBand } from "@/lib/evaluation/score-band";
+import { HiddenScore, useScoreSentence } from "@/features/evaluations/ui/ScoreSummary";
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 
 type CandidateCardProps = {
   application: PipelineApplication;
@@ -73,15 +75,22 @@ function dotTone(band: ScoreBand) {
 
 function AiFitNote({
   score,
+  facts,
   recommendation,
   source,
 }: {
   score: number | null;
+  facts: ScoreFacts | null | undefined;
   recommendation: PipelineApplication["aiRecommendation"];
   source: PipelineApplication["evaluationSource"];
 }) {
   const t = useTranslations("features.pipeline.CandidateCard");
   const label = recommendation ? t(recommendationLabelKey[recommendation]) : t("scored");
+  const sentence = useScoreSentence();
+  // Score and evidence coverage, two named metrics, never one number.
+  const metrics = sentence(
+    facts ?? { score, evidenceCoverage: null, evidenceCoverageBasis: null },
+  );
 
   return (
     <Tooltip>
@@ -95,12 +104,16 @@ function AiFitNote({
             )}
           />
           {label}
+          <span className="sr-only">. {metrics}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {score === null
-          ? t("noScoreTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })
-          : t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI", score })}
+        <p>{metrics}</p>
+        <p>
+          {score === null
+            ? t("noScoreTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })
+            : t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })}
+        </p>
       </TooltipContent>
     </Tooltip>
   );
@@ -258,8 +271,13 @@ export function CandidateCard({
               {fullName}
             </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">
-              {application.aiRecommendation != null ? (
+              {application.evaluationHidden ? (
+                <span className="shrink-0 text-[11px]">
+                  <HiddenScore compact />
+                </span>
+              ) : application.aiRecommendation != null ? (
                 <AiFitNote
+                  facts={application.scoreFacts}
                   score={application.aiScore}
                   recommendation={application.aiRecommendation}
                   source={application.evaluationSource}

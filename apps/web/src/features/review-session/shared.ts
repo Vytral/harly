@@ -1,4 +1,5 @@
 /** Client-safe contracts of the review session: sources, cards and decisions. */
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import type { ApplicationOutcome } from "@harly/db";
 import type { StageKind } from "@harly/db/stage-kind";
 
@@ -128,11 +129,12 @@ export type ReviewCard = {
     reasonLabel: string | null;
   }[];
   myScorecard: { rating: "strong" | "mixed" | "weak"; comment: string | null } | null;
-  evaluation: {
-    score: number | null;
+  evaluation: (ScoreFacts & {
     recommendation: string | null;
     summary: string | null;
-  } | null;
+  }) | null;
+  /** Blind feedback: the viewer owes feedback on this application. */
+  evaluationHidden?: boolean;
   /** A rejection withdraws it at once, so it cannot be held. */
   hasSentOffer: boolean;
   upcomingInterviews: number;

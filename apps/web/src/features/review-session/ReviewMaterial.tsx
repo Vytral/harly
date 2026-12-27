@@ -1,5 +1,6 @@
 "use client";
 
+import { HiddenScore, ScoreSummary } from "@/features/evaluations/ui/ScoreSummary";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -195,14 +196,16 @@ export function ReviewApplication({
         </dl>
       </Section>
 
+      {card.evaluationHidden ? (
+        <Section title={t("evaluation")}>
+          <HiddenScore />
+        </Section>
+      ) : null}
+
       {card.evaluation ? (
         <Section title={t("evaluation")}>
           <div className="space-y-1 rounded-[var(--radius-inner)] bg-card-inset px-3 py-2.5 text-[13.5px]">
-            {card.evaluation.score !== null ? (
-              <p className="font-medium tabular-nums text-near-ink">
-                {t("evaluationScore", { score: card.evaluation.score })}
-              </p>
-            ) : null}
+            <ScoreSummary facts={card.evaluation} />
             {card.evaluation.summary ? (
               <p className="whitespace-pre-line text-near-ink">{card.evaluation.summary}</p>
             ) : null}

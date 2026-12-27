@@ -4754,13 +4754,6 @@
           "no": "Nein",
           "needsInformation": "Informationen fehlen"
         },
-        "criterionStatuses": {
-          "met": "Erfüllt",
-          "partiallyMet": "Teilweise erfüllt",
-          "notMet": "Nicht erfüllt",
-          "noEvidence": "Kein Nachweis",
-          "notApplicable": "Nicht zutreffend"
-        },
         "scoredWithRules": "Mit den integrierten Regeln von Harly bewertet, weil der KI-Anbieter keine verwertbare Antwort geliefert hat.",
         "aiEvaluationReady": "KI-Bewertung bereit",
         "automaticEvaluationReady": "Automatische Bewertung bereit",
@@ -4782,8 +4775,7 @@
         "updated": "Aktualisiert <time></time>",
         "criteriaWithEvidence": "{backed} von {total} Kriterien mit Belegen gestützt",
         "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
-        "disqualifier": "Ausschlusskriterium",
-        "notEnoughToScore": "Nicht genug Informationen für eine Bewertung"
+        "disqualifier": "Ausschlusskriterium"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
@@ -8080,7 +8072,7 @@
         "fitPossible": "Mögliche Übereinstimmung",
         "fitWeak": "Geringe Übereinstimmung",
         "scored": "Bewertet",
-        "fitTooltip": "{engine} bewertet die Übereinstimmung mit {score}/100. Das ist ein Vorschlag, keine Entscheidung.",
+        "fitTooltip": "{engine} hat diese Passungsbewertung berechnet. Das ist ein Vorschlag, keine Entscheidung.",
         "stuckDays": "Über der Frist: {days} T.",
         "days": "{days} T.",
         "openProfile": "Profil von {name} öffnen",
@@ -8112,11 +8104,6 @@
         "hideSuggestedOrder": "Vorgeschlagene Reihenfolge ausblenden",
         "showSuggestedOrder": "Vorgeschlagene Reihenfolge anzeigen",
         "notEvaluated": "Nicht bewertet",
-        "scoreSourceRules": "Harly-Algorithmus {version}",
-        "automaticEvaluation": "Automatische Bewertung",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Auf Basis von Lebenslauf und Profil",
-        "profileOnly": "Nur Profil. Kein lesbarer Lebenslauf",
         "basisNote": "Grundlage sind der Lebenslauf und die Antworten jedes Kandidaten zu dieser Stelle. Harly kann sich irren. Die Entscheidung liegt bei dir.",
         "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen",
         "recommendationNeedsInformation": "Informationen fehlen"
@@ -11094,7 +11081,6 @@
         "noAnswers": "Keine Antworten und kein Anschreiben.",
         "coverLetter": "Anschreiben",
         "evaluation": "Automatische Bewertung",
-        "evaluationScore": "Punktzahl {score}/100",
         "evaluationNote": "Aus der Bewerbung erzeugt. Sie entscheidet nichts.",
         "scorecard": "Meine Bewertung"
       },
@@ -11208,6 +11194,99 @@
         "reviewStage": "Diese Phase prüfen",
         "prepare": "Vorbereiten"
       }
+    },
+    "evaluationView": {
+      "score": "Bewertung {score} von 100",
+      "noScore": "Keine Bewertung",
+      "coveragePublished": "Belege für {percent} % des Kriteriengewichts",
+      "coverageJob": "Belege für {percent} % des Gewichts der aus der Stelle abgeleiteten Kriterien",
+      "coverageQuotes": "Belegzitate für {percent} % der Kriterien",
+      "coverageNone": "Belegabdeckung nicht erfasst",
+      "compactScore": "Bewertung {score}",
+      "compactCoverage": "Belege {percent} %",
+      "compactQuotes": "Zitate {percent} %",
+      "compactReviewed": "Geprüft {score}",
+      "reviewedScore": "Geprüfte Bewertung {score} von 100",
+      "reviewedNoScore": "Nach der Prüfung keine Bewertung",
+      "reviewedBy": "Geprüft von {name} am {date}",
+      "formerMember": "ein ehemaliges Mitglied",
+      "whyNoScore": "Für eine Bewertung braucht es Belege für mindestens 50 % des Kriteriengewichts.",
+      "missingFor": "Ohne Belege: {list}",
+      "hidden": "Bewertung und Einzelurteile sind ausgeblendet, bis du dein Feedback abgegeben hast.",
+      "hiddenShort": "Bis zu deinem Feedback ausgeblendet",
+      "notPublished": "Diese Auswertung verwendete keine veröffentlichten Kriterien, daher gibt es keine Einzelurteile zu prüfen.",
+      "verdicts": {
+        "met": "Erfüllt",
+        "partial": "Teilweise erfüllt",
+        "notMet": "Nicht erfüllt",
+        "insufficient": "Nicht genügend Belege",
+        "notApplicable": "Trifft nicht zu"
+      },
+      "mustHave": "Muss-Kriterium",
+      "disqualifier": "Ausschlusskriterium",
+      "disqualifierFound": "Die Ausschlussbedingung liegt vor.",
+      "private": "Privat",
+      "sources": {
+        "resume": "Aus dem Lebenslauf",
+        "application_answer": "Aus einer Antwort in der Bewerbung",
+        "profile": "Aus dem Profil",
+        "unknown": "Quelle nicht erfasst"
+      },
+      "quoteNotFound": "Dieses Zitat wurde in den Unterlagen nicht gefunden.",
+      "context": "Umgebenden Text anzeigen",
+      "missing": "Es fehlt: {reason}",
+      "confidence": {
+        "high": "Sicherheit: hoch",
+        "medium": "Sicherheit: mittel",
+        "low": "Sicherheit: niedrig",
+        "unknown": "Sicherheit: nicht angegeben"
+      },
+      "changedBy": "Geändert von {name} am {date}, vorher: {from}",
+      "confirmedBy": "Bestätigt von {name} am {date}",
+      "machineVerdict": "Automatisches Urteil: {verdict}",
+      "stale": {
+        "criterionChanged": "Zu Version {version} abgegeben; das Kriterium wurde seitdem geändert. Bitte erneut prüfen.",
+        "otherVersion": "Zu Kriterienversion {version} abgegeben.",
+        "reevaluated": "Die Auswertung wurde nach dieser Prüfung erneut ausgeführt. Bitte erneut prüfen."
+      },
+      "earlierReviews": "{count, plural, one {# frühere Prüfung} other {# frühere Prüfungen}}",
+      "confirm": "Bestätigen",
+      "changeVerdict": "Urteil ändern",
+      "newVerdict": "Neues Urteil",
+      "note": "Notiz (erforderlich)",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "confirmed": "Urteil bestätigt",
+      "changed": "Urteil geändert",
+      "errors": {
+        "noteRequired": "Begründe die Änderung in einer Notiz.",
+        "noChange": "Wähle ein anderes Urteil.",
+        "conflict": "Jemand anderes hat dies geprüft oder es wurde neu ausgewertet. Der neueste Stand wird angezeigt; bitte prüfen und erneut versuchen.",
+        "unavailable": "Dieses Urteil kann nicht mehr geprüft werden.",
+        "failed": "Speichern fehlgeschlagen. Deine Notiz ist noch da; bitte erneut versuchen."
+      },
+      "groups": {
+        "required": "Muss-Kriterien",
+        "other": "Weitere Kriterien",
+        "disqualifier": "Ausschlusskriterien"
+      },
+      "keyboardHint": "Auf einem Kriterium: J und K wechseln, C bestätigt, E ändert das Urteil.",
+      "criteriaVersion": "Kriterienversion {version}",
+      "olderCriteria": "Vor Kriterienversion {version} bewertet",
+      "needsReview": "Prüfung nötig",
+      "resumeWarning": "Diesen Lebenslauf prüfen",
+      "history": "{count, plural, one {Auswertungsverlauf (# Lauf)} other {Auswertungsverlauf (# Läufe)}}",
+      "currentRun": "aktuell",
+      "noCriteriaVersion": "Keine veröffentlichten Kriterien",
+      "engine": "Engine {engine}",
+      "quoteNotCounted": "Zitat nicht gewertet: „{quote}“",
+      "support": {
+        "supported": "Das Zitat stützt das Urteil.",
+        "contradicted": "Das Zitat besagt das Gegenteil.",
+        "unsupported": "Das Zitat stützt das Urteil nicht.",
+        "unverifiable": "Das Zitat konnte nicht geprüft werden."
+      },
+      "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile."
     }
   },
   "labels": {
@@ -12103,7 +12182,8 @@
         "offerWithdrawn": "Angebot zurückgezogen",
         "offerExpired": "Angebot abgelaufen",
         "scorecardSubmitted": "Bewertungsbogen abgegeben",
-        "interviewNoShow": "Kandidat nicht erschienen"
+        "interviewNoShow": "Kandidat nicht erschienen",
+        "evaluationReviewed": "Auswertung geprüft"
       }
     },
     "esign": {

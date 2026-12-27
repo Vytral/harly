@@ -18,7 +18,12 @@ import { RelativeTime } from "@/lib/date-hydration";
 import { formatModelLabel } from "@/lib/ai/providers";
 import { ProviderLogo } from "@/features/workspaces/provider-logos";
 import { cn } from "@/lib/utils";
+import { readVerdictStatus } from "@/lib/evaluation/projection";
 import { scoreBand } from "@/lib/evaluation/score-band";
+import { EvidenceView } from "@/features/evaluations/ui/EvidenceView";
+import { EvaluationHistory } from "@/features/evaluations/ui/EvaluationHistory";
+import { CompactScore, HiddenScore, ScoreSummary, scoreTone } from "@/features/evaluations/ui/ScoreSummary";
+import { VerdictBadge } from "@/features/evaluations/ui/VerdictBadge";
 
 
 const RECOMMENDATION_META = {
@@ -28,21 +33,6 @@ const RECOMMENDATION_META = {
   no: { labelKey: "recommendations.no", className: "bg-danger-rust/10 text-danger-rust" },
   needs_information: { labelKey: "recommendations.needsInformation", className: "bg-muted text-muted-foreground" },
 } as const;
-
-/** Colour per shared score band (lib/evaluation/score-band.ts). */
-function scoreTone(score: number | null | undefined) {
-  if (score == null) return "text-muted-foreground";
-  switch (scoreBand(score)) {
-    case "strong":
-      return "text-success-olive";
-    case "good":
-      return "text-[color-mix(in_oklab,var(--success-olive)_70%,var(--warning-clay))]";
-    case "mixed":
-      return "text-warning-clay";
-    default:
-      return "text-danger-rust";
-  }
-}
 
 /** Soft wash behind the score ring, matching its band. */
 function scoreWash(score: number) {
@@ -58,19 +48,12 @@ function formatCriterionScore(score: number | null | undefined): string {
   return String(score);
 }
 
-const CRITERION_STATUS_META = {
-  met: { labelKey: "criterionStatuses.met", className: "bg-primary/10 text-primary" },
-  partial: { labelKey: "criterionStatuses.partiallyMet", className: "bg-clay/15 text-clay" },
-  not_met: { labelKey: "criterionStatuses.notMet", className: "bg-destructive/10 text-destructive" },
-  insufficient_evidence: { labelKey: "criterionStatuses.noEvidence", className: "bg-muted text-muted-foreground" },
-  not_applicable: { labelKey: "criterionStatuses.notApplicable", className: "bg-muted text-muted-foreground" },
-} as const;
-
+/** Decorative: the score is written next to it, apart from the evidence coverage. */
 function ScoreRing({ score, compact = false }: { score: number | null; compact?: boolean }) {
   // No score below the coverage floor: never draw it as 0.
   if (score === null) {
     return (
-      <div className={cn("grid shrink-0 place-items-center rounded-full text-muted-foreground", compact ? "size-12" : "size-16")}>
+      <div aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-full text-muted-foreground", compact ? "size-12" : "size-16")}>
         —
       </div>
     );
@@ -79,7 +62,7 @@ function ScoreRing({ score, compact = false }: { score: number | null; compact?:
   const circumference = 2 * Math.PI * radius;
   const box = compact ? 48 : 64;
   return (
-    <div className={cn("relative shrink-0 rounded-full", scoreWash(score), compact ? "size-12" : "size-16")}>
+    <div aria-hidden="true" className={cn("relative shrink-0 rounded-full", scoreWash(score), compact ? "size-12" : "size-16")}>
       <svg viewBox={`0 0 ${box} ${box}`} className={cn("-rotate-90", compact ? "size-12" : "size-16")}>
         <circle
           cx={box / 2}
@@ -216,6 +199,22 @@ function GenerateButton({
   );
 }
 
+/** Version, staleness and review flags beside the recommendation. */
+function EvaluationFlags({ evaluation }: { evaluation: CandidateAiEvaluationItem }) {
+  const tv = useTranslations("features.evaluationView");
+  const detail = evaluation.detail;
+  const flag = "rounded-full border px-2 py-0.5 text-[11px] font-semibold";
+  return (
+    <>
+      {detail?.version != null ? <span className={flag}>{tv("criteriaVersion", { version: detail.version })}</span> : null}
+      {detail?.newerVersion != null ? <span className={cn(flag, "border-dashed")}>{tv("olderCriteria", { version: detail.newerVersion })}</span> : null}
+      {evaluation.requiresHumanReview && !evaluation.reviewedAt ? (
+        <span className={cn(flag, "border-dashed")}>{tv("needsReview")}</span>
+      ) : null}
+    </>
+  );
+}
+
 /** Top 2 highlights for the condensed card: strengths first, then gaps, then a
  * one-line summary fallback so the condensed card never renders empty. */
 function topHighlights(evaluation: CandidateAiEvaluationItem): string[] {
@@ -231,6 +230,7 @@ export function AiScoreCard({
   variant = "full",
   onViewDetailsAction,
   canGenerate = true,
+  hiddenApplicationIds = [],
 }: {
   applications: Array<{ id: string; jobTitle: string }>;
   evaluations: CandidateAiEvaluationItem[];
@@ -240,13 +240,26 @@ export function AiScoreCard({
   variant?: "full" | "condensed";
   /** Condensed only , jumps the caller to the full breakdown (Evaluation tab). */
   onViewDetailsAction?: () => void;
-  /** Whether the viewer may run the evaluation (the server re-checks `collab:write`). */
+  /** Whether the viewer may run or review the evaluation (the server re-checks `collab:write`). */
   canGenerate?: boolean;
+  /** Evaluations blind feedback keeps from this viewer. */
+  hiddenApplicationIds?: string[];
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
+  const tv = useTranslations("features.evaluationView");
+  const messages = useTranslations();
   if (applications.length === 0) return null;
 
   const byApplication = new Map(evaluations.map((e) => [e.applicationId, e]));
+  const hidden = new Set(hiddenApplicationIds);
+  const hiddenCard = (application: { id: string; jobTitle: string }) => (
+    <Card key={application.id}>
+      <CardContent className="space-y-1">
+        <p className="text-sm font-medium">{application.jobTitle}</p>
+        <HiddenScore />
+      </CardContent>
+    </Card>
+  );
 
   if (variant === "condensed") {
     return (
@@ -254,6 +267,7 @@ export function AiScoreCard({
         {applications.map((application) => {
           const evaluation = byApplication.get(application.id);
 
+          if (hidden.has(application.id)) return hiddenCard(application);
           if (!evaluation) {
             return (
               <Card key={application.id} className="gap-0 py-0">
@@ -288,6 +302,7 @@ export function AiScoreCard({
                       {t(meta.labelKey)}
                     </span>
                   </div>
+                  <CompactScore facts={evaluation} className="text-xs" />
                   {highlights.length > 0 ? (
                     <ul className="mt-1 space-y-0.5">
                       {highlights.map((item) => (
@@ -322,6 +337,7 @@ export function AiScoreCard({
       {applications.map((application) => {
         const evaluation = byApplication.get(application.id);
 
+        if (hidden.has(application.id)) return hiddenCard(application);
         if (!evaluation) {
           return (
             <Card key={application.id}>
@@ -355,11 +371,11 @@ export function AiScoreCard({
           <Card key={application.id}>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3.5">
+                <div className="flex min-w-0 items-start gap-3.5">
                   <ScoreRing score={evaluation.score} />
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold">{application.jobTitle}</p>
+                      <p className="font-semibold [overflow-wrap:anywhere]">{application.jobTitle}</p>
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs font-semibold",
@@ -368,18 +384,56 @@ export function AiScoreCard({
                       >
                         {t(meta.labelKey)}
                       </span>
+                      <EvaluationFlags evaluation={evaluation} />
                     </div>
-                    {evaluation.score === null ? (
-                      <p className="mt-1 text-sm font-medium">{t("notEnoughToScore")}</p>
-                    ) : null}
-                    <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+                    <div className="mt-1">
+                      <ScoreSummary
+                        facts={evaluation}
+                        missing={(evaluation.detail?.criteria.length
+                          ? evaluation.detail.criteria
+                          : evaluation.criteria
+                        )
+                          .filter((criterion) => criterion.status === "insufficient_evidence")
+                          .map((criterion) => criterion.label)}
+                      />
+                    </div>
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
                       {evaluation.summary}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {evaluation.criteria.length > 0 ? (
+              {evaluation.detail?.inputWarnings.length ? (
+                <div className="space-y-1 rounded-[var(--radius-inner)] border border-dashed border-warning-clay p-3 text-xs">
+                  <p className="font-semibold">{tv("resumeWarning")}</p>
+                  {evaluation.detail.inputWarnings.map((warning) => (
+                    <p key={`${warning.kind}:${warning.excerpt}`} className="text-muted-foreground [overflow-wrap:anywhere]">
+                      {messages.has(`features.evaluationSupport.warnings.kinds.${warning.kind}`)
+                        ? `${messages(`features.evaluationSupport.warnings.kinds.${warning.kind}`)}: `
+                        : ""}
+                      {warning.excerpt}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+
+              {evaluation.detail && !evaluation.detail.reviewable ? (
+                <p className="text-xs text-muted-foreground">{tv("notPublished")}</p>
+              ) : null}
+              {evaluation.detail?.criteriaWithheld ? (
+                <p className="text-xs text-muted-foreground">{tv("criteriaWithheld")}</p>
+              ) : null}
+
+              {evaluation.detail?.criteria.length ? (
+                <EvidenceView
+                  applicationId={application.id}
+                  detail={evaluation.detail}
+                  canReview={canGenerate}
+                />
+              ) : null}
+
+              {!evaluation.detail?.criteria.length && evaluation.criteria.length > 0 ? (
                 <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                   {evaluation.criteria.map((criterion) => (
                     <div key={criterion.label}>
@@ -387,9 +441,7 @@ export function AiScoreCard({
                         <p className="text-[13px] font-medium">{criterion.label}</p>
                         <span className="flex items-center gap-2">
                           {criterion.status ? (
-                            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", CRITERION_STATUS_META[criterion.status].className)}>
-                              {t(CRITERION_STATUS_META[criterion.status].labelKey)}
-                            </span>
+                            <VerdictBadge status={readVerdictStatus(criterion.status)} />
                           ) : null}
                           {criterion.disqualifier ? (
                             <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
@@ -485,6 +537,8 @@ export function AiScoreCard({
                   ) : null}
                 </div>
               ) : null}
+
+              {evaluation.detail ? <EvaluationHistory detail={evaluation.detail} /> : null}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
                 <Badge variant="outline" className="gap-1.5 font-normal">

@@ -50,6 +50,8 @@
     "outputFields": [
       "applicationId",
       "score",
+      "evidenceCoverage",
+      "evidenceCoverageBasis",
       "recommendation",
       "evaluationId"
     ],

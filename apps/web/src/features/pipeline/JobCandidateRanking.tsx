@@ -15,7 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RULES_EVALUATION_VERSION } from "@/lib/evaluation/version";
 import { cn } from "@/lib/utils";
-import { scoreBand } from "@/lib/evaluation/score-band";
+import { CompactScore, HiddenScore } from "@/features/evaluations/ui/ScoreSummary";
 
 const RECOMMENDATION_META = {
   strong_yes: { labelKey: "recommendationStrongYes", className: "bg-sage-wash text-success-olive" },
@@ -26,25 +26,14 @@ const RECOMMENDATION_META = {
 } as const;
 
 function needsEvaluation(application: PipelineApplication) {
+  // A withheld evaluation exists: scoring it again is not what is missing.
+  if (application.evaluationHidden) return false;
   return (
     // An evaluation without a score is still an evaluation.
     application.aiRecommendation == null ||
     (application.evaluationSource === "rules" &&
       application.evaluationEngineVersion?.split(":")[0] !== RULES_EVALUATION_VERSION)
   );
-}
-
-function scoreTone(score: number) {
-  switch (scoreBand(score)) {
-    case "strong":
-      return "text-success-olive";
-    case "good":
-      return "text-[color-mix(in_oklab,var(--success-olive)_70%,var(--warning-clay))]";
-    case "mixed":
-      return "text-warning-clay";
-    default:
-      return "text-destructive";
-  }
 }
 
 type JobCandidateRankingProps = {
@@ -252,22 +241,27 @@ export function JobCandidateRanking({
                   ) : null}
 
                   <div className="flex shrink-0 items-center gap-2">
-                    {hasEvaluation ? (
+                    {application.evaluationHidden ? (
+                      <span className="text-xs">
+                        <HiddenScore compact />
+                      </span>
+                    ) : hasEvaluation ? (
                       <>
                         {meta ? (
                           <Badge className={cn("hidden text-[11px] sm:inline-flex", meta.className)}>
                             {t(meta.labelKey)}
                           </Badge>
                         ) : null}
-                        <span
-                          className={cn(
-                            "text-base font-semibold tabular-nums",
-                            application.aiScore == null ? "text-muted-foreground" : scoreTone(application.aiScore),
-                          )}
-                          title={t("scoreTitle", { source: application.evaluationSource === "rules" ? t("scoreSourceRules", { version: application.evaluationEngineVersion ?? "rules" }) : t("automaticEvaluation"), basis: application.aiUsedResume ? t("basedOnResume") : t("profileOnly") })}
-                        >
-                          {application.aiScore ?? "—"}
-                        </span>
+                        <CompactScore
+                          facts={
+                            application.scoreFacts ?? {
+                              score: application.aiScore,
+                              evidenceCoverage: null,
+                              evidenceCoverageBasis: null,
+                            }
+                          }
+                          className="max-w-[7rem] flex-col items-end justify-end text-right text-sm sm:max-w-none sm:flex-row sm:items-baseline"
+                        />
                       </>
                     ) : (
                       <Badge variant="outline" className="font-normal text-muted-foreground">

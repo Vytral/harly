@@ -1,5 +1,9 @@
 import "server-only";
 
+import { HIDDEN_EVALUATION_NOTE, hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { coverageFields } from "@/lib/evaluation/score-facts";
+
 import { tool } from "ai";
 import { z } from "zod";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -225,6 +229,25 @@ async function scopedTaskRows(
         taskScopeSql(actor),
       ),
     );
+}
+
+/** Applications whose evaluation blind feedback keeps from whoever runs the tool. */
+async function hiddenFromRun(ctx: HarlyToolContext, applicationIds: string[]) {
+  const actor = await toolRunActor(ctx);
+  const ids = applicationIds.filter((id) => UUID_PATTERN.test(id));
+  return actor ? hiddenScoreApplicationIds(actor, ids) : new Set(ids);
+}
+
+/** So a withheld evaluation is not reported as missing. */
+function hiddenNote(profile: { hiddenEvaluationApplicationIds: string[] }) {
+  return profile.hiddenEvaluationApplicationIds.length
+    ? {
+        evaluationHidden: {
+          applicationIds: profile.hiddenEvaluationApplicationIds,
+          reason: HIDDEN_EVALUATION_NOTE,
+        },
+      }
+    : {};
 }
 
 async function taskCountsForRun(ctx: HarlyToolContext) {
@@ -1577,9 +1600,11 @@ function buildReadTools(ctx: HarlyToolContext) {
             stage: s.stageName,
             comment: clip(s.comment, 280),
           })),
+          ...hiddenNote(profile),
           aiEvaluations: profile.aiEvaluations.map((e) => ({
             applicationId: e.applicationId,
             score: e.score,
+            ...coverageFields(e),
             recommendation: e.recommendation,
             summary: clip(e.summary, 400),
           })),
@@ -1625,9 +1650,11 @@ function buildReadTools(ctx: HarlyToolContext) {
             stage: application.currentStageName,
             status: application.status,
           })),
+          ...hiddenNote(profile),
           scores: profile.aiEvaluations.map((evaluation) => ({
             applicationId: evaluation.applicationId,
             score: evaluation.score,
+            ...coverageFields(evaluation),
             recommendation: evaluation.recommendation,
             summary: clip(evaluation.summary, 400),
           })),
@@ -1673,9 +1700,11 @@ function buildReadTools(ctx: HarlyToolContext) {
             stage: application.currentStageName,
             status: application.status,
           },
+          ...hiddenNote(profile),
           evaluation: evaluation
             ? {
                 score: evaluation.score,
+                ...coverageFields(evaluation),
                 recommendation: evaluation.recommendation,
                 summary: clip(evaluation.summary, 500),
               }
@@ -1756,7 +1785,10 @@ function buildReadTools(ctx: HarlyToolContext) {
 
         const missingEvidence = [
           profile.files.length === 0 ? "resume" : null,
-          !evaluation ? "ai_evaluation" : null,
+          !evaluation &&
+          !(selectedApplication && profile.hiddenEvaluationApplicationIds.includes(selectedApplication.id))
+            ? "ai_evaluation"
+            : null,
           profile.scorecards.length === 0 ? "team_scorecards" : null,
           profile.notes.length === 0 ? "internal_notes" : null,
         ].filter((item): item is string => Boolean(item));
@@ -1786,8 +1818,12 @@ function buildReadTools(ctx: HarlyToolContext) {
                 status: selectedApplication.status,
               }
             : null,
+          ...hiddenNote(profile),
           scoreGenerationAvailable: Boolean(
-            !evaluation && generateScore && selectedApplication,
+            !evaluation &&
+              generateScore &&
+              selectedApplication &&
+              !profile.hiddenEvaluationApplicationIds.includes(selectedApplication.id),
           ),
           evidence: profile.files.slice(0, 3).map((file) => ({
             fileName: file.fileName,
@@ -1800,6 +1836,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           evaluation: evaluation
             ? {
                 score: evaluation.score,
+                ...coverageFields(evaluation),
                 recommendation: evaluation.recommendation,
                 summary: clip(evaluation.summary, 900),
                 strengths: evaluation.strengths,
@@ -2292,7 +2329,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     getCandidateScore: tool({
       strict: true,
       description:
-        "Latest AI fit evaluation for one applicationId: score, recommendation, summary, strengths, gaps. Null score: not enough information, not 0.",
+        "Latest AI fit evaluation for one applicationId: score, evidence coverage (separate; report both), recommendation, summary, strengths, gaps. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationId: z.string().describe("The application id."),
       }),
@@ -2303,6 +2340,10 @@ function buildReadTools(ctx: HarlyToolContext) {
         if (visible && !visible.has(applicationId)) {
           return { scored: false as const };
         }
+        if ((await hiddenFromRun(ctx, [applicationId])).has(applicationId)) {
+          return { scored: false as const, hidden: HIDDEN_EVALUATION_NOTE };
+        }
+        const facts = (await loadScoreFacts(ctx.workspaceId, [applicationId])).get(applicationId);
         const [row] = await db
           .select({
             score: aiEvaluations.score,
@@ -2326,6 +2367,7 @@ function buildReadTools(ctx: HarlyToolContext) {
         return {
           scored: true as const,
           score: row.score,
+          ...coverageFields(facts),
           recommendation: row.recommendation,
           summary: clip(row.summary, 600),
           strengths: row.strengths,
@@ -2622,7 +2664,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     compareCandidates: tool({
       strict: true,
       description:
-        "Compare two or more applications by AI fit score. Only evaluated applications are included. Null score: not enough information, not 0.",
+        "Compare two or more applications by AI fit score; report evidence coverage (separate) with each. Only evaluated ones. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationIds: z
           .array(z.string())
@@ -2635,9 +2677,12 @@ function buildReadTools(ctx: HarlyToolContext) {
         const visible = await scopedApplicationIds(ctx, {
           applicationIds: requestedApplicationIds,
         });
-        const applicationIds = visible
+        const inScope = visible
           ? requestedApplicationIds.filter((id) => visible.has(id))
           : requestedApplicationIds;
+        const hidden = await hiddenFromRun(ctx, inScope);
+        const applicationIds = inScope.filter((id) => !hidden.has(id));
+        const facts = await loadScoreFacts(ctx.workspaceId, applicationIds);
         const rows = await db
           .select({
             applicationId: aiEvaluations.applicationId,
@@ -2666,11 +2711,16 @@ function buildReadTools(ctx: HarlyToolContext) {
             applicationId: r.applicationId,
             candidateId: r.candidateId,
             score: r.score,
+            ...coverageFields(facts.get(r.applicationId)),
             recommendation: r.recommendation,
             summary: clip(r.summary, 300),
           }));
         const missing = applicationIds.filter((id) => !byApp.has(id));
-        return { compared: scored, missingScores: missing };
+        return {
+          compared: scored,
+          missingScores: missing,
+          ...(hidden.size ? { hidden: [...hidden], hiddenReason: HIDDEN_EVALUATION_NOTE } : {}),
+        };
       },
     }),
   };

@@ -5,7 +5,7 @@ import { AiScoreCard } from "@/features/candidates/AiScoreCard";
 import type { ProfileSectionProps, ProfileTabSection } from "./types";
 
 function AiEvaluationSection({ context }: ProfileSectionProps) {
-  const { jobOptions, aiEvaluations, aiConfigured, canCollaborate } = context;
+  const { jobOptions, aiEvaluations, aiConfigured, canCollaborate, hiddenEvaluationApplicationIds } = context;
 
   return (
     <AiScoreCard
@@ -13,6 +13,7 @@ function AiEvaluationSection({ context }: ProfileSectionProps) {
       evaluations={aiEvaluations}
       aiConfigured={aiConfigured}
       canGenerate={canCollaborate}
+      hiddenApplicationIds={hiddenEvaluationApplicationIds}
     />
   );
 }

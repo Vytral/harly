@@ -22,6 +22,8 @@ import {
   user,
 } from "@harly/db";
 
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
 import { getWorkspaceTimeZone } from "@/features/reports/canonical";
@@ -73,6 +75,10 @@ export async function loadReviewCard(
   if (!row) return null;
   const { application, candidate } = row;
   const workspaceId = actor.workspaceId;
+  const evaluationHidden = (await hiddenScoreApplicationIds(actor, [application.id])).has(application.id);
+  const facts = evaluationHidden
+    ? undefined
+    : (await loadScoreFacts(workspaceId, [application.id])).get(application.id);
   const today = resolveWindow(1, await getWorkspaceTimeZone(workspaceId), new Date());
 
   const [stageRows, answers, [file], tags, others, [mine], [evaluation], [sentOffer], upcoming, [change], gravatarEnabled] =
@@ -276,7 +282,8 @@ export async function loadReviewCard(
       reasonLabel: other.status === "rejected" ? rejectionReasonLabel(reasonCode, reasons) : null,
     })),
     myScorecard: mine ?? null,
-    evaluation: evaluation ?? null,
+    evaluation: !evaluationHidden && evaluation && facts ? { ...evaluation, ...facts } : null,
+    evaluationHidden,
     hasSentOffer: Boolean(sentOffer),
     upcomingInterviews: upcoming.filter((item) => item.scheduledAt > new Date()).length,
     interviewToday: hasToday?.scheduledAt.toISOString() ?? null,

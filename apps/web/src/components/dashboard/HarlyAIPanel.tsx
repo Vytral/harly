@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 
 import { cn, randomId } from "@/lib/utils";
+import { CompactScore } from "@/features/evaluations/ui/ScoreSummary";
+import type { CoverageBasis } from "@/lib/evaluation/score-facts";
 import { scoreBand } from "@/lib/evaluation/score-band";
 import { useMotionSafe } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -346,6 +348,23 @@ const STAGE_BAR_COLORS = [
   "bg-quiet-mist",
 ];
 
+/** The score and, apart from it, the evidence coverage of a tool result. */
+function toolScoreFacts(value: object) {
+  const o = value as Record<string, unknown>;
+  const reviewed = o.reviewed as
+    | { score: number | null; evidenceCoverage: number | null; at: string; by: string | null }
+    | undefined;
+  return {
+    score: typeof o.score === "number" ? o.score : null,
+    evidenceCoverage: typeof o.evidenceCoverage === "number" ? o.evidenceCoverage : null,
+    evidenceCoverageBasis: (o.evidenceCoverageBasis as CoverageBasis | null) ?? null,
+    reviewedAt: reviewed?.at ?? null,
+    reviewedScore: reviewed?.score ?? null,
+    reviewedEvidenceCoverage: reviewed?.evidenceCoverage ?? null,
+    reviewedByName: reviewed?.by ?? null,
+  };
+}
+
 const REC_TONE: Record<string, string> = {
   strong_yes: "text-success-olive",
   yes: "text-success-olive",
@@ -643,6 +662,7 @@ function ToolResultCard({
             <span className="text-[11px] text-muted-foreground">
               {t("aiFitScore")}
             </span>
+            <CompactScore facts={toolScoreFacts(o)} className="text-[11px]" />
           </div>
         </div>
         {typeof o.summary === "string" && (
@@ -1291,6 +1311,8 @@ function ToolResultCard({
     const list = o.compared as Array<{
       applicationId: string;
       score: number | null;
+      evidenceCoverage?: number | null;
+      evidenceCoverageBasis?: CoverageBasis | null;
       recommendation: string;
       summary: string;
     }>;
@@ -1329,6 +1351,7 @@ function ToolResultCard({
               >
                 {recommendationLabel(c.recommendation)}
               </span>
+              <CompactScore facts={toolScoreFacts(c)} className="text-[11px]" />
               <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
                 {c.summary}
               </span>

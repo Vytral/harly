@@ -73,6 +73,10 @@ import {
   jobScopeSql,
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { loadEvaluationDetails, type EvaluationDetail } from "@/features/evaluations/view";
+import { coverageMessageKey, coverageOfCriteria, UNREVIEWED, type CoverageBasis } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   parseCandidateFilter,
@@ -254,6 +258,13 @@ export type CandidateAiEvaluationItem = {
   engineVersion: string;
   rubricVersion: string;
   evidenceCoverage: number | null;
+  evidenceCoverageBasis: CoverageBasis | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewedScore: number | null;
+  reviewedEvidenceCoverage: number | null;
+  /** The evidence view; absent where the caller only needs the headline. */
+  detail?: EvaluationDetail;
   confidence: number | null;
   requiresHumanReview: boolean;
   provider: string;
@@ -1277,6 +1288,19 @@ export async function getCandidateProfile(candidateId: string) {
     )
     .orderBy(desc(aiEvaluations.updatedAt));
 
+  // A panelist who has not submitted sees neither scores nor verdicts.
+  const hiddenEvaluations = await hiddenScoreApplicationIds(
+    actor,
+    aiEvaluationRows.map((row) => row.applicationId),
+  );
+  const shownEvaluationIds = aiEvaluationRows
+    .map((row) => row.applicationId)
+    .filter((id) => inProfileScope(id) && !hiddenEvaluations.has(id));
+  const [scoreFacts, evaluationDetails] = await Promise.all([
+    loadScoreFacts(workspace.id, shownEvaluationIds),
+    loadEvaluationDetails(workspace.id, shownEvaluationIds, actor),
+  ]);
+
   const tagRows = await db
     .select({ id: candidateTags.id, label: candidateTags.label })
     .from(candidateTags)
@@ -1501,6 +1525,7 @@ export async function getCandidateProfile(candidateId: string) {
 
   const tl = await getTranslations("labels.candidates.activity");
   const ilt = await getTranslations("labels.interviews");
+  const tv = await getTranslations("features.evaluationView");
   const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
@@ -1631,19 +1656,19 @@ export async function getCandidateProfile(candidateId: string) {
       event.type === "evaluation.ai_generated" ||
       event.type === "evaluation.rules_generated"
     ) {
-      const score =
-        event.metadata && typeof event.metadata === "object"
-          ? (event.metadata as Record<string, unknown>).score
-          : null;
-      const source =
-        event.metadata && typeof event.metadata === "object"
-          ? (event.metadata as Record<string, unknown>).source
-          : null;
+      // Coverage travels with the score; entries written before it did show neither.
+      const metadata = (event.metadata ?? {}) as Record<string, unknown>;
+      const { score, source, evidenceCoverage, evidenceCoverageBasis } = metadata;
+      const hidden = event.entityType === "application" && hiddenEvaluations.has(event.entityId);
+      const suffix =
+        !hidden && typeof score === "number" && typeof evidenceCoverage === "number"
+          ? ` · ${tv("score", { score })} · ${tv(coverageMessageKey(evidenceCoverageBasis), { percent: evidenceCoverage })}`
+          : "";
       return {
         id: event.id,
         type: event.type,
         label: tl(source === "rules" || event.type === "evaluation.rules_generated" ? "automaticEvaluation" : "aiEvaluation", {
-          suffix: typeof score === "number" ? ` · ${score}/100` : "",
+          suffix,
         }),
         actorName: event.actorName,
         createdAt: event.createdAt,
@@ -1966,7 +1991,8 @@ export async function getCandidateProfile(candidateId: string) {
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,
-    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
+    hiddenEvaluationApplicationIds: [...hiddenEvaluations].filter(inProfileScope),
+    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId) && !hiddenEvaluations.has(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
       id: row.id,
@@ -1974,7 +2000,11 @@ export async function getCandidateProfile(candidateId: string) {
       source: (row.source === "rules" ? "rules" : "ai") as "ai" | "rules",
       engineVersion: row.engineVersion,
       rubricVersion: row.rubricVersion,
-      evidenceCoverage: row.evidenceCoverage,
+      ...(scoreFacts.get(row.applicationId) ?? {
+        ...UNREVIEWED,
+        ...coverageOfCriteria(row.source, row.evidenceCoverage, row.criteria),
+      }),
+      detail: evaluationDetails.get(row.applicationId),
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
       provider: row.provider,

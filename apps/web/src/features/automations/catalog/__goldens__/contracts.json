@@ -1953,6 +1953,8 @@
     "outputFields": [
       "applicationId",
       "score",
+      "evidenceCoverage",
+      "evidenceCoverageBasis",
       "recommendation",
       "evaluationId"
     ],
@@ -1980,6 +1982,18 @@
         "score": {
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "evidenceCoverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidenceCoverageBasis": {
+          "type": [
+            "string",
             "null"
           ]
         },
