@@ -38,7 +38,7 @@ export function ResumePhotoSettingsCard({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <Card className="gap-0 p-0">
+    <Card id="resume-photo" className="gap-0 p-0">
       <SettingRow
         icon={<ScanFaceIcon />}
         htmlFor="resume-photo-toggle"

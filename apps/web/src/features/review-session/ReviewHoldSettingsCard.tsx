@@ -24,7 +24,7 @@ export function ReviewHoldSettingsCard({ minutes }: { minutes: number | null }) 
   const error = failure?.message ?? state?.error;
 
   return (
-    <Card className="gap-0 p-0">
+    <Card id="review-hold" className="gap-0 p-0">
       <SettingRow
         icon={<Undo2 />}
         htmlFor={id}

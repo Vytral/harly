@@ -361,7 +361,7 @@ export function CandidatePortalCard({
   return (
     <div className="space-y-5">
       {/* Main card */}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="candidate-portal" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           {/* The switch is the one state indicator. */}
           <SectionHeader
@@ -425,7 +425,7 @@ export function CandidatePortalCard({
       />
 
       {/* OAuth providers */}
-      <div>
+      <div id="portal-oauth">
         <h2 className="mb-3 text-sm font-semibold tracking-tight text-near-ink">
           {t("oauthHeading")}
         </h2>

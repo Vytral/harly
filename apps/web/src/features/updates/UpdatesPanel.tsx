@@ -128,7 +128,7 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
         : { tone: "neutral" as const, text: t("notChecked") };
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="harly-version" className="gap-5 p-6">
       <SectionHeader
         icon={DownloadIcon}
         title={t("title")}

@@ -26,7 +26,7 @@ export function DowngradeCard({ prepared }: { prepared: boolean }) {
     });
 
   return (
-    <Card className="gap-3 p-6">
+    <Card id="rollback" className="gap-3 p-6">
       <h2 className="text-sm font-semibold">{t("title")}</h2>
       <p className="text-sm text-muted-foreground">{prepared ? t("prepared") : t("description")}</p>
       <div className="flex flex-wrap gap-2">

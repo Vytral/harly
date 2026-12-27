@@ -101,7 +101,7 @@ export function SsoCard({
   ];
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="sso" className="gap-5 p-6">
       <SectionHeader
         icon={KeyRoundIcon}
         title={t("title")}

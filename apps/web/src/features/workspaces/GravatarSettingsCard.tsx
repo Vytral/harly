@@ -38,7 +38,7 @@ export function GravatarSettingsCard({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <Card className="gap-0 p-0">
+    <Card id="gravatar" className="gap-0 p-0">
       <SettingRow
         icon={<CircleUserRoundIcon />}
         htmlFor="gravatar-toggle"

@@ -39,6 +39,8 @@ type MarketplaceLabels = {
 };
 
 export type MarketplaceGroup = {
+  /** Where settings search lands. */
+  anchor: string;
   label: string;
   integrations: MarketplaceIntegration[];
 };
@@ -167,9 +169,9 @@ export async function IntegrationMarketplace({
   return (
     <div className="space-y-8">
       {groups.map((group) => (
-        <section key={group.label} aria-labelledby={`integration-${group.label}`}>
+        <section key={group.anchor} id={group.anchor} aria-labelledby={`${group.anchor}-title`}>
           <h3
-            id={`integration-${group.label}`}
+            id={`${group.anchor}-title`}
             className="mb-3 text-title font-semibold text-near-ink"
           >
             {group.label}
