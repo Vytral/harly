@@ -34,6 +34,9 @@ import {
   updateWorkflowWebhookEndpointPayloadSchemaAction,
 } from "../../actions";
 import { WebhookSchemaEditor } from "./WebhookSchemaEditor";
+import { THRESHOLD_KEY } from "../../time/config";
+import { isTimeTrigger } from "../../time/events";
+import { RunAgainField, TimePreviewPanel, TimeTriggerFields } from "./TimeTriggerFields";
 
 export type InspectorBuilderData = {
   toolManifests: {
@@ -474,7 +477,8 @@ function TriggerFields({
     : [];
   const showStage = node.event === "application.stage_changed";
   const showWebhook = node.event === "webhook.received";
-  const filters = CATALOG.triggers.find((entry) => entry.id === node.event)?.filters ?? ["jobId"];
+  const entry = CATALOG.triggers.find((item) => item.id === node.event);
+  const filters = entry?.filters ?? ["jobId"];
   const tagLabel = typeof node.filter?.tagLabel === "string" ? node.filter.tagLabel : "";
 
   const endpoints = [
@@ -564,18 +568,33 @@ function TriggerFields({
             onChangeNode({
               ...node,
               event: event.target.value as WorkflowEvent,
-              filter: event.target.value === node.event ? node.filter : undefined,
+              filter: event.target.value === node.event ? node.filter : defaultFilter(event.target.value),
             })
           }
           className={inputClass}
         >
-          {WORKFLOW_EVENTS.map((event) => (
+          {WORKFLOW_EVENTS.filter((event) => !isTimeTrigger(event)).map((event) => (
             <option key={event} value={event}>
               {triggerMeta(event, tl).label}
             </option>
           ))}
+          <optgroup label={t("onTime")}>
+            {WORKFLOW_EVENTS.filter(isTimeTrigger).map((event) => (
+              <option key={event} value={event}>
+                {triggerMeta(event, tl).label}
+              </option>
+            ))}
+          </optgroup>
         </BuilderSelect>
       </label>
+      {entry?.schedule ? (
+        <TimeTriggerFields
+          node={node}
+          schedule={entry.schedule}
+          builderData={builderData}
+          onChangeNode={onChangeNode}
+        />
+      ) : null}
       {filters.includes("jobId") ? (
         <div>
           <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisJob")}</span>
@@ -588,7 +607,7 @@ function TriggerFields({
             onChange={(id) =>
               onChangeNode({
                 ...node,
-                filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "" }),
+                filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "", stageId: "" }),
               })
             }
           />
@@ -742,8 +761,17 @@ function TriggerFields({
           ) : null}
         </div>
       ) : null}
+      {entry?.provides.includes("application") || entry?.mayProvide?.includes("application") ? (
+        <RunAgainField node={node} onChangeNode={onChangeNode} />
+      ) : null}
+      {entry?.schedule ? <TimePreviewPanel node={node} /> : null}
     </>
   );
+}
+
+function defaultFilter(event: string) {
+  const schedule = CATALOG.triggers.find((item) => item.id === event)?.schedule;
+  return schedule ? { [THRESHOLD_KEY]: schedule.defaultThreshold } : undefined;
 }
 
 function SecretRow({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
@@ -1578,7 +1606,7 @@ function WaitFields({
             {node.eventName && !WORKFLOW_EVENTS.includes(node.eventName as WorkflowEvent) ? (
               <option value={node.eventName}>{t("customEvent", { name: node.eventName })}</option>
             ) : null}
-            {WORKFLOW_EVENTS.map((event) => (
+            {WORKFLOW_EVENTS.filter((event) => !isTimeTrigger(event)).map((event) => (
               <option key={event} value={event}>
                 {triggerMeta(event, tl).label}
               </option>

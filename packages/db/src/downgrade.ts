@@ -555,6 +555,8 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
         out.skipped.push(`${what}: its parent was deleted`);
       }
     }
+    // Time automations were off all along: nothing that came due then is replayed.
+    await tx`update workflow_definitions set time_activated_at = now() where next_scan_at is not null`;
     // People 0.6 anonymised meanwhile: let this release's clean-up go over them,
     // which knows the columns 0.6 does not.
     await tx`update activity_events set metadata = metadata - 'redactionVersion' - 'settled'

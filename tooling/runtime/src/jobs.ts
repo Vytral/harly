@@ -27,6 +27,8 @@ export const baseJobs: Job[] = [
   {
     // The dedicated v2 queue consumer is separate from event ingestion so a
     // slow domain-event batch cannot starve retries, waits, or lease recovery.
+    // It also starts the automations that run on time (days in a stage, before
+    // an interview); a custom scheduler needs no extra job for them.
     name: "automations",
     path: "/api/cron/automations",
     intervalMs: 10_000,

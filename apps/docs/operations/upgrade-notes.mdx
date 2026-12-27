@@ -9,6 +9,13 @@ does this for you.
 
 ## Upgrading to 0.7.0
 
+### Automations start counting at publication
+
+Automations no longer run for events that happened before they were published or
+resumed. New time triggers need no new scheduled job: the existing `automations`
+job starts them. Going back to 0.6 pauses the automations that use them; after
+upgrading again they count from the moment they are restored.
+
 ### Stage email rule
 
 Existing workspaces have no rule and send stage emails as before. New

@@ -53,6 +53,7 @@ import { jsonValueSchema } from "./definition/schema-v2";
 import { compileGraph } from "./definition/compile";
 import { effectiveApprovalPolicy } from "./runtime/approval-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { activationOnResume, reactivateTimeWorkflows } from "./time/activation";
 
 /**
  * Automations data layer (§3.1). All queries are workspace-scoped: every read
@@ -246,6 +247,15 @@ export async function setWorkspaceAutomationEnabled(input: {
     .values({ workspaceId: input.workspaceId })
     .onConflictDoNothing();
   const now = new Date();
+  // Before the switch turns on, so no scan sees the old line.
+  if (input.enabled) {
+    const [before] = await db
+      .select({ enabled: workspaceAutomationPolicies.enabled })
+      .from(workspaceAutomationPolicies)
+      .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
+      .limit(1);
+    if (before && !before.enabled) await reactivateTimeWorkflows(db, input.workspaceId);
+  }
   const [policy] = await db
     .update(workspaceAutomationPolicies)
     .set({
@@ -505,6 +515,8 @@ export async function resumeWorkflow(input: {
       consecutiveFailureCount: 0,
       autoPausedAt: null,
       circuitOpenUntil: null,
+      // What came due while paused is not replayed.
+      ...activationOnResume(),
       updatedAt: new Date(),
     })
     .where(

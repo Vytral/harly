@@ -4708,7 +4708,8 @@
         "saving": "Salvando…",
         "recordAndResume": "Registrar e retomar",
         "cancel": "Cancelar",
-        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly."
+        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly.",
+        "occurrenceGone": "Não executado: o motivo já não vale, por exemplo a candidatura saiu da etapa ou a entrevista mudou de horário."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5076,7 +5077,8 @@
           "hideSecret": "Já salvei. Ocultar segredo.",
           "defaultEndpointName": "Webhook de parceiro",
           "onlyThisTag": "Somente esta tag",
-          "anyTag": "Qualquer tag"
+          "anyTag": "Qualquer tag",
+          "onTime": "Por tempo"
         },
         "action": {
           "action": "Ação",
@@ -5200,6 +5202,54 @@
         "valueHelp": "Pelo menos {min} caracteres, em uma única linha. Não será possível lê-lo novamente.",
         "cancel": "Cancelar",
         "save": "Salvar"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "Quanto tempo na mesma etapa?",
+          "applicationAgeReached": "Quanto tempo depois da candidatura?",
+          "interviewStartingSoon": "Quanto tempo antes da entrevista?",
+          "interviewTimePassed": "Quanto tempo depois do fim da entrevista?",
+          "interviewFeedbackOverdue": "Quanto tempo depois do prazo do feedback?",
+          "offerExpiring": "Quanto tempo antes de a proposta expirar?",
+          "taskOverdue": "Quanto tempo depois do prazo da tarefa?",
+          "documentRequestOverdue": "Quanto tempo depois do prazo dos documentos?"
+        },
+        "measure": "O que medir",
+        "fixedTime": "Um número de dias ou horas",
+        "stageLimit": "O limite de tempo da etapa",
+        "stageLimitHelp": "O limite que marca \"Sem movimento\" no quadro: o de cada etapa, ou 14 dias.",
+        "amount": "Quantidade",
+        "unit": "Unidade",
+        "units": {
+          "hours": {
+            "after": "horas depois",
+            "before": "horas antes"
+          },
+          "days": {
+            "after": "dias depois",
+            "before": "dias antes"
+          }
+        },
+        "startsNow": "Só entra o que vencer depois de publicar. Um dia são 24 horas.",
+        "stage": "Somente nesta etapa",
+        "anyStage": "Qualquer etapa",
+        "runAgain": {
+          "label": "Com que frequência por candidatura",
+          "always": "Sempre",
+          "once": "Uma vez por candidatura",
+          "stage": "Uma vez por passagem em uma etapa",
+          "cooldown": "De novo só após alguns dias",
+          "days": "Dias de espera"
+        },
+        "preview": {
+          "check": "Ver o que vence agora",
+          "checking": "Verificando…",
+          "unavailable": "Complete os ajustes acima para ver a contagem. Você também precisa de permissão para ver candidatos.",
+          "passed": "{count, plural, =0 {Hoje nada passou deste momento.} one {# candidatura já passou. Publicar não vai executar para ela.} other {# candidaturas já passaram. Publicar não vai executar para elas.}}",
+          "upcoming": "{count, plural, =0 {Nada vence nos próximos 7 dias.} one {# vence nos próximos 7 dias.} other {# vencem nos próximos 7 dias.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "Nada foi enviado nem alterado."
+        }
       }
     },
     "candidates": {
@@ -12691,6 +12741,46 @@
             "label": "Vaga encerrada",
             "blurb": "Uma vaga é encerrada manualmente, por ter sido preenchida ou por expirar.",
             "phrase": "uma vaga é encerrada"
+          },
+          "applicationStageIdle": {
+            "label": "Tempo em uma etapa",
+            "blurb": "Uma candidatura está há um tempo na mesma etapa.",
+            "phrase": "uma candidatura fica parada em uma etapa"
+          },
+          "applicationAgeReached": {
+            "label": "Tempo desde a candidatura",
+            "blurb": "Passou um tempo desde que a pessoa se candidatou.",
+            "phrase": "passa um tempo após uma candidatura"
+          },
+          "interviewStartingSoon": {
+            "label": "Antes de uma entrevista",
+            "blurb": "Uma entrevista está chegando.",
+            "phrase": "uma entrevista se aproxima"
+          },
+          "interviewTimePassed": {
+            "label": "Depois de uma entrevista",
+            "blurb": "Passou um tempo desde o fim de uma entrevista.",
+            "phrase": "uma entrevista termina"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Feedback atrasado",
+            "blurb": "O feedback de um entrevistador passou do prazo.",
+            "phrase": "um feedback atrasa"
+          },
+          "offerExpiring": {
+            "label": "Proposta prestes a expirar",
+            "blurb": "O prazo de resposta de uma proposta enviada está perto.",
+            "phrase": "uma proposta está para expirar"
+          },
+          "taskOverdue": {
+            "label": "Tarefa atrasada",
+            "blurb": "Uma tarefa de uma candidatura passou do prazo.",
+            "phrase": "uma tarefa atrasa"
+          },
+          "documentRequestOverdue": {
+            "label": "Pedido de documentos atrasado",
+            "blurb": "Os documentos pedidos não chegaram a tempo.",
+            "phrase": "um pedido de documentos atrasa"
           }
         },
         "operators": {
@@ -13170,7 +13260,27 @@
         "approvalStep": "uma aprovação",
         "eventWaitStep": "uma espera por evento",
         "noConfiguredSteps": "nenhum passo configurado",
-        "chosen": "o selecionado"
+        "chosen": "o selecionado",
+        "time": {
+          "applicationStageIdle": "uma candidatura está há {duration} na etapa",
+          "applicationAgeReached": "passaram {duration} desde uma candidatura",
+          "interviewStartingSoon": "uma entrevista começa em {duration}",
+          "interviewTimePassed": "passaram {duration} desde o fim de uma entrevista",
+          "interviewFeedbackOverdue": "um feedback está {duration} atrasado",
+          "offerExpiring": "uma proposta enviada expira em {duration}",
+          "taskOverdue": "uma tarefa está {duration} atrasada",
+          "documentRequestOverdue": "um pedido de documentos está {duration} atrasado",
+          "stageLimit": "uma candidatura atinge o limite de tempo da etapa"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "days": "{count, plural, one {# dia} other {# dias}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (uma vez por candidatura)",
+          "stage": "{trigger} (uma vez por passagem em uma etapa)",
+          "cooldown": "{trigger} (de novo só após {days, plural, one {# dia} other {# dias}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -13275,7 +13385,9 @@
       "validation": {
         "chooseEmailTemplate": "Escolha um modelo de e-mail ou escreva um assunto e um texto.",
         "fillIn": "Preencha {field}.",
-        "automation": "Automação"
+        "automation": "Automação",
+        "timeThresholdRequired": "Escolha quanto tempo antes ou depois da data isso começa.",
+        "runAgainInvalid": "Escolha com que frequência isso pode rodar de novo."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Sua cópia tem “{title}”; a cópia do servidor não tem.",
