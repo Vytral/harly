@@ -1,20 +1,36 @@
 "use client";
 
-import { createContext, useCallback, useContext, useId } from "react";
-import { useTranslations } from "next-intl";
+import { createContext, useCallback, useContext, useId, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { supportedEmailLocales } from "@harly/config/email-locale";
 import { Plus, RefreshCw, X } from "lucide-react";
 import type { ConditionNode, FieldRef, LeafCondition, Operator } from "../schema";
-import { fieldKindCatalog, fieldKindMeta, operatorMeta, RECRUITER_OPERATORS } from "./catalog";
+import { CATALOG } from "../catalog/generated/client";
+import type { FieldDefinition, FieldOptionsSource } from "../catalog/define";
+import {
+  camelCase,
+  fieldKindCatalog,
+  fieldKindMeta,
+  operatorMeta,
+  RECRUITER_OPERATORS,
+  triggerMeta,
+} from "./catalog";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 import { builderFieldClass } from "./field-styles";
 import {
   deadFieldReplacement,
   deadLeafOutcome,
+  fieldDefinition,
   fieldId,
+  fieldRef,
   isDeadField,
   operatorsForField,
+  parseDuration,
   replaceDeadLeaf,
+  replaceUnsuppliedLeaf,
+  unsuppliedReason,
 } from "../condition-fields";
+import type { WorkflowEvent } from "../schema";
 
 /** Every stage kind, in pipeline order. Kept here: `@harly/db` is server-only. */
 const STAGE_KINDS = [
@@ -31,38 +47,49 @@ const STAGE_KINDS = [
 export type ConditionStage = { id: string; name: string; jobId: string; jobTitle: string };
 
 type PickerData = {
+  trigger?: string;
   stages: ConditionStage[];
   sources: string[];
   experienceLevels: string[];
+  jobs: { id: string; title: string }[];
+  tags: string[];
+  members: { id: string; name: string }[];
 };
 
 const PickerDataContext = createContext<PickerData>({
   stages: [],
   sources: [],
   experienceLevels: [],
+  jobs: [],
+  tags: [],
+  members: [],
 });
 
 /**
- * The IF panel: Recruiter-friendly condition builder.
- * Supports quick-presets for Job, Stage, Tag, AI score, and Candidate source,
- * while remaining 100% compatible with the recursive ConditionNode AST schema.
+ * The IF panel. The fields, their operators and their value pickers come from
+ * the condition catalogue; "Custom field" still edits any stored path.
  */
 export function ConditionPanel({
   value,
   onChange,
+  trigger,
   stages = [],
   sources = [],
   experienceLevels = [],
   jobs = [],
   tags = [],
+  members = [],
 }: {
   value: ConditionNode[];
   onChange: (nodes: ConditionNode[]) => void;
+  /** The workflow's trigger event, to say which conditions cannot match. */
+  trigger?: string;
   stages?: ConditionStage[];
   sources?: string[];
   experienceLevels?: string[];
   jobs?: { id: string; title: string }[];
   tags?: string[];
+  members?: { id: string; name: string }[];
 }) {
   const t = useTranslations("features.automations.ConditionPanel");
   const update = useCallback(
@@ -94,7 +121,9 @@ export function ConditionPanel({
   );
 
   return (
-    <PickerDataContext.Provider value={{ stages, sources, experienceLevels }}>
+    <PickerDataContext.Provider
+      value={{ trigger, stages, sources, experienceLevels, jobs, tags, members }}
+    >
     <div className="space-y-3">
       {value.length === 0 ? (
         <EmptyConditions onAdd={addRoot} />
@@ -108,8 +137,6 @@ export function ConditionPanel({
               onRemove={() => remove(i)}
               depth={0}
               joiner={i < value.length - 1 ? "and" : undefined}
-              jobs={jobs}
-              tags={tags}
             />
           ))}
         </TreeList>
@@ -177,16 +204,15 @@ function NodeEditor({
   onRemove,
   depth,
   joiner,
-  jobs,
-  tags,
+  negated = false,
 }: {
   node: ConditionNode;
   onChange: (n: ConditionNode) => void;
   onRemove: () => void;
   depth: number;
   joiner?: "and" | "or";
-  jobs: { id: string; title: string }[];
-  tags: string[];
+  /** Under an odd number of "Exclude" groups. */
+  negated?: boolean;
 }) {
   return (
     <div className="relative">
@@ -195,21 +221,14 @@ function NodeEditor({
         aria-hidden
       />
       {node.type === "leaf" ? (
-        <LeafEditor
-          node={node}
-          onChange={onChange}
-          onRemove={onRemove}
-          jobs={jobs}
-          tags={tags}
-        />
+        <LeafEditor node={node} onChange={onChange} onRemove={onRemove} negated={negated} />
       ) : (
         <GroupEditor
           node={node}
           onChange={onChange}
           onRemove={onRemove}
           depth={depth}
-          jobs={jobs}
-          tags={tags}
+          negated={negated}
         />
       )}
       {joiner && <Joiner word={joiner} />}
@@ -222,15 +241,13 @@ function GroupEditor({
   onChange,
   onRemove,
   depth,
-  jobs,
-  tags,
+  negated,
 }: {
   node: Extract<ConditionNode, { type: "and" | "or" | "not" }>;
   onChange: (n: ConditionNode) => void;
   onRemove: () => void;
   depth: number;
-  jobs: { id: string; title: string }[];
-  tags: string[];
+  negated: boolean;
 }) {
   const t = useTranslations("features.automations.ConditionPanel");
   return (
@@ -297,8 +314,7 @@ function GroupEditor({
             onChange={(child) => onChange({ ...node, child })}
             onRemove={onRemove}
             depth={depth + 1}
-            jobs={jobs}
-            tags={tags}
+            negated={!negated}
           />
         </TreeList>
       ) : node.children.length === 0 ? (
@@ -328,8 +344,7 @@ function GroupEditor({
                     : "or"
                   : undefined
               }
-              jobs={jobs}
-              tags={tags}
+              negated={negated}
             />
           ))}
         </TreeList>
@@ -338,116 +353,143 @@ function GroupEditor({
   );
 }
 
-// Preset definitions for recruiters
-type PresetKey =
-  | "job"
-  | "source"
-  | "stage"
-  | "tag"
-  | "ai_score"
-  | "location"
-  | "custom";
+const FIELD_GROUPS = ["candidate", "application", "job", "ai", "trigger"] as const;
 
-function getPresetKey(field: FieldRef): PresetKey {
-  if (field.kind === "job" && (field.path === "id" || field.path === "title")) return "job";
-  if (field.kind === "application" && field.path === "source") return "source";
-  if (field.kind === "application" && (field.path === "stageKind" || field.path === "currentStageId")) return "stage";
-  if (field.kind === "candidate" && field.path === "tagLabels") return "tag";
-  if (field.kind === "ai" && field.path === "score") return "ai_score";
-  if (field.kind === "candidate" && field.path === "location") return "location";
-  return "custom";
+const CONDITION_FIELDS = CATALOG.fields.filter(
+  (field) => !field.bindOnly && !isDeadField(fieldRef(`${field.kind}.${field.path}`)),
+);
+
+const CUSTOM = "custom";
+
+type Choice = { value: string; label: string };
+
+/** Workspace and enum choices for a field; empty when it has none. */
+function useChoices(source: FieldOptionsSource | undefined): Choice[] {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const tEnums = useTranslations("labels.enums");
+  const locale = useLocale();
+  const data = useContext(PickerDataContext);
+  const same = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
+  const labelled = (values: readonly string[], label: (value: string) => string) =>
+    values.map((value) => ({ value, label: label(value) }));
+  switch (source) {
+    case "applicationStatuses":
+      return labelled(["active", "hired", "rejected", "withdrawn"], (v) => t(`statuses.${v}`));
+    case "employmentTypes":
+      return labelled(["full_time", "part_time", "contract", "internship"], (v) =>
+        tEnums(`employmentType.${v}`),
+      );
+    case "workplaceTypes":
+      return labelled(["remote", "hybrid", "onsite"], (v) => tEnums(`workplaceType.${v}`));
+    case "recommendations":
+      return labelled(["strong_yes", "yes", "maybe", "no", "needs_information"], (v) =>
+        t(`recommendations.${v}`),
+      );
+    case "scoreStatuses":
+      return labelled(["scored", "insufficient_evidence", "not_evaluated"], (v) =>
+        t(`scoreStatuses.${v}`),
+      );
+    case "locales": {
+      const names = new Intl.DisplayNames(locale, { type: "language" });
+      return labelled(supportedEmailLocales, (v) => names.of(v) ?? v);
+    }
+    case "stageKinds":
+      return labelled(STAGE_KINDS, (v) => t(`stageKinds.${v}`));
+    case "stages":
+      return data.stages.map((stage) => ({
+        value: stage.id,
+        label: t("jobStage", { job: stage.jobTitle, stage: stage.name }),
+      }));
+    case "jobs":
+      return data.jobs.map((job) => ({ value: job.id, label: job.title }));
+    case "members":
+      return data.members.map((member) => ({ value: member.id, label: member.name }));
+    case "sources":
+      return same(data.sources);
+    case "tags":
+      return same(data.tags);
+    case "experienceLevels":
+      return same(data.experienceLevels);
+    default:
+      return [];
+  }
+}
+
+/** A new condition on a field, starting from its catalogue example. */
+function newLeaf(definition: FieldDefinition, data: PickerData): LeafCondition {
+  const { op } = definition.example;
+  let { value } = definition.example;
+  const first: Partial<Record<FieldOptionsSource, string | undefined>> = {
+    jobs: data.jobs[0]?.id,
+    stages: data.stages[0]?.id,
+    members: data.members[0]?.id,
+    sources: data.sources[0],
+    tags: data.tags[0],
+    experienceLevels: data.experienceLevels[0],
+  };
+  if (definition.options && definition.options in first && value !== null) {
+    value = first[definition.options] ?? "";
+  }
+  return { type: "leaf", field: fieldRef(`${definition.kind}.${definition.path}`), op, value };
 }
 
 function LeafEditor({
   node,
   onChange,
   onRemove,
-  jobs,
-  tags,
+  negated,
 }: {
-  node: Extract<ConditionNode, { type: "leaf" }>;
+  node: LeafCondition;
   onChange: (n: ConditionNode) => void;
   onRemove: () => void;
-  jobs: { id: string; title: string }[];
-  tags: string[];
+  negated: boolean;
 }) {
   const t = useTranslations("features.automations.ConditionPanel");
   const tl = useTranslations("labels.automations");
-  const preset = getPresetKey(node.field);
-  const pickers = useContext(PickerDataContext);
-  // A dead field keeps every operator so the stored clause reads as it is.
+  const data = useContext(PickerDataContext);
+  const [customChosen, setCustomChosen] = useState(false);
+  const definition = fieldDefinition(node.field);
+  const custom = customChosen || !definition || isDeadField(node.field);
+  // A field with no catalogue entry keeps every operator, so it reads as stored.
   const operators = operatorsForField(node.field) ?? RECRUITER_OPERATORS;
   const visibleOperators = operators.includes(node.op) ? operators : [node.op, ...operators];
+  const label = definition
+    ? tl(`catalog.fields.${camelCase(fieldId(node.field))}`)
+    : fieldId(node.field);
 
-  function setPreset(p: PresetKey) {
-    switch (p) {
-      case "job":
-        onChange({
-          type: "leaf",
-          field: { kind: "job", path: "title" },
-          op: "eq",
-          value: jobs[0]?.title ?? "",
-        });
-        break;
-      case "source":
-        onChange({
-          type: "leaf",
-          field: { kind: "application", path: "source" },
-          op: "eq",
-          value: pickers.sources[0] ?? "",
-        });
-        break;
-      case "stage":
-        onChange({
-          type: "leaf",
-          field: { kind: "application", path: "stageKind" },
-          op: "eq",
-          value: "interview",
-        });
-        break;
-      case "tag":
-        onChange({
-          type: "leaf",
-          field: { kind: "candidate", path: "tagLabels" },
-          op: "includes",
-          value: tags[0] ?? "",
-        });
-        break;
-      case "ai_score":
-        onChange({
-          type: "leaf",
-          field: { kind: "ai", path: "score" },
-          op: "gte",
-          value: 75,
-        });
-        break;
-      case "location":
-        onChange({
-          type: "leaf",
-          field: { kind: "candidate", path: "location" },
-          op: "contains",
-          value: "",
-        });
-        break;
-      case "custom":
-        onChange({
-          type: "leaf",
-          field: { kind: "candidate", path: "firstName" },
-          op: "eq",
-          value: "",
-        });
-        break;
+  function selectField(id: string) {
+    if (id === CUSTOM) {
+      setCustomChosen(true);
+      return;
     }
+    const next = CONDITION_FIELDS.find((field) => `${field.kind}.${field.path}` === id);
+    if (!next) return;
+    setCustomChosen(false);
+    onChange(newLeaf(next, data));
   }
 
   function setOp(op: Operator) {
     let value: LeafCondition["value"] = node.value;
+    const kind = operatorMeta(op, tl).valueKind;
     if (op === "is_set" || op === "is_empty") value = null;
-    else if (operatorMeta(op, tl).valueKind === "number" && typeof value !== "number") value = 0;
-    else if (operatorMeta(op, tl).valueKind === "list" && !Array.isArray(value)) value = [];
-    else if (operatorMeta(op, tl).valueKind === "text" && Array.isArray(value)) value = "";
+    else if (kind === "duration") value = parseDuration(value) === null ? "7d" : value;
+    else if (kind === "number" && typeof value !== "number") value = "";
+    else if (kind === "list" && !Array.isArray(value)) {
+      value = value === null || value === "" ? [] : [value];
+    } else if (kind === "text" && Array.isArray(value)) value = value[0] ?? "";
     onChange({ ...node, op, value });
   }
+
+  const offered = CONDITION_FIELDS.map((field) => {
+    const id = `${field.kind}.${field.path}`;
+    return {
+      id,
+      kind: field.kind,
+      label: tl(`catalog.fields.${camelCase(id)}`),
+      available: !data.trigger || !unsuppliedReason(fieldRef(id), data.trigger),
+    };
+  });
+  const unavailable = offered.filter((field) => !field.available);
 
   return (
     <div className="rounded-2xl border border-border/80 bg-pure-snow p-3.5 shadow-2xs">
@@ -467,18 +509,32 @@ function LeafEditor({
         </div>
 
         <BuilderSelect
-          value={preset}
-          onChange={(e) => setPreset(e.target.value as PresetKey)}
+          value={custom ? CUSTOM : fieldId(node.field)}
+          onChange={(e) => selectField(e.target.value)}
           aria-label={t("conditionField")}
           className={builderFieldClass({ className: "w-full font-medium" })}
         >
-          <option value="source">{t("presets.source")}</option>
-          <option value="job">{t("presets.job")}</option>
-          <option value="stage">{t("presets.stage")}</option>
-          <option value="tag">{t("presets.tag")}</option>
-          <option value="ai_score">{t("presets.aiScore")}</option>
-          <option value="location">{t("presets.location")}</option>
-          <option value="custom">{t("presets.custom")}</option>
+          {FIELD_GROUPS.map((kind) => (
+            <optgroup key={kind} label={tl(`catalog.fieldKinds.${kind}.label`)}>
+              {offered
+                .filter((field) => field.kind === kind && field.available)
+                .map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+          {unavailable.length > 0 && (
+            <optgroup label={t("notWithTrigger")}>
+              {unavailable.map((field) => (
+                <option key={field.id} value={field.id}>
+                  {field.label}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <option value={CUSTOM}>{t("customField")}</option>
         </BuilderSelect>
 
         <span className="font-chrome text-[10px] font-semibold uppercase tracking-wider text-soft-ink">
@@ -503,30 +559,20 @@ function LeafEditor({
               {t("value")}
             </span>
             <div className="min-w-0 w-full">
-              <SmartValueInput
-                preset={preset}
-                field={node.field}
-                op={node.op}
-                value={node.value}
-                onChange={(v) => onChange({ ...node, value: v })}
-                onPickStage={(path, v) =>
-                  onChange({ ...node, field: { kind: "application", path }, value: v })
-                }
-                jobs={jobs}
-                tags={tags}
-              />
+              <ValueInput node={node} label={label} onChange={onChange} />
             </div>
           </>
         )}
       </div>
 
-      {isDeadField(node.field) && (
+      {isDeadField(node.field) ? (
         <DeadFieldNotice node={node} onReplace={onChange} />
+      ) : (
+        <FieldNotice node={node} negated={negated} onReplace={onChange} />
       )}
 
-      {/* Fallback Custom Field Details (only if 'custom' is selected) */}
-      {preset === "custom" && (
-        <div className="mt-2.5 flex items-center gap-2 border-t border-hairline-c pt-2 text-xs">
+      {custom && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-hairline-c pt-2 text-xs">
           <span className="text-soft-ink">{t("customFieldLabel")}</span>
           <BuilderSelect
             value={node.field.kind}
@@ -553,19 +599,90 @@ function LeafEditor({
           {node.field.kind !== "literal" && (
             <input
               value={(node.field as { path: string }).path}
-              onChange={(e) =>
+              onChange={(e) => {
+                // Stay in this editor while the typed path passes through a known one.
+                setCustomChosen(true);
                 onChange({
                   ...node,
                   field: { ...node.field, path: e.target.value } as FieldRef,
-                })
-              }
+                });
+              }}
+              aria-label={t("propertyPlaceholder")}
               placeholder={t("propertyPlaceholder")}
-              className="h-7 flex-1 rounded border border-border bg-pure-snow px-2 text-xs text-foreground"
+              className="h-7 min-w-0 flex-1 rounded border border-border bg-pure-snow px-2 text-xs text-foreground"
             />
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/** Why a condition cannot match this trigger, or what a missing value does. */
+function FieldNotice({
+  node,
+  negated,
+  onReplace,
+}: {
+  node: LeafCondition;
+  negated: boolean;
+  onReplace: (n: ConditionNode) => void;
+}) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const tl = useTranslations("labels.automations");
+  const { trigger } = useContext(PickerDataContext);
+  const definition = fieldDefinition(node.field);
+  if (!definition) return null;
+  const id = fieldId(node.field);
+  const field = tl(`catalog.fields.${camelCase(id)}`);
+  const reason = trigger ? unsuppliedReason(node.field, trigger) : null;
+
+  if (trigger && reason) {
+    const event = triggerMeta(trigger as WorkflowEvent, tl).label;
+    const replacement = replaceUnsuppliedLeaf(node, trigger);
+    return (
+      <div
+        role="status"
+        className="mt-2.5 space-y-2 rounded-lg border border-danger-rust/25 bg-danger-rust/5 p-2.5 text-xs text-foreground"
+      >
+        <p>
+          {reason === "payload"
+            ? t("unsupplied.payload", { trigger: event, field })
+            : t("unsupplied.record", { trigger: event, record: reason })}{" "}
+          {deadLeafOutcome(node) === "always" ? t("unsupplied.always") : t("unsupplied.never")}
+        </p>
+        {replacement ? (
+          <button
+            type="button"
+            onClick={() => onReplace(replacement)}
+            className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background hover:opacity-90"
+          >
+            {t("deadField.replace", {
+              field: tl(`catalog.fields.${camelCase(fieldId(replacement.field))}`),
+            })}
+          </button>
+        ) : (
+          <p className="text-soft-ink">{t("unsupplied.choose")}</p>
+        )}
+      </div>
+    );
+  }
+
+  const score = id === "ai.score";
+  const presence = node.op === "is_set" || node.op === "is_empty";
+  if (presence ? !score : definition.alwaysPresent) return null;
+  const staysUnknown =
+    definition.unknownWhenMissing || operatorMeta(node.op, tl).valueKind === "duration";
+  return (
+    <p className="mt-2 text-[11px] leading-snug text-soft-ink">
+      {presence
+        ? t("missing.scoreEmpty")
+        : negated && !staysUnknown
+          ? t("missing.excluded")
+          : score
+            ? t("missing.score")
+            : t("missing.plain")}
+    </p>
   );
 }
 
@@ -714,163 +831,181 @@ function StageValueInput({
   );
 }
 
-function SmartValueInput({
-  preset,
-  field,
-  onPickStage,
-  op,
-  value,
+type Value = LeafCondition["value"];
+
+function ValueInput({
+  node,
+  label,
   onChange,
-  jobs,
-  tags,
 }: {
-  preset: PresetKey;
-  field: FieldRef;
-  onPickStage: (path: "stageKind" | "currentStageId", value: string | string[]) => void;
-  op: Operator;
-  value: unknown;
-  onChange: (v: string | number | boolean | null | Array<string | number | boolean>) => void;
-  jobs: { id: string; title: string }[];
-  tags: string[];
+  node: LeafCondition;
+  label: string;
+  onChange: (n: ConditionNode) => void;
 }) {
-  const uniqueId = useId().replace(/:/g, "");
+  const listId = `condition-values-${useId().replace(/:/g, "")}`;
   const t = useTranslations("features.automations.ConditionPanel");
   const tl = useTranslations("labels.automations");
-  const meta = operatorMeta(op, tl);
-  const { sources, experienceLevels } = useContext(PickerDataContext);
-  if (!meta.wantsValue) {
+  const { jobs } = useContext(PickerDataContext);
+  const definition = fieldDefinition(node.field);
+  const choices = useChoices(definition?.options);
+  const id = fieldId(node.field);
+  const kind = operatorMeta(node.op, tl).valueKind;
+  const list = kind === "list";
+  const set = (value: Value) => onChange({ ...node, value });
+
+  if (id === "application.stageKind" || id === "application.currentStageId") {
     return (
-      <div className="flex h-9 items-center px-2 text-xs italic text-soft-ink">
-        {t("noValueRequired")}
-      </div>
+      <StageValueInput
+        field={node.field}
+        multiple={list}
+        value={node.value}
+        onPick={(path, value) =>
+          onChange({ ...node, field: { kind: "application", path }, value })
+        }
+      />
     );
   }
 
-  // Job picker preset
-  if (preset === "job" && jobs.length > 0) {
+  if (kind === "duration") return <DurationInput value={node.value} onChange={set} />;
+
+  if (definition?.type === "flag") {
     return (
       <BuilderSelect
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={t("jobValue")}
+        value={String(node.value)}
+        onChange={(e) => set(e.target.value === "true")}
+        aria-label={label}
         className={builderFieldClass()}
       >
-        <option value="">{t("selectJob")}</option>
-        {jobs.map((j) => (
-          <option key={j.id} value={j.title}>
-            {j.title}
+        <option value="true">{t("yes")}</option>
+        <option value="false">{t("no")}</option>
+      </BuilderSelect>
+    );
+  }
+
+  if (definition?.type === "number" || kind === "number") {
+    return (
+      <input
+        type="number"
+        // Empty stays empty: a missing threshold is not zero.
+        value={typeof node.value === "number" ? node.value : ""}
+        onChange={(e) => set(e.target.value === "" ? "" : Number(e.target.value))}
+        aria-label={label}
+        className={builderFieldClass()}
+      />
+    );
+  }
+
+  const strict = definition && definition.type !== "text" && definition.type !== "labels";
+  if (strict || (definition?.type === "labels" && list)) {
+    const selected = Array.isArray(node.value)
+      ? node.value.map(String)
+      : node.value === null || node.value === ""
+        ? []
+        : [String(node.value)];
+    // A stored value that is no longer offered stays visible.
+    const options = [
+      ...choices,
+      ...selected
+        .filter((value) => !choices.some((choice) => choice.value === value))
+        .map((value) => ({ value, label: value })),
+    ];
+    if (list) {
+      return <ChoiceList label={label} options={options} selected={selected} onChange={set} />;
+    }
+    return (
+      <BuilderSelect
+        value={String(node.value ?? "")}
+        onChange={(e) => set(e.target.value)}
+        aria-label={label}
+        className={builderFieldClass()}
+      >
+        <option value="">{t("selectValue")}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </BuilderSelect>
     );
   }
 
-  // Stage picker preset
-  if (preset === "stage") {
-    return (
-      <StageValueInput
-        field={field}
-        multiple={meta.valueKind === "list"}
-        value={value}
-        onPick={onPickStage}
+  if (list) return <ListInput value={node.value} label={label} onChange={set} />;
+
+  // Real values from the workspace, free text still allowed.
+  const suggestions = id === "job.title" ? jobs.map((job) => job.title) : choices.map((c) => c.value);
+  return (
+    <>
+      <input
+        list={suggestions.length > 0 ? listId : undefined}
+        value={String(node.value ?? "")}
+        onChange={(e) => set(e.target.value)}
+        placeholder={t("valuePlaceholder")}
+        aria-label={label}
+        className={builderFieldClass()}
       />
-    );
-  }
-
-  // Tag picker preset
-  if (preset === "tag") {
-    if (meta.valueKind === "list") {
-      return (
-        <ChoiceList
-          label={t("candidateTag")}
-          options={tags.map((tag) => ({ value: tag, label: tag }))}
-          selected={Array.isArray(value) ? value.map(String) : []}
-          onChange={onChange}
-        />
-      );
-    }
-    const listId = `preset-tags-${uniqueId}`;
-    return (
-      <div className="relative">
-        <input
-          list={listId}
-          value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={t("tagPlaceholder")}
-          aria-label={t("candidateTag")}
-          className={builderFieldClass()}
-        />
+      {suggestions.length > 0 && (
         <datalist id={listId}>
-          {tags.map((tag) => (
-            <option key={tag} value={tag} />
-          ))}
-        </datalist>
-      </div>
-    );
-  }
-
-  // Real values from the workspace, free text still allowed
-  const suggestions =
-    preset === "source"
-      ? { options: sources, placeholder: t("sourcePlaceholder"), label: t("candidateSource") }
-      : fieldId(field) === "job.experienceLevel"
-        ? { options: experienceLevels, placeholder: t("valuePlaceholder"), label: t("value") }
-        : null;
-  if (suggestions && meta.valueKind !== "list") {
-    const listId = `preset-values-${uniqueId}`;
-    return (
-      <div className="relative">
-        <input
-          list={listId}
-          value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={suggestions.placeholder}
-          aria-label={suggestions.label}
-          className={builderFieldClass()}
-        />
-        <datalist id={listId}>
-          {suggestions.options.map((option) => (
+          {suggestions.map((option) => (
             <option key={option} value={option} />
           ))}
         </datalist>
-      </div>
-    );
-  }
+      )}
+    </>
+  );
+}
 
-  // Number input for AI score or numbers
-  if (preset === "ai_score" || meta.valueKind === "number") {
-    return (
-      <input
-        type="number"
-        value={typeof value === "number" ? value : Number(value) || 0}
-        onChange={(e) => onChange(Number(e.target.value))}
-        placeholder={t("scorePlaceholder")}
-        className={builderFieldClass()}
-      />
-    );
-  }
-
-  // List input
-  if (meta.valueKind === "list") {
-    return (
-      <input
-        value={Array.isArray(value) ? value.join(", ") : String(value ?? "")}
-        onChange={(e) =>
-          onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean))
-        }
-        placeholder={t("listPlaceholder")}
-        className={builderFieldClass()}
-      />
-    );
-  }
-
-  // Standard text input
+/** Comma-separated values; the typed text is kept so a comma can be typed. */
+function ListInput({
+  value,
+  label,
+  onChange,
+}: {
+  value: Value;
+  label: string;
+  onChange: (value: Value) => void;
+}) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const [text, setText] = useState(Array.isArray(value) ? value.join(", ") : String(value ?? ""));
   return (
     <input
-      value={typeof value === "string" ? value : String(value ?? "")}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={t("valuePlaceholder")}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean));
+      }}
+      placeholder={t("listPlaceholder")}
+      aria-label={label}
       className={builderFieldClass()}
     />
+  );
+}
+
+/** "3d" or "12h" as an amount and a unit. */
+function DurationInput({ value, onChange }: { value: Value; onChange: (value: Value) => void }) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const text = typeof value === "string" ? value : "";
+  const unit = text.endsWith("h") ? "h" : "d";
+  const amount = text.slice(0, -1);
+  return (
+    <div className="flex gap-2">
+      <input
+        type="number"
+        min={1}
+        max={9999}
+        value={amount}
+        onChange={(e) => onChange(`${e.target.value}${unit}`)}
+        aria-label={t("durationAmount")}
+        className={builderFieldClass({ className: "min-w-0 flex-1" })}
+      />
+      <BuilderSelect
+        value={unit}
+        onChange={(e) => onChange(`${amount}${e.target.value}`)}
+        aria-label={t("durationUnit")}
+        className={builderFieldClass({ className: "w-28" })}
+      >
+        <option value="d">{t("days")}</option>
+        <option value="h">{t("hours")}</option>
+      </BuilderSelect>
+    </div>
   );
 }
