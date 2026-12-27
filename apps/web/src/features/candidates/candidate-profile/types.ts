@@ -1,3 +1,4 @@
+import type { ScorecardEntry } from "@/features/evaluations/scorecard-entries";
 import type { ApplicationActions } from "@/features/applications/next-steps";
 import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import type {
@@ -56,6 +57,11 @@ export type CandidateFile = {
 };
 
 export type Scorecard = {
+  /** Assessments on the job's criteria; empty for a free form scorecard. */
+  criteria?: ScorecardEntry[];
+  criteriaVersion?: number | null;
+  /** When the author last changed it after submitting. */
+  editedAt?: string | null;
   id: string;
   applicationId: string | null;
   rating: "strong" | "mixed" | "weak";
