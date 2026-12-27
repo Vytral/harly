@@ -15,23 +15,28 @@ import {
   candidatePortalPasskeys,
   candidatePortalSessions,
   db,
+  documents,
   domainEventOutbox,
   emailOutbox,
   mailAttachments,
   mailMessages,
   mailThreads,
   notifications,
+  savedSignatures,
+  signatureEnvelopes,
   slackDeliveries,
   webhookDeliveries,
 } from "@harly/db";
 
 import { workspaceStorageKeyFromUrl } from "./data";
+import { clearTeamText, teamRecordIds } from "./retention-team-text";
 
 /**
  * Personal data of a candidate that lives outside the `candidates` row: what
  * they wrote when applying, the profile snapshot on each application, their
- * messages, and the operational copies (queued emails, notifications, webhook
- * and event payloads, portal access). Retention clears all of it and keeps the
+ * messages, what the team wrote about them (`retention-team-text.ts`) and the
+ * operational copies (queued emails, notifications, webhook and event
+ * payloads, portal access). Retention clears all of it and keeps the
  * application, its outcome, its dates and its stage history for metrics.
  */
 
@@ -154,7 +159,7 @@ function stringField(value: unknown, key: string): string | null {
  */
 export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<string[]> {
   const applicationIds = await applicationIdsOf(db, ref);
-  const [snapshots, attachments, messages] = await Promise.all([
+  const [snapshots, attachments, messages, signatures] = await Promise.all([
     db
       .select({ snapshot: applications.snapshot })
       .from(applications)
@@ -184,12 +189,23 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
           eq(candidateMessages.candidateId, ref.candidateId),
         ),
       ),
+    db
+      .select({ storageKey: savedSignatures.storageKey })
+      .from(savedSignatures)
+      .where(
+        and(
+          eq(savedSignatures.workspaceId, ref.workspaceId),
+          eq(savedSignatures.ownerType, "candidate"),
+          eq(savedSignatures.ownerId, ref.candidateId),
+        ),
+      ),
   ]);
 
   const snapshotKeys = snapshots
     .flatMap((row) => [stringField(row.snapshot, "resumeUrl"), stringField(row.snapshot, "photoUrl")])
     .flatMap((url) => (url ? [workspaceStorageKeyFromUrl(ref.workspaceId, url)] : []));
   const attachmentKeys = [
+    ...signatures.map((row) => row.storageKey),
     ...attachments.map((row) => row.storageKey),
     ...messages.flatMap((row) =>
       Array.isArray(row.attachments)
@@ -231,6 +247,43 @@ async function addressesOnlyOf(tx: Tx, ref: CandidateRef): Promise<string[]> {
       and not exists (select 1 from "user" teammate where lower(teammate."email") = own.email)
   `)) as unknown as Array<{ email: string }>;
   return rows.map((row) => row.email);
+}
+
+/**
+ * Documents an earlier anonymization already deleted: their activity entries
+ * are still there, and only these records say they were the candidate's.
+ */
+async function deletedDocumentIdsOf(
+  tx: Tx,
+  ref: CandidateRef,
+  offerIds: readonly string[],
+): Promise<string[]> {
+  const fromOffers =
+    offerIds.length > 0
+      ? await tx
+          .select({ id: signatureEnvelopes.documentId })
+          .from(signatureEnvelopes)
+          .where(
+            and(
+              eq(signatureEnvelopes.workspaceId, ref.workspaceId),
+              inArray(signatureEnvelopes.offerId, [...offerIds]),
+            ),
+          )
+      : [];
+  const fromTimeline = (await tx.execute(sql`
+    select "metadata"->>'documentId' as id from "activity_events"
+    where "workspace_id" = ${ref.workspaceId}
+      and "entity_type" = 'candidate' and "entity_id" = ${ref.candidateId}
+  `)) as unknown as Array<{ id: string | null }>;
+  const ids = [...fromOffers, ...fromTimeline]
+    .map((row) => row.id)
+    .filter((id): id is string => /^[0-9a-f-]{36}$/i.test(id ?? ""));
+  if (ids.length === 0) return [];
+  const existing = await tx
+    .select({ id: documents.id })
+    .from(documents)
+    .where(inArray(documents.id, ids));
+  return ids.filter((id) => !existing.some((row) => row.id === id));
 }
 
 /**
@@ -311,7 +364,14 @@ export async function clearCandidateCopies(
   }
 
   // Operational payloads carry the name and address next to the ids.
-  const relatedIds = [candidateId, ...applicationIds];
+  const records = await teamRecordIds(tx, ref, applicationIds);
+  const documentIds = [
+    ...new Set([
+      ...(ref.documentIds ?? []),
+      ...(await deletedDocumentIdsOf(tx, ref, records.offerIds)),
+    ]),
+  ];
+  const relatedIds = [candidateId, ...applicationIds, ...records.all, ...documentIds];
   const idPattern = relatedIds.join("|");
   const mentions = (payload: SQL) => sql`${payload} ~ ${idPattern}`;
   await tx
@@ -368,7 +428,6 @@ export async function clearCandidateCopies(
     );
 
   // The timeline stays (who moved what, when); names, notes and file names go.
-  const documentIds = [...(ref.documentIds ?? [])];
   const retained = sql.join(
     RETAINED_ACTIVITY_METADATA_KEYS.map((key) => sql`${key}`),
     sql`, `,
@@ -380,6 +439,8 @@ export async function clearCandidateCopies(
         select coalesce(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
         from jsonb_each(${activityEvents.metadata}) entry
         where entry.key in (${retained})
+          -- On a document, the reason is what a signer or teammate typed.
+          and not (${activityEvents.entityType} = 'document' and entry.key = 'reason')
       )`,
       updatedAt: sql`${activityEvents.updatedAt}`,
     })
@@ -404,4 +465,5 @@ export async function clearCandidateCopies(
         ),
       ),
     );
+  await clearTeamText(tx, ref, applicationIds, records, relatedIds);
 }
