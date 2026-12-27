@@ -100,8 +100,11 @@ export async function saveCandidateEmailSettings(
 }
 
 /** A workspace that hides application status sends no stage update at all. */
-export async function isApplicationStatusHidden(workspaceId: string): Promise<boolean> {
-  const [row] = await db
+export async function isApplicationStatusHidden(
+  workspaceId: string,
+  database: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  const [row] = await database
     .select({ show: workspaceSettings.portalShowApplicationStatus })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))

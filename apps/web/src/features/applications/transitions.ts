@@ -226,7 +226,8 @@ export type TransitionErrorCode =
   | "emailTemplateUnavailable"
   | "offerSigningRevocationFailed"
   | "delayWithSentOffer"
-  | "stage_emails_disabled";
+  | "stage_emails_disabled"
+  | "candidate_email_not_applicable";
 
 /**
  * A rule refused the transition. `decisionRequired` carries which decision the
@@ -282,6 +283,10 @@ export const DELAY_WITH_SENT_OFFER_MESSAGE =
 /** Message of the `stage_emails_disabled` refusal, for API and automation callers. */
 export const STAGE_EMAILS_DISABLED_MESSAGE =
   "Stage update emails are turned off here, so nothing was changed. Repeat the request without asking to email the candidate.";
+
+/** Message of the `candidate_email_not_applicable` refusal. */
+export const UNSENDABLE_EMAIL_MESSAGE =
+  "Hiring and withdrawing do not email the candidate, so nothing was changed. Repeat the request without asking to email them.";
 
 /** Default decision for callers that cannot ask for a reason (legacy API). */
 export const DEFAULT_REJECTION_REASON_CODE = "other";
@@ -801,6 +806,7 @@ async function applyToApplication(
         status: nextStatus,
         candidateEmail,
         ...(transition.kind === "move" ? {} : { source: "status_change" }),
+        ...surfaceOf(ctx.source),
       },
     });
   }
@@ -829,6 +835,7 @@ async function applyToApplication(
         ...activityMetadata(nextStatus, rejection, sibling),
         ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
         ...candidateNotice,
+        ...surfaceOf(ctx.source),
         ...(restoredUpdatedAt
           ? { candidateUpdatedAt: restoredUpdatedAt.toISOString(), undoneAt: now.toISOString() }
           : {}),
@@ -1082,6 +1089,13 @@ async function applyReorder(tx: Tx, ctx: ApplyContext, stageId: string) {
         ),
       );
   }
+}
+
+/** Recorded in the history when a key or an AI client made the change. */
+function surfaceOf(source: TransitionSource | undefined) {
+  return source?.surface === "api" || source?.surface === "mcp"
+    ? { surface: source.surface }
+    : {};
 }
 
 function activityTypeForStatus(status: ApplicationOutcome): string {
@@ -1483,6 +1497,11 @@ export async function transitionApplications(input: {
   holdSeconds?: number;
   source?: TransitionSource;
   /**
+   * The caller asked to email the candidate: refuse a change that turns out to
+   * be a hire or a withdrawal, which have no email, instead of dropping the ask.
+   */
+  refuseUnsendable?: boolean;
+  /**
    * `queue` writes candidate email to the outbox inside the transaction and
    * leaves delivery to its worker: a crash cannot lose it, and nothing waits on
    * the provider. The default delivers after the commit.
@@ -1521,6 +1540,9 @@ export async function transitionApplications(input: {
         kind: planned.kind,
         applicationId,
       });
+    }
+    if (input.refuseUnsendable && (planned.kind === "hire" || planned.kind === "withdraw")) {
+      throw new TransitionError("candidate_email_not_applicable", UNSENDABLE_EMAIL_MESSAGE);
     }
     if (refused) {
       throw new TransitionError(

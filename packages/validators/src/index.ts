@@ -226,10 +226,17 @@ export const candidateCreateSchema = z.object({
 });
 export const candidateUpdateSchema = candidateCreateSchema.partial();
 
+/**
+ * The candidate's email in an operation that changes an application: `true`
+ * send, `false` do not send, `"policy"` follow the workspace's stage email rule.
+ * Omitted follows the rule too, and answers without `candidateEmail`.
+ */
+export const notifyCandidateSchema = z.union([z.boolean(), z.literal("policy")]).optional();
 export const applicationCreateSchema = z.object({
   jobId: z.uuid(),
   candidateId: z.uuid(),
   source: z.string().trim().min(1).max(60).optional(),
+  notifyCandidate: notifyCandidateSchema,
 });
 /**
  * Optional decision for `POST /applications/{id}/reject`, and for a move into a
@@ -250,6 +257,10 @@ export const applicationRejectSchema = z.object({
     .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
     .optional(),
 });
+/** `POST /applications/{id}/reject`: `notifyCandidate` says the same as `sendEmail`. */
+export const applicationRejectRequestSchema = applicationRejectSchema.extend({
+  notifyCandidate: notifyCandidateSchema,
+});
 /**
  * Why a candidate is hired without an accepted offer. Hiring needs an accepted
  * offer on the application; with this reason the hire goes ahead and the reason
@@ -259,12 +270,14 @@ export const hireWithoutOfferReasonSchema = z.string().trim().min(1).max(500);
 /** Optional body of `POST /applications/{id}/hire`. */
 export const applicationHireSchema = z.object({
   withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+  notifyCandidate: notifyCandidateSchema,
 });
 export const applicationMoveSchema = z.object({
   toStageId: z.uuid(),
   rejection: applicationRejectSchema.optional(),
   /** For a destination of kind `hired`: see {@link applicationHireSchema}. */
   withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+  notifyCandidate: notifyCandidateSchema,
 });
 /** The one editable field of an application: who owns it. Null clears the owner. */
 export const applicationUpdateSchema = z.object({
@@ -274,6 +287,7 @@ export const applicationBulkCreateSchema = z.object({
   jobId: z.uuid(),
   candidateIds: z.array(z.uuid()).min(1).max(100),
   source: z.string().trim().min(1).max(60).optional(),
+  notifyCandidate: notifyCandidateSchema,
 });
 
 /** Only events about these jobs. Null, or both lists empty, is every job. */
@@ -387,6 +401,7 @@ export const offerDecisionSchema = z.object({
   /** When declining: why, as a category and optional free text. */
   declineReasonCode: z.enum(OFFER_DECLINE_REASON_CODES).nullable().optional(),
   declineReason: z.string().trim().max(2_000).nullable().optional(),
+  notifyCandidate: notifyCandidateSchema,
 });
 export const offerApprovalRequestSchema = z.object({
   note: z.string().trim().max(2_000).nullable().optional(),
@@ -467,6 +482,7 @@ export const jobStageReorderSchema = z.object({
 });
 export const jobStageArchiveSchema = z.object({
   mergeIntoStageId: z.uuid().nullish(),
+  notifyCandidate: notifyCandidateSchema,
 });
 
 export const poolEntryCreateSchema = z.object({

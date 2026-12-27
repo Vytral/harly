@@ -207,7 +207,8 @@ export type CancelScheduledEmailResult =
 export async function cancelScheduledStageEmail(input: {
   workspaceId: string;
   actor: TransitionActor;
-  target: { outboxId: string } | { applicationId: string };
+  /** `eventId` narrows the application to the email of one move. */
+  target: { outboxId: string } | { applicationId: string; eventId?: string };
   database?: typeof db;
 }): Promise<CancelScheduledEmailResult> {
   const database = input.database ?? db;
@@ -236,6 +237,9 @@ export async function cancelScheduledStageEmail(input: {
     scheduled,
     sql`${applicationOf} = ${applicationId}`,
     "outboxId" in input.target ? eq(emailOutbox.id, input.target.outboxId) : undefined,
+    "eventId" in input.target && input.target.eventId
+      ? eq(emailOutbox.dedupeKey, `pipeline:${input.target.eventId}`)
+      : undefined,
   );
   const cancelled = await database
     .update(emailOutbox)
