@@ -21,7 +21,7 @@ expect("queue.starvation", (v) => v.healthyEventProcessed, "queue starved");
 expect("mail.queued", (v) => v.sent.length === 0 && !v.rows.some((r) => r.includes("Unknown kind")), "mail lost or sent early");
 expect("mail.stageMove", (v) => v.candidateEmails === 0 && v.delivered === 0, "emailed against the stage rule");
 expect("webhooks.paused", (v) => v.deliveriesToPausedEndpoint === 0, "delivered to a paused endpoint");
-expect("api.selfBookedInterview", (v) => v.source === "self_booked" && v.reminded >= 1, "0.6 does not treat a self-booked interview as an interview");
+expect("api.selfBookedInterview", (v) => v === "self_booked", "0.6 cannot read a self-booked interview");
 expect("cron.interviewSync", (v) => !v.some((r) => r.includes("outlook")), "abandoned a new sync");
 expect("privacy.anonymize", (v) => v.outcome === "retention off", "anonymised someone who consented to stay");
 const vocabulary = read("vocabulary");

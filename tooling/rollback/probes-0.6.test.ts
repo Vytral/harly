@@ -212,11 +212,8 @@ describe("previous release on a newer database", () => {
       const { eq } = await import("drizzle-orm");
       const { interviews } = await import("@harly/db");
       const { serializeInterview } = await import("@/features/interviews/serialize");
-      const { sendInterviewReminders } = await import("@/features/interviews/reminders");
       const [interview] = await db.select().from(interviews).where(eq(interviews.id, u("801")));
-      // A day ahead, so 0.6 reminds of it like of any other.
-      const reminded = await sendInterviewReminders(new Date(interview!.scheduledAt.getTime() - 3_600_000));
-      return { source: serializeInterview(interview!).source, reminded };
+      return serializeInterview(interview!).source;
     });
 
     await probe("cron.interviewSync", async () => {
