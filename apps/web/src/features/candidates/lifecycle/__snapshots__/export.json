@@ -28,7 +28,10 @@
    }
   ],
   "createdAt": "<time>",
-  "updatedAt": "<time>"
+  "updatedAt": "<time>",
+  "earliestStartDate": "2030-01-01",
+  "noticePeriod": "mineword wrote this",
+  "interviewAvailability": "mineword wrote this"
  },
  "applications": [
   {
@@ -148,6 +151,128 @@
    "subject": "mineword wrote this",
    "textBody": "mineword wrote this",
    "receivedAt": "<time>"
+  }
+ ],
+ "interviewInvitations": [
+  {
+   "applicationId": "mine.application",
+   "status": "open",
+   "sentAt": "<time>",
+   "expiresAt": "<time>",
+   "offeredSlots": [
+    {
+     "end": "<time>",
+     "start": "<time>"
+    }
+   ],
+   "timeZone": "mineword wrote this",
+   "note": "mineword wrote this",
+   "noteAt": "<time>"
+  }
+ ],
+ "scorecards": [
+  {
+   "applicationId": "mine.application",
+   "stage": null,
+   "result": "strong",
+   "createdAt": "<time>",
+   "reviewer": "team member",
+   "criteria": [
+    {
+     "label": "Craft",
+     "score": 4
+    }
+   ]
+  }
+ ],
+ "criterionReviews": [
+  {
+   "applicationId": "mine.application",
+   "previousResult": "met",
+   "result": "partial",
+   "createdAt": "<time>",
+   "criterion": "Craft",
+   "reviewer": "team member"
+  }
+ ],
+ "decisions": [
+  {
+   "applicationId": "mine.application",
+   "outcome": "do_not_proceed",
+   "createdAt": "<time>",
+   "decidedBy": "team member"
+  }
+ ],
+ "candidateRequests": [
+  {
+   "applicationId": "mine.application",
+   "kind": "offer_counter",
+   "status": "open",
+   "request": {
+    "note": "mineword wrote this",
+    "typedName": "mineword",
+    "requestedExpiresAt": "2030-01-01"
+   },
+   "answerNote": "mineword wrote this",
+   "createdAt": "<time>",
+   "decidedAt": null
+  }
+ ],
+ "talentConsents": [
+  {
+   "purpose": "talent_pool",
+   "textVersion": "1",
+   "locale": "en",
+   "source": "portal",
+   "grantedAt": "<time>",
+   "expiresAt": "<time>",
+   "withdrawnAt": null,
+   "supersededAt": null
+  }
+ ],
+ "jobAlerts": [
+  {
+   "filters": {
+    "departments": [
+     "mineword"
+    ]
+   },
+   "locale": null,
+   "createdAt": "<time>",
+   "confirmedAt": "<time>",
+   "lastSentAt": null
+  }
+ ],
+ "applicationDrafts": [
+  {
+   "jobTitle": "Fixture job",
+   "data": {
+    "text": "mineword wrote this"
+   },
+   "updatedAt": "<time>",
+   "expiresAt": "<time>"
+  }
+ ],
+ "automationsNotRun": [
+  {
+   "applicationId": "mine.application",
+   "trigger": "application.rejected",
+   "reason": "action_held",
+   "date": "2030-01-01"
+  }
+ ],
+ "importedFrom": [
+  {
+   "source": "csv",
+   "entity": "application",
+   "externalId": "ref-app-mineword",
+   "importedAt": "<time>"
+  },
+  {
+   "source": "csv",
+   "entity": "candidate",
+   "externalId": "ref-mineword",
+   "importedAt": "<time>"
   }
  ]
 }

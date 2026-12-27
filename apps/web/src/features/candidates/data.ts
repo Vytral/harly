@@ -1,6 +1,5 @@
 import "server-only";
 
-import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
 import {
@@ -89,7 +88,6 @@ import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidate
 import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
-import { deleteConversationsForCandidate } from "@/features/ai-chat/data";
 import {
   interviewTypeLabel,
   interviewModeLabel,
@@ -107,8 +105,11 @@ import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
 import { storage } from "@/lib/storage";
-import { isWorkspaceStorageKey } from "@/lib/storage-validation";
-import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
+
+export { workspaceStorageKeyFromUrl };
+import { addressesOf, candidateDocumentIds } from "./lifecycle/context";
+import { eraseDomains, eraseStorageKeys, findCandidatePayloads } from "./lifecycle/registry";
 
 export type CandidateApplicationStatus =
   | "active"
@@ -378,29 +379,6 @@ function criterionDetailsByLabel(value: unknown): Map<string, Pick<AiEvaluationC
     }
   }
   return details;
-}
-
-export function workspaceStorageKeyFromUrl(
-  workspaceId: string,
-  fileUrl: string,
-) {
-  const resumeKey = resumeKeyFromUrl(fileUrl);
-  if (resumeKey && isWorkspaceStorageKey(workspaceId, resumeKey, "resumes")) {
-    return resumeKey;
-  }
-
-  const path = fileUrl.startsWith("/")
-    ? fileUrl
-    : (() => {
-        try {
-          return new URL(fileUrl).pathname;
-        } catch {
-          return fileUrl;
-        }
-      })();
-  const marker = path.indexOf("workspaces/");
-  const key = marker >= 0 ? path.slice(marker) : null;
-  return key && isWorkspaceStorageKey(workspaceId, key, "images") ? key : null;
 }
 
 /**
@@ -2220,200 +2198,23 @@ export async function permanentlyDeleteCandidate(
     );
   const applicationIds = applicationRows.map((row) => row.id);
 
+  const ref = { workspaceId: workspace.id, candidateId };
   // Candidate rows cascade-delete most ATS data, but several historical and
-  // hub tables intentionally use SET NULL or have polymorphic links. Collect
-  // those records explicitly so a deleted candidate cannot reappear in other
-  // sections of the product.
-  const [
-    associatedDocuments,
-    requestedDocuments,
-    mailAttachmentRows,
-    mailMessageRows,
-    mailThreadRows,
-    legacyMessageRows,
-    candidateFileRows,
-    candidateSignatureRows,
-  ] = await Promise.all([
-    db
-      .select({ documentId: documentAssociations.documentId })
-      .from(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspace.id),
-          or(
-            and(
-              eq(documentAssociations.targetType, "candidate"),
-              eq(documentAssociations.targetId, candidateId),
-            ),
-            applicationIds.length > 0
-              ? and(
-                  eq(documentAssociations.targetType, "application"),
-                  inArray(documentAssociations.targetId, applicationIds),
-                )
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({ documentId: documentRequests.documentId })
-      .from(documentRequests)
-      .where(
-        and(
-          eq(documentRequests.workspaceId, workspace.id),
-          or(
-            eq(documentRequests.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(documentRequests.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({
-        messageId: mailAttachments.messageId,
-        storageKey: mailAttachments.storageKey,
-      })
-      .from(mailAttachments)
-      .innerJoin(
-        mailMessages,
-        and(
-          eq(mailMessages.id, mailAttachments.messageId),
-          eq(mailMessages.workspaceId, workspace.id),
-        ),
-      )
-      .where(
-        and(
-          eq(mailAttachments.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({ id: mailMessages.id, threadId: mailMessages.threadId })
-      .from(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({ id: mailThreads.id })
-      .from(mailThreads)
-      .where(
-        and(
-          eq(mailThreads.workspaceId, workspace.id),
-          or(
-            eq(mailThreads.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailThreads.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({
-        id: candidateMessages.id,
-        attachments: candidateMessages.attachments,
-      })
-      .from(candidateMessages)
-      .where(
-        and(
-          eq(candidateMessages.workspaceId, workspace.id),
-          eq(candidateMessages.candidateId, candidateId),
-        ),
-      ),
-    db
-      .select({ id: candidateFiles.id, fileUrl: candidateFiles.fileUrl })
-      .from(candidateFiles)
-      .where(
-        and(
-          eq(candidateFiles.workspaceId, workspace.id),
-          eq(candidateFiles.candidateId, candidateId),
-        ),
-      ),
-    db
-      .select({ storageKey: savedSignatures.storageKey })
-      .from(savedSignatures)
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspace.id),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, candidateId),
-        ),
-      ),
-  ]);
-
-  const documentIds = [
-    ...associatedDocuments.map((row) => row.documentId),
-    ...requestedDocuments.map((row) => row.documentId),
-  ].filter((id): id is string => Boolean(id));
-  const legacyCandidateFileIds = candidateFileRows.map((row) => row.id);
-  const legacyDocuments =
-    legacyCandidateFileIds.length > 0
+  // hub tables intentionally use SET NULL or have polymorphic links. Each
+  // domain of `lifecycle/` erases its own.
+  const uniqueDocumentIds = await candidateDocumentIds(db, ref, applicationIds);
+  const documentRows =
+    uniqueDocumentIds.length > 0
       ? await db
-          .select({ id: documents.id })
+          .select({ signatureEnvelopeRefId: documents.signatureEnvelopeRefId })
           .from(documents)
           .where(
             and(
               eq(documents.workspaceId, workspace.id),
-              inArray(documents.legacyCandidateFileId, legacyCandidateFileIds),
+              inArray(documents.id, uniqueDocumentIds),
             ),
           )
       : [];
-  const uniqueDocumentIds = [
-    ...new Set([...documentIds, ...legacyDocuments.map((row) => row.id)]),
-  ];
-
-  const [documentRows, versionRows, signatureArtifactRows, fileRows] =
-    await Promise.all([
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({
-              storageKey: documents.storageKey,
-              signatureEnvelopeRefId: documents.signatureEnvelopeRefId,
-            })
-            .from(documents)
-            .where(
-              and(
-                eq(documents.workspaceId, workspace.id),
-                inArray(documents.id, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({ storageKey: documentVersions.storageKey })
-            .from(documentVersions)
-            .where(
-              and(
-                eq(documentVersions.workspaceId, workspace.id),
-                inArray(documentVersions.documentId, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({ storageKey: signatureArtifacts.storageKey })
-            .from(signatureArtifacts)
-            .where(
-              and(
-                eq(signatureArtifacts.workspaceId, workspace.id),
-                inArray(signatureArtifacts.documentId, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      Promise.resolve(candidateFileRows),
-    ]);
 
   const candidateOfferRows = await db
     .select({ signatureEnvelopeRefId: offers.signatureEnvelopeRefId })
@@ -2455,19 +2256,6 @@ export async function permanentlyDeleteCandidate(
           )
       : [];
 
-  const legacyAttachmentKeys = legacyMessageRows.flatMap((row) =>
-    Array.isArray(row.attachments)
-      ? row.attachments.flatMap((attachment) =>
-          typeof attachment === "object" &&
-          attachment !== null &&
-          "storageKey" in attachment &&
-          typeof attachment.storageKey === "string"
-            ? [attachment.storageKey]
-            : [],
-        )
-      : [],
-  );
-
   const [heldDocument] =
     uniqueDocumentIds.length > 0
       ? await db
@@ -2488,27 +2276,21 @@ export async function permanentlyDeleteCandidate(
   // Candidate rows cascade-delete, but object storage does not. Remove every
   // workspace-owned resume, hub document, mail attachment, and avatar first;
   // fail closed if any object cannot be erased so the request can be retried.
+  const owned = await eraseStorageKeys({
+    ...ref,
+    executor: db,
+    applicationIds,
+    addresses: await addressesOf(db, ref, { includeOwn: true }),
+  });
   const storageKeys = new Set(
-    [
-      ...fileRows.map((file) => file.fileUrl),
-      ...documentRows.map((file) => file.storageKey),
-      ...versionRows.map((file) => file.storageKey),
-      ...signatureArtifactRows.map((file) => file.storageKey),
-      ...candidateSignatureRows.map((file) => file.storageKey),
-      ...mailAttachmentRows.map((file) => file.storageKey),
-      ...legacyAttachmentKeys.filter((key) =>
-        key.startsWith(`mailboxes/${workspace.id}/`),
-      ),
-      candidate.avatarUrl,
-    ]
+    owned.keys
       .filter((url): url is string => Boolean(url))
       .map((url) => workspaceStorageKeyFromUrl(workspace.id, url) ?? url)
       .filter(
         (key) =>
           key.startsWith(`workspaces/${workspace.id}/`) ||
           key.startsWith(`mailboxes/${workspace.id}/`),
-      )
-      .filter((key): key is string => Boolean(key)),
+      ),
   );
   const storageResults = await Promise.allSettled(
     [...storageKeys].map((key) => storage.delete(key)),
@@ -2618,234 +2400,20 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Erase the candidate's AI chat history (IA-02 / GDPR Art. 17). Conversations
-  // linked via candidateId also cascade-delete their messages; this explicit
-  // delete covers the same rows and is safe to run regardless.
-  await deleteConversationsForCandidate(candidateId, workspace.id);
-
-  const canonicalMessageIds = mailMessageRows.map((row) => row.id);
-  const canonicalThreadIds = [
-    ...new Set([
-      ...mailThreadRows.map((row) => row.id),
-      ...mailMessageRows.map((row) => row.threadId),
-    ]),
-  ];
-  const legacyMessageIds = legacyMessageRows.map((row) => row.id);
+  const payloads = (await findCandidatePayloads([ref], { includeOwnAddress: true })).get(candidateId)!;
 
   const now = new Date();
   const [deleted] = await db.transaction(async (tx) => {
-    // Voluntary self-identification answers go explicitly (the FK would also
-    // cascade), so erasure never depends on a constraint staying in place.
-    await deleteSelfIdentification({ workspaceId: workspace.id, candidateId }, tx);
-    // Remove polymorphic/history rows before the candidate FK is gone. These
-    // are the records that previously survived as orphaned traces.
-    await tx
-      .delete(activityEvents)
-      .where(
-        and(
-          eq(activityEvents.workspaceId, workspace.id),
-          or(
-            and(
-              eq(activityEvents.entityType, "candidate"),
-              eq(activityEvents.entityId, candidateId),
-            ),
-            applicationIds.length > 0
-              ? and(
-                  eq(activityEvents.entityType, "application"),
-                  inArray(activityEvents.entityId, applicationIds),
-                )
-              : undefined,
-          ),
-        ),
-      );
-    const relatedEntityIds = [candidateId, ...applicationIds];
-    const relatedIdsPattern = relatedEntityIds.join("|");
-    await tx
-      .delete(tasks)
-      .where(
-        and(
-          eq(tasks.workspaceId, workspace.id),
-          or(
-            eq(tasks.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(tasks.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(notifications)
-      .where(
-        and(
-          eq(notifications.workspaceId, workspace.id),
-          sql`coalesce(${notifications.metadata}::text, '') ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(emailOutbox)
-      .where(
-        and(
-          eq(emailOutbox.workspaceId, workspace.id),
-          sql`${emailOutbox.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(webhookDeliveries)
-      .where(
-        and(
-          eq(webhookDeliveries.workspaceId, workspace.id),
-          sql`${webhookDeliveries.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(slackDeliveries)
-      .where(
-        and(
-          eq(slackDeliveries.workspaceId, workspace.id),
-          sql`${slackDeliveries.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(domainEventOutbox)
-      .where(
-        and(
-          eq(domainEventOutbox.workspaceId, workspace.id),
-          or(
-            inArray(domainEventOutbox.aggregateId, relatedEntityIds),
-            sql`${domainEventOutbox.payload}::text ~ ${relatedIdsPattern}`,
-          ),
-        ),
-      );
-    if (legacyMessageIds.length > 0 || canonicalMessageIds.length > 0) {
-      await tx
-        .delete(mailUnificationMigrations)
-        .where(
-          and(
-            eq(mailUnificationMigrations.workspaceId, workspace.id),
-            or(
-              legacyMessageIds.length > 0
-                ? inArray(
-                    mailUnificationMigrations.candidateMessageId,
-                    legacyMessageIds,
-                  )
-                : undefined,
-              canonicalMessageIds.length > 0
-                ? inArray(
-                    mailUnificationMigrations.mailMessageId,
-                    canonicalMessageIds,
-                  )
-                : undefined,
-            ),
-          ),
-        );
-    }
-    if (canonicalThreadIds.length > 0 || canonicalMessageIds.length > 0) {
-      await tx
-        .delete(mailIdempotencyKeys)
-        .where(
-          and(
-            eq(mailIdempotencyKeys.workspaceId, workspace.id),
-            or(
-              canonicalThreadIds.length > 0
-                ? inArray(mailIdempotencyKeys.threadId, canonicalThreadIds)
-                : undefined,
-              canonicalMessageIds.length > 0
-                ? inArray(
-                    mailIdempotencyKeys.mailMessageId,
-                    canonicalMessageIds,
-                  )
-                : undefined,
-              eq(mailIdempotencyKeys.candidateId, candidateId),
-              applicationIds.length > 0
-                ? inArray(mailIdempotencyKeys.applicationId, applicationIds)
-                : undefined,
-            ),
-          ),
-        );
-    }
-    await tx
-      .delete(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(mailThreads)
-      .where(
-        and(
-          eq(mailThreads.workspaceId, workspace.id),
-          or(
-            eq(mailThreads.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailThreads.applicationId, applicationIds)
-              : undefined,
-            canonicalThreadIds.length > 0
-              ? inArray(mailThreads.id, canonicalThreadIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(candidatePortalMagicLinks)
-      .where(
-        and(
-          eq(candidatePortalMagicLinks.workspaceId, workspace.id),
-          sql`lower(${candidatePortalMagicLinks.email}) = lower(${candidate.email})`,
-        ),
-      );
-    if (uniqueDocumentIds.length > 0) {
-      await tx
-        .delete(documents)
-        .where(
-          and(
-            eq(documents.workspaceId, workspace.id),
-            inArray(documents.id, uniqueDocumentIds),
-          ),
-        );
-    }
-    await tx
-      .delete(savedSignatures)
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspace.id),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, candidateId),
-        ),
-      );
-    await tx
-      .update(dsarRequests)
-      .set({
-        status: "completed",
-        processedBy,
-        notes: sql`concat_ws(E'\\n\\n', ${dsarRequests.notes}, 'Erasure fulfilled by permanent candidate deletion.')`,
-        completedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(dsarRequests.workspaceId, workspace.id),
-          eq(dsarRequests.candidateId, candidateId),
-          eq(dsarRequests.type, "erasure"),
-          inArray(dsarRequests.status, ["pending", "processing", "blocked"]),
-        ),
-      );
-    return tx
-      .delete(candidates)
-      .where(
-        and(
-          eq(candidates.id, candidateId),
-          eq(candidates.workspaceId, workspace.id),
-          isNotNull(candidates.deletedAt),
-        ),
-      )
-      .returning({ id: candidates.id });
+    const trashed = and(
+      eq(candidates.id, candidateId),
+      eq(candidates.workspaceId, workspace.id),
+      isNotNull(candidates.deletedAt),
+    );
+    // Restored or deleted since the checks above: leave everything as it is.
+    const [locked] = await tx.select({ id: candidates.id }).from(candidates).where(trashed).for("update");
+    if (!locked) return [];
+    await eraseDomains(tx, ref, payloads, { processedBy, now });
+    return tx.delete(candidates).where(trashed).returning({ id: candidates.id });
   });
 
   if (deleted) {
@@ -2863,15 +2431,15 @@ export async function permanentlyDeleteCandidate(
       ok: true,
       stats: {
         applications: applicationIds.length,
-        candidateFiles: candidateFileRows.length,
-        legacyMessages: legacyMessageRows.length,
-        mailAttachments: mailAttachmentRows.length,
-        mailMessages: mailMessageRows.length,
-        mailThreads: canonicalThreadIds.length,
-        documents: uniqueDocumentIds.length,
-        documentVersions: versionRows.length,
-        signatureArtifacts: signatureArtifactRows.length,
-        savedSignatures: candidateSignatureRows.length,
+        candidateFiles: owned.stats.candidateFiles!,
+        legacyMessages: owned.stats.legacyMessages!,
+        mailAttachments: owned.stats.mailAttachments!,
+        mailMessages: owned.stats.mailMessages!,
+        mailThreads: owned.stats.mailThreads!,
+        documents: owned.stats.documents!,
+        documentVersions: owned.stats.documentVersions!,
+        signatureArtifacts: owned.stats.signatureArtifacts!,
+        savedSignatures: owned.stats.savedSignatures!,
         interviews: linkedInterviews.length,
         externalInterviewResources,
         externalSignatureRequests: activeExternalSignatures.length,

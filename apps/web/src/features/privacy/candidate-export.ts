@@ -1,23 +1,16 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import {
-  aiEvaluations,
-  aiEvaluationRevisions,
-  applicationAnswers,
-  applicationQuestions,
   applications,
-  candidateFiles,
-  candidateTags,
   candidates,
-  consentRecords,
   db,
   dsarRequests,
-  evaluationCriterionResults,
   jobs,
-  mailMessages,
 } from "@harly/db";
+import { addressesOf } from "@/features/candidates/lifecycle/context";
+import { exportDomains } from "@/features/candidates/lifecycle/registry";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
@@ -80,183 +73,31 @@ export async function buildCandidateDataExport(input: {
   // The candidate downloads this from the portal: it says what the portal says.
   const candidateApplications = await asCandidateSees(input.workspaceId, storedApplications);
 
-  const applicationIds = candidateApplications.map((application) => application.id);
-  const answers = applicationIds.length
-    ? await db
-        .select({
-          applicationId: applicationAnswers.applicationId,
-          label: applicationQuestions.label,
-          type: applicationQuestions.type,
-          askedAs: applicationAnswers.questionLabel,
-          askedType: applicationAnswers.questionType,
-          answer: applicationAnswers.answer,
-        })
-        .from(applicationAnswers)
-        .innerJoin(
-          applicationQuestions,
-          eq(applicationQuestions.id, applicationAnswers.questionId),
-        )
-        .where(
-          and(
-            eq(applicationAnswers.workspaceId, input.workspaceId),
-            inArray(applicationAnswers.applicationId, applicationIds),
-          ),
-        )
-        .orderBy(applicationQuestions.order)
-    : [];
-  const answersByApplication = new Map<string, JsonRecord[]>();
-  for (const answer of answers) {
-    const list = answersByApplication.get(answer.applicationId) ?? [];
-    list.push({
-      label: answer.askedAs ?? answer.label,
-      type: answer.askedType ?? answer.type,
-      answer: answer.answer,
-    });
-    answersByApplication.set(answer.applicationId, list);
-  }
-
-  const [files, tags, consents, evaluations, evaluationRevisions, evaluationEvidence, messages] = await Promise.all([
-    db
-      .select({
-        fileName: candidateFiles.fileName,
-        fileType: candidateFiles.fileType,
-        fileSize: candidateFiles.fileSize,
-        parsedSummary: candidateFiles.parsedSummary,
-        parsedSkills: candidateFiles.parsedSkills,
-        parsedEducation: candidateFiles.parsedEducation,
-        parsedExperienceYears: candidateFiles.parsedExperienceYears,
-        parsedExperience: candidateFiles.parsedExperience,
-        parsedEducationItems: candidateFiles.parsedEducationItems,
-        createdAt: candidateFiles.createdAt,
-      })
-      .from(candidateFiles)
-      .where(
-        and(
-          eq(candidateFiles.workspaceId, input.workspaceId),
-          eq(candidateFiles.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(asc(candidateFiles.createdAt)),
-    db
-      .select({ label: candidateTags.label, createdAt: candidateTags.createdAt })
-      .from(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.workspaceId, input.workspaceId),
-          eq(candidateTags.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(asc(candidateTags.label)),
-    db
-      .select({
-        type: consentRecords.consentType,
-        text: consentRecords.consentText,
-        granted: consentRecords.granted,
-        withdrawnAt: consentRecords.withdrawnAt,
-        createdAt: consentRecords.createdAt,
-      })
-      .from(consentRecords)
-      .where(
-        and(
-          eq(consentRecords.workspaceId, input.workspaceId),
-          eq(consentRecords.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(asc(consentRecords.createdAt)),
-    db
-      .select({
-        applicationId: aiEvaluations.applicationId,
-        source: aiEvaluations.source,
-        engine: aiEvaluations.engine,
-        engineVersion: aiEvaluations.engineVersion,
-        rubricVersion: aiEvaluations.rubricVersion,
-        inputHash: aiEvaluations.inputHash,
-        outputHash: aiEvaluations.outputHash,
-        candidateFactsSnapshot: aiEvaluations.candidateFactsSnapshot,
-        skillProfilesSnapshot: aiEvaluations.skillProfilesSnapshot,
-        evaluationMetadataSnapshot: aiEvaluations.evaluationMetadataSnapshot,
-        criterionDetailsSnapshot: aiEvaluations.criterionDetailsSnapshot,
-        impactHighlightsSnapshot: aiEvaluations.impactHighlightsSnapshot,
-        evidenceCoverage: aiEvaluations.evidenceCoverage,
-        confidence: aiEvaluations.confidence,
-        requiresHumanReview: aiEvaluations.requiresHumanReview,
-        provider: aiEvaluations.provider,
-        modelId: aiEvaluations.modelId,
-        score: aiEvaluations.score,
-        recommendation: aiEvaluations.recommendation,
-        summary: aiEvaluations.summary,
-        strengths: aiEvaluations.strengths,
-        gaps: aiEvaluations.gaps,
-        criteria: aiEvaluations.criteria,
-        usedResume: aiEvaluations.usedResume,
-        createdAt: aiEvaluations.createdAt,
-        updatedAt: aiEvaluations.updatedAt,
-      })
-      .from(aiEvaluations)
-      .where(
-        and(
-          eq(aiEvaluations.workspaceId, input.workspaceId),
-          eq(aiEvaluations.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(desc(aiEvaluations.updatedAt)),
-    applicationIds.length
-      ? db
-          .select({
-            evaluationId: aiEvaluationRevisions.evaluationId,
-            applicationId: aiEvaluationRevisions.applicationId,
-            revision: aiEvaluationRevisions.revision,
-            snapshot: aiEvaluationRevisions.snapshot,
-            createdAt: aiEvaluationRevisions.createdAt,
-          })
-          .from(aiEvaluationRevisions)
-          .where(
-            and(
-              eq(aiEvaluationRevisions.workspaceId, input.workspaceId),
-              inArray(aiEvaluationRevisions.applicationId, applicationIds),
-            ),
-          )
-          .orderBy(desc(aiEvaluationRevisions.createdAt))
-      : Promise.resolve([]),
-    db
-      .select({
-        evaluationId: evaluationCriterionResults.evaluationId,
-        criterionKey: evaluationCriterionResults.criterionKey,
-        label: evaluationCriterionResults.label,
-        status: evaluationCriterionResults.status,
-        score: evaluationCriterionResults.score,
-        weight: evaluationCriterionResults.weight,
-        evidence: evaluationCriterionResults.evidence,
-        evidenceSource: evaluationCriterionResults.evidenceSource,
-        confidence: evaluationCriterionResults.confidence,
-        missingReason: evaluationCriterionResults.missingReason,
-      })
-      .from(evaluationCriterionResults)
-      .innerJoin(aiEvaluations, eq(aiEvaluations.id, evaluationCriterionResults.evaluationId))
-      .where(
-        and(
-          eq(aiEvaluations.workspaceId, input.workspaceId),
-          eq(aiEvaluations.candidateId, input.candidateId),
-        ),
-      ),
-    db
-      .select({
-        direction: mailMessages.direction,
-        fromEmail: mailMessages.fromEmail,
-        toEmails: mailMessages.toEmails,
-        subject: mailMessages.subject,
-        textBody: mailMessages.textBody,
-        receivedAt: mailMessages.receivedAt,
-      })
-      .from(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.workspaceId, input.workspaceId),
-          eq(mailMessages.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(asc(mailMessages.receivedAt)),
-  ]);
+  const statusSeen = new Map(candidateApplications.map((row) => [row.id, row.status]));
+  const ref = { workspaceId: input.workspaceId, candidateId: input.candidateId };
+  const sections = await exportDomains({
+    ...ref,
+    email: candidate.email,
+    addresses: await addressesOf(db, ref, { includeOwn: true }),
+    applicationIds: candidateApplications.map((application) => application.id),
+    heldApplicationIds: new Set(
+      storedApplications
+        .filter((row) => statusSeen.get(row.id) !== row.status)
+        .map((row) => row.id),
+    ),
+    applications: candidateApplications,
+  });
+  const {
+    applications: exportedApplications,
+    files,
+    tags,
+    consents,
+    aiEvaluations,
+    aiEvaluationRevisions,
+    evaluationEvidence,
+    messages,
+    ...added
+  } = sections;
 
   return {
     schemaVersion: "1.0",
@@ -279,20 +120,19 @@ export async function buildCandidateDataExport(input: {
       experienceEntries: candidate.experienceEntries,
       createdAt: candidate.createdAt,
       updatedAt: candidate.updatedAt,
+      earliestStartDate: valueOrNull(candidate.earliestStartDate),
+      noticePeriod: valueOrNull(candidate.noticePeriod),
+      interviewAvailability: valueOrNull(candidate.interviewAvailability),
     },
-    applications: candidateApplications.map((application) => ({
-      ...application,
-      // Internal: the portal names a step by what it means, never by its id.
-      currentStageId: undefined,
-      answers: answersByApplication.get(application.id) ?? [],
-    })),
+    applications: exportedApplications,
     files,
     tags,
     consents,
-    aiEvaluations: evaluations,
-    aiEvaluationRevisions: evaluationRevisions,
+    aiEvaluations,
+    aiEvaluationRevisions,
     evaluationEvidence,
     messages,
+    ...added,
   };
 }
 

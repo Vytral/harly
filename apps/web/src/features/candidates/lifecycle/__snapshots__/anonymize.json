@@ -4,6 +4,7 @@
   "mailboxes/WS/attachments/mineword",
   "mailboxes/WS/legacy/mineword",
   "workspaces/WS/documents/mineword",
+  "workspaces/WS/drafts/mineword",
   "workspaces/WS/signatures/mineword",
   "workspaces/WS/versions/mineword"
  ],
@@ -50,7 +51,7 @@
    "other: kept"
   ],
   "application_drafts": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "application_questions": [
@@ -101,7 +102,7 @@
    "other: kept"
   ],
   "candidate_links": [
-   "mine: kept x3",
+   "mine: deleted x3",
    "other: kept x3"
   ],
   "candidate_messages": [
@@ -145,11 +146,11 @@
    "other: kept"
   ],
   "candidate_requests": [
-   "mine: kept",
+   "mine: updated answer_note=null payload={\"requestedExpiresAt\":\"2030-01-01\"}",
    "other: kept"
   ],
   "candidate_survey_invites": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "candidate_survey_responses": [
@@ -160,7 +161,7 @@
    "other: kept"
   ],
   "candidates": [
-   "mine: updated address=null anonymized_at=\"<time>\" avatar_url=null education_entries=[] email=\"redacted+mine.candidate@anonymized.invalid\" experience_entries=[] first_name=\"Redacted\" github_url=null headline=null last_name=\"Candidate\" linkedin_url=null location=null phone=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
+   "mine: updated address=null anonymized_at=\"<time>\" avatar_url=null earliest_start_date=null education_entries=[] email=\"redacted+mine.candidate@anonymized.invalid\" experience_entries=[] first_name=\"Redacted\" github_url=null headline=null interview_availability=null last_name=\"Candidate\" linkedin_url=null location=null notice_period=null phone=null search_text=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
    "other: kept"
   ],
   "consent_records": [
@@ -196,8 +197,7 @@
    "other: kept"
   ],
   "email_outbox": [
-   "mine: deleted x2",
-   "mine: kept",
+   "mine: deleted x3",
    "other: kept x3"
   ],
   "email_suppressions": [
@@ -213,19 +213,19 @@
    "other: kept"
   ],
   "evaluation_reviews": [
-   "mine: updated evaluation_id=null",
+   "mine: updated evaluation_id=null note=null",
    "other: kept"
   ],
   "external_refs": [
-   "mine: kept x2",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "hiring_decisions": [
-   "mine: kept",
+   "mine: updated rationale=null snapshot=null",
    "other: kept"
   ],
   "import_items": [
-   "mine: kept x2",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "import_runs": [
@@ -237,11 +237,11 @@
    "other: kept"
   ],
   "interview_holds": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "interview_invitations": [
-   "mine: kept",
+   "mine: updated candidate_note=null candidate_time_zone=null close_reason=\"application_closed\" note_at=null rules={\"v\":1,\"duration\":30} status=\"revoked\" token_version=2",
    "other: kept"
   ],
   "interview_participants": [
@@ -257,7 +257,7 @@
    "other: kept"
   ],
   "job_alert_subscriptions": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "job_stages": [
@@ -346,7 +346,7 @@
    "other: kept"
   ],
   "talent_consents": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "tasks": [
@@ -355,7 +355,7 @@
    "other: kept x2"
   ],
   "team_email_queue": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "user": [
@@ -373,8 +373,7 @@
    "-: kept x2"
   ],
   "workflow_action_effects": [
-   "mine: kept",
-   "mine: updated error=null result=null",
+   "mine: updated error=null result=null x2",
    "other: kept x2"
   ],
   "workflow_definitions": [
@@ -382,23 +381,19 @@
    "other: kept"
   ],
   "workflow_node_attempts": [
-   "mine: kept",
-   "mine: updated error_details=null",
+   "mine: updated error_details=null x2",
    "other: kept x2"
   ],
   "workflow_node_executions": [
-   "mine: kept",
-   "mine: updated error_details=null finished_at=\"<time>\" input_snapshot=null output=null status=\"cancelled\" updated_at=\"<time>\"",
+   "mine: updated error_details=null finished_at=\"<time>\" input_snapshot=null output=null status=\"cancelled\" updated_at=\"<time>\" x2",
    "other: kept x2"
   ],
   "workflow_run_steps": [
-   "mine: kept",
-   "mine: updated action_input={} result=null",
+   "mine: updated action_input={} result=null x2",
    "other: kept x2"
   ],
   "workflow_runs": [
-   "mine: kept",
-   "mine: updated cancel_requested_at=\"<time>\" cancelled_at=\"<time>\" condition_result=null context_snapshot=null error=null finished_at=\"<time>\" status=\"cancelled\" trigger_payload={} updated_at=\"<time>\"",
+   "mine: updated cancel_requested_at=\"<time>\" cancelled_at=\"<time>\" condition_result=null context_snapshot=null error=null finished_at=\"<time>\" status=\"cancelled\" trigger_payload={} updated_at=\"<time>\" x2",
    "other: kept x2"
   ],
   "workflow_trigger_log": [

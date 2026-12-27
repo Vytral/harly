@@ -349,8 +349,9 @@ export async function persistConversation(input: PersistInput): Promise<void> {
 export async function deleteConversationsForCandidate(
   candidateId: string,
   workspaceId: string,
+  executor: Pick<typeof db, "select" | "delete"> = db,
 ): Promise<void> {
-  const linkedViaMention = await db
+  const linkedViaMention = await executor
     .select({ conversationId: aiConversationCandidates.conversationId })
     .from(aiConversationCandidates)
     .innerJoin(
@@ -367,7 +368,7 @@ export async function deleteConversationsForCandidate(
     ...new Set(linkedViaMention.map((row) => row.conversationId)),
   ];
 
-  await db
+  await executor
     .delete(aiConversations)
     .where(
       and(

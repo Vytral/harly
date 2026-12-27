@@ -1,11 +1,12 @@
 {
- "result": "{\"applications\":1,\"candidateFiles\":1,\"legacyMessages\":1,\"mailAttachments\":1,\"mailMessages\":1,\"mailThreads\":1,\"documents\":1,\"documentVersions\":1,\"signatureArtifacts\":1,\"savedSignatures\":1,\"interviews\":0,\"externalInterviewResources\":0,\"externalSignatureRequests\":0,\"storageObjects\":8,\"durationMs\":0}",
+ "result": "{\"applications\":1,\"candidateFiles\":1,\"legacyMessages\":1,\"mailAttachments\":1,\"mailMessages\":1,\"mailThreads\":1,\"documents\":1,\"documentVersions\":1,\"signatureArtifacts\":1,\"savedSignatures\":1,\"interviews\":0,\"externalInterviewResources\":0,\"externalSignatureRequests\":0,\"storageObjects\":9,\"durationMs\":0}",
  "storage": [
   "mailboxes/WS/attachments/mineword",
   "mailboxes/WS/legacy/mineword",
   "workspaces/WS/artifacts/mineword",
   "workspaces/WS/avatar/mineword",
   "workspaces/WS/documents/mineword",
+  "workspaces/WS/drafts/mineword",
   "workspaces/WS/files/mineword",
   "workspaces/WS/signatures/mineword",
   "workspaces/WS/versions/mineword"
@@ -17,7 +18,7 @@
    "other: kept x3"
   ],
   "ai_action_receipts": [
-   "mine: kept",
+   "mine: updated result=null",
    "other: kept"
   ],
   "ai_conversation_candidates": [
@@ -41,7 +42,7 @@
    "other: kept"
   ],
   "api_idempotency_keys": [
-   "mine: kept",
+   "mine: updated response_body=null",
    "other: kept"
   ],
   "api_keys": [
@@ -52,7 +53,7 @@
    "other: kept"
   ],
   "application_drafts": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "application_questions": [
@@ -71,11 +72,11 @@
    "other: kept"
   ],
   "automation_ai_jobs": [
-   "mine: kept",
+   "mine: updated error=null input={} result=null",
    "other: kept"
   ],
   "automation_ai_proposals": [
-   "mine: kept",
+   "mine: updated simulation=null",
    "other: kept"
   ],
   "bulk_operation_items": [
@@ -106,8 +107,7 @@
    "other: kept"
   ],
   "candidate_links": [
-   "mine: deleted",
-   "mine: kept x2",
+   "mine: deleted x3",
    "other: kept x3"
   ],
   "candidate_messages": [
@@ -202,8 +202,7 @@
    "other: kept"
   ],
   "email_outbox": [
-   "mine: deleted",
-   "mine: kept x2",
+   "mine: deleted x3",
    "other: kept x3"
   ],
   "email_suppressions": [
@@ -223,7 +222,7 @@
    "other: kept"
   ],
   "external_refs": [
-   "mine: kept x2",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "hiring_decisions": [
@@ -231,7 +230,7 @@
    "other: kept"
   ],
   "import_items": [
-   "mine: kept x2",
+   "mine: deleted x2",
    "other: kept x2"
   ],
   "import_runs": [
@@ -263,7 +262,7 @@
    "other: kept"
   ],
   "job_alert_subscriptions": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ],
   "job_stages": [
@@ -380,7 +379,7 @@
    "-: kept x2"
   ],
   "workflow_action_effects": [
-   "mine: kept x2",
+   "mine: updated error=null result=null x2",
    "other: kept x2"
   ],
   "workflow_definitions": [
@@ -388,23 +387,24 @@
    "other: kept"
   ],
   "workflow_node_attempts": [
-   "mine: kept x2",
+   "mine: updated error_details=null x2",
    "other: kept x2"
   ],
   "workflow_node_executions": [
-   "mine: kept x2",
+   "mine: updated error_details=null finished_at=\"<time>\" input_snapshot=null output=null status=\"cancelled\" updated_at=\"<time>\" x2",
    "other: kept x2"
   ],
   "workflow_run_steps": [
-   "mine: kept x2",
+   "mine: updated action_input={} result=null x2",
    "other: kept x2"
   ],
   "workflow_runs": [
-   "mine: kept x2",
+   "mine: updated application_id=null cancel_requested_at=\"<time>\" cancelled_at=\"<time>\" candidate_id=null condition_result=null context_snapshot=null error=null finished_at=\"<time>\" status=\"cancelled\" trigger_payload={} updated_at=\"<time>\"",
+   "mine: updated cancel_requested_at=\"<time>\" cancelled_at=\"<time>\" condition_result=null context_snapshot=null error=null finished_at=\"<time>\" status=\"cancelled\" trigger_payload={} updated_at=\"<time>\"",
    "other: kept x2"
   ],
   "workflow_trigger_log": [
-   "mine: kept",
+   "mine: deleted",
    "other: kept"
   ]
  }

@@ -597,7 +597,7 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     const found = await findCandidatePayloads(
       [mine, neighbour].map(({ candidateId }) => ({ candidateId, workspaceId: fx.workspaceId })),
     );
-    expect(found.get(mine.candidateId)!.workflowRuns.sort()).toEqual([...mine.runIds].sort());
+    expect(found.get(mine.candidateId)!.rows.workflowRuns!.sort()).toEqual([...mine.runIds].sort());
     expect(
       await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId)),
     ).toBe("anonymized");

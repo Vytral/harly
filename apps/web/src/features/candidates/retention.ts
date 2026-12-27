@@ -1,33 +1,17 @@
 import "server-only";
 
-import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
+import { and, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 
-import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
-
-import {
-  aiEvaluations,
-  activityEvents,
-  applications,
-  candidateEmbeddings,
-  candidateFiles,
-  candidates,
-  db,
-  documentAssociations,
-  documentLegalHolds,
-  documentVersions,
-  documents,
-  evaluationJobs,
-} from "@harly/db";
+import { activityEvents, applications, candidates, db } from "@harly/db";
 
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
-import { workspaceStorageKeyFromUrl } from "./data";
+import type { PayloadMatches } from "./lifecycle/contract";
 import {
   candidateCopyStorageKeys,
   clearCandidateCopies,
   findCandidatePayloads,
 } from "./retention-copies";
-import type { PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
 
@@ -47,6 +31,8 @@ export type RetentionOutcome =
   | "anonymized"
   | "skipped_blocking_status"
   | "skipped_legal_hold"
+  | "skipped_talent_consent"
+  | "skipped_merged"
   | "failed";
 
 type DueCandidate = { id: string; workspaceId: string; thresholdMonths: number };
@@ -75,6 +61,7 @@ export async function findDueCandidatesForRetention(
     where ws."data_retention_enabled" = true
       and c."deleted_at" is null
       and c."anonymized_at" is null
+      and not ${hasLiveTalentConsent(sql`c."id"`)}
       and not exists (
         select 1 from "applications" a2
         where a2."candidate_id" = c."id" and a2."status" in ('active', 'hired')
@@ -103,12 +90,24 @@ export async function findDueCandidatesForRetention(
 }
 
 /**
+ * A talent consent that is neither withdrawn, superseded nor expired moves the
+ * automatic retention date. It blocks nothing a person asks for.
+ */
+function hasLiveTalentConsent(candidateId: SQL): SQL {
+  return sql`exists (
+    select 1 from "talent_consents" tc
+    where tc."candidate_id" = ${candidateId} and tc."withdrawn_at" is null
+      and tc."superseded_at" is null and tc."expires_at" > now()
+  )`;
+}
+
+/**
  * Anonymize one candidate for data-retention compliance: redact PII, delete
- * their documents' stored bytes, clear the copies on applications, messages
- * and operational payloads (`retention-copies.ts`), keep the candidate +
- * pipeline rows for historical metrics. Idempotent (guarded by `anonymizedAt is null`) and safe
- * to retry — storage deletion happens before any DB write, and the whole
- * write set is one transaction.
+ * their documents' stored bytes, clear every copy (`lifecycle/`) and keep the
+ * candidate + pipeline rows for historical metrics. Idempotent (guarded by
+ * `anonymizedAt is null`) and safe to retry — storage deletion happens before
+ * any DB write, and the whole write set is one transaction. The candidate row
+ * is locked for all of it, so a merge or a new application waits.
  */
 export async function anonymizeCandidateForRetention(
   candidateId: string,
@@ -117,96 +116,46 @@ export async function anonymizeCandidateForRetention(
   /** From `findCandidatePayloads` for the whole batch; found here when absent. */
   found?: PayloadMatches,
 ): Promise<RetentionOutcome> {
-  const [blocking] = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(and(eq(applications.candidateId, candidateId), inArray(applications.status, ["active", "hired"])))
-    .limit(1);
-  if (blocking) return "skipped_blocking_status";
-
-  const candidateApplications = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(eq(applications.candidateId, candidateId));
-  const applicationIds = candidateApplications.map((row) => row.id);
-
-  const associatedDocs = await db
-    .select({ documentId: documentAssociations.documentId })
-    .from(documentAssociations)
-    .where(
-      and(
-        eq(documentAssociations.workspaceId, workspaceId),
-        or(
-          and(eq(documentAssociations.targetType, "candidate"), eq(documentAssociations.targetId, candidateId)),
-          applicationIds.length > 0
-            ? and(eq(documentAssociations.targetType, "application"), inArray(documentAssociations.targetId, applicationIds))
-            : undefined,
-        ),
-      ),
-    );
-  const documentIds = [...new Set(associatedDocs.map((row) => row.documentId).filter((id): id is string => Boolean(id)))];
-
-  // documentLegalHolds restricts deletion of its document even after release
-  // (see the schema comment) — any hold history at all blocks this candidate.
-  if (documentIds.length > 0) {
-    const [hold] = await db
-      .select({ id: documentLegalHolds.id })
-      .from(documentLegalHolds)
-      .where(inArray(documentLegalHolds.documentId, documentIds))
-      .limit(1);
-    if (hold) return "skipped_legal_hold";
-  }
-
-  const [documentRows, versionRows, fileRows, candidateRow, copyKeys] = await Promise.all([
-    documentIds.length > 0
-      ? db.select({ storageKey: documents.storageKey }).from(documents).where(inArray(documents.id, documentIds))
-      : Promise.resolve([]),
-    documentIds.length > 0
-      ? db
-          .select({ storageKey: documentVersions.storageKey })
-          .from(documentVersions)
-          .where(inArray(documentVersions.documentId, documentIds))
-      : Promise.resolve([]),
-    db.select({ fileUrl: candidateFiles.fileUrl }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)),
-    db.select({ avatarUrl: candidates.avatarUrl }).from(candidates).where(eq(candidates.id, candidateId)).limit(1),
-    candidateCopyStorageKeys({ candidateId, workspaceId }),
-  ]);
-
-  const rawKeys = [...documentRows.map((r) => r.storageKey), ...versionRows.map((r) => r.storageKey)];
-  const urlKeys = [...fileRows.map((r) => r.fileUrl), candidateRow[0]?.avatarUrl]
-    .filter((url): url is string => Boolean(url))
-    .map((url) => workspaceStorageKeyFromUrl(workspaceId, url))
-    .filter((key): key is string => Boolean(key));
-  const storageKeys = new Set([...rawKeys, ...urlKeys, ...copyKeys]);
-
-  const storageResults = await Promise.allSettled([...storageKeys].map((key) => storage.delete(key)));
-  if (storageResults.some((result) => result.status === "rejected")) {
-    log.error({ candidateId }, "retention: could not erase every stored object, will retry next run");
-    return "failed";
-  }
-
-  const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
-
+  const ref = { candidateId, workspaceId };
   try {
-    await db.transaction(async (tx) => {
-      if (documentIds.length > 0) {
-        await tx.delete(documents).where(inArray(documents.id, documentIds));
+    const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
+    return await db.transaction(async (tx): Promise<RetentionOutcome> => {
+      const [candidate] = await tx
+        .select({ anonymizedAt: candidates.anonymizedAt, mergedIntoId: candidates.mergedIntoId })
+        .from(candidates)
+        .where(and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId)))
+        .for("update");
+      const [blocking] = await tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(and(eq(applications.candidateId, candidateId), inArray(applications.status, ["active", "hired"])))
+        .limit(1);
+      if (blocking) return "skipped_blocking_status";
+
+      // documentLegalHolds restricts deletion of its document even after release
+      // (see the schema comment) — any hold history at all blocks this candidate.
+      const [eligibility] = (await tx.execute(sql`
+        select ${underLegalHold(sql`${candidateId}::uuid`)} as "held",
+          ${hasLiveTalentConsent(sql`${candidateId}::uuid`)} as "consented"
+      `)) as unknown as Array<{ held: boolean; consented: boolean }>;
+      if (eligibility!.held) return "skipped_legal_hold";
+      // A merged record is an empty stub: its data belongs to the survivor now.
+      if (!candidate || candidate.mergedIntoId) return "skipped_merged";
+      if (candidate.anonymizedAt) return "failed";
+      if (eligibility!.consented) return "skipped_talent_consent";
+
+      const storageKeys = await candidateCopyStorageKeys(ref, { firstTime: true, executor: tx });
+      const storageResults = await Promise.allSettled(storageKeys.map((key) => storage.delete(key)));
+      if (storageResults.some((result) => result.status === "rejected")) {
+        log.error({ candidateId }, "retention: could not erase every stored object, will retry next run");
+        return "failed";
       }
-      // Derived artifacts can retain candidate data even after the raw resume
-      // is removed. They are not needed for anonymized historical metrics.
-      await tx.delete(aiEvaluations).where(eq(aiEvaluations.candidateId, candidateId));
-      await tx.delete(candidateEmbeddings).where(eq(candidateEmbeddings.candidateId, candidateId));
-      await tx.delete(evaluationJobs).where(eq(evaluationJobs.candidateId, candidateId));
-      await tx.delete(candidateFiles).where(eq(candidateFiles.candidateId, candidateId));
-      // Self-identification is special-category data: once the retention
-      // period ends it goes, even though anonymized pipeline metrics stay.
-      await deleteSelfIdentification({ workspaceId, candidateId }, tx);
 
       // Before the redaction below: it still needs the candidate's own address.
-      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds, payloads });
+      const { documentIds } = await clearCandidateCopies(tx, { ...ref, payloads, firstTime: true });
 
       const now = new Date();
-      const [updated] = await tx
+      await tx
         .update(candidates)
         .set({
           firstName: "Redacted",
@@ -224,12 +173,14 @@ export async function anonymizeCandidateForRetention(
           skills: [],
           educationEntries: [],
           experienceEntries: [],
+          searchText: null,
+          earliestStartDate: null,
+          noticePeriod: null,
+          interviewAvailability: null,
           anonymizedAt: now,
           updatedAt: now,
         })
-        .where(and(eq(candidates.id, candidateId), isNull(candidates.anonymizedAt)))
-        .returning({ id: candidates.id });
-      if (!updated) throw new Error("Candidate was already anonymized or removed.");
+        .where(eq(candidates.id, candidateId));
 
       await tx.insert(activityEvents).values({
         workspaceId,
@@ -239,13 +190,12 @@ export async function anonymizeCandidateForRetention(
         type: "candidate.anonymized",
         metadata: { reason: "data_retention", thresholdMonths, documentsDeleted: documentIds.length, redactionVersion: REDACTION_VERSION },
       });
+      return "anonymized";
     });
   } catch (error) {
     log.error({ error, candidateId }, "retention: anonymization transaction failed");
     return "failed";
   }
-
-  return "anonymized";
 }
 
 /** A document of this candidate, or of an application of theirs, was ever held. */
