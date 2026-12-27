@@ -1157,6 +1157,7 @@ const HANDLERS = {
         workspaceId: ctx.workspaceId,
         // A move the assistant makes is quiet, like a manual one.
         notifyCandidate: false,
+        surface: "ai_chat",
       });
       return {
         success: res.success,
@@ -1187,6 +1188,7 @@ const HANDLERS = {
         applicationIds: [input.applicationId],
         workspaceId: ctx.workspaceId,
         status: "rejected",
+        surface: "ai_chat",
         rejection: {
           reasonCode: input.reasonCode ?? LEGACY_REJECTION_REASON_CODE,
           note: input.note,
@@ -2063,6 +2065,7 @@ export async function undoAgentWriteAction(
             toStageId: undo.previousStageId,
             workspaceId: context.organization.id,
             notifyCandidate: false,
+            surface: "ai_chat",
           })
         : undo.kind === "deleteTask"
           ? await deleteTask(undo.taskId, undo.expectedUpdatedAt)

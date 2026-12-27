@@ -38,13 +38,13 @@ export type PipelineEmail = (
        * rejection template (the behavior before the choice existed).
        */
       templateId?: string | null;
-      /**
-       * Hold the email until then, so the recruiter can still change their
-       * mind. It stays pending (and cancellable) until this time.
-       */
-      sendAt?: Date;
     }
 ) & {
+  /**
+   * Hold the email until then, so the recruiter can still change their mind. It
+   * stays pending (and cancellable) until this time.
+   */
+  sendAt?: Date;
   /**
    * The stage the email announces. The delivery compares this id with the
    * application's stage at send time, so a stage rename never makes a still-true
@@ -81,7 +81,11 @@ export async function sendPipelineEmails(
   workspaceId: string,
   emails: readonly PipelineEmail[],
   actorId?: string,
-  options: { database?: typeof db } = {},
+  options: {
+    database?: typeof db;
+    /** A person asked for this email: a row that ended cancelled or failed is sent again. */
+    resend?: boolean;
+  } = {},
 ): Promise<PipelineEmailSummary> {
   if (emails.length === 0) return { queued: 0, sent: 0, failed: 0 };
   const database = options.database ?? db;
@@ -110,7 +114,9 @@ export async function sendPipelineEmails(
           `pipeline:${email.eventId}`,
           actorId,
           options.database,
-          email.type === "rejected" && email.sendAt ? { sendAt: email.sendAt } : undefined,
+          email.sendAt || options.resend
+            ? { sendAt: email.sendAt, resetTerminal: options.resend }
+            : undefined,
         ),
       );
     }

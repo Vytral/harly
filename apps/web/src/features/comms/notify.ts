@@ -4,14 +4,21 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { applications, candidates, db, user } from "@harly/db";
 
-import type { NotificationCopy } from "@/features/notifications/copy";
+import { withNotificationCopy, type NotificationCopy } from "@/features/notifications/copy";
 import { messagesFor } from "@/i18n/catalogs";
 import { translatorFor } from "@/i18n/translator";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
-import { createNotification } from "@/server/notify/inbox";
 
-import { decide, type CommsEvent, type DecideInput, type Decision } from "./decide";
+import {
+  decideMany,
+  type CommsDatabase,
+  type CommsEvent,
+  type DecideInput,
+  type Decision,
+} from "./decide";
+import { enqueueTeamEmail } from "./enqueue-team-email";
 import { kindForType, NOTIFICATION_KINDS } from "./kinds";
+import { writeNotices, type NoticeRow } from "./write";
 
 /** An existing outbox kind and its payload for one recipient. */
 export type NotifyEmail = {
@@ -22,66 +29,108 @@ export type NotifyEmail = {
 export type NotifyInput = DecideInput & {
   /** One per occurrence; repeating a call, even concurrently, delivers nothing twice. */
   dedupeKey: string;
-  copy: NotificationCopy;
-  href: string;
+  href?: string;
+  /** Catalog key, so the inbox renders the notice in the viewer's language. */
+  copy?: NotificationCopy;
+  /** The stored text; the English catalog entry when omitted. */
+  title?: string;
+  body?: string | null;
   /** Stored as `notifications.type`; default the kind of a team event. */
   notificationType?: string;
   metadata?: Record<string, unknown>;
-  /** Queued for the team members whose email mode is `now`. */
+  /**
+   * Who the notice is from, when they may also receive it (`actorUserId` never
+   * does); default `actorUserId`.
+   */
+  actorId?: string | null;
+  /** Queued for the team members whose email mode is not `off`. */
   teamEmail?: NotifyEmail;
   /** Queued when the candidate is to be emailed. Portal notices stay with the caller. */
   candidateEmail?: NotifyEmail;
 };
 
+/** `notifyMany()` for one event. */
+export async function notify(
+  input: NotifyInput,
+  database: CommsDatabase = db,
+): Promise<Decision> {
+  return (await notifyMany([input], database)).decisions[0]!;
+}
+
 /**
- * Decide, then deliver: in-app notices and queued email. The email is left for
- * the outbox worker (or the caller) to process. Batched and digest mail has no
- * queue yet, so those members only get the in-app notice.
+ * Decide, then deliver: in-app notices and queued email, with one set of queries
+ * however many events and members. The email is left for the outbox worker (or
+ * the caller) to process.
+ *
+ * A bulk operation that passes the same `dedupeKey` for every record, such as
+ * one naming its operation id, tells each member once.
  */
-export async function notify(input: NotifyInput, database: typeof db = db): Promise<Decision> {
-  const decision = await decide(input, database);
+export async function notifyMany(
+  inputs: readonly NotifyInput[],
+  database: CommsDatabase = db,
+): Promise<{ decisions: Decision[]; created: number }> {
+  const decisions = await decideMany(inputs, database);
+  const notices: NoticeRow[] = [];
+  inputs.forEach((input, index) => {
+    const type = input.notificationType ?? defaultType(input.event);
+    if (!kindForType(type) && !(type in NOTIFICATION_KINDS)) {
+      throw new Error(`Unregistered notification type: ${type}`);
+    }
+    const text = input.title === undefined ? englishCopy(type, input.copy) : null;
+    const metadata = input.copy
+      ? withNotificationCopy(input.metadata, input.copy)
+      : input.metadata;
+    for (const row of decisions[index]!.team) {
+      if (!row.inApp) continue;
+      notices.push({
+        workspaceId: input.workspaceId,
+        userId: row.userId,
+        actorId: input.actorId ?? input.actorUserId,
+        type,
+        title: input.title ?? text!.title,
+        body: input.body ?? text?.body ?? null,
+        href: input.href ?? null,
+        metadata: metadata ?? null,
+        dedupeKey: input.dedupeKey,
+      });
+    }
+  });
+  const created = await writeNotices(notices, database);
+  for (const [index, input] of inputs.entries()) {
+    await queueEmails(input, decisions[index]!, database);
+  }
+  return { decisions, created };
+}
+
+async function queueEmails(input: NotifyInput, decision: Decision, database: CommsDatabase) {
   const { event, workspaceId, dedupeKey } = input;
   const actorId = input.actorUserId ?? undefined;
 
-  const type = input.notificationType ?? defaultType(event);
-  if (!kindForType(type) && !(type in NOTIFICATION_KINDS)) {
-    throw new Error(`Unregistered notification type: ${type}`);
-  }
-  await createNotification({
-    database,
-    workspaceId,
-    recipientIds: decision.team.filter((row) => row.inApp).map((row) => row.userId),
-    actorId,
-    type,
-    ...englishCopy(type, input.copy),
-    href: input.href,
-    metadata: input.metadata,
-    copy: input.copy,
-    dedupeKey,
-  });
-
-  const immediate = decision.team.filter((row) => row.email.mode === "now");
-  if (input.teamEmail && immediate.length > 0) {
+  const emailed = decision.team.filter((row) => row.email.mode !== "off");
+  if (input.teamEmail && emailed.length > 0) {
     const addresses = await database
       .select({ userId: user.id, email: user.email })
       .from(user)
       .where(
         inArray(
           user.id,
-          immediate.map((row) => row.userId),
+          emailed.map((row) => row.userId),
         ),
       );
     for (const to of addresses) {
-      const notBefore = immediate.find((row) => row.userId === to.userId)!.email.notBefore;
-      await enqueueEmailOutbox(
+      const { mode, notBefore } = emailed.find((row) => row.userId === to.userId)!.email;
+      if (mode === "off") continue;
+      await enqueueTeamEmail({
         workspaceId,
-        input.teamEmail.kind,
-        input.teamEmail.payload(to),
-        `${dedupeKey}:${to.userId}`,
+        userId: to.userId,
+        mode,
+        kind: input.teamEmail.kind,
+        payload: input.teamEmail.payload(to),
+        dedupeKey: `${dedupeKey}:${to.userId}`,
         actorId,
+        sendAt: notBefore,
         database,
-        notBefore ? { sendAt: notBefore } : undefined,
-      );
+      });
     }
   }
 
@@ -108,12 +157,11 @@ export async function notify(input: NotifyInput, database: typeof db = db): Prom
         input.candidateEmail.payload({ userId: null, email: to.email }),
         dedupeKey,
         actorId,
-        database,
+        database as typeof db,
         queued.sendAt ? { sendAt: queued.sendAt } : undefined,
       );
     }
   }
-  return decision;
 }
 
 function defaultType(event: CommsEvent): string {
@@ -124,7 +172,8 @@ function defaultType(event: CommsEvent): string {
 }
 
 /** The English text stored beside the catalog key, for a reader without it. */
-function englishCopy(type: string, copy: NotificationCopy): { title: string; body?: string } {
+function englishCopy(type: string, copy?: NotificationCopy): { title: string; body?: string } {
+  if (!copy) return { title: type };
   const catalog = (
     messagesFor("en") as {
       labels: { notifications?: Record<string, { title?: string; body?: string }> };

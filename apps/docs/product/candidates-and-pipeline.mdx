@@ -109,6 +109,23 @@ emailing candidates when they move here** on), Harly offers it:
 Stages without a suggested email, and moves backward, go straight through.
 Undoing or reopening an application doesn't email the candidate either.
 
+### Stage email rule
+
+A workspace can have one rule for stage update emails, and a job or a stage can
+use its own. The stage's rule wins over the job's, and the job's over the
+workspace's.
+
+| Rule | What a forward move does |
+| --- | --- |
+| None (workspaces created before 0.7.0) | As described above in the dashboard. Moves by the API, MCP and automations send the update. |
+| Ask | Nothing is sent unless the person or request asks for it. New workspaces start here. |
+| Automatic | The update is sent after a short wait, 2 minutes by default, unless the request says not to. Moving the application again before then cancels it. Moves by the built-in assistant stay quiet. |
+| Never | No stage update is sent. A request that asks to send one is refused and nothing changes. |
+
+Rejection emails are not part of the rule: rejecting has its own choice. The
+stage's own **Suggest emailing candidates** switch still applies, and off means
+that stage never sends an update.
+
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
 reject dialog (with a required reason) or asks you to confirm the hire or
@@ -168,6 +185,83 @@ overdue reminders that chase interview feedback also nudge requests that pass
 their due date (in the app only, not by email). You can withdraw an open request
 from the same dialog. Asking someone again refreshes their open request.
 Requesting feedback needs the `collab:write` permission.
+
+## Review sessions
+
+A review session is one full screen for clearing a list: the resume beside the
+answers and your scorecard, and one key per decision.
+
+Start one from:
+
+- **Start reviewing** on the Review queue (`g` then `r`, then Enter).
+- **Review this stage** in the menu of a pipeline column.
+- **Prepare** on the Home card with today's interviews.
+- A list of applications: `/dashboard/review?source=ids&ids=<id>,<id>`.
+
+The list is fixed when the session starts (up to 500 people), so deciding on
+someone does not reshuffle it. Reloading the page keeps your place.
+
+| Key | Action |
+| --- | --- |
+| `a` | Advance to the next stage |
+| `m` | Move to another open stage |
+| `r` | Reject: press the number of a reason, then Enter |
+| `u` | Undo the last decision |
+| `j` / `k` | Skip / go back |
+| `e`, then `1` `2` `3` | Scorecard rating |
+| `f`, `s`, `.` | Follow up, schedule, open the full profile |
+| `Esc` | Close a panel, or leave the session |
+
+The buttons you see follow your permissions. You only see your own scorecard
+here; other people's feedback stays on the profile. If someone else moved a
+person while you were reviewing, nothing is decided: you are told what changed
+and choose to keep it or decide again.
+
+### The rejection email and Undo
+
+Whether to email the candidate, and with which template, is chosen once for the
+session and stays visible. A rejection email is held for **10 minutes** before it
+leaves, and the screen shows the exact time. Until then the candidate portal does
+not change, and **Undo** cancels the email and puts the person back in their
+stage.
+
+Change the wait under **Settings → Hiring process → Undo time for rejections in
+review sessions**, from 0 to 1440 minutes (24 hours). With **0** the email leaves
+at once and Undo cannot recall it. A change applies to later rejections only.
+
+- Without an email, the rejection is immediate: the portal shows it right away,
+  if your workspace shows application status.
+- Undo is refused once the email is being sent or has been sent. Reactivate the
+  person from their profile if you need to.
+- Rejecting someone with a sent offer withdraws the offer and emails them at
+  once. You are asked to confirm, and Undo does not restore the offer.
+- Undo does not restore interviews that were already cancelled.
+- Emails for advancing or moving are off by default and leave immediately.
+
+## Who hears about a candidate
+
+Harly tells your team about candidates with in-app notifications and some
+emails. A new application, for example, is emailed to the job's hiring team, or
+to the workspace owners when the job has none, and owners and admins also get
+the in-app notification.
+
+Two rules apply to every one of these notices:
+
+- Only active members whose role can open the candidate or the job receive it.
+  Someone who was removed, or whose role or [job access](/security/access-control) no
+  longer covers the record, receives nothing. Queued emails are checked again
+  just before they are sent.
+- A member who is also the candidate receives nothing about their own
+  application. Harly compares their sign-in address with the address on the
+  candidate's profile and application, ignoring capital letters, surrounding
+  spaces and a `+tag`. It cannot recognize a member who applied with a
+  different address.
+
+People assigned to an interview keep receiving that interview's emails even if
+their role is limited to assigned jobs and they are not on the hiring team.
+
+Slack, Discord, Telegram and Outlook notifications go to the channel your
+workspace configured and are not filtered per person.
 
 ## Customize your pipeline
 
@@ -289,6 +383,29 @@ applications, Harly asks which application it applies to. Hired candidates can't
 be moved to the trash, and the pipeline board leaves out candidates in the
 trash.
 
+### Filter the candidate list
+
+A filter can hold several values: **Stage: Screening, Interview** matches either
+one, and different filters narrow each other. **Add filter** offers stage type,
+owner, tags (any or all), skill, rejection reason, applied dates, days in the
+current stage, no email sent since a date, follow-up (needs permission to see
+tasks), talent pool and referrals. The filters are kept in the page address, so
+a link or a saved view restores them, and links made before 0.7.0 still work.
+
+The list loads 50 people at a time. **Load more** adds the next ones and keeps
+your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
+offers to remove the filter you added last. With the list focused, `j` and `k`
+move, `o` opens, `x` selects and `f` goes to the search box.
+
+Anonymized people never match a search, tag, skill or rejection reason filter.
+Roles limited to certain jobs only see, filter and count what those jobs hold.
+
+**Most recent** orders people by their latest activity: a change to their
+profile or a new application. After upgrading, Harly fills that date for
+existing people in the background, a few thousand per minute. The order is
+already correct while this runs, though large lists load more slowly until it
+finishes.
+
 <Frame caption="Global candidate search and navigation across the recruiting workspace.">
   <img
     src="/images/features/candidate-search.webp"
@@ -326,8 +443,8 @@ applications, longest overdue first, under **No movement**.
 ## Saved views
 
 The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, job, stage, status, source, tag, **My candidates**,
-**No movement**, sort, and the pipeline's job and view) under a name. Apply,
+have set (search, every candidate filter, sort, and the pipeline's job and view)
+under a name. Apply,
 rename or delete a view from the same menu. Views are private to you and apply
 through your own permissions; to share a list with a colleague, send them its
 link. You can keep up to 25 views for each screen.

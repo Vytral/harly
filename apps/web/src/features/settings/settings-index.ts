@@ -22,7 +22,15 @@ export type SettingsEntry = {
 
 export type SettingsTranslator = (key: string) => string;
 
-export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [];
+export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
+  {
+    id: "hiring.defaultInterviewHours",
+    href: "/settings/hiring#scheduling-default-hours" as Route,
+    titleKey: "items.hiring.defaultInterviewHours.title",
+    keywordsKey: "items.hiring.defaultInterviewHours.keywords",
+    section: "/settings/hiring",
+  },
+];
 
 /** The entries this viewer may open. `canOpen` answers for one section. */
 export function visibleSettings(

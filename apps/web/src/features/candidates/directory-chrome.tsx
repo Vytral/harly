@@ -58,7 +58,8 @@ export function PageTitleRow({
 export type DirectoryTab = {
   href: string;
   label: string;
-  count?: number;
+  /** A string for a capped total ("1,000+"). */
+  count?: number | string;
   icon?: ReactNode;
   active: boolean;
 };

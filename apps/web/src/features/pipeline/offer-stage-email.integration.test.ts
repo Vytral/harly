@@ -39,7 +39,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { bulkMoveApplications, emailCandidateStageUpdate, moveApplicationStage } from "./actions";
 
-// The dashboard passes the recruiter's choice; MCP calls the same actions without one.
+// The dashboard passes the recruiter's choice; MCP calls the same actions without one and says so.
 describe.skipIf(!runPipelineIntegration)("stage email on a move into an offer stage (database)", () => {
   let fx: PipelineFixture;
 
@@ -99,7 +99,12 @@ describe.skipIf(!runPipelineIntegration)("stage email on a move into an offer st
     await markOfferSent(withOffer);
     await markOfferSent(alsoWithOffer);
     const bulk = (applicationIds: string[]) =>
-      bulkMoveApplications({ workspaceId: fx.workspaceId, applicationIds, toStageId: fx.stages.offer!.id });
+      bulkMoveApplications({
+        workspaceId: fx.workspaceId,
+        applicationIds,
+        toStageId: fx.stages.offer!.id,
+        surface: "mcp",
+      });
 
     expect((await bulk([withOffer, without])).success).toBe(true);
     expect(announced()).toEqual([]);

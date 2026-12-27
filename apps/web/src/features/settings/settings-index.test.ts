@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import messages from "../../../messages/en.json";
 import { SETTINGS_ENTRIES, searchSettings, visibleSettings, type SettingsEntry } from "./settings-index";
 
 const entry = (id: string, section: string, extra: Partial<SettingsEntry> = {}): SettingsEntry => ({
@@ -26,8 +27,16 @@ const words: Record<string, string> = {
 const t = (key: string) => words[key]!;
 
 describe("settings index", () => {
-  it("starts empty", () => {
-    expect(SETTINGS_ENTRIES).toEqual([]);
+  it("has a title and keywords in the catalog for every entry", () => {
+    const catalog = messages.shell.settingsSearch;
+    const text = (key: string) =>
+      key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], catalog);
+    expect(SETTINGS_ENTRIES.length).toBeGreaterThan(0);
+    expect(new Set(SETTINGS_ENTRIES.map((e) => e.id)).size).toBe(SETTINGS_ENTRIES.length);
+    for (const registered of SETTINGS_ENTRIES) {
+      expect(text(registered.titleKey), registered.id).toEqual(expect.any(String));
+      expect(text(registered.keywordsKey), registered.id).toEqual(expect.any(String));
+    }
   });
 
   it("matches every word in titles and synonyms, ignoring case and accents, titles first", () => {

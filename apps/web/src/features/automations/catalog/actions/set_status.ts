@@ -135,6 +135,7 @@ export default defineAction<z.infer<typeof setStatusSchema>>({
       }),
       automationRunId: ctx.runId,
       database: ctx.database,
+      surface: "automation" as const,
     };
     const result = await runTransitionStep(() => {
       if (input.status === "hired") {

@@ -10,11 +10,10 @@ import {
   candidates,
   db,
   member,
-  notifications,
   user,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { candidateMentionRecipients } from "./mention-visibility";
 
 /**
@@ -266,26 +265,32 @@ export async function createCandidateNoteForApi(input: {
           },
         })),
       );
-      await tx.insert(notifications).values(
-        recipients.map((mention) => ({
+      await notify(
+        {
           workspaceId: input.workspaceId,
-          userId: mention.userId,
-          actorId: actor.id,
-          type: "note.mentioned",
+          actorUserId: actor.id,
+          surface: "api",
+          event: {
+            kind: "team",
+            type: "mention",
+            candidateId: input.candidateId,
+            recipients: recipients.map((mention) => mention.userId),
+          },
+          notificationType: "note.mentioned",
           title: `${actor.name} mentioned you on ${candidate.firstName} ${candidate.lastName}`,
           body: body.slice(0, 200),
           href: `/dashboard/candidates/${input.candidateId}`,
-          metadata: withNotificationCopy(
-            { noteId: note.id },
-            {
-              key: "noteMentioned",
-              values: {
-                actor: actor.name,
-                candidate: `${candidate.firstName} ${candidate.lastName}`,
-              },
+          metadata: { noteId: note.id },
+          copy: {
+            key: "noteMentioned",
+            values: {
+              actor: actor.name,
+              candidate: `${candidate.firstName} ${candidate.lastName}`,
             },
-          ),
-        })),
+          },
+          dedupeKey: `mention:${note.id}`,
+        },
+        tx,
       );
     }
 

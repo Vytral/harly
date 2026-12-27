@@ -59,8 +59,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
           toStageId: operation.toStageId,
           workspaceId: operation.workspaceId,
           orderedApplicationIds: operation.orderedApplicationIds,
-          // A board move is quiet; the toast offers the email afterwards.
-          notifyCandidate: false,
+          // Nobody was asked: the toast offers the email afterwards.
         }),
       );
     }
@@ -81,7 +80,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
         applicationIds: operation.applicationIds,
         toStageId: operation.toStageId,
         workspaceId: operation.workspaceId,
-        notifyCandidate: operation.notifyCandidate ?? false,
+        notifyCandidate: operation.notifyCandidate,
       }),
     );
   } catch (error) {

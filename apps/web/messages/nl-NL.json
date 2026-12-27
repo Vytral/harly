@@ -852,6 +852,16 @@
       "days": "{days}d in fase (SLA {sla}d)",
       "empty": "Niets zit vast. Je kandidaten komen vooruit.",
       "title": "Geen voortgang"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Standaard gesprekstijden",
+            "keywords": "beschikbaarheid, sollicitatiegesprek, werktijden, planning, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "bijv. Engels, Spaans",
         "commaSeparated": "Gescheiden door komma’s.",
         "availabilityTitle": "Beschikbaarheid per week",
-        "availabilityDescription": "Bereiken in HH:mm-HH:mm. Scheid meerdere bereiken op dezelfde dag met komma’s.",
+        "availabilityDescription": "Zichtbaar op je teamprofiel en gebruikt voor gesprekken zolang je geen eigen gesprekstijden opslaat. Tijdvakken als HH:mm-HH:mm; scheid meerdere met komma’s.",
         "days": {
           "monday": "Ma",
           "tuesday": "Di",
@@ -10921,6 +10931,283 @@
           "veteranStatus": "Veteranenstatus"
         }
       }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Beschikbaarheid voor gesprekken",
+        "description": "Wanneer Harly kandidaten een tijd met jou mag aanbieden. Je openbare profiel verandert niet.",
+        "descriptionColleague": "Wanneer Harly kandidaten een tijd met {name} mag aanbieden. Het openbare profiel verandert niet.",
+        "timeZone": "Tijdzone",
+        "inheritZone": "Niet ingesteld: {zone}",
+        "zoneSource": {
+          "own": "eigen instelling",
+          "profile": "uit het profiel",
+          "workspace": "tijdzone van de werkruimte",
+          "utc": "geen tijdzone ingesteld"
+        },
+        "weeklyTitle": "Weekrooster",
+        "hoursSource": {
+          "own": "Eigen gesprekstijden.",
+          "profile": "Volgt de wekelijkse beschikbaarheid op het profiel.",
+          "workspace": "Standaardtijden van de werkruimte.",
+          "default": "Standaardtijden: maandag tot en met vrijdag, 9 tot 17 uur."
+        },
+        "zoneInUse": "Tijden in {zone}.",
+        "useInherited": "Geen eigen gesprekstijden meer gebruiken",
+        "maxPerDay": "Maximaal aantal gesprekken per dag",
+        "maxPerWeek": "Maximaal aantal gesprekken per week",
+        "noLimit": "Geen limiet",
+        "exceptionsTitle": "Afwezigheid en extra uren",
+        "exceptionsHint": "Datums gelden in de tijdzone hierboven. Notities zijn alleen zichtbaar voor deze persoon en voor wie gesprekken beheert, nooit voor kandidaten. Verstreken datums worden bij het opslaan verwijderd.",
+        "noExceptions": "Niets gepland.",
+        "kind": {
+          "off": "Afwezigheid",
+          "extra": "Extra uren"
+        },
+        "add": {
+          "off": "Afwezigheid toevoegen",
+          "extra": "Extra uren toevoegen"
+        },
+        "removeException": "Regel {number} verwijderen",
+        "from": "Eerste dag, regel {number}",
+        "to": "Laatste dag, regel {number}",
+        "allDay": "Hele dag",
+        "startTime": "Begintijd, regel {number}",
+        "endTime": "Eindtijd, regel {number}",
+        "note": "Notitie, regel {number}",
+        "notePlaceholder": "Notitie (optioneel)",
+        "exceptionInvalid": "De laatste dag kan niet vóór de eerste liggen, de periode duurt hoogstens een jaar en de eindtijd moet na de begintijd liggen.",
+        "previewTitle": "Eerstvolgende boekbare tijden",
+        "previewHint": "Voor een gesprek van {minutes} minuten, minstens 24 uur vooraf, in de komende 14 dagen. Tijden in {zone}.",
+        "previewStale": "Sla op om deze lijst bij te werken.",
+        "previewEmpty": "Geen boekbare tijd in de komende 14 dagen.",
+        "calendarNotConnected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
+        "existingUnchanged": "Al geplande gesprekken blijven zoals ze zijn.",
+        "reload": "Nieuwste versie laden",
+        "saved": "Beschikbaarheid opgeslagen.",
+        "errors": {
+          "forbidden": "Je kunt dit niet wijzigen.",
+          "not_found": "Deze persoon is geen lid meer van de werkruimte.",
+          "conflict": "Iemand heeft een nieuwere versie opgeslagen. Laad die voordat je opnieuw opslaat.",
+          "invalid": "Controleer de tijden, limieten en datums."
+        },
+        "weekly": {
+          "off": "Niet beschikbaar",
+          "start": "{day}: van",
+          "end": "{day}: tot",
+          "nextDay": "volgende dag",
+          "remove": "Dit tijdvak op {day} verwijderen",
+          "add": "Tijdvak toevoegen op {day}",
+          "copy": "Tijden van {day} naar andere dagen kopiëren",
+          "copyWeekdays": "Kopiëren naar maandag t/m vrijdag",
+          "copyAll": "Kopiëren naar alle dagen",
+          "overlap": "Deze tijdvakken overlappen.",
+          "empty_range": "Begin en einde kunnen niet gelijk zijn."
+        },
+        "defaults": {
+          "title": "Standaard gesprekstijden",
+          "description": "Gelden voor gesprekspartners zonder eigen tijden, niet voor gesprekken en niet op hun profiel. Iedereen past ze toe in de eigen tijdzone. Al geplande gesprekken blijven zoals ze zijn.",
+          "custom": "Tijden ingesteld voor deze werkruimte.",
+          "builtIn": "De ingebouwde standaard: maandag tot en met vrijdag, 9 tot 17 uur.",
+          "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
+          "noHours": "Kies minstens één dag."
+        }
+      }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# kandidaat} other {# kandidaten}}",
+      "totalCapped": "{total}+ kandidaten",
+      "pill": "{label}: {value}",
+      "remove": "‘{filter}’ wissen",
+      "tryRemoving": "Niemand voldoet met ‘{filter}’. Probeer het zonder dit filter.",
+      "couldNotLoad": "Kandidaten laden mislukt. Probeer het opnieuw.",
+      "jobPosting": "Vacature",
+      "tagMode": "Tags overeenkomen",
+      "tagModes": {
+        "any": "Een van de tags",
+        "all": "Alle tags"
+      },
+      "stageKind": "Type fase",
+      "stageKinds": {
+        "applied": "Gesolliciteerd",
+        "screening": "Screening",
+        "interview": "Gesprek",
+        "offer": "Aanbod",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Teruggetrokken",
+        "custom": "Aangepast"
+      },
+      "ownerMe": "Ik",
+      "skill": "Vaardigheid",
+      "reason": "Reden van afwijzing",
+      "appliedFrom": "Gesolliciteerd vanaf",
+      "appliedTo": "Gesolliciteerd tot en met",
+      "stageDaysOver": "Dagen in fase, minimaal",
+      "contactedBefore": "Niet benaderd sinds",
+      "followUp": "Opvolging",
+      "followUps": {
+        "due": "Te doen",
+        "set": "Gepland",
+        "none": "Geen"
+      },
+      "referred": "Doorverwezen"
+    },
+    "reviewSession": {
+      "title": "Beoordelingssessie",
+      "loading": "Sessie laden",
+      "loadFailed": "De beoordeling kon niet worden gestart.",
+      "retry": "Opnieuw proberen",
+      "exit": "Afsluiten",
+      "shortcuts": "Sneltoetsen",
+      "progress": "{current} van {total}",
+      "finished": "{total} van {total}",
+      "progressLabel": "Voortgang van de sessie",
+      "capped": "De eerste {shown} van {total} worden getoond.",
+      "empty": "Hier valt niets te beoordelen",
+      "saving": "Opslaan…",
+      "status": {
+        "active": "Actief",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Ingetrokken"
+      },
+      "tabs": {
+        "label": "Onderdelen van de kaart",
+        "resume": "Cv",
+        "application": "Sollicitatie",
+        "scorecard": "Scorekaart"
+      },
+      "card": {
+        "missing": "Je kunt deze persoon niet meer openen.",
+        "loadError": "Deze persoon kon niet worden geladen.",
+        "noResume": "Geen cv",
+        "download": "{file} downloaden",
+        "experience": "Ervaring",
+        "skills": "Vaardigheden",
+        "applied": "Gesolliciteerd op {date}",
+        "source": "Bron: {source}",
+        "interviewToday": "Gesprek vandaag om {time}",
+        "seenBefore": "Eerder gezien",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Antwoorden en motivatiebrief",
+        "noAnswers": "Geen antwoorden of motivatiebrief.",
+        "coverLetter": "Motivatiebrief",
+        "evaluation": "Automatische beoordeling",
+        "evaluationScore": "Score {score}/100",
+        "evaluationNote": "Gemaakt op basis van de sollicitatie. Ze beslist niets.",
+        "scorecard": "Mijn scorekaart"
+      },
+      "actions": {
+        "advance": "Doorzetten",
+        "advanceTo": "Doorzetten naar {stage}",
+        "move": "Verplaatsen…",
+        "reject": "Afwijzen",
+        "followUp": "Opvolgen",
+        "schedule": "Inplannen",
+        "profile": "Volledig profiel",
+        "skip": "Overslaan",
+        "next": "Volgende",
+        "previous": "Vorige persoon",
+        "more": "Meer acties"
+      },
+      "email": {
+        "sendRejection": "Afwijzing per e-mail sturen",
+        "template": "Sjabloon voor de afwijzingsmail",
+        "builtIn": "Ingebouwde e-mail van Harly",
+        "notifyMove": "Kandidaat mailen bij doorzetten of verplaatsen. De mail vertrekt meteen.",
+        "minutes": "{count, plural, one {# minuut} other {# minuten}}",
+        "hours": "{count, plural, one {# uur} other {# uur}}",
+        "held": "{name} krijgt de afwijzingsmail over {duration}. Ongedaan maken houdt die tegen.",
+        "now": "{name} krijgt de afwijzingsmail meteen. Ongedaan maken kan die niet terughalen.",
+        "offerNow": "{name} krijgt de afwijzingsmail meteen, omdat daarmee een verzonden aanbod wordt ingetrokken.",
+        "portalOnly": "Geen e-mail. {name} ziet de afwijzing meteen in het portaal.",
+        "nothing": "Geen e-mail. {name} krijgt geen bericht en het portaal toont geen wijziging.",
+        "noAddressPortal": "{name} heeft geen e-mailadres. De afwijzing staat meteen in het portaal.",
+        "noAddressNothing": "{name} heeft geen e-mailadres, dus er wordt niets verzonden en het portaal toont geen wijziging.",
+        "offer": "Dit trekt ook meteen het verzonden aanbod in. Ongedaan maken kan het niet herstellen.",
+        "interviews": "{count, plural, one {# gepland gesprek wordt geannuleerd zodra de persoon op de hoogte is.} other {# geplande gesprekken worden geannuleerd zodra de persoon op de hoogte is.}}"
+      },
+      "reject": {
+        "title": "{name} afwijzen",
+        "reason": "Reden",
+        "hint": "Druk op een cijfer om de reden te kiezen en daarna op Enter.",
+        "acknowledgeOffer": "Ik begrijp dat het aanbod wordt ingetrokken en niet kan worden hersteld",
+        "confirm": "{name} afwijzen",
+        "cancel": "Annuleren"
+      },
+      "move": {
+        "title": "{name} verplaatsen naar",
+        "cancel": "Annuleren"
+      },
+      "pill": {
+        "rejected": "{name} afgewezen.",
+        "moved": "{name} verplaatst naar {stage}.",
+        "sendsAt": "De e-mail vertrekt om {time}.",
+        "sentNow": "De e-mail is meteen vertrokken; ongedaan maken kan die niet terughalen.",
+        "noEmail": "Er is geen e-mail verzonden.",
+        "offer": "Het verzonden aanbod is ingetrokken en kan niet worden hersteld.",
+        "interviews": "{count, plural, one {# gesprek is geannuleerd.} other {# gesprekken zijn geannuleerd.}}"
+      },
+      "undo": {
+        "action": "Ongedaan maken",
+        "done": "Ongedaan gemaakt. {name} staat weer op de oude plek.",
+        "stageGone": "De vorige fase bestaat niet meer, dus de persoon staat in een andere open fase.",
+        "portalSaw": "De afwijzing is mogelijk al in het portaal gezien.",
+        "offersLost": "Het ingetrokken aanbod wordt niet hersteld.",
+        "interviewsLost": "{count, plural, one {# geannuleerd gesprek wordt niet hersteld.} other {# geannuleerde gesprekken worden niet hersteld.}}",
+        "emailSent": "Ongedaan maken kan niet: de e-mail aan {name} is al verzonden. Heractiveer de persoon zo nodig via het profiel.",
+        "emailSending": "Ongedaan maken kan niet: de e-mail aan {name} wordt nu verzonden.",
+        "conflict": "Ongedaan maken kan niet: {name} is na je beslissing gewijzigd.",
+        "notAllowed": "Je kunt dit voor {name} niet ongedaan maken.",
+        "refused": "De beslissing over {name} kon niet ongedaan worden gemaakt. Controleer het profiel.",
+        "failed": "We konden het ongedaan maken niet bevestigen. Controleer eerst het profiel."
+      },
+      "notice": {
+        "offline": "Je bent offline. Er is niets besloten; probeer het opnieuw als je weer online bent.",
+        "lost": "De verbinding viel weg. Controleer waar {name} staat voordat je opnieuw beslist.",
+        "unknown": "We konden de beslissing niet bevestigen. Controleer waar {name} staat voordat je opnieuw beslist.",
+        "notAllowed": "Dat kun je voor deze persoon niet doen.",
+        "refused": "Die wijziging is nu niet mogelijk. De kaart is vernieuwd.",
+        "unsaved": "Sla je scorekaart op of verwerp die voordat je verdergaat.",
+        "discard": "Verwerpen"
+      },
+      "banner": {
+        "movedBy": "{actor} heeft dit {when} gewijzigd.",
+        "movedByYou": "Je hebt dit {when} al gewijzigd.",
+        "movedBySomeone": "Dit is gewijzigd sinds je begon.",
+        "now": "Nu: {stage} · {status}.",
+        "keep": "Zo laten",
+        "decide": "Toch beslissen",
+        "closed": "Deze sollicitatie is gesloten: {status}."
+      },
+      "announce": {
+        "now": "Nu {name}, {current} van {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# beoordeeld} other {# beoordeeld}}",
+        "advanced": "{count} doorgezet",
+        "moved": "{count} verplaatst",
+        "rejected": "{count} afgewezen",
+        "skipped": "{count} overgeslagen",
+        "changed": "{count} door anderen gewijzigd",
+        "reviewSkipped": "Overgeslagen beoordelen",
+        "done": "Klaar"
+      },
+      "holdSetting": {
+        "title": "Bedenktijd voor afwijzingen in beoordelingssessies",
+        "description": "Minuten die de afwijzingsmail wacht voor vertrek. Leeg betekent {default}. Met 0 vertrekt die meteen en kan niet ongedaan worden gemaakt. Maximaal {max}. Eerdere afwijzingen houden hun tijd.",
+        "unit": "minuten",
+        "save": "Opslaan",
+        "saving": "Opslaan…",
+        "saved": "Opgeslagen",
+        "invalid": "Voer een heel aantal minuten in van 0 tot {max}."
+      },
+      "entry": {
+        "start": "Beginnen met beoordelen",
+        "reviewStage": "Deze fase beoordelen",
+        "prepare": "Voorbereiden"
+      }
     }
   },
   "labels": {
@@ -14416,7 +14703,9 @@
         "delayWithSentOffer": "Deze kandidaat heeft een verstuurd aanbod en een afwijzing trekt dat meteen in: de kandidaat zou het merken vóór een uitgestelde e-mail. Wijs af zonder uitstel of trek eerst het aanbod in.",
         "offerSigningRevocationFailed": "Het ondertekenverzoek van een openstaand aanbod kon niet worden ingetrokken, dus er is niets gewijzigd. Probeer het opnieuw of trek eerst het aanbod in.",
         "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden.",
-        "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates."
+        "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates.",
+        "stageEmailsDisabled": "Fase-e-mails staan uit voor deze fase, dus er is niets gewijzigd.",
+        "scheduledEmailGone": "Die e-mail kan niet meer worden geannuleerd: hij wordt verzonden, of is al verzonden of geannuleerd."
       },
       "emails": {
         "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer het bezorglogboek onder Instellingen → E-mail.",
@@ -14677,6 +14966,9 @@
         "invalidSettings": "Controleer de instellingen en probeer het opnieuw.",
         "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw."
       }
+    },
+    "comms": {
+      "senderName": "Wervingsteam"
     }
   },
   "careerPagePresets": {

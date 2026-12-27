@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   recipients: vi.fn(),
-  createNotification: vi.fn(),
+  notify: vi.fn(),
 }));
 
-vi.mock("@/server/notify/inbox", () => ({ createNotification: mocks.createNotification }));
+vi.mock("@/features/comms/notify", () => ({ notify: mocks.notify }));
 vi.mock("@/lib/email/outbox-processor", () => ({ enqueueEmailOutbox: vi.fn() }));
 vi.mock("@/lib/cal/config", () => ({ getWorkspaceCalStatus: vi.fn() }));
 vi.mock("@/features/candidates/deletion-jobs", () => ({ queueCandidateErasureForWorkflow: vi.fn() }));
@@ -40,7 +40,7 @@ const input = { title: "New: {{candidate_full_name}}", body: "Details", recipien
 describe("send_in_app_alert recipient access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.createNotification.mockResolvedValue(undefined);
+    mocks.notify.mockResolvedValue({ team: [{ userId: "member-1" }] });
   });
 
   it("refuses a recipient whose role cannot open the candidate and notifies nobody", async () => {
@@ -48,7 +48,7 @@ describe("send_in_app_alert recipient access", () => {
     const result = await ACTION_REGISTRY.send_in_app_alert!.run(input, ctx("cand-1"));
 
     expect(result).toMatchObject({ success: false, errorCode: "ALERT_RECIPIENT_NO_ACCESS" });
-    expect(mocks.createNotification).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 
   it("notifies a recipient who can open the candidate", async () => {
@@ -56,7 +56,7 @@ describe("send_in_app_alert recipient access", () => {
     const result = await ACTION_REGISTRY.send_in_app_alert!.run(input, ctx("cand-1"));
 
     expect(result.success).toBe(true);
-    expect(mocks.createNotification).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledTimes(1);
   });
 
   it("does not need a candidate check when the run has no candidate", async () => {

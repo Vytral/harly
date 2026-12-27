@@ -321,6 +321,7 @@ export function AccountSettingsPanel({
   user,
   securitySlot,
   preferencesSlot,
+  interviewSlot,
   sessions,
   demoLocked = false,
 }: {
@@ -328,6 +329,8 @@ export function AccountSettingsPanel({
   securitySlot?: React.ReactNode;
   /** Interface and email language, shown in the Preferences tab. */
   preferencesSlot?: React.ReactNode;
+  /** Interview hours, under the public profile. */
+  interviewSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
 }) {
@@ -708,7 +711,8 @@ export function AccountSettingsPanel({
         </TabsList>
 
         {/* ─── PROFILE TAB ─── */}
-        <TabsContent value="profile" className="mt-6 space-y-6">
+        {/* Kept mounted so unsaved interview hours survive a tab switch. */}
+        <TabsContent value="profile" forceMount className="mt-6 space-y-6 data-[state=inactive]:hidden">
           <SectionCard
             icon={UserRound}
             title={t("personalInfoTitle")}
@@ -1077,6 +1081,7 @@ export function AccountSettingsPanel({
               </div>
             </div>
           ) : null}
+          {interviewSlot}
         </TabsContent>
 
         {/* ─── SECURITY TAB ─── */}

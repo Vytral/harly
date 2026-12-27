@@ -852,6 +852,16 @@
       "days": "{days} j dans l’étape (SLA {sla} j)",
       "empty": "Rien n’est bloqué. Vos candidats avancent.",
       "title": "Sans mouvement"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Horaires d’entretien par défaut",
+            "keywords": "disponibilité, entretien, horaires de travail, planification, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "Par exemple : français, anglais",
         "commaSeparated": "Séparées par des virgules.",
         "availabilityTitle": "Disponibilité hebdomadaire",
-        "availabilityDescription": "Plages au format HH:mm-HH:mm. Séparez plusieurs plages d’un même jour par des virgules.",
+        "availabilityDescription": "Affichée sur votre profil d’équipe et utilisée pour les entretiens tant que vous n’enregistrez pas d’horaires d’entretien propres. Plages au format HH:mm-HH:mm, séparées par des virgules.",
         "days": {
           "monday": "Lun",
           "tuesday": "Mar",
@@ -10921,6 +10931,283 @@
           "veteranStatus": "Statut d’ancien combattant"
         }
       }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Disponibilité pour les entretiens",
+        "description": "Quand Harly peut proposer aux candidats un créneau avec vous. Votre profil public ne change pas.",
+        "descriptionColleague": "Quand Harly peut proposer aux candidats un créneau avec {name}. Son profil public ne change pas.",
+        "timeZone": "Fuseau horaire",
+        "inheritZone": "Non défini : {zone}",
+        "zoneSource": {
+          "own": "réglage propre",
+          "profile": "d’après le profil",
+          "workspace": "fuseau de l’espace de travail",
+          "utc": "aucun fuseau défini"
+        },
+        "weeklyTitle": "Horaires hebdomadaires",
+        "hoursSource": {
+          "own": "Horaires d’entretien propres.",
+          "profile": "Suit la disponibilité hebdomadaire du profil.",
+          "workspace": "Horaires par défaut de l’espace de travail.",
+          "default": "Horaires par défaut : du lundi au vendredi, de 9 h à 17 h."
+        },
+        "zoneInUse": "Heures du fuseau {zone}.",
+        "useInherited": "Ne plus utiliser des horaires d’entretien propres",
+        "maxPerDay": "Entretiens au maximum par jour",
+        "maxPerWeek": "Entretiens au maximum par semaine",
+        "noLimit": "Sans limite",
+        "exceptionsTitle": "Absences et heures supplémentaires",
+        "exceptionsHint": "Les dates sont dans le fuseau ci-dessus. Les notes ne sont visibles que par cette personne et par les gestionnaires d’entretiens, jamais par les candidats. Les dates passées sont supprimées à l’enregistrement.",
+        "noExceptions": "Rien de prévu.",
+        "kind": {
+          "off": "Absence",
+          "extra": "Heures supplémentaires"
+        },
+        "add": {
+          "off": "Ajouter une absence",
+          "extra": "Ajouter des heures"
+        },
+        "removeException": "Retirer l’entrée {number}",
+        "from": "Premier jour, entrée {number}",
+        "to": "Dernier jour, entrée {number}",
+        "allDay": "Toute la journée",
+        "startTime": "Heure de début, entrée {number}",
+        "endTime": "Heure de fin, entrée {number}",
+        "note": "Note, entrée {number}",
+        "notePlaceholder": "Note (facultative)",
+        "exceptionInvalid": "Le dernier jour ne peut pas précéder le premier, la période dure un an au plus et l’heure de fin doit suivre l’heure de début.",
+        "previewTitle": "Prochains créneaux réservables",
+        "previewHint": "Pour un entretien de {minutes} minutes, au moins 24 heures à l’avance, dans les 14 prochains jours. Heures du fuseau {zone}.",
+        "previewStale": "Enregistrez pour actualiser cette liste.",
+        "previewEmpty": "Aucun créneau réservable dans les 14 prochains jours.",
+        "calendarNotConnected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
+        "existingUnchanged": "Les entretiens déjà planifiés ne changent pas.",
+        "reload": "Charger la dernière version",
+        "saved": "Disponibilité enregistrée.",
+        "errors": {
+          "forbidden": "Vous ne pouvez pas modifier ceci.",
+          "not_found": "Cette personne n’est plus membre de l’espace de travail.",
+          "conflict": "Une version plus récente a été enregistrée. Chargez-la avant d’enregistrer à nouveau.",
+          "invalid": "Vérifiez les horaires, les limites et les dates."
+        },
+        "weekly": {
+          "off": "Indisponible",
+          "start": "{day} : de",
+          "end": "{day} : à",
+          "nextDay": "le lendemain",
+          "remove": "Retirer cette plage du {day}",
+          "add": "Ajouter une plage le {day}",
+          "copy": "Copier les horaires du {day} vers d’autres jours",
+          "copyWeekdays": "Copier du lundi au vendredi",
+          "copyAll": "Copier vers tous les jours",
+          "overlap": "Ces plages se chevauchent.",
+          "empty_range": "Le début et la fin ne peuvent pas être identiques."
+        },
+        "defaults": {
+          "title": "Horaires d’entretien par défaut",
+          "description": "Utilisés pour les intervieweurs sans horaires propres, ni pour les entretiens ni sur leur profil. Chacun les applique dans son fuseau. Les entretiens déjà planifiés ne changent pas.",
+          "custom": "Horaires définis pour cet espace de travail.",
+          "builtIn": "Valeur d’origine : du lundi au vendredi, de 9 h à 17 h.",
+          "reset": "Rétablir du lundi au vendredi, de 9 h à 17 h",
+          "noHours": "Choisissez au moins un jour."
+        }
+      }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidat} other {# candidats}}",
+      "totalCapped": "{total}+ candidats",
+      "pill": "{label} : {value}",
+      "remove": "Retirer « {filter} »",
+      "tryRemoving": "Personne ne correspond avec « {filter} ». Essayez sans ce filtre.",
+      "couldNotLoad": "Impossible de charger les candidats. Réessayez.",
+      "jobPosting": "Offre d’emploi",
+      "tagMode": "Correspondance des tags",
+      "tagModes": {
+        "any": "N’importe quel tag",
+        "all": "Tous les tags"
+      },
+      "stageKind": "Type d’étape",
+      "stageKinds": {
+        "applied": "Candidature",
+        "screening": "Présélection",
+        "interview": "Entretien",
+        "offer": "Offre",
+        "hired": "Embauché",
+        "rejected": "Refusé",
+        "withdrawn": "Retiré",
+        "custom": "Personnalisée"
+      },
+      "ownerMe": "Moi",
+      "skill": "Compétence",
+      "reason": "Motif de refus",
+      "appliedFrom": "Candidature à partir du",
+      "appliedTo": "Candidature jusqu’au",
+      "stageDaysOver": "Jours dans l’étape, au moins",
+      "contactedBefore": "Sans contact depuis",
+      "followUp": "Relance",
+      "followUps": {
+        "due": "À faire",
+        "set": "Prévue",
+        "none": "Aucune"
+      },
+      "referred": "Recommandé"
+    },
+    "reviewSession": {
+      "title": "Session d’examen",
+      "loading": "Chargement de la session",
+      "loadFailed": "Impossible de démarrer l’examen.",
+      "retry": "Réessayer",
+      "exit": "Quitter",
+      "shortcuts": "Raccourcis clavier",
+      "progress": "{current} sur {total}",
+      "finished": "{total} sur {total}",
+      "progressLabel": "Progression de la session",
+      "capped": "Affichage des {shown} premiers sur {total}.",
+      "empty": "Rien à examiner ici",
+      "saving": "Enregistrement…",
+      "status": {
+        "active": "Active",
+        "hired": "Embauché",
+        "rejected": "Refusée",
+        "withdrawn": "Retirée"
+      },
+      "tabs": {
+        "label": "Sections de la fiche",
+        "resume": "CV",
+        "application": "Candidature",
+        "scorecard": "Évaluation"
+      },
+      "card": {
+        "missing": "Vous ne pouvez plus ouvrir cette personne.",
+        "loadError": "Impossible de charger cette personne.",
+        "noResume": "Pas de CV",
+        "download": "Télécharger {file}",
+        "experience": "Expérience",
+        "skills": "Compétences",
+        "applied": "Candidature du {date}",
+        "source": "Source : {source}",
+        "interviewToday": "Entretien aujourd’hui à {time}",
+        "seenBefore": "Déjà vu",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Réponses et lettre de motivation",
+        "noAnswers": "Aucune réponse ni lettre de motivation.",
+        "coverLetter": "Lettre de motivation",
+        "evaluation": "Évaluation automatique",
+        "evaluationScore": "Score {score}/100",
+        "evaluationNote": "Générée à partir de la candidature. Elle ne décide rien.",
+        "scorecard": "Mon évaluation"
+      },
+      "actions": {
+        "advance": "Faire avancer",
+        "advanceTo": "Passer à {stage}",
+        "move": "Déplacer…",
+        "reject": "Refuser",
+        "followUp": "Relancer",
+        "schedule": "Planifier",
+        "profile": "Profil complet",
+        "skip": "Passer",
+        "next": "Suivant",
+        "previous": "Personne précédente",
+        "more": "Plus d’actions"
+      },
+      "email": {
+        "sendRejection": "Envoyer le refus par e-mail",
+        "template": "Modèle de l’e-mail de refus",
+        "builtIn": "E-mail intégré de Harly",
+        "notifyMove": "Prévenir par e-mail lors d’un passage ou d’un déplacement. L’envoi est immédiat.",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "hours": "{count, plural, one {# heure} other {# heures}}",
+        "held": "{name} recevra l’e-mail de refus dans {duration}. Annuler l’arrête.",
+        "now": "{name} reçoit l’e-mail de refus immédiatement. Annuler ne peut pas le rappeler.",
+        "offerNow": "{name} reçoit l’e-mail de refus immédiatement, car une offre envoyée est retirée en même temps.",
+        "portalOnly": "Aucun e-mail. {name} voit le refus immédiatement dans son portail.",
+        "nothing": "Aucun e-mail. {name} ne reçoit aucun message et son portail ne change pas.",
+        "noAddressPortal": "{name} n’a pas d’adresse e-mail. Le refus apparaît immédiatement dans son portail.",
+        "noAddressNothing": "{name} n’a pas d’adresse e-mail : rien n’est envoyé et son portail ne change pas.",
+        "offer": "Cela retire aussi immédiatement l’offre envoyée. Annuler ne peut pas la rétablir.",
+        "interviews": "{count, plural, one {# entretien à venir est annulé une fois la personne prévenue.} other {# entretiens à venir sont annulés une fois la personne prévenue.}}"
+      },
+      "reject": {
+        "title": "Refuser {name}",
+        "reason": "Motif",
+        "hint": "Appuyez sur un chiffre pour choisir le motif, puis sur Entrée.",
+        "acknowledgeOffer": "Je comprends que l’offre est retirée et ne peut pas être rétablie",
+        "confirm": "Refuser {name}",
+        "cancel": "Annuler"
+      },
+      "move": {
+        "title": "Déplacer {name} vers",
+        "cancel": "Annuler"
+      },
+      "pill": {
+        "rejected": "{name} a été refusé.",
+        "moved": "{name} est passé à {stage}.",
+        "sendsAt": "L’e-mail partira à {time}.",
+        "sentNow": "L’e-mail est parti aussitôt ; Annuler ne peut pas le rappeler.",
+        "noEmail": "Aucun e-mail n’a été envoyé.",
+        "offer": "L’offre envoyée a été retirée et ne peut pas être rétablie.",
+        "interviews": "{count, plural, one {# entretien a été annulé.} other {# entretiens ont été annulés.}}"
+      },
+      "undo": {
+        "action": "Annuler",
+        "done": "Annulé. {name} est revenu à sa place.",
+        "stageGone": "L’étape précédente n’existe plus : la personne est dans une autre étape ouverte.",
+        "portalSaw": "La personne a peut-être déjà vu le refus dans son portail.",
+        "offersLost": "L’offre retirée n’est pas rétablie.",
+        "interviewsLost": "{count, plural, one {# entretien annulé n’est pas rétabli.} other {# entretiens annulés ne sont pas rétablis.}}",
+        "emailSent": "Impossible d’annuler : l’e-mail à {name} est déjà parti. Réactivez la personne depuis son profil si besoin.",
+        "emailSending": "Impossible d’annuler : l’e-mail à {name} est en cours d’envoi.",
+        "conflict": "Impossible d’annuler : {name} a changé après votre décision.",
+        "notAllowed": "Vous ne pouvez pas annuler ceci pour {name}.",
+        "refused": "Impossible d’annuler la décision pour {name}. Vérifiez son profil.",
+        "failed": "Impossible de confirmer l’annulation. Vérifiez le profil avant de continuer."
+      },
+      "notice": {
+        "offline": "Vous êtes hors ligne. Rien n’a été décidé ; réessayez une fois reconnecté.",
+        "lost": "La connexion a été coupée. Vérifiez où en est {name} avant de décider à nouveau.",
+        "unknown": "Impossible de confirmer la décision. Vérifiez où en est {name} avant de décider à nouveau.",
+        "notAllowed": "Vous ne pouvez pas faire cela pour cette personne.",
+        "refused": "Ce changement n’est pas possible pour le moment. La fiche a été actualisée.",
+        "unsaved": "Enregistrez ou abandonnez votre évaluation avant de continuer.",
+        "discard": "Abandonner"
+      },
+      "banner": {
+        "movedBy": "{actor} a modifié ceci {when}.",
+        "movedByYou": "Vous avez déjà modifié ceci {when}.",
+        "movedBySomeone": "Ceci a changé depuis le début.",
+        "now": "Maintenant : {stage} · {status}.",
+        "keep": "Conserver",
+        "decide": "Décider quand même",
+        "closed": "Cette candidature est close : {status}."
+      },
+      "announce": {
+        "now": "Examen de {name}, {current} sur {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# examiné} other {# examinés}}",
+        "advanced": "{count} passés à la suite",
+        "moved": "{count} déplacés",
+        "rejected": "{count} refusés",
+        "skipped": "{count} passés",
+        "changed": "{count} modifiés par d’autres",
+        "reviewSkipped": "Examiner les passés",
+        "done": "Terminé"
+      },
+      "holdSetting": {
+        "title": "Délai d’annulation des refus en session d’examen",
+        "description": "Minutes pendant lesquelles l’e-mail de refus attend avant de partir. Vide signifie {default}. Avec 0, il part aussitôt et ne peut pas être annulé. Maximum {max}. Les refus déjà faits gardent leur heure.",
+        "unit": "minutes",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré",
+        "invalid": "Saisissez un nombre entier de minutes entre 0 et {max}."
+      },
+      "entry": {
+        "start": "Commencer l’examen",
+        "reviewStage": "Examiner cette étape",
+        "prepare": "Préparer"
+      }
     }
   },
   "labels": {
@@ -14416,7 +14703,9 @@
         "delayWithSentOffer": "Ce candidat a reçu une offre, et un refus la retire immédiatement : il s’en apercevrait avant un e-mail différé. Refusez sans délai ou retirez d’abord l’offre.",
         "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre.",
         "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif.",
-        "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour."
+        "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour.",
+        "stageEmailsDisabled": "Les e-mails d’étape sont désactivés pour cette étape : rien n’a été modifié.",
+        "scheduledEmailGone": "Cet e-mail ne peut plus être annulé : il est en cours d’envoi, ou a déjà été envoyé ou annulé."
       },
       "emails": {
         "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoyez-le manuellement ou consultez Paramètres → E-mail → Journal de livraison.",
@@ -14677,6 +14966,9 @@
         "invalidSettings": "Vérifiez les paramètres et réessayez.",
         "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez."
       }
+    },
+    "comms": {
+      "senderName": "L’équipe de recrutement"
     }
   },
   "careerPagePresets": {

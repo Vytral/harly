@@ -20,7 +20,6 @@ import {
   type RejectionInput,
   type TransitionActor,
 } from "@/features/applications/transitions";
-import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
 import {
   createApplication,
@@ -395,6 +394,8 @@ type ApiTransitionInput = {
   automationRunId?: string;
   retryOnConflict?: boolean;
   database?: typeof db;
+  /** Who is calling; decides what a move without an email choice does. */
+  surface?: "api" | "automation";
 };
 
 async function runApiTransition(
@@ -410,6 +411,7 @@ async function runApiTransition(
       automationRunId: input.automationRunId,
       retryOnConflict: input.retryOnConflict,
       database: input.database,
+      source: { surface: input.surface ?? "api" },
     });
     return result.applications[0]!.application;
   } catch (error) {
@@ -422,27 +424,23 @@ async function runApiTransition(
  * routed through the reject / hire transition, so it needs that permission and
  * carries the same side effects. `rejection` applies to a rejected stage; the
  * default is reason "other" with no candidate email (a move never emailed a
- * rejection before; pass `sendEmail: true` to opt in). The stage setting decides
- * the stage-update email, except into an offer stage before an offer is sent.
+ * rejection before; pass `sendEmail: true` to opt in). Without
+ * `notifyCandidate` the workspace's stage-email rule decides the stage update.
  */
-export async function moveApplicationStageForApi(
+export function moveApplicationStageForApi(
   input: ApiTransitionInput & {
     toStageId: string;
     rejection?: ApiRejectionInput;
     /** For a hired destination without an accepted offer: why hire anyway. */
     withoutOfferReason?: string;
+    /** `true` is refused where stage emails are `never`. */
+    notifyCandidate?: boolean;
   },
 ): Promise<Application> {
-  const notifyCandidate = await automaticMoveNotification({
-    workspaceId: input.workspaceId,
-    toStageId: input.toStageId,
-    applicationIds: [input.applicationId],
-    database: input.database,
-  });
   return runApiTransition(input, {
     kind: "move",
     toStageId: input.toStageId,
-    ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
+    ...(input.notifyCandidate === undefined ? {} : { notifyCandidate: input.notifyCandidate }),
     terminalDestination: "route",
     rejection: rejectionDecision(input.rejection, false),
     ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
@@ -487,9 +485,9 @@ export function setApplicationStatusForWorkflow(
   },
 ): Promise<Application> {
   return runApiTransition(
-    input,
+    { ...input, surface: "automation" },
     input.status === "withdrawn"
       ? { kind: "withdraw" }
-      : { kind: "reactivate", sendEmail: input.sendEmail ?? false },
+      : { kind: "reactivate", sendEmail: input.sendEmail },
   );
 }

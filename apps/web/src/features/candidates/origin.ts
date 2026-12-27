@@ -10,24 +10,19 @@
  *   Pipeline       /dashboard/candidates/<id>?from=pipeline&jobId=<job>&stage=<stageId>&q=ana&view=board&application=<appId>
  */
 
-export const DIRECTORY_FILTER_KEYS = [
-  "q",
-  "dept",
-  "role",
-  "stage",
-  "status",
-  "source",
-  "tag",
-  "mine",
-  "stalled",
-  "sort",
-] as const;
-export type DirectoryFilterKey = (typeof DIRECTORY_FILTER_KEYS)[number];
-export type DirectoryOriginFilters = Partial<Record<DirectoryFilterKey, string>>;
+import {
+  CANDIDATE_FILTER_KEYS,
+  parseCandidateFilter,
+  serializeCandidateFilter,
+  type CandidateFilterKey,
+} from "@/features/filters/candidate-filter";
+
+export const DIRECTORY_FILTER_KEYS = CANDIDATE_FILTER_KEYS;
+export type DirectoryFilterKey = CandidateFilterKey;
+/** A key with several values holds an array. */
+export type DirectoryOriginFilters = Partial<Record<DirectoryFilterKey, string | string[]>>;
 
 const DIRECTORY_STATUSES = ["active", "hired", "rejected", "withdrawn"] as const;
-/** "recent" is the directory default, so it is never written to the URL. */
-const DIRECTORY_SORTS = ["oldest", "modified", "name"] as const;
 
 export type CandidateOrigin =
   | { kind: "review" }
@@ -97,32 +92,36 @@ function cleanId(value: string | null | undefined): string | undefined {
 
 /** Keeps only meaningful directory filters, in a canonical form. */
 export function cleanDirectoryFilters(
-  input: Partial<Record<DirectoryFilterKey, string | null | undefined>>,
+  input: Partial<Record<DirectoryFilterKey, string | readonly string[] | null | undefined>>,
 ): DirectoryOriginFilters {
+  const params = new URLSearchParams(serializeCandidateFilter(parseCandidateFilter(input)));
   const filters: DirectoryOriginFilters = {};
   for (const key of DIRECTORY_FILTER_KEYS) {
-    const value = cleanText(input[key]);
-    if (!value) continue;
-    if (key === "status" && !(DIRECTORY_STATUSES as readonly string[]).includes(value)) continue;
-    if (key === "sort" && !(DIRECTORY_SORTS as readonly string[]).includes(value)) continue;
-    if ((key === "mine" || key === "stalled") && value !== "1") continue;
-    filters[key] = value;
+    const [first, ...rest] = params.getAll(key);
+    if (first !== undefined) filters[key] = rest.length > 0 ? [first, ...rest] : first;
   }
   return filters;
 }
 
 /** Directory origin from the candidates page's own params (or filter state). */
 export function directoryOrigin(
-  input: ParamSource | Partial<Record<DirectoryFilterKey, string | null | undefined>>,
+  input: ParamSource | Partial<Record<DirectoryFilterKey, string | readonly string[] | null | undefined>>,
 ): CandidateOrigin {
-  const values: Partial<Record<DirectoryFilterKey, string | undefined>> = {};
+  const values: Partial<Record<DirectoryFilterKey, string | readonly string[] | undefined>> = {};
   for (const key of DIRECTORY_FILTER_KEYS) {
     values[key] =
       input instanceof URLSearchParams
-        ? read(input, key)
-        : read(input as Record<string, string | string[] | undefined>, key);
+        ? input.getAll(key)
+        : ((input ?? {}) as Record<string, string | string[] | undefined>)[key];
   }
   return { kind: "candidates", filters: cleanDirectoryFilters(values) };
+}
+
+/** The filters as repeated params, in canonical order. */
+function appendDirectoryFilters(params: URLSearchParams, filters: DirectoryOriginFilters) {
+  for (const key of DIRECTORY_FILTER_KEYS) {
+    for (const value of [filters[key] ?? []].flat()) params.append(key, value);
+  }
 }
 
 export function pipelineOrigin(input: {
@@ -217,11 +216,10 @@ export function candidateNavigationParams(
       break;
     case "candidates": {
       const filters = cleanDirectoryFilters(origin.filters);
-      const keys = DIRECTORY_FILTER_KEYS.filter((key) => filters[key]);
       // The unfiltered directory is the default origin: keep its links bare.
-      if (keys.length > 0) {
+      if (Object.keys(filters).length > 0) {
         params.set("from", "candidates");
-        for (const key of keys) params.set(key, filters[key]!);
+        appendDirectoryFilters(params, filters);
       }
       // A row filtered by job, stage, status or source stands for one
       // application: open the profile on it.
@@ -269,9 +267,7 @@ export function originHref(origin: CandidateOrigin): string {
     case "candidates": {
       const filters = cleanDirectoryFilters(origin.filters);
       const params = new URLSearchParams();
-      for (const key of DIRECTORY_FILTER_KEYS) {
-        if (filters[key]) params.set(key, filters[key]!);
-      }
+      appendDirectoryFilters(params, filters);
       return withQuery("/dashboard/candidates", params);
     }
   }

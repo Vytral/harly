@@ -12,6 +12,7 @@ import { sanitizeDeliveryError } from "@/lib/email/delivery-warning";
 import { OUTBOX_KINDS } from "@/lib/email/kinds";
 import { log } from "@/lib/email/kinds/shared";
 import type { CandidateRecipient, OutboxContext, OutboxKind, OutboxRow } from "@/lib/email/kinds/define";
+import { automatedCandidateMail } from "@/lib/email/candidate-sender";
 import { outboxMessageId } from "@/lib/email/message-id";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
@@ -19,6 +20,7 @@ import {
   suppressionNote,
   type SuppressionReason,
 } from "@/lib/email/suppression";
+import { mayStillEmailMember, TEAM_EMAIL_KINDS } from "@/features/comms/team-email-access";
 import { unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
 import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
 
@@ -389,6 +391,7 @@ async function sendRecorded(
     sendFailureDetail.delete(row.id);
     delivered = await sendWorkspaceEmail(row.workspaceId, options, actorUserId, {
       rethrowUnknownOutcome: true,
+      ...automatedCandidateMail(row.kind, row.payload),
       onFailure: (failure) => {
         sendFailureDetail.set(row.id, failure.detail);
       },
@@ -564,7 +567,11 @@ async function deliverRowOnce(
       );
       if (blocked) return failSuppressed(row, blocked.reason, database);
     }
-    return await definition.run(outboxContext(row, database, definition));
+    const context = outboxContext(row, database, definition);
+    if (TEAM_EMAIL_KINDS.has(row.kind) && !(await mayStillEmailMember(row, database))) {
+      return await context.cancel("The member may no longer receive it.");
+    }
+    return await definition.run(context);
   } catch (error) {
     log.error(error, "email_outbox delivery threw");
     if (acceptedInFlight.has(row.id)) {
