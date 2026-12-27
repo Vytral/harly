@@ -44,6 +44,7 @@ vi.mock("./execute", async (importOriginal) => {
   };
 });
 
+const { prepareBulkEmail } = await import("@/features/candidates/bulk-email");
 const { memberActor } = await import("./actor");
 const service = await import("./service");
 const { runBulkTick, LEASE_MS } = await import("./worker");
@@ -431,6 +432,17 @@ describe.runIf(runPipelineIntegration)("bulk operations", { timeout: 90_000 }, (
     const params = { action: "email", subject: "News", body: "Hello {{candidate_first_name}}" };
     const selection = { kind: "ids", candidateIds: made.map((one) => one.candidateId) };
     const { id, preview } = await run(fixture.userId, params, selection);
+    // The composer for a few people leaves the same two out, in one count.
+    const composed = await prepareBulkEmail({
+      workspaceId: fixture.workspaceId,
+      actor: await actorFor(fixture.userId),
+      candidateIds: made.map((one) => one.candidateId),
+      subject: "News",
+      body: "Hello",
+      companyName: "Company",
+      senderName: "Sender",
+    });
+    expect(composed.skipped).toEqual({ sample: 0, suppressed: 2, missingValue: 0 });
     // A held rejection and a blocked address are one reason, told apart by nobody.
     expect(preview.skipped.map((s) => [s.reason, s.count])).toEqual([["cannotEmail", 2]]);
     await Promise.all([drain(id), drain(id)]);
