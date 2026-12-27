@@ -107,6 +107,26 @@ to open first, not to skip reading them.
 How an application is scored depends on whether the job has a published
 version of its scoring criteria.
 
+### Score and evidence coverage
+
+Wherever Harly shows a score it also shows the evidence coverage, as a second
+metric with its own name: the candidate profile, pipeline cards and ranking,
+the talent pool, review sessions, chat answers, MCP results and the
+`evaluation.completed` event. A high score can rest on evidence for only part
+of the criteria.
+
+| What you read | What it counts |
+| --- | --- |
+| Evidence for 64 % of the criteria weight | Weight of the published criteria that have a verdict |
+| Evidence for 64 % of the weight of the criteria taken from the job | The same, for criteria Harly derives from the job fields |
+| Quoted evidence for 60 % of the criteria | For AI scores without published criteria: the share of the model's criteria that carry a quote. It is not a share of any weight |
+
+In machine-readable results these are `evidenceCoverage` and
+`evidenceCoverageBasis` (`published_criteria_weight`, `job_criteria_weight` or
+`criteria_with_quotes`), with a `reviewed` object once a person has reviewed.
+Timeline entries written by earlier versions no longer show their score,
+because they did not record the coverage.
+
 ### Jobs with published criteria
 
 The model does not give a score. It returns one verdict per criterion and Harly
@@ -142,6 +162,37 @@ computes the score, the same way for the provider and for the built-in rules:
 
 Each evaluation records the criteria version, engine, model and prompt version.
 No evaluation rejects anyone.
+
+### Reviewing the verdicts
+
+The evaluation tab lists each criterion with its verdict, the quote and where it
+came from, what is missing, the confidence, and whether it is a must-have, a
+disqualifier or private. Verdicts differ by wording and icon, not only colour.
+**Not met** (the material shows it is not satisfied) and **Not enough evidence**
+(the material does not say) are listed apart.
+
+Anyone who may collaborate on the job can **Confirm** a verdict or **Change** it
+with a note. On a focused criterion, `J` and `K` move, `C` confirms and `E`
+changes.
+
+- Every review is kept. The latest one per criterion is the verdict that counts.
+- Harly recomputes a **reviewed score** from the effective verdicts and shows it
+  beside the automatic score, with who reviewed and when. The automatic score,
+  and automations that read `ai.score`, do not change.
+- A review stays after a re-evaluation. It is marked when it was made on another
+  criteria version, when the criterion has changed since, or when a new run now
+  says something else.
+- If two people review the same criterion at once, the second is told to look at
+  the first change and try again.
+- A review never moves, rejects or emails anyone. It emits
+  `evaluation.reviewed`, which carries ids only.
+- Only evaluations made against published criteria can be reviewed.
+
+A member who cannot read the job's criteria (`jobs:view`) sees the score and
+coverage, not the verdicts of private criteria.
+
+**Evaluation history** on the same card lists every run with its criteria
+version, model, engine and date.
 
 ### Jobs without published criteria
 
