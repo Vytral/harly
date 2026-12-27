@@ -10872,6 +10872,162 @@
       "cancel": "Cancel",
       "renameView": "Rename {name}",
       "deleteView": "Delete {name}"
+    },
+    "reviewSession": {
+      "title": "Review session",
+      "loading": "Loading the session",
+      "loadFailed": "Couldn't start the review.",
+      "retry": "Try again",
+      "exit": "Exit",
+      "shortcuts": "Keyboard shortcuts",
+      "progress": "{current} of {total}",
+      "finished": "{total} of {total}",
+      "progressLabel": "Session progress",
+      "capped": "Showing the first {shown} of {total}.",
+      "empty": "Nothing to review here",
+      "saving": "Saving…",
+      "status": {
+        "active": "Active",
+        "hired": "Hired",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "tabs": {
+        "label": "Card sections",
+        "resume": "Resume",
+        "application": "Application",
+        "scorecard": "Scorecard"
+      },
+      "card": {
+        "missing": "You can't open this person any more.",
+        "loadError": "Couldn't load this person.",
+        "noResume": "No resume",
+        "download": "Download {file}",
+        "experience": "Experience",
+        "skills": "Skills",
+        "applied": "Applied {date}",
+        "source": "Source: {source}",
+        "interviewToday": "Interview today at {time}",
+        "seenBefore": "Seen before",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Answers and cover letter",
+        "noAnswers": "No answers or cover letter.",
+        "coverLetter": "Cover letter",
+        "evaluation": "Automatic evaluation",
+        "evaluationScore": "Score {score}/100",
+        "evaluationNote": "Generated from the application. It does not decide.",
+        "scorecard": "My scorecard"
+      },
+      "actions": {
+        "advance": "Advance",
+        "advanceTo": "Advance to {stage}",
+        "move": "Move…",
+        "reject": "Reject",
+        "followUp": "Follow up",
+        "schedule": "Schedule",
+        "profile": "Full profile",
+        "skip": "Skip",
+        "next": "Next",
+        "previous": "Previous person",
+        "more": "More actions"
+      },
+      "email": {
+        "sendRejection": "Email the rejection",
+        "template": "Rejection email template",
+        "builtIn": "Harly's built-in email",
+        "notifyMove": "Email the candidate when advancing or moving. It leaves at once.",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "hours": "{count, plural, one {# hour} other {# hours}}",
+        "held": "{name} gets the rejection email in {duration}. Undo stops it.",
+        "now": "{name} gets the rejection email at once. Undo can't recall it.",
+        "offerNow": "{name} gets the rejection email at once, because a sent offer is withdrawn with it.",
+        "portalOnly": "No email. {name} sees the rejection in their portal right away.",
+        "nothing": "No email. {name} gets no message and their portal shows no change.",
+        "noAddressPortal": "{name} has no email address. They see the rejection in their portal right away.",
+        "noAddressNothing": "{name} has no email address, so nothing is sent and their portal shows no change.",
+        "offer": "This also withdraws the sent offer at once. Undo can't restore it.",
+        "interviews": "{count, plural, one {# upcoming interview is cancelled once they have been told.} other {# upcoming interviews are cancelled once they have been told.}}"
+      },
+      "reject": {
+        "title": "Reject {name}",
+        "reason": "Reason",
+        "hint": "Press a number to pick the reason, then Enter.",
+        "acknowledgeOffer": "I understand the offer is withdrawn and cannot be restored",
+        "confirm": "Reject {name}",
+        "cancel": "Cancel"
+      },
+      "move": {
+        "title": "Move {name} to",
+        "cancel": "Cancel"
+      },
+      "pill": {
+        "rejected": "Rejected {name}.",
+        "moved": "Moved {name} to {stage}.",
+        "sendsAt": "The email leaves at {time}.",
+        "sentNow": "The email left at once; Undo can't recall it.",
+        "noEmail": "No email was sent.",
+        "offer": "The sent offer was withdrawn and can't be restored.",
+        "interviews": "{count, plural, one {# interview was cancelled.} other {# interviews were cancelled.}}"
+      },
+      "undo": {
+        "action": "Undo",
+        "done": "Undone. {name} is back where they were.",
+        "stageGone": "Their previous stage no longer exists, so they are in another open stage.",
+        "portalSaw": "They may already have seen the rejection in their portal.",
+        "offersLost": "The withdrawn offer is not restored.",
+        "interviewsLost": "{count, plural, one {# cancelled interview is not restored.} other {# cancelled interviews are not restored.}}",
+        "emailSent": "Can't undo: the email to {name} has already been sent. Reactivate them from their profile if you need to.",
+        "emailSending": "Can't undo: the email to {name} is being sent right now.",
+        "conflict": "Can't undo: {name} changed after your decision.",
+        "notAllowed": "You can't undo this for {name}.",
+        "refused": "Couldn't undo the decision for {name}. Check their profile.",
+        "failed": "We couldn't confirm the undo. Check the profile before doing anything else."
+      },
+      "notice": {
+        "offline": "You're offline. Nothing was decided; try again when you're back.",
+        "lost": "The connection dropped. Check where {name} is before deciding again.",
+        "unknown": "We couldn't confirm that decision. Check where {name} is before deciding again.",
+        "notAllowed": "You can't do that for this person.",
+        "refused": "That change isn't possible right now. The card has been refreshed.",
+        "unsaved": "Save or discard your scorecard before moving on.",
+        "discard": "Discard"
+      },
+      "banner": {
+        "movedBy": "{actor} changed this {when}.",
+        "movedByYou": "You already changed this {when}.",
+        "movedBySomeone": "This changed since you started.",
+        "now": "Now: {stage} · {status}.",
+        "keep": "Keep it",
+        "decide": "Decide anyway",
+        "closed": "This application is closed: {status}."
+      },
+      "announce": {
+        "now": "Now reviewing {name}, {current} of {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# reviewed} other {# reviewed}}",
+        "advanced": "{count} advanced",
+        "moved": "{count} moved",
+        "rejected": "{count} rejected",
+        "skipped": "{count} skipped",
+        "changed": "{count} changed by others",
+        "reviewSkipped": "Review skipped",
+        "done": "Done"
+      },
+      "holdSetting": {
+        "title": "Undo time for rejections in review sessions",
+        "description": "Minutes the rejection email waits before it leaves. Empty means {default}. 0 sends it at once and it cannot be undone. At most {max}. Rejections already made keep their time.",
+        "unit": "minutes",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "invalid": "Enter a whole number of minutes from 0 to {max}."
+      },
+      "entry": {
+        "start": "Start reviewing",
+        "reviewStage": "Review this stage",
+        "prepare": "Prepare"
+      }
     }
   },
   "labels": {

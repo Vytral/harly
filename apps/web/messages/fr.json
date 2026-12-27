@@ -10872,6 +10872,162 @@
           "veteranStatus": "Statut d’ancien combattant"
         }
       }
+    },
+    "reviewSession": {
+      "title": "Session d’examen",
+      "loading": "Chargement de la session",
+      "loadFailed": "Impossible de démarrer l’examen.",
+      "retry": "Réessayer",
+      "exit": "Quitter",
+      "shortcuts": "Raccourcis clavier",
+      "progress": "{current} sur {total}",
+      "finished": "{total} sur {total}",
+      "progressLabel": "Progression de la session",
+      "capped": "Affichage des {shown} premiers sur {total}.",
+      "empty": "Rien à examiner ici",
+      "saving": "Enregistrement…",
+      "status": {
+        "active": "Active",
+        "hired": "Embauché",
+        "rejected": "Refusée",
+        "withdrawn": "Retirée"
+      },
+      "tabs": {
+        "label": "Sections de la fiche",
+        "resume": "CV",
+        "application": "Candidature",
+        "scorecard": "Évaluation"
+      },
+      "card": {
+        "missing": "Vous ne pouvez plus ouvrir cette personne.",
+        "loadError": "Impossible de charger cette personne.",
+        "noResume": "Pas de CV",
+        "download": "Télécharger {file}",
+        "experience": "Expérience",
+        "skills": "Compétences",
+        "applied": "Candidature du {date}",
+        "source": "Source : {source}",
+        "interviewToday": "Entretien aujourd’hui à {time}",
+        "seenBefore": "Déjà vu",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Réponses et lettre de motivation",
+        "noAnswers": "Aucune réponse ni lettre de motivation.",
+        "coverLetter": "Lettre de motivation",
+        "evaluation": "Évaluation automatique",
+        "evaluationScore": "Score {score}/100",
+        "evaluationNote": "Générée à partir de la candidature. Elle ne décide rien.",
+        "scorecard": "Mon évaluation"
+      },
+      "actions": {
+        "advance": "Faire avancer",
+        "advanceTo": "Passer à {stage}",
+        "move": "Déplacer…",
+        "reject": "Refuser",
+        "followUp": "Relancer",
+        "schedule": "Planifier",
+        "profile": "Profil complet",
+        "skip": "Passer",
+        "next": "Suivant",
+        "previous": "Personne précédente",
+        "more": "Plus d’actions"
+      },
+      "email": {
+        "sendRejection": "Envoyer le refus par e-mail",
+        "template": "Modèle de l’e-mail de refus",
+        "builtIn": "E-mail intégré de Harly",
+        "notifyMove": "Prévenir par e-mail lors d’un passage ou d’un déplacement. L’envoi est immédiat.",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "hours": "{count, plural, one {# heure} other {# heures}}",
+        "held": "{name} recevra l’e-mail de refus dans {duration}. Annuler l’arrête.",
+        "now": "{name} reçoit l’e-mail de refus immédiatement. Annuler ne peut pas le rappeler.",
+        "offerNow": "{name} reçoit l’e-mail de refus immédiatement, car une offre envoyée est retirée en même temps.",
+        "portalOnly": "Aucun e-mail. {name} voit le refus immédiatement dans son portail.",
+        "nothing": "Aucun e-mail. {name} ne reçoit aucun message et son portail ne change pas.",
+        "noAddressPortal": "{name} n’a pas d’adresse e-mail. Le refus apparaît immédiatement dans son portail.",
+        "noAddressNothing": "{name} n’a pas d’adresse e-mail : rien n’est envoyé et son portail ne change pas.",
+        "offer": "Cela retire aussi immédiatement l’offre envoyée. Annuler ne peut pas la rétablir.",
+        "interviews": "{count, plural, one {# entretien à venir est annulé une fois la personne prévenue.} other {# entretiens à venir sont annulés une fois la personne prévenue.}}"
+      },
+      "reject": {
+        "title": "Refuser {name}",
+        "reason": "Motif",
+        "hint": "Appuyez sur un chiffre pour choisir le motif, puis sur Entrée.",
+        "acknowledgeOffer": "Je comprends que l’offre est retirée et ne peut pas être rétablie",
+        "confirm": "Refuser {name}",
+        "cancel": "Annuler"
+      },
+      "move": {
+        "title": "Déplacer {name} vers",
+        "cancel": "Annuler"
+      },
+      "pill": {
+        "rejected": "{name} a été refusé.",
+        "moved": "{name} est passé à {stage}.",
+        "sendsAt": "L’e-mail partira à {time}.",
+        "sentNow": "L’e-mail est parti aussitôt ; Annuler ne peut pas le rappeler.",
+        "noEmail": "Aucun e-mail n’a été envoyé.",
+        "offer": "L’offre envoyée a été retirée et ne peut pas être rétablie.",
+        "interviews": "{count, plural, one {# entretien a été annulé.} other {# entretiens ont été annulés.}}"
+      },
+      "undo": {
+        "action": "Annuler",
+        "done": "Annulé. {name} est revenu à sa place.",
+        "stageGone": "L’étape précédente n’existe plus : la personne est dans une autre étape ouverte.",
+        "portalSaw": "La personne a peut-être déjà vu le refus dans son portail.",
+        "offersLost": "L’offre retirée n’est pas rétablie.",
+        "interviewsLost": "{count, plural, one {# entretien annulé n’est pas rétabli.} other {# entretiens annulés ne sont pas rétablis.}}",
+        "emailSent": "Impossible d’annuler : l’e-mail à {name} est déjà parti. Réactivez la personne depuis son profil si besoin.",
+        "emailSending": "Impossible d’annuler : l’e-mail à {name} est en cours d’envoi.",
+        "conflict": "Impossible d’annuler : {name} a changé après votre décision.",
+        "notAllowed": "Vous ne pouvez pas annuler ceci pour {name}.",
+        "refused": "Impossible d’annuler la décision pour {name}. Vérifiez son profil.",
+        "failed": "Impossible de confirmer l’annulation. Vérifiez le profil avant de continuer."
+      },
+      "notice": {
+        "offline": "Vous êtes hors ligne. Rien n’a été décidé ; réessayez une fois reconnecté.",
+        "lost": "La connexion a été coupée. Vérifiez où en est {name} avant de décider à nouveau.",
+        "unknown": "Impossible de confirmer la décision. Vérifiez où en est {name} avant de décider à nouveau.",
+        "notAllowed": "Vous ne pouvez pas faire cela pour cette personne.",
+        "refused": "Ce changement n’est pas possible pour le moment. La fiche a été actualisée.",
+        "unsaved": "Enregistrez ou abandonnez votre évaluation avant de continuer.",
+        "discard": "Abandonner"
+      },
+      "banner": {
+        "movedBy": "{actor} a modifié ceci {when}.",
+        "movedByYou": "Vous avez déjà modifié ceci {when}.",
+        "movedBySomeone": "Ceci a changé depuis le début.",
+        "now": "Maintenant : {stage} · {status}.",
+        "keep": "Conserver",
+        "decide": "Décider quand même",
+        "closed": "Cette candidature est close : {status}."
+      },
+      "announce": {
+        "now": "Examen de {name}, {current} sur {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# examiné} other {# examinés}}",
+        "advanced": "{count} passés à la suite",
+        "moved": "{count} déplacés",
+        "rejected": "{count} refusés",
+        "skipped": "{count} passés",
+        "changed": "{count} modifiés par d’autres",
+        "reviewSkipped": "Examiner les passés",
+        "done": "Terminé"
+      },
+      "holdSetting": {
+        "title": "Délai d’annulation des refus en session d’examen",
+        "description": "Minutes pendant lesquelles l’e-mail de refus attend avant de partir. Vide signifie {default}. Avec 0, il part aussitôt et ne peut pas être annulé. Maximum {max}. Les refus déjà faits gardent leur heure.",
+        "unit": "minutes",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré",
+        "invalid": "Saisissez un nombre entier de minutes entre 0 et {max}."
+      },
+      "entry": {
+        "start": "Commencer l’examen",
+        "reviewStage": "Examiner cette étape",
+        "prepare": "Préparer"
+      }
     }
   },
   "labels": {

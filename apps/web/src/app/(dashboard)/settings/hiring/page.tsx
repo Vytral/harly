@@ -3,6 +3,8 @@ import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
+import { getReviewHoldSetting } from "@/features/review-session/hold";
+import { ReviewHoldSettingsCard } from "@/features/review-session/ReviewHoldSettingsCard";
 import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
 import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
 import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
@@ -18,15 +20,17 @@ export const dynamic = "force-dynamic";
 export default async function HiringSettingsPage() {
   await requirePagePermission("settings:edit");
   const { context, branding } = await getWorkspaceSettingsData();
-  const [rejectionReasons, compliance] = await Promise.all([
+  const [rejectionReasons, compliance, reviewHoldMinutes] = await Promise.all([
     listRejectionReasons(context.organization.id, { includeArchived: true }),
     getWorkspaceHiringCompliance(context.organization.id),
+    getReviewHoldSetting(context.organization.id),
   ]);
 
   return (
     <div className="space-y-6">
       <BlindFeedbackSettingsCard enabled={branding.blindFeedbackEnabled} />
       <RejectionReasonsCard reasons={rejectionReasons} />
+      <ReviewHoldSettingsCard minutes={reviewHoldMinutes} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />

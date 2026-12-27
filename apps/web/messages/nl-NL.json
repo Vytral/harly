@@ -10872,6 +10872,162 @@
           "veteranStatus": "Veteranenstatus"
         }
       }
+    },
+    "reviewSession": {
+      "title": "Beoordelingssessie",
+      "loading": "Sessie laden",
+      "loadFailed": "De beoordeling kon niet worden gestart.",
+      "retry": "Opnieuw proberen",
+      "exit": "Afsluiten",
+      "shortcuts": "Sneltoetsen",
+      "progress": "{current} van {total}",
+      "finished": "{total} van {total}",
+      "progressLabel": "Voortgang van de sessie",
+      "capped": "De eerste {shown} van {total} worden getoond.",
+      "empty": "Hier valt niets te beoordelen",
+      "saving": "Opslaan…",
+      "status": {
+        "active": "Actief",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Ingetrokken"
+      },
+      "tabs": {
+        "label": "Onderdelen van de kaart",
+        "resume": "Cv",
+        "application": "Sollicitatie",
+        "scorecard": "Scorekaart"
+      },
+      "card": {
+        "missing": "Je kunt deze persoon niet meer openen.",
+        "loadError": "Deze persoon kon niet worden geladen.",
+        "noResume": "Geen cv",
+        "download": "{file} downloaden",
+        "experience": "Ervaring",
+        "skills": "Vaardigheden",
+        "applied": "Gesolliciteerd op {date}",
+        "source": "Bron: {source}",
+        "interviewToday": "Gesprek vandaag om {time}",
+        "seenBefore": "Eerder gezien",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Antwoorden en motivatiebrief",
+        "noAnswers": "Geen antwoorden of motivatiebrief.",
+        "coverLetter": "Motivatiebrief",
+        "evaluation": "Automatische beoordeling",
+        "evaluationScore": "Score {score}/100",
+        "evaluationNote": "Gemaakt op basis van de sollicitatie. Ze beslist niets.",
+        "scorecard": "Mijn scorekaart"
+      },
+      "actions": {
+        "advance": "Doorzetten",
+        "advanceTo": "Doorzetten naar {stage}",
+        "move": "Verplaatsen…",
+        "reject": "Afwijzen",
+        "followUp": "Opvolgen",
+        "schedule": "Inplannen",
+        "profile": "Volledig profiel",
+        "skip": "Overslaan",
+        "next": "Volgende",
+        "previous": "Vorige persoon",
+        "more": "Meer acties"
+      },
+      "email": {
+        "sendRejection": "Afwijzing per e-mail sturen",
+        "template": "Sjabloon voor de afwijzingsmail",
+        "builtIn": "Ingebouwde e-mail van Harly",
+        "notifyMove": "Kandidaat mailen bij doorzetten of verplaatsen. De mail vertrekt meteen.",
+        "minutes": "{count, plural, one {# minuut} other {# minuten}}",
+        "hours": "{count, plural, one {# uur} other {# uur}}",
+        "held": "{name} krijgt de afwijzingsmail over {duration}. Ongedaan maken houdt die tegen.",
+        "now": "{name} krijgt de afwijzingsmail meteen. Ongedaan maken kan die niet terughalen.",
+        "offerNow": "{name} krijgt de afwijzingsmail meteen, omdat daarmee een verzonden aanbod wordt ingetrokken.",
+        "portalOnly": "Geen e-mail. {name} ziet de afwijzing meteen in het portaal.",
+        "nothing": "Geen e-mail. {name} krijgt geen bericht en het portaal toont geen wijziging.",
+        "noAddressPortal": "{name} heeft geen e-mailadres. De afwijzing staat meteen in het portaal.",
+        "noAddressNothing": "{name} heeft geen e-mailadres, dus er wordt niets verzonden en het portaal toont geen wijziging.",
+        "offer": "Dit trekt ook meteen het verzonden aanbod in. Ongedaan maken kan het niet herstellen.",
+        "interviews": "{count, plural, one {# gepland gesprek wordt geannuleerd zodra de persoon op de hoogte is.} other {# geplande gesprekken worden geannuleerd zodra de persoon op de hoogte is.}}"
+      },
+      "reject": {
+        "title": "{name} afwijzen",
+        "reason": "Reden",
+        "hint": "Druk op een cijfer om de reden te kiezen en daarna op Enter.",
+        "acknowledgeOffer": "Ik begrijp dat het aanbod wordt ingetrokken en niet kan worden hersteld",
+        "confirm": "{name} afwijzen",
+        "cancel": "Annuleren"
+      },
+      "move": {
+        "title": "{name} verplaatsen naar",
+        "cancel": "Annuleren"
+      },
+      "pill": {
+        "rejected": "{name} afgewezen.",
+        "moved": "{name} verplaatst naar {stage}.",
+        "sendsAt": "De e-mail vertrekt om {time}.",
+        "sentNow": "De e-mail is meteen vertrokken; ongedaan maken kan die niet terughalen.",
+        "noEmail": "Er is geen e-mail verzonden.",
+        "offer": "Het verzonden aanbod is ingetrokken en kan niet worden hersteld.",
+        "interviews": "{count, plural, one {# gesprek is geannuleerd.} other {# gesprekken zijn geannuleerd.}}"
+      },
+      "undo": {
+        "action": "Ongedaan maken",
+        "done": "Ongedaan gemaakt. {name} staat weer op de oude plek.",
+        "stageGone": "De vorige fase bestaat niet meer, dus de persoon staat in een andere open fase.",
+        "portalSaw": "De afwijzing is mogelijk al in het portaal gezien.",
+        "offersLost": "Het ingetrokken aanbod wordt niet hersteld.",
+        "interviewsLost": "{count, plural, one {# geannuleerd gesprek wordt niet hersteld.} other {# geannuleerde gesprekken worden niet hersteld.}}",
+        "emailSent": "Ongedaan maken kan niet: de e-mail aan {name} is al verzonden. Heractiveer de persoon zo nodig via het profiel.",
+        "emailSending": "Ongedaan maken kan niet: de e-mail aan {name} wordt nu verzonden.",
+        "conflict": "Ongedaan maken kan niet: {name} is na je beslissing gewijzigd.",
+        "notAllowed": "Je kunt dit voor {name} niet ongedaan maken.",
+        "refused": "De beslissing over {name} kon niet ongedaan worden gemaakt. Controleer het profiel.",
+        "failed": "We konden het ongedaan maken niet bevestigen. Controleer eerst het profiel."
+      },
+      "notice": {
+        "offline": "Je bent offline. Er is niets besloten; probeer het opnieuw als je weer online bent.",
+        "lost": "De verbinding viel weg. Controleer waar {name} staat voordat je opnieuw beslist.",
+        "unknown": "We konden de beslissing niet bevestigen. Controleer waar {name} staat voordat je opnieuw beslist.",
+        "notAllowed": "Dat kun je voor deze persoon niet doen.",
+        "refused": "Die wijziging is nu niet mogelijk. De kaart is vernieuwd.",
+        "unsaved": "Sla je scorekaart op of verwerp die voordat je verdergaat.",
+        "discard": "Verwerpen"
+      },
+      "banner": {
+        "movedBy": "{actor} heeft dit {when} gewijzigd.",
+        "movedByYou": "Je hebt dit {when} al gewijzigd.",
+        "movedBySomeone": "Dit is gewijzigd sinds je begon.",
+        "now": "Nu: {stage} · {status}.",
+        "keep": "Zo laten",
+        "decide": "Toch beslissen",
+        "closed": "Deze sollicitatie is gesloten: {status}."
+      },
+      "announce": {
+        "now": "Nu {name}, {current} van {total}."
+      },
+      "summary": {
+        "title": "{count} beoordeeld",
+        "advanced": "{count} doorgezet",
+        "moved": "{count} verplaatst",
+        "rejected": "{count} afgewezen",
+        "skipped": "{count} overgeslagen",
+        "changed": "{count} door anderen gewijzigd",
+        "reviewSkipped": "Overgeslagen beoordelen",
+        "done": "Klaar"
+      },
+      "holdSetting": {
+        "title": "Bedenktijd voor afwijzingen in beoordelingssessies",
+        "description": "Minuten die de afwijzingsmail wacht voor vertrek. Leeg betekent {default}. Met 0 vertrekt die meteen en kan niet ongedaan worden gemaakt. Maximaal {max}. Eerdere afwijzingen houden hun tijd.",
+        "unit": "minuten",
+        "save": "Opslaan",
+        "saving": "Opslaan…",
+        "saved": "Opgeslagen",
+        "invalid": "Voer een heel aantal minuten in van 0 tot {max}."
+      },
+      "entry": {
+        "start": "Beginnen met beoordelen",
+        "reviewStage": "Deze fase beoordelen",
+        "prepare": "Voorbereiden"
+      }
     }
   },
   "labels": {

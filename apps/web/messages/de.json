@@ -10872,6 +10872,162 @@
           "veteranStatus": "Veteranenstatus"
         }
       }
+    },
+    "reviewSession": {
+      "title": "Prüfsitzung",
+      "loading": "Sitzung wird geladen",
+      "loadFailed": "Die Prüfung konnte nicht gestartet werden.",
+      "retry": "Erneut versuchen",
+      "exit": "Beenden",
+      "shortcuts": "Tastenkürzel",
+      "progress": "{current} von {total}",
+      "finished": "{total} von {total}",
+      "progressLabel": "Fortschritt der Sitzung",
+      "capped": "Die ersten {shown} von {total} werden angezeigt.",
+      "empty": "Hier gibt es nichts zu prüfen",
+      "saving": "Wird gespeichert …",
+      "status": {
+        "active": "Aktiv",
+        "hired": "Eingestellt",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen"
+      },
+      "tabs": {
+        "label": "Abschnitte der Karte",
+        "resume": "Lebenslauf",
+        "application": "Bewerbung",
+        "scorecard": "Bewertung"
+      },
+      "card": {
+        "missing": "Sie können diese Person nicht mehr öffnen.",
+        "loadError": "Diese Person konnte nicht geladen werden.",
+        "noResume": "Kein Lebenslauf",
+        "download": "{file} herunterladen",
+        "experience": "Berufserfahrung",
+        "skills": "Fähigkeiten",
+        "applied": "Beworben am {date}",
+        "source": "Quelle: {source}",
+        "interviewToday": "Gespräch heute um {time}",
+        "seenBefore": "Schon einmal gesehen",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Antworten und Anschreiben",
+        "noAnswers": "Keine Antworten und kein Anschreiben.",
+        "coverLetter": "Anschreiben",
+        "evaluation": "Automatische Bewertung",
+        "evaluationScore": "Punktzahl {score}/100",
+        "evaluationNote": "Aus der Bewerbung erzeugt. Sie entscheidet nichts.",
+        "scorecard": "Meine Bewertung"
+      },
+      "actions": {
+        "advance": "Weiterleiten",
+        "advanceTo": "Weiter zu {stage}",
+        "move": "Verschieben …",
+        "reject": "Ablehnen",
+        "followUp": "Nachfassen",
+        "schedule": "Termin planen",
+        "profile": "Ganzes Profil",
+        "skip": "Überspringen",
+        "next": "Weiter",
+        "previous": "Vorherige Person",
+        "more": "Weitere Aktionen"
+      },
+      "email": {
+        "sendRejection": "Absage per E-Mail senden",
+        "template": "Vorlage der Absage-E-Mail",
+        "builtIn": "Harlys integrierte E-Mail",
+        "notifyMove": "Beim Weiterleiten oder Verschieben per E-Mail informieren. Sie geht sofort raus.",
+        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+        "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+        "held": "{name} erhält die Absage-E-Mail in {duration}. Rückgängig stoppt sie.",
+        "now": "{name} erhält die Absage-E-Mail sofort. Rückgängig kann sie nicht zurückholen.",
+        "offerNow": "{name} erhält die Absage-E-Mail sofort, weil damit ein gesendetes Angebot zurückgezogen wird.",
+        "portalOnly": "Keine E-Mail. {name} sieht die Absage sofort im Portal.",
+        "nothing": "Keine E-Mail. {name} erhält keine Nachricht und das Portal zeigt keine Änderung.",
+        "noAddressPortal": "{name} hat keine E-Mail-Adresse. Die Absage ist sofort im Portal sichtbar.",
+        "noAddressNothing": "{name} hat keine E-Mail-Adresse, daher wird nichts gesendet und das Portal zeigt keine Änderung.",
+        "offer": "Damit wird auch das gesendete Angebot sofort zurückgezogen. Rückgängig kann es nicht wiederherstellen.",
+        "interviews": "{count, plural, one {# anstehendes Gespräch wird abgesagt, sobald die Person informiert ist.} other {# anstehende Gespräche werden abgesagt, sobald die Person informiert ist.}}"
+      },
+      "reject": {
+        "title": "{name} ablehnen",
+        "reason": "Grund",
+        "hint": "Drücken Sie eine Zahl für den Grund, dann die Eingabetaste.",
+        "acknowledgeOffer": "Mir ist klar, dass das Angebot zurückgezogen wird und nicht wiederhergestellt werden kann",
+        "confirm": "{name} ablehnen",
+        "cancel": "Abbrechen"
+      },
+      "move": {
+        "title": "{name} verschieben nach",
+        "cancel": "Abbrechen"
+      },
+      "pill": {
+        "rejected": "{name} abgelehnt.",
+        "moved": "{name} nach {stage} verschoben.",
+        "sendsAt": "Die E-Mail geht um {time} raus.",
+        "sentNow": "Die E-Mail ging sofort raus; Rückgängig kann sie nicht zurückholen.",
+        "noEmail": "Es wurde keine E-Mail gesendet.",
+        "offer": "Das gesendete Angebot wurde zurückgezogen und kann nicht wiederhergestellt werden.",
+        "interviews": "{count, plural, one {# Gespräch wurde abgesagt.} other {# Gespräche wurden abgesagt.}}"
+      },
+      "undo": {
+        "action": "Rückgängig",
+        "done": "Rückgängig gemacht. {name} ist wieder am vorherigen Platz.",
+        "stageGone": "Die vorherige Phase gibt es nicht mehr, daher steht die Person in einer anderen offenen Phase.",
+        "portalSaw": "Die Absage wurde im Portal möglicherweise schon gesehen.",
+        "offersLost": "Das zurückgezogene Angebot wird nicht wiederhergestellt.",
+        "interviewsLost": "{count, plural, one {# abgesagtes Gespräch wird nicht wiederhergestellt.} other {# abgesagte Gespräche werden nicht wiederhergestellt.}}",
+        "emailSent": "Nicht rückgängig zu machen: Die E-Mail an {name} wurde bereits gesendet. Bei Bedarf im Profil reaktivieren.",
+        "emailSending": "Nicht rückgängig zu machen: Die E-Mail an {name} wird gerade gesendet.",
+        "conflict": "Nicht rückgängig zu machen: {name} wurde nach Ihrer Entscheidung geändert.",
+        "notAllowed": "Sie können dies für {name} nicht rückgängig machen.",
+        "refused": "Die Entscheidung zu {name} konnte nicht rückgängig gemacht werden. Prüfen Sie das Profil.",
+        "failed": "Das Rückgängigmachen konnte nicht bestätigt werden. Prüfen Sie zuerst das Profil."
+      },
+      "notice": {
+        "offline": "Sie sind offline. Nichts wurde entschieden; versuchen Sie es wieder, wenn Sie online sind.",
+        "lost": "Die Verbindung ist abgebrochen. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
+        "unknown": "Die Entscheidung konnte nicht bestätigt werden. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
+        "notAllowed": "Das dürfen Sie für diese Person nicht.",
+        "refused": "Diese Änderung ist gerade nicht möglich. Die Karte wurde aktualisiert.",
+        "unsaved": "Speichern oder verwerfen Sie Ihre Bewertung, bevor Sie weitermachen.",
+        "discard": "Verwerfen"
+      },
+      "banner": {
+        "movedBy": "{actor} hat dies {when} geändert.",
+        "movedByYou": "Sie haben dies {when} bereits geändert.",
+        "movedBySomeone": "Dies hat sich seit Beginn geändert.",
+        "now": "Jetzt: {stage} · {status}.",
+        "keep": "So lassen",
+        "decide": "Trotzdem entscheiden",
+        "closed": "Diese Bewerbung ist abgeschlossen: {status}."
+      },
+      "announce": {
+        "now": "Jetzt {name}, {current} von {total}."
+      },
+      "summary": {
+        "title": "{count} geprüft",
+        "advanced": "{count} weitergeleitet",
+        "moved": "{count} verschoben",
+        "rejected": "{count} abgelehnt",
+        "skipped": "{count} übersprungen",
+        "changed": "{count} von anderen geändert",
+        "reviewSkipped": "Übersprungene prüfen",
+        "done": "Fertig"
+      },
+      "holdSetting": {
+        "title": "Rückgängig-Frist für Absagen in Prüfsitzungen",
+        "description": "Minuten, die die Absage-E-Mail vor dem Versand wartet. Leer bedeutet {default}. Bei 0 geht sie sofort raus und lässt sich nicht zurücknehmen. Höchstens {max}. Bereits erfolgte Absagen behalten ihre Zeit.",
+        "unit": "Minuten",
+        "save": "Speichern",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert",
+        "invalid": "Geben Sie eine ganze Minutenzahl von 0 bis {max} ein."
+      },
+      "entry": {
+        "start": "Prüfung starten",
+        "reviewStage": "Diese Phase prüfen",
+        "prepare": "Vorbereiten"
+      }
     }
   },
   "labels": {
