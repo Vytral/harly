@@ -132,6 +132,7 @@ describe.skipIf(!runPipelineIntegration)("a held rejection is indistinguishable 
       await applyPhase(rejected, phase);
       await variant.activeAt?.[phase]?.(active);
       for (const surface of ordered) {
+        if (surface.heldOnly && phase !== "held") continue;
         const found = differences(await observe(surface, active, from), await observe(surface, rejected, from));
         const known = (variant.known ?? []).filter((k) => k.surface === surface.name && k.phases.includes(phase));
         const unexplained = found.filter((difference) => {

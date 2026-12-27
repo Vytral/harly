@@ -27,6 +27,8 @@ export type Surface = {
   reveals: Reveals;
   /** Changes the world, the same way in both. Runs after every read surface. */
   acts?: boolean;
+  /** Too slow to repeat: only checked while the rejection is held. */
+  heldOnly?: boolean;
   /**
    * Everything the candidate could notice. Import product code inside, so the
    * registry test can read this file without a database.

@@ -37,6 +37,9 @@ defineSurface({
 - `reveals`: `after` (differs once the notice is due), `swept` (only once the
   cron jobs behind the notice ran) or `never`.
 - `acts: true` for anything that writes. Those run after the reading surfaces.
+- `heldOnly: true` for a slow surface that never reveals. Each variant and phase
+  builds new twins and reads every other surface, so keep `observe` cheap; the
+  whole suite takes about 45 seconds.
 
 If it needs rows the twin worlds do not have, add them in `worlds.ts` with dates
 derived from `base`, and register their ids with `id()`. A new way of holding a

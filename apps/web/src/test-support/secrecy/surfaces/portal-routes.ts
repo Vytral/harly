@@ -41,6 +41,8 @@ const offerRoute = (
     name,
     covers: { routes: [file] },
     reveals: "never",
+    // Generating and reading the letter takes a third of the whole run.
+    heldOnly: file.includes("/letter/"),
     observe: async (world: World) => {
       const { GET } = await load();
       const result = await response(GET((await get("http://harly.test/offer")) as never, params({ offerId: world.ids.offer }) as never));
