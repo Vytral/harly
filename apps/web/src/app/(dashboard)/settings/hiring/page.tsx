@@ -1,6 +1,7 @@
 import { BlindFeedbackSettingsCard } from "@/features/workspaces/BlindFeedbackSettingsCard";
 import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard";
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
+import { resumePhotosSupported } from "@/lib/resume/photo-support";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
 import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
@@ -28,7 +29,7 @@ export default async function HiringSettingsPage() {
       <BlindFeedbackSettingsCard enabled={branding.blindFeedbackEnabled} />
       <RejectionReasonsCard reasons={rejectionReasons} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
-      <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />
+      <ResumePhotoSettingsCard enabled={branding.useResumePhoto} available={resumePhotosSupported()} />
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
       <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
     </div>
