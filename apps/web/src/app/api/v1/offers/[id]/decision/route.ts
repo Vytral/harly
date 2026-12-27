@@ -1,5 +1,6 @@
 import { ApiError } from "@harly/api";
 
+import { refuseEmailThatDoesNotExist, withCandidateEmail } from "@/features/comms/email-choice";
 import { decideOfferForApi, serializeOfferWithApproval } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -12,6 +13,7 @@ export const runtime = "nodejs";
 export const POST = withApi(
   buildRouteHandler(decideOfferContract, async ({ params, body, auth }) => {
     const decisionBody = offerDecisionSchema.parse(body);
+    refuseEmailThatDoesNotExist(decisionBody.notifyCandidate);
     const actorUserId = await resolveWorkspaceActorUserId(
       auth.workspaceId,
       auth.createdById,
@@ -31,6 +33,11 @@ export const POST = withApi(
       declineReason: decisionBody.declineReason,
     });
 
-    return apiOk(await serializeOfferWithApproval(offer));
+    return apiOk(
+      await withCandidateEmail(await serializeOfferWithApproval(offer), {
+        workspaceId: auth.workspaceId,
+        choice: decisionBody.notifyCandidate,
+      }),
+    );
   }),
 );

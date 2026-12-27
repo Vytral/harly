@@ -28,12 +28,52 @@ const ADDED_OPERATIONS = new Set<string>([
   "publishJobCriteria",
   "setFollowUp",
   "deleteFollowUp",
+  "getJobEmailPolicy",
+  "updateJobEmailPolicy",
+  "updateStageEmailPolicy",
+  "cancelCandidateEmail",
 ]);
+
+/** The optional candidate email choice and its answer, on operations that already existed. */
+const TAKES_EMAIL_CHOICE = new Set([
+  "createApplication",
+  "bulkCreateApplications",
+  "moveApplication",
+  "rejectApplication",
+  "hireApplication",
+  "assignPoolEntry",
+  "decideOffer",
+  "archiveJobStage",
+]);
+const ADDED_PROPERTIES = new Set(["notifyCandidate", "candidateEmail"]);
+/** Refusals that can only follow from the added field. */
+const ADDED_STATUSES: Record<string, string[]> = { rejectApplication: ["422"] };
+
+function withoutAdded(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutAdded);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      key === "properties"
+        ? Object.fromEntries(
+            Object.entries(child as object)
+              .filter(([name]) => !ADDED_PROPERTIES.has(name))
+              .map(([name, property]) => [name, withoutAdded(property)]),
+          )
+        : withoutAdded(child),
+    ]),
+  );
+}
 
 function describeContract(contract: (typeof apiContracts)[number]) {
   const added = new Set(ADDED_QUERY_PARAMETERS[contract.operationId] ?? []);
   const unwrap = (value: unknown) =>
     (value as { schema?: z.ZodTypeAny }).schema ?? (value as z.ZodTypeAny);
+  const shape = (schema: z.ZodTypeAny) =>
+    TAKES_EMAIL_CHOICE.has(contract.operationId)
+      ? withoutAdded(jsonSchema(schema))
+      : jsonSchema(schema);
   return {
     method: contract.method,
     path: contract.path,
@@ -58,13 +98,12 @@ function describeContract(contract: (typeof apiContracts)[number]) {
       ]),
     ),
     requestBody: contract.requestBody
-      ? jsonSchema(unwrap(contract.requestBody))
+      ? shape(unwrap(contract.requestBody))
       : null,
     responses: Object.fromEntries(
-      Object.entries(contract.responses).map(([status, value]) => [
-        status,
-        jsonSchema(unwrap(value)),
-      ]),
+      Object.entries(contract.responses)
+        .filter(([status]) => !ADDED_STATUSES[contract.operationId]?.includes(status))
+        .map(([status, value]) => [status, shape(unwrap(value))]),
     ),
   };
 }

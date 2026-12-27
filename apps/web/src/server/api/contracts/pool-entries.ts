@@ -1,7 +1,9 @@
+import { notifyCandidateSchema } from "@harly/validators";
 import { z } from "zod";
 
 import { poolEntryCreateSchema } from "@/server/api/schemas";
 
+import { candidateEmailSchema, NO_EMAIL_NOTE } from "./candidate-email";
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -91,11 +93,17 @@ export const deletePoolEntryContract = defineContract({
   },
 });
 
+export const assignPoolEntrySchema = z.object({
+  jobId: z.string().uuid(),
+  notifyCandidate: notifyCandidateSchema,
+});
+
 export const assignPoolEntryContract = defineContract({
   method: "POST",
   path: "/api/v1/pool-entries/{id}/assign",
   operationId: "assignPoolEntry",
   summary: "Assign pool entry",
+  description: NO_EMAIL_NOTE,
   tags: ["Pool"],
   auth: { scopes: ["pool:write"] },
   access: {
@@ -107,10 +115,10 @@ export const assignPoolEntryContract = defineContract({
   },
   idempotent: true,
   parameters: { path: poolIdPath },
-  requestBody: z.object({ jobId: z.string().uuid() }),
+  requestBody: assignPoolEntrySchema,
   responses: {
     201: successEnvelopeSchema(
-      z.object({ id: z.string().uuid() }).passthrough(),
+      z.object({ id: z.string().uuid(), candidateEmail: candidateEmailSchema.optional() }).passthrough(),
     ),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,

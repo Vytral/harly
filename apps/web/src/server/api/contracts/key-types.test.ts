@@ -50,6 +50,7 @@ describe("contract key-type policy", () => {
 
     expect(stateChanging.map((contract) => contract.operationId).sort()).toEqual([
       "bulkCreateApplications",
+      "cancelCandidateEmail",
       "deleteFollowUp",
       "hireApplication",
       "moveApplication",
