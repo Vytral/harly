@@ -3,7 +3,8 @@ import { TaskSectionTabs } from "@/features/feedback/TaskSectionTabs";
 import { listMySavedViews } from "@/features/saved-views/data";
 import { getTask, listTaskContextOptions, listWorkspaceMembers } from "@/features/tasks/data";
 import { getTaskSummary, listTaskGroups } from "@/features/tasks/paged";
-import { currentTaskDateKey } from "@/features/tasks/shared";
+import { localDateKey } from "@/features/reports/window";
+import { personTimeZone } from "@/features/work/time-zone";
 import { TasksView } from "@/features/tasks/TasksView";
 import { parseTaskFilters } from "@/features/tasks/url-filters";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -28,8 +29,9 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   const one = (key: string) => [params[key]].flat()[0];
   const layout = one("view") === "board" ? "board" : "list";
   const taskId = one("task");
-  const today = currentTaskDateKey();
-  const { user } = await getWorkspaceContext();
+  const { user, organization } = await getWorkspaceContext();
+  // "Today" is the viewer's, as on Home.
+  const today = localDateKey(new Date(), await personTimeZone(organization.id, user.id));
   const [groups, summary, members, contextOptions, openTask, savedViews, canShare] = await Promise.all([
     listTaskGroups(parseTaskFilters(params), { layout, today }),
     getTaskSummary(today),

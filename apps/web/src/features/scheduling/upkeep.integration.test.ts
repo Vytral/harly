@@ -372,9 +372,16 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await invite();
       await invite({}, { fixture: other, userId: second });
       await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:%'`);
-      const sent = await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: 2 });
-      expect(sent).toBe(2);
-      expect((await outbox("interview.invitation", other.workspaceId)).filter((entry) => (entry.payload as { reminder?: boolean }).reminder)).toHaveLength(1);
+      // The sweep covers every workspace, those of suites running beside this
+      // one included: one place for each, so the first one's second has none.
+      const [{ workspaces }] = (await db.execute(
+        sql`select count(distinct "workspace_id")::int as "workspaces" from "interview_invitations" where "status" = 'open'`,
+      )) as unknown as [{ workspaces: number }];
+      await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: workspaces });
+      const reminded = async (workspaceId: string) =>
+        (await outbox("interview.invitation", workspaceId)).filter((entry) => (entry.payload as { reminder?: boolean }).reminder).length;
+      expect(await reminded(other.workspaceId)).toBe(1);
+      expect(await reminded(fx.workspaceId)).toBe(1);
     });
   });
 
@@ -529,6 +536,21 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
 
       expect(zoom.replaced).toBe(1);
       expect(mail).toHaveLength(sent);
+    });
+
+    it.each([-5_000, 5_000])("does not replace the meeting again when the clocks of Harly and the database differ (%i ms)", async (skew) => {
+      const { invitation, interviewId } = await bookedWithZoom();
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + skew });
+      try {
+        await move(invitation, interviewId);
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(zoom.replaced).toBe(1);
+      await db.update(interviewInvitations).set({ effectsCompletedAt: null }).where(eq(interviewInvitations.id, invitation.id));
+
+      expect(await completeBookingEffects({ now: later(3 * MINUTE), only: only() })).toMatchObject({ completed: 1 });
+      expect(zoom.replaced).toBe(1);
     });
 
     it("starts a new round of reminders on a reopened link, and expires it again", async () => {

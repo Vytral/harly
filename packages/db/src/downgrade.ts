@@ -61,6 +61,9 @@ export const OLD_EMAIL_KINDS = [
     automation.email candidate.bulk privacy.request.received`),
 ];
 
+/** Health keys 0.6 can name; its dashboard breaks on any other that needs attention. */
+const OLD_HEALTH_KEYS = set("zoom gcal outlook slack telegram jitsi docuseal ai");
+
 const OLD_SYNC_PROVIDERS = ["google_calendar", "zoom", "microsoft_teams", "jitsi"];
 
 /** For the harness, which checks it against the old release itself. */
@@ -444,6 +447,11 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   await hold(tx, out, "emails_held", "email_outbox", rowsOf(await tx`
     select to_jsonb(t) as row from email_outbox t
     where status in ('pending', 'processing', 'failed') and kind <> all(${OLD_EMAIL_KINDS})`));
+
+  // Integrations 0.6 does not track, so its dashboard has no name for them.
+  await hold(tx, out, "integration_health_held", "integration_health", rowsOf(await tx`
+    select to_jsonb(t) as row from integration_health t
+    where state <> 'connected' and integration <> all(${[...OLD_HEALTH_KEYS]})`));
 
   // 4. Events 0.6 would drop, and scoreless ones its conditions would misread.
   await hold(tx, out, "events_held", "domain_event_outbox", rowsOf(await tx`

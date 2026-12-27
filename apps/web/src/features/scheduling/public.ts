@@ -50,7 +50,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 /** One message to the team per quiet period, however often it is pressed. */
 const NOTE_QUIET_MS = 10 * MINUTE_MS;
 
-async function withinReadLimit(invitationId: string | null): Promise<boolean> {
+export async function withinReadLimit(invitationId: string | null): Promise<boolean> {
   const tiers = [
     { limit: 60, windowMs: MINUTE_MS },
     { limit: 600, windowMs: 24 * HOUR_MS },
@@ -60,7 +60,7 @@ async function withinReadLimit(invitationId: string | null): Promise<boolean> {
   return passesPortalRateLimit(`schedule-read:${invitationId}`, tiers);
 }
 
-async function withinWriteLimit(invitationId: string | null): Promise<boolean> {
+export async function withinWriteLimit(invitationId: string | null): Promise<boolean> {
   const origin = await passesPortalRateLimit(`schedule-write:${await currentOriginHash()}`, [
     { limit: 30, windowMs: HOUR_MS },
   ]);
@@ -182,8 +182,13 @@ export async function loadPublicInvitation(
     return { state: "rate_limited" };
   }
   const context = await verify(token);
-  const rules = context && rulesOf(context);
-  if (!context || !rules) return { state: "closed" };
+  return context ? invitationView(context, now) : { state: "closed" };
+}
+
+/** What a candidate sees of an invitation. The caller has checked whose it is. */
+export async function invitationView(context: InvitationContext, now: Date): Promise<PublicInvitation> {
+  const rules = rulesOf(context);
+  if (!rules) return { state: "closed" };
   const state = candidateInvitationState(context, now);
   if (state === "closed") return { state };
   const header = await headerOf(context, rules);
@@ -224,52 +229,65 @@ async function zoneOf(context: InvitationContext, timeZone: string): Promise<str
 }
 
 /** The write limit and the link, for the actions on a booked interview. */
-async function seenBooking(token: string, seen: SeenBooking) {
+async function seenBooking(token: string) {
   if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) return "rate_limited" as const;
-  const context = await verify(token);
+  return (await verify(token)) ?? ("closed" as const);
+}
+
+/** The booking the candidate was looking at, or null when it is not this one. */
+function seenRequest(context: InvitationContext, seen: SeenBooking) {
   const from = new Date(seen.startsAt);
-  if (!context || Number.isNaN(from.getTime()) || context.interview?.id !== seen.interviewId) return "closed" as const;
+  if (Number.isNaN(from.getTime()) || context.interview?.id !== seen.interviewId) return null;
   return {
-    context,
-    request: {
-      invitationId: context.invitation.id,
-      tokenVersion: context.invitation.tokenVersion,
-      interviewId: seen.interviewId,
-      from,
-    },
+    invitationId: context.invitation.id,
+    tokenVersion: context.invitation.tokenVersion,
+    interviewId: seen.interviewId,
+    from,
   };
 }
 
 const textOf = (note: string) => note.trim().slice(0, MAX_NOTE_LENGTH_PUBLIC) || null;
 
+type MoveInput = SeenBooking & { to: string; timeZone: string; reason: string };
+
 export async function rescheduleSlot(
   token: string,
-  input: SeenBooking & { to: string; timeZone: string; reason: string },
+  input: MoveInput,
   options: { now?: Date } = {},
 ): Promise<RescheduleResult> {
-  const now = options.now ?? new Date();
   try {
-    const found = await seenBooking(token, input);
+    const found = await seenBooking(token);
     if (typeof found === "string") return { status: found };
-    const to = new Date(input.to);
-    const outcome = await moveBooking({
-      ...found.request,
-      to: Number.isNaN(to.getTime()) ? new Date(0) : to,
-      timeZone: await zoneOf(found.context, input.timeZone),
-      reason: textOf(input.reason),
-      now,
-    });
-    if (outcome.status !== "taken") return { status: outcome.status };
-    const fresh = await loadInvitationContext(found.context.invitation.id);
-    const rules = fresh && rulesOf(fresh);
-    return {
-      status: "taken",
-      slots: fresh?.interview && rules ? await moveSlots(fresh, rules, now) : [],
-    };
+    return await rescheduleFor(found, input, options.now ?? new Date());
   } catch (error) {
     log.error(error, "rescheduling failed");
     return { status: "error" };
   }
+}
+
+/** Move a booked interview. The caller has checked whose it is and the write limit. */
+export async function rescheduleFor(
+  context: InvitationContext,
+  input: MoveInput,
+  now: Date,
+): Promise<RescheduleResult> {
+  const request = seenRequest(context, input);
+  if (!request) return { status: "closed" };
+  const to = new Date(input.to);
+  const outcome = await moveBooking({
+    ...request,
+    to: Number.isNaN(to.getTime()) ? new Date(0) : to,
+    timeZone: await zoneOf(context, input.timeZone),
+    reason: textOf(input.reason),
+    now,
+  });
+  if (outcome.status !== "taken") return { status: outcome.status };
+  const fresh = await loadInvitationContext(context.invitation.id);
+  const rules = fresh && rulesOf(fresh);
+  return {
+    status: "taken",
+    slots: fresh?.interview && rules ? await moveSlots(fresh, rules, now) : [],
+  };
 }
 
 export async function cancelSlot(
@@ -278,14 +296,25 @@ export async function cancelSlot(
   options: { now?: Date } = {},
 ): Promise<CancelResult> {
   try {
-    const found = await seenBooking(token, input);
+    const found = await seenBooking(token);
     if (typeof found === "string") return { status: found };
-    const outcome = await cancelBooking({ ...found.request, reason: textOf(input.reason), now: options.now });
-    return { status: outcome.status };
+    return await cancelFor(found, input, options.now);
   } catch (error) {
     log.error(error, "cancelling failed");
     return { status: "error" };
   }
+}
+
+/** Cancel a booked interview. The caller has checked whose it is and the write limit. */
+export async function cancelFor(
+  context: InvitationContext,
+  input: SeenBooking & { reason: string },
+  now?: Date,
+): Promise<CancelResult> {
+  const request = seenRequest(context, input);
+  if (!request) return { status: "closed" };
+  const outcome = await cancelBooking({ ...request, reason: textOf(input.reason), now });
+  return { status: outcome.status };
 }
 
 /** When the link does not let them change it: ask the team. */
@@ -295,9 +324,11 @@ export async function askForChange(
   options: { now?: Date } = {},
 ): Promise<NoteResult> {
   try {
-    const found = await seenBooking(token, input);
+    const found = await seenBooking(token);
     if (typeof found === "string") return { status: found };
-    const outcome = await requestChange({ ...found.request, note: textOf(input.note), now: options.now });
+    const request = seenRequest(found, input);
+    if (!request) return { status: "closed" };
+    const outcome = await requestChange({ ...request, note: textOf(input.note), now: options.now });
     // A move in the meantime leaves nothing to ask about that time.
     return { status: outcome === "sent" ? "sent" : "closed" };
   } catch (error) {
@@ -311,33 +342,47 @@ export async function bookSlot(
   input: { startsAt: string; timeZone: string },
   options: { now?: Date } = {},
 ): Promise<BookResult> {
-  const now = options.now ?? new Date();
   try {
     if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) {
       return { status: "rate_limited" };
     }
     const context = await verify(token);
     if (!context) return { status: "closed" };
-    const startsAt = new Date(input.startsAt);
-    const outcome = await bookInvitation({
-      invitationId: context.invitation.id,
-      tokenVersion: context.invitation.tokenVersion,
-      startsAt: Number.isNaN(startsAt.getTime()) ? new Date(0) : startsAt,
-      timeZone: await zoneOf(context, input.timeZone),
-      now,
-    });
-    if (outcome.status === "booked") return { status: "booked" };
-    if (outcome.status !== "taken") return { status: outcome.status };
-    const fresh = await loadInvitationContext(context.invitation.id);
-    const rules = fresh && rulesOf(fresh);
-    return {
-      status: "taken",
-      slots: fresh && rules ? await openSlots(fresh, rules, now) : [],
-    };
+    return await bookFor(context, input, options.now ?? new Date());
   } catch (error) {
     log.error(error, "booking failed");
     return { status: "error" };
   }
+}
+
+/** Book an offered time. The caller has checked whose it is and the write limit. */
+export async function bookFor(
+  context: InvitationContext,
+  input: { startsAt: string; timeZone: string },
+  now: Date,
+): Promise<BookResult> {
+  const parsed = new Date(input.startsAt);
+  const startsAt = Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
+  const outcome = await bookInvitation({
+    invitationId: context.invitation.id,
+    tokenVersion: context.invitation.tokenVersion,
+    startsAt,
+    timeZone: await zoneOf(context, input.timeZone),
+    now,
+  });
+  if (outcome.status === "booked") {
+    if (!outcome.repeated) return { status: "booked" };
+    // Booked elsewhere at another time: say so instead of confirming this one.
+    const made = (await loadInvitationContext(context.invitation.id))?.interview;
+    return { status: made && made.scheduledAt.getTime() !== startsAt.getTime() ? "changed" : "booked" };
+  }
+  if (outcome.status !== "taken") return { status: outcome.status };
+  const fresh = await loadInvitationContext(context.invitation.id);
+  const rules = fresh && rulesOf(fresh);
+  return {
+    status: "taken",
+    slots: fresh && rules ? await openSlots(fresh, rules, now) : [],
+  };
 }
 
 /**
@@ -349,55 +394,59 @@ export async function sendNoTimesNote(
   note: string,
   options: { now?: Date } = {},
 ): Promise<NoteResult> {
-  const now = options.now ?? new Date();
   try {
     if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) {
       return { status: "rate_limited" };
     }
     const context = await verify(token);
     if (!context) return { status: "closed" };
-    const state = candidateInvitationState(context, now);
-    if (state !== "open" && state !== "expired" && state !== "cancelled") return { status: "closed" };
-    const { id, workspaceId } = context.invitation;
-    const text = note.trim().slice(0, MAX_NOTE_LENGTH_PUBLIC) || null;
-
-    const told = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .select()
-        .from(interviewInvitations)
-        .where(and(eq(interviewInvitations.workspaceId, workspaceId), eq(interviewInvitations.id, id)))
-        .for("update");
-      if (!row || row.tokenVersion !== context.invitation.tokenVersion) return null;
-      const notify = !row.noteAt || now.getTime() - row.noteAt.getTime() >= NOTE_QUIET_MS;
-      await tx
-        .update(interviewInvitations)
-        .set({ candidateNote: text ?? row.candidateNote, noteAt: notify ? now : row.noteAt, updatedAt: now })
-        .where(eq(interviewInvitations.id, id));
-      if (!notify) return null;
-      return persistDomainEvent(tx, {
-        name: "interview_invitation.times_needed",
-        workspaceId,
-        aggregateType: "interview_invitation",
-        aggregateId: id,
-        payload: { ...invitationEventPayload(row), reason: "candidate_note" },
-      });
-    });
-    if (told) {
-      await publishPersistedDomainEvents([told]);
-      await notifyTimesNeeded({
-        workspaceId,
-        invitationId: id,
-        applicationId: context.invitation.applicationId,
-        candidateId: context.invitation.candidateId,
-        candidateName: `${context.candidate.firstName} ${context.candidate.lastName}`.trim(),
-        jobTitle: context.job.title,
-        createdById: context.invitation.createdById,
-        noteAt: now,
-      });
-    }
-    return { status: "sent" };
+    return await noteFor(context, note, options.now ?? new Date());
   } catch (error) {
     log.error(error, "note could not be saved");
     return { status: "error" };
   }
+}
+
+/** Tell the team no time suits. The caller has checked whose it is and the write limit. */
+export async function noteFor(context: InvitationContext, note: string, now: Date): Promise<NoteResult> {
+  const state = candidateInvitationState(context, now);
+  if (state !== "open" && state !== "expired" && state !== "cancelled") return { status: "closed" };
+  const { id, workspaceId } = context.invitation;
+  const text = note.trim().slice(0, MAX_NOTE_LENGTH_PUBLIC) || null;
+
+  const told = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(interviewInvitations)
+      .where(and(eq(interviewInvitations.workspaceId, workspaceId), eq(interviewInvitations.id, id)))
+      .for("update");
+    if (!row || row.tokenVersion !== context.invitation.tokenVersion) return null;
+    const notify = !row.noteAt || now.getTime() - row.noteAt.getTime() >= NOTE_QUIET_MS;
+    await tx
+      .update(interviewInvitations)
+      .set({ candidateNote: text ?? row.candidateNote, noteAt: notify ? now : row.noteAt, updatedAt: now })
+      .where(eq(interviewInvitations.id, id));
+    if (!notify) return null;
+    return persistDomainEvent(tx, {
+      name: "interview_invitation.times_needed",
+      workspaceId,
+      aggregateType: "interview_invitation",
+      aggregateId: id,
+      payload: { ...invitationEventPayload(row), reason: "candidate_note" },
+    });
+  });
+  if (told) {
+    await publishPersistedDomainEvents([told]);
+    await notifyTimesNeeded({
+      workspaceId,
+      invitationId: id,
+      applicationId: context.invitation.applicationId,
+      candidateId: context.invitation.candidateId,
+      candidateName: `${context.candidate.firstName} ${context.candidate.lastName}`.trim(),
+      jobTitle: context.job.title,
+      createdById: context.invitation.createdById,
+      noteAt: now,
+    });
+  }
+  return { status: "sent" };
 }

@@ -32,6 +32,8 @@ export type PortalApplicationContext = {
   /** The signed-in candidate: scope every section query with both ids. */
   session: { workspaceId: string; candidateId: string };
   status: PortalApplicationStatus;
+  /** When that status began, as the candidate saw it. */
+  statusChangedAt: Date;
   progress: PortalApplicationProgress;
   offer: Awaited<ReturnType<typeof getPortalApplicationOffer>>;
   interviews: PortalInterview[];

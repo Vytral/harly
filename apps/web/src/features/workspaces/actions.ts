@@ -319,7 +319,7 @@ export async function updateWorkspaceProfileAction(
         });
       } catch (error) {
         // Log but don't fail the profile update
-        console.error("[Workspace] Failed to convert logo for email:", error);
+        log.error({ error }, "failed to convert logo for email");
       }
     }
     

@@ -72,6 +72,7 @@ const TYPES = new Set([
   "bulk_stopped",
   "bulk_completed",
   "import_finished",
+  "integration_needs_reconnect",
   "feedback_requested",
   "feedback_requested_many",
   "feedback_reminder",

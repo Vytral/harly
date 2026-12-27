@@ -21,7 +21,7 @@ export function InboxCard({
 }) {
   const t = useTranslations("shell.inboxCard");
   const offersOnly = inbox.items.length > 0 && inbox.items.every((item) => item.kind === "offer");
-  const viewAllHref = offersOnly ? "/dashboard/offers?status=awaiting_approval" : "/dashboard/jobs";
+  const viewAllHref = offersOnly ? "/dashboard/offers?view=approve" : "/dashboard/jobs?view=approval";
   return (
     <Tile className={className}>
       <TileHeader

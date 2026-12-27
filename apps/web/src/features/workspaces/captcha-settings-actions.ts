@@ -8,6 +8,8 @@ import { getTranslations } from "@/i18n/server";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
+import { auditIntegration } from "@/features/integrations/audit";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import {
   getWorkspaceCaptchaStatus,
@@ -135,6 +137,7 @@ export async function saveCaptchaSettingsAction(input: {
     });
 
   revalidatePath("/settings/integrations");
+  await auditIntegration(context, "captcha", "saved");
   return { ok: true };
 }
 
@@ -148,5 +151,7 @@ export async function disableCaptchaAction(): Promise<CaptchaSettingsActionResul
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath("/settings/integrations");
+  await clearIntegrationHealth(context.organization.id, "captcha");
+  await auditIntegration(context, "captcha", "disconnected");
   return { ok: true };
 }

@@ -8,8 +8,11 @@ const mocks = vi.hoisted(() => {
     findMeetingByTrackingField: vi.fn(),
     deleteMeeting: vi.fn(),
     update: vi.fn(),
+    logError: vi.fn(),
   };
 });
+
+vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: mocks.logError }) }));
 
 vi.mock("drizzle-orm", () => ({
   and: (...values: unknown[]) => values,
@@ -122,6 +125,38 @@ describe("Zoom interview sync isolation", () => {
     );
   });
 
+  it.each([
+    ["uses", { id: 43, join_url: "https://zoom.us/j/43" }, { ok: true, meetingId: "43", joinUrl: "https://zoom.us/j/43" }],
+    ["does not invent", null, { ok: false, reason: "create_failed" }],
+    ["does not take the meeting being replaced for", { id: "zoom-1", join_url: "x" }, { ok: false, reason: "create_failed" }],
+  ])("%s a replacement Zoom made before its answer was lost", async (_name, found, expected) => {
+    mocks.selectQueue.push([{ id: "interview-1" }]);
+    mocks.createMeeting.mockRejectedValue(new Error("network timeout"));
+    mocks.findMeetingByTrackingField.mockResolvedValue(found);
+    mocks.deleteMeeting.mockResolvedValue(undefined);
+    mocks.update.mockReturnValue({
+      set: () => ({ where: () => ({ returning: async () => [{ id: "interview-1" }] }) }),
+    });
+
+    expect(
+      await replaceInterviewToZoom({
+        workspaceId: "ws-1",
+        interviewId: "interview-1",
+        previousMeetingId: "zoom-1",
+        previousMeetLink: "https://zoom.us/j/1",
+        summary: "Screening",
+        start: new Date("2030-01-01T11:00:00Z"),
+        durationMins: 30,
+      }),
+    ).toEqual(expected);
+    expect(mocks.findMeetingByTrackingField).toHaveBeenCalledWith(
+      "ws-1",
+      "harly_interview_effect",
+      expect.stringMatching(/^replace:[0-9]+:30:interview-1$/),
+    );
+    expect(mocks.deleteMeeting).toHaveBeenCalledTimes(expected.ok ? 1 : 0);
+  });
+
   it("recovers a meeting when the provider committed before the response was lost", async () => {
     mocks.selectQueue.push([{ id: "interview-1" }]);
     mocks.createMeeting.mockRejectedValue(new Error("network timeout"));
@@ -182,22 +217,18 @@ describe("Zoom interview sync isolation", () => {
 
   it("logs a sanitized Zoom failure, never the raw error that carries request headers", async () => {
     mocks.selectQueue.push([{ id: "interview-1" }]);
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.logError.mockReset();
     mocks.deleteMeeting.mockRejectedValueOnce(
       Object.assign(new Error("Zoom API error: 500"), {
         config: { headers: { Authorization: "Bearer zoom-access-token-value-0123456789abcdef" } },
       }),
     );
 
-    try {
-      await expect(cancelInterviewZoomMeeting({ workspaceId: "ws-1", interviewId: "interview-1", zoomMeetingId: "123" })).resolves.toBe(false);
-      const logged = JSON.stringify(errorSpy.mock.calls);
-      expect(logged).toContain("Failed to cancel meeting");
-      expect(logged).toContain("Zoom API error: 500");
-      expect(logged).not.toContain("Authorization");
-      expect(logged).not.toContain("zoom-access-token-value");
-    } finally {
-      errorSpy.mockRestore();
-    }
+    await expect(cancelInterviewZoomMeeting({ workspaceId: "ws-1", interviewId: "interview-1", zoomMeetingId: "123" })).resolves.toBe(false);
+    const logged = JSON.stringify(mocks.logError.mock.calls);
+    expect(logged).toContain("Failed to cancel meeting");
+    expect(logged).toContain("Zoom API error: 500");
+    expect(logged).not.toContain("Authorization");
+    expect(logged).not.toContain("zoom-access-token-value");
   });
 });

@@ -388,7 +388,8 @@
       "interview_effects_failed": "Échec de la préparation de l’entretien",
       "interview_calendar_unreadable": "Flux d’agenda illisible",
       "update": "Nouveauté",
-      "automation_team_notice": "Message d’une automatisation"
+      "automation_team_notice": "Message d’une automatisation",
+      "integration_needs_reconnect": "Une intégration demande votre attention"
     }
   },
   "interviewInvitationReminder": {

@@ -4,6 +4,9 @@ import { candidates, db, interviews } from "@harly/db";
 
 import { createMeeting, deleteMeeting, findMeetingByTrackingField } from "./client";
 import { safeErrorFields } from "@/features/integrations/health/model";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("zoom");
 
 function formatZoomDateTime(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, "");
@@ -72,7 +75,7 @@ export async function syncInterviewToZoom(params: SyncInterviewToZoomParams) {
         HARLY_TRACKING_FIELD,
         marker,
       ).catch((lookupError) => {
-        console.error("[zoom] Failed to reconcile ambiguous meeting create", safeErrorFields(lookupError));
+        log.error(safeErrorFields(lookupError), "Failed to reconcile ambiguous meeting create");
         return null;
       });
       if (!recovered) throw error;
@@ -83,7 +86,7 @@ export async function syncInterviewToZoom(params: SyncInterviewToZoomParams) {
 
     return { joinUrl: result.join_url, meetingId: String(result.id) };
   } catch (error) {
-    console.error("[zoom] Failed to create meeting", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to create meeting");
     return null;
   }
 }
@@ -148,7 +151,7 @@ export async function cancelInterviewZoomMeeting(params: CancelInterviewZoomPara
       );
     return true;
   } catch (error) {
-    console.error("[zoom] Failed to cancel meeting", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to cancel meeting");
     return false;
   }
 }
@@ -172,6 +175,10 @@ export async function replaceInterviewToZoom(params: {
     return { ok: false, reason: "inactive" };
   }
 
+  const marker = zoomSyncMarker(
+    params.interviewId,
+    `replace:${params.start.getTime()}:${params.durationMins}`,
+  );
   let replacement: Awaited<ReturnType<typeof createMeeting>>;
   try {
     replacement = await createMeeting(params.workspaceId, {
@@ -179,10 +186,7 @@ export async function replaceInterviewToZoom(params: {
       tracking_fields: [
         {
           field: HARLY_TRACKING_FIELD,
-          value: zoomSyncMarker(
-            params.interviewId,
-            `replace:${params.start.getTime()}:${params.durationMins}`,
-          ),
+          value: marker,
           visible: false,
         },
       ],
@@ -191,8 +195,21 @@ export async function replaceInterviewToZoom(params: {
       duration: params.durationMins,
     });
   } catch (error) {
-    console.error("[zoom] Failed to create replacement meeting", safeErrorFields(error));
-    return { ok: false, reason: "create_failed" };
+    log.error(safeErrorFields(error), "Failed to create replacement meeting");
+    // Zoom may have made it before the answer was lost: use that one, or a
+    // retry would leave it behind and make another.
+    const recovered = await findMeetingByTrackingField(
+      params.workspaceId,
+      HARLY_TRACKING_FIELD,
+      marker,
+    ).catch((lookupError) => {
+      log.error(safeErrorFields(lookupError), "Failed to reconcile ambiguous meeting replacement");
+      return null;
+    });
+    if (!recovered || String(recovered.id) === params.previousMeetingId) {
+      return { ok: false, reason: "create_failed" };
+    }
+    replacement = recovered;
   }
 
   const replacementId = String(replacement.id);
@@ -215,12 +232,12 @@ export async function replaceInterviewToZoom(params: {
       .returning({ id: interviews.id });
     persisted = rows.length > 0;
   } catch (error) {
-    console.error("[zoom] Failed to persist replacement meeting", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to persist replacement meeting");
   }
 
   if (!persisted) {
     await deleteMeeting(params.workspaceId, replacementId).catch((error) =>
-      console.error("[zoom] Failed to clean up unpersisted replacement", safeErrorFields(error)),
+      log.error(safeErrorFields(error), "Failed to clean up unpersisted replacement"),
     );
     return { ok: false, reason: "persist_failed" };
   }
@@ -233,7 +250,7 @@ export async function replaceInterviewToZoom(params: {
       meetingId: replacementId,
     };
   } catch (error) {
-    console.error("[zoom] Failed to delete previous meeting", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to delete previous meeting");
     try {
       const restored = await db
         .update(interviews)
@@ -251,12 +268,12 @@ export async function replaceInterviewToZoom(params: {
         .returning({ id: interviews.id });
       if (restored.length > 0) {
         await deleteMeeting(params.workspaceId, replacementId).catch((cleanupError) =>
-          console.error("[zoom] Failed to clean up replacement meeting", safeErrorFields(cleanupError)),
+          log.error(safeErrorFields(cleanupError), "Failed to clean up replacement meeting"),
         );
       }
     } catch (restoreError) {
       // Keep the valid replacement referenced if restoration itself fails.
-      console.error("[zoom] Failed to restore previous meeting", safeErrorFields(restoreError));
+      log.error(safeErrorFields(restoreError), "Failed to restore previous meeting");
     }
     return { ok: false, reason: "old_meeting_not_deleted" };
   }

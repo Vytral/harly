@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  activityEvents,
   applications,
   candidatePortalNotifications,
   candidates,
@@ -254,8 +255,21 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
 
   it("closes 30 days after an application ended", async () => {
     const who = await newApplication();
-    const end = (days: number) =>
-      db.update(applications).set({ status: "withdrawn", updatedAt: new Date(Date.now() - days * DAY) }).where(eq(applications.id, who.applicationId));
+    // As a withdrawal leaves it; the row itself was touched just now, which does not count.
+    const end = async (days: number) => {
+      await db.update(applications).set({ status: "withdrawn", updatedAt: new Date() }).where(eq(applications.id, who.applicationId));
+      await db
+        .delete(activityEvents)
+        .where(and(eq(activityEvents.entityId, who.applicationId), eq(activityEvents.type, "application.withdrawn")));
+      await db.insert(activityEvents).values({
+        workspaceId: fx.workspaceId,
+        actorId: null,
+        entityType: "application",
+        entityId: who.applicationId,
+        type: "application.withdrawn",
+        createdAt: new Date(Date.now() - days * DAY),
+      });
+    };
     await end(29);
     expect((await listPortalMessages(who.principal, who.applicationId))!.open).toBe(true);
     const clientId = randomUUID();

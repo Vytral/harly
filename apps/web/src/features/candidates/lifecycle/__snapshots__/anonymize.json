@@ -10,7 +10,7 @@
  ],
  "tables": {
   "activity_events": [
-   "mine: inserted entity_id=\"mine.candidate\" entity_type=\"candidate\" metadata={\"reason\":\"data_retention\",\"retainedReasons\":{},\"thresholdMonths\":12,\"documentsDeleted\":1,\"redactionVersion\":3,\"documentsRetained\":0} type=\"candidate.anonymized\" workspace_id=\"WS\"",
+   "mine: inserted entity_id=\"mine.candidate\" entity_type=\"candidate\" metadata={\"reason\":\"data_retention\",\"retainedReasons\":{},\"thresholdMonths\":12,\"documentsDeleted\":1,\"redactionVersion\":4,\"documentsRetained\":0} type=\"candidate.anonymized\" workspace_id=\"WS\"",
    "mine: updated metadata={\"noteId\":\"mine.note\"}",
    "mine: updated metadata={} x2",
    "other: kept x3"

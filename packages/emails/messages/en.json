@@ -388,7 +388,8 @@
       "interview_effects_failed": "Interview setup failed",
       "interview_calendar_unreadable": "Calendar feed cannot be read",
       "update": "Update",
-      "automation_team_notice": "A notice from an automation"
+      "automation_team_notice": "A notice from an automation",
+      "integration_needs_reconnect": "An integration needs attention"
     }
   },
   "interviewInvitationReminder": {

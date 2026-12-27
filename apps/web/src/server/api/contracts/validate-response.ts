@@ -1,4 +1,7 @@
 import { RouteDefinition } from "./types";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api-contracts");
 
 /**
  * Validates that an HTTP Response object returned from a route handler
@@ -27,9 +30,15 @@ export async function validateRouteResponse(
   const result = schema.safeParse(json);
 
   if (!result.success) {
-    console.error(
-      `Validation failed for ${route.method} ${route.path} status ${status}:`,
-      result.error.format(),
+    // Paths and codes only: the response holds the records themselves.
+    log.error(
+      {
+        method: route.method,
+        route: route.path,
+        status,
+        issues: result.error.issues.map((issue) => ({ path: issue.path.join("."), code: issue.code })),
+      },
+      "response does not satisfy its contract",
     );
   }
   if (!result.success) {

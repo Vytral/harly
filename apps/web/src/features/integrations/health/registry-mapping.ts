@@ -4,6 +4,8 @@
  * server-only imports so it can be unit-tested directly.
  */
 
+import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
+
 import {
   INTEGRATION_HEALTH_KEYS,
   buildIntegrationHealthView,
@@ -13,22 +15,15 @@ import {
   type StoredHealthRow,
 } from "./model";
 
-/** Provider health key for each registry slug; slugs without one are config-only. */
-const HEALTH_KEY_BY_SLUG: Readonly<Record<string, IntegrationHealthKey>> = {
-  "google-calendar": "gcal",
-  "google-meet": "gcal",
-  zoom: "zoom",
-  "outlook-calendar": "outlook",
-  outlook: "outlook",
-  "microsoft-teams": "outlook",
-  slack: "slack",
-  telegram: "telegram",
-  jitsi: "jitsi",
-  docuseal: "docuseal",
-};
+/** Health key of each registry slug, from the manifests; others are config-only. */
+const HEALTH_KEY_BY_SLUG: ReadonlyMap<string, IntegrationHealthKey> = new Map(
+  INTEGRATION_CATALOG.flatMap((entry) =>
+    entry.slugsShareState ? entry.slugs.map((slug) => [slug as string, entry.key] as const) : [],
+  ),
+);
 
 export function integrationHealthKeyForSlug(slug: string): IntegrationHealthKey | null {
-  return HEALTH_KEY_BY_SLUG[slug] ?? null;
+  return HEALTH_KEY_BY_SLUG.get(slug) ?? null;
 }
 
 export type SlackLastDelivery = {

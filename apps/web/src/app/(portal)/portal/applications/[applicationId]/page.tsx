@@ -17,7 +17,7 @@ import {
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { portalApplicationSections } from "@/features/portal/application-sections";
 import { listPortalJobStages } from "@/features/portal/applications-data";
-import { asCandidateSees } from "@/features/portal/rejection-visibility";
+import { asCandidateSees, statusChangedAtTheCandidateSees } from "@/features/portal/rejection-visibility";
 import {
   candidateVisibleStageId,
   portalApplicationProgress,
@@ -150,10 +150,12 @@ export default async function ApplicationDetailPage({
   const meta = details.map((detail) => detail.value);
   const company = orgName ?? t("companyFallback");
   // Each section loads its own data, all of them in parallel.
+  const changed = await statusChangedAtTheCandidateSees(session.workspaceId, [appRow]);
   const sections = await prepareSlots(portalApplicationSections, {
     application: appRow,
     session: { workspaceId: session.workspaceId, candidateId: session.candidateId },
     status,
+    statusChangedAt: changed.get(appRow.id)!,
     progress,
     offer: esignOffer,
     interviews: interviewsList,

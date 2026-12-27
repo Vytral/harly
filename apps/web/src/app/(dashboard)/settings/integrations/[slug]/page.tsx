@@ -15,6 +15,9 @@ import { BadgeCheckIcon } from "lucide-react";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
+import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
+import { getIntegrationHub } from "@/features/integrations/hub";
+import { IntegrationRow } from "@/features/integrations/ui/IntegrationRow";
 import { CalConnectPanel } from "@/features/workspaces/CalConnectPanel";
 import { DiscordConnectPanel } from "@/features/workspaces/DiscordConnectPanel";
 import { EsignConnectPanel } from "@/features/workspaces/EsignConnectPanel";
@@ -151,6 +154,14 @@ export default async function IntegrationDetailPage({
     health: healthKey ? statuses.health[healthKey] : undefined,
   });
 
+  // Test, last problem and activity, the same for every provider.
+  const manifest = INTEGRATION_CATALOG.find((entry) =>
+    (entry.slugs as readonly string[]).includes(integration.slug),
+  );
+  const check = manifest
+    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
+    : undefined;
+
   return (
     // The integration header carries the one way back to the catalogue.
     <div className="space-y-6">
@@ -166,6 +177,12 @@ export default async function IntegrationDetailPage({
           backLabel={tNav("integrations")}
         />
       )}
+
+      {check && check.state !== "not_connected" && !demoLocked ? (
+        <ul className="border-t border-hairline">
+          <IntegrationRow entry={check} onOwnPage />
+        </ul>
+      ) : null}
     </div>
   );
 }

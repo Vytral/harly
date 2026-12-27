@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { clearAccountCache } from "@/lib/calendar/accounts";
@@ -87,6 +88,7 @@ export async function saveOutlookCredentialsAction(input: {
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "saved");
   return { ok: true };
 }
 
@@ -146,6 +148,7 @@ export async function saveOutlookSettingsAction(input: {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "saved");
   return { ok: true };
 }
 
@@ -184,6 +187,7 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
     reason: "Microsoft was disconnected.",
   });
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "disconnected");
   return { ok: true };
 }
 
@@ -191,6 +195,7 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
 export async function testOutlookAction(): Promise<OutlookActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "outlook", "tested");
   const t = await getTranslations("server.workspaces.outlookSettingsActions");
   const config = await getWorkspaceOutlookConfig(context.organization.id);
   if (!config) {

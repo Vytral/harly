@@ -27,6 +27,13 @@ export const MAX_INTERVIEW_SYNC_ATTEMPTS = 10;
 /** Owner recorded on a ledger row while an inline (non-cron) call is running. */
 const INLINE_LOCK_OWNER = "inline";
 
+/**
+ * Read by the effects sweep against the time of a move, which the database
+ * stamps: with Harly's own clock a small difference between the two makes a
+ * meeting already replaced look untried, and it is replaced again.
+ */
+const attemptedNow = () => sql`clock_timestamp()`;
+
 type TrackInterviewSyncInput<T> = {
   workspaceId: string;
   interviewId: string;
@@ -88,7 +95,7 @@ async function beginInterviewSync(input: {
         operation: input.operation,
         status: "pending",
         attempts: 1,
-        lastAttemptAt: new Date(),
+        lastAttemptAt: attemptedNow(),
         nextRetryAt: null,
         lastError: null,
         // Inline calls lock the row too, so the retry cron cannot claim a sync
@@ -102,7 +109,7 @@ async function beginInterviewSync(input: {
           operation: input.operation,
           status: "pending",
           attempts: sql`${interviewSyncs.attempts} + 1`,
-          lastAttemptAt: new Date(),
+          lastAttemptAt: attemptedNow(),
           nextRetryAt: null,
           lastError: null,
           lockedAt: new Date(),
@@ -314,7 +321,7 @@ export async function claimInterviewSync(input: {
     .set({
       status: "pending",
       attempts: sql`${interviewSyncs.attempts} + 1`,
-      lastAttemptAt: now,
+      lastAttemptAt: attemptedNow(),
       nextRetryAt: null,
       lastError: null,
       lockedAt: now,
