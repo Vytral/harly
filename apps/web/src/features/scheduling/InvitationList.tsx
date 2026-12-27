@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,8 @@ export function InvitationList({
   const [editing, setEditing] = useState<InvitationView>();
   const [revoking, setRevoking] = useState<InvitationView>();
   const [busy, setBusy] = useState<string>();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const timeZone = useViewerTimeZone();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
 
   async function act(id: string, work: () => Promise<void>) {
     setBusy(id);
