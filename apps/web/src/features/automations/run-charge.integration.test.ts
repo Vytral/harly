@@ -14,6 +14,16 @@ import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } f
 
 vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: vi.fn(async () => undefined) }));
 
+// The database is shared: this suite's scheduler must not take other suites' runs.
+const mine = vi.hoisted(() => ({ workspaceId: "" }));
+vi.mock("./runtime/due-runs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./runtime/due-runs")>();
+  return {
+    findDueWorkflowRuns: async () =>
+      (await actual.findDueWorkflowRuns(undefined, 1_000)).filter((run) => run.workspaceId === mine.workspaceId),
+  };
+});
+
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { semanticGraphHash } from "./definition/hash";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
@@ -34,6 +44,7 @@ describe.skipIf(!runPipelineIntegration)("the per-minute charge of a triggered r
 
   beforeAll(async () => {
     fx = await createPipelineFixture();
+    mine.workspaceId = fx.workspaceId;
     await db
       .insert(member)
       .values({ id: `member-${fx.userId}`, organizationId: fx.workspaceId, userId: fx.userId, role: "owner", createdAt: new Date() });

@@ -166,8 +166,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           workflowId: workflow!.id,
           triggerEvent: event,
           triggerPayload: payload,
-          // Not due: only the test starts it, not another suite's scheduler.
-          nextAttemptAt: new Date(Date.now() + 3_600_000),
+          nextAttemptAt: new Date(Date.now() - 60_000),
           engineVersion: 2,
           versionId: version!.id,
           logicalStatus: "queued",
@@ -193,10 +192,17 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
   const wake = (runId: string) =>
     db.update(workflowRuns).set({ nextAttemptAt: new Date(Date.now() - 1_000) }).where(eq(workflowRuns.id, runId));
 
+  /** Runs it, or waits for another suite's scheduler, which shares the database and may take it. */
+  async function go(runId: string) {
+    const outcome = await runWorkflowV2(runId);
+    if (outcome.status !== "not_claimed") return;
+    await vi.waitFor(async () => expect(["queued", "running"]).not.toContain((await runOf(runId)).logicalStatus), 5_000);
+  }
+
   async function run(steps: Step[], target: Target, event?: WorkflowEvent, payload?: Record<string, unknown>) {
     const workflow = await publish(steps, event);
     const runId = await workflow.start(payload ?? payloadFor(target));
-    await runWorkflowV2(runId);
+    await go(runId);
     return runId;
   }
 
@@ -274,10 +280,10 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
     it("takes turns, and leaves an owned application alone", async () => {
       const workflow = await publish([step()]);
       const targets = [await newTarget(), await newTarget(), await newTarget(), await newTarget()];
-      for (const target of targets) await runWorkflowV2(await workflow.start(payloadFor(target)));
+      for (const target of targets) await go(await workflow.start(payloadFor(target)));
       expect(await Promise.all(targets.map(ownerOf))).toEqual([ana, bo, cy, ana]);
       const again = await workflow.start(payloadFor(targets[0]!));
-      await runWorkflowV2(again);
+      await go(again);
       expect(await outputOf(again)).toMatchObject({ assigned: false, ownerId: ana, skipped: "already_owned" });
       expect((await noticesFor(bo, "application.assigned")).length).toBeGreaterThan(0);
     });
@@ -338,7 +344,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
 
     it("keeps one rotation per workflow step", async () => {
       const workflow = await publish([step()]);
-      await runWorkflowV2(await workflow.start(payloadFor(await newTarget())));
+      await go(await workflow.start(payloadFor(await newTarget())));
       const cursors = await db
         .select()
         .from(workflowRotationCursors)
@@ -593,7 +599,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
         .set({ metadata: sql`${activityEvents.metadata} || jsonb_build_object('candidateNoticeAt', ${due.toISOString()}::text)` })
         .where(and(eq(activityEvents.entityId, target.applicationId), eq(activityEvents.type, "application.rejected")));
       await wake(runId);
-      await runWorkflowV2(runId);
+      await go(runId);
       expect(await runOf(runId)).toMatchObject({ status: "skipped", error: "REJECTION_EMAIL_CANCELLED" });
       expect(await invitationsOf(target)).toHaveLength(0);
     });
@@ -637,7 +643,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           survivorId: survivor.candidateId,
           duplicateId: duplicate.candidateId,
         });
-        await runWorkflowV2(runId);
+        await go(runId);
         expect((await stepOf(runId))?.errorDetails ?? null).toBeNull();
         expect(await outputOf(runId)).toMatchObject({ skipped: "candidate_merged" });
         await nothingHappened(duplicate);
@@ -651,7 +657,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
         const workflow = await publish([node], "application.created", creator);
         const runId = await workflow.start(payloadFor(target));
         await db.update(member).set({ status: "suspended" }).where(eq(member.userId, creator));
-        await runWorkflowV2(runId);
+        await go(runId);
         expect((await stepOf(runId))?.errorCode).toBe("ACTOR_NOT_AUTHORIZED");
         await nothingHappened(target);
         await removeUsers([creator]);
@@ -678,7 +684,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       const target = await newTarget();
       const workflow = await publish([node, tag]);
       const runId = await workflow.start({ ...payloadFor(target), interview: { scheduledAt: at } });
-      await runWorkflowV2(runId);
+      await go(runId);
       return runId;
     };
     const DAY = 86_400_000;
@@ -692,7 +698,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
 
       await db.update(workflowNodeExecutions).set({ deadlineAt: new Date(Date.now() - 1_000) }).where(eq(workflowNodeExecutions.runId, runId));
       await wake(runId);
-      await runWorkflowV2(runId);
+      await go(runId);
       expect(await runOf(runId)).toMatchObject({ logicalStatus: "succeeded" });
     });
 
