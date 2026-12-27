@@ -8139,8 +8139,6 @@
       "PipelineList": {
         "filterByStage": "Filtrar por etapa",
         "all": "Todos",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
         "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
         "moveToStage": "Mover a etapa",
         "moveTo": "Mover a",
@@ -8187,14 +8185,6 @@
         "dragCancelled": "Se ha cancelado el movimiento de {name}.",
         "candidateFallback": "Candidato",
         "stageFallback": "etapa",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
-        "allStatuses": "Todos los estados",
-        "statusActive": "Activo",
-        "statusHired": "Contratado",
-        "statusRejected": "Rechazado",
-        "statusWithdrawn": "Retirado",
-        "filterByStatus": "Filtrar por estado",
         "hideEmpty": "Ocultar vacías",
         "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
         "moveToStage": "Mover a etapa",
@@ -8300,6 +8290,19 @@
         "confirm": "Mover",
         "confirmAndEmail": "Mover y enviar correo",
         "moving": "Moviendo…"
+      },
+      "paging": {
+        "searchLabel": "Buscar candidatos",
+        "searchPlaceholder": "Buscar candidatos…",
+        "showMore": "Mostrar {count} más",
+        "shownOf": "{shown} de {count} a la vista",
+        "loading": "Cargando candidatos…",
+        "couldNotLoad": "No se pudieron cargar más candidatos. Inténtalo de nuevo.",
+        "selectAllMatching": "Seleccionar las {count} coincidencias",
+        "selectLimit": "Hay {count} coincidencias. Se pueden seleccionar hasta {max} a la vez.",
+        "selectedShown": "Se seleccionaron las {shown} a la vista. Se pueden seleccionar hasta {max} a la vez.",
+        "filteredDragHint": "Vista filtrada: la tarjeta que sueltes sobre otra queda junto a ella y los candidatos ocultos conservan su orden.",
+        "partialDragHint": "Hay columnas cargadas en parte: una tarjeta soltada al final queda justo después de la última a la vista."
       }
     },
     "pool": {

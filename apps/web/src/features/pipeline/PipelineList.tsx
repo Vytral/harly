@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,12 +30,14 @@ import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/co
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
 import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
-import { matchesSearch } from "@/features/pipeline/board-state";
-import { matchesOwnership } from "@/features/pipeline/board-filters";
-import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
+import { PipelineFilters, usePipelineSearch } from "@/features/pipeline/PipelineFilters";
+import { ALL_STAGES, PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
+import type { PipelinePage } from "@/features/pipeline/pages";
+import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
+import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
+import { reviewSessionHref } from "@/features/review-session/shared";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { isOverSla } from "@/features/pipeline/sla";
-import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import {
   RejectDialog,
   type RejectTarget,
@@ -62,7 +64,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { ShortDate } from "@/lib/date-hydration";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { bulkActionPolicy, bulkDestinationState } from "@/features/pipeline/bulk-actions";
@@ -75,40 +76,57 @@ import {
 import { cn } from "@/lib/utils";
 
 type PipelineListProps = {
+  jobId: string;
+  workspaceId: string;
   stages: PipelineStage[];
-  applications: PipelineApplication[];
-  /** The signed-in user, for the "My candidates" filter. */
-  currentUserId: string;
-  /** The viewer is on this job's hiring team. */
-  onHiringTeam: boolean;
+  /** Stage counts and the first rows of the tab in the URL. */
+  page: PipelinePage;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
 };
 
-const ALL = "__all__";
-
 export function PipelineList({
+  jobId,
+  workspaceId,
   stages,
-  applications,
-  currentUserId,
-  onHiringTeam,
+  page,
   canAssignOwner,
 }: PipelineListProps) {
   const router = useRouter();
   const confirm = useConfirm();
   const searchParams = useSearchParams();
-  // Stage tab and search live in the URL (?stage=<id>&q=…), so "Back" from a
-  // candidate restores them and the candidate's pager walks the same list.
-  const [activeStage, setActiveStage] = useState<string>(() => {
-    const fromUrl = searchParams.get("stage");
-    return fromUrl && stages.some((stage) => stage.id === fromUrl) ? fromUrl : ALL;
-  });
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [mine, setMine] = useState(() => searchParams.get("mine") === "1");
-  const [overSla, setOverSla] = useState(() => searchParams.get("stalled") === "1");
+  // The stage tab lives in the URL (?stage=<id>) next to the filters, so "Back"
+  // from a candidate restores them and the candidate's pager walks the same
+  // list. The history API only: switching tabs needs no page render.
+  const urlStage = searchParams.get("stage");
+  const activeStage = stages.some((stage) => stage.id === urlStage) ? urlStage! : ALL_STAGES;
+  function setActiveStage(stage: string) {
+    const params = new URLSearchParams(window.location.search);
+    if (stage === ALL_STAGES) params.delete("stage");
+    else params.set("stage", stage);
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }
+  const search = usePipelineSearch();
+  const pages = usePipelinePages(jobId, search, page);
+  const slice = pages.slices[activeStage];
+  const openTab = useEffectEvent(() => void pages.open(activeStage));
+  useEffect(() => {
+    if (!slice) openTab();
+  }, [activeStage, slice]);
   const [ownerOpen, setOwnerOpen] = useState(false);
   const tOwner = useTranslations("features.candidates.ownership");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const tPaging = useTranslations("features.pipeline.paging");
+  const tReview = useTranslations("features.reviewSession.entry");
+  const [selection, setSelection] = useState(() => ({ search, ids: new Set<string>() }));
+  // A new filter starts with nothing selected.
+  if (selection.search !== search) setSelection({ search, ids: new Set() });
+  const selected = selection.ids;
+  const setSelected = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
+    setSelection((current) => ({
+      ...current,
+      ids: typeof next === "function" ? next(current.ids) : next,
+    }));
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
@@ -121,27 +139,16 @@ export function PipelineList({
   const selectAllId = useId();
   const [isPending, startTransition] = useTransition();
 
-  const workspaceId = applications[0]?.workspaceId ?? "";
-  const jobId = applications[0]?.jobId ?? "";
   const origin = useMemo(
     () =>
       pipelineOrigin({
         jobId,
-        stage: activeStage === ALL ? null : activeStage,
-        q: query,
-        mine,
-        stalled: overSla,
+        stage: activeStage === ALL_STAGES ? null : activeStage,
+        filters: search,
       }),
-    [jobId, activeStage, query, mine, overSla],
+    [jobId, activeStage, search],
   );
 
-  // Mirror the filters into the URL without a server round trip.
-  useMirrorToUrl({
-    stage: origin.stage ?? null,
-    q: origin.q ?? null,
-    mine: mine ? "1" : null,
-    stalled: overSla ? "1" : null,
-  });
   const stageById = useMemo(
     () => new Map(stages.map((s) => [s.id, s])),
     [stages],
@@ -159,23 +166,9 @@ export function PipelineList({
     [stages],
   );
 
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const a of applications) {
-      map.set(a.currentStageId, (map.get(a.currentStageId) ?? 0) + 1);
-    }
-    return map;
-  }, [applications]);
-
-  const filtered = useMemo(() => {
-    // The same word-by-word match as the board and the candidate's pager.
-    return applications.filter(
-      (a) =>
-        (activeStage === ALL || a.currentStageId === activeStage) &&
-        matchesSearch(a, query) &&
-        matchesOwnership(a, { mine, overSla }, currentUserId, { onHiringTeam }),
-    );
-  }, [applications, activeStage, query, mine, overSla, currentUserId, onHiringTeam]);
+  const filtered = useMemo(() => slice?.cards ?? [], [slice]);
+  const count = activeStage === ALL_STAGES ? pages.total : (pages.counts[activeStage] ?? 0);
+  const remaining = slice?.cursor ? Math.max(1, count - filtered.length) : 0;
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((a) => selected.has(a.id));
@@ -204,9 +197,20 @@ export function PipelineList({
   );
 
   const applicationsById = useMemo(
-    () => new Map(applications.map((application) => [application.id, application])),
-    [applications],
+    () =>
+      new Map(
+        Object.values(pages.slices).flatMap((value) =>
+          value.cards.map((card) => [card.id, card] as const),
+        ),
+      ),
+    [pages.slices],
   );
+
+  /** Every match of the tab, up to the most a bulk action takes. */
+  async function selectAllMatching() {
+    const all = await pages.loadAll(activeStage, count);
+    if (all) setSelected(new Set(all.map((a) => a.id)));
+  }
 
   function rejectTargetsFor(ids: string[]): RejectTarget[] {
     return ids.flatMap((id) => {
@@ -338,53 +342,46 @@ export function PipelineList({
   const selectedRows = selectedIds.flatMap((id) => applicationsById.get(id) ?? []);
   const policy = bulkActionPolicy(selectedRows, { canAssignOwner });
   const blocked = useBulkBlockText(selectedIds.length);
+  const reviewStage = orderedStages.find(
+    (stage) => stage.id === activeStage && !terminalOutcomeOfStage(stage),
+  );
 
   return (
     <Card className="gap-0 py-0">
-      {/* Toolbar: pill stage tabs + search */}
-      <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-        <div
-          role="tablist"
-          aria-label={t("filterByStage")}
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
-        >
-          <StageTab
-            label={t("all")}
-            count={applications.length}
-            active={activeStage === ALL}
-            onClick={() => setActiveStage(ALL)}
-          />
-          {orderedStages.map((stage) => (
+      {/* Toolbar: filters, then pill stage tabs */}
+      <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
+        <PipelineFilters />
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="tablist"
+            aria-label={t("filterByStage")}
+            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
+          >
+            <StageTab
+              label={t("all")}
+              count={pages.total}
+              active={activeStage === ALL_STAGES}
+              onClick={() => setActiveStage(ALL_STAGES)}
+            />
+            {orderedStages.map((stage) => (
               <StageTab
                 key={stage.id}
                 label={stageLabel(stage.name, tStages)}
-                count={counts.get(stage.id) ?? 0}
+                count={pages.counts[stage.id] ?? 0}
                 active={activeStage === stage.id}
                 onClick={() => setActiveStage(stage.id)}
               />
             ))}
-        </div>
-        <OwnershipFilterToggles
-          mine={mine}
-          overSla={overSla}
-          onMineChange={(value) => {
-            setMine(value);
-            setSelected(new Set());
-          }}
-          onOverSlaChange={(value) => {
-            setOverSla(value);
-            setSelected(new Set());
-          }}
-        />
-        <div className="relative w-full sm:w-64">
-          <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchLabel")}
-            className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none"
-          />
+          </div>
+          {reviewStage && count > 0 ? (
+            <Button asChild variant="outline" size="sm">
+              <Link
+                href={reviewSessionHref({ kind: "stage", jobId, stageId: reviewStage.id, search }) as Route}
+              >
+                {tReview("reviewStage")}
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -491,6 +488,22 @@ export function PipelineList({
             aria-label={t("selectAllVisible", { count: filtered.length })}
           />
           <label htmlFor={selectAllId} className="text-[12.5px] font-medium text-soft-ink">{t("selectAllVisible", { count: filtered.length })}</label>
+          {allVisibleSelected && remaining > 0 ? (
+            count <= MAX_OWNER_BULK ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={pages.loading.has(activeStage)}
+                onClick={() => void selectAllMatching()}
+              >
+                {tPaging("selectAllMatching", { count })}
+              </Button>
+            ) : (
+              <span className="text-xs text-soft-ink">
+                {tPaging("selectLimit", { count, max: MAX_OWNER_BULK })}
+              </span>
+            )
+          ) : null}
           <span className="type-col-head ml-auto hidden uppercase sm:block">{t("stageHeader")}</span>
         </div>
         <div className="divide-y divide-hairline">
@@ -587,7 +600,11 @@ export function PipelineList({
               </div>
             );
           })}
-          {filtered.length === 0 ? (
+          {!slice ? (
+            <p role="status" className="px-6 py-14 text-center text-sm text-soft-ink">
+              {tPaging("loading")}
+            </p>
+          ) : filtered.length === 0 && remaining === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
               <Search className="size-5 text-quiet-mist" />
               <p className="text-sm text-soft-ink">
@@ -596,6 +613,22 @@ export function PipelineList({
             </div>
           ) : null}
         </div>
+        {remaining > 0 ? (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-hairline px-4 py-3">
+            <span className="text-xs tabular-nums text-soft-ink">
+              {tPaging("shownOf", { shown: filtered.length, count })}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pages.loading.has(activeStage)}
+              aria-busy={pages.loading.has(activeStage) || undefined}
+              onClick={() => void pages.loadMore(activeStage)}
+            >
+              {tPaging("showMore", { count: Math.min(PIPELINE_PAGE_SIZE, remaining) })}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <AssignOwnerDialog

@@ -42,9 +42,8 @@ function move(id: string, applicationId: string): MoveOperation {
     fromStageId: "s-applied",
     toStageId: "s-screen",
     toStageName: "Screening",
-    index: 0,
+    placement: null,
     outcome: "active",
-    orderedApplicationIds: [applicationId],
     keyboard: false,
   };
 }

@@ -4,7 +4,11 @@ import { and, asc, count, eq, inArray, isNull, gte, lt, ne } from "drizzle-orm";
 
 import { applications, candidates, db, interviews, jobs, jobStages } from "@harly/db";
 
+import { parseCandidateFilter } from "@/features/filters/candidate-filter";
+import { listCandidateIds } from "@/features/filters/candidate-page";
 import { interviewIsMineSql } from "@/features/interviews/data";
+import { pipelineFilter } from "@/features/pipeline/filter";
+import { pipelineWhere } from "@/features/pipeline/filter-sql";
 import { getWorkspaceTimeZone } from "@/features/reports/canonical";
 import { resolveWindow } from "@/features/reports/window";
 import { getReviewQueue } from "@/features/review/queue";
@@ -28,6 +32,7 @@ function visibleApplications(actor: WorkspaceSearchActor) {
 
 const joinCandidate = eq(candidates.id, applications.candidateId);
 const joinJob = eq(jobs.id, applications.jobId);
+const joinStage = eq(jobStages.id, applications.currentStageId);
 
 async function resolveSourceIds(
   actor: WorkspaceSearchActor,
@@ -40,9 +45,19 @@ async function resolveSourceIds(
     }
     case "ids":
       return { ids: source.applicationIds, total: source.applicationIds.length, title: null };
+    case "filter": {
+      const matched = await listCandidateIds(
+        actor,
+        parseCandidateFilter(new URLSearchParams(source.search)),
+        { max: REVIEW_SESSION_LIMIT },
+      );
+      const ids = matched.flatMap((row) => row.applicationId ?? []);
+      return { ids, total: ids.length, title: null };
+    }
     case "stage": {
       const inStage = and(
         visibleApplications(actor),
+        pipelineWhere(actor, pipelineFilter(new URLSearchParams(source.search ?? ""))),
         eq(applications.jobId, source.jobId),
         eq(applications.currentStageId, source.stageId),
         eq(applications.status, "active"),
@@ -53,6 +68,7 @@ async function resolveSourceIds(
           .from(applications)
           .innerJoin(candidates, joinCandidate)
           .innerJoin(jobs, joinJob)
+          .leftJoin(jobStages, joinStage)
           .where(inStage)
           .orderBy(asc(applications.pipelineOrder), asc(applications.appliedAt), asc(applications.id))
           .limit(REVIEW_SESSION_LIMIT),
@@ -61,6 +77,7 @@ async function resolveSourceIds(
           .from(applications)
           .innerJoin(candidates, joinCandidate)
           .innerJoin(jobs, joinJob)
+          .leftJoin(jobStages, joinStage)
           .where(inStage),
         db
           .select({ job: jobs.title, stage: jobStages.name })

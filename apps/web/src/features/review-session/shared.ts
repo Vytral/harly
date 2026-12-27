@@ -11,13 +11,13 @@ export const REVIEW_SESSION_LIMIT = 500;
 export const DEFAULT_HOLD_MINUTES = 10;
 export const MAX_HOLD_MINUTES = 24 * 60;
 
-/**
- * Where the people of a session come from. A filtered list is added here and in
- * `resolveSourceIds` when the shared filter engine can list ids.
- */
+/** Where the people of a session come from. */
 export type ReviewSource =
   | { kind: "queue" }
-  | { kind: "stage"; jobId: string; stageId: string }
+  /** `search` is the pipeline's filters: the session holds what the stage shows. */
+  | { kind: "stage"; jobId: string; stageId: string; search?: string }
+  /** A filtered candidate list, `search` being its query string. */
+  | { kind: "filter"; search: string }
   | { kind: "today" }
   | { kind: "ids"; applicationIds: string[] };
 
@@ -33,6 +33,7 @@ export function parseReviewSource(params: {
   job?: string | null;
   stage?: string | null;
   ids?: string | null;
+  search?: string | null;
 }): ReviewSource | null {
   switch (params.source ?? "queue") {
     case "queue":
@@ -41,8 +42,15 @@ export function parseReviewSource(params: {
       return { kind: "today" };
     case "stage":
       return isUuid(params.job) && isUuid(params.stage)
-        ? { kind: "stage", jobId: params.job, stageId: params.stage }
+        ? {
+            kind: "stage",
+            jobId: params.job,
+            stageId: params.stage,
+            ...(params.search ? { search: params.search } : {}),
+          }
         : null;
+    case "filter":
+      return { kind: "filter", search: params.search ?? "" };
     case "ids": {
       const applicationIds = [...new Set((params.ids ?? "").split(",").filter(isUuid))];
       return applicationIds.length > 0
@@ -59,6 +67,9 @@ export function reviewSessionHref(source: ReviewSource): string {
   if (source.kind === "stage") {
     params.set("job", source.jobId);
     params.set("stage", source.stageId);
+  }
+  if ((source.kind === "stage" || source.kind === "filter") && source.search) {
+    params.set("search", source.search);
   }
   if (source.kind === "ids") params.set("ids", source.applicationIds.join(","));
   return `${REVIEW_PATH}?${params}`;

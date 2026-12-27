@@ -67,15 +67,8 @@ describe("an evaluation without a score", () => {
         jobTitle: "Backend Engineer",
         aiConfigured: true,
         stages: [],
-        applications: [
-          {
-            id: "a",
-            status: "active",
-            aiScore: null,
-            aiRecommendation: "needs_information",
-            evaluationSource: "ai",
-          } as never,
-        ],
+        // The server counts an evaluation without a score as rated.
+        counts: { active: 1, unrated: 0 },
       }),
     );
     expect(html).toContain("All 1 active applicant rated");

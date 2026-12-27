@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import {
   applications,
@@ -17,12 +17,10 @@ import {
 } from "@/features/search/scope";
 import { getReviewQueue } from "@/features/review/queue";
 import { parseCandidateFilter, type CandidateFilter } from "@/features/filters/candidate-filter";
+import { pipelineFilter } from "@/features/pipeline/filter";
+import { pipelineWhere } from "@/features/pipeline/filter-sql";
 import { candidateOrdering, latestMatchingApplication } from "@/features/filters/candidate-page";
 import { candidateFilterSql } from "@/features/filters/candidate-sql";
-import { myApplicationSql } from "@/features/applications/mine";
-import { overSlaSql } from "@/features/pipeline/sla-sql";
-import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
-import { normalizeSearchQuery } from "@/features/search/query";
 import {
   candidateHref,
   originBackLabel,
@@ -172,36 +170,27 @@ export async function getDirectoryNeighbours(
 
 /**
  * Mirrors the pipeline page: the job's applications (job inside the actor's
- * scope), filtered like PipelineList (stage tab, search over name, email and
- * source) and in its order: pipeline order, newest application first. The
- * board reads column by column, so `view=board` ranks by stage order first.
+ * scope) that pass its filters (`pipelineWhere`), on the list's stage tab, in
+ * its order: pipeline order, newest application first. The board reads column
+ * by column, so `view=board` ranks by stage order first.
  */
 function rankedPipeline(
   actor: WorkspaceSearchActor,
   origin: Extract<CandidateOrigin, { kind: "pipeline" }>,
 ) {
   const workspaceId = actor.workspaceId;
+  const filter = pipelineFilter({
+    ...origin.filters,
+    ...(origin.q ? { q: origin.q } : {}),
+    ...(origin.status ? { status: origin.status } : {}),
+    ...(origin.mine ? { mine: "1" } : {}),
+    ...(origin.stalled ? { stalled: "1" } : {}),
+  });
   const predicates: (SQL | undefined)[] = [
-    eq(applications.workspaceId, workspaceId),
+    pipelineWhere(actor, filter),
     eq(applications.jobId, origin.jobId),
-    isNull(candidates.deletedAt),
   ];
   if (origin.stage) predicates.push(eq(applications.currentStageId, origin.stage));
-  if (origin.status) predicates.push(eq(applications.status, origin.status));
-  if (origin.mine) {
-    predicates.push(myApplicationSql({ workspaceId, userId: actor.userId }));
-  }
-  if (origin.stalled) predicates.push(overSlaSql());
-  const query = normalizeSearchQuery(origin.q, { minLength: 1 });
-  if (query) {
-    predicates.push(
-      or(
-        tokensMatch(candidateFullName, query),
-        lowerLike(candidates.email, query.containsPattern),
-        lowerLike(applications.source, query.containsPattern),
-      ),
-    );
-  }
   const order =
     origin.view === "board"
       ? sql`${jobStages.order} asc nulls last, ${applications.pipelineOrder} asc, ${applications.appliedAt} desc, ${applications.id} asc`
