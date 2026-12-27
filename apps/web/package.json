@@ -120,6 +120,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/react-google-recaptcha": "^2.1.9",
     "@types/sanitize-html": "^2.16.2",
+    "acorn": "8.19.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
     "google-auth-library": "^11.4.1",

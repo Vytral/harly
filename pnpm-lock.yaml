@@ -353,6 +353,9 @@ importers:
       '@types/sanitize-html':
         specifier: ^2.16.2
         version: 2.16.2
+      acorn:
+        specifier: 8.19.0
+        version: 8.19.0
       eslint:
         specifier: ^9.39.5
         version: 9.39.5(jiti@2.7.0)
