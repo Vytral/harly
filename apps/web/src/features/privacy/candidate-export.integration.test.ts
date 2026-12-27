@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
+  activityEvents,
   applications,
   candidateFiles,
   candidates,
@@ -176,6 +177,13 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       name: "Teammate",
       clientUserId: person.candidateId,
     });
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      entityType: "candidate",
+      entityId: person.candidateId,
+      type: "candidate.email_changed",
+      metadata: { previousEmail: "changed-from@example.test", newEmail: "changed-to@example.test" },
+    });
     await db.insert(dsarRequests).values([
       { workspaceId: fx.workspaceId, candidateId: person.candidateId, type: "export", status: "completed", requestedBy: "signed-in-with@example.test", processedBy: "candidate-self-service" },
       // Filed by the team: not an address of theirs.
@@ -202,11 +210,12 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       mail("signed-in-with@example.test", "two"),
       mail(`${INTERNAL}-staff@example.test`, `${INTERNAL} three`),
       mail(teammate!.email, `${INTERNAL} four`),
+      mail("changed-from@example.test", "five"),
     ]);
 
     const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;
 
-    expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["one", "two"]);
+    expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["five", "one", "two"]);
     expect(data.messagesNotIncluded).toBe(2);
   });
 
