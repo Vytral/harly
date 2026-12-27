@@ -102,7 +102,7 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
-import { cancelInterviewGCalEvent } from "@/lib/gcal/sync";
+import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
 import { cancelInterviewJitsiMeeting } from "@/lib/jitsi/sync";
@@ -2508,11 +2508,11 @@ export async function permanentlyDeleteCandidate(
   for (const iv of linkedInterviews) {
     const cancellations = [
       iv.gcalEventId
-        ? cancelInterviewGCalEvent({
+        ? cancelCalendarEvent({
             workspaceId: workspace.id,
             interviewId: iv.id,
-            gcalEventId: iv.gcalEventId,
-          })
+            ref: { provider: "google_calendar", eventId: iv.gcalEventId },
+          }).then((result) => result.ok)
         : Promise.resolve(true),
       iv.teamsMeetingId
         ? cancelInterviewTeamsMeeting({

@@ -140,8 +140,8 @@ export const NOTIFICATION_KINDS = {
       "interview.reschedule_requested",
       "interview.invitation_expired",
       "interview.effects_failed",
+      "interview.calendar_unreadable",
     ],
-    planned: ["interview.calendar_unreadable"],
   }),
   /** The candidate is waiting for other times: emailed unless turned off. */
   "interview.times_needed": kind({

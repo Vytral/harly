@@ -290,8 +290,9 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
       expect(loaded.people.size).toBe(userIds.length);
       return queries;
     };
-    expect(await count(ids.slice(0, 2))).toBe(5);
-    expect(await count(ids)).toBe(5);
+    // The sixth looks for calendar feeds, once for everyone.
+    expect(await count(ids.slice(0, 2))).toBe(6);
+    expect(await count(ids)).toBe(6);
     await expect(load([...ids, "one-more"])).rejects.toThrow(RangeError);
   });
 
