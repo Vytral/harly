@@ -92,6 +92,7 @@ test("a recruiter asks about two people, reminds once, and the reviewer reviews 
     await page.goto("/dashboard/tasks/feedback?view=asked");
     const remind = page.getByRole("button", { name: new RegExp(`Remind .* about ${people[0]!.firstName} ${people[0]!.lastName}`) });
     await remind.click();
+    await expect(page.getByText("Reminded in the last 24 hours")).toBeVisible();
     await expect(remind).toBeDisabled();
     expect((await requests()).map((row) => row.reminderCount).sort()).toEqual([0, 1]);
 
