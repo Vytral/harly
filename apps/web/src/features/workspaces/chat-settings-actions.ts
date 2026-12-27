@@ -8,6 +8,8 @@ import { getTranslations } from "@/i18n/server";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
+import { auditIntegration } from "@/features/integrations/audit";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import {
   getWorkspaceChatConfig,
@@ -121,6 +123,7 @@ export async function saveChatSettingsAction(input: {
     });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "discord", "saved");
   return { ok: true };
 }
 
@@ -134,6 +137,8 @@ export async function disableChatAction(): Promise<ChatSettingsActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath(SETTINGS_PATH);
+  await clearIntegrationHealth(context.organization.id, "discord");
+  await auditIntegration(context, "discord", "disconnected");
   return { ok: true };
 }
 
@@ -147,6 +152,7 @@ export async function sendTestChatAction(input: {
 }): Promise<ChatSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "discord", "tested");
   const t = await getTranslations("server.workspaces.chatSettingsActions");
 
   let webhookUrl = input.webhookUrl?.trim();

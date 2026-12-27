@@ -59,6 +59,7 @@ export async function getNoMovement(
           eq(candidates.workspaceId, actor.workspaceId),
           eq(candidates.id, applications.candidateId),
           isNull(candidates.deletedAt),
+          isNull(candidates.anonymizedAt),
         ),
       )
       .innerJoin(
@@ -101,6 +102,7 @@ export async function getNoMovement(
           eq(candidates.workspaceId, actor.workspaceId),
           eq(candidates.id, applications.candidateId),
           isNull(candidates.deletedAt),
+          isNull(candidates.anonymizedAt),
         ),
       )
       .innerJoin(

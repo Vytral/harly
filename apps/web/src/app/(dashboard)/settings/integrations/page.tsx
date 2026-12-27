@@ -13,6 +13,8 @@ import {
   TheSvgLogo,
   WorkableLogo,
 } from "@/components/ui/icons/brands";
+import { getIntegrationHub } from "@/features/integrations/hub";
+import { IntegrationHub } from "@/features/integrations/ui/IntegrationHub";
 import { OAuthFeedback } from "@/components/OAuthFeedback";
 import {
   IntegrationMarketplace,
@@ -138,7 +140,10 @@ export default async function IntegrationsSettingsPage() {
   const t = await getTranslations("pages.settingsIntegrations.page");
   await requirePagePermission("integrations:manage");
   const { organization } = await getWorkspaceContext();
-  const statuses = await getIntegrationStatuses(organization.id);
+  const [statuses, hub] = await Promise.all([
+    getIntegrationStatuses(organization.id),
+    getIntegrationHub(),
+  ]);
   const integrationsConfigured = INTEGRATIONS.some(
     (i) => !i.comingSoon && isConnected(i.slug, statuses),
   );
@@ -211,7 +216,11 @@ export default async function IntegrationsSettingsPage() {
         />
       </div>
 
-      <IntegrationMarketplace groups={marketplaceGroups} />
+      <IntegrationHub entries={hub} />
+
+      <div className="border-t border-hairline pt-8">
+        <IntegrationMarketplace groups={marketplaceGroups} />
+      </div>
 
       <section className="space-y-4 border-t border-hairline pt-8">
         <div className="space-y-0.5">

@@ -17,6 +17,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 **Candidates**
 
+- "For you today" on Home shows what needs you: candidates to review, replies, follow-ups, interviews, feedback, stalled people, approvals and tasks. Each count opens exactly those records.
+- "To approve" views for jobs and offers, "Waiting on me" in the inbox, and a list of your interviews today.
+- Settings, Integrations shows the status of every integration, what to do when one fails, a Test button that writes to nobody, and recent activity.
+- The people who can repair an integration get one notice when it starts failing, not one per failure. An integration that is already broken when you upgrade produces one.
 - Candidates can choose their interview time in the portal, from a task on the home page or from the application, and move or cancel an interview they booked themselves within the invitation's rules.
 - Members can add their calendar's private ICS address in their account, so Harly does not offer times when they are busy, without connecting Google or Microsoft. Only the start and end of events are read, and the address is stored encrypted. Not available on Cloudflare Workers. `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows calendar servers on a private network.
 - Candidates can choose their interview time from a link, in their own time zone, with no account or calendar provider needed. Invitations can be resent, changed, extended and revoked. No external calendar is read yet: only interviews in Harly and each person's availability block a time.
@@ -90,6 +94,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
+- "Today" on Home and in Tasks follows your own time zone.
+- Anonymized people no longer appear in the review queue, stalled lists or offer approvals.
+- Email sending, mailbox and Discord problems now appear with the other integration problems on the dashboard, in the health API and in MCP.
+- Connecting, changing, testing and disconnecting integrations are recorded in the audit log.
 - The portal's "Last update" date reflects only what the candidate can see, so assigning an owner or other internal work no longer moves it. It can show an older date than before. `updatedAt` in the API and webhooks is unchanged.
 - Scheduling an interview by hand warns when an interviewer's calendar address shows them busy or cannot be read.
 - **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
@@ -129,6 +138,14 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
+- Export shows how many people it takes when everyone who matches is selected.
+- The "Jobs to approve" count no longer includes offers, and Home loads faster in large workspaces.
+- Data retention keeps a signed document through every pass when its request was voided on 0.2.x, and archives the open DocuSeal requests of an anonymized candidate, offers included. A copy signed just before is saved. Requests for documents that 0.6.4 or earlier deleted must be archived by hand; the [privacy guide](https://docs.harly.dev/security/privacy) explains how to list them.
+- Anonymizing a candidate also clears copies that carry the id of a duplicate merged into them, for people already anonymized too.
+- Candidates under legal hold no longer stall retention for everyone else.
+- A candidate's download also counts mail from addresses used to sign offers and to download their data.
+- A newly sent AI chat message is no longer stored as removed.
 - Internal changes no longer reopen messaging in the portal on a closed application.
 - Booking an interview from a second open page at a different time now says that it was already booked.
 - **Cloudflare Workers:** Harly answers again. Since 0.6.0 the sign-in page, the dashboard, the career site and parts of the API failed with error 500, because the code that takes a photo from a resume loads an image library that Workers does not have. That one feature is not available on Workers and its setting says so. Docker is not affected.
@@ -157,6 +174,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- More server errors are logged without the values they held. To check logs of 0.6.4 or earlier, do it before upgrading: the upgrade replaces the container and its log.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
 - Text that could repeat a private scoring criterion is withheld from emails, automations, exports and members without access to the job. Harly AI and MCP refuse to send it.

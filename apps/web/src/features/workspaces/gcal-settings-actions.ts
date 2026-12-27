@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import {
   clearIntegrationHealth,
@@ -120,6 +121,7 @@ export async function saveGCalSettingsAction(input: {
   });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "gcal", "saved");
   return { ok: true };
 }
 
@@ -158,6 +160,7 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
     reason: "Google Calendar was disconnected.",
   });
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "gcal", "disconnected");
   return { ok: true };
 }
 
@@ -165,6 +168,7 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
 export async function testGCalConnectionAction(): Promise<GCalActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "gcal", "tested");
   const t = await getTranslations("server.workspaces.gcalSettingsActions");
   const config = await getWorkspaceGCalConfig(context.organization.id);
   if (!config) {

@@ -49,3 +49,11 @@ describe("selectionReducer", () => {
     expect(run([{ type: "clear" }], ids, state)).toBe(EMPTY_SELECTION);
   });
 });
+
+describe("selecting loaded matches", () => {
+  it("takes exactly those, including rows the previous render did not have", () => {
+    const state = selectionReducer(EMPTY_SELECTION, { type: "select", ids: ["a", "b", "c"] }, ["a"]);
+    expect([...state.selected]).toEqual(["a", "b", "c"]);
+    expect(state.allMatching).toBe(false);
+  });
+});

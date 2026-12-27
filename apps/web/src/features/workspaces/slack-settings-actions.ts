@@ -6,6 +6,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, slackDeliveries, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import {
   sanitizeIntegrationError,
 } from "@/features/integrations/health/model";
@@ -132,7 +133,8 @@ export async function saveSlackCredentialsAction(input: {
     actorId: context.user.id,
     actorEmail: context.user.email,
     action: "integration.slack.credentials_saved",
-    resourceType: "slack_installation",
+    resourceType: "integration",
+    resourceId: "slack",
     severity: "warning",
   });
   return { ok: true };
@@ -236,7 +238,8 @@ export async function saveSlackSettingsAction(input: {
     actorId: context.user.id,
     actorEmail: context.user.email,
     action: "integration.slack.settings_updated",
-    resourceType: "slack_installation",
+    resourceType: "integration",
+    resourceId: "slack",
     metadata: { channelId: input.channelId, eventCount: cleanEvents.length, enabled: input.enabled },
   });
   return { ok: true };
@@ -281,7 +284,8 @@ export async function disconnectSlackAction(): Promise<SlackActionResult> {
     actorId: context.user.id,
     actorEmail: context.user.email,
     action: "integration.slack.disconnected",
-    resourceType: "slack_installation",
+    resourceType: "integration",
+    resourceId: "slack",
     severity: "warning",
   });
   return { ok: true };
@@ -291,6 +295,7 @@ export async function disconnectSlackAction(): Promise<SlackActionResult> {
 export async function testSlackAction(): Promise<SlackActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "slack", "tested");
   const t = await getTranslations("server.workspaces.slackSettingsActions");
   const config = await getWorkspaceSlackConfig(context.organization.id);
   if (!config) return { ok: false, error: t("notConnected") };

@@ -7,6 +7,7 @@
  */
 import type { Route } from "next";
 
+import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
 import {
   SETTINGS_SECTION_PERMISSION,
   type Permission,
@@ -130,22 +131,10 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/ai", "assistant-branding", "ai.assistant"),
 
   // Each service ahead of its category, so a tie favours the one by name.
-  integration("cal"),
-  integration("google-calendar"),
-  integration("google-meet"),
-  integration("zoom"),
-  integration("outlook-calendar"),
-  integration("microsoft-teams"),
-  integration("jitsi"),
-  integration("slack"),
-  integration("outlook"),
-  integration("discord"),
-  integration("telegram"),
+  // One entry per marketplace page of every manifest, plus the built-in signer.
+  ...INTEGRATION_CATALOG.flatMap((manifest) => manifest.slugs.map(integration)),
   integration("harly-sign"),
-  integration("docuseal"),
-  integration("turnstile"),
-  integration("recaptcha"),
-  integration("hcaptcha"),
+  card("/settings/integrations", "integrations-status", "integrations.status"),
   card("/settings/integrations", "integrations", "integrations.catalog"),
   card("/settings/integrations", "integrations-calendar", "integrations.calendar"),
   card("/settings/integrations", "integrations-communication", "integrations.communication"),

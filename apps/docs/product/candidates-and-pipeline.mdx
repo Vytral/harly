@@ -567,14 +567,19 @@ stage, which the job picker and the columns or tabs cover. They search name,
 email and application source. Counts on columns and tabs reflect the filters.
 
 On the pipeline, **Select all in this column** (board) selects applications that
-are not loaded yet, up to 200. **Select all matching** (list) and **Select all
-that match** (candidates) reach every match; past what one request takes, the
-action runs as a [background action](#actions-on-many-people).
+are not loaded yet, up to 200. On the candidates and pipeline lists, the header
+checkbox selects the rows shown, and **Select all … that match** in the selection
+bar reaches every match (on the pipeline, of the stage tab you are on); past what
+one request takes, the action runs as a
+[background action](#actions-on-many-people). The bar says how many people an
+action covers. Changing a filter, the sort or the stage tab clears the selection,
+and so does `Escape`. On both lists `j` and `k` move between rows, `o` opens one,
+`x` selects it and `f` goes to the search box (on a focused row, `f` adds a
+follow-up).
 
-The list loads 50 people at a time. **Load more** adds the next ones and keeps
+The lists load 50 people at a time. **Load more** adds the next ones and keeps
 your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
-offers to remove the filter you added last. With the list focused, `j` and `k`
-move, `o` opens, `x` selects and `f` goes to the search box.
+offers to remove the filter you added last.
 
 Anonymized people never match a search, tag, skill or rejection reason filter.
 Roles limited to certain jobs only see, filter and count what those jobs hold.
@@ -616,8 +621,10 @@ sat in its stage for at least that long is **over SLA**: its card, row or
 directory entry says so, and **No movement** on the pipeline and on
 **Candidates** shows only those applications. Time in a stage counts from the
 last stage move, or from when the application was created. Hired, rejected and
-withdrawn applications are never over SLA. The dashboard lists your over-SLA
-applications, longest overdue first, under **No movement**.
+withdrawn applications are never over SLA. On Home, **For you today** counts
+your own stalled candidates, and **Show who is stalled** lists the ones waiting
+longest past their limit. See
+[For you today](/product/overview#home-for-you-today).
 
 A stage time limit is for your team. What candidates are told about timing is
 set separately, with **Reply within** on the stage. See

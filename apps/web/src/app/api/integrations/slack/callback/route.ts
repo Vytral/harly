@@ -157,7 +157,8 @@ export async function GET(req: NextRequest) {
     actorId: session.user.id,
     actorEmail: session.user.email,
     action: "integration.slack.connected",
-    resourceType: "slack_installation",
+    resourceType: "integration",
+    resourceId: "slack",
     metadata: {
       teamId: tokenData.team?.id ?? null,
       enterpriseId: tokenData.enterprise?.id ?? null,
