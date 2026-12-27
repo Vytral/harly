@@ -7,6 +7,7 @@ import {
   aiEvaluations,
   candidateEmbeddings,
   db,
+  evaluationCriteria,
   evaluationCriterionResults,
   evaluationJobs,
   evaluationReviews,
@@ -54,6 +55,9 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       erase: cascade("candidate_embeddings_candidate_id_candidates_id_fk"),
       export: excluded("derived search vector of data already exported"),
     },
+    // Anonymization deletes the evaluation and keeps its reviews without the
+    // note: criterion, verdicts, reviewer, version and date (evaluation_id
+    // becomes null).
     evaluation_reviews: {
       merge: FOLLOWS,
       anonymize: handled,
@@ -114,6 +118,9 @@ export const evaluationsLifecycle: CandidateLifecycle = {
           gaps: aiEvaluations.gaps,
           criteria: aiEvaluations.criteria,
           usedResume: aiEvaluations.usedResume,
+          // The score after a person's review; who reviewed stays out.
+          reviewedScore: aiEvaluations.reviewedScore,
+          reviewedAt: aiEvaluations.reviewedAt,
           // Excerpts of the candidate's own text that were flagged.
           inputWarnings: aiEvaluations.inputWarnings,
           createdAt: aiEvaluations.createdAt,
@@ -164,6 +171,8 @@ export const evaluationsLifecycle: CandidateLifecycle = {
               applicationId: evaluationReviews.applicationId,
               criterionKey: evaluationReviews.criterionKey,
               label: evaluationCriterionResults.label,
+              // A review outlives its evaluation; its version still names the criterion.
+              rubricLabel: evaluationCriteria.label,
               previousResult: evaluationReviews.fromStatus,
               result: evaluationReviews.toStatus,
               createdAt: evaluationReviews.createdAt,
@@ -174,6 +183,13 @@ export const evaluationsLifecycle: CandidateLifecycle = {
               and(
                 eq(evaluationCriterionResults.evaluationId, evaluationReviews.evaluationId),
                 eq(evaluationCriterionResults.criterionKey, evaluationReviews.criterionKey),
+              ),
+            )
+            .leftJoin(
+              evaluationCriteria,
+              and(
+                eq(evaluationCriteria.rubricId, evaluationReviews.rubricId),
+                eq(evaluationCriteria.key, evaluationReviews.criterionKey),
               ),
             )
             .where(
@@ -206,8 +222,9 @@ export const evaluationsLifecycle: CandidateLifecycle = {
     const snapshots = await shareableEvaluationText(
       revisions.map((row) => {
         // A stored revision is a whole evaluation row: never with who ran it.
-        const { generatedById, ...snapshot } = row.snapshot as Record<string, unknown>;
+        const { generatedById, reviewedById, ...snapshot } = row.snapshot as Record<string, unknown>;
         void generatedById;
+        void reviewedById;
         return snapshot as { rubricId: string | null };
       }),
       viewer,
@@ -218,9 +235,9 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       aiEvaluationRevisions: revisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
       evaluationEvidence: sharedEvidence.map((row) => ({ ...row, rubricId: undefined })),
       // The criterion and its result: no notes, guidance or reviewer names.
-      criterionReviews: reviews.map(({ criterionKey, label, ...review }) => ({
+      criterionReviews: reviews.map(({ criterionKey, label, rubricLabel, ...review }) => ({
         ...review,
-        criterion: label ?? criterionKey,
+        criterion: label ?? rubricLabel ?? criterionKey,
         reviewer: "team member",
       })),
       decisions: decisions

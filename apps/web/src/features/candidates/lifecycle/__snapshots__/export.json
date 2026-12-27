@@ -114,6 +114,8 @@
    "gaps": [],
    "criteria": [],
    "usedResume": false,
+   "reviewedScore": 70,
+   "reviewedAt": "<time>",
    "inputWarnings": null,
    "createdAt": "<time>",
    "updatedAt": "<time>"

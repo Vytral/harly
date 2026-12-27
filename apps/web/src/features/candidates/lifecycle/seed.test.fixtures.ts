@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import * as t from "@harly/db";
 import { db } from "@harly/db";
@@ -225,6 +225,7 @@ export async function seedCandidate(
   await db.insert(t.aiEvaluationRevisions).values({ ...inApp, evaluationId, revision: 1, snapshot: json });
   await db.insert(t.evaluationCriterionResults).values({ evaluationId, criterionKey: "craft", label: "Craft", status: "met" });
   await db.insert(t.evaluationReviews).values({ ...inApp, evaluationId, criterionKey: "craft", action: "override", fromStatus: "met", toStatus: "partial", note: text, reviewerId: userId });
+  await db.update(t.aiEvaluations).set({ reviewedScore: 70, reviewedById: userId, reviewedAt: LONG_AGO }).where(eq(t.aiEvaluations.id, evaluationId));
   await db.insert(t.hiringDecisions).values({ ...inApp, outcome: "do_not_proceed", rationale: text, rejectionReasonCode: "other", snapshot: json, decidedById: userId });
   await db.insert(t.evaluationJobs).values({ ...own, applicationId, jobId: fx.jobId, dedupeKey: randomUUID(), status: "completed" });
   await db.insert(t.candidateEmbeddings).values({ ...own, model: "m", embedding: [0.1], sourceHash: "x" });

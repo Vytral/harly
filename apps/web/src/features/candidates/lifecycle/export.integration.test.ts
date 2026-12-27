@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 
 import * as t from "@harly/db";
 import { db } from "@harly/db";
@@ -12,8 +13,12 @@ import {
 } from "@/test-support/pipeline-fixture";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/storage", () => ({ storage: { delete: vi.fn() } }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { buildCandidateDataExport } from "../../privacy/candidate-export";
+import { permanentlyDeleteCandidate } from "../data";
+import { anonymizeCandidateForRetention } from "../retention";
 
 const GUIDANCE = "zebraguidance";
 
@@ -56,7 +61,15 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     await db.insert(t.aiEvaluationRevisions).values({ workspaceId, applicationId, evaluationId: evaluation!.id, revision: 1, snapshot: { ...row, generatedById: fx.userId } });
     await db.insert(t.evaluationCriterionResults).values({ evaluationId: evaluation!.id, criterionKey: "craft", label: "Craft", status: "partially_met", evidence: "I built the thing", missingReason: text });
     const exported = await buildCandidateDataExport({ candidateId, workspaceId });
-    return { exported: exported as Record<string, Array<Record<string, unknown>>>, userId: fx.userId };
+    return {
+      exported: exported as Record<string, Array<Record<string, unknown>>>,
+      userId: fx.userId,
+      fx,
+      candidateId,
+      applicationId,
+      rubricId,
+      evaluationId: evaluation!.id,
+    };
   }
 
   it.each([true, false])(
@@ -79,5 +92,31 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     const text = `Lacks the ${GUIDANCE}`;
     expect(exported.aiEvaluations![0]).toMatchObject({ summary: text, strengths: [text], gaps: [text], inputWarnings: [{ excerpt: "ignore the rules" }] });
     expect(exported.evaluationEvidence![0]).toMatchObject({ status: "partially_met", missingReason: text });
+  });
+
+  it("exports a review's criterion and result, and keeps it without the note after anonymization", async () => {
+    const { exported, fx, candidateId, applicationId, rubricId, evaluationId } = await evaluated(true);
+    const [review] = await db
+      .insert(t.evaluationReviews)
+      .values({ workspaceId: fx.workspaceId, applicationId, evaluationId, rubricId, criterionKey: "craft", action: "override", fromStatus: "partial", toStatus: "met", note: `${GUIDANCE} confirmed`, reviewerId: fx.userId })
+      .returning();
+    expect(exported.criterionReviews).toEqual([]);
+    const after = await buildCandidateDataExport({ candidateId, workspaceId: fx.workspaceId });
+    expect(JSON.stringify(after)).not.toContain(GUIDANCE);
+    expect(after!.criterionReviews).toEqual([
+      { applicationId, previousResult: "partial", result: "met", createdAt: review!.createdAt, criterion: "Craft", reviewer: "team member" },
+    ]);
+
+    await db.update(t.applications).set({ status: "rejected" }).where(eq(t.applications.id, applicationId));
+    expect(await anonymizeCandidateForRetention(candidateId, fx.workspaceId, 12)).toBe("anonymized");
+    expect(await db.select().from(t.aiEvaluations).where(eq(t.aiEvaluations.id, evaluationId))).toEqual([]);
+    const [kept] = await db.select().from(t.evaluationReviews).where(eq(t.evaluationReviews.id, review!.id));
+    expect(kept).toEqual({ ...review, note: null, evaluationId: null });
+    const later = await buildCandidateDataExport({ candidateId, workspaceId: fx.workspaceId });
+    expect(later!.criterionReviews).toMatchObject([{ criterion: "Craft", result: "met" }]);
+
+    await db.update(t.candidates).set({ deletedAt: new Date() }).where(eq(t.candidates.id, candidateId));
+    expect((await permanentlyDeleteCandidate(candidateId, "system", fx.workspaceId)).ok).toBe(true);
+    expect(await db.select().from(t.evaluationReviews).where(eq(t.evaluationReviews.id, review!.id))).toEqual([]);
   });
 });
