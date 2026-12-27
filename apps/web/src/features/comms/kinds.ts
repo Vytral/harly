@@ -211,9 +211,9 @@ export const NOTIFICATION_KINDS = {
       "email.complained",
       "privacy.request",
       "report.schedule_failing",
+      "ai_budget_threshold",
     ],
     planned: [
-      "ai_budget_threshold",
       "automation.failing",
       "integration.needs_reconnect",
       "webhook.paused",

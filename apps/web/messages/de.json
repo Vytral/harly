@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistent",
             "keywords": "Name des Assistenten, Chatbot-Avatar, Harly AI, Bot anpassen"
+          },
+          "usage": {
+            "title": "KI-Verbrauch und Kosten",
+            "keywords": "Tokens, Ausgaben, Verbrauch, Preis, Verbrauch je Stelle"
+          },
+          "monthlyLimit": {
+            "title": "Monatliches KI-Token-Limit",
+            "keywords": "Budget, Obergrenze, Kontingent, Warnung"
+          },
+          "parallelRequests": {
+            "title": "Parallele KI-Anfragen",
+            "keywords": "Gleichzeitigkeit, Tempo, lokales Modell"
+          },
+          "testModel": {
+            "title": "KI-Modell testen",
+            "keywords": "Verbindung, Ollama, lokal, prüfen"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Gib an, was sich ändern muss, wenn du eine Stelle ablehnst.",
       "invalidInput": "Diese Anfrage war ungültig. Lade die Seite neu und versuche es erneut.",
       "notPermitted": "Du hast dafür keine Berechtigung.",
-      "lastRecruiter": "Eine Stelle braucht mindestens einen Recruiter. Füge einen weiteren Recruiter hinzu, bevor du diesen entfernst oder änderst."
+      "lastRecruiter": "Eine Stelle braucht mindestens einen Recruiter. Füge einen weiteren Recruiter hinzu, bevor du diesen entfernst oder änderst.",
+      "aiLimitReached": "Das monatliche KI-Token-Limit ist erreicht. Ein Admin kann es unter Einstellungen, KI, Verbrauch erhöhen."
     },
     "lifecycle": {
       "reasons": {
@@ -5233,7 +5250,9 @@
         "updated": "Aktualisiert <time></time>",
         "criteriaWithEvidence": "{backed} von {total} Kriterien mit Belegen gestützt",
         "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
-        "disqualifier": "Ausschlusskriterium"
+        "disqualifier": "Ausschlusskriterium",
+        "scoredAtLimit": "Monatliches KI-Limit erreicht: per Regeln bewertet.",
+        "limitedByAiLimit": "Per Regeln bewertet, weil das monatliche KI-Limit erreicht war. Prüf das selbst, bevor du entscheidest."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
@@ -10064,7 +10083,11 @@
         "endpointProxyOnly": "Verwende dies für ein Gateway oder einen Proxy (LiteLLM, Azure API Management) oder einen Modellserver wie Ollama, LM Studio oder vLLM.",
         "endpointProviderProxy": "Verwende dies für deinen eigenen Proxy oder dein Gateway vor {provider}. Hosts außerhalb der Domain von {provider} werden abgelehnt; wähle dafür OpenAI-kompatibel.",
         "onWithModel": "An",
-        "onWithHeuristics": "An (Heuristiken)"
+        "onWithHeuristics": "An (Heuristiken)",
+        "autoScoreRulesDescription": "Bewertet jede neue Bewerbung beim Eingang, mit den eingebauten Regeln, solange kein Modell aktiv ist.",
+        "usageTitle": "Verbrauch und Limits",
+        "usageDescription": "Tokens nach Monat, Stelle und Modell, das Monatslimit und ein Modelltest.",
+        "usageOpen": "Verbrauch ansehen"
       },
       "assistantBrandingCard": {
         "saved": "Assistent gespeichert",
@@ -12095,7 +12118,8 @@
         "add": "Ausgewählte hinzufügen ({count})",
         "dismiss": "Verwerfen",
         "not_configured": "Kein KI-Anbieter eingerichtet. Diese Vorschläge stammen aus der Stellenanzeige.",
-        "failed": "Der KI-Anbieter hat nicht geantwortet. Diese Vorschläge stammen aus der Stellenanzeige."
+        "failed": "Der KI-Anbieter hat nicht geantwortet. Diese Vorschläge stammen aus der Stellenanzeige.",
+        "limit": "Das monatliche KI-Limit ist erreicht. Diese Vorschläge stammen nur aus dem Stellentext."
       },
       "copy": {
         "open": "Von anderer Stelle kopieren",
@@ -12211,7 +12235,8 @@
           "application_answer": "Antwort im Bewerbungsformular",
           "profile": "Profil"
         },
-        "notInMaterial": "Der zitierte Text steht nicht in der Bewerbung."
+        "notInMaterial": "Der zitierte Text steht nicht in der Bewerbung.",
+        "limitReached": "Das monatliche KI-Limit ist erreicht, diese Vorschau nutzt die Regeln."
       },
       "model": {
         "intro": "Stelle, Kriterien und Bewerbungsunterlagen genau so, wie eine Bewertung sie sendet. Nur Lesen. Die zufälligen Markierungen um Bewerbungstexte ändern sich bei jedem Aufruf.",
@@ -13000,6 +13025,127 @@
         "ack": "{count, plural, one {Mir ist klar, dass # Profil endgültig gelöscht wird} other {Mir ist klar, dass # Profile endgültig gelöscht werden}}",
         "keptReason": "Behalten: {reason}",
         "keptTitle": "Was behalten wurde"
+      }
+    },
+    "aiUsage": {
+      "title": "KI-Verbrauch und Limits",
+      "back": "Zurück zu den KI-Einstellungen",
+      "intro": "Tokens, die dein Arbeitsbereich verbraucht hat. Monate beginnen um Mitternacht in {timeZone}.",
+      "thisMonth": "Dieser Monat im Vergleich zum Limit",
+      "usedOfLimit": "{used} von {limit} Tokens ({percent} %)",
+      "noLimit": "Du hast kein monatliches Limit festgelegt. Nichts wird abgelehnt.",
+      "levelOk": "Noch {left} Tokens. Inhaber und Admins werden bei {percent} % benachrichtigt.",
+      "levelClose": "Du bist nah am Limit: noch {left} Tokens.",
+      "levelReached": "Das Limit ist erreicht. Neue KI-Aufrufe werden bis zum nächsten Monat abgelehnt, oder bis du es erhöhst.",
+      "byMonth": "Tokens der letzten 12 Monate",
+      "month": "Monat",
+      "tokens": "Tokens",
+      "detailOf": "Details für {month}",
+      "calls": "{count, plural, one {# Modellaufruf} other {# Modellaufrufe}}",
+      "evaluations": "Erstellte Bewertungen",
+      "evaluationsSplit": "{ai} vom Modell, {rules} von den Regeln",
+      "atLimitCount": "Wegen des Limits per Regeln bewertet",
+      "atLimitCountHint": "Beim Bewerber markiert, damit ein Mensch sie prüft",
+      "secondCheck": "Zweite Prüfung der Belege",
+      "secondCheckHint": "{percent} % der Tokens dieses Monats",
+      "estimatedNote": "{tokens} dieser Tokens sind geschätzt: Der Anbieter hat keinen Verbrauch gemeldet (bei lokalen Modellen üblich).",
+      "reservedNote": "{tokens} Tokens sind für Aufrufe reserviert, die noch nichts zurückgemeldet haben (laufend, abgebrochen oder unterbrochen). Sie zählen zum Limit.",
+      "noUsage": "In diesem Monat gab es keine KI-Aufrufe.",
+      "bySurface": "Nach Funktion",
+      "feature": "Funktion",
+      "byModel": "Nach Modell",
+      "model": "Modell",
+      "listPrice": "Listenpreis",
+      "notPriced": "Kein Preis",
+      "priceNote": "Aus dem öffentlichen Listenpreis gehosteter Modelle geschätzt, das ist nicht deine Rechnung. Rabatte, Caching und Steuern fehlen. Lokale Modelle und eigene Endpunkte haben hier keinen Preis.",
+      "byJob": "Nach Stelle",
+      "job": "Stelle",
+      "otherJobs": "Weitere Stellen (gelöscht, außerhalb deines Zugriffs oder nicht unter den ersten 10)",
+      "noJob": "Keiner Stelle zugeordnet",
+      "callsHead": "Aufrufe",
+      "atLimitTitle": "Was am Limit passiert",
+      "atLimitIntro": "Begonnene Arbeit wird abgeschlossen, daher kann ein Monat etwas über dem Limit enden.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Automatische Bewertung",
+          "effect": "Neue Bewerbungen werden per Regeln bewertet, so gekennzeichnet und zur Prüfung markiert. Eine gespeicherte KI-Bewertung wird nicht ersetzt."
+        },
+        "manualEvaluation": {
+          "name": "Schaltfläche „Bewerten“",
+          "effect": "Genauso, und wer geklickt hat, erfährt den Grund."
+        },
+        "runs": {
+          "name": "Neubewertungsläufe",
+          "effect": "Pausieren und warten. Setze sie fort, nachdem du das Limit erhöht hast, oder im nächsten Monat."
+        },
+        "automations": {
+          "name": "Bewertungsschritt in Automatisierungen",
+          "effect": "Der Schritt schlägt fehl, der Grund steht im Verlauf. Es wird keine Bewertung gespeichert."
+        },
+        "previews": {
+          "name": "Kriterien-Vorschau und Vorschläge",
+          "effect": "Zeigen das Ergebnis der Regeln und melden, dass das Limit erreicht ist."
+        },
+        "chat": {
+          "name": "Assistenten-Chat",
+          "effect": "Auf eine neue Nachricht folgt der Hinweis, dass das Limit erreicht ist."
+        },
+        "writing": {
+          "name": "Entwürfe, Zusammenfassungen, Vorschläge und Matching",
+          "effect": "Tun nichts und nennen den Grund. Du kannst selbst schreiben."
+        },
+        "resumes": {
+          "name": "Lebensläufe auslesen",
+          "effect": "Der eingebaute Parser liest sie. Bewerber merken nichts davon."
+        },
+        "duplicates": {
+          "name": "Automatische Dublettenprüfung",
+          "effect": "Wird für Bewerbungen übersprungen, die in der Zeit eingehen."
+        },
+        "test": {
+          "name": "Modelltest",
+          "effect": "Funktioniert weiterhin, die Tokens werden mitgezählt."
+        }
+      },
+      "surfaces": {
+        "score": "Bewertungen",
+        "score_preview": "Kriterien-Vorschau",
+        "score_support": "Zweite Prüfung der Belege",
+        "score_support_preview": "Zweite Prüfung in der Vorschau",
+        "chat": "Assistenten-Chat",
+        "candidate_email_draft": "E-Mail-Entwürfe",
+        "mailbox_summary": "Zusammenfassungen von Unterhaltungen",
+        "mailbox_reply": "Antwortvorschläge",
+        "parse_resume": "Autofill aus dem Lebenslauf",
+        "parse_resume_profile": "Profil aus dem Lebenslauf",
+        "refine_scorecard": "Formulierung von Feedback",
+        "suggest-criteria": "Kriterienvorschläge",
+        "suggest_scorecard_attributes": "Vorschläge für die Scorecard",
+        "summarize_notes": "Zusammenfassungen von Interviewnotizen",
+        "detect_duplicates": "Dublettenerkennung",
+        "interview_brief": "Interview-Briefings",
+        "job_draft": "Stellenentwürfe",
+        "screening_questions": "Screening-Fragen",
+        "pipeline_summary": "Pipeline-Überschrift",
+        "matching_embedding": "Bewerber-Matching",
+        "connection_test": "Modelltests"
+      },
+      "settings": {
+        "limit": "Monatliches Token-Limit",
+        "limitNone": "Kein Limit",
+        "limitHelp": "Eingabe- und Ausgabe-Tokens zusammen. Leer bedeutet kein Limit. Inhaber und Admins werden bei {percent} % und am Limit benachrichtigt. Änderungen gelten ab dem nächsten Aufruf.",
+        "parallel": "Parallele Anfragen bei Neubewertungsläufen",
+        "parallelDefault": "Standard des Anbieters",
+        "parallelHelp": "Von 1 bis 64. Leer nutzt 1 bei lokalen und eigenen Endpunkten, sonst 4. Gilt nur für Neubewertungsläufe.",
+        "save": "Speichern",
+        "saving": "Wird gespeichert…",
+        "saved": "Limits gespeichert",
+        "testHelp": "Testet das gespeicherte Modell mit einer erfundenen Person und zwei erfundenen Kriterien. Es werden keine Bewerber- oder Stellendaten gesendet.",
+        "test": "Modell testen",
+        "testing": "Wird getestet…",
+        "testOk": "Funktioniert: {seconds} s pro Bewertung.",
+        "testReports": "Der Anbieter meldet den Token-Verbrauch.",
+        "testNoUsage": "Der Anbieter meldet keinen Token-Verbrauch, er wird geschätzt."
       }
     }
   },
@@ -15094,6 +15240,12 @@
       "candidateResumeUpdated": {
         "title": "Neuer Lebenslauf von {name}",
         "body": "Vorhandene Bewertungen wurden nicht neu ausgeführt."
+      },
+      "aiLimitWarning": {
+        "title": "Der KI-Verbrauch hat {percent} % des Monatslimits überschritten"
+      },
+      "aiLimitReached": {
+        "title": "Das monatliche KI-Token-Limit ist erreicht"
       }
     },
     "onboarding": {
@@ -17035,6 +17187,15 @@
         "activity": "Hat seit dem Import Aktivität.",
         "other_records": "Hat seit dem Import weitere Einträge."
       }
+    },
+    "aiUsage": {
+      "limitReached": "Das monatliche KI-Token-Limit ist erreicht. Ein Admin kann es unter Einstellungen, KI, Verbrauch erhöhen.",
+      "evaluationKept": "Das monatliche KI-Token-Limit ist erreicht, die aktuelle KI-Bewertung bleibt unverändert.",
+      "invalidLimits": "Gib eine ganze Zahl über null ein und 1 bis 64 parallele Anfragen.",
+      "testRateLimited": "Zu viele Tests. Versuch es in ein paar Minuten erneut.",
+      "testNotConfigured": "Aktiviere zuerst einen KI-Anbieter.",
+      "testFailed": "Das Modell hat den Test nicht bestanden: {reason}",
+      "testNoReason": "keine verwertbare Antwort"
     }
   },
   "careerPagePresets": {

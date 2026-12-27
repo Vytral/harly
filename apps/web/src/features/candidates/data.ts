@@ -253,6 +253,8 @@ export type CandidateAiEvaluationItem = {
   id: string;
   applicationId: string;
   source: "ai" | "rules";
+  /** The rules scored it because the monthly AI token limit was reached. */
+  aiLimited?: boolean;
   engineVersion: string;
   rubricVersion: string;
   evidenceCoverage: number | null;
@@ -1274,6 +1276,7 @@ export async function getCandidateProfile(candidateId: string) {
       updatedAt: aiEvaluations.updatedAt,
       impactHighlightsSnapshot: aiEvaluations.impactHighlightsSnapshot,
       criterionDetailsSnapshot: aiEvaluations.criterionDetailsSnapshot,
+      evaluationMetadataSnapshot: aiEvaluations.evaluationMetadataSnapshot,
     })
     .from(aiEvaluations)
     .where(
@@ -1288,6 +1291,9 @@ export async function getCandidateProfile(candidateId: string) {
   const hiddenEvaluations = await hiddenScoreApplicationIds(
     actor,
     aiEvaluationRows.map((row) => row.applicationId),
+  );
+  const limitedByAiLimit = new Set(
+    aiEvaluationRows.filter((row) => (row.evaluationMetadataSnapshot as { aiLimitReached?: boolean } | null)?.aiLimitReached).map((row) => row.id),
   );
   const shownEvaluationIds = aiEvaluationRows
     .map((row) => row.applicationId)
@@ -2013,6 +2019,7 @@ export async function getCandidateProfile(candidateId: string) {
       id: row.id,
       applicationId: row.applicationId,
       source: (row.source === "rules" ? "rules" : "ai") as "ai" | "rules",
+      aiLimited: limitedByAiLimit.has(row.id),
       engineVersion: row.engineVersion,
       rubricVersion: row.rubricVersion,
       ...(scoreFacts.get(row.applicationId) ?? {

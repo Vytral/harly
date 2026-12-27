@@ -206,7 +206,7 @@ function Result({ row, waiting }: { row: Row; waiting: boolean }) {
       {!result && !row.error ? <p className="text-[13px] text-soft-ink">{waiting ? t("waiting") : t("notRun")}</p> : null}
       {result ? (
         <>
-          {result.aiFellBack ? <Callout tone="warning">{t("fellBack")}</Callout> : null}
+          {result.aiFellBack ? <Callout tone="warning">{result.aiLimitReached ? t("limitReached") : t("fellBack")}</Callout> : null}
           <dl className="grid gap-2 sm:grid-cols-2">
             <div className="rounded-[var(--radius-inner)] bg-card-inset p-2.5">
               <dt className="text-[12px] font-medium text-soft-ink">{t("score")}</dt>

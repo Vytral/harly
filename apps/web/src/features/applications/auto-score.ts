@@ -15,6 +15,7 @@ import {
   markEvaluationJobFailed,
   type EvaluationJobLease,
 } from "@/features/evaluations/service";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 
 /**
  * Fire-and-forget: score a new application if auto-score is enabled for the
@@ -70,6 +71,11 @@ export async function scheduleAutoScore(
     });
     await markEvaluationJobCompleted(lease);
   } catch (error) {
+    // At the monthly limit a stored AI evaluation stays; nothing to retry.
+    if (isAiLimitError(error) && lease) {
+      await markEvaluationJobCompleted(lease);
+      return;
+    }
     if (error instanceof EvaluationLeaseLostError) {
       console.warn("Auto-score result discarded, another worker took over", applicationId);
       return;
