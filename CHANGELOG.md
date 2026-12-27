@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- Interview kits: for each job, and for a stage if you want, choose which criteria each interview covers, with questions and minutes. A coverage view shows the criteria nobody will ask about, and interviewers get a page with the kit beside the resume. Harly points out questions that may touch age, family, health or origin; that is a word list, not a legal check.
 - Team email can go out at once, in hourly batches, or as a daily or weekly digest, with quiet hours and working days in each member's own time zone. Members can also get email for mentions, sent five minutes later and only if they have not read it yet.
 - Actions on many people: move, reject, set the owner, tag, add to the talent pool or email up to 10,000 people, including everyone who matches a filter. You review it first, see its progress, can stop it, get the reason for each person left out, and can undo moves and rejections until an email has gone out.
 - Saved views can be shared with the team, duplicated and set as your default, and now cover Tasks and Talent pool. A shared view never shows more than its reader could already see.
@@ -75,6 +76,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- The scorecard shows its rating anchors only to members who can view jobs.
 - Batch and digest choices that members had already stored are now honoured. In workspaces created with hourly batches for new applications, that email now arrives in batches instead of at once. Queued team email is checked again before it is sent, and dropped for people who lost access or candidates who were erased.
 - An action on many people notifies the team once instead of once per person. Webhooks and automations still get every change. Bulk email leaves out anyone whose rejection has not reached them yet.
 - Imports no longer start automations or webhooks unless you turn that on for the import.
