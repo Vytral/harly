@@ -3659,7 +3659,8 @@
       "replyRouting": "Antwoordroutering",
       "jobCriteria": "Beoordelingscriteria",
       "jobInterviewKits": "Interviewgidsen",
-      "interviewKit": "Interviewgids"
+      "interviewKit": "Interviewgids",
+      "automationRun": "Uitvoering van automatisering"
     },
     "portalEmailChange": {
       "page": {
@@ -4777,8 +4778,6 @@
         "loadingRuns": "Runs laden",
         "emptyTitle": "Nog geen activiteit",
         "emptyDescription": "Zodra deze automatisering is gepubliceerd en door binnenkomende gebeurtenissen wordt getriggerd, komt de runhistorie hier te staan.",
-        "triggerLabel": "trigger:",
-        "retryRun": "Run opnieuw proberen",
         "cancelRun": "Run annuleren",
         "noStepsRecorded": "Geen stappen vastgelegd.",
         "attempts": "{count, plural, one {# poging vastgelegd} other {# pogingen vastgelegd}}",
@@ -4787,20 +4786,6 @@
           "cancelled": "Niet uitgevoerd: de afwijzingsmail is geannuleerd, dus de kandidaat is niet geïnformeerd.",
           "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd.",
           "candidateWithdrew": "Niet uitgevoerd: de kandidaat trok de sollicitatie in na de start."
-        },
-        "statusNames": {
-          "running": "bezig",
-          "succeeded": "geslaagd",
-          "failed": "mislukt",
-          "deadLetter": "definitief mislukt",
-          "skipped": "overgeslagen",
-          "cancelled": "geannuleerd",
-          "waiting": "wachtend",
-          "retrying": "opnieuw proberen",
-          "completedWithWarnings": "voltooid met waarschuwingen",
-          "stopped": "gestopt",
-          "uncertain": "onzeker",
-          "queued": "in wachtrij"
         },
         "statusBadges": {
           "running": "Bezig",
@@ -4824,18 +4809,13 @@
           "running": "Bezig",
           "noStatus": "Geen status"
         },
-        "uncertainFallback": "Het externe effect moet worden nagekeken.",
-        "stepFailedFallback": "Stap mislukt.",
-        "replay": "Opnieuw afspelen",
         "approve": "Goedkeuren",
         "reject": "Afwijzen",
         "reassignApproval": "Goedkeuring opnieuw toewijzen",
-        "selectMembers": "Selecteer een of meer leden",
         "reassign": "Opnieuw toewijzen",
         "reassigned": "Goedkeuringsverantwoordelijken bijgewerkt.",
         "reassignFailed": "Kon de goedkeuring niet opnieuw toewijzen.",
         "reconcile": "Afstemmen",
-        "reconcileHint": "Leg de uitkomst bij de aanbieder vast zonder de actie opnieuw te versturen",
         "unknownOutcome": "Uitkomst bij de aanbieder is onbekend",
         "unknownOutcomeHelp": "Controleer eerst de aanbieder. Dit legt het resultaat vast en verstuurt de actie nooit opnieuw.",
         "result": "Resultaat",
@@ -5394,6 +5374,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Er is niets verzonden of gewijzigd."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Weergaven van automatiseringen",
+          "automations": "Automatiseringen",
+          "activity": "Activiteit",
+          "attention": "Aandacht nodig"
+        },
+        "activity": {
+          "title": "Activiteit",
+          "description": "Alle uitvoeringen van alle automatiseringen, nieuwste eerst.",
+          "empty": "Nog niets uitgevoerd",
+          "emptyDescription": "Uitvoeringen verschijnen hier zodra een gepubliceerde automatisering wordt gestart."
+        },
+        "attention": {
+          "title": "Aandacht nodig",
+          "description": "Uitvoeringen die zijn mislukt of een onbekend resultaat hebben, tot iemand ze afhandelt.",
+          "empty": "Alles wat liep, is afgerond",
+          "emptyDescription": "Mislukte en onzekere uitvoeringen verschijnen hier."
+        },
+        "filters": {
+          "automation": "Automatisering",
+          "state": "Status",
+          "from": "Van",
+          "to": "Tot",
+          "person": "Filteren op kandidaat",
+          "anyone": "Alle kandidaten"
+        },
+        "states": {
+          "running": "Bezig",
+          "waiting": "Wachtend",
+          "succeeded": "Geslaagd",
+          "failed": "Mislukt",
+          "uncertain": "Onzeker",
+          "cancelled": "Geannuleerd",
+          "stopped": "Gestopt"
+        },
+        "subject": {
+          "restricted": "Record buiten je toegang",
+          "removed": "Record niet meer beschikbaar",
+          "none": "Geen record"
+        },
+        "kinds": {
+          "action": "Stap",
+          "condition": "Voorwaarde",
+          "delay": "Vertraging",
+          "approval": "Goedkeuring",
+          "wait": "Wachten",
+          "trigger": "Trigger",
+          "end": "Einde"
+        },
+        "list": {
+          "label": "Uitvoeringen",
+          "actions": "Acties voor de geselecteerde uitvoeringen",
+          "select": "Uitvoering van {automation} selecteren: {subject}",
+          "selectAll": "Alles wat zichtbaar is selecteren",
+          "selected": "{count, plural, =0 {Niets geselecteerd} one {# geselecteerd} other {# geselecteerd}}",
+          "retry": "Selectie opnieuw proberen",
+          "acknowledge": "Als afgehandeld markeren",
+          "acknowledged": "Afgehandeld",
+          "acknowledgedBy": "Afgehandeld door {name}",
+          "acknowledgedToast": "{count, plural, =0 {Niets meer te markeren} one {# uitvoering als afgehandeld gemarkeerd} other {# uitvoeringen als afgehandeld gemarkeerd}}",
+          "stoppedAt": "Gestopt bij: {step}",
+          "group": "{count, plural, one {# uitvoering} other {# uitvoeringen}} van {automation} gestopt bij {step}",
+          "filteredEmpty": "Geen uitvoeringen bij deze filters",
+          "filteredEmptyDescription": "Probeer een ruimere periode of een andere automatisering.",
+          "clearFilters": "Filters wissen",
+          "loadMore": "Meer laden",
+          "loading": "Laden…"
+        },
+        "health": {
+          "lastRun": "Laatste uitvoering",
+          "neverRun": "Nooit uitgevoerd",
+          "failures": "{count, plural, one {# mislukte uitvoering in 7 dagen} other {# mislukte uitvoeringen in 7 dagen}}",
+          "pausedByHarly": "Door Harly gepauzeerd na herhaalde fouten",
+          "circuitOpen": "Externe acties door Harly gepauzeerd tot"
+        },
+        "detail": {
+          "back": "Terug naar activiteit",
+          "version": "Versie {version}",
+          "took": "Duurde {duration}",
+          "openCandidate": "Kandidaat openen",
+          "openAutomation": "Automatisering openen",
+          "retryOf": "Dit is een nieuwe poging van een eerdere uitvoering",
+          "retriedAs": "Opnieuw geprobeerd als nieuwe uitvoering",
+          "steps": "Stappen",
+          "keyboardHint": "Gebruik j en k om tussen stappen te gaan, o om er een te openen of te sluiten en Esc om terug te gaan.",
+          "condition": "Gecontroleerd of {condition}",
+          "conditionMatched": "Dat klopte.",
+          "conditionNotMatched": "Dat klopte niet.",
+          "waitsForTime": "Wacht een ingestelde tijd.",
+          "waitsForEvent": "Wacht op: {event}",
+          "waitsForDocuments": "Wacht op de gevraagde documenten.",
+          "until": "Tot",
+          "approvers": "Kan worden goedgekeurd door: {names}",
+          "approvedBy": "Goedgekeurd door {name}",
+          "rejectedBy": "Afgewezen door {name}",
+          "formerMember": "een voormalig lid",
+          "code": "Code: {code}",
+          "cancelRequested": "Annulering aangevraagd"
+        },
+        "uncertain": {
+          "title": "Harly weet niet of een stap is uitgevoerd",
+          "body": "Opnieuw proberen kan niet, want dan gebeurt het misschien twee keer. Controleer het zoals hieronder staat en leg bij de stap vast wat er is gebeurd."
+        },
+        "checks": {
+          "email": "Controleer de berichten van de kandidaat en je e-mailprovider om te zien of het is verzonden.",
+          "chat": "Controleer in het kanaal of het bericht is aangekomen.",
+          "request": "Controleer in het ontvangende systeem of het verzoek is binnengekomen.",
+          "record": "Controleer in de geschiedenis van de sollicitatie of die is gewijzigd.",
+          "other": "Controleer het record of de dienst waarin deze stap schrijft."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "De persoon namens wie de automatisering draait, mag dit niet.",
+            "fix": "Geef die persoon het recht of de toegang, of publiceer de automatisering als iemand die dat heeft."
+          },
+          "setup": {
+            "what": "De stap is niet goed ingesteld.",
+            "fix": "Bewerk de stap, publiceer en probeer opnieuw met de huidige versie."
+          },
+          "unknownStep": {
+            "what": "Deze versie van Harly kent de stap niet.",
+            "fix": "Werk Harly bij, of vervang de stap en publiceer."
+          },
+          "recipient": {
+            "what": "De ontvanger ontbreekt of is niet toegestaan.",
+            "fix": "Kies een andere ontvanger in de stap en publiceer."
+          },
+          "scoreApproval": {
+            "what": "Een score mag niemand afwijzen zonder goedkeuring van een persoon.",
+            "fix": "Voeg ervoor een goedkeuringsstap toe en publiceer."
+          },
+          "circuitOpen": {
+            "what": "Harly heeft externe acties gepauzeerd na herhaalde fouten.",
+            "fix": "Los de oorzaak op, wacht tot de pauze voorbij is en probeer opnieuw."
+          },
+          "rateLimited": {
+            "what": "Een limiet voor externe acties is bereikt.",
+            "fix": "Wacht een minuut en probeer opnieuw."
+          },
+          "integration": {
+            "what": "De gekoppelde dienst heeft de stap niet geaccepteerd.",
+            "fix": "Controleer de koppeling in Instellingen en wat de stap verstuurt, en probeer opnieuw."
+          },
+          "provider": {
+            "what": "De andere dienst antwoordde niet of weigerde.",
+            "fix": "Controleer of die werkt en probeer opnieuw."
+          },
+          "missingRecord": {
+            "what": "Iets wat de stap nodig heeft, ontbrak.",
+            "fix": "Controleer het record, of voeg een voorwaarde toe zodat de stap alleen draait als het bestaat."
+          },
+          "confirmedFailed": {
+            "what": "Iemand heeft bevestigd dat de stap niet is uitgevoerd.",
+            "fix": "Probeer opnieuw als de oorzaak is opgelost."
+          },
+          "unknownOutcome": {
+            "what": "Het resultaat van deze stap is onbekend.",
+            "fix": "Controleer wat er is gebeurd en leg het vast."
+          },
+          "unreadable": {
+            "what": "Deze versie van Harly kan de automatisering niet lezen.",
+            "fix": "Publiceer haar opnieuw of werk Harly bij."
+          },
+          "other": {
+            "what": "De stap is mislukt.",
+            "fix": "Controleer het record en de instellingen van de stap en probeer opnieuw. Met de code vindt je beheerder het terug in de logboeken."
+          }
+        },
+        "retry": {
+          "same": "Stap opnieuw proberen",
+          "current": "Opnieuw met huidige versie",
+          "confirm": "Opnieuw proberen",
+          "confirmSame": "De uitvoering gaat verder vanaf de mislukte stap, met dezelfde versie. Wat al is gebeurd, wordt niet herhaald.",
+          "confirmCurrent": "Een nieuwe uitvoering gebruikt de gepubliceerde versie. Ongewijzigde stappen die al zijn gebeurd, worden overgenomen en niet herhaald.",
+          "queued": "Nieuwe poging ingepland"
+        },
+        "refusal": {
+          "notFailed": "Alleen een mislukte uitvoering kan opnieuw worden geprobeerd.",
+          "uncertain": "Van een stap is het resultaat onbekend. Opnieuw proberen kan die twee keer uitvoeren; leg eerst vast wat er is gebeurd.",
+          "alreadyRetried": "Deze uitvoering is al opnieuw geprobeerd.",
+          "workflowDeleted": "De automatisering is verwijderd.",
+          "workflowOff": "De automatisering staat uit of heeft geen gepubliceerde versie.",
+          "recordGone": "De persoon of het record is gewist, geanonimiseerd of verwijderd.",
+          "recordMerged": "Deze kandidaat is samengevoegd met een andere. Probeer opnieuw met de huidige versie.",
+          "outsideAccess": "Deze uitvoering gaat over een record buiten je toegang.",
+          "changedBefore": "De automatisering is vóór de mislukte stap gewijzigd, dus een nieuwe uitvoering kan iets herhalen of overslaan.",
+          "triggerChanged": "De automatisering start nu bij een andere gebeurtenis.",
+          "noFailedStep": "Er is geen mislukte stap om vanaf verder te gaan.",
+          "notRetryable": "Deze stap kan zo niet opnieuw worden geprobeerd.",
+          "occurrenceGone": "De aanleiding voor deze uitvoering geldt niet meer.",
+          "legacy": "Deze uitvoering kan niet naar de huidige versie. Probeer de stap opnieuw.",
+          "effectRepeats": "Opnieuw afspelen zou een al uitgevoerde stap herhalen."
+        },
+        "bulk": {
+          "title": "{count, plural, one {# uitvoering opnieuw proberen?} other {# uitvoeringen opnieuw proberen?}}",
+          "description": "Uitvoeringen die niet opnieuw kunnen, blijven zoals ze zijn, met de reden erbij.",
+          "modeLabel": "Te gebruiken versie",
+          "current": "Huidige versie",
+          "currentHint": "Gebruik dit nadat je de automatisering hebt aangepast.",
+          "same": "Dezelfde versie",
+          "sameHint": "Gebruik dit na een tijdelijk probleem.",
+          "cancel": "Annuleren",
+          "start": "{count, plural, one {# uitvoering opnieuw proberen} other {# uitvoeringen opnieuw proberen}}",
+          "working": "Bezig…",
+          "resultTitle": "{done} van {total} opnieuw geprobeerd"
+        },
+        "bulkLimit": "Kies 1 tot {count} uitvoeringen.",
+        "bulkItemFailed": "Deze uitvoering kon niet opnieuw worden geprobeerd.",
+        "requestFailed": "Er ging iets mis. Probeer het opnieuw."
       }
     },
     "candidates": {
@@ -16351,9 +16542,6 @@
         "runNotFound": "Workflowrun niet gevonden.",
         "runNoLongerRunning": "Deze run loopt niet meer.",
         "runChangedDuringCancel": "Deze run is gewijzigd tijdens het annuleren.",
-        "noRetryableStep": "Deze run heeft geen mislukte stap die opnieuw kan worden uitgevoerd.",
-        "onlyFailedV2Retryable": "Alleen mislukte v2-runs kunnen opnieuw worden uitgevoerd.",
-        "onlyFailedRetryable": "Alleen mislukte runs kunnen opnieuw worden uitgevoerd.",
         "invalidStepIndex": "De stapindex is ongeldig.",
         "noImmutableGraph": "Deze v2-run heeft geen opgeslagen grafiekversie om opnieuw af te spelen.",
         "graphVersionUnavailable": "De opgeslagen v2-grafiekversie is niet beschikbaar.",

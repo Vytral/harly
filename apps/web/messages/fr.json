@@ -3659,7 +3659,8 @@
       "replyRouting": "Routage des réponses",
       "jobCriteria": "Critères d’évaluation",
       "jobInterviewKits": "Guides d'entretien",
-      "interviewKit": "Guide d'entretien"
+      "interviewKit": "Guide d'entretien",
+      "automationRun": "Exécution d’automatisation"
     },
     "portalEmailChange": {
       "page": {
@@ -4777,8 +4778,6 @@
         "loadingRuns": "Chargement des exécutions",
         "emptyTitle": "Aucune activité pour l’instant",
         "emptyDescription": "Cette automatisation enregistrera ici son historique d’exécution une fois publiée et déclenchée par des événements entrants.",
-        "triggerLabel": "déclencheur :",
-        "retryRun": "Relancer l’exécution",
         "cancelRun": "Annuler l’exécution",
         "noStepsRecorded": "Aucune étape enregistrée.",
         "attempts": "{count, plural, one {# tentative enregistrée} other {# tentatives enregistrées}}",
@@ -4787,20 +4786,6 @@
           "cancelled": "Non exécuté : l’e-mail de refus a été annulé, le candidat n’est donc pas informé.",
           "withdrawn": "Non exécuté : le refus a été annulé avant d’être annoncé au candidat.",
           "candidateWithdrew": "Non exécuté : le candidat a retiré sa candidature après le démarrage."
-        },
-        "statusNames": {
-          "running": "en cours",
-          "succeeded": "réussie",
-          "failed": "échouée",
-          "deadLetter": "échec définitif",
-          "skipped": "ignorée",
-          "cancelled": "annulée",
-          "waiting": "en attente",
-          "retrying": "nouvelle tentative",
-          "completedWithWarnings": "terminée avec avertissements",
-          "stopped": "arrêtée",
-          "uncertain": "incertaine",
-          "queued": "en file d’attente"
         },
         "statusBadges": {
           "running": "En cours",
@@ -4824,18 +4809,13 @@
           "running": "En cours",
           "noStatus": "Aucun statut"
         },
-        "uncertainFallback": "Le résultat de l’action externe doit être vérifié.",
-        "stepFailedFallback": "L’étape a échoué.",
-        "replay": "Rejouer",
         "approve": "Approuver",
         "reject": "Refuser",
         "reassignApproval": "Réassigner l’approbation",
-        "selectMembers": "Sélectionnez un ou plusieurs membres",
         "reassign": "Réassigner",
         "reassigned": "Responsables de l’approbation mis à jour.",
         "reassignFailed": "Impossible de réassigner l’approbation.",
         "reconcile": "Réconcilier",
-        "reconcileHint": "Enregistrer le résultat du fournisseur sans renvoyer l’action",
         "unknownOutcome": "Résultat du fournisseur inconnu",
         "unknownOutcomeHelp": "Vérifiez d’abord auprès du fournisseur. Cela enregistre le résultat et n’envoie jamais de nouveau l’action.",
         "result": "Résultat",
@@ -5394,6 +5374,217 @@
           "row": "{candidate}, {job} : {when}",
           "nothingRan": "Rien n'a été envoyé ni modifié."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Vues des automatisations",
+          "automations": "Automatisations",
+          "activity": "Activité",
+          "attention": "À traiter"
+        },
+        "activity": {
+          "title": "Activité",
+          "description": "Toutes les exécutions de toutes les automatisations, les plus récentes d’abord.",
+          "empty": "Aucune exécution pour le moment",
+          "emptyDescription": "Les exécutions apparaissent ici dès qu’une automatisation publiée est déclenchée."
+        },
+        "attention": {
+          "title": "À traiter",
+          "description": "Exécutions qui ont échoué ou dont le résultat est inconnu, jusqu’à ce que quelqu’un les traite.",
+          "empty": "Tout ce qui s’est exécuté s’est terminé",
+          "emptyDescription": "Les exécutions en échec ou incertaines apparaissent ici."
+        },
+        "filters": {
+          "automation": "Automatisation",
+          "state": "État",
+          "from": "Du",
+          "to": "Au",
+          "person": "Filtrer par candidat",
+          "anyone": "Tous les candidats"
+        },
+        "states": {
+          "running": "En cours",
+          "waiting": "En attente",
+          "succeeded": "Réussie",
+          "failed": "Échec",
+          "uncertain": "Incertaine",
+          "cancelled": "Annulée",
+          "stopped": "Arrêtée"
+        },
+        "subject": {
+          "restricted": "Fiche hors de votre accès",
+          "removed": "Fiche qui n’est plus disponible",
+          "none": "Aucune fiche"
+        },
+        "kinds": {
+          "action": "Étape",
+          "condition": "Condition",
+          "delay": "Délai",
+          "approval": "Approbation",
+          "wait": "Attente",
+          "trigger": "Déclencheur",
+          "end": "Fin"
+        },
+        "list": {
+          "label": "Exécutions",
+          "actions": "Actions sur les exécutions sélectionnées",
+          "select": "Sélectionner l’exécution de {automation} : {subject}",
+          "selectAll": "Sélectionner tout ce qui est affiché",
+          "selected": "{count, plural, =0 {Aucune sélection} one {# sélectionnée} other {# sélectionnées}}",
+          "retry": "Relancer la sélection",
+          "acknowledge": "Marquer comme traitée",
+          "acknowledged": "Traitée",
+          "acknowledgedBy": "Traitée par {name}",
+          "acknowledgedToast": "{count, plural, =0 {Rien à marquer} one {# exécution marquée comme traitée} other {# exécutions marquées comme traitées}}",
+          "stoppedAt": "Arrêtée à : {step}",
+          "group": "{count, plural, one {# exécution} other {# exécutions}} de {automation} à l’étape {step}",
+          "filteredEmpty": "Aucune exécution ne correspond à ces filtres",
+          "filteredEmptyDescription": "Essayez une période plus large ou une autre automatisation.",
+          "clearFilters": "Effacer les filtres",
+          "loadMore": "Charger plus",
+          "loading": "Chargement…"
+        },
+        "health": {
+          "lastRun": "Dernière exécution",
+          "neverRun": "Jamais exécutée",
+          "failures": "{count, plural, one {# échec en 7 jours} other {# échecs en 7 jours}}",
+          "pausedByHarly": "Mise en pause par Harly après des échecs répétés",
+          "circuitOpen": "Actions externes mises en pause par Harly jusqu’au"
+        },
+        "detail": {
+          "back": "Retour à l’activité",
+          "version": "Version {version}",
+          "took": "Durée : {duration}",
+          "openCandidate": "Ouvrir le candidat",
+          "openAutomation": "Ouvrir l’automatisation",
+          "retryOf": "Relance d’une exécution précédente",
+          "retriedAs": "Relancée dans une nouvelle exécution",
+          "steps": "Étapes",
+          "keyboardHint": "Utilisez j et k pour passer d’une étape à l’autre, o pour ouvrir ou fermer, Échap pour revenir.",
+          "condition": "A vérifié si {condition}",
+          "conditionMatched": "Condition remplie.",
+          "conditionNotMatched": "Condition non remplie.",
+          "waitsForTime": "Attend un moment défini.",
+          "waitsForEvent": "Attend : {event}",
+          "waitsForDocuments": "Attend les documents demandés.",
+          "until": "Jusqu’au",
+          "approvers": "Peut être approuvé par : {names}",
+          "approvedBy": "Approuvé par {name}",
+          "rejectedBy": "Refusé par {name}",
+          "formerMember": "un ancien membre",
+          "code": "Code : {code}",
+          "cancelRequested": "Annulation demandée"
+        },
+        "uncertain": {
+          "title": "Harly ignore si une étape a eu lieu",
+          "body": "Impossible de relancer : l’action pourrait avoir lieu deux fois. Vérifiez comme indiqué ci-dessous, puis notez sur l’étape ce qui s’est passé."
+        },
+        "checks": {
+          "email": "Vérifiez les messages du candidat et votre fournisseur d’e-mail pour savoir s’il est parti.",
+          "chat": "Vérifiez dans le canal si le message est arrivé.",
+          "request": "Vérifiez dans le système destinataire s’il a reçu la requête.",
+          "record": "Vérifiez dans l’historique de la candidature si elle a changé.",
+          "other": "Vérifiez la fiche ou le service que cette étape modifie."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "La personne au nom de qui l’automatisation s’exécute n’a pas ce droit.",
+            "fix": "Accordez-lui le droit ou l’accès, ou publiez l’automatisation avec une personne qui l’a."
+          },
+          "setup": {
+            "what": "L’étape n’est pas correctement configurée.",
+            "fix": "Modifiez l’étape, publiez, puis relancez avec la version actuelle."
+          },
+          "unknownStep": {
+            "what": "Cette version de Harly ne connaît pas cette étape.",
+            "fix": "Mettez Harly à jour, ou remplacez l’étape et publiez."
+          },
+          "recipient": {
+            "what": "Le destinataire est absent ou non autorisé.",
+            "fix": "Choisissez un autre destinataire dans l’étape et publiez."
+          },
+          "scoreApproval": {
+            "what": "Un score ne peut refuser personne sans l’approbation d’une personne.",
+            "fix": "Ajoutez une étape d’approbation avant, puis publiez."
+          },
+          "circuitOpen": {
+            "what": "Harly a mis en pause les actions externes après des échecs répétés.",
+            "fix": "Corrigez la cause, attendez la fin de la pause, puis relancez."
+          },
+          "rateLimited": {
+            "what": "Une limite d’actions externes a été atteinte.",
+            "fix": "Attendez une minute, puis relancez."
+          },
+          "integration": {
+            "what": "Le service connecté n’a pas accepté l’étape.",
+            "fix": "Vérifiez la connexion dans les réglages et ce qu’envoie l’étape, puis relancez."
+          },
+          "provider": {
+            "what": "L’autre service n’a pas répondu ou a refusé.",
+            "fix": "Vérifiez qu’il fonctionne, puis relancez."
+          },
+          "missingRecord": {
+            "what": "Un élément nécessaire à l’étape manquait.",
+            "fix": "Vérifiez la fiche, ou ajoutez une condition pour que l’étape ne s’exécute que si l’élément existe."
+          },
+          "confirmedFailed": {
+            "what": "Quelqu’un a confirmé que l’étape n’a pas eu lieu.",
+            "fix": "Relancez une fois la cause corrigée."
+          },
+          "unknownOutcome": {
+            "what": "Le résultat de cette étape est inconnu.",
+            "fix": "Vérifiez ce qui s’est passé et notez-le."
+          },
+          "unreadable": {
+            "what": "Cette version de Harly ne peut pas lire l’automatisation.",
+            "fix": "Publiez-la à nouveau ou mettez Harly à jour."
+          },
+          "other": {
+            "what": "L’étape a échoué.",
+            "fix": "Vérifiez la fiche et les réglages de l’étape, puis relancez. Le code aide votre administrateur à le retrouver dans les journaux."
+          }
+        },
+        "retry": {
+          "same": "Relancer l’étape",
+          "current": "Relancer avec la version actuelle",
+          "confirm": "Relancer",
+          "confirmSame": "L’exécution reprend à l’étape en échec, avec la même version. Les étapes déjà effectuées ne sont pas répétées.",
+          "confirmCurrent": "Une nouvelle exécution utilise la version publiée. Les étapes inchangées déjà effectuées sont reprises, pas répétées.",
+          "queued": "Relance mise en file"
+        },
+        "refusal": {
+          "notFailed": "Seule une exécution en échec peut être relancée.",
+          "uncertain": "Le résultat d’une étape est inconnu. Relancer pourrait la faire deux fois ; notez d’abord ce qui s’est passé.",
+          "alreadyRetried": "Cette exécution a déjà été relancée.",
+          "workflowDeleted": "L’automatisation a été supprimée.",
+          "workflowOff": "L’automatisation est désactivée ou n’a pas de version publiée.",
+          "recordGone": "La personne ou la fiche a été effacée, anonymisée ou supprimée.",
+          "recordMerged": "Ce candidat a été fusionné avec un autre. Relancez avec la version actuelle.",
+          "outsideAccess": "Cette exécution concerne une fiche hors de votre accès.",
+          "changedBefore": "L’automatisation a changé avant l’étape en échec : une nouvelle exécution pourrait répéter ou sauter quelque chose.",
+          "triggerChanged": "L’automatisation démarre désormais sur un autre événement.",
+          "noFailedStep": "Il n’y a pas d’étape en échec à partir de laquelle reprendre.",
+          "notRetryable": "Cette étape ne peut pas être relancée en l’état.",
+          "occurrenceGone": "Ce qui a déclenché cette exécution n’est plus vrai.",
+          "legacy": "Cette exécution ne peut pas passer à la version actuelle. Relancez plutôt l’étape.",
+          "effectRepeats": "La relecture répéterait une étape déjà effectuée."
+        },
+        "bulk": {
+          "title": "{count, plural, one {Relancer # exécution ?} other {Relancer # exécutions ?}}",
+          "description": "Les exécutions qui ne peuvent pas être relancées restent en l’état, avec la raison.",
+          "modeLabel": "Version à utiliser",
+          "current": "Version actuelle",
+          "currentHint": "À utiliser après avoir corrigé l’automatisation.",
+          "same": "Même version",
+          "sameHint": "À utiliser après un problème passager.",
+          "cancel": "Annuler",
+          "start": "{count, plural, one {Relancer # exécution} other {Relancer # exécutions}}",
+          "working": "Relance en cours…",
+          "resultTitle": "{done} sur {total} relancées"
+        },
+        "bulkLimit": "Choisissez entre 1 et {count} exécutions.",
+        "bulkItemFailed": "Impossible de relancer cette exécution.",
+        "requestFailed": "Une erreur est survenue. Réessayez."
       }
     },
     "candidates": {
@@ -16351,9 +16542,6 @@
         "runNotFound": "Exécution du workflow introuvable.",
         "runNoLongerRunning": "Cette exécution n’est plus en cours.",
         "runChangedDuringCancel": "Cette exécution a changé pendant son annulation.",
-        "noRetryableStep": "Cette exécution ne contient aucune étape en échec pouvant être relancée.",
-        "onlyFailedV2Retryable": "Seules les exécutions v2 en échec peuvent être relancées.",
-        "onlyFailedRetryable": "Seules les exécutions en échec peuvent être relancées.",
         "invalidStepIndex": "L’index de l’étape n’est pas valide.",
         "noImmutableGraph": "Cette exécution v2 ne contient aucune version enregistrée du graphe à rejouer.",
         "graphVersionUnavailable": "La version enregistrée du graphe v2 n’est pas disponible.",

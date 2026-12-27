@@ -3659,7 +3659,8 @@
       "replyRouting": "Reply routing",
       "jobCriteria": "Scoring criteria",
       "jobInterviewKits": "Interview kits",
-      "interviewKit": "Interview kit"
+      "interviewKit": "Interview kit",
+      "automationRun": "Automation run"
     },
     "portalEmailChange": {
       "page": {
@@ -4777,8 +4778,6 @@
         "loadingRuns": "Loading runs",
         "emptyTitle": "No activity yet",
         "emptyDescription": "This automation will record its run history here once it is published and triggered by incoming events.",
-        "triggerLabel": "trigger:",
-        "retryRun": "Retry run",
         "cancelRun": "Cancel run",
         "noStepsRecorded": "No steps recorded.",
         "attempts": "{count, plural, one {# attempt recorded} other {# attempts recorded}}",
@@ -4787,20 +4786,6 @@
           "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
           "withdrawn": "Not run: the rejection was undone before the candidate was told.",
           "candidateWithdrew": "Not run: the candidate withdrew the application after this run started."
-        },
-        "statusNames": {
-          "running": "running",
-          "succeeded": "succeeded",
-          "failed": "failed",
-          "deadLetter": "dead letter",
-          "skipped": "skipped",
-          "cancelled": "cancelled",
-          "waiting": "waiting",
-          "retrying": "retrying",
-          "completedWithWarnings": "completed with warnings",
-          "stopped": "stopped",
-          "uncertain": "uncertain",
-          "queued": "queued"
         },
         "statusBadges": {
           "running": "Running",
@@ -4824,18 +4809,13 @@
           "running": "Running",
           "noStatus": "No status"
         },
-        "uncertainFallback": "External effect needs reconciliation.",
-        "stepFailedFallback": "Step failed.",
-        "replay": "Replay",
         "approve": "Approve",
         "reject": "Reject",
         "reassignApproval": "Reassign approval",
-        "selectMembers": "Select one or more members",
         "reassign": "Reassign",
         "reassigned": "Approval assignees updated.",
         "reassignFailed": "Could not reassign approval.",
         "reconcile": "Reconcile",
-        "reconcileHint": "Record the provider outcome without sending the action again",
         "unknownOutcome": "Provider outcome is unknown",
         "unknownOutcomeHelp": "Check the provider first. This records the result and never sends the action again.",
         "result": "Result",
@@ -5394,6 +5374,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Nothing was sent or changed."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Automation views",
+          "automations": "Automations",
+          "activity": "Activity",
+          "attention": "Needs attention"
+        },
+        "activity": {
+          "title": "Activity",
+          "description": "Every run of every automation, newest first.",
+          "empty": "Nothing has run yet",
+          "emptyDescription": "Runs appear here once a published automation is triggered."
+        },
+        "attention": {
+          "title": "Needs attention",
+          "description": "Runs that failed or ended with an unknown result, until someone deals with them.",
+          "empty": "Everything that ran, finished",
+          "emptyDescription": "Failed and uncertain runs appear here."
+        },
+        "filters": {
+          "automation": "Automation",
+          "state": "State",
+          "from": "From",
+          "to": "To",
+          "person": "Filter by candidate",
+          "anyone": "Any candidate"
+        },
+        "states": {
+          "running": "Running",
+          "waiting": "Waiting",
+          "succeeded": "Succeeded",
+          "failed": "Failed",
+          "uncertain": "Uncertain",
+          "cancelled": "Cancelled",
+          "stopped": "Stopped"
+        },
+        "subject": {
+          "restricted": "Record outside your access",
+          "removed": "Record no longer available",
+          "none": "No record"
+        },
+        "kinds": {
+          "action": "Step",
+          "condition": "Condition",
+          "delay": "Delay",
+          "approval": "Approval",
+          "wait": "Wait",
+          "trigger": "Trigger",
+          "end": "End"
+        },
+        "list": {
+          "label": "Runs",
+          "actions": "Actions for the selected runs",
+          "select": "Select the run of {automation}: {subject}",
+          "selectAll": "Select all shown",
+          "selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+          "retry": "Retry selected",
+          "acknowledge": "Mark as dealt with",
+          "acknowledged": "Dealt with",
+          "acknowledgedBy": "Dealt with by {name}",
+          "acknowledgedToast": "{count, plural, =0 {Nothing left to mark} one {# run marked as dealt with} other {# runs marked as dealt with}}",
+          "stoppedAt": "Stopped at: {step}",
+          "group": "{count, plural, one {# run} other {# runs}} of {automation} stopped at {step}",
+          "filteredEmpty": "No runs match these filters",
+          "filteredEmptyDescription": "Try a wider date range or another automation.",
+          "clearFilters": "Clear filters",
+          "loadMore": "Load more",
+          "loading": "Loading…"
+        },
+        "health": {
+          "lastRun": "Last run",
+          "neverRun": "Never run",
+          "failures": "{count, plural, one {# failed run in 7 days} other {# failed runs in 7 days}}",
+          "pausedByHarly": "Paused by Harly after repeated failures",
+          "circuitOpen": "External actions paused by Harly until"
+        },
+        "detail": {
+          "back": "Back to activity",
+          "version": "Version {version}",
+          "took": "Took {duration}",
+          "openCandidate": "Open candidate",
+          "openAutomation": "Open automation",
+          "retryOf": "This retries an earlier run",
+          "retriedAs": "Retried as a new run",
+          "steps": "Steps",
+          "keyboardHint": "Press j and k to move between steps, o to open or close one, and Esc to go back.",
+          "condition": "Checked whether {condition}",
+          "conditionMatched": "It matched.",
+          "conditionNotMatched": "It did not match.",
+          "waitsForTime": "Waits for a set time.",
+          "waitsForEvent": "Waits for: {event}",
+          "waitsForDocuments": "Waits for the requested documents.",
+          "until": "Until",
+          "approvers": "Can be approved by: {names}",
+          "approvedBy": "Approved by {name}",
+          "rejectedBy": "Rejected by {name}",
+          "formerMember": "a former member",
+          "code": "Code: {code}",
+          "cancelRequested": "Cancellation requested"
+        },
+        "uncertain": {
+          "title": "Harly does not know whether a step happened",
+          "body": "It cannot be retried, because that could do it twice. Check below, then record what happened on the step."
+        },
+        "checks": {
+          "email": "Check the candidate’s messages and your email provider to see whether it was sent.",
+          "chat": "Check the channel to see whether the message arrived.",
+          "request": "Check the receiving system to see whether it got the request.",
+          "record": "Check the application’s history to see whether it changed.",
+          "other": "Check the record or service this step writes to."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "The person this automation runs as may not do this.",
+            "fix": "Give them the permission or access, or publish the automation as someone who has it."
+          },
+          "setup": {
+            "what": "The step is not set up correctly.",
+            "fix": "Edit the step, publish, then retry with the current version."
+          },
+          "unknownStep": {
+            "what": "This version of Harly does not know the step.",
+            "fix": "Update Harly, or replace the step and publish."
+          },
+          "recipient": {
+            "what": "The recipient is missing or not allowed.",
+            "fix": "Choose another recipient in the step and publish."
+          },
+          "scoreApproval": {
+            "what": "A score may not reject anyone without a person’s approval.",
+            "fix": "Add an approval step before it and publish."
+          },
+          "circuitOpen": {
+            "what": "Harly paused external actions after repeated failures.",
+            "fix": "Fix the cause, wait for the pause to end, then retry."
+          },
+          "rateLimited": {
+            "what": "A limit on external actions was reached.",
+            "fix": "Wait a minute and retry."
+          },
+          "integration": {
+            "what": "The connected service did not accept the step.",
+            "fix": "Check the connection in Settings and what the step sends, then retry."
+          },
+          "provider": {
+            "what": "The other service did not answer or refused.",
+            "fix": "Check that it is working, then retry."
+          },
+          "missingRecord": {
+            "what": "Something the step needs was not there.",
+            "fix": "Check the record, or add a condition so the step only runs when it exists."
+          },
+          "confirmedFailed": {
+            "what": "Someone confirmed that the step did not happen.",
+            "fix": "Retry when the cause is fixed."
+          },
+          "unknownOutcome": {
+            "what": "The result of this step is unknown.",
+            "fix": "Check what happened and record it."
+          },
+          "unreadable": {
+            "what": "This version of Harly cannot read the automation.",
+            "fix": "Publish it again or update Harly."
+          },
+          "other": {
+            "what": "The step failed.",
+            "fix": "Check the record and the step’s settings, then retry. The code helps your administrator find it in the logs."
+          }
+        },
+        "retry": {
+          "same": "Retry step",
+          "current": "Retry with current version",
+          "confirm": "Retry",
+          "confirmSame": "The run continues from the failed step, on the version it ran before. Steps that already happened are not repeated.",
+          "confirmCurrent": "A new run uses the published version. Unchanged steps that already happened are carried over, not repeated.",
+          "queued": "Retry queued"
+        },
+        "refusal": {
+          "notFailed": "Only a failed run can be retried.",
+          "uncertain": "A step has an unknown result. Retrying could do it twice; record what happened first.",
+          "alreadyRetried": "This run has already been retried.",
+          "workflowDeleted": "The automation was deleted.",
+          "workflowOff": "The automation is off or has no published version.",
+          "recordGone": "The person or record was erased, anonymized or deleted.",
+          "recordMerged": "This candidate was merged into another. Retry with the current version.",
+          "outsideAccess": "This run is about a record outside your access.",
+          "changedBefore": "The automation changed before the failed step, so a new run could repeat or skip something.",
+          "triggerChanged": "The automation now starts on a different event.",
+          "noFailedStep": "There is no failed step to continue from.",
+          "notRetryable": "This step cannot be retried as it is.",
+          "occurrenceGone": "What started this run is no longer true.",
+          "legacy": "This run cannot move to the current version. Retry the step instead.",
+          "effectRepeats": "Replaying would repeat a step that already happened."
+        },
+        "bulk": {
+          "title": "{count, plural, one {Retry # run?} other {Retry # runs?}}",
+          "description": "Runs that cannot be retried are left as they are, with the reason.",
+          "modeLabel": "Version to use",
+          "current": "Current version",
+          "currentHint": "Use this after fixing the automation.",
+          "same": "Same version",
+          "sameHint": "Use this after a temporary problem.",
+          "cancel": "Cancel",
+          "start": "{count, plural, one {Retry # run} other {Retry # runs}}",
+          "working": "Retrying…",
+          "resultTitle": "Retried {done} of {total}"
+        },
+        "bulkLimit": "Choose between 1 and {count} runs.",
+        "bulkItemFailed": "Could not retry this run.",
+        "requestFailed": "Something went wrong. Try again."
       }
     },
     "candidates": {
@@ -16351,9 +16542,6 @@
         "runNotFound": "Workflow run not found.",
         "runNoLongerRunning": "This run is no longer running.",
         "runChangedDuringCancel": "This run changed while it was being cancelled.",
-        "noRetryableStep": "This run has no failed step that can be retried.",
-        "onlyFailedV2Retryable": "Only failed v2 runs can be retried.",
-        "onlyFailedRetryable": "Only failed runs can be retried.",
         "invalidStepIndex": "The step index is not valid.",
         "noImmutableGraph": "This v2 run has no saved graph version to replay.",
         "graphVersionUnavailable": "The saved v2 graph version is unavailable.",
