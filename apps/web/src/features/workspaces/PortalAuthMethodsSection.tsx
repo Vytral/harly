@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -17,6 +17,7 @@ import {
   type PortalAuthRequirements,
   type PortalMethodKey,
 } from "@/lib/portal-auth-methods-core";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 type UnmetKey = "magicLink" | "google" | "github" | "linkedin";
 const UNMET_KEYS: readonly UnmetKey[] = ["magicLink", "google", "github", "linkedin"];
@@ -50,7 +51,7 @@ export function PortalAuthMethodsSection({
   const tAuth = useTranslations("labels.portal.authMethods");
   const router = useRouter();
   const [state, setState] = useState(config);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeToggle();
 
   function toggle(key: PortalMethodKey, value: boolean) {
     const next = { ...state, [key]: value };
@@ -84,7 +85,7 @@ export function PortalAuthMethodsSection({
           : t("methodDisabled", { method: methodTitle }),
       );
       router.refresh();
-    });
+    }, () => setState(previous));
   }
 
   return (

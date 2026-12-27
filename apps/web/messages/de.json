@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "Speichern nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
       "failed": "Speichern nicht möglich. Versuche es erneut.",
-      "outdated": "Harly wurde aktualisiert. Kopiere deine Änderungen und lade dann die Seite neu."
+      "outdated": "Harly wurde aktualisiert. Kopiere deine Änderungen und lade dann die Seite neu.",
+      "toggleFailed": "Diese Einstellung konnte nicht geändert werden.",
+      "requestFailed": "Der Server ist nicht erreichbar. Versuche es erneut."
     },
     "timeline": {
       "loading": "Aktivitäten werden geladen…",

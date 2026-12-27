@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
@@ -26,6 +26,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { revokeMcpConnectionAction, updateMcpSettingsAction } from "@/lib/mcp/settings-actions";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
+import { useSafeRequest, useSafeToggle } from "@/components/ui/use-safe-transition";
 
 const NS = "features.mcp.aiAgentsSettings";
 
@@ -219,14 +220,15 @@ export function AiAgentsSettings(props: {
   const router = useRouter();
   const confirm = useConfirm();
   const { copied, copy } = useCopy();
-  const [pending, startTransition] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
+  const [, startRevoke] = useSafeRequest();
   const [settings, setSettings] = useState(props.settings);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   function save(patch: Partial<McpSettingsView>, success: string) {
     const previous = settings;
     setSettings({ ...settings, ...patch });
-    startTransition(async () => {
+    startToggle(async () => {
       const result = await updateMcpSettingsAction(patch);
       if (!result.ok) {
         setSettings(previous);
@@ -235,7 +237,7 @@ export function AiAgentsSettings(props: {
       }
       toast.success(success);
       router.refresh();
-    });
+    }, () => setSettings(previous));
   }
 
   async function revoke(connection: Connection) {
@@ -250,7 +252,7 @@ export function AiAgentsSettings(props: {
     });
     if (!ok) return;
     setRevokingId(connection.id);
-    startTransition(async () => {
+    startRevoke(async () => {
       const result = await revokeMcpConnectionAction(connection.id);
       setRevokingId(null);
       if (!result.ok) {
@@ -259,7 +261,7 @@ export function AiAgentsSettings(props: {
       }
       toast.success(t("revoked"));
       router.refresh();
-    });
+    }, () => setRevokingId(null));
   }
 
   const enabled = settings.enabled;

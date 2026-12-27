@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -59,6 +59,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice } from "@/features/security/session-actions";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
   "monday",
@@ -366,7 +369,7 @@ export function AccountSettingsPanel({
       WEEKDAYS.map((day) => [day, formatDayRanges(week[day] ?? [])]),
     ) as Record<keyof WeeklyAvailability, string>;
   });
-  const [savingProfile, startProfile] = useTransition();
+  const [savingProfile, startProfile, profileFailure] = useSafeTransition();
   const [profileDirty, setProfileDirty] = useState(false);
 
   const [username, setUsername] = useState(user.username ?? "");
@@ -374,18 +377,18 @@ export function AccountSettingsPanel({
     "idle" | "checking" | "available" | "taken" | "invalid"
   >("idle");
   const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [savingUsername, startUsername] = useTransition();
+  const [savingUsername, startUsername, usernameFailure] = useSafeTransition();
 
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
 
   const [newEmail, setNewEmail] = useState("");
-  const [savingEmail, startEmail] = useTransition();
+  const [savingEmail, startEmail, emailFailure] = useSafeTransition();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [savingPassword, startPassword] = useTransition();
+  const [savingPassword, startPassword, passwordFailure] = useSafeTransition();
 
   const passwordsMismatch =
     confirmPassword.length > 0 && newPassword !== confirmPassword;
@@ -394,12 +397,20 @@ export function AccountSettingsPanel({
     newPassword.length >= 8 &&
     newPassword === confirmPassword;
 
-  const [signingOut, startSignOut] = useTransition();
+  const [signingOut, startSignOut] = useSafeRequest();
 
   const fullName = [firstName.trim(), lastName.trim()]
     .filter(Boolean)
     .join(" ");
   const displayName = fullName || user.name;
+
+  useRegisterDirty(
+    profileDirty ||
+      username.trim() !== (user.username ?? "") ||
+      newEmail !== "" ||
+      currentPassword !== "" ||
+      newPassword !== "",
+  );
 
   function markDirty() {
     if (!profileDirty) setProfileDirty(true);
@@ -912,6 +923,7 @@ export function AccountSettingsPanel({
                 </Link>
               )}
             </div>
+            <SaveError failure={usernameFailure} className="pt-3" />
           </SectionCard>
 
           <SectionCard
@@ -1075,6 +1087,7 @@ export function AccountSettingsPanel({
                   {savingProfile ? t("saving") : t("saveProfile")}
                 </Button>
               </div>
+              <SaveError failure={profileFailure} className="w-full pt-2" />
             </div>
           ) : null}
         </TabsContent>
@@ -1121,6 +1134,7 @@ export function AccountSettingsPanel({
                 />
               </div>
             </div>
+            <SaveError failure={emailFailure} className="pt-3" />
           </SectionCard>
 
           <SectionCard
@@ -1177,6 +1191,7 @@ export function AccountSettingsPanel({
                   : t("passwordHint")}
               </p>
             </div>
+            <SaveError failure={passwordFailure} className="pt-3" />
           </SectionCard>
 
           {securitySlot}

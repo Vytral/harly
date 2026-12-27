@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
       "failed": "Não foi possível salvar. Tente novamente.",
-      "outdated": "O Harly foi atualizado. Copie suas alterações e recarregue a página."
+      "outdated": "O Harly foi atualizado. Copie suas alterações e recarregue a página.",
+      "toggleFailed": "Não foi possível alterar essa configuração.",
+      "requestFailed": "Não foi possível acessar o servidor. Tente novamente."
     },
     "timeline": {
       "loading": "Carregando atividade…",

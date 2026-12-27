@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
       "failed": "Opslaan is niet gelukt. Probeer het opnieuw.",
-      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw."
+      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw.",
+      "toggleFailed": "Deze instelling kon niet worden gewijzigd.",
+      "requestFailed": "De server is niet bereikbaar. Probeer het opnieuw."
     },
     "timeline": {
       "loading": "Activiteit laden…",

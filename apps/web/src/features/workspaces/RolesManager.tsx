@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -42,6 +42,8 @@ import {
 } from "@/components/ui/select";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type RoleSummary = {
   key: string;
@@ -205,8 +207,10 @@ export function RoleEditor({
     role?.scope.departments.join(", ") ?? "",
   );
   const [regions, setRegions] = useState(role?.scope.regions.join(", ") ?? "");
-  const [saving, startSave] = useTransition();
-  const [deleting, startDelete] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [deleting, startDelete] = useSafeRequest();
+
+  useDirtyValues([name, [...selected].sort(), jobAccess, departments, regions]);
 
   function toggle(key: Permission, on: boolean) {
     setSelected((prev) => {
@@ -386,6 +390,7 @@ export function RoleEditor({
           ))}
         </div>
       </div>
+  <SaveError failure={saveFailure} className="pt-3" />
     </DrawerLayout>
   );
 }

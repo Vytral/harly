@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { FormFooter } from "@/components/ui/form-footer";
-import { Card } from "@/components/ui/card";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/Form";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
@@ -37,7 +37,7 @@ export function AdvancedSecurityCard({
   const [risk, setRisk] = useState(settings.riskDetectionEnabled);
   const [reauthMinutes, setReauthMinutes] = useState(String(settings.reauthMinutes));
   const [requirePasskey, setRequirePasskey] = useState(settings.requirePasskey);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
   const router = useRouter();
   const t = useTranslations("features.security.advancedSecurityCard");
   const dirty =
@@ -58,20 +58,19 @@ export function AdvancedSecurityCard({
 
   function save() {
     startTransition(async () => {
-      let result;
       try {
         await ensureSensitiveActionReauth(tReauth);
-        result = await updateAdvancedSecurityPolicyAction({
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("reauthFailed"));
+        return;
+      }
+      const result = await updateAdvancedSecurityPolicyAction({
         ipAllowlist: ips.split(",").map((value) => value.trim()).filter(Boolean),
         allowedDomains: domains.split(",").map((value) => value.trim()).filter(Boolean),
         riskDetectionEnabled: risk,
         reauthMinutes: Number(reauthMinutes),
         requirePasskey,
-        });
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("reauthFailed"));
-        return;
-      }
+      });
       if (!result.ok) toast.error(result.error ?? t("updateFailed"));
       else {
         toast.success(t("updated"));
@@ -81,13 +80,26 @@ export function AdvancedSecurityCard({
   }
 
   return (
-    <Card className="gap-5 p-6">
-      <SectionHeader
-        icon={ShieldCheckIcon}
-        title={t("title")}
-        description={t("description")}
-        badge={<StatusPill tone={settings.ipAllowlist.length || settings.allowedDomains.length ? "success" : "neutral"}>{settings.ipAllowlist.length || settings.allowedDomains.length ? t("restricted") : t("open")}</StatusPill>}
-      />
+    <FormSection
+      id="access-controls"
+      title={t("title")}
+      header={
+        <SectionHeader
+          icon={ShieldCheckIcon}
+          title={t("title")}
+          description={t("description")}
+          badge={<StatusPill tone={settings.ipAllowlist.length || settings.allowedDomains.length ? "success" : "neutral"}>{settings.ipAllowlist.length || settings.allowedDomains.length ? t("restricted") : t("open")}</StatusPill>}
+        />
+      }
+      action={save}
+      dirty={dirty}
+      saving={pending}
+      onDiscard={discard}
+      error={saveFailure?.message}
+      readOnly={!isOwner}
+      className="gap-5 p-6"
+      footer={{ className: "static -mx-6 -mb-6" }}
+    >
       <div className="grid gap-4 md:grid-cols-2">
         <FormField label={t("allowedIps")} htmlFor="security-ips" hint={t("allowedIpsHint")}>
           <Input id="security-ips" value={ips} onChange={(event) => setIps(event.target.value)} placeholder="203.0.113.10, 10.0.0.0/8" disabled={!isOwner} />
@@ -113,17 +125,7 @@ export function AdvancedSecurityCard({
           control={<Switch id="security-passkey" checked={requirePasskey} onCheckedChange={setRequirePasskey} disabled={!isOwner} />}
         />
       </SettingRows>
-      {isOwner ? (
-        <FormFooter
-          dirty={dirty}
-          saving={pending}
-          onDiscard={discard}
-          onSave={save}
-          className="static -mx-6 -mb-6"
-        />
-      ) : (
-        <p className="text-small text-soft-ink">{t("ownersOnly")}</p>
-      )}
-    </Card>
+      {isOwner ? null : <p className="text-small text-soft-ink">{t("ownersOnly")}</p>}
+    </FormSection>
   );
 }

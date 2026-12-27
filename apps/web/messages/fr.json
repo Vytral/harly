@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
       "failed": "Enregistrement impossible. Réessayez.",
-      "outdated": "Harly a été mis à jour. Copiez vos modifications, puis rechargez la page."
+      "outdated": "Harly a été mis à jour. Copiez vos modifications, puis rechargez la page.",
+      "toggleFailed": "Impossible de modifier ce réglage.",
+      "requestFailed": "Impossible de joindre le serveur. Réessayez."
     },
     "timeline": {
       "loading": "Chargement de l’activité…",

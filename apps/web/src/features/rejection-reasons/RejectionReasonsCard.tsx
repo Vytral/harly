@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArchiveIcon, ArchiveRestoreIcon, ListXIcon, PencilIcon, PlusIcon } from "lucide-react";
@@ -18,6 +18,9 @@ import {
 import type { RejectionReasonOption } from "@/features/rejection-reasons/shared";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile } from "@/features/workspaces/settings-ui";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 
 /**
  * Workspace catalog of rejection reasons (Settings → Hiring): dense rows,
@@ -33,7 +36,7 @@ export function RejectionReasonsCard({
 }) {
   const t = useTranslations("features.rejectionReasons.rejectionReasonsCard");
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [newLabel, setNewLabel] = useState("");
@@ -44,23 +47,24 @@ export function RejectionReasonsCard({
     after?: () => void,
   ) {
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (!result.ok) {
-          toast.error(result.error ?? t("couldNotSave"));
-          return;
-        }
-        toast.success(success);
-        after?.();
-        router.refresh();
-      } catch {
-        toast.error(t("couldNotSave"));
+      const result = await action();
+      if (!result.ok) {
+        toast.error(result.error ?? t("couldNotSave"));
+        return;
       }
+      toast.success(success);
+      after?.();
+      router.refresh();
     });
   }
 
   const activeCount = reasons.filter((reason) => !reason.archived).length;
   const [adding, setAdding] = useState(false);
+
+  const renaming = reasons.find((reason) => reason.code === editing);
+  useRegisterDirty(
+    (adding && newLabel.trim() !== "") || (renaming !== undefined && draft !== renaming.label),
+  );
 
   function submitNew() {
     if (!newLabel.trim()) return;
@@ -100,6 +104,8 @@ export function RejectionReasonsCard({
           </Button>
         ) : null}
       </div>
+
+      <SaveError failure={saveFailure} className="px-5 pb-3" />
 
       <ul className="divide-y divide-hairline border-t border-hairline">
         {adding ? (

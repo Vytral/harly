@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.",
       "failed": "No se pudo guardar. Inténtalo de nuevo.",
-      "outdated": "Harly se ha actualizado. Copia tus cambios y vuelve a cargar la página."
+      "outdated": "Harly se ha actualizado. Copia tus cambios y vuelve a cargar la página.",
+      "toggleFailed": "No se pudo cambiar ese ajuste.",
+      "requestFailed": "No se pudo contactar con el servidor. Vuelve a intentarlo."
     },
     "timeline": {
       "loading": "Cargando actividad…",

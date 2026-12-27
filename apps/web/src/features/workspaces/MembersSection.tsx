@@ -4,7 +4,6 @@ import {
   useMemo,
   useEffect,
   useState,
-  useTransition,
   type ComponentType,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -95,6 +94,9 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
 import { StatusPill } from "@/components/ui/status-pill";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -268,7 +270,8 @@ function MembersPanel({
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [generating, startGenerate] = useSafeRequest();
   const [editingIdentity, setEditingIdentity] = useState<WorkspaceMemberItem | null>(
     null,
   );
@@ -315,6 +318,8 @@ function MembersPanel({
       router.refresh();
     });
   }
+
+  useRegisterDirty(dirty.length > 0);
 
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
@@ -430,8 +435,9 @@ function MembersPanel({
                       ) : canManageMemberAccounts ? (
                         <button
                           type="button"
+                          disabled={generating}
                           onClick={() =>
-                            startSave(async () => {
+                            startGenerate(async () => {
                               const result = await generateMemberSenderIdentityAction({
                                 memberId: member.id,
                               });
@@ -565,12 +571,15 @@ function MembersPanel({
 
       {canEditMembers && dirty.length > 0 ? (
         <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-near-ink/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
-          <p className="text-sm">
-            {t.rich("unsavedRoleChanges", {
-              count: dirty.length,
-              strong: (chunks) => <span className="font-medium">{chunks}</span>,
-            })}
-          </p>
+          <div className="text-sm">
+            <p>
+              {t.rich("unsavedRoleChanges", {
+                count: dirty.length,
+                strong: (chunks) => <span className="font-medium">{chunks}</span>,
+              })}
+            </p>
+            <SaveError failure={saveFailure} />
+          </div>
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -612,9 +621,15 @@ function SenderIdentityDialog({
   const t = useTranslations("features.workspaces.membersSection");
   const [localPart, setLocalPart] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [saving, startSaving] = useTransition();
+  const [saving, startSaving, saveFailure] = useSafeTransition();
 
   const open = member !== null;
+  useRegisterDirty(
+    open &&
+      displayName !== "" &&
+      (localPart !== (member.senderLocalPart ?? "") ||
+        displayName !== (member.senderDisplayName ?? member.name)),
+  );
 
   return (
     <Dialog
@@ -658,6 +673,7 @@ function SenderIdentityDialog({
               />
             </div>
           </div>
+          <SaveError failure={saveFailure} />
           <DialogFooter>
             <Button variant="ghost" onClick={onClose} disabled={saving}>
               {t("cancel")}
@@ -788,7 +804,7 @@ function RemoveMemberDialog({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   function remove() {
     startTransition(async () => {
@@ -834,7 +850,7 @@ function RemoveMemberDialog({
 function ResendInvitationButton({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   return (
     <Button
@@ -862,7 +878,7 @@ function ResendInvitationButton({ invitationId }: { invitationId: string }) {
 function CancelInvitationButton({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   return (
     <Button
@@ -947,11 +963,12 @@ function ManageMemberAccountSheet({
 function MemberAccessForm({ member, workspaceMembers, onDone }: { member: WorkspaceMemberItem; workspaceMembers: WorkspaceMemberItem[]; onDone: () => void }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [sessions, setSessions] = useState<SessionDevice[] | null>(null);
-  const [sessionPending, startSession] = useTransition();
+  const [sessionPending, startSession] = useSafeRequest();
   const [form, setForm] = useState({ department: member.department ?? "", region: member.region ?? "", team: member.team ?? "", managerMemberId: member.managerMemberId ?? "none", status: member.status });
   useEffect(() => { void listMemberSessionsAction(member.id).then(setSessions).catch(() => setSessions([])); }, [member.id]);
+  const markSaved = useDirtyValues(form);
   function submit() {
     startSave(async () => {
       const result = await updateMemberAccessAction({ memberId: member.id, ...form, managerMemberId: form.managerMemberId === "none" ? null : form.managerMemberId });
@@ -959,7 +976,7 @@ function MemberAccessForm({ member, workspaceMembers, onDone }: { member: Worksp
         toast.error(result.error ?? t("accessUpdateFailed"));
         return;
       }
-      toast.success(t("accessUpdated")); onDone(); router.refresh();
+      markSaved(); toast.success(t("accessUpdated")); onDone(); router.refresh();
     });
   }
   return <div className="space-y-4">
@@ -972,6 +989,7 @@ function MemberAccessForm({ member, workspaceMembers, onDone }: { member: Worksp
     </div>
     <div className="space-y-1.5"><Label htmlFor="mm-status">{t("membershipStatus")}</Label><Select value={form.status} onValueChange={(value: typeof form.status) => setForm((p) => ({ ...p, status: value }))}><SelectTrigger id="mm-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">{t("active")}</SelectItem><SelectItem value="suspended">{t("suspended")}</SelectItem><SelectItem value="inactive">{t("inactive")}</SelectItem></SelectContent></Select></div>
     <div className="space-y-2 border-t pt-4"><div><p className="text-sm font-medium">{t("activeDevices")}</p><p className="text-xs text-muted-foreground">{t("revokeHint")}</p></div>{sessions === null ? <p className="text-xs text-muted-foreground">{t("loadingSessions")}</p> : sessions.length === 0 ? <p className="text-xs text-muted-foreground">{t("noActiveSessions")}</p> : <div className="divide-y rounded-lg border">{sessions.map((item) => <div key={item.id} className="flex items-center gap-3 px-3 py-2.5"><div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{item.userAgent ?? t("unknownDevice")}</p><p className="text-[11px] text-muted-foreground">{item.ipAddress ?? t("unknownIp")} · {item.updatedAt.toLocaleString()}</p></div><Button type="button" size="sm" variant="outline" disabled={sessionPending} onClick={() => startSession(async () => { const result = await revokeMemberSessionAction(member.id, item.id); if (!result.ok) { toast.error(result.error); return; } setSessions((previous) => previous?.filter((session) => session.id !== item.id) ?? []); toast.success(t("sessionRevoked")); })}>{t("revoke")}</Button></div>)}</div>}</div>
+    <SaveError failure={saveFailure} />
     <div className="flex justify-end gap-2 border-t pt-4"><SheetClose asChild><Button variant="ghost" disabled={saving}>{t("cancel")}</Button></SheetClose><Button onClick={submit} disabled={saving}>{saving ? t("saving") : t("saveAccess")}</Button></div>
   </div>;
 }
@@ -985,7 +1003,7 @@ function EditMemberProfileForm({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [form, setForm] = useState({
     name: member.name,
     email: member.email,
@@ -1001,6 +1019,8 @@ function EditMemberProfileForm({
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  const markSaved = useDirtyValues(form);
+
   function submit() {
     startSave(async () => {
       const result = await editMemberProfileAction({
@@ -1011,6 +1031,7 @@ function EditMemberProfileForm({
         toast.error(result.error ?? t("profileUpdateFailed"));
         return;
       }
+      markSaved();
       toast.success(t("profileUpdated"));
       onDone();
       router.refresh();
@@ -1105,6 +1126,7 @@ function EditMemberProfileForm({
         />
       </div>
 
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
         <SheetClose asChild>
           <Button variant="ghost" disabled={saving}>
@@ -1127,12 +1149,14 @@ function ResetMemberPasswordForm({
   onDone: () => void;
 }) {
   const t = useTranslations("features.workspaces.membersSection");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
   const mismatch = confirm.length > 0 && password !== confirm;
   const tooShort = password.length > 0 && password.length < 8;
+
+  const markSaved = useDirtyValues([password, confirm]);
 
   function submit() {
     if (password !== confirm) {
@@ -1148,6 +1172,7 @@ function ResetMemberPasswordForm({
         toast.error(result.error ?? t("passwordResetFailed"));
         return;
       }
+      markSaved();
       toast.success(t("passwordReset", { name: member.name }));
       setPassword("");
       setConfirm("");
@@ -1188,6 +1213,7 @@ function ResetMemberPasswordForm({
           <p className="text-xs text-destructive">{t("passwordsMismatch")}</p>
         ) : null}
       </div>
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
         <SheetClose asChild>
           <Button variant="ghost" disabled={saving}>
@@ -1255,7 +1281,7 @@ function CreateMemberForm({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const assignable = assignableRoles.filter((r) => r.key !== "owner");
   const [form, setForm] = useState({
     name: "",
@@ -1277,6 +1303,8 @@ function CreateMemberForm({
     toast.success(t("passwordCopied"));
   }
 
+  const markSaved = useDirtyValues(form);
+
   function submit() {
     startSave(async () => {
       const result = await createMemberAction({
@@ -1291,6 +1319,7 @@ function CreateMemberForm({
         toast.error(result.error ?? t("createMemberFailed"));
         return;
       }
+      markSaved();
       toast.success(t("memberAdded", { name: form.name }));
       onDone();
       router.refresh();
@@ -1388,6 +1417,7 @@ function CreateMemberForm({
         </p>
       </div>
 
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
         <SheetClose asChild>
           <Button variant="ghost" disabled={saving}>

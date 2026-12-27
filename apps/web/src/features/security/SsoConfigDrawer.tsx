@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -24,6 +24,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type ProviderInfo = {
   id: OAuthProvider;
@@ -67,8 +70,8 @@ export function SsoConfigDrawer({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [saving, startSave] = useTransition();
-  const [deleting, startDelete] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [deleting, startDelete] = useSafeRequest();
 
   const [clientId, setClientId] = useState(existingConfig?.clientId ?? "");
   const [clientSecret, setClientSecret] = useState("");
@@ -85,6 +88,13 @@ export function SsoConfigDrawer({
     setShowSecret(false);
     setEnabled(existingConfig?.enabled ?? true);
   }
+
+  useRegisterDirty(
+    open &&
+      (clientId !== (existingConfig?.clientId ?? "") ||
+        clientSecret !== "" ||
+        enabled !== (existingConfig?.enabled ?? true)),
+  );
 
   function handleOpenChange(next: boolean) {
     if (!next) reset();
@@ -288,6 +298,7 @@ export function SsoConfigDrawer({
             </code>
           </div>
         </div>
+  <SaveError failure={saveFailure} className="pt-3" />
       </DrawerLayout>
     </Sheet>
   );

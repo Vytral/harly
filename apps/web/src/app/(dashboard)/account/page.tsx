@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { getOwnProfileAction } from "@/features/people/actions";
 import { getSecurityPasskeys } from "@/features/security/data";
+import { UnsavedChangesProvider } from "@/components/ui/form-section";
 import { LanguageSelector } from "@/i18n/LanguageSelector";
 import { PageTitle } from "@/components/dashboard/PageTitleContext";
 import { AccountSettingsPanel } from "@/features/account/AccountSettingsPanel";
@@ -34,47 +35,49 @@ export default async function AccountPage() {
       : false;
 
   return (
-    <div className="space-y-5">
-      <PageTitle title={t("title")} />
-      <AccountSettingsPanel
-        demoLocked={demoLocked}
-        user={{
-          id: user.id,
-          name: profile?.name ?? user.name,
-          email: profile?.email ?? user.email,
-          image: profile?.image ?? user.image ?? null,
-          jobTitle: profile?.jobTitle ?? null,
-          phone: profile?.phone ?? null,
-          location: profile?.location ?? null,
-          bio: profile?.bio ?? null,
-          linkedinUrl: profile?.linkedinUrl ?? null,
-          githubUrl: profile?.githubUrl ?? null,
-          websiteUrl: profile?.websiteUrl ?? null,
-          username: profile?.username ?? null,
-          timezone: profile?.timezone ?? null,
-          specialties: profile?.specialties ?? null,
-          languages: profile?.languages ?? null,
-          weeklyAvailability: profile?.weeklyAvailability ?? null,
-          capacityHoursPerWeek: profile?.capacityHoursPerWeek ?? null,
-          createdAt: (user as Record<string, unknown>).createdAt as Date | undefined,
-        }}
-        securitySlot={
-          <>
-            <TwoFactorCard enabled={twoFactorEnabled} />
-            <PasskeysCard initialPasskeys={userPasskeys} demoLocked={demoLocked} />
-          </>
-        }
-        preferencesSlot={
-          <>
-            <LanguageSelector />
-            <EmailLanguagePreference
-              initialValue={profile?.preferredEmailLocale ?? null}
-              demoLocked={demoLocked}
-            />
-          </>
-        }
-        sessions={sessions}
-      />
-    </div>
+    <UnsavedChangesProvider>
+      <div className="space-y-5">
+        <PageTitle title={t("title")} />
+        <AccountSettingsPanel
+          demoLocked={demoLocked}
+          user={{
+            id: user.id,
+            name: profile?.name ?? user.name,
+            email: profile?.email ?? user.email,
+            image: profile?.image ?? user.image ?? null,
+            jobTitle: profile?.jobTitle ?? null,
+            phone: profile?.phone ?? null,
+            location: profile?.location ?? null,
+            bio: profile?.bio ?? null,
+            linkedinUrl: profile?.linkedinUrl ?? null,
+            githubUrl: profile?.githubUrl ?? null,
+            websiteUrl: profile?.websiteUrl ?? null,
+            username: profile?.username ?? null,
+            timezone: profile?.timezone ?? null,
+            specialties: profile?.specialties ?? null,
+            languages: profile?.languages ?? null,
+            weeklyAvailability: profile?.weeklyAvailability ?? null,
+            capacityHoursPerWeek: profile?.capacityHoursPerWeek ?? null,
+            createdAt: (user as Record<string, unknown>).createdAt as Date | undefined,
+          }}
+          securitySlot={
+            <>
+              <TwoFactorCard enabled={twoFactorEnabled} />
+              <PasskeysCard initialPasskeys={userPasskeys} demoLocked={demoLocked} />
+            </>
+          }
+          preferencesSlot={
+            <>
+              <LanguageSelector />
+              <EmailLanguagePreference
+                initialValue={profile?.preferredEmailLocale ?? null}
+                demoLocked={demoLocked}
+              />
+            </>
+          }
+          sessions={sessions}
+        />
+      </div>
+    </UnsavedChangesProvider>
   );
 }

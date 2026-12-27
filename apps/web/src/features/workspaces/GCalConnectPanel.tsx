@@ -3,7 +3,7 @@
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -38,6 +38,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export function GCalConnectPanel({
   status,
@@ -58,8 +60,8 @@ export function GCalConnectPanel({
   const router = useRouter();
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
-  const [disconnecting, startDisconnect] = useTransition();
-  const [testing, startTest] = useTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const [testing, startTest] = useSafeRequest();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -193,8 +195,10 @@ function GCalConfigForm({
   const t = useTranslations("features.workspaces.gcalConfigForm");
   const [calendars, setCalendars] = useState<GCalCalendar[] | null>(null);
   const [selected, setSelected] = useState(currentCalendarId ?? "primary");
-  const [loading, startLoad] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [loading, startLoad] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([selected]);
 
   function loadCalendars() {
     startLoad(async () => {
@@ -214,6 +218,7 @@ function GCalConfigForm({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("saved"));
       onSaved();
     });
@@ -267,6 +272,8 @@ function GCalConfigForm({
           </Select>
         )}
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         <Button

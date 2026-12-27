@@ -1,6 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 /**
  * Harly's built-in native signing — no connection to make, so this panel is
@@ -39,7 +39,7 @@ export function HarlySignConnectPanel({
 }) {
   const t = useTranslations("features.workspaces.harlySignConnectPanel");
   const router = useRouter();
-  const [savingChannel, startSaveChannel] = useTransition();
+  const [savingChannel, startSaveChannel] = useSafeToggle();
 
   function setChannel(channel: "email" | "esign" | "native") {
     startSaveChannel(async () => {

@@ -3,7 +3,7 @@
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -32,6 +32,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 /**
  * DocuSeal (self-hosted e-signature). BYO instance URL + API token (encrypted at
@@ -61,7 +63,7 @@ export function EsignConnectPanel({
   const router = useRouter();
   const connected = status.enabled && status.hasToken;
   const [open, setOpen] = useState(false);
-  const [testing, startTest] = useTransition();
+  const [testing, startTest] = useSafeRequest();
 
   function testConnection() {
     startTest(async () => {
@@ -195,7 +197,9 @@ function ConnectForm({
   const [url, setUrl] = useState(status.url ?? "");
   const [apiToken, setApiToken] = useState("");
   const [enabled, setEnabled] = useState(status.enabled || !status.hasToken);
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([url, apiToken, enabled]);
 
   function save() {
     startSave(async () => {
@@ -208,6 +212,7 @@ function ConnectForm({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("saved"));
       onSaved();
     });
@@ -275,6 +280,8 @@ function ConnectForm({
           />
         </div>
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex justify-end">
         <Button onClick={save} disabled={saving || !url.trim() || (!apiToken.trim() && !status.hasToken)}>

@@ -3558,7 +3558,9 @@
     "safeAction": {
       "offline": "Couldn't save. Check your connection and try again.",
       "failed": "Couldn't save. Try again.",
-      "outdated": "Harly was updated. Copy your changes, then reload the page."
+      "outdated": "Harly was updated. Copy your changes, then reload the page.",
+      "toggleFailed": "Couldn't change that setting.",
+      "requestFailed": "Couldn't reach the server. Try again."
     },
     "timeline": {
       "loading": "Loading activity…",

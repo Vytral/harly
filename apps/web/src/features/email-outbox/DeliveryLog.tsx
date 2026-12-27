@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
 import type { DeliveryLogPage, DeliveryLogRow } from "@/features/email-outbox/service";
 import { OUTBOX_FILTERS, type OutboxFilter } from "@/features/email-outbox/describe";
 import { cn } from "@/lib/utils";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 const STATUS_KEYS = ["pending", "processing", "sent", "failed", "cancelled", "bounced", "complained"] as const;
 type StatusKey = (typeof STATUS_KEYS)[number];
@@ -37,7 +38,7 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   function load(nextFilter: OutboxFilter, page: number) {
     startTransition(async () => {
@@ -52,24 +53,24 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
     });
   }
 
-  async function act(row: DeliveryLogRow, kind: "retry" | "cancel") {
+  function act(row: DeliveryLogRow, kind: "retry" | "cancel") {
     setBusyId(row.id);
     setError(null);
     setNotice(null);
-    try {
+    startTransition(async () => {
       const result =
         kind === "retry"
           ? await retryEmailDeliveryAction({ id: row.id })
           : await cancelEmailDeliveryAction({ id: row.id });
       if (!result.ok) {
         setError(result.error);
+        setBusyId(null);
         return;
       }
       setNotice(kind === "retry" ? t("retryNotice") : t("cancelNotice"));
-      load(filter, data.page);
-    } finally {
       setBusyId(null);
-    }
+      load(filter, data.page);
+    }, () => setBusyId(null));
   }
 
   return (
