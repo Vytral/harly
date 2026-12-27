@@ -230,7 +230,7 @@ export type CandidateAiEvaluationItem = {
   requiresHumanReview: boolean;
   provider: string;
   modelId: string;
-  score: number;
+  score: number | null;
   recommendation: "strong_yes" | "yes" | "maybe" | "no";
   summary: string;
   strengths: string[];

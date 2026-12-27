@@ -65,7 +65,15 @@ const CRITERION_STATUS_META = {
   unknown: { labelKey: "criterionStatuses.unknown", className: "bg-muted text-muted-foreground" },
 } as const;
 
-function ScoreRing({ score, compact = false }: { score: number; compact?: boolean }) {
+function ScoreRing({ score, compact = false }: { score: number | null; compact?: boolean }) {
+  // No score below the coverage floor: never draw it as 0.
+  if (score === null) {
+    return (
+      <div className={cn("grid shrink-0 place-items-center rounded-full text-muted-foreground", compact ? "size-12" : "size-16")}>
+        —
+      </div>
+    );
+  }
   const radius = compact ? 19 : 26;
   const circumference = 2 * Math.PI * radius;
   const box = compact ? 48 : 64;

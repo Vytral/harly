@@ -202,7 +202,7 @@ type EvaluationLike = {
   id: string;
   applicationId: string;
   source: "ai" | "rules";
-  score: number;
+  score: number | null;
   recommendation: string;
   summary: string;
   strengths: string[];
@@ -270,7 +270,7 @@ export function serializeEvaluation(evaluation: EvaluationLike) {
 }
 
 type ConsentRow = {
-  consentType: "data_processing" | "marketing" | "ai_evaluation";
+  consentType: "data_processing" | "marketing" | "ai_evaluation" | "talent_pool" | "job_alerts";
   granted: boolean;
   withdrawnAt: Date | null;
   createdAt: Date;
