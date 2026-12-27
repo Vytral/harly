@@ -35,6 +35,7 @@ import { actorHasPermission } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { roleIsAllPowerful } from "@/features/workspaces/permissions";
+import { JobRuns } from "@/features/evaluations/ui/JobRuns";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { enumLabels } from "@/lib/enum-labels";
 import { getPublicBoardLinks } from "@/lib/public-urls";
@@ -284,6 +285,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
             />
           </Card>
           <JobOverviewTeam jobId={job.id} team={hiringTeam} canManage={canEdit || canManageTeam} />
+          <JobRuns jobId={job.id} canEdit={canEdit} applications={counts?.applications ?? 0} />
         </aside>
       </div>
     </div>
