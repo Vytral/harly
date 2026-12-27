@@ -3001,7 +3001,8 @@
       "candidateMessageHint": "Se muestra en la invitación y en el evento del calendario.",
       "notesHint": "Solo las ve tu equipo. Nunca se envían al candidato.",
       "notifyCandidate": "Avisar al candidato de los cambios",
-      "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos."
+      "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos.",
+      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio."
     }
   },
   "candidateEmailPreference": {
@@ -16970,7 +16971,8 @@
         "candidateOverlap": "Este candidato ya tiene otra entrevista en un horario que se solapa.",
         "applicationClosed": "Esta postulación está rechazada, contratada o retirada, por lo que no se puede programar una entrevista.",
         "calSyncFailed": "No se pudo actualizar la reserva de Cal.com. Revísala en Cal.com para que el horario y el candidato vean la hora correcta.",
-        "invitationNotOpen": "Esa invitación ya no está abierta. Puede que la persona ya haya reservado."
+        "invitationNotOpen": "Esa invitación ya no está abierta. Puede que la persona ya haya reservado.",
+        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada."
       },
       "apiSideEffects": {
         "notifications": {

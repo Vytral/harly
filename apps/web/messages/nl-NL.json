@@ -3001,7 +3001,8 @@
       "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
-      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
     }
   },
   "candidateEmailPreference": {
@@ -16970,7 +16971,8 @@
         "candidateOverlap": "Deze kandidaat heeft op een overlappend tijdstip al een ander gesprek.",
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
         "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
-        "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt."
+        "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
       },
       "apiSideEffects": {
         "notifications": {

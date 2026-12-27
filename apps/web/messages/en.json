@@ -3001,7 +3001,8 @@
       "candidateMessageHint": "Shown in the invitation and the calendar event.",
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
-      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal."
+      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
+      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
     }
   },
   "candidateEmailPreference": {
@@ -16970,7 +16971,8 @@
         "candidateOverlap": "This candidate already has another interview at an overlapping time.",
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
         "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
-        "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already."
+        "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
       },
       "apiSideEffects": {
         "notifications": {

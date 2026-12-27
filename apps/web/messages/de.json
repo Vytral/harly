@@ -3001,7 +3001,8 @@
       "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
       "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
       "notifyCandidate": "Kandidat über Änderungen informieren",
-      "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern."
+      "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
+      "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor."
     }
   },
   "candidateEmailPreference": {
@@ -16970,7 +16971,8 @@
         "candidateOverlap": "Dieser Kandidat hat bereits ein anderes Interview zu einer sich überschneidenden Zeit.",
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
         "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
-        "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht."
+        "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht.",
+        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert."
       },
       "apiSideEffects": {
         "notifications": {

@@ -3001,7 +3001,8 @@
       "candidateMessageHint": "Affiché dans l’invitation et dans l’événement du calendrier.",
       "notesHint": "Seule votre équipe les voit. Elles ne sont jamais envoyées au candidat.",
       "notifyCandidate": "Informer le candidat des modifications",
-      "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes."
+      "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes.",
+      "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification."
     }
   },
   "candidateEmailPreference": {
@@ -16970,7 +16971,8 @@
         "candidateOverlap": "Ce candidat a déjà un autre entretien à un horaire qui se chevauche.",
         "applicationClosed": "Cette candidature est refusée, embauchée ou retirée ; aucun entretien ne peut donc être planifié.",
         "calSyncFailed": "La réservation Cal.com n’a pas pu être mise à jour. Vérifiez-la dans Cal.com afin que le créneau et le candidat voient le bon horaire.",
-        "invitationNotOpen": "Cette invitation n’est plus ouverte. Le candidat a peut-être déjà réservé."
+        "invitationNotOpen": "Cette invitation n’est plus ouverte. Le candidat a peut-être déjà réservé.",
+        "changedMeanwhile": "Une autre personne a modifié cet entretien entre-temps : rien n’a été enregistré."
       },
       "apiSideEffects": {
         "notifications": {

@@ -313,6 +313,8 @@ export function ScheduleDialog({
         ...(prefill ? { invitationId: prefill.invitationId } : {}),
       });
       if (!result.success) {
+        // The invitation may have been booked or revoked meanwhile.
+        if (prefill) announceInvitationChange();
         toast.error(result.error ?? t("scheduleError"));
         return;
       }
