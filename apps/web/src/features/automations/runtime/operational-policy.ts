@@ -14,7 +14,10 @@ import {
   workspaceAutomationExternalActionBuckets,
   workspaceAutomationRunBuckets,
 } from "@harly/db";
+import { createLogger } from "@/lib/logger";
 import { recordAutomationGuardDecision } from "@/server/observability/metrics";
+
+const log = createLogger("automations");
 
 /** A bounded chain may still span several workflow definitions. */
 export const MAX_LINEAGE_EXTERNAL_ACTIONS = 100;
@@ -73,9 +76,13 @@ export async function workspaceAutomationsEnabled(
 }
 
 /**
- * Serialize effect start against a workspace pause. The shared row lock is
- * held through the handler call, so a pause update cannot return while an
- * admitted effect has not yet crossed this boundary.
+ * Serialize effect start against a workspace pause. The shared row lock is held
+ * from the enabled check until the effect has been called, so once a pause
+ * returns, no effect that had not already started can start.
+ *
+ * The lock is released before awaiting the effect: an effect queries through the
+ * same connection pool, so holding a connection while it runs lets concurrent
+ * runs take the whole pool and wait for each other forever.
  */
 export async function withWorkspaceAutomationEffectPermit<T>(input: {
   workspaceId: string;
@@ -83,19 +90,30 @@ export async function withWorkspaceAutomationEffectPermit<T>(input: {
   effect: () => Promise<T>;
 }): Promise<{ started: true; value: T } | { started: false }> {
   const database = input.database ?? db;
-  return database.transaction(async (tx) => {
-    await tx
-      .insert(workspaceAutomationPolicies)
-      .values({ workspaceId: input.workspaceId })
-      .onConflictDoNothing();
-    const [policy] = await tx
-      .select({ enabled: workspaceAutomationPolicies.enabled })
-      .from(workspaceAutomationPolicies)
-      .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
-      .for("share");
-    if (!policy?.enabled) return { started: false } as const;
-    return { started: true, value: await input.effect() } as const;
-  });
+  let running: Promise<T> | undefined;
+  try {
+    await database.transaction(async (tx) => {
+      await tx
+        .insert(workspaceAutomationPolicies)
+        .values({ workspaceId: input.workspaceId })
+        .onConflictDoNothing();
+      const [policy] = await tx
+        .select({ enabled: workspaceAutomationPolicies.enabled })
+        .from(workspaceAutomationPolicies)
+        .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
+        .for("share");
+      if (!policy?.enabled) return;
+      running = input.effect();
+      // Awaited below; a rejection during the commit is not unhandled.
+      running.catch(() => {});
+    });
+  } catch (error) {
+    // Once the effect has started, its outcome is what the caller must record.
+    if (!running) throw error;
+    log.warn({ workspaceId: input.workspaceId, error }, "[automations] effect permit release failed");
+  }
+  if (!running) return { started: false };
+  return { started: true, value: await running };
 }
 
 /**
