@@ -11,6 +11,7 @@ import {
   requireJobPermission,
 } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { ANONYMIZATION_BLOCKED_MESSAGES } from "@/lib/ai/candidate-context";
 import { evaluateApplication } from "@/features/evaluations/evaluate";
 import { kickEvaluationRuns } from "@/features/evaluations/run-kick";
@@ -31,7 +32,7 @@ export type GenerateAiEvaluationResult =
    * `unchanged`: the evaluation already matched the current profile and job,
    * so nothing new was recorded.
    */
-  | { success: true; source: "ai" | "rules"; aiFellBack: boolean; unchanged: boolean }
+  | { success: true; source: "ai" | "rules"; aiFellBack: boolean; aiLimitReached?: true; unchanged: boolean }
   | { success: false; error: string; reason?: "not_configured" };
 
 /** Generate (or regenerate) the AI fit evaluation for one application. */
@@ -87,9 +88,13 @@ export async function generateAiEvaluationAction(input: {
       success: true,
       source: outcome.source,
       aiFellBack: outcome.aiFellBack,
+      ...(outcome.aiLimitReached ? { aiLimitReached: true as const } : {}),
       unchanged: !outcome.changed,
     };
   } catch (error) {
+    if (isAiLimitError(error)) {
+      return { success: false, error: (await getTranslations("server.aiUsage"))("evaluationKept") };
+    }
     console.error("Automatic evaluation failed", error);
     return {
       success: false,
@@ -219,6 +224,7 @@ export async function detectCandidateDuplicatesAction(input: {
     });
     return { ok: true, matches };
   } catch (error) {
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     console.error("Duplicate detection AI call failed", error);
     return {
       ok: false,

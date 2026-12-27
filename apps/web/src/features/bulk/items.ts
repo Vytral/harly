@@ -93,17 +93,11 @@ export async function operationEmailSent(operation: BulkOperation): Promise<bool
   return Boolean(row);
 }
 
-export async function ownOperation(workspaceId: string, userId: string, id: string) {
+export async function findOperation(workspaceId: string, id: string) {
   const [row] = await db
     .select()
     .from(bulkOperations)
-    .where(
-      and(
-        eq(bulkOperations.workspaceId, workspaceId),
-        eq(bulkOperations.createdById, userId),
-        eq(bulkOperations.id, id),
-      ),
-    )
+    .where(and(eq(bulkOperations.workspaceId, workspaceId), eq(bulkOperations.id, id)))
     .limit(1);
   return row ?? null;
 }

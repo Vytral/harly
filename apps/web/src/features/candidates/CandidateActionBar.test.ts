@@ -99,6 +99,13 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuTrigger: () => null,
 }));
 
+const published = vi.hoisted(() => ({ actions: {} as Record<string, unknown> }));
+vi.mock("@/components/dashboard/shortcuts/candidate-actions", () => ({
+  usePublishCandidateActions: (actions: Record<string, unknown>) => {
+    published.actions = actions;
+  },
+}));
+
 import { CandidateActionBar } from "./CandidateActionBar";
 
 const applications = [
@@ -146,7 +153,7 @@ const candidate = {
   experienceEntries: [],
 };
 
-function render(variant: "full" | "compact", focusedApplicationId: string | null) {
+function render(variant: "full" | "compact", focusedApplicationId: string | null, access?: { canEmail: boolean }) {
   return renderToStaticMarkup(
     createElement(CandidateActionBar, {
       candidate,
@@ -159,6 +166,7 @@ function render(variant: "full" | "compact", focusedApplicationId: string | null
       cal: { enabled: false, bookingUrl: null },
       now: "2026-06-10T12:00:00.000Z",
       variant,
+      access,
     }),
   );
 }
@@ -181,5 +189,14 @@ describe("candidate decision bar: one application in focus", () => {
 
   it("falls back to the first application when the focus is stale", () => {
     expect(render("full", "missing")).toMatch(/<option value="application-a" selected/);
+  });
+});
+
+describe("candidate decision bar: email", () => {
+  it("is not offered to a role that may not send it", () => {
+    render("full", "application-a");
+    expect(published.actions).toHaveProperty("email");
+    render("full", "application-a", { canEmail: false });
+    expect(published.actions).not.toHaveProperty("email");
   });
 });

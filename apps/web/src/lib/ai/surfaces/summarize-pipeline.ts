@@ -4,7 +4,7 @@ import { generateText } from "ai";
 
 import { outputLanguageRule } from "@/lib/ai/prompts/guardrails";
 
-import { getModel } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
 import type { AiModelConfig } from "@/lib/ai/providers";
 
 export type PipelineSummaryInput = {
@@ -43,7 +43,7 @@ export async function generatePipelineHeadlineWithAI(
   ].join("\n");
 
   try {
-    const model = getModel(config);
+    const model = meteredModel(config, { surface: "pipeline_summary" });
     const { text } = await generateText({
       model,
       instructions: outputLanguageRule("the job titles and stage names"),

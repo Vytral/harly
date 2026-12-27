@@ -377,10 +377,36 @@
       "interview_booked": "Interview booked by the candidate",
       "interview_candidate_moved": "Interview moved by the candidate",
       "interview_candidate_canceled": "Interview cancelled by the candidate",
+      "ai_budget_threshold": "AI token limit almost or fully used",
+      "bulk_stopped": "Bulk action stopped by an administrator",
       "bulk_completed": "Bulk action finished",
       "import_finished": "Import finished",
       "interview_times_needed": "Interview times needed",
+      "interview_invitation_expired": "Booking link expired unused",
+      "interview_effects_failed": "Interview setup failed",
       "update": "Update"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Reminder: choose a time for your interview at {company}",
+    "preview": "Choose a time for your {job} interview.",
+    "heading": "Choose a time",
+    "body": "Hi {name}, you have not chosen a time for your interview for the <strong>{job}</strong> role at {company} yet."
+  },
+  "interviewLinkReady": {
+    "subject": "Your meeting link for your interview at {company}",
+    "preview": "The link for your {type} on {when}.",
+    "heading": "Your link is ready",
+    "body": "Hi {name}, here is the link for your {type} for the <strong>{job}</strong> role at {company}.",
+    "outro": "Keep this email to join the call. The attached file updates your calendar."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} needs other interview times",
+    "preview": "{name} is waiting for new times for {job}.",
+    "heading": "New times needed",
+    "greeting": "Hi {name},",
+    "note": "{name} wrote that none of the times offered for {job} work. Their note is on the invitation.",
+    "noSlots": "There are no times left to offer {name} for {job}. Widen the window or add interviewers.",
+    "action": "Open in Harly"
   }
 }

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { CriteriaDiff } from "@/lib/evaluation/criteria-diff";
 
 import type { Criterion } from "../criteria";
+import { criterionName } from "../default-names";
 
 /** The platform's own picker: it is the one that works best on a phone. */
 export function NativeSelect({ className, ...props }: ComponentProps<"select">) {
@@ -20,6 +21,7 @@ type Compared = Omit<Criterion, "position">;
 /** What a change of version does, criterion by criterion. */
 export function CriteriaDiffList({ diff }: { diff: CriteriaDiff<Compared> }) {
   const t = useTranslations("features.criteriaEditor");
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
 
   function value(field: string, item: Compared): string {
     const raw = item[field as keyof Compared];
@@ -47,7 +49,7 @@ export function CriteriaDiffList({ diff }: { diff: CriteriaDiff<Compared> }) {
             <ul className="mt-1 space-y-1">
               {diff[group].map((item) => (
                 <li key={item.key} className="break-words">
-                  {item.label} <span className="text-soft-ink">({kind(item)})</span>
+                  {criterionName(item, tName)} <span className="text-soft-ink">({kind(item)})</span>
                 </li>
               ))}
             </ul>
@@ -60,7 +62,7 @@ export function CriteriaDiffList({ diff }: { diff: CriteriaDiff<Compared> }) {
           <ul className="mt-1 space-y-2">
             {diff.changed.map((change) => (
               <li key={change.key} className="rounded-[var(--radius-inner)] bg-card-inset p-2.5">
-                <p className="break-words font-medium">{change.after.label}</p>
+                <p className="break-words font-medium">{criterionName(change.after, tName)}</p>
                 <dl className="mt-1 space-y-1">
                   {change.fields
                     .filter((field) => field !== "minimumEducationLevelRank")

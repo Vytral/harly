@@ -17,6 +17,7 @@ import {
   requireApplicationPermission,
   requireInterviewPermission,
 } from "@/features/workspaces/permissions-server";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { generateInterviewBriefWithAI } from "@/lib/ai/surfaces/generate-interview-brief";
 import { summarizeInterviewNotesWithAI } from "@/lib/ai/surfaces/summarize-interview-notes";
@@ -645,6 +646,7 @@ export async function generateInterviewBriefAction(input: {
     revalidatePath(`/dashboard/candidates/${briefRow.candidateId}`);
     return { success: true, brief };
   } catch (briefError) {
+    if (isAiLimitError(briefError)) return { success: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     log.error(briefError, "generateInterviewBriefAction failed");
     return {
       success: false,
@@ -753,6 +755,7 @@ export async function summarizeInterviewNotesAction(input: {
 
     return { success: true, summary };
   } catch (sumError) {
+    if (isAiLimitError(sumError)) return { success: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     log.error(sumError, "summarizeInterviewNotesAction failed");
     return {
       success: false,

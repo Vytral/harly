@@ -4,12 +4,11 @@ vi.mock("ai", () => ({
   Output: { object: (value: unknown) => value },
   generateText: vi.fn(),
 }));
-vi.mock("@/lib/ai/registry", () => ({ getModel: () => ({ mock: true }) }));
-vi.mock("@/lib/ai/usage", () => ({ recordAiUsage: vi.fn() }));
+vi.mock("@/lib/ai/metered", () => ({ meteredModel: vi.fn(() => ({ mock: true })) }));
 
 import { generateText } from "ai";
 
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 
 import {
   PARSE_AUTOFILL_MAX_CHARS,
@@ -27,17 +26,16 @@ const autofillOutput = {
 
 beforeEach(() => {
   vi.mocked(generateText).mockReset();
-  vi.mocked(recordAiUsage).mockReset();
+  vi.mocked(meteredModel).mockClear();
 });
 
 describe("parseResumeWithAI", () => {
-  it("records usage, sets maxRetries and an abort signal", async () => {
+  it("accounts the call, sets maxRetries and an abort signal", async () => {
     vi.mocked(generateText).mockResolvedValueOnce({ output: autofillOutput, usage } as never);
     await parseResumeWithAI(config, "Ana Torres\nEngineer", undefined, { workspaceId: "ws1" });
 
-    expect(recordAiUsage).toHaveBeenCalledWith(
-      expect.objectContaining({ surface: "parse_resume", workspaceId: "ws1", promptTokens: 120, completionTokens: 30 }),
-    );
+    // The metered model records what the provider reports (lib/ai/metered.test.ts).
+    expect(meteredModel).toHaveBeenCalledWith(config, expect.objectContaining({ surface: "parse_resume", workspaceId: "ws1" }));
     const call = vi.mocked(generateText).mock.calls[0]![0] as { maxRetries?: number; abortSignal?: AbortSignal };
     expect(call.maxRetries).toBe(PARSE_MAX_RETRIES);
     expect(call.abortSignal).toBeInstanceOf(AbortSignal);
@@ -77,14 +75,14 @@ describe("parseResumeWithAI", () => {
 });
 
 describe("parseResumeStructured", () => {
-  it("records usage and returns truncation diagnostics", async () => {
+  it("accounts the call and returns truncation diagnostics", async () => {
     vi.mocked(generateText).mockResolvedValueOnce({
       output: { summary: null, skills: [], experienceYears: null, experience: [], education: [] },
       usage,
     } as never);
     const text = "Line of resume text\n".repeat(2000);
     const result = await parseResumeStructured(config, text);
-    expect(recordAiUsage).toHaveBeenCalledWith(expect.objectContaining({ surface: "parse_resume_profile" }));
+    expect(meteredModel).toHaveBeenCalledWith(config, expect.objectContaining({ surface: "parse_resume_profile" }));
     expect(result.diagnostics.join(" ")).toMatch(/truncated/);
   });
 });

@@ -206,6 +206,8 @@
    "decidedBy": "team member"
   }
  ],
+ "filesNotIncluded": 0,
+ "messagesNotIncluded": 0,
  "candidateRequests": [
   {
    "applicationId": "mine.application",

@@ -138,12 +138,18 @@ export const NOTIFICATION_KINDS = {
       "interview.completed",
       "interview.no_show",
       "interview.reschedule_requested",
-      "interview.times_needed",
-    ],
-    planned: [
       "interview.invitation_expired",
-      "interview.calendar_unreadable",
+      "interview.effects_failed",
     ],
+    planned: ["interview.calendar_unreadable"],
+  }),
+  /** The candidate is waiting for other times: emailed unless turned off. */
+  "interview.times_needed": kind({
+    category: "interviews",
+    audience: "job",
+    admins: true,
+    types: ["interview.times_needed"],
+    defaultEmail: "now",
   }),
   "feedback.due": kind({
     category: "feedback",
@@ -210,10 +216,10 @@ export const NOTIFICATION_KINDS = {
       "email.complained",
       "privacy.request",
       "report.schedule_failing",
+      "ai_budget_threshold",
       "webhook.paused",
     ],
     planned: [
-      "ai_budget_threshold",
       "automation.failing",
       "integration.needs_reconnect",
     ],
@@ -223,7 +229,7 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
-    types: ["bulk.completed", "import.finished"],
+    types: ["bulk.completed", "bulk.stopped", "import.finished"],
     planned: [
       "evaluation_run_finished",
       "import.ready_to_review",
@@ -244,6 +250,7 @@ export type NotificationKindKey = keyof typeof NOTIFICATION_KINDS;
 export const OWN_EMAIL_TYPES: ReadonlySet<string> = new Set([
   "application.created",
   "interview.feedback_due",
+  "interview.times_needed",
 ]);
 
 /** Interviewers already get these at once, with the calendar file. */

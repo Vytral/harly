@@ -74,23 +74,69 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function conditionProblem(node: unknown): string | null {
+/** What 0.6 lacks in an automation; `detail` is the identifier as stored. */
+export type WorkflowProblem = { kind: keyof typeof PROBLEM; detail: string };
+
+const PROBLEM = {
+  trigger: (d: string) => `trigger ${d}`,
+  reentryLimit: () => "re-entry limit",
+  step: (d: string) => `step ${d}`,
+  action: (d: string) => `action ${d}`,
+  actionVersion: (d: string) => `action ${d} version`,
+  waitMode: (d: string) => `wait mode ${d}`,
+  waitKind: (d: string) => `wait kind ${d}`,
+  waitEvent: (d: string) => `wait event ${d}`,
+  operator: (d: string) => `operator ${d}`,
+  field: (d: string) => `condition field ${d}`,
+};
+
+const problemOf = (kind: keyof typeof PROBLEM, detail: unknown = ""): WorkflowProblem => ({ kind, detail: String(detail) });
+
+const plural = (n: unknown, one: string, other: string) => (Number(n) === 1 ? one : other);
+
+/**
+ * The English of every notice, for the CLI and logs. The web app translates the
+ * code instead (features.updates.downgradeCard.notices); a test keeps both equal.
+ */
+export const DOWNGRADE_NOTICES = {
+  automationPaused: (v) =>
+    `Automation "${v.name}" is paused until you upgrade again (${PROBLEM[v.kind as keyof typeof PROBLEM](String(v.detail))}).`,
+  importsCancelled: (v) =>
+    `${v.count} unfinished ${plural(v.count, "import is", "imports are")} cancelled. After upgrading again, run ${plural(v.count, "it", "them")} again: nothing is added twice.`,
+  receivedEmail: () => "0.6 cannot turn off the application confirmation email: new applicants will receive it again.",
+  teamSender: () => "0.6 sends candidate email under the member's name, not the team name.",
+  preferences: () => "0.6 ignores personal notification preferences: team members may receive email they had turned off.",
+  bookingLinks: (v) => `${v.count} open booking ${plural(v.count, "link", "links")} will not work until you upgrade again.`,
+  candidateLinks: (v) => `${v.count} candidate email ${plural(v.count, "link", "links")} will not work until you upgrade again.`,
+  bulkOperations: (v) =>
+    `${v.count} unfinished bulk ${plural(v.count, "operation stops", "operations stop")} until you upgrade again.`,
+  recordsSetAside: (v) =>
+    `${v.count} ${plural(v.count, "record about a candidate is", "records about candidates are")} set aside in the database schema harly_rollback. 0.6 data exports do not include ${plural(v.count, "it", "them")}. Erasing or anonymising a person removes theirs, ${plural(v.count, "it is", "they are")} deleted after ${v.days} days, and if you will not upgrade again, discard ${plural(v.count, "it", "them")} now (harly downgrade discard).`,
+  skippedChanged: (v) => `${v.record}: changed or removed while on ${DOWNGRADE_TARGET}`,
+  skippedErased: (v) => `${v.record}: the candidate was erased or anonymised`,
+  skippedNewer: (v) => `${v.record}: a newer row took its place`,
+  skippedParent: (v) => `${v.record}: its parent was deleted`,
+} satisfies Record<string, (values: Record<string, string | number>) => string>;
+
+export type DowngradeNotice = { code: keyof typeof DOWNGRADE_NOTICES; values: Record<string, string | number> };
+
+function conditionProblem(node: unknown): WorkflowProblem | null {
   if (!isObject(node)) return null;
   if (node.type === "leaf") {
-    if (!OLD_OPERATORS.has(String(node.op))) return `operator ${String(node.op)}`;
+    if (!OLD_OPERATORS.has(String(node.op))) return problemOf("operator", node.op);
     const field = node.field;
     if (isObject(field) && field.kind !== "literal" && field.kind !== "trigger") {
       const name = `${String(field.kind)}.${String(field.path)}`;
-      if (!OLD_FIELDS.has(name)) return `condition field ${name}`;
+      if (!OLD_FIELDS.has(name)) return problemOf("field", name);
     }
     return null;
   }
   const children = Array.isArray(node.children) ? node.children : [node.child];
-  return children.map(conditionProblem).find(Boolean) ?? null;
+  return children.map(conditionProblem).find((problem) => problem !== null) ?? null;
 }
 
 const actionProblem = (type: unknown) =>
-  OLD_ACTIONS.has(String(type)) ? null : `action ${String(type)}`;
+  OLD_ACTIONS.has(String(type)) ? null : problemOf("action", type);
 
 /** Why 0.6 could not run this published workflow correctly, or null. */
 export function workflowProblem(workflow: {
@@ -99,25 +145,25 @@ export function workflowProblem(workflow: {
   conditions: unknown;
   actions: unknown;
   graph: unknown;
-}): string | null {
-  if (!OLD_TRIGGERS.has(workflow.triggerEvent)) return `trigger ${workflow.triggerEvent}`;
+}): WorkflowProblem | null {
+  if (!OLD_TRIGGERS.has(workflow.triggerEvent)) return problemOf("trigger", workflow.triggerEvent);
   // 0.6 ignores the limit and would run it again for the same record.
-  if (workflow.reentryPolicy != null) return "re-entry limit";
+  if (workflow.reentryPolicy != null) return problemOf("reentryLimit");
   const nodes = isObject(workflow.graph) && Array.isArray(workflow.graph.nodes) ? workflow.graph.nodes : [];
   for (const node of nodes as Json[]) {
     const type = String(node.type);
-    if (!OLD_NODES.has(type)) return `step ${type}`;
+    if (!OLD_NODES.has(type)) return problemOf("step", type);
     if (type === "action") {
-      if (Number(node.toolVersion ?? 1) > 1) return `action ${String(node.actionType)} version`;
+      if (Number(node.toolVersion ?? 1) > 1) return problemOf("actionVersion", node.actionType);
       const problem = actionProblem(node.actionType);
       if (problem) return problem;
     }
     if (type === "delay" && node.mode != null && !OLD_DELAY_MODES.has(String(node.mode))) {
-      return `wait mode ${String(node.mode)}`;
+      return problemOf("waitMode", node.mode);
     }
     if (type === "wait") {
-      if (!OLD_WAIT_KINDS.has(String(node.kind))) return `wait kind ${String(node.kind)}`;
-      if (node.eventName && !OLD_TRIGGERS.has(String(node.eventName))) return `wait event ${String(node.eventName)}`;
+      if (!OLD_WAIT_KINDS.has(String(node.kind))) return problemOf("waitKind", node.kind);
+      if (node.eventName && !OLD_TRIGGERS.has(String(node.eventName))) return problemOf("waitEvent", node.eventName);
     }
     if (type === "condition") {
       const trees = Array.isArray(node.tree) ? node.tree : [node.tree];
@@ -142,6 +188,8 @@ export type DowngradeReport = {
   warnings: string[];
   /** Restore only: rows deliberately left out, with the reason. */
   skipped: string[];
+  /** The same warnings and skipped rows as codes, to translate. */
+  notices: DowngradeNotice[];
 };
 
 const report = (state: DowngradeReport["state"]): DowngradeReport => ({
@@ -149,7 +197,13 @@ const report = (state: DowngradeReport["state"]): DowngradeReport => ({
   changes: {},
   warnings: [],
   skipped: [],
+  notices: [],
 });
+
+function notice(out: DowngradeReport, code: DowngradeNotice["code"], values: DowngradeNotice["values"] = {}) {
+  (code.startsWith("skipped") ? out.skipped : out.warnings).push(DOWNGRADE_NOTICES[code](values));
+  out.notices.push({ code, values });
+}
 
 const count = (out: DowngradeReport, rule: string, by = 1) => {
   if (by > 0) out.changes[rule] = (out.changes[rule] ?? 0) + by;
@@ -359,7 +413,7 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     });
     if (!problem) continue;
     await change(tx, out, "automations_paused", "workflow_definitions", "id", w.id, { enabled: false });
-    out.warnings.push(`Automation "${w.name}" is paused until you upgrade again (${problem}).`);
+    notice(out, "automationPaused", { name: w.name, ...problem });
     const runs = await tx`select id from workflow_runs where workflow_id = ${w.id}
       and engine_version = 2 and logical_status in ('queued', 'waiting', 'running')`;
     for (const run of runs) {
@@ -469,7 +523,7 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   const unfinished = await tx`update import_runs set status = 'cancelled', finished_at = now(), locked_at = null, locked_by = null
     where status not in ('completed', 'completed_with_errors', 'failed', 'cancelled', 'undoing', 'undone') returning id`;
   if (unfinished.length > 0) {
-    out.warnings.push(`${unfinished.length} unfinished imports are cancelled. After upgrading again, run them again: nothing is added twice.`);
+    notice(out, "importsCancelled", { count: unfinished.length });
   }
   const staged = await tx`update import_items set data = null, candidate_email = null
     where data is not null or candidate_email is not null returning id`;
@@ -483,18 +537,14 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     (select count(*) from interview_invitations where status = 'open')::int as invitations,
     (select count(*) from candidate_links where used_at is null and revoked_at is null and expires_at > now())::int as links,
     (select count(*) from bulk_operations where status in ('queued', 'running'))::int as bulk`;
-  const warn = (n: number, message: string) => n > 0 && out.warnings.push(message);
-  warn(gaps!.received_off, "0.6 cannot turn off the application confirmation email: new applicants will receive it again.");
-  warn(gaps!.team_sender, "0.6 sends candidate email under the member's name, not the team name.");
-  warn(gaps!.preferences, "0.6 ignores personal notification preferences: team members may receive email they had turned off.");
-  warn(gaps!.invitations, `${gaps!.invitations} open booking links will not work until you upgrade again.`);
-  warn(gaps!.links, `${gaps!.links} candidate email links will not work until you upgrade again.`);
-  warn(gaps!.bulk, `${gaps!.bulk} unfinished bulk operations stop until you upgrade again.`);
+  if (gaps!.received_off > 0) notice(out, "receivedEmail");
+  if (gaps!.team_sender > 0) notice(out, "teamSender");
+  if (gaps!.preferences > 0) notice(out, "preferences");
+  if (gaps!.invitations > 0) notice(out, "bookingLinks", { count: gaps!.invitations });
+  if (gaps!.links > 0) notice(out, "candidateLinks", { count: gaps!.links });
+  if (gaps!.bulk > 0) notice(out, "bulkOperations", { count: gaps!.bulk });
   const [held] = await tx`select count(*)::int as n from harly_rollback.journal where cardinality(people) > 0`;
-  warn(
-    held!.n,
-    `${held!.n} records about candidates are set aside in the database schema harly_rollback. 0.6 data exports do not include them. Erasing or anonymising a person removes theirs, they are deleted after ${HELD_DAYS} days, and if you will not upgrade again, discard them now (harly downgrade discard).`,
-  );
+  if (held!.n > 0) notice(out, "recordsSetAside", { count: held!.n, days: HELD_DAYS });
 }
 
 class DryRun extends Error {}
@@ -546,7 +596,7 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
            where t.${ident(entry.key_column)}::text = $2 and to_jsonb(t) @> $3::text::jsonb returning 1`,
           [json(before), entry.key, json(entry.after)],
         );
-        if (changed.length === 0) out.skipped.push(`${what}: changed or removed while on ${DOWNGRADE_TARGET}`);
+        if (changed.length === 0) notice(out, "skippedChanged", { record: what });
         else count(out, entry.rule);
         continue;
       }
@@ -555,7 +605,7 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
         where j.seq = ${entry.seq} and not exists (
           select 1 from candidates c where c.id = person and c.anonymized_at is null)`;
       if (gone) {
-        out.skipped.push(`${entry.tbl} (${entry.rule}): the candidate was erased or anonymised`);
+        notice(out, "skippedErased", { record: `${entry.tbl} (${entry.rule})` });
         continue;
       }
       // Email that waited more than three days is stale: keep it, do not send it.
@@ -576,12 +626,12 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
             [json(row)],
           ),
         );
-        if (inserted.length === 0) out.skipped.push(`${what}: a newer row took its place`);
+        if (inserted.length === 0) notice(out, "skippedNewer", { record: what });
         else count(out, entry.rule);
       } catch (error) {
         // Foreign key: what it belonged to was deleted while on the old version.
         if ((error as { code?: string }).code !== "23503") throw error;
-        out.skipped.push(`${what}: its parent was deleted`);
+        notice(out, "skippedParent", { record: what });
       }
     }
     // Time automations were off all along: nothing that came due then is replayed.

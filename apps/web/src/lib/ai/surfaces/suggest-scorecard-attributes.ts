@@ -2,8 +2,7 @@ import "server-only";
 
 import { Output, generateText } from "ai";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import {
   scorecardAttributeSuggestionsSchema,
@@ -55,7 +54,7 @@ export async function suggestScorecardAttributesWithAI(
     .join("\n");
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "suggest_scorecard_attributes" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt: `Suggest scorecard attributes for this role:\n\n${facts}`,
     output: Output.object({
@@ -65,14 +64,6 @@ export async function suggestScorecardAttributesWithAI(
     }),
   });
 
-  recordAiUsage({
-    workspaceId: config.healthWorkspaceId,
-    surface: "suggest_scorecard_attributes",
-    provider: config.provider,
-    modelId: config.modelId,
-    promptTokens: result.usage.inputTokens ?? 0,
-    completionTokens: result.usage.outputTokens ?? 0,
-  });
 
   const output = result.output;
   if (!output) throw new Error("AI returned no attributes.");

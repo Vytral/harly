@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CriterionWordingWarning } from "@/lib/evaluation/criteria-lint";
 import { cn } from "@/lib/utils";
 
+import { criterionName } from "../default-names";
 import { ASSESSED_IN, CRITERION_TYPES } from "../rubric-schema";
 import { NativeSelect } from "./parts";
 import { WEIGHT_PRESETS, type EditorItem } from "./model";
@@ -48,11 +49,12 @@ export function CriterionCard({
   onRemove: () => void;
 }) {
   const t = useTranslations("features.criteriaEditor");
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
   const tWarning = useTranslations("server.evaluations.criteria.warnings");
   const id = useId();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.uid, disabled: readOnly });
-  const name = item.label.trim() || t("untitled");
+  const name = criterionName({ label: item.label.trim(), type: item.type }, tName) || t("untitled");
   const required = item.importance === "required";
 
   function onHeaderKey(event: KeyboardEvent<HTMLButtonElement>) {
