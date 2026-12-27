@@ -358,17 +358,30 @@ export function optimize({ server, middleware }, { repository, specifiers }) {
       middleware: chunks.middleware(specifiers.middleware),
       shared: chunks.shared,
     };
-    for (const code of Object.values(rewritten)) parseModule(code);
+    // The server bundle is parsed below, by the next rewrite or for this one.
+    parseModule(rewritten.middleware);
+    parseModule(rewritten.shared);
     Object.assign(result, rewritten);
     return `${chunks.count} chunks shared with the middleware`;
   });
 
+  let parsed = false;
   attempt("Client reference manifests", () => {
     const manifests = shareManifestEntries(result.server);
     parseModule(manifests.code);
     result.server = manifests.code;
+    parsed = true;
     return `${manifests.sections} manifest sections rebuilt from ${manifests.entries} entries`;
   });
+
+  if (result.shared !== undefined && !parsed) {
+    try {
+      parseModule(result.server);
+    } catch {
+      Object.assign(result, { server, middleware, shared: undefined, done: [] });
+      result.warnings.push("Chunks shared with the middleware left as built: the result is not valid JavaScript.");
+    }
+  }
 
   attempt("Build paths", () => {
     const names = ["server", "middleware", "shared"].filter((name) => result[name] !== undefined);
