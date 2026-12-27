@@ -361,8 +361,8 @@ describe.skipIf(!runPipelineIntegration)("retention: evidence, chats and concurr
       const others = () =>
         db.execute(sql`
           select to_jsonb(r)::text as row from (
-            select to_jsonb(c) as c from candidate_tags c where candidate_id <> ${person.id}
-            union all select to_jsonb(v) from saved_views v
+            select to_jsonb(c) as c from candidate_tags c where candidate_id <> ${person.id} and workspace_id in (${fx.workspaceId}, ${elsewhere.workspaceId})
+            union all select to_jsonb(v) from saved_views v where workspace_id in (${fx.workspaceId}, ${elsewhere.workspaceId})
             union all select to_jsonb(w) from workflow_definitions w where workspace_id = ${fx.workspaceId}
           ) r order by 1`);
       const before = await others();
