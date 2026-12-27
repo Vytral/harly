@@ -9,6 +9,8 @@ import { AutoUpdateCard } from "@/features/updates/AutoUpdateCard";
 import { UpdatesPanel, type UpdateRequestView } from "@/features/updates/UpdatesPanel";
 import type { UpdateStatus } from "@/features/updates/update-request-state";
 import type { UpdateRequest } from "@harly/db";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,10 @@ const toView = (request: UpdateRequest): UpdateRequestView => ({
   createdAt: request.createdAt.toISOString(),
   finishedAt: request.finishedAt?.toISOString() ?? null,
 });
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.updates");
+}
 
 export default async function UpdatesSettingsPage() {
   // Owners only, enforced here as well as in every action. A page that does

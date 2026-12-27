@@ -19,12 +19,18 @@ import { can, requirePagePermission } from "@/features/workspaces/permissions-se
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { getPublicBoardBase } from "@/lib/public-urls";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
 type JobsPageProps = {
   searchParams: Promise<{ view?: string }>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.jobs");
+}
 
 export default async function DashboardJobsPage({ searchParams }: JobsPageProps) {
   const t = await getTranslations("jobs.list");

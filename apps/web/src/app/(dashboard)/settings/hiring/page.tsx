@@ -8,8 +8,14 @@ import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSe
 import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.hiring");
+}
 
 /**
  * Hiring policies: how feedback is shared, why candidates are rejected,

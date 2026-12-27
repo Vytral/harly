@@ -1,3 +1,4 @@
+import { isUuid } from "@/lib/is-uuid";
 import "server-only";
 
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -79,6 +80,7 @@ export async function getDocumentAccess(
   document: typeof documents.$inferSelect;
   level: DocumentAccess;
 } | null> {
+  if (!isUuid(documentId)) return null;
   const context = input?.workspaceId ? null : await getWorkspaceContext();
   const access = await resolveDocumentAccessInScope({
     documentId,
@@ -641,6 +643,7 @@ export async function getDocumentHubData(
 export async function getDocumentDetail(
   documentId: string,
 ): Promise<DocumentDetailBundle | null> {
+  if (!isUuid(documentId)) return null;
   const data = await getDocumentHubData({ documentId });
   const document = data.documents[0];
   if (!document) return null;

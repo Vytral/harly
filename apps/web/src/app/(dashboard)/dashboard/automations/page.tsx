@@ -12,8 +12,14 @@ import {
 } from "@/features/automations/data";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { WorkspaceAutomationControls } from "@/features/automations/WorkspaceAutomationControls";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.automations");
+}
 
 export default async function AutomationsPage() {
   if (isDemoMode()) {

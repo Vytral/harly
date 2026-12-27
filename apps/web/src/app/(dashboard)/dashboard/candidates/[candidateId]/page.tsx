@@ -62,6 +62,9 @@ import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import { isDemoMode } from "@harly/config";
 import { DemoCandidatePortalCard } from "@/features/demo/DemoCandidatePortalCard";
 import { isLiveSandboxWorkspace } from "@/features/demo/sandbox-state";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
+import { getCandidateTitleName } from "@/features/candidates/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +73,11 @@ type CandidateDetailPageProps = {
   /** Origin context, see `@/features/candidates/origin`. */
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ candidateId: string }> }): Promise<Metadata> {
+  const { candidateId } = await params;
+  return recordTitle("pages.titles.candidate", () => getCandidateTitleName(candidateId));
+}
 
 export default async function CandidateDetailPage({
   params,

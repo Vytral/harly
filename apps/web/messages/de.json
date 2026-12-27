@@ -2699,10 +2699,7 @@
     "dashboardReports": {
       "error": {
         "title": "Berichte konnten nicht geladen werden",
-        "description": "Auf dieser Seite wurde nichts geändert. Die Zahlen sind vielleicht gerade nicht verfügbar. Versuch es gleich noch einmal.",
-        "reference": "Referenz: {digest}",
-        "tryAgain": "Erneut versuchen",
-        "backToDashboard": "Zurück zum Dashboard"
+        "description": "Auf dieser Seite wurde nichts geändert. Die Zahlen sind vielleicht gerade nicht verfügbar. Versuch es gleich noch einmal."
       },
       "loading": {
         "label": "Wird geladen…"
@@ -2733,12 +2730,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Etwas ist schiefgelaufen",
-        "description": "Ein unerwarteter Fehler ist aufgetreten. Versuch es bitte erneut.",
-        "retry": "Erneut versuchen",
-        "backToDashboard": "Zurück zum Dashboard"
+        "description": "Ein unerwarteter Fehler ist aufgetreten. Versuch es bitte erneut."
       },
       "layout": {
         "skipToContent": "Zum Inhalt springen"
+      },
+      "notFound": {
+        "title": "Das haben wir nicht gefunden",
+        "description": "Es wurde möglicherweise gelöscht oder in den Papierkorb verschoben, oder du hast keinen Zugriff.",
+        "backToDashboard": "Zurück zum Dashboard",
+        "search": "Suchen"
       }
     },
     "people": {
@@ -3226,6 +3227,25 @@
       "page": {
         "metadataTitle": "Rechtliches und Datenschutz · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Seite nicht gefunden",
+      "candidate": "Kandidat",
+      "job": "Stelle",
+      "newJob": "Neue Stelle",
+      "editJob": "Stelle bearbeiten",
+      "document": "Dokument",
+      "signDocument": "Dokument unterschreiben",
+      "person": "Person",
+      "template": "E-Mail-Vorlage",
+      "newTemplate": "Neue E-Mail-Vorlage",
+      "documentTemplate": "Dokumentvorlage",
+      "newDocumentTemplate": "Neue Dokumentvorlage",
+      "automation": "Automatisierung",
+      "newAutomation": "Neue Automatisierung",
+      "aiProvider": "KI-Anbieter",
+      "emailSetup": "E-Mail-Einrichtung",
+      "replyRouting": "Antwort-Routing"
     }
   },
   "ui": {

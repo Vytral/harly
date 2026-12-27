@@ -1,6 +1,12 @@
 import { listPoolCandidates, listOpenJobs } from "@/features/pool/data";
 import { PoolView } from "@/features/pool/PoolView";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.talentPool");
+}
 
 export default async function TalentPoolPage() {
   await requirePagePermission("candidates:view");

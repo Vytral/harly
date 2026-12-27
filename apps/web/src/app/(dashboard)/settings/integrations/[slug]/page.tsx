@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata, Route } from "next";
+import { pageTitle } from "@/lib/page-title";
 import type { ComponentType, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -103,7 +104,7 @@ export async function generateMetadata({
 }: DetailPageProps): Promise<Metadata> {
   const { slug } = await params;
   const integration = getIntegration(slug);
-  if (!integration) return {};
+  if (!integration) return pageTitle("pages.titles.notFound");
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
   return { title: t("metaTitle", { name: integration.name }) };
 }

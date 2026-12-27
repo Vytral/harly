@@ -2699,10 +2699,7 @@
     "dashboardReports": {
       "error": {
         "title": "Reports could not be loaded",
-        "description": "Nothing on this page was changed. The numbers may be temporarily unavailable, so try again in a moment.",
-        "reference": "Reference: {digest}",
-        "tryAgain": "Try again",
-        "backToDashboard": "Back to dashboard"
+        "description": "Nothing on this page was changed. The numbers may be temporarily unavailable, so try again in a moment."
       },
       "loading": {
         "label": "Loading…"
@@ -2733,12 +2730,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Something went wrong",
-        "description": "An unexpected error occurred. Please try again.",
-        "retry": "Try again",
-        "backToDashboard": "Back to dashboard"
+        "description": "An unexpected error occurred. Please try again."
       },
       "layout": {
         "skipToContent": "Skip to content"
+      },
+      "notFound": {
+        "title": "We couldn't find that",
+        "description": "It may have been deleted or moved to Trash, or you may not have access.",
+        "backToDashboard": "Back to dashboard",
+        "search": "Search"
       }
     },
     "people": {
@@ -3226,6 +3227,25 @@
       "page": {
         "metadataTitle": "Legal & privacy · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Page not found",
+      "candidate": "Candidate",
+      "job": "Job",
+      "newJob": "New job",
+      "editJob": "Edit job",
+      "document": "Document",
+      "signDocument": "Sign document",
+      "person": "Person",
+      "template": "Email template",
+      "newTemplate": "New email template",
+      "documentTemplate": "Document template",
+      "newDocumentTemplate": "New document template",
+      "automation": "Automation",
+      "newAutomation": "New automation",
+      "aiProvider": "AI provider",
+      "emailSetup": "Email setup",
+      "replyRouting": "Reply routing"
     }
   },
   "ui": {

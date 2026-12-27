@@ -2699,10 +2699,7 @@
     "dashboardReports": {
       "error": {
         "title": "Não foi possível carregar os relatórios",
-        "description": "Nada nesta página foi alterado. Os números podem estar indisponíveis no momento, então tente novamente em instantes.",
-        "reference": "Referência: {digest}",
-        "tryAgain": "Tentar novamente",
-        "backToDashboard": "Voltar ao painel"
+        "description": "Nada nesta página foi alterado. Os números podem estar indisponíveis no momento, então tente novamente em instantes."
       },
       "loading": {
         "label": "Carregando…"
@@ -2733,12 +2730,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Algo deu errado",
-        "description": "Ocorreu um erro inesperado. Tente novamente.",
-        "retry": "Tentar novamente",
-        "backToDashboard": "Voltar ao painel"
+        "description": "Ocorreu um erro inesperado. Tente novamente."
       },
       "layout": {
         "skipToContent": "Pular para o conteúdo"
+      },
+      "notFound": {
+        "title": "Não encontramos isso",
+        "description": "Pode ter sido excluído ou movido para a lixeira, ou você não tem acesso.",
+        "backToDashboard": "Voltar ao painel",
+        "search": "Pesquisar"
       }
     },
     "people": {
@@ -3226,6 +3227,25 @@
       "page": {
         "metadataTitle": "Jurídico e privacidade · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Página não encontrada",
+      "candidate": "Candidato",
+      "job": "Vaga",
+      "newJob": "Nova vaga",
+      "editJob": "Editar vaga",
+      "document": "Documento",
+      "signDocument": "Assinar documento",
+      "person": "Pessoa",
+      "template": "Modelo de e-mail",
+      "newTemplate": "Novo modelo de e-mail",
+      "documentTemplate": "Modelo de documento",
+      "newDocumentTemplate": "Novo modelo de documento",
+      "automation": "Automação",
+      "newAutomation": "Nova automação",
+      "aiProvider": "Provedor de IA",
+      "emailSetup": "Configuração de e-mail",
+      "replyRouting": "Roteamento de respostas"
     }
   },
   "ui": {

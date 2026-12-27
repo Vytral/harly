@@ -2699,10 +2699,7 @@
     "dashboardReports": {
       "error": {
         "title": "No se pudieron cargar los informes",
-        "description": "No se modificó nada en esta página. Las cifras pueden no estar disponibles por un momento, así que inténtalo de nuevo en unos minutos.",
-        "reference": "Referencia: {digest}",
-        "tryAgain": "Intentar de nuevo",
-        "backToDashboard": "Volver al panel"
+        "description": "No se modificó nada en esta página. Las cifras pueden no estar disponibles por un momento, así que inténtalo de nuevo en unos minutos."
       },
       "loading": {
         "label": "Cargando…"
@@ -2733,12 +2730,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Algo salió mal",
-        "description": "Se produjo un error inesperado. Inténtalo de nuevo.",
-        "retry": "Intentar de nuevo",
-        "backToDashboard": "Volver al panel"
+        "description": "Se produjo un error inesperado. Inténtalo de nuevo."
       },
       "layout": {
         "skipToContent": "Saltar al contenido"
+      },
+      "notFound": {
+        "title": "No encontramos eso",
+        "description": "Puede que se haya eliminado o movido a la papelera, o que no tengas acceso.",
+        "backToDashboard": "Volver al panel",
+        "search": "Buscar"
       }
     },
     "people": {
@@ -3226,6 +3227,25 @@
       "page": {
         "metadataTitle": "Legal y privacidad · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Página no encontrada",
+      "candidate": "Candidato",
+      "job": "Vacante",
+      "newJob": "Nueva vacante",
+      "editJob": "Editar vacante",
+      "document": "Documento",
+      "signDocument": "Firmar documento",
+      "person": "Persona",
+      "template": "Plantilla de correo",
+      "newTemplate": "Nueva plantilla de correo",
+      "documentTemplate": "Plantilla de documento",
+      "newDocumentTemplate": "Nueva plantilla de documento",
+      "automation": "Automatización",
+      "newAutomation": "Nueva automatización",
+      "aiProvider": "Proveedor de IA",
+      "emailSetup": "Configuración de correo",
+      "replyRouting": "Enrutamiento de respuestas"
     }
   },
   "ui": {

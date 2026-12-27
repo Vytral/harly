@@ -7,12 +7,26 @@ import {
 } from "@/features/people/actions";
 import { PersonProfile } from "@/features/people/PersonProfile";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
+import { can } from "@/features/workspaces/permissions-server";
 
 export const dynamic = "force-dynamic";
 
 type PersonPageProps = {
   params: Promise<{ username: string }>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  return recordTitle("pages.titles.person", async () => {
+    if (!(await can("members:read"))) return null;
+    const handle = decodeURIComponent(username);
+    const result = await getProfileByUsernameAction(handle);
+    if (result.kind === "found") return result.profile.name;
+    return (await getProfileByIdAction(handle))?.name;
+  });
+}
 
 export default async function PersonPage({ params }: PersonPageProps) {
   await requirePagePermission("members:read");

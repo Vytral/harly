@@ -10,8 +10,14 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { isLocalLlmAllowed } from "@/lib/ai/local-llm";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.titles.aiProvider");
+}
 
 export default async function ConfigureAiSettingsPage() {
   await requirePagePermission("settings:edit");

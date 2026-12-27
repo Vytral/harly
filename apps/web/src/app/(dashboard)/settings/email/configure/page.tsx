@@ -9,8 +9,14 @@ import { EmailSettingsForm } from "@/features/workspaces/EmailSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceEmailStatus } from "@/lib/email/config";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.titles.emailSetup");
+}
 
 export default async function ConfigureEmailSettingsPage() {
   await requirePagePermission("settings:edit");

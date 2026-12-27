@@ -12,8 +12,14 @@ import { EmailLanguagePreference } from "@/features/account/EmailLanguagePrefere
 import { TwoFactorCard } from "@/features/security/TwoFactorCard";
 import { PasskeysCard } from "@/features/security/PasskeysCard";
 import { listMySessionsAction } from "@/features/security/session-actions";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.account.page.title");
+}
 
 export default async function AccountPage() {
   const t = await getTranslations("pages.account.page");

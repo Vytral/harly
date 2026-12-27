@@ -2699,10 +2699,7 @@
     "dashboardReports": {
       "error": {
         "title": "Impossible de charger les rapports",
-        "description": "Rien n’a été modifié sur cette page. Les chiffres sont peut-être temporairement indisponibles : réessayez dans un instant.",
-        "reference": "Référence : {digest}",
-        "tryAgain": "Réessayer",
-        "backToDashboard": "Retour au tableau de bord"
+        "description": "Rien n’a été modifié sur cette page. Les chiffres sont peut-être temporairement indisponibles : réessayez dans un instant."
       },
       "loading": {
         "label": "Chargement…"
@@ -2733,12 +2730,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Une erreur s’est produite",
-        "description": "Une erreur inattendue s’est produite. Veuillez réessayer.",
-        "retry": "Réessayer",
-        "backToDashboard": "Retour au tableau de bord"
+        "description": "Une erreur inattendue s’est produite. Veuillez réessayer."
       },
       "layout": {
         "skipToContent": "Aller au contenu"
+      },
+      "notFound": {
+        "title": "Élément introuvable",
+        "description": "Il a peut-être été supprimé ou mis à la corbeille, ou vous n’y avez pas accès.",
+        "backToDashboard": "Retour au tableau de bord",
+        "search": "Rechercher"
       }
     },
     "people": {
@@ -3226,6 +3227,25 @@
       "page": {
         "metadataTitle": "Mentions légales et confidentialité · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Page introuvable",
+      "candidate": "Candidat",
+      "job": "Offre d’emploi",
+      "newJob": "Nouvelle offre d’emploi",
+      "editJob": "Modifier l’offre d’emploi",
+      "document": "Document",
+      "signDocument": "Signer le document",
+      "person": "Personne",
+      "template": "Modèle d’e-mail",
+      "newTemplate": "Nouveau modèle d’e-mail",
+      "documentTemplate": "Modèle de document",
+      "newDocumentTemplate": "Nouveau modèle de document",
+      "automation": "Automatisation",
+      "newAutomation": "Nouvelle automatisation",
+      "aiProvider": "Fournisseur d’IA",
+      "emailSetup": "Configuration des e-mails",
+      "replyRouting": "Routage des réponses"
     }
   },
   "ui": {

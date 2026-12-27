@@ -21,6 +21,8 @@ vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
 }));
 vi.mock("@harly/config", () => ({ isDemoMode: mocks.isDemoMode }));
+// Read by the page's title only.
+vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: vi.fn() }));
 vi.mock("@/features/automations/builder-data", () => ({
   getBuilderData: mocks.getBuilderData,
 }));

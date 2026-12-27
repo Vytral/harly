@@ -1,6 +1,16 @@
+import type { Metadata } from "next";
+
+import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
+import { workspaceTitleTemplate } from "@/lib/page-title";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
-export const metadata = NOINDEX_METADATA;
+export async function generateMetadata(): Promise<Metadata> {
+  const context = await getWorkspaceContextOrNull();
+  return {
+    ...NOINDEX_METADATA,
+    title: context ? workspaceTitleTemplate(context.organization.name) : undefined,
+  };
+}
 
 /**
  * Focus-mode route group. Deliberately bare: no AppSidebar, no global TopBar,

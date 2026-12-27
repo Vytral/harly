@@ -33,6 +33,8 @@ import { requirePagePermission } from "@/features/workspaces/permissions-server"
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -127,6 +129,10 @@ const IMPORTERS: Importer[] = [
     href: "/dashboard/candidates?import=join",
   },
 ];
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.integrations");
+}
 
 export default async function IntegrationsSettingsPage() {
   const t = await getTranslations("pages.settingsIntegrations.page");

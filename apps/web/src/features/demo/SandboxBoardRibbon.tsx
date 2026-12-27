@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
 /**
@@ -23,9 +25,9 @@ export async function SandboxBoardRibbon({ expiresAt }: { expiresAt: Date | null
           </span>
         ) : null}
         {" · "}
-        <a href="/dashboard/career-page" className="underline underline-offset-2">
+        <Link href={"/dashboard/career-page" as Route} className="underline underline-offset-2">
           {t("backToBuilder")}
-        </a>
+        </Link>
         {" · "}
         <a href="/portal/login" className="underline underline-offset-2">
           {t("candidatePortal")}
