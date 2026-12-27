@@ -13625,7 +13625,8 @@
           "waitForDocumentUpload": "Attendre l’import d’un document",
           "waitForEvent": "Attendre un événement",
           "stopAutomation": "Arrêter l’automatisation",
-          "completeAutomation": "Terminer l’automatisation"
+          "completeAutomation": "Terminer l’automatisation",
+          "triggerWhen": "Quand {sentence}"
         }
       },
       "bindings": {

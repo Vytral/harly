@@ -184,6 +184,22 @@ function scopeSql(filter: Readonly<Record<string, unknown>>): SQL {
   return sql.join(parts, sql` `);
 }
 
+/**
+ * People an import brought in without "start automations" stay quiet: what the
+ * import itself set (the application date, the stage they landed in) starts no
+ * time trigger. Once someone moves them, or books something, it counts as usual.
+ */
+function importSql(workspaceId: string, trigger: string): SQL {
+  if (trigger !== "application.stage_idle" && trigger !== "application.age_reached") return sql``;
+  // The landing stage shares the transaction, so the timestamp, of the application.
+  const asImported = trigger === "application.stage_idle" ? sql`s.base <= applications.created_at and` : sql``;
+  return sql`and not (${asImported} exists (
+    select 1 from external_refs x
+    left join import_runs ir on ir.id = x.run_id
+    where x.workspace_id = ${workspaceId} and x.record_type = 'application' and x.record_id = applications.id
+      and not coalesce(ir.trigger_automations, false)))`;
+}
+
 /** The relation `s` joined to the people and jobs a time trigger may act on. */
 function liveRows(query: DueQuery): SQL | null {
   const source = SOURCES[query.trigger];
@@ -210,7 +226,8 @@ function liveRows(query: DueQuery): SQL | null {
       and ${jobs.status} = 'open' and ${jobs.deletedAt} is null
     inner join ${candidates} on ${candidates.id} = ${applications.candidateId}
       and ${candidates.deletedAt} is null and ${candidates.anonymizedAt} is null and ${candidates.mergedIntoId} is null
-    where s.due > ${at(from)} and s.due <= ${at(query.until)} ${scopeSql(query.filter)} ${query.where ?? sql``}`;
+    where s.due > ${at(from)} and s.due <= ${at(query.until)} ${scopeSql(query.filter)}
+      ${importSql(query.workspaceId, query.trigger)} ${query.where ?? sql``}`;
 }
 
 /** `'<record>:<date>'`, the part of a run's source event id that names the occurrence. */

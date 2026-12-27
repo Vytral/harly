@@ -38,6 +38,8 @@ vi.mock("next/server", async (importOriginal) => ({
   after: () => {},
 }));
 
+import { createImportRun } from "@/features/imports/service";
+import { tickImports } from "@/features/imports/worker";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
 
 import { pauseWorkflow, resumeWorkflow, setWorkspaceAutomationEnabled } from "../data";
@@ -510,6 +512,35 @@ describe.skipIf(!runPipelineIntegration)("time triggers (database)", () => {
     expect(runs).toHaveLength(2);
     expect(runs[0]!.error).toBe("OCCURRENCE_GONE");
   });
+
+  it("stays quiet about people an import brought in without starting automations", async () => {
+    const fx = await workspace();
+    const actor = { workspaceId: fx.workspaceId, userId: fx.userId };
+    async function importOne(email: string, triggerAutomations: boolean) {
+      const values = { firstName: "Imported", lastName: "Person", email, phone: "", location: "", linkedinUrl: "", githubUrl: "", websiteUrl: "", headline: "" };
+      const { runId } = await createImportRun(actor, { source: "csv", jobId: fx.jobId, rows: [{ rowNumber: 2, values }], autoStart: true, triggerAutomations });
+      for (let i = 0; i < 20; i += 1) if ((await tickImports({ runId })).runs === 0) break;
+      const [application] = await db
+        .select({ id: applications.id })
+        .from(applications)
+        .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+        .where(and(eq(applications.workspaceId, fx.workspaceId), eq(candidates.email, email)));
+      return application!.id;
+    }
+    const silent = await importOne(`silent-${randomUUID()}@example.test`, false);
+    const loud = await importOne(`loud-${randomUUID()}@example.test`, true);
+    const idleFlow = await publish(fx, "application.stage_idle", { [THRESHOLD_KEY]: "1d" });
+    const ageFlow = await publish(fx, "application.age_reached", { [THRESHOLD_KEY]: "1d" });
+    await scan(later(2 * DAY));
+    expect(await applicationsOf(idleFlow)).toEqual([loud]);
+    expect(await applicationsOf(ageFlow)).toEqual([loud]);
+
+    // A move made in Harly is a stay like any other; the imported date is still not theirs.
+    await move(fx, silent, fx.stages.interview!.id);
+    await scan(later(2 * DAY));
+    expect(await applicationsOf(idleFlow)).toEqual([loud, silent].sort());
+    expect(await applicationsOf(ageFlow)).toEqual([loud]);
+  }, 30_000);
 
   it("previews counts within the person's scope and creates nothing", async () => {
     const fx = await workspace();

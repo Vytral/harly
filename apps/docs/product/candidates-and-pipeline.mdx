@@ -631,7 +631,9 @@ source can be active in a workspace.
 
 Importing is silent. Imported people get no email, nobody is notified of new
 applicants, and no automation or webhook runs. Turn on **Run automations and
-webhooks for imported applications** for one import if you want them to. The
+webhooks for imported applications** for one import if you want them to. It also
+keeps [time triggers](/developers/automations#time-triggers) quiet: without it,
+neither the import date nor the stage they landed in starts one. The
 person who started the import is told when it finishes.
 
 Importing again is safe. Harly remembers which source record became which

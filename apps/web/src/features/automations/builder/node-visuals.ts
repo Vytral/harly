@@ -124,7 +124,7 @@ export function nodeCaption(node: WorkflowNode, t: BuilderT): string {
           { event: node.event, filter: { [THRESHOLD_KEY]: threshold, ...(runAgain ? { [RUN_AGAIN_KEY]: runAgain } : {}) } },
           t,
         );
-        return words.charAt(0).toUpperCase() + words.slice(1);
+        return t("nodes.caption.triggerWhen", { sentence: words });
       }
       if (node.filter && Object.keys(node.filter).length > 0) {
         return t("nodes.caption.triggerFiltered", { trigger: meta.label });

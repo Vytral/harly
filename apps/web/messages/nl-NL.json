@@ -13625,7 +13625,8 @@
           "waitForDocumentUpload": "Wachten op document-upload",
           "waitForEvent": "Wachten op gebeurtenis",
           "stopAutomation": "Automatisering stoppen",
-          "completeAutomation": "Automatisering afronden"
+          "completeAutomation": "Automatisering afronden",
+          "triggerWhen": "Wanneer {sentence}"
         }
       },
       "bindings": {

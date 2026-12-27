@@ -13625,7 +13625,8 @@
           "waitForDocumentUpload": "Esperar a que se suba el documento",
           "waitForEvent": "Esperar evento",
           "stopAutomation": "Detener automatización",
-          "completeAutomation": "Completar automatización"
+          "completeAutomation": "Completar automatización",
+          "triggerWhen": "Cuando {sentence}"
         }
       },
       "bindings": {
