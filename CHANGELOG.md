@@ -127,6 +127,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Moving an interview no longer leaves a second Zoom meeting behind when Zoom made it but its answer was lost.
 - **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
 - AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
 - **Privacy: a failed AI call no longer writes candidate data to the server log.** The error held the whole request, which could include a candidate's resume, and sometimes the model's answer. Only the status and the provider's error codes are logged now. **Check your old logs:** [how to find and handle them](https://docs.harly.dev/self-hosting/operations#candidate-data-in-logs-from-0-6-4-and-earlier).
