@@ -11988,7 +11988,7 @@
         "archive": "Archivieren",
         "archiveNamed": "{name} archivieren",
         "archiveTitle": "Diese Gesprächsart archivieren?",
-        "archiveDescription": "Sie kann nicht mehr ausgewählt werden und ist kein Standard mehr. Verschickte Einladungen bleiben unverändert.",
+        "archiveDescription": "Die Gesprächsart kann nicht mehr ausgewählt werden und ist kein Standard mehr. Verschickte Einladungen bleiben unverändert.",
         "addTitle": "Neue Gesprächsart",
         "editTitle": "Gesprächsart bearbeiten",
         "editorDescription": "Füllt neue Einladungen vor. Verschickte Einladungen behalten ihre eigene Kopie.",
