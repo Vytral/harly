@@ -6,7 +6,7 @@ import { EmailFallbackLink } from "./EmailFallbackLink";
 import type { SocialLink } from "./HarlyLayout";
 
 export type CandidatePortalNoticeProps = {
-  variant: "alreadyReceived" | "newLink";
+  variant: "alreadyReceived" | "newLink" | "resumeDraft";
   locale?: string | null;
   jobTitle: string;
   companyName: string;
@@ -17,6 +17,8 @@ export type CandidatePortalNoticeProps = {
   url?: string;
   /** The link signs the reader in, once. */
   signsIn?: boolean;
+  /** When a saved draft is deleted, already written out in the reader's language. */
+  expiresOn?: string;
 };
 
 export function candidatePortalNoticeSubject({
@@ -28,7 +30,7 @@ export function candidatePortalNoticeSubject({
   const t = emailTranslator(locale);
   return variant === "newLink"
     ? t("candidateNotice.newLink.subject", { company: companyName })
-    : t("candidateNotice.alreadyReceived.subject", { job: jobTitle });
+    : t(`candidateNotice.${variant}.subject`, { job: jobTitle });
 }
 
 /** Fixed text: nothing the person who filled in a form typed is repeated back. */
@@ -49,7 +51,7 @@ export function CandidatePortalNotice(props: CandidatePortalNoticeProps) {
         {t(`candidateNotice.${variant}.heading`)}
       </Text>
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t(`candidateNotice.${variant}.body`, { job: jobTitle, company: companyName })}
+        {t(`candidateNotice.${variant}.body`, { job: jobTitle, company: companyName, date: props.expiresOn ?? "" })}
       </Text>
       {url ? (
         <Section className="mt-2">
@@ -57,7 +59,7 @@ export function CandidatePortalNotice(props: CandidatePortalNoticeProps) {
             href={url}
             className="bg-brand text-[14px] leading-[1.5] font-inter text-fg-inverted inline-block border-none px-4 py-2.5 text-center box-border no-underline"
           >
-            {t("candidateNotice.button")}
+            {t(variant === "resumeDraft" ? "candidateNotice.resumeDraft.button" : "candidateNotice.button")}
           </Button>
           <EmailFallbackLink url={url} locale={locale} />
         </Section>

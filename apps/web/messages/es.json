@@ -993,6 +993,22 @@
           "assistant": {
             "title": "Asistente",
             "keywords": "nombre del asistente, avatar del chat, Harly AI, personalizar bot"
+          },
+          "usage": {
+            "title": "Uso y coste de la IA",
+            "keywords": "tokens, gasto, consumo, precio, uso por vacante"
+          },
+          "monthlyLimit": {
+            "title": "Límite mensual de tokens de IA",
+            "keywords": "presupuesto, tope, cuota, aviso"
+          },
+          "parallelRequests": {
+            "title": "Solicitudes de IA en paralelo",
+            "keywords": "concurrencia, velocidad, modelo local"
+          },
+          "testModel": {
+            "title": "Probar el modelo de IA",
+            "keywords": "conexión, Ollama, local, comprobar"
           }
         },
         "integrations": {
@@ -2448,7 +2464,8 @@
       "commentRequired": "Indica qué hay que cambiar cuando rechaces un puesto.",
       "invalidInput": "Esa solicitud no era válida. Actualiza la página e inténtalo de nuevo.",
       "notPermitted": "No tienes permiso para hacer eso.",
-      "lastRecruiter": "Un puesto necesita al menos un reclutador. Añade otro reclutador antes de quitar o cambiar a este."
+      "lastRecruiter": "Un puesto necesita al menos un reclutador. Añade otro reclutador antes de quitar o cambiar a este.",
+      "aiLimitReached": "Se alcanzó el límite mensual de tokens de IA. Un administrador puede subirlo en Ajustes, IA, Uso."
     },
     "lifecycle": {
       "reasons": {
@@ -2597,7 +2614,8 @@
       "allOffers": "Todas las ofertas",
       "offersTitle": "Ofertas abiertas",
       "viewPublic": "Ver página pública",
-      "criteria": "Criterios de puntuación"
+      "criteria": "Criterios de puntuación",
+      "interviewKits": "Guías de entrevista"
     },
     "applicationsTab": {
       "groupsLabel": "Postulaciones por etapa",
@@ -3634,7 +3652,9 @@
       "aiProvider": "Proveedor de IA",
       "emailSetup": "Configuración de correo",
       "replyRouting": "Enrutamiento de respuestas",
-      "jobCriteria": "Criterios de puntuación"
+      "jobCriteria": "Criterios de puntuación",
+      "jobInterviewKits": "Guías de entrevista",
+      "interviewKit": "Guía de entrevista"
     },
     "portalEmailChange": {
       "page": {
@@ -3669,6 +3689,21 @@
         "expiredBody": "Los enlaces funcionan durante 7 días. Puedes pedir otro a la misma dirección de correo.",
         "renew": "Enviarme un enlace nuevo",
         "signInInstead": "Entrar de otra forma"
+      },
+      "resumeDraft": {
+        "validTitle": "Continúa tu candidatura",
+        "validBody": "Tu borrador para {job} en {company}, guardado el {date}.",
+        "validNote": "Este enlace funciona una vez. Si no fuiste tú, cierra esta página.",
+        "submit": "Continuar",
+        "usedTitle": "Este enlace ya se usó",
+        "usedBody": "Cada enlace abre el borrador una sola vez. Puedes pedir otro al mismo correo.",
+        "expiredTitle": "Este enlace caducó",
+        "expiredBody": "Puedes pedir otro al mismo correo.",
+        "renew": "Envíame un enlace nuevo",
+        "openForm": "Abrir el formulario de candidatura",
+        "closedTitle": "Esta oferta ya no admite candidaturas",
+        "closedBody": "Tu borrador para {job} en {company} nunca se envió. Se borrará el {date}.",
+        "closedSubmit": "Borrar el borrador ahora"
       }
     },
     "notifications": {
@@ -4350,6 +4385,76 @@
           "hired": "{name} fue contratado.",
           "failed": "No se pudo contratar al candidato."
         }
+      },
+      "drafts": {
+        "offline": "Estás sin conexión. Lo que escribes se queda en este dispositivo; envíalo cuando vuelvas a tener conexión.",
+        "offlineNotKept": "Estás sin conexión. Deja esta página abierta y envía cuando vuelvas a tener conexión.",
+        "sentElsewhere": "Ya enviaste esta candidatura desde otra pestaña. No hace falta enviarla de nuevo.",
+        "linkFailed": "No pudimos abrir aquí el borrador guardado. Pide un enlace nuevo con «Guardar y terminar después».",
+        "restored": "Recuperamos lo que escribiste el {date}. Revísalo antes de enviar.",
+        "restoredFromLink": "Este es el borrador que guardaste el {date}. Revísalo antes de enviar.",
+        "resumeMissing": "El archivo de tu currículum ya no está disponible. Elígelo de nuevo.",
+        "changed": {
+          "title": "El formulario cambió desde entonces",
+          "questions": "Estas preguntas ahora están redactadas de otra forma, así que respóndelas de nuevo: {questions}",
+          "removed": "{count, plural, one {Ya no se hace # pregunta que respondiste.} other {Ya no se hacen # preguntas que respondiste.}}",
+          "required": "Ahora son obligatorios: {fields}",
+          "consent": "El texto de privacidad se actualizó. Léelo de nuevo antes de aceptar."
+        },
+        "startOver": "Borrarlo y empezar de nuevo",
+        "pending": {
+          "title": "En este dispositivo se empezó una candidatura",
+          "body": "Se modificó por última vez el {date}. Si es tuya, escribe el correo que usaste. Si no, bórrala.",
+          "email": "Correo que usaste",
+          "wrong": "No es el correo de este borrador.",
+          "continue": "Continuar"
+        },
+        "keptNotice": "Para que no se pierdan al recargar, tus respuestas se guardan en este navegador hasta 7 días.",
+        "notKeptNotice": "No se guarda nada en este dispositivo. Al recargar, el formulario se vacía.",
+        "dontKeep": "Equipo compartido: no guardar nada en este dispositivo",
+        "uploadLater": "La subida no terminó. El archivo sigue seleccionado y se enviará con tu candidatura.",
+        "uploading": "Subiendo tu currículum: {percent} %",
+        "uploadLabel": "Subida del currículum",
+        "submitOffline": "Estás sin conexión, así que no se envió nada. Vuelve a enviar cuando tengas conexión.",
+        "submitLost": "Se perdió la conexión. Vuelve a enviar: no se creará una segunda candidatura.",
+        "ai": {
+          "notice": "Un proveedor de IA lee tu currículum para rellenar este formulario.",
+          "without": "Leerlo sin IA"
+        },
+        "review": {
+          "title": "Revisa lo que se leyó de tu currículum",
+          "readByAi": "Un proveedor de IA leyó estos datos y puede haberse equivocado. No se rellena nada hasta que aceptes.",
+          "readByRules": "Estos datos se leyeron sin IA, con reglas de texto sencillas. No se rellena nada hasta que aceptes.",
+          "use": "Usar {field}",
+          "kept": "Lo que escribiste se queda como está: {fields}.",
+          "alsoSent": "También se envía con tu candidatura:",
+          "years": "{years}+ años de experiencia",
+          "remove": "Quitar {value}",
+          "accept": "Usar estos datos",
+          "discard": "No usarlos",
+          "announce": "Se leyeron datos de tu currículum. Revísalos antes de usarlos.",
+          "chip": "De tu currículum",
+          "undo": "Deshacer el autorrelleno"
+        },
+        "later": {
+          "title": "Guardar y terminar después",
+          "body": "Guardamos un borrador durante 14 días y enviamos a {email} un enlace de un solo uso. No se guardan tu consentimiento, tus respuestas voluntarias de autoidentificación ni tu foto, y la empresa no ve los borradores.",
+          "submit": "Enviarme un enlace",
+          "sending": "Guardando…",
+          "sent": "Si {email} puede recibirlo, el enlace va en camino. Puede tardar unos minutos. Si lo pediste varias veces, usa el correo más reciente.",
+          "offline": "Sin conexión. No se guardó nada en el servidor; inténtalo cuando tengas conexión.",
+          "errors": {
+            "closed": "Esta oferta ya no admite candidaturas.",
+            "invalid": "No se pudo guardar el borrador. Revisa tu nombre y correo.",
+            "captcha": "Completa la verificación al final del formulario y vuelve a intentarlo.",
+            "busy": "Demasiadas solicitudes. Inténtalo en una hora.",
+            "unavailable": "Ahora no se pueden enviar enlaces por correo."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Falta # dato por completar} other {Faltan # datos por completar}}",
+          "ready": "Todo lo obligatorio está completo"
+        }
       }
     },
     "automations": {
@@ -4720,7 +4825,8 @@
         "saving": "Guardando…",
         "recordAndResume": "Registrar y reanudar",
         "cancel": "Cancelar",
-        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly."
+        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly.",
+        "occurrenceGone": "No se ejecutó: el motivo ya no se cumple, por ejemplo la candidatura salió de la etapa o la entrevista cambió de hora."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5088,7 +5194,8 @@
           "hideSecret": "Ya lo guardé. Ocultar el secreto.",
           "defaultEndpointName": "Webhook de socio",
           "onlyThisTag": "Solo esta etiqueta",
-          "anyTag": "Cualquier etiqueta"
+          "anyTag": "Cualquier etiqueta",
+          "onTime": "Según el tiempo"
         },
         "action": {
           "action": "Acción",
@@ -5212,6 +5319,54 @@
         "valueHelp": "Al menos {min} caracteres, en una sola línea. No podrás volver a leerlo.",
         "cancel": "Cancelar",
         "save": "Guardar"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "¿Cuánto tiempo en la misma etapa?",
+          "applicationAgeReached": "¿Cuánto después de postularse?",
+          "interviewStartingSoon": "¿Cuánto antes de la entrevista?",
+          "interviewTimePassed": "¿Cuánto después de que termine la entrevista?",
+          "interviewFeedbackOverdue": "¿Cuánto después del plazo de la valoración?",
+          "offerExpiring": "¿Cuánto antes de que venza la oferta?",
+          "taskOverdue": "¿Cuánto después de la fecha de la tarea?",
+          "documentRequestOverdue": "¿Cuánto después del plazo de los documentos?"
+        },
+        "measure": "Qué medir",
+        "fixedTime": "Un número de días u horas",
+        "stageLimit": "El plazo propio de la etapa",
+        "stageLimitHelp": "El plazo que marca \"Sin movimiento\" en el tablero: el de cada etapa, o 14 días.",
+        "amount": "Cantidad",
+        "unit": "Unidad",
+        "units": {
+          "hours": {
+            "after": "horas después",
+            "before": "horas antes"
+          },
+          "days": {
+            "after": "días después",
+            "before": "días antes"
+          }
+        },
+        "startsNow": "Solo se actúa sobre lo que venza después de publicar. Un día son 24 horas.",
+        "stage": "Solo en esta etapa",
+        "anyStage": "Cualquier etapa",
+        "runAgain": {
+          "label": "Con qué frecuencia por candidatura",
+          "always": "Cada vez",
+          "once": "Una vez por candidatura",
+          "stage": "Una vez por paso por una etapa",
+          "cooldown": "De nuevo solo pasados unos días",
+          "days": "Días de espera"
+        },
+        "preview": {
+          "check": "Ver qué vence ahora",
+          "checking": "Comprobando…",
+          "unavailable": "Completa los ajustes de arriba para ver el recuento. También necesitas permiso para ver candidatos.",
+          "passed": "{count, plural, =0 {Hoy no hay nada que ya haya superado este momento.} one {# candidatura ya lo superó. Publicar no la ejecutará.} other {# candidaturas ya lo superaron. Publicar no las ejecutará.}}",
+          "upcoming": "{count, plural, =0 {Nada vence en los próximos 7 días.} one {# vence en los próximos 7 días.} other {# vencen en los próximos 7 días.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "No se envió ni cambió nada."
+        }
       }
     },
     "candidates": {
@@ -5244,7 +5399,9 @@
         "updated": "Actualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} criterios respaldados con evidencia",
         "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
-        "disqualifier": "Descalificador"
+        "disqualifier": "Descalificador",
+        "scoredAtLimit": "Límite mensual de IA alcanzado: puntuado con las reglas.",
+        "limitedByAiLimit": "Puntuado con las reglas porque se alcanzó el límite mensual de IA. Revísalo antes de decidir."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar correo a # candidato} other {Enviar correo a # candidatos}}",
@@ -8472,9 +8629,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Hasta {max} postulaciones a la vez; hay {count} seleccionadas.",
-        "limitNotice": "Hay {count} postulaciones seleccionadas. Mover, contratar, rechazar y reactivar admiten hasta {max} a la vez.",
-        "ownerLimitNotice": "Asignar un responsable admite hasta {max}.",
-        "keepFirst": "Conservar las primeras {max}",
         "notShown": "{count, plural, one {# no se ve en pantalla} other {# no se ven en pantalla}}",
         "notReopenable": "Solo se pueden reactivar postulaciones rechazadas o retiradas."
       },
@@ -8717,7 +8871,7 @@
         "couldNotLoad": "No se pudieron cargar más candidatos. Inténtalo de nuevo.",
         "selectAllMatching": "Seleccionar las {count} coincidencias",
         "selectLimit": "Hay {count} coincidencias. Se pueden seleccionar hasta {max} a la vez.",
-        "selectedShown": "Se seleccionaron las {shown} a la vista. Se pueden seleccionar hasta {max} a la vez.",
+        "selectedShown": "Se han seleccionado los {shown} visibles. Aquí se pueden seleccionar hasta {max} a la vez; la vista de lista llega a todos.",
         "filteredDragHint": "Vista filtrada: la tarjeta que sueltes sobre otra queda junto a ella y los candidatos ocultos conservan su orden. Una tarjeta soltada al final va al final de la columna, o después de la última a la vista si quedan más por cargar.",
         "partialDragHint": "Hay columnas cargadas en parte: una tarjeta soltada al final queda justo después de la última a la vista."
       }
@@ -10000,6 +10154,21 @@
           "webhooks_off": "Webhooks desactivados",
           "retention_paused": "Retención de datos en pausa",
           "import_credentials_erased": "Credenciales de importación borradas"
+        },
+        "notices": {
+          "automationPaused": "La automatización «{name}» queda en pausa hasta que vuelvas a actualizar, porque 0.6 no admite {kind, select, trigger {su desencadenante ({detail})} reentryLimit {su límite de reentrada} step {uno de sus pasos ({detail})} action {una de sus acciones ({detail})} actionVersion {esta versión de una acción ({detail})} waitMode {su modo de espera ({detail})} waitKind {su tipo de espera ({detail})} waitEvent {el evento que espera ({detail})} operator {un operador de condición ({detail})} field {un campo de condición ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {Se cancela # importación sin terminar. Cuando vuelvas a actualizar, ejecútala de nuevo: nada se añade dos veces.} many {Se cancelan # importaciones sin terminar. Cuando vuelvas a actualizar, ejecútalas de nuevo: nada se añade dos veces.} other {Se cancelan # importaciones sin terminar. Cuando vuelvas a actualizar, ejecútalas de nuevo: nada se añade dos veces.}}",
+          "receivedEmail": "0.6 no puede desactivar el correo de confirmación de la candidatura: las nuevas personas candidatas volverán a recibirlo.",
+          "teamSender": "0.6 envía el correo a candidatos con el nombre del miembro, no con el del equipo.",
+          "preferences": "0.6 ignora las preferencias personales de notificación: el equipo puede recibir correos que había desactivado.",
+          "bookingLinks": "{count, plural, one {# enlace de reserva abierto no funcionará hasta que vuelvas a actualizar.} many {# enlaces de reserva abiertos no funcionarán hasta que vuelvas a actualizar.} other {# enlaces de reserva abiertos no funcionarán hasta que vuelvas a actualizar.}}",
+          "candidateLinks": "{count, plural, one {# enlace enviado por correo a candidatos no funcionará hasta que vuelvas a actualizar.} many {# enlaces enviados por correo a candidatos no funcionarán hasta que vuelvas a actualizar.} other {# enlaces enviados por correo a candidatos no funcionarán hasta que vuelvas a actualizar.}}",
+          "bulkOperations": "{count, plural, one {# operación masiva sin terminar se detiene hasta que vuelvas a actualizar.} many {# operaciones masivas sin terminar se detienen hasta que vuelvas a actualizar.} other {# operaciones masivas sin terminar se detienen hasta que vuelvas a actualizar.}}",
+          "recordsSetAside": "{count, plural, one {# registro sobre candidatos queda apartado en el esquema de base de datos harly_rollback. Las exportaciones de datos de 0.6 no lo incluyen. Al borrar o anonimizar a una persona se eliminan los suyos; se borra a los {days} días y, si no vas a volver a actualizar, descártalo ahora (harly downgrade discard).} many {# registros sobre candidatos quedan apartados en el esquema de base de datos harly_rollback. Las exportaciones de datos de 0.6 no los incluyen. Al borrar o anonimizar a una persona se eliminan los suyos; se borran a los {days} días y, si no vas a volver a actualizar, descártalos ahora (harly downgrade discard).} other {# registros sobre candidatos quedan apartados en el esquema de base de datos harly_rollback. Las exportaciones de datos de 0.6 no los incluyen. Al borrar o anonimizar a una persona se eliminan los suyos; se borran a los {days} días y, si no vas a volver a actualizar, descártalos ahora (harly downgrade discard).}}",
+          "skippedChanged": "{record}: se cambió o se eliminó mientras se usaba 0.6",
+          "skippedErased": "{record}: la persona candidata fue borrada o anonimizada",
+          "skippedNewer": "{record}: una fila más reciente ocupó su lugar",
+          "skippedParent": "{record}: se eliminó el registro del que dependía"
         }
       }
     },
@@ -10090,7 +10259,11 @@
         "endpointProxyOnly": "Úsalo para una pasarela o un proxy (LiteLLM, Azure API Management) o para un servidor de modelos como Ollama, LM Studio o vLLM.",
         "endpointProviderProxy": "Úsalo para tu propio proxy o pasarela delante de {provider}. Los hosts fuera del dominio propio de {provider} se rechazan; para esos casos, elige compatible con OpenAI.",
         "onWithModel": "Activada",
-        "onWithHeuristics": "Activada (heurísticas)"
+        "onWithHeuristics": "Activada (heurísticas)",
+        "autoScoreRulesDescription": "Puntúa cada candidatura al llegar, con las reglas integradas mientras no haya un modelo activo.",
+        "usageTitle": "Uso y límites",
+        "usageDescription": "Tokens por mes, vacante y modelo, el límite mensual y una prueba del modelo.",
+        "usageOpen": "Ver uso"
       },
       "assistantBrandingCard": {
         "saved": "Asistente guardado",
@@ -11653,9 +11826,42 @@
         "noteSent": "Enviado. El equipo te responderá.",
         "noteFailed": "Tu mensaje no se ha enviado. Vuelve a intentarlo.",
         "bookedTitle": "Tu entrevista está reservada",
-        "bookedBody": "Te hemos enviado la confirmación por correo. Para cambiarla, responde a ese correo.",
+        "bookedBody": "Te hemos enviado la confirmación por correo. Guarda ese correo: su enlace te trae de vuelta aquí.",
         "downloadCalendar": "Descargar archivo de calendario",
-        "googleCalendar": "Añadir a Google Calendar"
+        "googleCalendar": "Añadir a Google Calendar",
+        "movedNotice": "Tu entrevista se ha cambiado. Te estamos enviando la nueva hora por correo.",
+        "changed": "La entrevista ha cambiado entretanto. Así está ahora.",
+        "whereYouAre": "Donde estás ahora: {date}",
+        "changeHeading": "Cambiar o cancelar",
+        "changeUntil": "Puedes cambiarla hasta el {date}.",
+        "movesLeft": "{count, plural, one {Puedes moverla # vez más.} other {Puedes moverla # veces más.}}",
+        "chooseAnother": "Elegir otra hora",
+        "cancelInterview": "Cancelar la entrevista",
+        "askTeam": "Enviar una nota al equipo",
+        "askLabel": "¿Qué habría que cambiar?",
+        "moveBody": "Tu hora actual sigue reservada hasta que confirmes otra. Avisamos al equipo y se actualiza el evento de tu calendario.",
+        "noOtherTimes": "Ahora mismo no hay otras horas. Tu entrevista se queda como está.",
+        "keepTime": "Mantener la hora actual",
+        "reasonLabel": "Motivo (opcional, solo lo ve el equipo de selección)",
+        "changeFailed": "Algo ha fallado. No se ha cambiado nada. Inténtalo de nuevo.",
+        "cancelTitle": "¿Cancelar esta entrevista?",
+        "cancelBodyRebook": "Se libera tu hora y avisamos al equipo. Después podrás elegir otra en esta página.",
+        "cancelBodyFinal": "Se libera tu hora y avisamos al equipo. No podrás elegir otra en esta página; puedes enviar una nota al equipo.",
+        "cancelConfirm": "Sí, cancelar la entrevista",
+        "cancelling": "Cancelando…",
+        "keepInterview": "Conservar la entrevista",
+        "cancelledTitle": "Tu entrevista está cancelada",
+        "cancelledBody": "Para quedar en otro momento, envía una nota al equipo.",
+        "cancelledChoose": "Tu entrevista se ha cancelado. Puedes elegir otra hora aquí abajo.",
+        "refused": {
+          "not_allowed": "La hora no se puede cambiar en esta página.",
+          "too_late": "Queda muy poco para la entrevista y ya no se puede cambiar la hora aquí.",
+          "limit": "Este enlace no permite mover la entrevista otra vez."
+        },
+        "cancelRefused": {
+          "not_allowed": "No se puede cancelar en esta página.",
+          "too_late": "Queda muy poco para la entrevista y ya no se puede cancelar aquí."
+        }
       },
       "invitations": {
         "tabsLabel": "Vistas del calendario",
@@ -11704,7 +11910,8 @@
           "expired": "Caducada",
           "revoked": "Revocada",
           "on_hold": "En espera (rechazo pendiente)",
-          "closed": "Ya no está abierta"
+          "closed": "Ya no está abierta",
+          "canceled": "Cancelada por el candidato"
         },
         "fields": {
           "application": "Candidatura",
@@ -11739,7 +11946,8 @@
           "not_open": "La invitación ya no está abierta. Una entrevista reservada se cancela como entrevista.",
           "already_open": "Ya hay otra invitación abierta de este tipo.",
           "failed": "Algo ha fallado. Vuelve a intentarlo."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}"
       }
     },
     "candidateFilters": {
@@ -12121,7 +12329,8 @@
         "add": "Añadir seleccionados ({count})",
         "dismiss": "Descartar",
         "not_configured": "No hay proveedor de IA configurado. Estas sugerencias salen de la oferta.",
-        "failed": "El proveedor de IA no respondió. Estas sugerencias salen de la oferta."
+        "failed": "El proveedor de IA no respondió. Estas sugerencias salen de la oferta.",
+        "limit": "Se alcanzó el límite mensual de IA. Estas sugerencias salen solo del texto de la oferta."
       },
       "copy": {
         "open": "Copiar de otra oferta",
@@ -12237,7 +12446,8 @@
           "application_answer": "Respuesta del formulario",
           "profile": "Perfil"
         },
-        "notInMaterial": "El texto citado no está en la candidatura."
+        "notInMaterial": "El texto citado no está en la candidatura.",
+        "limitReached": "Se alcanzó el límite mensual de IA; esta vista previa usó las reglas."
       },
       "model": {
         "intro": "La oferta, los criterios y el material de la candidatura tal como los envía una evaluación. Solo lectura. Las marcas aleatorias que rodean el texto cambian en cada llamada.",
@@ -12250,6 +12460,10 @@
         "twoCalls": "Puede seguir una segunda petición, con algunos criterios, sus citas y el texto que las rodea, para comprobar que cada cita respalda su veredicto.",
         "instructions": "Instrucciones",
         "request": "Petición {number} de {total}"
+      },
+      "defaultNames": {
+        "experience": "Experiencia",
+        "education": "Formación"
       }
     },
     "comms": {
@@ -12881,6 +13095,110 @@
       },
       "offNoteSettings": "Por ahora no incluye: {features}. Puedes activarlo abajo, en las opciones del portal."
     },
+    "interviewKits": {
+      "link": "Guía de entrevista",
+      "warnings": {
+        "advice": "Puede tocar un tema delicado ({topics}). Pregunta solo lo que exige el puesto. Es un consejo basado en una lista de palabras, no una revisión legal.",
+        "topics": {
+          "age": "edad",
+          "graduation_year": "año de graduación",
+          "gender": "género",
+          "nationality": "origen o nacionalidad",
+          "native_speaker": "lengua materna",
+          "family": "familia",
+          "health": "salud",
+          "religion": "religión",
+          "appearance": "apariencia"
+        }
+      },
+      "view": {
+        "title": "Guía de entrevista",
+        "print": "Imprimir",
+        "tabs": {
+          "kit": "Guía",
+          "resume": "Currículum"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min previstos",
+        "gap": "La candidatura aún no muestra evidencias",
+        "otherCriteria": "No forman parte de esta entrevista",
+        "noKit": "No hay guía para esta entrevista. Puedes tomar notas en cada criterio.",
+        "notesPrivate": "Tus notas se guardan en este navegador y solo las ves tú hasta que las envíes como evaluación.",
+        "submit": "Enviar evaluación",
+        "saving": "Guardando…",
+        "blocked": {
+          "afterInterviewEnds": "Podrás enviar cuando termine la entrevista.",
+          "interviewNotHeld": "Esta entrevista no se realizó."
+        },
+        "download": "Descargar {file}",
+        "noResume": "No hay currículum."
+      },
+      "editor": {
+        "title": "Guías de entrevista",
+        "subtitle": "Qué cubre cada entrevista, qué preguntar y qué no cubre ninguna todavía.",
+        "noCriteria": "Publica primero los criterios de puntuación. Las guías se basan en ellos.",
+        "toCriteria": "Ir a los criterios",
+        "coverage": {
+          "title": "Cobertura",
+          "none": "Ninguna entrevista lo cubre"
+        },
+        "defaultKit": "Todas las etapas (por defecto)",
+        "removedStage": "Etapa eliminada",
+        "kitFor": "Guía para",
+        "written": "escrita",
+        "askAi": "Sugerir preguntas con IA",
+        "asking": "Pensando…",
+        "versionHelp": "Al guardar, la guía queda ligada a la versión {version} de los criterios. Publicar otra versión no cambia una guía guardada.",
+        "outdated": "Esta guía usa la versión {pinned}. La publicada es la {current}; al guardar, la guía pasa a ella.",
+        "intro": "Nota para entrevistadores",
+        "private": "Criterio privado",
+        "questionLabel": "Pregunta {number} sobre {criterion}",
+        "removeQuestion": "Quitar la pregunta {number} de {criterion}",
+        "addQuestion": "Añadir pregunta",
+        "suggestions": "Sugerencias ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Tu equipo",
+          "ai": "IA"
+        },
+        "templates": {
+          "skill": {
+            "first": "Cuéntame una tarea reciente en la que usaste {label}. ¿Cuál fue tu parte?",
+            "second": "¿Qué fue difícil con {label} y cómo lo resolviste?"
+          },
+          "experience_years": {
+            "first": "Recorre tu experiencia en {label}. ¿Dónde tuviste más responsabilidad?",
+            "second": "¿Qué decisión sobre {label} tomarías hoy de otra forma?"
+          },
+          "education": {
+            "first": "¿Cómo has aplicado en el trabajo lo aprendido en {label}?",
+            "second": "¿Qué tuviste que aprender en el trabajo más allá de {label}?"
+          },
+          "language": {
+            "first": "¿Qué situaciones de trabajo has resuelto en {label}?",
+            "second": "Explícame en {label} un trabajo reciente."
+          },
+          "certification": {
+            "first": "¿Dónde has aplicado {label} en la práctica?",
+            "second": "¿Cómo mantienes al día tus conocimientos de {label}?"
+          },
+          "other": {
+            "first": "Dame un ejemplo concreto que muestre {label}.",
+            "second": "¿Qué dirían sobre {label} quienes trabajaron contigo?"
+          }
+        },
+        "minutes": "Minutos",
+        "types": "Tipos de entrevista",
+        "typesHelp": "Sin selección: todas las entrevistas.",
+        "revealing": "Repite el texto de un criterio privado o de una orientación privada. Quien no puede leer los criterios no lo verá.",
+        "save": "Guardar guía",
+        "saving": "Guardando…",
+        "saved": "Guía guardada",
+        "delete": "Eliminar guía",
+        "deleteTitle": "¿Eliminar esta guía?",
+        "deleteDescription": "Se borran su nota y sus preguntas. Las evaluaciones enviadas no cambian."
+      }
+    },
     "importRuns": {
       "title": "Importaciones",
       "backToCandidates": "Candidatos",
@@ -13168,6 +13486,128 @@
         "keptTitle": "Lo que se conservó"
       }
     },
+    "aiUsage": {
+      "title": "Uso y límites de IA",
+      "back": "Volver a los ajustes de IA",
+      "intro": "Tokens usados por este espacio de trabajo. Los meses empiezan a medianoche en {timeZone}.",
+      "thisMonth": "Este mes frente al límite",
+      "usedOfLimit": "{used} de {limit} tokens ({percent} %)",
+      "noLimit": "No hay límite mensual. No se rechaza nada.",
+      "levelOk": "Quedan {left} tokens. Se avisa a propietarios y administradores al {percent} %.",
+      "levelClose": "Cerca del límite: quedan {left} tokens.",
+      "levelReached": "Se alcanzó el límite. Las nuevas llamadas a la IA se rechazan hasta el mes que viene o hasta que lo subas.",
+      "byMonth": "Tokens de los últimos 12 meses",
+      "month": "Mes",
+      "tokens": "Tokens",
+      "detailOf": "Detalle de {month}",
+      "calls": "{count, plural, one {# llamada al modelo} other {# llamadas al modelo}}",
+      "evaluations": "Evaluaciones realizadas",
+      "evaluationsSplit": "{ai} por el modelo, {rules} por las reglas",
+      "atLimitCount": "Puntuadas por reglas al llegar al límite",
+      "atLimitCountHint": "Marcadas en el candidato para que las revise una persona",
+      "secondCheck": "Segunda comprobación de la evidencia",
+      "secondCheckHint": "{percent} % de los tokens del mes",
+      "estimatedNote": "{tokens} de estos tokens son estimados: el proveedor no informó del uso (habitual con modelos locales).",
+      "reservedNote": "{tokens} tokens están reservados para llamadas sin respuesta (en curso, canceladas o interrumpidas). Cuentan para el límite.",
+      "noUsage": "No hubo llamadas a la IA este mes.",
+      "bySurface": "Por función",
+      "feature": "Función",
+      "byModel": "Por modelo",
+      "model": "Modelo",
+      "listPrice": "Precio de lista",
+      "notPriced": "Sin precio",
+      "priceNote": "Estimado con el precio público de los modelos alojados; no es tu factura. No incluye descuentos, caché ni impuestos. Los modelos locales y los endpoints propios no tienen precio.",
+      "byJob": "Por vacante",
+      "job": "Vacante",
+      "otherJobs": "Otras vacantes (eliminadas, fuera de tu acceso o fuera de las 10 primeras)",
+      "noJob": "Sin vacante asociada",
+      "callsHead": "Llamadas",
+      "atLimitTitle": "Qué pasa al llegar al límite",
+      "atLimitIntro": "El trabajo ya empezado termina, así que el mes puede cerrar algo por encima del límite.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Evaluación automática",
+          "effect": "Las nuevas candidaturas se puntúan con las reglas, se marcan así y quedan pendientes de revisión. Una evaluación de IA guardada no se sustituye."
+        },
+        "manualEvaluation": {
+          "name": "Botón de evaluar",
+          "effect": "Igual, y se explica el motivo a quien pulsó."
+        },
+        "runs": {
+          "name": "Reevaluaciones masivas",
+          "effect": "Se pausan y esperan. Reanúdalas tras subir el límite o el mes que viene."
+        },
+        "automations": {
+          "name": "Paso de puntuación en automatizaciones",
+          "effect": "El paso falla y el motivo queda en el historial. No se guarda puntuación."
+        },
+        "previews": {
+          "name": "Vistas previas y sugerencias de criterios",
+          "effect": "Muestran el resultado de las reglas e indican que se alcanzó el límite."
+        },
+        "chat": {
+          "name": "Chat del asistente",
+          "effect": "Un mensaje nuevo recibe el aviso de que se alcanzó el límite."
+        },
+        "writing": {
+          "name": "Borradores, resúmenes, sugerencias y emparejamiento",
+          "effect": "No hacen nada y explican el motivo. Puedes escribirlo tú."
+        },
+        "resumes": {
+          "name": "Lectura de currículums",
+          "effect": "Los lee el analizador integrado. Los candidatos no notan nada."
+        },
+        "duplicates": {
+          "name": "Búsqueda automática de duplicados",
+          "effect": "Se omite para las candidaturas que lleguen mientras tanto."
+        },
+        "test": {
+          "name": "Prueba del modelo",
+          "effect": "Sigue funcionando y sus tokens se cuentan."
+        }
+      },
+      "surfaces": {
+        "score": "Evaluaciones",
+        "score_preview": "Vistas previas de criterios",
+        "score_support": "Segunda comprobación de la evidencia",
+        "score_support_preview": "Segunda comprobación en vistas previas",
+        "chat": "Chat del asistente",
+        "candidate_email_draft": "Borradores de correo",
+        "mailbox_summary": "Resúmenes de conversaciones",
+        "mailbox_reply": "Sugerencias de respuesta",
+        "parse_resume": "Autocompletado desde el currículum",
+        "parse_resume_profile": "Perfil a partir del currículum",
+        "refine_scorecard": "Redacción de comentarios",
+        "suggest-criteria": "Sugerencias de criterios",
+        "suggest-questions": "Sugerencias de preguntas de entrevista",
+        "suggest_scorecard_attributes": "Sugerencias para la ficha de evaluación",
+        "summarize_notes": "Resúmenes de notas de entrevista",
+        "detect_duplicates": "Detección de duplicados",
+        "interview_brief": "Informes previos de entrevista",
+        "job_draft": "Borradores de vacantes",
+        "screening_questions": "Preguntas de criba",
+        "pipeline_summary": "Titular del pipeline",
+        "matching_embedding": "Emparejamiento de candidatos",
+        "connection_test": "Pruebas del modelo"
+      },
+      "settings": {
+        "limit": "Límite mensual de tokens",
+        "limitNone": "Sin límite",
+        "limitHelp": "Tokens de entrada y salida juntos. Vacío significa sin límite. Se avisa a propietarios y administradores al {percent} % y al llegar al límite. Los cambios valen desde la siguiente llamada.",
+        "parallel": "Solicitudes en paralelo en las reevaluaciones",
+        "parallelDefault": "Predeterminado del proveedor",
+        "parallelHelp": "De 1 a 64. Vacío usa 1 con modelos locales y endpoints propios, y 4 en los demás. Solo afecta a las reevaluaciones.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Límites guardados",
+        "testHelp": "Prueba el modelo guardado con una persona y dos criterios inventados. No se envían datos de candidatos ni de vacantes.",
+        "test": "Probar modelo",
+        "testing": "Probando…",
+        "testOk": "Funciona: {seconds} s por evaluación.",
+        "testReports": "El proveedor informa del uso de tokens.",
+        "testNoUsage": "El proveedor no informa del uso de tokens; se estimará."
+      }
+    },
     "bulk": {
       "actions": {
         "move": "Mover de etapa",
@@ -13229,7 +13669,8 @@
           "tag": "Etiquetar a {count, plural, one {# persona} other {# personas}}",
           "pool": "Añadir a {count, plural, one {# persona} other {# personas}}",
           "email": "Escribir a {count, plural, one {# persona} other {# personas}}"
-        }
+        },
+        "moveNeedsOneJob": "Estas personas no son todas de la misma vacante. Filtra la lista por vacante o muévelas desde el pipeline de esa vacante."
       },
       "error": {
         "notAllowed": "No tienes permiso para hacer esto.",
@@ -13286,7 +13727,9 @@
         "view": "Ver resultados",
         "dismiss": "Ocultar: {action}",
         "undoHint": "Deshacer devuelve las candidaturas a su sitio. No recupera ofertas retiradas ni entrevistas canceladas.",
-        "undoEmailSent": "No se puede deshacer porque ya se ha enviado un correo."
+        "undoEmailSent": "No se puede deshacer porque ya se ha enviado un correo.",
+        "startedBy": "{action} (iniciada por {name})",
+        "formerMember": "un antiguo miembro"
       }
     }
   },
@@ -13473,6 +13916,46 @@
             "label": "Vacante cerrada",
             "blurb": "Una vacante se cierra a mano, por estar cubierta o por vencimiento.",
             "phrase": "se cierra una vacante"
+          },
+          "applicationStageIdle": {
+            "label": "Tiempo en una etapa",
+            "blurb": "Una candidatura lleva un tiempo en la misma etapa.",
+            "phrase": "una candidatura se queda en una etapa"
+          },
+          "applicationAgeReached": {
+            "label": "Tiempo desde la postulación",
+            "blurb": "Ha pasado un tiempo desde que la persona se postuló.",
+            "phrase": "pasa un tiempo desde una postulación"
+          },
+          "interviewStartingSoon": {
+            "label": "Antes de una entrevista",
+            "blurb": "Se acerca una entrevista.",
+            "phrase": "se acerca una entrevista"
+          },
+          "interviewTimePassed": {
+            "label": "Después de una entrevista",
+            "blurb": "Ha pasado un tiempo desde que terminó una entrevista.",
+            "phrase": "termina una entrevista"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Valoración atrasada",
+            "blurb": "La valoración de un entrevistador ha superado su plazo.",
+            "phrase": "una valoración se atrasa"
+          },
+          "offerExpiring": {
+            "label": "Oferta a punto de vencer",
+            "blurb": "Una oferta enviada está cerca de su fecha límite.",
+            "phrase": "una oferta está a punto de vencer"
+          },
+          "taskOverdue": {
+            "label": "Tarea atrasada",
+            "blurb": "Una tarea de una candidatura ha superado su fecha.",
+            "phrase": "una tarea se atrasa"
+          },
+          "documentRequestOverdue": {
+            "label": "Solicitud de documentos atrasada",
+            "blurb": "Los documentos pedidos no han llegado a tiempo.",
+            "phrase": "una solicitud de documentos se atrasa"
           }
         },
         "operators": {
@@ -13952,7 +14435,27 @@
         "approvalStep": "una aprobación",
         "eventWaitStep": "una espera de evento",
         "noConfiguredSteps": "sin pasos configurados",
-        "chosen": "el elegido"
+        "chosen": "el elegido",
+        "time": {
+          "applicationStageIdle": "una candidatura lleva {duration} en su etapa",
+          "applicationAgeReached": "han pasado {duration} desde una postulación",
+          "interviewStartingSoon": "una entrevista empieza en {duration}",
+          "interviewTimePassed": "han pasado {duration} desde que terminó una entrevista",
+          "interviewFeedbackOverdue": "una valoración lleva {duration} de retraso",
+          "offerExpiring": "una oferta enviada vence en {duration}",
+          "taskOverdue": "una tarea lleva {duration} de retraso",
+          "documentRequestOverdue": "una solicitud de documentos lleva {duration} de retraso",
+          "stageLimit": "una candidatura alcanza el plazo de su etapa"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "days": "{count, plural, one {# día} other {# días}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (una vez por candidatura)",
+          "stage": "{trigger} (una vez por paso por una etapa)",
+          "cooldown": "{trigger} (de nuevo solo tras {days, plural, one {# día} other {# días}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -13996,7 +14499,8 @@
           "waitForDocumentUpload": "Esperar a que se suba el documento",
           "waitForEvent": "Esperar evento",
           "stopAutomation": "Detener automatización",
-          "completeAutomation": "Completar automatización"
+          "completeAutomation": "Completar automatización",
+          "triggerWhen": "Cuando {sentence}"
         }
       },
       "bindings": {
@@ -14057,7 +14561,9 @@
       "validation": {
         "chooseEmailTemplate": "Elige una plantilla de correo o escribe un asunto y un cuerpo.",
         "fillIn": "Completa {field}.",
-        "automation": "Automatización"
+        "automation": "Automatización",
+        "timeThresholdRequired": "Elige cuánto antes o después de la fecha empieza.",
+        "runAgainInvalid": "Elige cada cuánto puede volver a ejecutarse."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Tu copia tiene “{title}”; la copia del servidor no.",
@@ -14437,7 +14943,10 @@
         },
         "withdrewInPortal": "Se retiró desde el portal",
         "withdrewInPortalBecause": "Se retiró desde el portal ({reason})",
-        "emailChanged": "Cambió su correo desde el portal"
+        "emailChanged": "Cambió su correo desde el portal",
+        "interviewMovedByCandidate": "El candidato cambió la entrevista",
+        "interviewCanceledByCandidate": "El candidato canceló la entrevista",
+        "interviewMovedFromTo": "De {from} a {to}"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -14455,7 +14964,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Debe quedar activado al menos un método de inicio de sesión que funcione. Activa la contraseña o los códigos de acceso, o termina antes de configurar el correo o OAuth."
+        "noUsableMethod": "Debe quedar activado al menos un método de inicio de sesión que funcione. Activa la contraseña o los códigos de acceso, o termina antes de configurar el correo o OAuth.",
+        "noWayForNewCandidates": "Las nuevas personas candidatas no podrían entrar: sin correo saliente no pueden obtener una contraseña. Mantén los códigos de acceso o un proveedor de inicio de sesión, o configura el correo."
       },
       "applicationProgress": {
         "orgFallback": "El equipo",
@@ -14812,7 +15322,8 @@
         "candidateBulk": "Mensaje al candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Nuevo enlace de acceso",
-        "teamDigest": "Resumen para el equipo"
+        "teamDigest": "Resumen para el equipo",
+        "applicationDraftLink": "Enlace a un borrador de candidatura"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -15383,11 +15894,32 @@
         "title": "Nuevo currículum de {name}",
         "body": "Las evaluaciones existentes no se volvieron a ejecutar."
       },
+      "aiLimitWarning": {
+        "title": "El uso de IA superó el {percent} % del límite del mes"
+      },
+      "aiLimitReached": {
+        "title": "Se alcanzó el límite mensual de tokens de IA"
+      },
       "bulkFinished": {
         "title": "Acción masiva terminada: {done} de {total} hechos"
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} actualizó varias candidaturas de {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} detuvo tu acción masiva. Lo que ya se hizo no cambia."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} ha cambiado su entrevista",
+        "body": "Para {job}. La nueva hora está en su perfil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} ha cambiado una entrevista con un rechazo pendiente",
+        "body": "Para {job}. Se cancelará cuando se le comunique el rechazo. Revisa la hora."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} ha cancelado su entrevista",
+        "body": "Para {job}. La hora vuelve a estar libre."
       },
       "unavailable": {
         "title": "Un aviso sobre un registro que ya no puedes abrir"
@@ -16683,7 +17215,9 @@
         "selfId": {
           "consentRequired": "Marca la casilla para compartir tus respuestas de autoidentificación o deja esas preguntas en blanco.",
           "invalidAnswer": "Una de las respuestas de autoidentificación no es una opción válida."
-        }
+        },
+        "jobClosed": "Esta oferta ya no admite candidaturas, así que no se envió nada.",
+        "formChanged": "El formulario cambió mientras tenías la página abierta, así que no se envió nada. Recarga la página: lo que escribiste se conserva en este dispositivo, salvo que lo hayas desactivado."
       },
       "validation": {
         "urlInvalid": "Introduce una URL válida.",
@@ -17331,6 +17865,25 @@
         "edited": "Editada después de la importación.",
         "activity": "Tiene actividad después de la importación.",
         "other_records": "Tiene otros registros añadidos después de la importación."
+      }
+    },
+    "aiUsage": {
+      "limitReached": "Se alcanzó el límite mensual de tokens de IA. Un administrador puede subirlo en Ajustes, IA, Uso.",
+      "evaluationKept": "Se alcanzó el límite mensual de tokens de IA; la evaluación de IA actual no se ha cambiado.",
+      "invalidLimits": "Introduce un número entero mayor que cero y de 1 a 64 solicitudes en paralelo.",
+      "testRateLimited": "Demasiadas pruebas. Inténtalo de nuevo en unos minutos.",
+      "testNotConfigured": "Activa primero un proveedor de IA.",
+      "testFailed": "El modelo no superó la prueba: {reason}",
+      "testNoReason": "sin respuesta utilizable"
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Esa etapa ya no existe. Recarga la página.",
+        "invalid": "Los criterios o los tipos de entrevista han cambiado. Recarga y revisa la guía.",
+        "conflict": "Otra persona guardó esta guía entretanto. Recarga para ver su versión.",
+        "no_criteria": "No hay criterios publicados sobre los que preguntar.",
+        "not_configured": "No hay ningún proveedor de IA configurado.",
+        "rate_limited": "Demasiadas solicitudes. Espera unos minutos."
       }
     }
   },

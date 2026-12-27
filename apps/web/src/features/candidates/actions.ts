@@ -28,6 +28,7 @@ import {
   mailThreads,
   type CandidateExperienceEntry,
 } from "@harly/db";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { verifyResumeUpload } from "@/features/applications/resume-upload";
 import { isAiAnonymizationBlockedError } from "@/lib/ai/candidate-context";
@@ -2056,6 +2057,7 @@ export async function generateEmailDraftAction(input: {
     if (isAiAnonymizationBlockedError(error)) {
       return { ok: false, error: error.message };
     }
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     console.error("Email draft AI failed", error);
     return {
       ok: false,
@@ -2441,6 +2443,7 @@ export async function refineScorecardTextAction(input: {
     if (isAiAnonymizationBlockedError(error)) {
       return { ok: false, error: error.message };
     }
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     console.error("Scorecard refine AI failed", error);
     return { ok: false, error: t("refinementFailed") };
   }
@@ -2503,6 +2506,7 @@ export async function suggestScorecardAttributesAction(input: {
     });
     return { ok: true, attributes };
   } catch (error) {
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     console.error("Scorecard attribute AI failed", error);
     return { ok: false, error: t("suggestionFailed") };
   }

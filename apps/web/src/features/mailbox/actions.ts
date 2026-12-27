@@ -19,6 +19,7 @@ import { fileSentCopy, sendThroughMailbox } from "@/lib/mail/mailbox-smtp";
 import { sanitizeComposerHtml } from "@/features/email-templates/template-html.server";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { aiNotConfiguredResult } from "@/lib/ai/availability-shared";
 import { enforceRateLimit } from "@/server/api/ratelimit";
@@ -667,7 +668,8 @@ export async function summarizeMailboxThreadAction(input: { threadId: string }) 
       metadata: { messageCount: data.messages.length },
     });
     return { ok: true, summary };
-  } catch {
+  } catch (error) {
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     return { ok: false, error: t("actions.aiSummaryFailed") };
   }
 }
@@ -701,7 +703,8 @@ export async function suggestMailboxReplyAction(input: { threadId: string }) {
       metadata: { messageCount: data.messages.length },
     });
     return { ok: true, draft };
-  } catch {
+  } catch (error) {
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     return { ok: false, error: t("actions.aiReplyFailed") };
   }
 }

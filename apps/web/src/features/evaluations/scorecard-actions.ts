@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { applications, db } from "@harly/db";
 
 import { assertMayGiveFeedback, findOwnScorecard } from "@/features/scorecards/service";
+import { pinnedRubricId } from "@/features/interview-kits/pin";
 import { findActiveJobStage } from "@/features/scorecards/stage";
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
@@ -67,10 +68,16 @@ export async function getScorecardSetupAction(input: {
     const seesPrivate = (await getMemberPermissions(workspaceId, userId)).includes("jobs:view");
     const load = (rubricId?: string | null) =>
       loadScorecardCriteria({ workspaceId, jobId: application.jobId, rubricId, seesPrivate });
+    // A saved scorecard stays on the version it was filled against; a new one
+    // for an interview follows the version its kit was written against.
+    const pinned =
+      own?.rubricId ??
+      (input.interviewId
+        ? await pinnedRubricId({ workspaceId, jobId: application.jobId, stageId })
+        : null);
     return {
       userId,
-      // A saved scorecard stays on the version it was filled against.
-      criteria: own?.rubricId ? await load(own.rubricId) : await load(),
+      criteria: (pinned ? await load(pinned) : null) ?? (await load()),
       saved: own
         ? {
             rating: own.rating,

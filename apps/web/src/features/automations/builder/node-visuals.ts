@@ -12,7 +12,8 @@ import {
 import type { ComponentType } from "react";
 import type { WorkflowNode } from "../definition/schema-v2";
 import { actionMeta, triggerMeta, type BuilderT } from "./catalog";
-import { describeConditions } from "./preview";
+import { describeConditions, describeTrigger } from "./preview";
+import { RUN_AGAIN_KEY, THRESHOLD_KEY } from "../time/config";
 
 /** Translation keys (under `labels.automations`) for each node kind label. */
 export const NODE_KIND_KEY: Record<WorkflowNode["type"], string> = {
@@ -116,6 +117,15 @@ export function nodeCaption(node: WorkflowNode, t: BuilderT): string {
   switch (node.type) {
     case "trigger": {
       const meta = triggerMeta(node.event, t);
+      // A time trigger says how long, in words.
+      if (node.filter?.[THRESHOLD_KEY]) {
+        const { [THRESHOLD_KEY]: threshold, [RUN_AGAIN_KEY]: runAgain } = node.filter;
+        const words = describeTrigger(
+          { event: node.event, filter: { [THRESHOLD_KEY]: threshold, ...(runAgain ? { [RUN_AGAIN_KEY]: runAgain } : {}) } },
+          t,
+        );
+        return t("nodes.caption.triggerWhen", { sentence: words });
+      }
       if (node.filter && Object.keys(node.filter).length > 0) {
         return t("nodes.caption.triggerFiltered", { trigger: meta.label });
       }

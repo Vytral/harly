@@ -477,9 +477,11 @@ Small selections act at once, as before: up to 100 applications for move,
 reject, hire, withdraw and reactivate, 200 for owners and 50 people for email.
 A larger selection, **every match of a filter**, and **Add tag** or **Add to
 talent pool** of any size run in the background, up to 10,000 people at a time.
-From the candidates list those are reject, set owner, add tag, add to talent
-pool and email; the pipeline list also has move. Hiring, reactivating and moving
-to the trash stay one request at a time, and the board keeps its limits.
+The candidates list, the pipeline list and the board offer move, reject, set
+owner, add tag, add to talent pool and email. From the candidates list, moving
+needs everyone selected to be in one job: filter by job first. Hiring,
+reactivating and moving to the trash stay one request at a time. The board
+selects at most 200 per column; use the list view to reach everyone.
 
 1. Choose what to do, then **Review**. Harly counts exactly who it applies to and
    who is left out, by reason, with a few names. For email it shows how many get
@@ -498,8 +500,15 @@ still open, not merged or anonymized, and still within your role. If you lose th
 permission or leave the workspace, the rest fails. Candidate email follows the
 [stage email rule](#stage-email-rule), and nobody gets more than one email from
 one action. People who cannot be emailed right now are left out. People whose
-role is limited to certain jobs only act on those jobs, and only the person who
-started an action can see it.
+role is limited to certain jobs only act on those jobs.
+
+An action is visible to whoever started it. Owners and admins whose role reaches
+every job also see other people's running and recent actions, with who started
+them, and can **Stop** them; the author gets a notification and the audit log
+records who stopped it. They can undo one if their own role allows the change,
+and names in the results follow their own access. Only the author retries. If
+the author is removed or suspended, the action stops within one batch of 25
+people and the rest are marked failed.
 
 A rejection keeps its reason and note, and can hold the email. People with a sent
 offer are left out unless you include them, which withdraws the offer. An offer
@@ -699,6 +708,9 @@ automation or webhook runs. You can turn on **Treat them as new applications**
 before starting. Automations you enabled may then email them, and that cannot be
 taken back. Reports count imported people by their import date, under the source
 `csv_import`.
+
+A silent import also keeps [time triggers](/developers/automations#time-triggers)
+quiet: neither the import date nor the stage they landed in starts one.
 
 No reply-date notice is raised for an imported person until someone on your team
 moves them to another stage.

@@ -30,6 +30,10 @@ import { generateMessageId } from "@/lib/email/message-id";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import { findBlockingSuppression } from "@/lib/email/suppression";
 import { createLogger } from "@/lib/logger";
+
+import { bareAddress } from "./address";
+
+export { bareAddress };
 const log = createLogger("canonical-mail-send");
 
 const ACCEPTANCE_WRITE_ATTEMPTS = 3;
@@ -55,12 +59,6 @@ export type SendCanonicalEmailInput = {
 };
 
 export { SampleRecipientError, SuppressedRecipientError };
-
-/** The bare address of a `Name <address>` From value. */
-export function bareAddress(from: string): string {
-  const match = from.match(/<([^<>\s]+)>/);
-  return (match ? match[1]! : from).trim();
-}
 
 /** The `In-Reply-To` and `References` headers of a reply, when it answers a stored message. */
 export function replyThreadingHeaders(

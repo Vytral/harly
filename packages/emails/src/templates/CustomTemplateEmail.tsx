@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Hr, Text } from "react-email";
 
 import { DetailTable } from "./DetailTable";
-import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
+import { JoinMeetingButton, ManageBookingLink, meetingUrl } from "./InterviewMeeting";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import type { SocialLink } from "./HarlyLayout";
 import { emailTranslator } from "../i18n";
@@ -34,6 +34,8 @@ export type CustomTemplateInterview = {
   location?: string;
   /** What the team chose to tell the candidate. Plain text; never the internal notes. */
   candidateMessage?: string;
+  /** Self-booked only: where the candidate changes or cancels it. */
+  manageUrl?: string;
 };
 
 function InterviewDetails({
@@ -78,6 +80,7 @@ function InterviewDetails({
           </Text>
         </>
       ) : null}
+      <ManageBookingLink url={interview.manageUrl} locale={locale} />
     </>
   );
 }

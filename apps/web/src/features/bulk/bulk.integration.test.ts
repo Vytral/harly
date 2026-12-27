@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   applicationStageHistory,
   applications,
+  auditLogs,
   bulkOperationItems,
   bulkOperations,
   candidateTags,
@@ -46,6 +47,8 @@ vi.mock("./execute", async (importOriginal) => {
 
 const { prepareBulkEmail } = await import("@/features/candidates/bulk-email");
 const { memberActor } = await import("./actor");
+const { applicationTargets } = await import("./classify");
+const { runItem } = await import("./execute");
 const service = await import("./service");
 const { runBulkTick, LEASE_MS } = await import("./worker");
 
@@ -493,5 +496,124 @@ describe.runIf(runPipelineIntegration)("bulk operations", { timeout: 90_000 }, (
     expect(
       await service.previewBulk(actor, { params: rejectParams, selection: { kind: "directory", search: "" } }),
     ).toEqual({ ok: false, error: "notAllowed" });
+  });
+
+  it("lets an owner or admin see, stop and undo someone else's run, and tells its author", async () => {
+    const author = await addMember(fixture.workspaceId, "recruiter", "bulk-author");
+    const bystander = await addMember(fixture.workspaceId, "recruiter", "bulk-bystander");
+    users.push(author, bystander);
+    const made = await people(3);
+    const move = { action: "move", toStageId: fixture.stages.interview!.id, notifyCandidate: false };
+    const { id } = await run(author, move, { kind: "ids", applicationIds: ids(made) });
+    const admin = await actorFor(fixture.userId);
+    const peer = await actorFor(bystander);
+
+    expect((await service.listBulk(peer)).map((view) => view.id)).not.toContain(id);
+    expect(await service.getBulk(peer, id)).toBeNull();
+    expect(await service.cancelBulk(peer, id)).toBe(false);
+
+    expect((await service.listBulk(admin)).find((view) => view.id === id)).toMatchObject({
+      action: "move",
+      total: 3,
+      startedBy: { self: false, name: "Test bulk-author" },
+    });
+    expect(await service.cancelBulk(admin, id)).toBe(true);
+    expect(await service.retryBulk(admin, id)).toBe(false);
+    const [stopped] = await db.select().from(bulkOperations).where(eq(bulkOperations.id, id));
+    expect(stopped!.status).toBe("canceled");
+    const audit = await db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.resourceId, id), eq(auditLogs.action, "bulk_operation.stopped")));
+    expect(audit.map((row) => row.actorId)).toEqual([fixture.userId]);
+    const told = await db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, author), eq(notifications.type, "bulk.stopped")));
+    expect(told).toHaveLength(1);
+    expect((await service.getBulkRows(admin, id)).map((row) => row.name).every(Boolean)).toBe(true);
+
+    const finished = await run(author, move, { kind: "ids", applicationIds: ids(made) });
+    await drain(finished.id);
+    // Undo needs the permission the action needs, whoever supervises.
+    const without = { ...admin, permissions: admin.permissions.filter((p) => p !== "candidates:move") };
+    expect((await service.getBulk(without, finished.id))!.undo).toBe("none");
+    expect(await service.undoBulk(without, finished.id)).toEqual({ ok: false, error: "notAllowed" });
+    const [mine, theirs] = await Promise.all([
+      service.undoBulk(admin, finished.id),
+      service.undoBulk(await actorFor(author), finished.id),
+    ]);
+    expect(mine).toEqual(theirs);
+    if (!mine.ok) throw new Error(mine.error);
+    expect(await drain(mine.value.operationId)).toMatchObject({ succeeded: 3 });
+  });
+
+  it("stops the run of a member removed while it is going", async () => {
+    const author = await addMember(fixture.workspaceId, "admin", "bulk-removed");
+    users.push(author);
+    const made = await people(4);
+    const { id } = await run(author, { action: "pool" }, { kind: "ids", applicationIds: ids(made) });
+    crash.calls = 0;
+    crash.after = 1;
+    await runBulkTick({ operationId: id });
+    crash.after = null;
+    await db.delete(member).where(eq(member.userId, author));
+
+    expect(await drain(id)).toMatchObject({ status: "failed", succeeded: 1, failed: 3 });
+    expect((await items(id)).map((item) => item.reasonCode).filter(Boolean)).toEqual(Array(3).fill("notAllowed"));
+  });
+
+  it("acts once on an item a stalled worker still holds, even after the change was put back", async () => {
+    const [one] = await people(1);
+    const params = { action: "move" as const, toStageId: fixture.stages.interview!.id, notifyCandidate: true };
+    const { id, actor } = await run(fixture.userId, params, { kind: "ids", applicationIds: [one!.applicationId] });
+    await db.update(bulkOperations).set({ status: "running" }).where(eq(bulkOperations.id, id));
+    const [operation] = await db.select().from(bulkOperations).where(eq(bulkOperations.id, id));
+    const [item] = await items(id);
+    const [target] = await applicationTargets(actor, [{ candidateId: null, applicationId: one!.applicationId }]);
+    const held = { operation: operation!, params, actor, item: item!, target: target! };
+
+    crash.after = null;
+    await runItem(held);
+    await db
+      .update(applications)
+      .set({ currentStageId: fixture.stages.screening!.id })
+      .where(eq(applications.id, one!.applicationId));
+    await runItem(held);
+
+    expect((await rowsOf([one!.applicationId]))[0]!.currentStageId).toBe(fixture.stages.screening!.id);
+    const history = await db
+      .select()
+      .from(applicationStageHistory)
+      .where(
+        and(
+          eq(applicationStageHistory.applicationId, one!.applicationId),
+          eq(applicationStageHistory.toStageId, fixture.stages.interview!.id),
+        ),
+      );
+    expect(history).toHaveLength(1);
+    expect(await outboxFor([one!.applicationId], "pipeline.stage")).toHaveLength(1);
+    const events = await db
+      .select()
+      .from(domainEventOutbox)
+      .where(
+        and(
+          eq(domainEventOutbox.aggregateId, one!.applicationId),
+          eq(domainEventOutbox.eventName, "application.stage_changed"),
+        ),
+      );
+    expect(events).toHaveLength(1);
+  });
+
+  it("offers move targets only when the selection is one job", async () => {
+    const other = await fixture.addJob();
+    const [here] = await people(1);
+    const [there] = await people(1, "screening", other.jobId, other.stages.screening!.id);
+    const actor = await actorFor(fixture.userId);
+    const stagesFor = async (made: { applicationId: string }[]) =>
+      (await service.moveStages(actor, { kind: "ids", applicationIds: ids(made) })).map((stage) => stage.id);
+    expect(await stagesFor([here!])).toContain(fixture.stages.interview!.id);
+    expect(await stagesFor([here!])).not.toContain(fixture.stages.rejected!.id);
+    expect(await stagesFor([here!, there!])).toEqual([]);
   });
 });

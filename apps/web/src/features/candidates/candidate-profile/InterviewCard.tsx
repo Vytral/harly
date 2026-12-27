@@ -3,6 +3,8 @@
 import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import type { Route } from "next";
 import {
   AlertTriangle,
   Check,
@@ -10,6 +12,7 @@ import {
   ExternalLink,
   EyeOff,
   FileText,
+  ListChecks,
   MapPin,
   UserX,
   Pencil,
@@ -108,6 +111,7 @@ export function InterviewCard({
   aiConfigured: boolean;
 }) {
   const t = useTranslations("features.candidates.interviewCard");
+  const tKit = useTranslations("features.interviewKits");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
   const router = useRouter();
@@ -482,7 +486,15 @@ export function InterviewCard({
               </span>
             ) : null}
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {interview.status !== "canceled" ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/dashboard/interviews/${interview.id}/kit` as Route}>
+                    <ListChecks className="size-4" />
+                    {tKit("link")}
+                  </Link>
+                </Button>
+              ) : null}
               {aiConfigured ? (
                 <>
                   <InterviewBriefSheet

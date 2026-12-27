@@ -116,8 +116,7 @@ export const NOTIFICATION_KINDS = {
   "interview.invite": kind({
     category: "interviews",
     audience: "explicit",
-    types: ["interview.booked"],
-    planned: ["interview.candidate_moved", "interview.candidate_canceled"],
+    types: ["interview.booked", "interview.candidate_moved", "interview.candidate_canceled"],
     emailModes: ["now"],
     defaultEmail: "now",
     emailLocked: true,
@@ -211,9 +210,9 @@ export const NOTIFICATION_KINDS = {
       "email.complained",
       "privacy.request",
       "report.schedule_failing",
+      "ai_budget_threshold",
     ],
     planned: [
-      "ai_budget_threshold",
       "automation.failing",
       "integration.needs_reconnect",
       "webhook.paused",
@@ -224,7 +223,7 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
-    types: ["bulk.completed", "import.finished"],
+    types: ["bulk.completed", "bulk.stopped", "import.finished"],
     planned: [
       "evaluation_run_finished",
       "import.ready_to_review",

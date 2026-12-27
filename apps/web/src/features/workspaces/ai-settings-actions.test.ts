@@ -30,6 +30,7 @@ vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
   generateText: mocks.generateText,
 }));
+vi.mock("@/lib/ai/metered", () => ({ meteredModel: () => "model" }));
 vi.mock("@/lib/ai/models-catalog", () => ({ getProviderModels: mocks.getProviderModels }));
 vi.mock("@harly/db", () => ({
   db: {
@@ -55,7 +56,7 @@ vi.mock("next-intl/server", async () => (await import("@/test-support/intl-serve
 beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.HARLY_ALLOW_LOCAL_LLM;
-  mocks.requirePermission.mockResolvedValue({ organization: { id: "org-1" } });
+  mocks.requirePermission.mockResolvedValue({ organization: { id: "org-1" }, user: { id: "user-1" } });
   mocks.getWorkspaceAiStatus.mockResolvedValue({ hasApiKey: false, provider: null });
   mocks.getWorkspaceAiConfig.mockResolvedValue(null);
   mocks.generateText.mockResolvedValue({ text: "OK", output: { reply: "OK" } });

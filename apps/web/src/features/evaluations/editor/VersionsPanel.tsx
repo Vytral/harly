@@ -9,6 +9,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useSafeTransition } from "@/components/ui/use-safe-transition";
 
 import type { CriteriaVersionSummary } from "../criteria";
+import { criterionName } from "../default-names";
 import { versionChangesAction } from "./actions";
 import { CriteriaDiffList } from "./parts";
 
@@ -26,6 +27,7 @@ export function VersionsPanel({
   onRestore: (version: CriteriaVersionSummary) => void;
 }) {
   const t = useTranslations("features.criteriaEditor.versions");
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
   const locale = useLocale();
   const [shown, setShown] = useState<Record<string, Changes | undefined>>({});
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function VersionsPanel({
                   ) : (
                     <ul className="space-y-1 text-[13px] text-near-ink">
                       {changes.criteria.map((item) => (
-                        <li key={item.key} className="break-words">{item.label}</li>
+                        <li key={item.key} className="break-words">{criterionName(item, tName)}</li>
                       ))}
                     </ul>
                   )

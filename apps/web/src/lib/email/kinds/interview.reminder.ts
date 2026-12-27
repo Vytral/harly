@@ -19,6 +19,7 @@ export default defineInterviewKind({
     recipientLabels,
     interviewTypeLabel,
     interviewModeLabel,
+    manageUrl,
   }) {
     const interviewSubject = interviewReminderSubject({
       companyName: payload.companyName,
@@ -38,6 +39,7 @@ export default defineInterviewKind({
           location: payload.location,
           duration,
           candidateMessage: payload.candidateMessage,
+          manageUrl,
         }),
         ...(await candidateOptions({
           email: payload.candidateEmail,

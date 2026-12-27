@@ -3,8 +3,7 @@ import "server-only";
 import { Output, generateText } from "ai";
 import { z } from "zod";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import type { AiModelConfig } from "@/lib/ai/providers";
 import {
@@ -116,7 +115,7 @@ export async function draftEmailWithAI(
     `\n\nInstruction: ${TYPE_INSTRUCTIONS[input.type]}`;
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "candidate_email_draft" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate's previous messages, or the job posting when there are none"),
     prompt,
     output: Output.object({
@@ -127,7 +126,6 @@ export async function draftEmailWithAI(
     }),
   });
 
-  recordAiUsage({ workspaceId: config.healthWorkspaceId, surface: "candidate_email_draft", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no email draft.");
 
   const candidateText = `${result.output.subject}\n${result.output.body}`.toLocaleLowerCase();
