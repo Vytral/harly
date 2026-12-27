@@ -103,6 +103,7 @@ vi.mock("@/lib/gcal/client", async (importOriginal) => ({
   deleteEvent: async () => void providers.call("google.delete"),
 }));
 
+import { lockInterviewerSchedule } from "@/features/interviews/booking-lock";
 import { closeInterview, updateInterview } from "@/features/interviews/lifecycle";
 import { retryInterviewSyncForWorkspace } from "@/features/interviews/sync-retry";
 
@@ -312,6 +313,29 @@ describe.skipIf(!runPipelineIntegration)("candidate reschedules and cancels (dat
         const row = await interview(booking.interviewId);
         expect(row.scheduledAt.toISOString()).toBe(status === "moved" ? to : booking.startsAt);
       }
+    });
+
+    it("tells a teammate to reload rather than write over a change made meanwhile", async () => {
+      const booking = await booked();
+      const moved = new Date(booking.slots.at(-1)!);
+      let edit!: Promise<unknown>;
+      // Holding the interviewer's lock stops the edit after it has read the interview.
+      await db.transaction(async (tx) => {
+        await lockInterviewerSchedule(tx, fx.workspaceId, ana);
+        edit = updateInterview(staff(), booking.interviewId, { notes: "Room changed" }, { notifyCandidate: false }).catch(
+          (error: unknown) => error,
+        );
+        await vi.waitFor(async () => {
+          const [waiting] = (await db.execute(
+            sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`,
+          )) as unknown as { n: number }[];
+          expect(waiting!.n).toBeGreaterThan(0);
+        });
+        await db.update(interviews).set({ scheduledAt: moved }).where(eq(interviews.id, booking.interviewId));
+      });
+
+      expect(await edit).toMatchObject({ code: "stale" });
+      expect((await interview(booking.interviewId)).scheduledAt).toEqual(moved);
     });
 
     it("refuses what a teammate already moved or cancelled, changing nothing", async () => {
