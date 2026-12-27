@@ -21,6 +21,8 @@ export type CandidateLinkOutcome = {
   signIn?: { candidateId: string; workspaceId: string };
   /** A path built here, never from the request. Default: the link's own page. */
   redirectTo?: string;
+  /** Set on the redirect, `httpOnly`: what the browser that spent the link may do next. */
+  cookie?: { name: string; value: string; maxAge: number };
 };
 
 export type CandidateLinkPurposeHandler<Prepared = unknown> = {

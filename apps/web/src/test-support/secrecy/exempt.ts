@@ -45,6 +45,7 @@ export const EXEMPT_EMAILS: Record<string, string> = {
   "native.signature.otp": "A code for the signing page.",
   "automation.email": "Held by the automation worker; covered by the automation surface.",
   "candidate.bulk": "Text a recruiter writes and sends by hand.",
+  "application.draft.candidate": "A link to an unsent draft, with the job title; reads no application.",
   "portal.email.change": "About the address of the account; reads no application.",
   "privacy.request.received": "Receipt for the candidate's own request.",
 };

@@ -3667,6 +3667,21 @@
         "expiredBody": "Les liens sont valables 7 jours. Vous pouvez en demander un nouveau à la même adresse e-mail.",
         "renew": "M'envoyer un nouveau lien",
         "signInInstead": "Se connecter autrement"
+      },
+      "resumeDraft": {
+        "validTitle": "Continuez votre candidature",
+        "validBody": "Votre brouillon pour {job} chez {company}, enregistré le {date}.",
+        "validNote": "Ce lien ne fonctionne qu’une fois. Si ce n’était pas vous, fermez cette page.",
+        "submit": "Continuer",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Chaque lien ouvre le brouillon une seule fois. Vous pouvez en demander un nouveau à la même adresse.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Vous pouvez en demander un nouveau à la même adresse.",
+        "renew": "Envoyez-moi un nouveau lien",
+        "openForm": "Ouvrir le formulaire de candidature",
+        "closedTitle": "Cette offre n’accepte plus de candidatures",
+        "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
+        "closedSubmit": "Supprimer le brouillon maintenant"
       }
     }
   },
@@ -4341,6 +4356,76 @@
           "cancel": "Annuler",
           "hired": "Embauche de {name} enregistrée.",
           "failed": "Impossible d’embaucher le candidat."
+        }
+      },
+      "drafts": {
+        "offline": "Vous êtes hors ligne. Ce que vous saisissez reste sur cet appareil ; envoyez-le une fois reconnecté.",
+        "offlineNotKept": "Vous êtes hors ligne. Gardez cette page ouverte et envoyez une fois reconnecté.",
+        "sentElsewhere": "Vous avez déjà envoyé cette candidature depuis un autre onglet. Inutile de la renvoyer.",
+        "linkFailed": "Impossible d’ouvrir ici le brouillon enregistré. Demandez un nouveau lien avec « Enregistrer et terminer plus tard ».",
+        "restored": "Nous avons restauré votre saisie du {date}. Vérifiez-la avant d’envoyer.",
+        "restoredFromLink": "Voici le brouillon enregistré le {date}. Vérifiez-le avant d’envoyer.",
+        "resumeMissing": "Le fichier de votre CV n’est plus disponible. Sélectionnez-le à nouveau.",
+        "changed": {
+          "title": "Le formulaire a changé depuis",
+          "questions": "Ces questions sont désormais formulées autrement, répondez-y à nouveau : {questions}",
+          "removed": "{count, plural, one {# question à laquelle vous aviez répondu n’est plus posée.} other {# questions auxquelles vous aviez répondu ne sont plus posées.}}",
+          "required": "Désormais obligatoires : {fields}",
+          "consent": "Le texte sur la confidentialité a été mis à jour. Relisez-le avant d’accepter."
+        },
+        "startOver": "Supprimer et recommencer",
+        "pending": {
+          "title": "Une candidature a été commencée sur cet appareil",
+          "body": "Dernière modification le {date}. Si c’est la vôtre, saisissez l’adresse e-mail utilisée. Sinon, supprimez-la.",
+          "email": "Adresse e-mail utilisée",
+          "wrong": "Ce n’est pas l’adresse de ce brouillon.",
+          "continue": "Continuer"
+        },
+        "keptNotice": "Pour ne rien perdre en rechargeant la page, vos réponses sont conservées dans ce navigateur jusqu’à 7 jours.",
+        "notKeptNotice": "Rien n’est conservé sur cet appareil. Recharger la page vide le formulaire.",
+        "dontKeep": "Ordinateur partagé : ne rien conserver sur cet appareil",
+        "uploadLater": "Le téléversement n’a pas abouti. Le fichier reste sélectionné et sera envoyé avec votre candidature.",
+        "uploading": "Téléversement de votre CV : {percent} %",
+        "uploadLabel": "Téléversement du CV",
+        "submitOffline": "Vous êtes hors ligne : rien n’a été envoyé. Renvoyez une fois reconnecté.",
+        "submitLost": "La connexion a été perdue. Renvoyez : aucune seconde candidature ne sera créée.",
+        "ai": {
+          "notice": "Un fournisseur d’IA lit votre CV pour remplir ce formulaire.",
+          "without": "Le lire sans IA"
+        },
+        "review": {
+          "title": "Vérifiez ce qui a été lu dans votre CV",
+          "readByAi": "Un fournisseur d’IA a lu ces informations et peut s’être trompé. Rien n’est rempli tant que vous n’avez pas accepté.",
+          "readByRules": "Ces informations ont été lues sans IA, avec des règles simples. Rien n’est rempli tant que vous n’avez pas accepté.",
+          "use": "Utiliser {field}",
+          "kept": "Ce que vous avez saisi reste tel quel : {fields}.",
+          "alsoSent": "Également envoyé avec votre candidature :",
+          "years": "{years}+ ans d’expérience",
+          "remove": "Retirer {value}",
+          "accept": "Utiliser ces informations",
+          "discard": "Ne pas les utiliser",
+          "announce": "Des informations ont été lues dans votre CV. Vérifiez-les avant de les utiliser.",
+          "chip": "Tiré de votre CV",
+          "undo": "Annuler le remplissage automatique"
+        },
+        "later": {
+          "title": "Enregistrer et terminer plus tard",
+          "body": "Nous conservons un brouillon pendant 14 jours et envoyons à {email} un lien à usage unique. Votre consentement, vos réponses facultatives d’auto-identification et votre photo ne sont pas enregistrés, et l’entreprise ne voit pas les brouillons.",
+          "submit": "M’envoyer un lien",
+          "sending": "Enregistrement…",
+          "sent": "Si {email} peut le recevoir, un lien est en route. Cela peut prendre quelques minutes. Après plusieurs demandes, utilisez l’e-mail le plus récent.",
+          "offline": "Pas de connexion. Rien n’a été enregistré sur le serveur ; réessayez une fois connecté.",
+          "errors": {
+            "closed": "Cette offre n’accepte plus de candidatures.",
+            "invalid": "Impossible d’enregistrer le brouillon. Vérifiez votre nom et votre e-mail.",
+            "captcha": "Effectuez la vérification en bas du formulaire, puis réessayez.",
+            "busy": "Trop de demandes. Réessayez dans une heure.",
+            "unavailable": "Impossible d’envoyer des liens par e-mail pour le moment."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Encore # élément à remplir} other {Encore # éléments à remplir}}",
+          "ready": "Tous les champs obligatoires sont remplis"
         }
       }
     },
@@ -14904,7 +14989,8 @@
         "candidateBulk": "Message au candidat",
         "applicationAlreadyReceived": "Avis de candidature en double",
         "candidateFirstEntryLink": "Nouveau lien de connexion",
-        "teamDigest": "Récapitulatif d’équipe"
+        "teamDigest": "Récapitulatif d’équipe",
+        "applicationDraftLink": "Lien vers un brouillon de candidature"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -16784,7 +16870,9 @@
         "selfId": {
           "consentRequired": "Cochez la case pour partager vos réponses d’auto-identification, ou laissez ces questions vides.",
           "invalidAnswer": "L’une des réponses d’auto-identification n’est pas une option valide."
-        }
+        },
+        "jobClosed": "Cette offre n’accepte plus de candidatures : rien n’a été envoyé.",
+        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé."
       },
       "validation": {
         "urlInvalid": "Saisissez une URL valide.",

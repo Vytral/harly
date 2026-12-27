@@ -287,6 +287,12 @@
       "subject": "Tu nuevo enlace de acceso para {company}",
       "heading": "Aquí tienes tu nuevo enlace",
       "body": "Has pedido un enlace nuevo para ver tu candidatura en {company}. Si no lo has pedido, puedes ignorar este correo."
+    },
+    "resumeDraft": {
+      "subject": "Continúa tu candidatura para {job}",
+      "heading": "Termina tu candidatura",
+      "body": "Alguien, probablemente tú, guardó un borrador de candidatura para {job} en {company}. El enlace funciona una vez. Guardamos el borrador hasta el {date} y después lo borramos. No se ha enviado nada a la empresa. Si no fuiste tú, ignora este correo.",
+      "button": "Continuar tu candidatura"
     }
   },
   "teamDigest": {

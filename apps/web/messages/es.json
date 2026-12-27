@@ -3667,6 +3667,21 @@
         "expiredBody": "Los enlaces funcionan durante 7 días. Puedes pedir otro a la misma dirección de correo.",
         "renew": "Enviarme un enlace nuevo",
         "signInInstead": "Entrar de otra forma"
+      },
+      "resumeDraft": {
+        "validTitle": "Continúa tu candidatura",
+        "validBody": "Tu borrador para {job} en {company}, guardado el {date}.",
+        "validNote": "Este enlace funciona una vez. Si no fuiste tú, cierra esta página.",
+        "submit": "Continuar",
+        "usedTitle": "Este enlace ya se usó",
+        "usedBody": "Cada enlace abre el borrador una sola vez. Puedes pedir otro al mismo correo.",
+        "expiredTitle": "Este enlace caducó",
+        "expiredBody": "Puedes pedir otro al mismo correo.",
+        "renew": "Envíame un enlace nuevo",
+        "openForm": "Abrir el formulario de candidatura",
+        "closedTitle": "Esta oferta ya no admite candidaturas",
+        "closedBody": "Tu borrador para {job} en {company} nunca se envió. Se borrará el {date}.",
+        "closedSubmit": "Borrar el borrador ahora"
       }
     }
   },
@@ -4341,6 +4356,76 @@
           "cancel": "Cancelar",
           "hired": "{name} fue contratado.",
           "failed": "No se pudo contratar al candidato."
+        }
+      },
+      "drafts": {
+        "offline": "Estás sin conexión. Lo que escribes se queda en este dispositivo; envíalo cuando vuelvas a tener conexión.",
+        "offlineNotKept": "Estás sin conexión. Deja esta página abierta y envía cuando vuelvas a tener conexión.",
+        "sentElsewhere": "Ya enviaste esta candidatura desde otra pestaña. No hace falta enviarla de nuevo.",
+        "linkFailed": "No pudimos abrir aquí el borrador guardado. Pide un enlace nuevo con «Guardar y terminar después».",
+        "restored": "Recuperamos lo que escribiste el {date}. Revísalo antes de enviar.",
+        "restoredFromLink": "Este es el borrador que guardaste el {date}. Revísalo antes de enviar.",
+        "resumeMissing": "El archivo de tu currículum ya no está disponible. Elígelo de nuevo.",
+        "changed": {
+          "title": "El formulario cambió desde entonces",
+          "questions": "Estas preguntas ahora están redactadas de otra forma, así que respóndelas de nuevo: {questions}",
+          "removed": "{count, plural, one {Ya no se hace # pregunta que respondiste.} other {Ya no se hacen # preguntas que respondiste.}}",
+          "required": "Ahora son obligatorios: {fields}",
+          "consent": "El texto de privacidad se actualizó. Léelo de nuevo antes de aceptar."
+        },
+        "startOver": "Borrarlo y empezar de nuevo",
+        "pending": {
+          "title": "En este dispositivo se empezó una candidatura",
+          "body": "Se modificó por última vez el {date}. Si es tuya, escribe el correo que usaste. Si no, bórrala.",
+          "email": "Correo que usaste",
+          "wrong": "No es el correo de este borrador.",
+          "continue": "Continuar"
+        },
+        "keptNotice": "Para que no se pierdan al recargar, tus respuestas se guardan en este navegador hasta 7 días.",
+        "notKeptNotice": "No se guarda nada en este dispositivo. Al recargar, el formulario se vacía.",
+        "dontKeep": "Equipo compartido: no guardar nada en este dispositivo",
+        "uploadLater": "La subida no terminó. El archivo sigue seleccionado y se enviará con tu candidatura.",
+        "uploading": "Subiendo tu currículum: {percent} %",
+        "uploadLabel": "Subida del currículum",
+        "submitOffline": "Estás sin conexión, así que no se envió nada. Vuelve a enviar cuando tengas conexión.",
+        "submitLost": "Se perdió la conexión. Vuelve a enviar: no se creará una segunda candidatura.",
+        "ai": {
+          "notice": "Un proveedor de IA lee tu currículum para rellenar este formulario.",
+          "without": "Leerlo sin IA"
+        },
+        "review": {
+          "title": "Revisa lo que se leyó de tu currículum",
+          "readByAi": "Un proveedor de IA leyó estos datos y puede haberse equivocado. No se rellena nada hasta que aceptes.",
+          "readByRules": "Estos datos se leyeron sin IA, con reglas de texto sencillas. No se rellena nada hasta que aceptes.",
+          "use": "Usar {field}",
+          "kept": "Lo que escribiste se queda como está: {fields}.",
+          "alsoSent": "También se envía con tu candidatura:",
+          "years": "{years}+ años de experiencia",
+          "remove": "Quitar {value}",
+          "accept": "Usar estos datos",
+          "discard": "No usarlos",
+          "announce": "Se leyeron datos de tu currículum. Revísalos antes de usarlos.",
+          "chip": "De tu currículum",
+          "undo": "Deshacer el autorrelleno"
+        },
+        "later": {
+          "title": "Guardar y terminar después",
+          "body": "Guardamos un borrador durante 14 días y enviamos a {email} un enlace de un solo uso. No se guardan tu consentimiento, tus respuestas voluntarias de autoidentificación ni tu foto, y la empresa no ve los borradores.",
+          "submit": "Enviarme un enlace",
+          "sending": "Guardando…",
+          "sent": "Si {email} puede recibirlo, el enlace va en camino. Puede tardar unos minutos. Si lo pediste varias veces, usa el correo más reciente.",
+          "offline": "Sin conexión. No se guardó nada en el servidor; inténtalo cuando tengas conexión.",
+          "errors": {
+            "closed": "Esta oferta ya no admite candidaturas.",
+            "invalid": "No se pudo guardar el borrador. Revisa tu nombre y correo.",
+            "captcha": "Completa la verificación al final del formulario y vuelve a intentarlo.",
+            "busy": "Demasiadas solicitudes. Inténtalo en una hora.",
+            "unavailable": "Ahora no se pueden enviar enlaces por correo."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Falta # dato por completar} other {Faltan # datos por completar}}",
+          "ready": "Todo lo obligatorio está completo"
         }
       }
     },
@@ -14904,7 +14989,8 @@
         "candidateBulk": "Mensaje al candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Nuevo enlace de acceso",
-        "teamDigest": "Resumen para el equipo"
+        "teamDigest": "Resumen para el equipo",
+        "applicationDraftLink": "Enlace a un borrador de candidatura"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -16784,7 +16870,9 @@
         "selfId": {
           "consentRequired": "Marca la casilla para compartir tus respuestas de autoidentificación o deja esas preguntas en blanco.",
           "invalidAnswer": "Una de las respuestas de autoidentificación no es una opción válida."
-        }
+        },
+        "jobClosed": "Esta oferta ya no admite candidaturas, así que no se envió nada.",
+        "formChanged": "El formulario cambió mientras tenías la página abierta, así que no se envió nada. Recarga la página: lo que escribiste se conserva en este dispositivo, salvo que lo hayas desactivado."
       },
       "validation": {
         "urlInvalid": "Introduce una URL válida.",

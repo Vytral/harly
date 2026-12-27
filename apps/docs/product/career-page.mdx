@@ -233,6 +233,63 @@ pipeline stage, ready to work in the [pipeline](/product/candidates-and-pipeline
   [document requests](/product/documents) — not through the application form.
 </Tip>
 
+## Unfinished applications
+
+Candidates often start on a phone and finish later, so the hosted application
+form keeps what they type. Nothing here is visible to your team: a draft is not
+an application.
+
+### Kept in the candidate's browser
+
+Answers are saved in the browser's local storage as they are typed, so a reload,
+a lost connection or a phone that discards the tab does not lose them.
+
+- They are removed when the application is sent, and are ignored after 7 days
+  without a change.
+- A reload of the same tab within 30 minutes restores them at once. Otherwise
+  nothing is shown until the person enters the email address in the draft, so
+  the next user of a shared computer does not see it. A draft without an email
+  address is discarded instead. This protects against casual viewing, not
+  against someone who inspects the browser's storage.
+- **Shared computer: keep nothing on this device** on the form removes the draft
+  and stops saving. **Delete it and start over** does the same for a restored one.
+- Voluntary self-identification answers, consents, the photo and CAPTCHA tokens
+  are never saved.
+
+### Save and finish later
+
+When your workspace can send email, the form also offers **Email me a link**
+once a first name and email address are filled in. Only then is a draft stored
+on your server. It holds the form fields, answers to your questions (not consent
+questions) and the uploaded resume.
+
+- The email has a link that opens the draft once, on any device. Opening the
+  email or the link page changes nothing; the candidate presses **Continue**.
+- The draft and its resume file are deleted 14 days after the last save by the
+  `candidate-care` scheduled job, and at once when an application is sent with
+  that address. A used or expired link can send a new one while the draft exists.
+- The form answers the same whether or not the address has a draft or an
+  application. Saves are limited per network address and job, and each email
+  address receives at most 3 of these emails an hour.
+- A save from another device never overwrites an existing copy. Up to 5 copies
+  are kept per address and job.
+
+If the job closes, questions change, new fields become required or the privacy
+text is updated, the candidate is told when the draft is restored. Answers to
+reworded questions are not carried over. A page left open across such a change
+is asked to reload instead of sending.
+
+### Reading the resume
+
+After an upload, the details read from the resume are listed for the candidate
+to edit, accept or discard. Nothing is filled in before they accept, and what
+they already typed is never replaced. With an [AI provider](/product/ai-features)
+configured, the form says that an AI provider reads the file and offers **Read it
+without AI**, which uses simple text rules instead. The same review appears when
+AI is off.
+
+The public API and the embed widget do not keep drafts.
+
 ## Test the candidate experience
 
 Before announcing the career page to candidates, submit a test application:
