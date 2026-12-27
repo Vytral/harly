@@ -15,6 +15,7 @@ import {
   renderRejectionTemplateById,
 } from "@/features/email-templates/data";
 import { stageLabel } from "@/features/pipeline/stage-label";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import { translatorFor } from "@/i18n/translator";
 import type { sendWorkspaceEmail } from "@/lib/email";
 import {
@@ -81,10 +82,32 @@ export function definePipelineKind(
       // The email is queued when the change happens and may be sent minutes or
       // hours later (retries, a deferred rejection). Only send it while it is still
       // true, and describe the stage as it is named for candidates now.
-      const application = await loadApplicationEmailState(
+      let application = await loadApplicationEmailState(
         row.workspaceId,
         payload.applicationId,
       );
+      // A stage update queued before a rejection the candidate has not heard about
+      // still goes out: keeping it back would tell them something happened.
+      if (isStage && application?.status === "rejected") {
+        const [seen] = await asCandidateSees(row.workspaceId, [
+          {
+            id: payload.applicationId,
+            status: application.status as string,
+            currentStageId: application.stageId,
+            updatedAt: new Date(),
+          },
+        ]);
+        if (seen?.status === "active") {
+          application = {
+            ...application,
+            status: "active",
+            stageId: seen.currentStageId ?? application.stageId,
+            // The stored stage is the rejected one: name it as it was queued.
+            stageName: payload.stageName ?? "",
+            candidateStageName: payload.stageName ?? "",
+          };
+        }
+      }
       const verdict = judgePipelineEmail({
         type: isStage ? "stage" : "rejected",
         application,

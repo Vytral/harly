@@ -100,6 +100,7 @@ export async function cancelInterviewsOfClosedApplications(input: {
  */
 export async function cancelInterviewsAfterRejectionNotice(
   database: typeof db = db,
+  only?: { workspaceId: string },
 ): Promise<number> {
   const due = (await database.execute(sql`
     select distinct a."workspace_id", a."id" as "application_id"
@@ -116,6 +117,7 @@ export async function cancelInterviewsAfterRejectionNotice(
       on o."workspace_id" = a."workspace_id"
       and o."dedupe_key" = 'pipeline:' || (rejection."metadata"->>'emailEventId')
     where i."status" = 'scheduled' and i."scheduled_at" > now() and a."status" = 'rejected'
+      ${only ? sql`and a."workspace_id" = ${only.workspaceId}` : sql``}
       and (
         o."status" = 'sent'
         or (rejection."metadata"->>'candidateNoticeAt')::timestamptz <= now() - ${EMAIL_GRACE}

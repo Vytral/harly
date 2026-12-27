@@ -7,6 +7,21 @@ Existing installations upgrade in place. Read the notes for every release you
 skip, and take a [backup](/operations/backups) first. `harly update`
 does this for you.
 
+## Upgrading to 0.7.0
+
+### Stage email rule
+
+Existing workspaces have no rule and send stage emails as before. New
+workspaces start with **Ask**: API, MCP and automation moves in them send no
+stage email.
+
+**Rolling back after choosing a rule.** Earlier versions ignore the rule. After
+a rollback, API, MCP and automation moves email candidates again, also in
+workspaces set to **Ask** or **Never**, and emails that were waiting under
+**Automatic** are still sent when due unless the application moved. Before you
+roll back, turn off **Suggest emailing candidates** on the stages that must stay
+quiet.
+
 ## Upgrading to 0.6.4
 
 0.6.4 is a reliability release with no new migrations. The CLI is

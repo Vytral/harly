@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -11,12 +11,15 @@ import {
   organization,
 } from "@harly/db";
 
+import { rejectionsHeldFromCandidate } from "@/features/portal/rejection-visibility";
 import { getTranslations } from "@/i18n/server";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
   enqueueEmailOutbox,
   processEmailOutbox,
 } from "@/lib/email/outbox-processor";
+import { decide } from "@/features/comms/decide";
+import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
@@ -51,19 +54,38 @@ export type ReminderCounters = {
 export async function sendInterviewReminders(
   now: Date = new Date(),
   limit = 100,
+  only?: { workspaceId: string },
 ): Promise<number> {
   const horizon = new Date(now.getTime() + REMINDER_LEAD_HOURS * 3_600_000);
   const earliest = new Date(now.getTime() + REMINDER_MIN_LEAD_MINUTES * 60_000);
-  const due = await db
+  const found = await db
     .select({
       id: interviews.id,
       workspaceId: interviews.workspaceId,
+      applicationId: interviews.applicationId,
+      applicationStatus: applications.status,
     })
     .from(interviews)
-    // A rejected, withdrawn or hired application has no interview to remind of.
+    // A rejected, withdrawn or hired application has no interview to remind of,
+    // except a rejection the candidate has not been told about (filtered below).
     .innerJoin(
       applications,
-      and(eq(applications.id, interviews.applicationId), eq(applications.status, "active")),
+      and(
+        eq(applications.id, interviews.applicationId),
+        or(
+          eq(applications.status, "active"),
+          and(
+            eq(applications.status, "rejected"),
+            sql`exists (
+              select 1 from "activity_events" e
+              where e."workspace_id" = ${applications.workspaceId}
+                and e."entity_id" = ${applications.id}
+                and e."type" = 'application.rejected'
+                and e."metadata"->>'candidateNoticeAt' is not null
+            )`,
+          ),
+        ),
+      ),
     )
     .innerJoin(
       candidates,
@@ -72,6 +94,7 @@ export async function sendInterviewReminders(
     .innerJoin(jobs, and(eq(jobs.id, interviews.jobId), isNull(jobs.deletedAt)))
     .where(
       and(
+        only ? eq(interviews.workspaceId, only.workspaceId) : undefined,
         eq(interviews.status, "scheduled"),
         isNull(interviews.reminderSentAt),
         gt(interviews.scheduledAt, earliest),
@@ -80,6 +103,15 @@ export async function sendInterviewReminders(
     )
     .orderBy(asc(interviews.scheduledAt))
     .limit(limit);
+
+  // The candidate who has not heard of a rejection is reminded as usual.
+  const held = new Set<string>();
+  for (const [workspaceId, rows] of Map.groupBy(found, (row) => row.workspaceId)) {
+    const rejected = rows.filter((row) => row.applicationStatus === "rejected");
+    const ids = await rejectionsHeldFromCandidate(workspaceId, rejected.map((row) => row.applicationId));
+    for (const id of ids) held.add(id);
+  }
+  const due = found.filter((row) => row.applicationStatus === "active" || held.has(row.applicationId));
 
   let reminded = 0;
   for (const { id, workspaceId } of due) {
@@ -166,13 +198,29 @@ async function queueReminderEmails(
     ),
   );
   const panel = people.map((p) => p.name).filter((n): n is string => Boolean(n));
+  const { team } = await decide({
+    workspaceId,
+    actorUserId: null,
+    surface: "system",
+    event: {
+      kind: "team",
+      type: "interview.reminder",
+      applicationId: interview.applicationId,
+      recipients: people.map((p) => p.userId),
+      panel: people.map((p) => p.userId),
+    },
+  });
+  const modes = new Map(team.map((row) => [row.userId, row.email.mode]));
   for (const person of people) {
-    if (!person.email) continue;
+    const mode = modes.get(person.userId) ?? "off";
+    if (!person.email || mode === "off") continue;
     ids.push(
-      await enqueueEmailOutbox(
+      await enqueueTeamEmail({
         workspaceId,
-        "interview.interviewer",
-        {
+        userId: person.userId,
+        mode,
+        kind: "interview.interviewer",
+        payload: {
           recipientEmail: person.email,
           recipientName: person.name ?? undefined,
           recipientRole: person.role,
@@ -192,8 +240,8 @@ async function queueReminderEmails(
           revision: interview.updatedAt.getTime(),
           candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
         },
-        `interview:${interview.id}:reminder:${person.userId}:${scheduledAt}`,
-      ),
+        dedupeKey: `interview:${interview.id}:reminder:${person.userId}:${scheduledAt}`,
+      }),
     );
   }
   await processEmailOutbox({ ids, workspaceId });
@@ -214,12 +262,18 @@ export async function chaseInterviewFeedback(
       await nudgeOverdueFeedback(request, now);
       // Feedback a teammate asked for from the profile is nudged in the app only;
       // the reminder email is written around an interview.
-      if (request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
+      const mode =
+        request.userEmail && request.interviewId && request.interviewType && request.scheduledAt
+          ? await feedbackEmailMode(request)
+          : "off";
+      if (mode !== "off" && request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
         const tl = await getTranslations("labels.interviews");
-        const outboxId = await enqueueEmailOutbox(
-          request.workspaceId,
-          "interview.interviewer",
-          {
+        const outboxId = await enqueueTeamEmail({
+          workspaceId: request.workspaceId,
+          userId: request.userId,
+          mode,
+          kind: "interview.interviewer",
+          payload: {
             recipientEmail: request.userEmail,
             recipientName: request.userName ?? undefined,
             action: "feedback_due",
@@ -232,8 +286,8 @@ export async function chaseInterviewFeedback(
             interviewId: request.interviewId,
             candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
           },
-          `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
-        );
+          dedupeKey: `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
+        });
         await processEmailOutbox({ ids: [outboxId], workspaceId: request.workspaceId });
       }
       nudged += 1;
@@ -251,4 +305,24 @@ async function companyName(workspaceId: string): Promise<string> {
     .where(eq(organization.id, workspaceId))
     .limit(1);
   return row?.name ?? "";
+}
+
+async function feedbackEmailMode(request: {
+  workspaceId: string;
+  applicationId: string;
+  userId: string;
+}) {
+  const { team } = await decide({
+    workspaceId: request.workspaceId,
+    actorUserId: null,
+    surface: "system",
+    event: {
+      kind: "team",
+      type: "feedback.due",
+      applicationId: request.applicationId,
+      recipients: [request.userId],
+      panel: [request.userId],
+    },
+  });
+  return team[0]?.email.mode ?? "off";
 }

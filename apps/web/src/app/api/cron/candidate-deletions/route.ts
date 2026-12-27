@@ -11,6 +11,8 @@ import {
   markCandidateDeletionCompleted,
   markCandidateDeletionFailed,
 } from "@/features/candidates/deletion-jobs";
+import { backfillCandidateActivity } from "@/features/filters/backfill";
+import { createLogger } from "@/lib/logger";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
 
@@ -19,6 +21,7 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "candidate-deletions";
 const BATCH_SIZE = 25;
+const log = createLogger("cron-candidate-deletions");
 
 /** Retries candidate erasures that outlived the original request/process. */
 export async function POST(request: NextRequest) {
@@ -79,7 +82,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const counters = { claimed: claimed.length, succeeded, failed, blocked };
+    // Upgrade backfill, a few thousand rows per run; a failure must not fail erasures.
+    const activityBackfilled = await backfillCandidateActivity().catch((error) => {
+      log.error({ error }, "candidate activity backfill failed");
+      return 0;
+    });
+
+    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled };
     await run.finish(failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {

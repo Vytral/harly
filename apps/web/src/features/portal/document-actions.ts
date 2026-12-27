@@ -13,9 +13,9 @@ import {
   documentRequests,
   documentVersions,
   documents,
-  notifications,
   signatureEnvelopes,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { findCandidateSigners } from "@/features/documents/candidate-signer";
@@ -29,7 +29,6 @@ import {
 } from "@/features/documents/requests-service";
 import { appendDocumentVersion } from "@/features/documents/versions";
 import { rotateNativePortalSigningLink } from "@/lib/esign/native/remote";
-import { withNotificationCopy } from "@/features/notifications/copy";
 
 const log = createLogger("portal-document-submit");
 
@@ -291,25 +290,27 @@ export async function submitDocumentRequestAction(input: {
       });
       if (staff.length > 0) {
         const candidateName = [session.firstName, session.lastName].filter(Boolean).join(" ") || session.email;
-        await tx
-          .insert(notifications)
-          .values(staff.map((userId) => ({
+        await notify(
+          {
             workspaceId: session.workspaceId,
-            userId,
-            actorId: null,
-            type: "document.submitted",
+            actorUserId: null,
+            surface: "portal",
+            event: {
+              kind: "team",
+              type: "documents_offers",
+              applicationId: request.applicationId,
+              audience: { members: staff },
+            },
+            notificationType: "document.submitted",
             title: "Document submitted",
             body: `${candidateName} uploaded "${request.title}" for review.`,
             href: `/dashboard/candidates/${session.candidateId}`,
-            metadata: withNotificationCopy(
-              { requestId: request.id, applicationId: request.applicationId },
-              { key: "documentSubmitted", values: { candidateName, documentTitle: request.title } },
-            ),
+            metadata: { requestId: request.id, applicationId: request.applicationId },
+            copy: { key: "documentSubmitted", values: { candidateName, documentTitle: request.title } },
             dedupeKey: `doc-request-submit-${request.id}-${documentId}-v${versionNumber}`,
-          })))
-          .onConflictDoNothing({
-            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
-          });
+          },
+          tx,
+        );
       }
     });
   } catch (error) {

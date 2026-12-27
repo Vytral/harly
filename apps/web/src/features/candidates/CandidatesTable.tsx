@@ -5,13 +5,12 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
-  useRef,
   useState,
   useTransition,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import {
   CheckCircle2,
@@ -37,7 +36,15 @@ import {
   trashCandidateAction,
 } from "@/features/candidates/actions";
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
-import { directorySearchParams } from "@/features/candidates/directory-url";
+import {
+  CANDIDATE_FILTER_KEYS,
+  hasApplicationFilters,
+  parseCandidateFilter,
+  type CandidateFilterKey,
+} from "@/features/filters/candidate-filter";
+import { loadCandidateFacetAction, loadCandidateRowsAction } from "@/features/filters/actions";
+import { FACET_KEYS, type FacetKey, type FacetOption } from "@/features/filters/facet-keys";
+import { mergeRows } from "@/features/filters/merge-rows";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { useApplicationStatusLabel, useStageLabel } from "@/features/pipeline/use-labels";
 import {
@@ -62,7 +69,6 @@ import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { PipelineSpine } from "@/components/ui/PipelineSpine";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   DropdownMenu,
@@ -72,21 +78,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusPill } from "@/components/ui/status-pill";
-import { FILTER_ALL } from "@/components/ui/FilterPill";
 import {
   BulkAction,
   BulkActionBar,
-  DirectoryCard,
-  FilterBar,
+  DataTable,
+  DataTableCard,
   FilterChip,
-  FilterCountButton,
-  SearchPill,
-  TotalLine,
-  dirTable,
-  dirTd,
-  dirTh,
-  dirTr,
-} from "@/features/candidates/directory-chrome";
+  useSelection,
+  type Column,
+} from "@/components/ui/data-table";
+import { Filters, type FilterDef } from "@/components/ui/filters";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
 import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { WithGateReason } from "@/features/applications/gate-ui";
@@ -142,15 +144,9 @@ export type CandidateRow = {
   isFeaturedReferral: boolean;
 };
 
-const SEARCH_DEBOUNCE_MS = 350;
-
 type SortKey = "recent" | "oldest" | "modified" | "name";
 
-function uniqueSorted(values: (string | null)[]) {
-  return Array.from(
-    new Set(values.filter((v): v is string => Boolean(v))),
-  ).sort((a, b) => a.localeCompare(b));
-}
+export type CandidateTableTotal = { value: number; capped: boolean };
 
 function candidateToCsvRow(row: CandidateRow): string[] {
   return [
@@ -198,11 +194,116 @@ const ROW_ACTION_ELIGIBLE: Record<RowAction, (application: RowApplication) => bo
   active: (application) => application.status === "rejected" || application.status === "withdrawn",
 };
 
+const SORT_KEY = ["sort"] as const;
+
+type ListState = {
+  /** The server rows this state started from. */
+  source: CandidateRow[];
+  search: string;
+  rows: CandidateRow[];
+  cursor: string | null;
+  /** More than the first page is showing. */
+  extended: boolean;
+  /** The server rendered again: what "load more" added must be read again. */
+  stale: boolean;
+};
+
+/**
+ * The first page comes from the server render; "load more" appends to it. A new
+ * filter starts over, a refresh after an action reads the same rows again.
+ */
+function useCandidateRows(first: CandidateRow[], firstCursor: string | null, search: string) {
+  const fresh = (): ListState => ({
+    source: first,
+    search,
+    rows: first,
+    cursor: firstCursor,
+    extended: false,
+    stale: false,
+  });
+  const [state, setState] = useState(fresh);
+  if (state.source !== first) {
+    setState(
+      state.extended && state.search === search
+        ? { ...state, source: first, stale: true }
+        : fresh(),
+    );
+  }
+  const [loading, startLoading] = useTransition();
+  const tx = useTranslations("features.candidateFilters");
+
+  const reload = useEffectEvent(() => {
+    const limit = Math.min(state.rows.length, 500);
+    startLoading(async () => {
+      try {
+        const page = await loadCandidateRowsAction({ search, limit });
+        setState((current) =>
+          current.search === search
+            ? { ...current, rows: page.rows, cursor: page.nextCursor, stale: false }
+            : current,
+        );
+      } catch {
+        toast.error(tx("couldNotLoad"));
+      }
+    });
+  });
+  useEffect(() => {
+    if (state.stale) reload();
+  }, [state.stale, state.source]);
+
+  function loadMore() {
+    const cursor = state.cursor;
+    if (!cursor) return;
+    startLoading(async () => {
+      try {
+        const page = await loadCandidateRowsAction({ search, cursor });
+        setState((current) =>
+          current.search === search && current.cursor === cursor
+            ? {
+                ...current,
+                rows: mergeRows(current.rows, page.moved, page.rows),
+                cursor: page.nextCursor,
+                extended: true,
+              }
+            : current,
+        );
+      } catch {
+        toast.error(tx("couldNotLoad"));
+      }
+    });
+  }
+
+  return { rows: state.rows, hasMore: state.cursor !== null, loading, loadMore };
+}
+
+/** Options of the filters that read the database, fetched when first needed. */
+function useFacets(active: FacetKey[]) {
+  const [facets, setFacets] = useState<Partial<Record<FacetKey, FacetOption[] | "loading">>>({});
+
+  function load(key: CandidateFilterKey) {
+    const facet = FACET_KEYS.find((item) => item === key);
+    if (!facet || facets[facet]) return;
+    setFacets((current) => ({ ...current, [facet]: "loading" }));
+    loadCandidateFacetAction(facet).then(
+      (options) => setFacets((current) => ({ ...current, [facet]: options })),
+      // Forgotten, so opening the filter again retries.
+      () => setFacets((current) => ({ ...current, [facet]: undefined })),
+    );
+  }
+
+  // A filter arriving in the URL needs its options to name its value.
+  const loadActive = useEffectEvent(() => active.forEach(load));
+  const wanted = active.join();
+  useEffect(() => loadActive(), [wanted]);
+
+  return { facets, load };
+}
+
 export function CandidatesTable({
-  rows,
-  pageInfo,
-  initialFilters,
-  filterOptions,
+  rows: firstRows,
+  nextCursor = null,
+  total,
+  search = "",
   emailTemplates = [],
   access,
 }: {
@@ -212,30 +313,13 @@ export function CandidatesTable({
     canDelete?: boolean;
     canExport?: boolean;
     canAssignOwner?: boolean;
+    canReadTasks?: boolean;
   };
   rows: CandidateRow[];
-  pageInfo?: { page: number; pageSize: number; total: number; hasNextPage: boolean };
-  filterOptions?: {
-    departments: string[];
-    roles: string[];
-    stages: string[];
-    sources: string[];
-    tags: string[];
-  };
-  initialFilters?: {
-    query: string;
-    dept: string;
-    role: string;
-    stage: string;
-    status: string;
-    source: string;
-    tag: string;
-    /** `1` when "My candidates" is on. */
-    mine: string;
-    /** `1` when "No movement" is on. */
-    stalled: string;
-    sort: string;
-  };
+  nextCursor?: string | null;
+  total?: CandidateTableTotal;
+  /** The canonical query string the rows were read with. */
+  search?: string;
   emailTemplates?: EmailTemplateOption[];
   /** Rendered by the page title row now; accepted for call-site compatibility. */
   importJobs?: ImportJobOption[];
@@ -249,10 +333,12 @@ export function CandidatesTable({
   const t = useTranslations("candidates.table");
   const tConfirm = useTranslations("labels.pipeline.confirmation");
   const tx = useTranslations("features.candidates.candidatesTable");
+  const tFilter = useTranslations("features.candidateFilters");
   const tChoice = useTranslations("features.candidates.applicationFocus");
   const stageLabel = useStageLabel();
   const statusLabel = useApplicationStatusLabel();
   const router = useRouter();
+  const locale = useLocale();
   const canReject = access?.canReject !== false;
   const canDelete = access?.canDelete !== false;
   const canExport = access?.canExport !== false;
@@ -260,25 +346,10 @@ export function CandidatesTable({
   const tOwner = useTranslations("features.candidates.ownership");
   const tOwnership = useTranslations("features.pipeline.ownershipFilters");
   const [ownerOpen, setOwnerOpen] = useState(false);
-  const mineOn = initialFilters?.mine === "1";
-  const stalledOn = initialFilters?.stalled === "1";
-  const [query, setQuery] = useState(initialFilters?.query ?? "");
-  const [sortKey, setSortKey] = useState<SortKey>((initialFilters?.sort as SortKey) ?? "recent");
-  const [dept, setDept] = useState(initialFilters?.dept ?? FILTER_ALL);
-  const [role, setRole] = useState(initialFilters?.role ?? FILTER_ALL);
-  const [stage, setStage] = useState(initialFilters?.stage ?? FILTER_ALL);
-  const [status, setStatus] = useState(initialFilters?.status ?? FILTER_ALL);
-  const [source, setSource] = useState(initialFilters?.source ?? FILTER_ALL);
-  const [tag, setTag] = useState(initialFilters?.tag ?? FILTER_ALL);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  // The table stays mounted between pages, but a selection belongs to the page
-  // it was made on, however that page was left: buttons, a search or Back.
-  const currentPage = pageInfo?.page ?? 1;
-  const [selectionPage, setSelectionPage] = useState(currentPage);
-  if (selectionPage !== currentPage) {
-    setSelectionPage(currentPage);
-    setSelected(new Set());
-  }
+  const list = useCandidateRows(firstRows, nextCursor, search);
+  const rows = list.rows;
+  const selection = useSelection(rows.map((row) => row.id), { resetKey: search });
+  const selected = selection.selected;
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [rejectFromBulk, setRejectFromBulk] = useState(false);
@@ -292,154 +363,121 @@ export function CandidatesTable({
   } | null>(null);
   const [isPending, startTransition] = useTransition();
   const confirm = useConfirm();
+
+  const url = useUrlFilters(CANDIDATE_FILTER_KEYS, { preserve: SORT_KEY });
+  const filter = useMemo(() => parseCandidateFilter(new URLSearchParams(search)), [search]);
+  const sortKey: SortKey = filter.sort ?? "recent";
   // Rows open the candidate with this list's URL filters, so the candidate
   // page's previous / next walk this list and "Back" restores it.
-  const origin = useMemo(
-    () =>
-      directoryOrigin({
-        q: initialFilters?.query,
-        dept: initialFilters?.dept,
-        role: initialFilters?.role,
-        stage: initialFilters?.stage,
-        status: initialFilters?.status,
-        source: initialFilters?.source,
-        tag: initialFilters?.tag,
-        mine: initialFilters?.mine,
-        stalled: initialFilters?.stalled,
-        sort: initialFilters?.sort,
-      }),
-    [initialFilters],
-  );
-
-  // Text queries already sent to the server, so their results coming back are
-  // told apart from a query that changed elsewhere (Back, a saved view).
-  const sentQueries = useRef(new Set<string>());
-  const currentQuery = useRef(initialFilters?.query.trim() ?? "");
-
-  function navigateWithFilter(key: string, value: string) {
-    const search = directorySearchParams(window.location.search, {
-      key,
-      value,
-      query,
-    });
-    const nextQuery = query.trim();
-    if (nextQuery !== currentQuery.current) {
-      currentQuery.current = nextQuery;
-      sentQueries.current.add(nextQuery);
-    }
-    const href = `/dashboard/candidates${search ? `?${search}` : ""}` as Route;
-    // Typing refines one search; it should not add a history entry per pause.
-    if (key === "q") router.replace(href, { scroll: false });
-    else router.push(href);
-  }
-
-  // Search the whole directory shortly after typing stops: only one page of
-  // candidates is loaded here, so matching it alone would hide the rest.
-  const submitQuery = useEffectEvent(() => navigateWithFilter("q", query.trim()));
-  useEffect(() => {
-    if (query.trim() === currentQuery.current) return;
-    const timer = setTimeout(() => submitQuery(), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  const serverQuery = initialFilters?.query ?? "";
-  const adoptServerQuery = useEffectEvent((next: string) => {
-    if (sentQueries.current.delete(next.trim())) return;
-    currentQuery.current = next.trim();
-    setQuery(next);
-  });
-  useEffect(() => adoptServerQuery(serverQuery), [serverQuery]);
-
-  const departments = useMemo(
-    () => filterOptions?.departments ?? uniqueSorted(rows.map((r) => r.department)),
-    [filterOptions?.departments, rows],
-  );
-  const roles = useMemo(() => filterOptions?.roles ?? uniqueSorted(rows.map((r) => r.role)), [filterOptions?.roles, rows]);
-  const stages = useMemo(() => filterOptions?.stages ?? uniqueSorted(rows.map((r) => r.stage)), [filterOptions?.stages, rows]);
-  const sources = useMemo(
-    () => filterOptions?.sources ?? uniqueSorted(rows.map((r) => r.source)),
-    [filterOptions?.sources, rows],
-  );
-  const tagOptions = useMemo(
-    () => filterOptions?.tags ?? uniqueSorted(rows.flatMap((r) => r.tags)),
-    [filterOptions?.tags, rows],
-  );
-
-  const filtered = useMemo(() => {
-    // The text query is matched by the server only: it also covers fields and
-    // applications a row does not carry.
-    const base = rows.filter((r) => {
-      if (dept !== FILTER_ALL && r.department !== dept) return false;
-      if (role !== FILTER_ALL && r.role !== role) return false;
-      if (stage !== FILTER_ALL && r.stage !== stage) return false;
-      if (status !== FILTER_ALL && r.status !== status) return false;
-      if (source !== FILTER_ALL && r.source !== source) return false;
-      if (tag !== FILTER_ALL && !r.tags.includes(tag)) return false;
-      return true;
-    });
-
-    return [...base].sort((a, b) => {
-      if (sortKey === "name") return a.fullName.localeCompare(b.fullName);
-      if (sortKey === "modified") return b.updatedAt - a.updatedAt;
-      if (sortKey === "oldest") return (a.appliedAt ?? 0) - (b.appliedAt ?? 0);
-      // "recent" , whichever happened last wins: new application OR last modified
-      const aRecent = Math.max(a.appliedAt ?? 0, a.updatedAt);
-      const bRecent = Math.max(b.appliedAt ?? 0, b.updatedAt);
-      return bRecent - aRecent;
-    });
-  }, [rows, dept, role, stage, status, source, tag, sortKey]);
-
+  const origin = useMemo(() => directoryOrigin(new URLSearchParams(search)), [search]);
   // With a job, stage, status or source filter a row stands for the matching
   // application, so its profile opens on that one.
-  const applicationFilterActive =
-    mineOn || stalledOn || [dept, role, stage, status, source].some((value) => value !== FILTER_ALL);
   const profileHref = (row: CandidateRow) =>
-    candidateHref(row.id, origin, applicationFilterActive ? row.applicationId : null);
+    candidateHref(row.id, origin, hasApplicationFilters(filter) ? row.applicationId : null);
 
-  const filtersActive =
-    dept !== FILTER_ALL ||
-    role !== FILTER_ALL ||
-    stage !== FILTER_ALL ||
-    status !== FILTER_ALL ||
-    source !== FILTER_ALL ||
-    tag !== FILTER_ALL ||
-    mineOn ||
-    stalledOn ||
-    query.trim() !== "";
+  const activeFacets = [...new Set(url.active.map((item) => item.key))].filter(
+    (key): key is FacetKey => key === "job" || key === "owner" || key === "reason",
+  );
+  const { facets, load } = useFacets(activeFacets);
 
-  function clearFilters() {
-    if (currentQuery.current !== "") sentQueries.current.add("");
-    currentQuery.current = "";
-    setQuery("");
-    setDept(FILTER_ALL);
-    setRole(FILTER_ALL);
-    setStage(FILTER_ALL);
-    setStatus(FILTER_ALL);
-    setSource(FILTER_ALL);
-    setTag(FILTER_ALL);
-    router.push("/dashboard/candidates");
-  }
+  const fixed = (values: readonly string[], label: (value: string) => string) =>
+    values.map((value) => ({ value, label: label(value) }));
+  const fromFacet = (key: FacetKey, extra: FacetOption[] = []) => {
+    const loaded = facets[key];
+    const options = [...extra, ...(Array.isArray(loaded) ? loaded : [])];
+    // What is already chosen is listed even before its options arrive.
+    for (const value of url.values[key]) {
+      if (!options.some((option) => option.value === value)) {
+        options.push({ value, label: extra.find((option) => option.value === value)?.label ?? value });
+      }
+    }
+    return { options, loading: loaded === "loading" };
+  };
+  const select = (
+    key: CandidateFilterKey,
+    label: string,
+    source: { options: FacetOption[]; loading?: boolean },
+    more: { multiple?: boolean; neutral?: string; optional?: boolean } = {},
+  ): FilterDef<CandidateFilterKey> => ({ key, label, kind: "select", multiple: true, ...source, ...more });
 
-  const allVisibleSelected =
-    filtered.length > 0 && filtered.every((r) => selected.has(r.id));
+  const filterDefs: FilterDef<CandidateFilterKey>[] = [
+    select("dept", t("department"), fromFacet("dept")),
+    select("role", t("job"), fromFacet("role")),
+    ...(url.values.job.length > 0 ? [select("job", tFilter("jobPosting"), fromFacet("job"))] : []),
+    select("stage", t("stage"), fromFacet("stage")),
+    select("status", t("status"), {
+      options: fixed(["active", "hired", "rejected", "withdrawn"], (value) =>
+        t(value as "active" | "hired" | "rejected" | "withdrawn"),
+      ),
+    }),
+    select("source", t("source"), fromFacet("source")),
+    select("tag", t("tag"), fromFacet("tag")),
+    { key: "mine", label: tOwnership("mine"), kind: "toggle" },
+    { key: "stalled", label: tOwnership("overSla"), kind: "toggle" },
+    select(
+      "tagMode",
+      tFilter("tagMode"),
+      { options: fixed(["any", "all"], (value) => tFilter(`tagModes.${value}` as "tagModes.any")) },
+      { multiple: false, neutral: "any", optional: true },
+    ),
+    select(
+      "stageKind",
+      tFilter("stageKind"),
+      {
+        options: fixed(
+          ["applied", "screening", "interview", "offer", "hired", "rejected", "withdrawn", "custom"],
+          (value) => tFilter(`stageKinds.${value}` as "stageKinds.applied"),
+        ),
+      },
+      { optional: true },
+    ),
+    select(
+      "owner",
+      tOwner("ownerColumn"),
+      fromFacet("owner", [
+        { value: "me", label: tFilter("ownerMe") },
+        { value: "none", label: tOwner("noOwner") },
+      ]),
+      { optional: true },
+    ),
+    select("skill", tFilter("skill"), fromFacet("skill"), { optional: true }),
+    select("reason", tFilter("reason"), fromFacet("reason"), { optional: true }),
+    { key: "appliedFrom", label: tFilter("appliedFrom"), kind: "date", optional: true },
+    { key: "appliedTo", label: tFilter("appliedTo"), kind: "date", optional: true },
+    { key: "stageDaysOver", label: tFilter("stageDaysOver"), kind: "number", optional: true },
+    { key: "contactedBefore", label: tFilter("contactedBefore"), kind: "date", optional: true },
+    ...(access?.canReadTasks === false
+      ? []
+      : [
+          select(
+            "followUp",
+            tFilter("followUp"),
+            { options: fixed(["due", "set", "none"], (value) => tFilter(`followUps.${value}` as "followUps.due")) },
+            { multiple: false, optional: true },
+          ),
+        ]),
+    { key: "inPool", label: t("inPool"), kind: "toggle", optional: true },
+    { key: "referred", label: tFilter("referred"), kind: "toggle", optional: true },
+  ];
 
-  function toggleAll() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allVisibleSelected) filtered.forEach((r) => next.delete(r.id));
-      else filtered.forEach((r) => next.add(r.id));
-      return next;
-    });
-  }
-
-  function toggleOne(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  /** The pill added last: the one to drop when nothing matches. */
+  const last = url.active.at(-1);
+  const lastLabel = (() => {
+    if (!last) return null;
+    if (last.key === "q") return last.value;
+    const def = filterDefs.find((item) => item.key === last.key);
+    if (!def) return last.value;
+    if (def.kind === "toggle") return def.label;
+    const value =
+      def.kind === "select"
+        ? (def.options.find((option) => option.value === last.value)?.label ?? last.value)
+        : last.value;
+    return tFilter("pill", { label: def.label, value });
+  })();
+  const removeLast = () => {
+    if (!last) return;
+    url.set(last.key, url.values[last.key].filter((value) => value !== last.value));
+  };
 
   /**
    * The application each row's action applies to. A row with one candidate
@@ -562,7 +600,7 @@ export function CandidatesTable({
         } else {
           toast.success(message);
         }
-        if (targetRows.length > 1) setSelected(new Set());
+        if (targetRows.length > 1) selection.clear();
         router.refresh();
       } else {
         toast.error(result.error ?? tx("couldNotUpdateCandidates"));
@@ -570,11 +608,10 @@ export function CandidatesTable({
     });
   }
 
-  const runBulk = (next: "hired" | "rejected" | "active") =>
-    decide(filtered.filter((r) => selected.has(r.id)), next);
+  const selectedRows = rows.filter((row) => selected.has(row.id));
+  const runBulk = (next: "hired" | "rejected" | "active") => decide(selectedRows, next);
   const runRowStatus = (row: CandidateRow, next: RowAction) => decide([row], next);
   // Bulk actions run only when every selected row has an application they apply to.
-  const selectedRows = filtered.filter((row) => selected.has(row.id));
   const bulkAllow = (action: RowAction) =>
     selectedRows.length > 0 &&
     selectedRows.every((row) => row.applications.some(ROW_ACTION_ELIGIBLE[action]));
@@ -594,11 +631,6 @@ export function CandidatesTable({
       const result = await trashCandidateAction(row.id);
       if (result.success) {
         toast.success(tx("movedToTrash", { name: row.fullName }));
-        setSelected((prev) => {
-          const next = new Set(prev);
-          next.delete(row.id);
-          return next;
-        });
         router.refresh();
       } else {
         toast.error(result.error ?? tx("couldNotDeleteCandidate"));
@@ -631,7 +663,7 @@ export function CandidatesTable({
   }
 
   async function runBulkDelete() {
-    const ids = filtered.filter((r) => selected.has(r.id)).map((r) => r.id);
+    const ids = selectedRows.map((row) => row.id);
     if (ids.length === 0) return;
     if (
       !(await confirm({
@@ -652,7 +684,7 @@ export function CandidatesTable({
         } else {
           toast.success(tx("bulkMovedToTrash", { count }));
         }
-        setSelected(new Set());
+        selection.clear();
         router.refresh();
       } else {
         toast.error(result.error ?? tx("couldNotDeleteCandidates"));
@@ -660,378 +692,251 @@ export function CandidatesTable({
     });
   }
 
-  const selectedCount = filtered.filter((r) => selected.has(r.id)).length;
+  const selectedCount = selectedRows.length;
 
   function exportCsv() {
-    const exportRows = filtered.filter((r) => selected.has(r.id));
-    if (selectedCount > 0 && exportRows.length === 0) {
-      toast.error(tx("noCandidatesToExport"));
-      return;
-    }
     if (selectedCount > 0) {
       downloadCsv(`candidates-${new Date().toISOString().slice(0, 10)}.csv`, [
         [t("fullName"), t("email"), t("phone"), t("location"), t("role"), t("department"), t("stage"), t("status"), t("source"), t("tags"), t("appliedAt")],
-        ...exportRows.map(candidateToCsvRow),
+        ...selectedRows.map(candidateToCsvRow),
       ]);
       return;
     }
 
     startTransition(async () => {
-      const exportStatus =
-        status === "active" ||
-        status === "hired" ||
-        status === "rejected" ||
-        status === "withdrawn"
-          ? status
-          : undefined;
-      const result = await exportCandidateDirectoryAction({
-        query,
-        department: dept === FILTER_ALL ? undefined : dept,
-        role: role === FILTER_ALL ? undefined : role,
-        stage: stage === FILTER_ALL ? undefined : stage,
-        status: exportStatus,
-        source: source === FILTER_ALL ? undefined : source,
-        tag: tag === FILTER_ALL ? undefined : tag,
-        mine: mineOn || undefined,
-        overSla: stalledOn || undefined,
-        sort: sortKey,
-      });
+      const result = await exportCandidateDirectoryAction({ search });
       if (!result.success) {
         toast.error(result.error ?? tx("couldNotExportCandidates"));
         return;
       }
       const blob = new Blob([UTF8_BOM + result.csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url;
+      link.href = objectUrl;
       link.download = `candidates-${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(objectUrl);
       toast.success(tx("exported", { count: result.count }));
     });
   }
 
-  const total = pageInfo?.total ?? filtered.length;
-  const activeFilterCount =
-    [dept, role, stage, status, source, tag].filter((v) => v !== FILTER_ALL).length +
-    (mineOn ? 1 : 0) +
-    (stalledOn ? 1 : 0);
+  const identity = (row: CandidateRow) => (
+    <Link
+      href={profileHref(row) as Route}
+      className="group/name flex min-w-0 max-w-[360px] items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+    >
+      <UserAvatar
+        name={row.fullName}
+        src={row.avatarUrl}
+        fallbackSrcs={row.avatarFallbackSrcs}
+        size="lg"
+      />
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/name:underline">
+            {row.fullName}
+          </p>
+          {row.inPool ? (
+            <StatusPill tone="warning" size="sm" icon={BookmarkSimpleIcon}>
+              {t("inPool")}
+            </StatusPill>
+          ) : null}
+          {row.isReferred ? <ReferralBadge featured={row.isFeaturedReferral} /> : null}
+          {row.hasOpenPrivacyRequest ? (
+            <span title={t("pendingPrivacyRequest")}>
+              <StatusPill tone="warning" size="sm" icon={ShieldAlert}>
+                {t("privacyRequest")}
+              </StatusPill>
+            </span>
+          ) : null}
+        </div>
+        <p className="truncate text-[13px] text-soft-ink">
+          {[row.role, row.location].filter(Boolean).join(" · ") || row.email}
+        </p>
+        {row.tags.length > 0 ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+            {row.tags.slice(0, 3).map((label) => (
+              <span key={label} className="rounded-full bg-card-inset px-2 py-0.5 font-medium text-soft-ink">
+                {label}
+              </span>
+            ))}
+            {row.tags.length > 3 ? <span className="text-soft-ink">+{row.tags.length - 3}</span> : null}
+          </div>
+        ) : null}
+      </div>
+    </Link>
+  );
 
+  const rowActions = (row: CandidateRow) => (
+    <RowActions
+      row={row}
+      disabled={isPending}
+      onView={() => router.push(profileHref(row) as Route)}
+      onStatus={(next) => runRowStatus(row, next)}
+      onDelete={() => runDelete(row)}
+      canReject={canReject}
+      canDelete={canDelete}
+      onTogglePool={() => runTogglePool(row)}
+    />
+  );
+
+  const none = <span className="text-quiet-mist">{t("none")}</span>;
+  const columns: Column<CandidateRow>[] = [
+    { id: "candidate", header: t("candidate"), cell: identity },
+    {
+      id: "department",
+      header: t("department"),
+      priority: "md",
+      cell: (row) => row.department ?? none,
+    },
+    {
+      id: "stage",
+      header: t("stage"),
+      priority: "md",
+      cell: (row) => (
+        <>
+          {row.stage ? (
+            <>
+              <p className="text-[13px] font-medium text-near-ink">{stageLabel(row.stage)}</p>
+              <PipelineSpine current={row.stage} className="mt-1.5 max-w-40" />
+            </>
+          ) : (
+            <span className="text-[13px] text-quiet-mist">{t("noApplication")}</span>
+          )}
+          {row.overSla ? (
+            <p className="mt-1 text-[12px] font-medium text-warning-clay">{tOwnership("overSla")}</p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: "owner",
+      header: tOwner("ownerColumn"),
+      priority: "xl",
+      cell: (row) => row.ownerName ?? <span className="text-quiet-mist">{tOwner("noOwner")}</span>,
+    },
+    {
+      id: "applied",
+      header: t("applied"),
+      priority: "lg",
+      cell: (row) => (
+        <span className="whitespace-nowrap text-[13px] text-soft-ink">{row.appliedLabel ?? none}</span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (row) => (row.status ? <ApplicationStatusBadge status={row.status} /> : none),
+    },
+    {
+      id: "actions",
+      header: <span className="sr-only">{t("actions")}</span>,
+      align: "end",
+      cell: rowActions,
+    },
+  ];
+
+  const totalCount = total?.value ?? rows.length;
   return (
     <>
-      <DirectoryCard>
-        <FilterBar>
-          <SearchPill
-            value={query}
-            onChange={setQuery}
-            onSubmit={() => navigateWithFilter("q", query.trim())}
-            placeholder={t("searchPlaceholder")}
-            label={t("searchLabel")}
-          />
-          <FilterCountButton count={activeFilterCount} onClear={clearFilters} />
-          <FilterChip
-            label={t("department")}
-            value={dept}
-            onChange={(value) => { setDept(value); navigateWithFilter("dept", value); }}
-            options={departments}
-          />
-          <FilterChip
-            label={t("job")}
-            value={role}
-            onChange={(value) => { setRole(value); navigateWithFilter("role", value); }}
-            options={roles}
-          />
-          <FilterChip
-            label={t("stage")}
-            value={stage}
-            onChange={(value) => { setStage(value); navigateWithFilter("stage", value); }}
-            options={stages}
-          />
-          <FilterChip
-            label={t("status")}
-            value={status}
-            onChange={(value) => { setStatus(value); navigateWithFilter("status", value); }}
-            options={["active", "hired", "rejected", "withdrawn"]}
-            labelMap={{
-              active: t("active"),
-              hired: t("hired"),
-              rejected: t("rejected"),
-              withdrawn: t("withdrawn"),
-            }}
-          />
-          {sources.length > 0 ? (
-            <FilterChip
-              label={t("source")}
-              value={source}
-              onChange={(value) => { setSource(value); navigateWithFilter("source", value); }}
-              options={sources}
-            />
-          ) : null}
-          {tagOptions.length > 0 ? (
-            <FilterChip
-              label={t("tag")}
-              value={tag}
-              onChange={(value) => { setTag(value); navigateWithFilter("tag", value); }}
-              options={tagOptions}
-            />
-          ) : null}
-          <button
-            type="button"
-            aria-pressed={mineOn}
-            onClick={() => navigateWithFilter("mine", mineOn ? "" : "1")}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
-              mineOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-            )}
-          >
-            {tOwnership("mine")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={stalledOn}
-            onClick={() => navigateWithFilter("stalled", stalledOn ? "" : "1")}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
-              stalledOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-            )}
-          >
-            {tOwnership("overSla")}
-          </button>
-          <FilterChip
-            label={t("sort")}
-            showValue
-            value={sortKey}
-            onChange={(v) => { setSortKey(v as SortKey); navigateWithFilter("sort", v); }}
-            options={["recent", "oldest", "modified", "name"]}
-            labelMap={{
-              recent: t("mostRecent"),
-              oldest: t("oldest"),
-              modified: t("lastModified"),
-              name: t("nameAZ"),
-            }}
-            allValue="recent"
-          />
-          {canExport ? (
-            <Button
-              variant="soft"
-              className="ml-auto h-9 rounded-full"
-              onClick={exportCsv}
-              disabled={isPending}
-            >
-              <Download className="size-4" />
-              {selectedCount > 0 ? t("exportSelected", { count: selectedCount }) : t("exportCsv")}
-            </Button>
-          ) : null}
-        </FilterBar>
-
-        <TotalLine
-          total={total}
-          noun={tx("nounSingular")}
-          pluralNoun={tx("nounPlural")}
-          trailing={
-            pageInfo && (pageInfo.page > 1 || pageInfo.hasNextPage) ? (
-              <div className="flex items-center gap-2">
-                  <span className="hidden tabular-nums sm:inline">{t("page", { page: pageInfo.page })}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  disabled={pageInfo.page <= 1 || isPending}
-                  onClick={() => navigateWithFilter("page", String(pageInfo.page - 1))}
-                >{t("previous")}</Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  disabled={!pageInfo.hasNextPage || isPending}
-                  onClick={() => navigateWithFilter("page", String(pageInfo.page + 1))}
-                >{t("next")}</Button>
-              </div>
-            ) : null
+      <DataTableCard>
+        <Filters
+          search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), debounceMs: 350 }}
+          filters={filterDefs}
+          values={url.values}
+          onChange={url.set}
+          onClear={url.clear}
+          onOpen={load}
+          end={
+            <>
+              <FilterChip
+                label={t("sort")}
+                value={sortKey}
+                onChange={(value) => url.set("sort", value === "recent" ? null : value)}
+                options={["recent", "oldest", "modified", "name"]}
+                labelMap={{
+                  recent: t("mostRecent"),
+                  oldest: t("oldest"),
+                  modified: t("lastModified"),
+                  name: t("nameAZ"),
+                }}
+                allValue="recent"
+              />
+              {canExport ? (
+                <Button variant="soft" className="h-8 rounded-full" onClick={exportCsv} disabled={isPending}>
+                  <Download className="size-4" />
+                  {selectedCount > 0 ? t("exportSelected", { count: selectedCount }) : t("exportCsv")}
+                </Button>
+              ) : null}
+            </>
           }
         />
 
-        {filtered.length > 0 ? (
-          <div className="relative overflow-x-auto">
-            <table className={dirTable}>
-              <thead>
-                <tr>
-                  <th scope="col" className={cn(dirTh, "w-12")}>
-                    <Checkbox
-                      checked={allVisibleSelected}
-                      onCheckedChange={toggleAll}
-                      aria-label={t("selectAll")}
-                    />
-                  </th>
-                  <th scope="col" className={dirTh}>{t("candidate")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("department")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("stage")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden lg:table-cell")}>{t("applied")}</th>
-                  <th scope="col" className={dirTh}>{t("status")}</th>
-                  <th scope="col" className={cn(dirTh, "w-14")}>
-                    <span className="sr-only">{t("actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const isSelected = selected.has(row.id);
-                  return (
-                    <tr
-                      key={row.id}
-                      data-state={isSelected ? "selected" : undefined}
-                      className={dirTr}
-                    >
-                      <td className={dirTd}>
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={() => toggleOne(row.id)}
-                          aria-label={tx("selectCandidate", { name: row.fullName })}
-                        />
-                      </td>
+        <div className="flex min-h-11 items-center border-t border-hairline px-4 py-2.5 text-small text-soft-ink">
+          <p aria-live="polite" className="tabular-nums">
+            {total?.capped
+              ? tFilter("totalCapped", { total: new Intl.NumberFormat(locale).format(totalCount) })
+              : tFilter("total", { count: totalCount })}
+          </p>
+        </div>
 
-                      <td className={cn(dirTd, "max-w-[360px] py-2")}>
-                        <Link
-                          href={profileHref(row) as Route}
-                          className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-                        >
-                          <UserAvatar
-                            name={row.fullName}
-                            src={row.avatarUrl}
-                            fallbackSrcs={row.avatarFallbackSrcs}
-                            size="lg"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/row:underline">
-                                {row.fullName}
-                              </p>
-                              {row.inPool ? (
-                                <StatusPill tone="warning" size="sm" icon={BookmarkSimpleIcon}>
-                                  {t("inPool")}
-                                </StatusPill>
-                              ) : null}
-                              {row.isReferred ? (
-                                <ReferralBadge featured={row.isFeaturedReferral} />
-                              ) : null}
-                              {row.hasOpenPrivacyRequest ? (
-                                <span title={t("pendingPrivacyRequest") }>
-                                  <StatusPill tone="warning" size="sm" icon={ShieldAlert}>
-                                    {t("privacyRequest")}
-                                  </StatusPill>
-                                </span>
-                              ) : null}
-                            </div>
-                            <p className="truncate text-[13px] text-soft-ink">
-                              {[row.role, row.location].filter(Boolean).join(" · ") ||
-                                row.email}
-                            </p>
-                            {row.tags.length > 0 ? (
-                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                                {row.tags.slice(0, 3).map((t) => (
-                                  <span
-                                    key={t}
-                                    className="rounded-full bg-card-inset px-2 py-0.5 font-medium text-soft-ink"
-                                  >
-                                    {t}
-                                  </span>
-                                ))}
-                                {row.tags.length > 3 ? (
-                                  <span className="text-soft-ink">
-                                    +{row.tags.length - 3}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ) : null}
-                          </div>
-                        </Link>
-                      </td>
+        <DataTable
+          label={t("candidate")}
+          rows={rows}
+          rowId={(row) => row.id}
+          rowLabel={(row) => row.fullName}
+          columns={columns}
+          selection={selection}
+          loading={url.pending || list.loading}
+          loadMore={{ hasMore: list.hasMore, loading: list.loading, onLoadMore: list.loadMore }}
+          renderMobileRow={(row) => (
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                {identity(row)}
+                <p className="flex flex-wrap items-center gap-2 pb-2 text-[13px] text-soft-ink">
+                  {row.status ? <ApplicationStatusBadge status={row.status} /> : null}
+                  {row.stage ? <span>{stageLabel(row.stage)}</span> : null}
+                  {row.overSla ? (
+                    <span className="font-medium text-warning-clay">{tOwnership("overSla")}</span>
+                  ) : null}
+                </p>
+              </div>
+              {rowActions(row)}
+            </div>
+          )}
+          empty={
+            url.active.length > 0 ? (
+              <EmptyState
+                variant="filtered"
+                icon={Search}
+                title={t("noMatches")}
+                description={lastLabel ? tFilter("tryRemoving", { filter: lastLabel }) : t("noMatchesDescription")}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {lastLabel ? (
+                      <Button size="sm" onClick={removeLast}>
+                        {tFilter("remove", { filter: lastLabel })}
+                      </Button>
+                    ) : null}
+                    <Button variant="outline" size="sm" onClick={url.clear}>
+                      {t("clearFilters")}
+                    </Button>
+                  </div>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Users}
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
+                className="rounded-none border-0 bg-transparent"
+              />
+            )
+          }
+        />
+      </DataTableCard>
 
-                      <td className={cn(dirTd, "hidden text-near-ink md:table-cell")}>
-                        {row.department ?? <span className="text-quiet-mist">{t("none")}</span>}
-                      </td>
-
-                      <td className={cn(dirTd, "hidden md:table-cell")}>
-                        {row.stage ? (
-                          <>
-                            <p className="text-[13px] font-medium text-near-ink">
-                              {stageLabel(row.stage)}
-                            </p>
-                            <PipelineSpine
-                              current={row.stage}
-                              className="mt-1.5 max-w-40"
-                            />
-                          </>
-                        ) : (
-                          <span className="text-[13px] text-quiet-mist">
-                            {t("noApplication")}
-                          </span>
-                        )}
-                        {row.overSla ? (
-                          <p className="mt-1 text-[12px] font-medium text-warning-clay">
-                            {tOwnership("overSla")}
-                          </p>
-                        ) : null}
-                      </td>
-
-                      <td className={cn(dirTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
-                        {row.ownerName ?? <span className="text-quiet-mist">{tOwner("noOwner")}</span>}
-                      </td>
-
-                      <td className={cn(dirTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
-                        {row.appliedLabel ?? <span className="text-quiet-mist">{t("none")}</span>}
-                      </td>
-
-                      <td className={dirTd}>
-                        {row.status ? (
-                          <ApplicationStatusBadge status={row.status} />
-                        ) : (
-                          <span className="text-quiet-mist">{t("none")}</span>
-                        )}
-                      </td>
-
-                      <td className={dirTd}>
-                        <RowActions
-                          row={row}
-                          disabled={isPending}
-                          onView={() => router.push(profileHref(row) as Route)}
-                          onStatus={(next) => runRowStatus(row, next)}
-                          onDelete={() => runDelete(row)}
-                          canReject={canReject}
-                          canDelete={canDelete}
-                          onTogglePool={() => runTogglePool(row)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : filtersActive ? (
-          <EmptyState
-            variant="filtered"
-            icon={Search}
-            title={t("noMatches")}
-            description={t("noMatchesDescription")}
-            action={
-              <Button variant="outline" size="sm" onClick={clearFilters}>
-                {t("clearFilters")}
-              </Button>
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={Users}
-            title={t("emptyTitle")}
-            description={t("emptyDescription")}
-            className="rounded-none border-0 bg-transparent"
-          />
-        )}
-      </DirectoryCard>
-
-      <BulkActionBar count={selectedCount} onClear={() => setSelected(new Set())}>
+      <BulkActionBar count={selectedCount} onClear={selection.clear}>
         <BulkAction disabled={isPending} onClick={() => setBulkEmailOpen(true)}>
           <Mail />
           {t("email")}
@@ -1082,23 +987,19 @@ export function CandidatesTable({
       <AssignOwnerDialog
         open={ownerOpen}
         onOpenChange={setOwnerOpen}
-        applicationIds={filtered
-          .filter((r) => selected.has(r.id) && r.applicationId)
-          .map((r) => r.applicationId as string)}
+        applicationIds={selectedRows.flatMap((row) => row.applicationId ?? [])}
         subject={tOwner("bulkSubject", {
-          count: filtered.filter((r) => selected.has(r.id) && r.applicationId).length,
+          count: selectedRows.filter((row) => row.applicationId).length,
         })}
-        onDone={() => setSelected(new Set())}
+        onDone={selection.clear}
       />
 
       <BulkEmailDrawer
         open={bulkEmailOpen}
         onOpenChange={setBulkEmailOpen}
-        candidateIds={filtered
-          .filter((r) => selected.has(r.id))
-          .map((r) => r.id)}
+        candidateIds={selectedRows.map((row) => row.id)}
         templates={emailTemplates}
-        onSent={() => setSelected(new Set())}
+        onSent={selection.clear}
       />
 
       <ApplicationChoiceDialog
@@ -1118,7 +1019,7 @@ export function CandidatesTable({
         onOpenChange={setRejectOpen}
         targets={rejectTargets}
         onRejected={() => {
-          if (rejectFromBulk) setSelected(new Set());
+          if (rejectFromBulk) selection.clear();
         }}
       />
 

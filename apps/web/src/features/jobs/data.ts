@@ -29,7 +29,7 @@ import {
   organization,
   workspaceSettings,
 } from "@harly/db";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
 import { publishPersistedDomainEvents } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -580,17 +580,22 @@ export async function createJob(
 
   if (effects) await effects.publish();
   if (addedToTeam.length > 0) {
-    await createNotification({
-      workspaceId: workspace.id,
-      recipientIds: addedToTeam,
-      actorId: user.id,
-      type: "job.team_added",
-      title: `You joined the hiring team: ${job.title}`,
-      href: `/dashboard/jobs/${job.id}`,
-      metadata: { jobId: job.id },
-      copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
-      dedupeKey: `job-team:${job.id}:created`,
-    });
+    await notify(
+      {
+        workspaceId: workspace.id,
+        // The recipients are already without the actor where they should be.
+        actorUserId: null,
+        actorId: user.id,
+        surface: "system",
+        event: { kind: "team", type: "assignment", jobId: job.id, recipients: addedToTeam },
+        notificationType: "job.team_added",
+        title: `You joined the hiring team: ${job.title}`,
+        href: `/dashboard/jobs/${job.id}`,
+        metadata: { jobId: job.id },
+        copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
+        dedupeKey: `job-team:${job.id}:created`,
+      },
+    );
   }
   return job;
 }

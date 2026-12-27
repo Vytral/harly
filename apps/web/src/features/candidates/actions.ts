@@ -9,6 +9,7 @@ import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/ne
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 import {
   activityEvents,
   applications,
@@ -18,7 +19,6 @@ import {
   jobStages,
   jobs,
   member as authMembers,
-  notifications,
   mailMessages,
   mailThreads,
   type CandidateExperienceEntry,
@@ -87,6 +87,7 @@ import {
   trashCandidate,
   trashCandidates,
 } from "./data";
+import { parseCandidateFilter } from "@/features/filters/candidate-filter";
 import {
   listCandidateDirectory,
   type CandidateDirectoryFilters,
@@ -102,7 +103,6 @@ import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isCandidateEmailConflict } from "./create-candidate-errors";
 import { createApplicationInTx } from "@/features/applications/create-application";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 import {
   enqueueCandidateDeletionJob,
@@ -153,28 +153,25 @@ const directoryExportSchema = z.object({
   mine: z.boolean().optional(),
   overSla: z.boolean().optional(),
   sort: z.enum(["recent", "oldest", "modified", "name"]).optional(),
+  /** The directory's query string, for multi-value filters. */
+  search: z.string().max(4000).optional(),
 });
 
-export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters) {
+export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters & { search?: string }) {
   const t = await getTranslations("server.candidates.actions");
   const parsed = directoryExportSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: t("invalidExportFilters") };
 
   const context = await requirePermission("candidates:export");
-  const pageSize = 100;
-  const first = await listCandidateDirectory({ ...parsed.data, page: 1, pageSize });
+  const { search, ...fields } = parsed.data;
   const maxRows = 10_000;
-  if (first.total > maxRows) {
-    return {
-      success: false as const,
-      error: t("exportTooLarge", { total: first.total, max: maxRows }),
-    };
-  }
-
-  const rows = [...first.rows];
-  for (let page = 2; page <= Math.ceil(first.total / pageSize); page++) {
-    const next = await listCandidateDirectory({ ...parsed.data, page, pageSize });
-    rows.push(...next.rows);
+  const { rows, total } = await listCandidateDirectory({
+    ...fields,
+    filter: search === undefined ? undefined : parseCandidateFilter(new URLSearchParams(search)),
+    exportAll: maxRows,
+  });
+  if (total > maxRows) {
+    return { success: false as const, error: t("exportTooLarge", { total, max: maxRows }) };
   }
 
   const csv = toSafeCsv([
@@ -494,26 +491,32 @@ export async function createCandidateNote(input: {
         );
 
         // Inbox delivery , one notification per mentioned teammate.
-        await tx.insert(notifications).values(
-          notifiable.map((m) => ({
+        await notify(
+          {
             workspaceId: input.workspaceId,
-            userId: m.userId,
-            actorId: user.id,
-            type: "note.mentioned",
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "mention",
+              candidateId: input.candidateId,
+              recipients: notifiable.map((m) => m.userId),
+            },
+            notificationType: "note.mentioned",
             title: `${user.name} mentioned you on ${candidate.firstName} ${candidate.lastName}`,
             body: parsed.data.body.slice(0, 200),
             href: `/dashboard/candidates/${input.candidateId}`,
-            metadata: withNotificationCopy(
-              { noteId: note.id },
-              {
-                key: "noteMentioned",
-                values: {
-                  actor: user.name,
-                  candidate: `${candidate.firstName} ${candidate.lastName}`,
-                },
+            metadata: { noteId: note.id },
+            copy: {
+              key: "noteMentioned",
+              values: {
+                actor: user.name,
+                candidate: `${candidate.firstName} ${candidate.lastName}`,
               },
-            ),
-          })),
+            },
+            dedupeKey: `mention:${note.id}`,
+          },
+          tx,
         );
       }
 
@@ -652,20 +655,26 @@ export async function updateCandidateNote(input: {
           .where(eq(candidates.id, input.candidateId))
           .limit(1);
         const candidateName = candidate ? `${candidate.firstName} ${candidate.lastName}` : "";
-        await tx.insert(notifications).values(
-          newlyMentioned.map((mention) => ({
+        await notify(
+          {
             workspaceId: workspace.id,
-            userId: mention.userId,
-            actorId: user.id,
-            type: "note.mentioned",
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "mention",
+              candidateId: input.candidateId,
+              recipients: newlyMentioned.map((mention) => mention.userId),
+            },
+            notificationType: "note.mentioned",
             title: `${user.name} mentioned you on ${candidateName}`,
             body: parsed.data.body.slice(0, 200),
             href: `/dashboard/candidates/${input.candidateId}`,
-            metadata: withNotificationCopy(
-              { noteId: existing.id },
-              { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
-            ),
-          })),
+            metadata: { noteId: existing.id },
+            copy: { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
+            dedupeKey: `mention:${existing.id}:${row.updatedAt.getTime()}`,
+          },
+          tx,
         );
       }
       return row;

@@ -22,7 +22,7 @@ import {
 import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { jobVisibleUnderScope } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
 
 import {
   applyJobStatusChange,
@@ -204,18 +204,23 @@ export async function requestJobApproval(input: {
   }
 
   const oversight = await oversightIds(workspaceId);
-  await createNotification({
-    workspaceId,
-    recipientIds: [input.approverId, ...oversight].filter((id) => id !== ctx.user.id),
-    actorId: ctx.user.id,
-    type: "job.approval_requested",
-    title: `Approval requested: ${job.title}`,
-    body: "Review this job before recruiting starts.",
-    href: `/dashboard/jobs/${job.id}`,
-    metadata: { jobId: job.id, requestId: request.id },
-    copy: { key: "jobApprovalRequested", values: { jobTitle: job.title } },
-    dedupeKey: `approval:${request.id}:requested`,
-  });
+  await notify(
+    {
+      workspaceId: workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: ctx.user.id,
+      surface: "dashboard",
+      event: { kind: "team", type: "approval", jobId: job.id, recipients: [input.approverId, ...oversight].filter((id) => id !== ctx.user.id) },
+      notificationType: "job.approval_requested",
+      title: `Approval requested: ${job.title}`,
+      body: "Review this job before recruiting starts.",
+      href: `/dashboard/jobs/${job.id}`,
+      metadata: { jobId: job.id, requestId: request.id },
+      copy: { key: "jobApprovalRequested", values: { jobTitle: job.title } },
+      dedupeKey: `approval:${request.id}:requested`,
+    },
+  );
   await logAuditEvent({
     workspaceId,
     actorId: ctx.user.id,
@@ -311,21 +316,26 @@ export async function decideJobApproval(input: {
     metadata: { requestId: request.id, comment },
   });
   const oversight = await oversightIds(workspaceId);
-  await createNotification({
-    workspaceId,
-    recipientIds: [request.requesterId, ...oversight].filter((id) => id !== ctx.user.id),
-    actorId: ctx.user.id,
-    type: `job.approval_${input.decision}`,
-    title: `Job ${input.decision === "approved" ? "approved" : "rejected"}: ${job.title}`,
-    body: comment ?? undefined,
-    href: `/dashboard/jobs/${request.jobId}`,
-    metadata: { jobId: request.jobId, requestId: request.id },
-    copy: {
+  await notify(
+    {
+      workspaceId: workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: ctx.user.id,
+      surface: "dashboard",
+      event: { kind: "team", type: "approval", jobId: request.jobId, recipients: [request.requesterId, ...oversight].filter((id) => id !== ctx.user.id) },
+      notificationType: `job.approval_${input.decision}`,
+      title: `Job ${input.decision === "approved" ? "approved" : "rejected"}: ${job.title}`,
+      body: comment ?? undefined,
+      href: `/dashboard/jobs/${request.jobId}`,
+      metadata: { jobId: request.jobId, requestId: request.id },
+      copy: {
       key: input.decision === "approved" ? "jobApprovalApproved" : "jobApprovalRejected",
       values: { jobTitle: job.title },
     },
-    dedupeKey: `approval:${request.id}:${input.decision}`,
-  });
+      dedupeKey: `approval:${request.id}:${input.decision}`,
+    },
+  );
   return { ok: true, request: updated, jobTitle: job.title };
 }
 
@@ -365,17 +375,22 @@ export async function cancelJobApproval(input: {
     severity: "info",
     metadata: { requestId: request.id },
   });
-  await createNotification({
-    workspaceId,
-    recipientIds: [request.approverId].filter((id) => id !== ctx.user.id),
-    actorId: ctx.user.id,
-    type: "job.approval_cancelled",
-    title: `Approval request withdrawn: ${job?.title ?? ""}`.trim(),
-    href: `/dashboard/jobs/${request.jobId}`,
-    metadata: { jobId: request.jobId, requestId: request.id },
-    copy: { key: "jobApprovalCancelled", values: { jobTitle: job?.title ?? "" } },
-    dedupeKey: `approval:${request.id}:cancelled`,
-  });
+  await notify(
+    {
+      workspaceId: workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: ctx.user.id,
+      surface: "dashboard",
+      event: { kind: "team", type: "approval", jobId: request.jobId, recipients: [request.approverId].filter((id) => id !== ctx.user.id) },
+      notificationType: "job.approval_cancelled",
+      title: `Approval request withdrawn: ${job?.title ?? ""}`.trim(),
+      href: `/dashboard/jobs/${request.jobId}`,
+      metadata: { jobId: request.jobId, requestId: request.id },
+      copy: { key: "jobApprovalCancelled", values: { jobTitle: job?.title ?? "" } },
+      dedupeKey: `approval:${request.id}:cancelled`,
+    },
+  );
   return { ok: true, request: cancelled };
 }
 
@@ -429,18 +444,23 @@ export async function reassignJobApproval(input: {
       to: input.approverId,
     },
   });
-  await createNotification({
-    workspaceId,
-    recipientIds: [input.approverId].filter((id) => id !== ctx.user.id),
-    actorId: ctx.user.id,
-    type: "job.approval_requested",
-    title: `Approval requested: ${job.title}`,
-    body: "Review this job before recruiting starts.",
-    href: `/dashboard/jobs/${job.id}`,
-    metadata: { jobId: job.id, requestId: request.id },
-    copy: { key: "jobApprovalRequested", values: { jobTitle: job.title } },
-    dedupeKey: `approval:${request.id}:assigned:${input.approverId}`,
-  });
+  await notify(
+    {
+      workspaceId: workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: ctx.user.id,
+      surface: "dashboard",
+      event: { kind: "team", type: "approval", jobId: job.id, recipients: [input.approverId].filter((id) => id !== ctx.user.id) },
+      notificationType: "job.approval_requested",
+      title: `Approval requested: ${job.title}`,
+      body: "Review this job before recruiting starts.",
+      href: `/dashboard/jobs/${job.id}`,
+      metadata: { jobId: job.id, requestId: request.id },
+      copy: { key: "jobApprovalRequested", values: { jobTitle: job.title } },
+      dedupeKey: `approval:${request.id}:assigned:${input.approverId}`,
+    },
+  );
   return { ok: true, request: reassigned };
 }
 

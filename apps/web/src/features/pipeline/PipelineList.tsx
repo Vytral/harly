@@ -318,10 +318,11 @@ export function PipelineList({
       setEmailMove({ ids, stage });
       return;
     }
-    runMove(ids, stage, false);
+    runMove(ids, stage);
   }
 
-  function runMove(ids: string[], stage: PipelineStage, notifyCandidate: boolean) {
+  /** `notifyCandidate` is omitted when nobody was asked. */
+  function runMove(ids: string[], stage: PipelineStage, notifyCandidate?: boolean) {
     startTransition(async () => {
       const result = await bulkMoveApplications({
         applicationIds: ids,

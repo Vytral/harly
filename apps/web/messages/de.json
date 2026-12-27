@@ -852,6 +852,16 @@
       "days": "{days} T. in der Phase (SLA {sla} T.)",
       "empty": "Nichts hängt fest. Deine Kandidaten kommen voran.",
       "title": "Keine Bewegung"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Standardzeiten für Interviews",
+            "keywords": "Verfügbarkeit, Interview, Arbeitszeiten, Terminplanung"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "z. B. Deutsch, Englisch",
         "commaSeparated": "Durch Kommas trennen.",
         "availabilityTitle": "Wöchentliche Verfügbarkeit",
-        "availabilityDescription": "Zeitspannen im Format HH:mm-HH:mm. Mehrere Spannen am selben Tag trennst du durch Kommas.",
+        "availabilityDescription": "Wird in deinem Teamprofil angezeigt und für Interviews verwendet, solange du keine eigenen Interviewzeiten speicherst. Zeiträume als HH:mm-HH:mm; mehrere durch Kommas trennen.",
         "days": {
           "monday": "Mo",
           "tuesday": "Di",
@@ -10921,6 +10931,283 @@
           "veteranStatus": "Veteranenstatus"
         }
       }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Verfügbarkeit für Interviews",
+        "description": "Wann Harly Bewerbern einen Termin mit dir anbieten darf. Dein öffentliches Profil ändert sich dadurch nicht.",
+        "descriptionColleague": "Wann Harly Bewerbern einen Termin mit {name} anbieten darf. Das öffentliche Profil ändert sich dadurch nicht.",
+        "timeZone": "Zeitzone",
+        "inheritZone": "Nicht festgelegt: {zone}",
+        "zoneSource": {
+          "own": "eigene Einstellung",
+          "profile": "aus dem Profil",
+          "workspace": "Zeitzone des Workspace",
+          "utc": "keine Zeitzone festgelegt"
+        },
+        "weeklyTitle": "Wochenzeiten",
+        "hoursSource": {
+          "own": "Eigene Interviewzeiten.",
+          "profile": "Folgt der Wochenverfügbarkeit im Profil.",
+          "workspace": "Es gelten die Standardzeiten des Workspace.",
+          "default": "Es gelten die Standardzeiten: Montag bis Freitag, 9 bis 17 Uhr."
+        },
+        "zoneInUse": "Zeiten in {zone}.",
+        "useInherited": "Eigene Interviewzeiten nicht mehr verwenden",
+        "maxPerDay": "Höchstens Interviews pro Tag",
+        "maxPerWeek": "Höchstens Interviews pro Woche",
+        "noLimit": "Keine Grenze",
+        "exceptionsTitle": "Abwesenheiten und zusätzliche Zeiten",
+        "exceptionsHint": "Die Daten gelten in der oben gewählten Zeitzone. Notizen sehen nur diese Person und Personen, die Interviews verwalten, nie Bewerber. Vergangene Daten werden beim Speichern entfernt.",
+        "noExceptions": "Nichts geplant.",
+        "kind": {
+          "off": "Abwesenheit",
+          "extra": "Zusätzliche Zeiten"
+        },
+        "add": {
+          "off": "Abwesenheit hinzufügen",
+          "extra": "Zusätzliche Zeiten hinzufügen"
+        },
+        "removeException": "Eintrag {number} entfernen",
+        "from": "Erster Tag, Eintrag {number}",
+        "to": "Letzter Tag, Eintrag {number}",
+        "allDay": "Ganztägig",
+        "startTime": "Beginn, Eintrag {number}",
+        "endTime": "Ende, Eintrag {number}",
+        "note": "Notiz, Eintrag {number}",
+        "notePlaceholder": "Notiz (optional)",
+        "exceptionInvalid": "Der letzte Tag darf nicht vor dem ersten liegen, der Zeitraum ist höchstens ein Jahr lang und das Ende muss nach dem Beginn liegen.",
+        "previewTitle": "Nächste buchbare Zeiten",
+        "previewHint": "Für ein Interview von {minutes} Minuten, mit mindestens 24 Stunden Vorlauf, in den nächsten 14 Tagen. Zeiten in {zone}.",
+        "previewStale": "Speichern, um diese Liste zu aktualisieren.",
+        "previewEmpty": "Keine buchbare Zeit in den nächsten 14 Tagen.",
+        "calendarNotConnected": "Es wird kein Kalender geprüft. Harly verwendet diese Zeiten und die in Harly erfassten Interviews.",
+        "existingUnchanged": "Bereits geplante Interviews bleiben unverändert.",
+        "reload": "Neueste Version laden",
+        "saved": "Verfügbarkeit gespeichert.",
+        "errors": {
+          "forbidden": "Du darfst das nicht ändern.",
+          "not_found": "Diese Person ist kein Mitglied des Workspace mehr.",
+          "conflict": "Jemand hat eine neuere Version gespeichert. Lade sie, bevor du erneut speicherst.",
+          "invalid": "Prüfe Zeiten, Grenzen und Daten."
+        },
+        "weekly": {
+          "off": "Nicht verfügbar",
+          "start": "{day}: von",
+          "end": "{day}: bis",
+          "nextDay": "Folgetag",
+          "remove": "Diesen Zeitraum am {day} entfernen",
+          "add": "Zeitraum am {day} hinzufügen",
+          "copy": "Zeiten von {day} auf andere Tage kopieren",
+          "copyWeekdays": "Auf Montag bis Freitag kopieren",
+          "copyAll": "Auf alle Tage kopieren",
+          "overlap": "Diese Zeiträume überschneiden sich.",
+          "empty_range": "Beginn und Ende dürfen nicht gleich sein."
+        },
+        "defaults": {
+          "title": "Standardzeiten für Interviews",
+          "description": "Gelten für Interviewer ohne eigene Zeiten, weder für Interviews noch im Profil. Jede Person wendet sie in ihrer Zeitzone an. Bereits geplante Interviews bleiben unverändert.",
+          "custom": "Für diesen Workspace festgelegte Zeiten.",
+          "builtIn": "Es gilt die Vorgabe: Montag bis Freitag, 9 bis 17 Uhr.",
+          "reset": "Montag bis Freitag, 9 bis 17 Uhr wiederherstellen",
+          "noHours": "Wähle mindestens einen Tag."
+        }
+      }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
+      "totalCapped": "{total}+ Kandidaten",
+      "pill": "{label}: {value}",
+      "remove": "„{filter}“ entfernen",
+      "tryRemoving": "Mit „{filter}“ passt niemand. Versuche es ohne diesen Filter.",
+      "couldNotLoad": "Kandidaten konnten nicht geladen werden. Versuche es erneut.",
+      "jobPosting": "Stellenanzeige",
+      "tagMode": "Tag-Abgleich",
+      "tagModes": {
+        "any": "Beliebiger Tag",
+        "all": "Alle Tags"
+      },
+      "stageKind": "Phasentyp",
+      "stageKinds": {
+        "applied": "Beworben",
+        "screening": "Vorauswahl",
+        "interview": "Interview",
+        "offer": "Angebot",
+        "hired": "Eingestellt",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen",
+        "custom": "Benutzerdefiniert"
+      },
+      "ownerMe": "Ich",
+      "skill": "Fähigkeit",
+      "reason": "Ablehnungsgrund",
+      "appliedFrom": "Beworben ab",
+      "appliedTo": "Beworben bis",
+      "stageDaysOver": "Tage in der Phase, mindestens",
+      "contactedBefore": "Nicht kontaktiert seit",
+      "followUp": "Wiedervorlage",
+      "followUps": {
+        "due": "Fällig",
+        "set": "Geplant",
+        "none": "Keine"
+      },
+      "referred": "Empfohlen"
+    },
+    "reviewSession": {
+      "title": "Prüfsitzung",
+      "loading": "Sitzung wird geladen",
+      "loadFailed": "Die Prüfung konnte nicht gestartet werden.",
+      "retry": "Erneut versuchen",
+      "exit": "Beenden",
+      "shortcuts": "Tastenkürzel",
+      "progress": "{current} von {total}",
+      "finished": "{total} von {total}",
+      "progressLabel": "Fortschritt der Sitzung",
+      "capped": "Die ersten {shown} von {total} werden angezeigt.",
+      "empty": "Hier gibt es nichts zu prüfen",
+      "saving": "Wird gespeichert …",
+      "status": {
+        "active": "Aktiv",
+        "hired": "Eingestellt",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen"
+      },
+      "tabs": {
+        "label": "Abschnitte der Karte",
+        "resume": "Lebenslauf",
+        "application": "Bewerbung",
+        "scorecard": "Bewertung"
+      },
+      "card": {
+        "missing": "Sie können diese Person nicht mehr öffnen.",
+        "loadError": "Diese Person konnte nicht geladen werden.",
+        "noResume": "Kein Lebenslauf",
+        "download": "{file} herunterladen",
+        "experience": "Berufserfahrung",
+        "skills": "Fähigkeiten",
+        "applied": "Beworben am {date}",
+        "source": "Quelle: {source}",
+        "interviewToday": "Gespräch heute um {time}",
+        "seenBefore": "Schon einmal gesehen",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Antworten und Anschreiben",
+        "noAnswers": "Keine Antworten und kein Anschreiben.",
+        "coverLetter": "Anschreiben",
+        "evaluation": "Automatische Bewertung",
+        "evaluationScore": "Punktzahl {score}/100",
+        "evaluationNote": "Aus der Bewerbung erzeugt. Sie entscheidet nichts.",
+        "scorecard": "Meine Bewertung"
+      },
+      "actions": {
+        "advance": "Weiterleiten",
+        "advanceTo": "Weiter zu {stage}",
+        "move": "Verschieben …",
+        "reject": "Ablehnen",
+        "followUp": "Nachfassen",
+        "schedule": "Termin planen",
+        "profile": "Ganzes Profil",
+        "skip": "Überspringen",
+        "next": "Weiter",
+        "previous": "Vorherige Person",
+        "more": "Weitere Aktionen"
+      },
+      "email": {
+        "sendRejection": "Absage per E-Mail senden",
+        "template": "Vorlage der Absage-E-Mail",
+        "builtIn": "Harlys integrierte E-Mail",
+        "notifyMove": "Beim Weiterleiten oder Verschieben per E-Mail informieren. Sie geht sofort raus.",
+        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+        "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+        "held": "{name} erhält die Absage-E-Mail in {duration}. Rückgängig stoppt sie.",
+        "now": "{name} erhält die Absage-E-Mail sofort. Rückgängig kann sie nicht zurückholen.",
+        "offerNow": "{name} erhält die Absage-E-Mail sofort, weil damit ein gesendetes Angebot zurückgezogen wird.",
+        "portalOnly": "Keine E-Mail. {name} sieht die Absage sofort im Portal.",
+        "nothing": "Keine E-Mail. {name} erhält keine Nachricht und das Portal zeigt keine Änderung.",
+        "noAddressPortal": "{name} hat keine E-Mail-Adresse. Die Absage ist sofort im Portal sichtbar.",
+        "noAddressNothing": "{name} hat keine E-Mail-Adresse, daher wird nichts gesendet und das Portal zeigt keine Änderung.",
+        "offer": "Damit wird auch das gesendete Angebot sofort zurückgezogen. Rückgängig kann es nicht wiederherstellen.",
+        "interviews": "{count, plural, one {# anstehendes Gespräch wird abgesagt, sobald die Person informiert ist.} other {# anstehende Gespräche werden abgesagt, sobald die Person informiert ist.}}"
+      },
+      "reject": {
+        "title": "{name} ablehnen",
+        "reason": "Grund",
+        "hint": "Drücken Sie eine Zahl für den Grund, dann die Eingabetaste.",
+        "acknowledgeOffer": "Mir ist klar, dass das Angebot zurückgezogen wird und nicht wiederhergestellt werden kann",
+        "confirm": "{name} ablehnen",
+        "cancel": "Abbrechen"
+      },
+      "move": {
+        "title": "{name} verschieben nach",
+        "cancel": "Abbrechen"
+      },
+      "pill": {
+        "rejected": "{name} abgelehnt.",
+        "moved": "{name} nach {stage} verschoben.",
+        "sendsAt": "Die E-Mail geht um {time} raus.",
+        "sentNow": "Die E-Mail ging sofort raus; Rückgängig kann sie nicht zurückholen.",
+        "noEmail": "Es wurde keine E-Mail gesendet.",
+        "offer": "Das gesendete Angebot wurde zurückgezogen und kann nicht wiederhergestellt werden.",
+        "interviews": "{count, plural, one {# Gespräch wurde abgesagt.} other {# Gespräche wurden abgesagt.}}"
+      },
+      "undo": {
+        "action": "Rückgängig",
+        "done": "Rückgängig gemacht. {name} ist wieder am vorherigen Platz.",
+        "stageGone": "Die vorherige Phase gibt es nicht mehr, daher steht die Person in einer anderen offenen Phase.",
+        "portalSaw": "Die Absage wurde im Portal möglicherweise schon gesehen.",
+        "offersLost": "Das zurückgezogene Angebot wird nicht wiederhergestellt.",
+        "interviewsLost": "{count, plural, one {# abgesagtes Gespräch wird nicht wiederhergestellt.} other {# abgesagte Gespräche werden nicht wiederhergestellt.}}",
+        "emailSent": "Nicht rückgängig zu machen: Die E-Mail an {name} wurde bereits gesendet. Bei Bedarf im Profil reaktivieren.",
+        "emailSending": "Nicht rückgängig zu machen: Die E-Mail an {name} wird gerade gesendet.",
+        "conflict": "Nicht rückgängig zu machen: {name} wurde nach Ihrer Entscheidung geändert.",
+        "notAllowed": "Sie können dies für {name} nicht rückgängig machen.",
+        "refused": "Die Entscheidung zu {name} konnte nicht rückgängig gemacht werden. Prüfen Sie das Profil.",
+        "failed": "Das Rückgängigmachen konnte nicht bestätigt werden. Prüfen Sie zuerst das Profil."
+      },
+      "notice": {
+        "offline": "Sie sind offline. Nichts wurde entschieden; versuchen Sie es wieder, wenn Sie online sind.",
+        "lost": "Die Verbindung ist abgebrochen. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
+        "unknown": "Die Entscheidung konnte nicht bestätigt werden. Prüfen Sie, wo {name} steht, bevor Sie erneut entscheiden.",
+        "notAllowed": "Das dürfen Sie für diese Person nicht.",
+        "refused": "Diese Änderung ist gerade nicht möglich. Die Karte wurde aktualisiert.",
+        "unsaved": "Speichern oder verwerfen Sie Ihre Bewertung, bevor Sie weitermachen.",
+        "discard": "Verwerfen"
+      },
+      "banner": {
+        "movedBy": "{actor} hat dies {when} geändert.",
+        "movedByYou": "Sie haben dies {when} bereits geändert.",
+        "movedBySomeone": "Dies hat sich seit Beginn geändert.",
+        "now": "Jetzt: {stage} · {status}.",
+        "keep": "So lassen",
+        "decide": "Trotzdem entscheiden",
+        "closed": "Diese Bewerbung ist abgeschlossen: {status}."
+      },
+      "announce": {
+        "now": "Jetzt {name}, {current} von {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# geprüft} other {# geprüft}}",
+        "advanced": "{count} weitergeleitet",
+        "moved": "{count} verschoben",
+        "rejected": "{count} abgelehnt",
+        "skipped": "{count} übersprungen",
+        "changed": "{count} von anderen geändert",
+        "reviewSkipped": "Übersprungene prüfen",
+        "done": "Fertig"
+      },
+      "holdSetting": {
+        "title": "Rückgängig-Frist für Absagen in Prüfsitzungen",
+        "description": "Minuten, die die Absage-E-Mail vor dem Versand wartet. Leer bedeutet {default}. Bei 0 geht sie sofort raus und lässt sich nicht zurücknehmen. Höchstens {max}. Bereits erfolgte Absagen behalten ihre Zeit.",
+        "unit": "Minuten",
+        "save": "Speichern",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert",
+        "invalid": "Geben Sie eine ganze Minutenzahl von 0 bis {max} ein."
+      },
+      "entry": {
+        "start": "Prüfung starten",
+        "reviewStage": "Diese Phase prüfen",
+        "prepare": "Vorbereiten"
+      }
     }
   },
   "labels": {
@@ -14390,7 +14677,9 @@
         "delayWithSentOffer": "Dieser Person wurde ein Angebot gesendet, das bei einer Absage sofort zurückgezogen wird: Sie würde es vor einer verzögerten E-Mail bemerken. Sage ohne Verzögerung ab oder ziehe zuerst das Angebot zurück.",
         "offerSigningRevocationFailed": "Die Unterschriftsanfrage eines offenen Angebots konnte nicht widerrufen werden, daher wurde nichts geändert. Versuche es erneut oder ziehe zuerst das Angebot zurück.",
         "hireNeedsAcceptedOffer": "Für die Einstellung ist ein angenommenes Angebot nötig. Erfasse zuerst die Zusage der Person oder nutze „Ohne Angebot einstellen“ und gib eine Begründung an.",
-        "stageEmailNotSent": "Der Kandidat wurde nicht per E-Mail informiert. Möglicherweise wurde er weiterverschoben oder diese Phase sendet keine Updates."
+        "stageEmailNotSent": "Der Kandidat wurde nicht per E-Mail informiert. Möglicherweise wurde er weiterverschoben oder diese Phase sendet keine Updates.",
+        "stageEmailsDisabled": "Phasen-E-Mails sind für diese Phase deaktiviert, daher wurde nichts geändert.",
+        "scheduledEmailGone": "Diese E-Mail lässt sich nicht mehr abbrechen: Sie wird gerade gesendet oder wurde bereits gesendet oder abgebrochen."
       },
       "emails": {
         "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → E-Mail → Zustellverlauf.",
@@ -14651,6 +14940,9 @@
         "invalidSettings": "Prüfe die Einstellungen und versuche es erneut.",
         "saveFailed": "Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut."
       }
+    },
+    "comms": {
+      "senderName": "Recruiting-Team"
     }
   },
   "careerPagePresets": {

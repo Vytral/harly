@@ -10,18 +10,13 @@ import { kindForType, NOTIFICATION_KINDS } from "./kinds";
 
 const SOURCE = path.resolve(__dirname, "../..");
 
-/** Functions whose argument names a `notifications.type`. */
-const PRODUCERS = new Set(["createNotification", "notifyOfferFollowers"]);
-
 /**
  * Places that pass a type through from their caller, so it is not written there.
  * Their values are covered by the named source.
  */
 const FORWARDED: Record<string, string> = {
   "server/notify/inbox.ts: event": "WEBHOOK_EVENTS",
-  "server/notify/inbox.ts: rows without a type": "createNotification spreads its caller's type",
   "features/offers/notify.ts: input.type": "callers of notifyOfferFollowers",
-  "features/comms/notify.ts: type": "NotifyInput; notify() refuses an unregistered type",
 };
 
 type Found = { file: string; value: string; dynamic: boolean };
@@ -46,41 +41,35 @@ function literals(node: ts.Expression): string[] | null {
   return null;
 }
 
-function typesIn(node: ts.Node, out: ts.Expression[]) {
-  if (ts.isPropertyAssignment(node) && node.name.getText() === "type") {
-    out.push(node.initializer);
-    return;
-  }
-  if (ts.isShorthandPropertyAssignment(node) && node.name.text === "type") out.push(node.name);
-  ts.forEachChild(node, (child) => typesIn(child, out));
+function property(node: ts.Node, name: string): ts.Expression | null {
+  if (ts.isPropertyAssignment(node) && node.name.getText() === name) return node.initializer;
+  if (ts.isShorthandPropertyAssignment(node) && node.name.text === name) return node.name;
+  return null;
 }
 
-function notificationWrite(call: ts.CallExpression): boolean {
-  const callee = call.expression;
-  if (ts.isIdentifier(callee)) return PRODUCERS.has(callee.text);
-  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "values") return false;
-  return /\.insert\(\s*notifications\s*\)$/.test(callee.expression.getText());
-}
-
+/** `notificationType` anywhere, and the `type` handed to the offer follower notice. */
 function scan(): Found[] {
   return sourceFiles(SOURCE).flatMap((full) => {
     const text = readFileSync(full, "utf8");
-    if (!/createNotification|notifyOfferFollowers|insert\(\s*notifications\s*\)/.test(text)) return [];
+    if (!/notificationType|notifyOfferFollowers/.test(text)) return [];
     const file = path.relative(SOURCE, full);
     const source = ts.createSourceFile(full, text, ts.ScriptTarget.Latest, true);
     const found: Found[] = [];
+    const add = (expression: ts.Expression) => {
+      const values = literals(expression);
+      if (values) found.push(...values.map((value) => ({ file, value, dynamic: false })));
+      else found.push({ file, value: expression.getText(), dynamic: true });
+    };
     const visit = (node: ts.Node) => {
-      if (ts.isCallExpression(node) && notificationWrite(node)) {
+      const type = property(node, "notificationType");
+      if (type) add(type);
+      if (ts.isCallExpression(node) && node.expression.getText() === "notifyOfferFollowers") {
         const argument = node.arguments[0]!;
-        const expressions: ts.Expression[] = [];
-        typesIn(argument, expressions);
-        if (expressions.length === 0) {
-          found.push({ file, value: "rows without a type", dynamic: true });
-        }
-        for (const expression of expressions) {
-          const values = literals(expression);
-          if (values) found.push(...values.map((value) => ({ file, value, dynamic: false })));
-          else found.push({ file, value: expression.getText(), dynamic: true });
+        if (ts.isObjectLiteralExpression(argument)) {
+          for (const entry of argument.properties) {
+            const value = property(entry, "type");
+            if (value) add(value);
+          }
         }
       }
       ts.forEachChild(node, visit);
@@ -110,6 +99,16 @@ describe("notification kind registry", () => {
   it("knows every place that writes a type it does not spell out", () => {
     const dynamic = found.filter((item) => item.dynamic).map((item) => `${item.file}: ${item.value}`);
     expect([...new Set(dynamic)].sort()).toEqual(Object.keys(FORWARDED).sort());
+  });
+
+  it("has one writer of the notifications table", () => {
+    const writers = sourceFiles(SOURCE).filter((full) =>
+      /insert\(\s*notifications\s*\)|\bwriteNotices\(/.test(readFileSync(full, "utf8")),
+    );
+    expect(writers.map((full) => path.relative(SOURCE, full)).sort()).toEqual([
+      "features/comms/notify.ts",
+      "features/comms/write.ts",
+    ]);
   });
 
   it("registers every domain event the in-app bridge forwards", () => {

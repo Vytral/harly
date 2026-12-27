@@ -25,6 +25,13 @@ import {
   type JobStage,
 } from "@harly/db";
 
+import {
+  decideMany,
+  type CandidateChoice,
+  type CandidateDecision,
+  type DecideInput,
+  type SkipReason,
+} from "@/features/comms/decide";
 import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { normalizeHireWithoutOfferReason } from "@/features/applications/next-steps";
@@ -37,7 +44,6 @@ import type {
   ApplicationTransitionedContext,
   TransitionSource,
 } from "@/features/applications/hooks/types";
-import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
 import {
   sendPipelineEmails,
   type PipelineEmail,
@@ -72,7 +78,11 @@ import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
 import { cancelInterviewsOfClosedApplications } from "@/features/interviews/closed-applications";
 import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
-import { portalNotificationIsVisible } from "@/features/portal/rejection-visibility";
+import {
+  dateToRestoreOnUndo,
+  portalNotificationIsVisible,
+  updatedAtTheCandidateSees,
+} from "@/features/portal/rejection-visibility";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -96,7 +106,10 @@ import { emitWebhookEvent } from "@/server/webhooks/emit";
  *    the status leaves `rejected`;
  *  - domain events share one payload builder and are emitted after commit,
  *    webhooks awaited: stage_changed, status_changed and hired / rejected;
- *  - the candidate email policy lives in `candidateEmailKind`;
+ *  - whether the candidate is emailed is `decideMany()` of `features/comms`,
+ *    asked before anything is written, inside the transaction, on the locked
+ *    rows: the email is queued only once that same change has committed, and an
+ *    explicit "send" the workspace rule forbids refuses the whole request;
  *  - rejecting, withdrawing or hiring closes the application's open offers
  *    (e-sign revoked); hiring also withdraws the candidate's other
  *    applications;
@@ -151,9 +164,8 @@ export type ApplicationTransition =
       withoutOfferReason?: string;
       /**
        * The stage-change email (forward moves into a stage that offers it).
-       * `true` sends it, `false` suppresses it, omitted lets the stage setting
-       * decide (REST, MCP, automations). The dashboard always passes the
-       * recruiter's choice, quiet by default.
+       * `true` asks for it, `false` suppresses it, omitted (nobody was asked)
+       * leaves it to the workspace's rule for the caller's surface.
        */
       notifyCandidate?: boolean;
     }
@@ -177,8 +189,11 @@ export type ApplicationTransition =
   | { kind: "withdraw"; toStageId?: string }
   | {
       kind: "reactivate";
-      /** Email the candidate the stage update when the stage allows it. */
-      sendEmail: boolean;
+      /**
+       * Email the candidate the stage update when the stage allows it. Omitted
+       * (nobody was asked) does not email.
+       */
+      sendEmail?: boolean;
     };
 
 /**
@@ -208,7 +223,8 @@ export type TransitionErrorCode =
   | "offerRequired"
   | "emailTemplateUnavailable"
   | "offerSigningRevocationFailed"
-  | "delayWithSentOffer";
+  | "delayWithSentOffer"
+  | "stage_emails_disabled";
 
 /**
  * A rule refused the transition. `decisionRequired` carries which decision the
@@ -261,50 +277,12 @@ export const OFFER_REQUIRED_MESSAGE =
 export const DELAY_WITH_SENT_OFFER_MESSAGE =
   "This candidate has a sent offer, which a rejection withdraws at once: they would notice before a delayed email. Reject without a delay, or withdraw the offer first.";
 
+/** Message of the `stage_emails_disabled` refusal, for API and automation callers. */
+export const STAGE_EMAILS_DISABLED_MESSAGE =
+  "Stage update emails are turned off here, so nothing was changed. Repeat the request without asking to email the candidate.";
+
 /** Default decision for callers that cannot ask for a reason (legacy API). */
 export const DEFAULT_REJECTION_REASON_CODE = "other";
-
-// ---------------------------------------------------------------------------
-// Candidate email policy
-// ---------------------------------------------------------------------------
-
-/**
- * Which candidate email a transition sends, decided in one place.
- *
- *  - rejection: only when the decision says `sendEmail`;
- *  - hired / withdrawn: none;
- *  - a move: the stage-update email, only on a forward move (the destination
- *    sits after the origin) into a stage whose "candidate updates" toggle is
- *    on. A backward or unknown-position move never says "moving forward";
- *  - reactivation, or a move out of a terminal status: only when the caller
- *    asked for it and the stage toggle is on, so a mistaken rejection can be
- *    undone silently.
- */
-export function candidateEmailKind(input: {
-  previousStatus: ApplicationOutcome;
-  nextStatus: ApplicationOutcome;
-  fromStageOrder: number | null;
-  toStageOrder: number;
-  toStageCandidateUpdatesEnabled: boolean;
-  rejectionSendEmail?: boolean;
-  /** Move: `false` suppresses. Reactivation: `true` requests the email. */
-  notifyCandidate?: boolean;
-}): "stage" | "rejected" | null {
-  if (input.nextStatus === "rejected") {
-    return input.previousStatus !== "rejected" && input.rejectionSendEmail
-      ? "rejected"
-      : null;
-  }
-  if (input.nextStatus !== "active" || !input.toStageCandidateUpdatesEnabled) {
-    return null;
-  }
-  if (input.previousStatus !== "active") {
-    return input.notifyCandidate === true ? "stage" : null;
-  }
-  if (input.notifyCandidate === false) return null;
-  if (input.fromStageOrder === null) return null;
-  return input.toStageOrder > input.fromStageOrder ? "stage" : null;
-}
 
 // ---------------------------------------------------------------------------
 // Types shared by the in-transaction part and the post-commit part
@@ -332,6 +310,11 @@ export type TransitionEffects = {
   transitioned: ApplicationTransitionedContext[];
 };
 
+/** What the candidate is told by email about one change, and why not. */
+export type CandidateEmailOutcome =
+  | { send: true; sendAt: Date | null }
+  | { send: false; reason: SkipReason };
+
 export type AppliedTransition = {
   application: Application;
   /** False when the application was already where the transition leads. */
@@ -340,6 +323,8 @@ export type AppliedTransition = {
   fromStageId: string;
   toStageId: string;
   toStageName: string;
+  /** Null when nothing changed. */
+  candidateEmail: CandidateEmailOutcome | null;
   effects: TransitionEffects;
 };
 
@@ -555,29 +540,24 @@ async function assertNoSentOffer(tx: Tx, workspaceId: string, applicationId: str
   if (sent) throw new TransitionError("delayWithSentOffer", DELAY_WITH_SENT_OFFER_MESSAGE);
 }
 
-async function applyToApplication(
+type Plan = {
+  placed: JobStage | null;
+  nextStatus: ApplicationOutcome;
+  /** `decide()`'s answer; null when no candidate email goes with this change. */
+  email: CandidateDecision | null;
+};
+
+/** Where one application would go, without writing its change. */
+async function planPlacement(
   tx: Tx,
   ctx: ApplyContext,
   row: ApplicationContextRow,
   transition: PlannedTransition,
-  rejection: ResolvedRejection | null,
-  sibling: SiblingOrigin | null,
-  extras: TransitionExtras = {},
-): Promise<AppliedTransition> {
-  const { application } = row;
-  const effects: TransitionEffects = {
-    events: [],
-    emails: [],
-    closedOffers: [],
-    closedApplicationIds: [],
-    jobEffects: [],
-    transitioned: [],
-  };
-
+): Promise<Plan> {
   if (
     transition.kind === "move" &&
     transition.fromStageId &&
-    application.currentStageId !== transition.fromStageId
+    row.application.currentStageId !== transition.fromStageId
   ) {
     throw new ConcurrencyConflictError();
   }
@@ -593,6 +573,92 @@ async function applyToApplication(
     // The destination changed kind between the permission check and the lock.
     throw new ConcurrencyConflictError();
   }
+  return { placed, nextStatus, email: null };
+}
+
+const toChoice = (send: boolean | undefined): CandidateChoice =>
+  send === undefined ? "default" : send ? "send" : "skip";
+
+/**
+ * Place every application and ask `decide()` about all of them at once, before
+ * anything is written. The rows are locked, so the answer is about the state
+ * the change is applied to, and a refusal here leaves nothing behind.
+ */
+async function planTransitions(
+  tx: Tx,
+  ctx: ApplyContext,
+  rows: readonly ApplicationContextRow[],
+  transition: PlannedTransition,
+  rejection: ResolvedRejection | null,
+): Promise<Plan[]> {
+  const plans: Plan[] = [];
+  for (const row of rows) plans.push(await planPlacement(tx, ctx, row, transition));
+
+  const choice = toChoice(
+    transition.kind === "move"
+      ? transition.notifyCandidate
+      : transition.kind === "reactivate"
+        ? transition.sendEmail
+        : rejection?.sendEmail,
+  );
+  const asked = plans.flatMap((plan, index) => {
+    const { application } = rows[index]!;
+    const { placed, nextStatus } = plan;
+    if (!placed || (nextStatus !== "active" && nextStatus !== "rejected")) return [];
+    const change = {
+      applicationId: application.id,
+      toStageId: placed.id,
+      fromStatus: application.status,
+    };
+    const input: DecideInput = {
+      workspaceId: ctx.workspaceId,
+      actorUserId: ctx.actorUserId,
+      surface: ctx.source?.surface ?? "system",
+      choice,
+      event:
+        nextStatus === "rejected"
+          ? { kind: "rejection", ...change }
+          : transition.kind === "reactivate"
+            ? { kind: "reactivation", ...change }
+            : { kind: "stage_move", fromStageId: application.currentStageId, ...change },
+    };
+    return [{ plan, input }];
+  });
+  const decisions = await decideMany(
+    asked.map((item) => item.input),
+    tx as unknown as typeof db,
+    { team: false },
+  );
+  for (const [index, { candidate }] of decisions.entries()) {
+    if (choice === "send" && candidate && !candidate.send && candidate.reason === "policy_never") {
+      throw new TransitionError("stage_emails_disabled", STAGE_EMAILS_DISABLED_MESSAGE);
+    }
+    asked[index]!.plan.email = candidate;
+  }
+  return plans;
+}
+
+async function applyToApplication(
+  tx: Tx,
+  ctx: ApplyContext,
+  row: ApplicationContextRow,
+  transition: PlannedTransition,
+  plan: Plan,
+  rejection: ResolvedRejection | null,
+  sibling: SiblingOrigin | null,
+  extras: TransitionExtras = {},
+): Promise<AppliedTransition> {
+  const { application } = row;
+  const effects: TransitionEffects = {
+    events: [],
+    emails: [],
+    closedOffers: [],
+    closedApplicationIds: [],
+    jobEffects: [],
+    transitioned: [],
+  };
+
+  const { placed, nextStatus } = plan;
 
   const previousStatus = application.status;
   const toStage = placed ?? null;
@@ -617,6 +683,7 @@ async function applyToApplication(
       fromStageId: application.currentStageId,
       toStageId: application.currentStageId,
       toStageName: toStage?.name ?? "",
+      candidateEmail: null,
       effects,
     };
   }
@@ -642,6 +709,11 @@ async function applyToApplication(
       ? rejectionSendAt(rejection.emailDelayHours, ctx.holdSeconds, now)
       : undefined;
   if (heldRejectionUntil) await assertNoSentOffer(tx, ctx.workspaceId, application.id);
+  // Read while the application is still rejected.
+  const restoredUpdatedAt =
+    statusChanged && previousStatus === "rejected" && nextStatus === "active"
+      ? await dateToRestoreOnUndo(ctx.workspaceId, application, toStageId, tx)
+      : null;
   const [updated] = await tx
     .update(applications)
     .set({
@@ -676,6 +748,27 @@ async function applyToApplication(
     .returning();
   if (!updated) throw new ConcurrencyConflictError();
 
+  // A scheduled stage email announces the stage being left: the next change
+  // replaces it, so coming back later cannot send it after all.
+  await cancelPendingApplicationEmails(
+    {
+      workspaceId: ctx.workspaceId,
+      applicationId: application.id,
+      kinds: ["pipeline.stage"],
+      note: "Cancelled: the application changed again before this email was sent.",
+      scheduledOnly: true,
+    },
+    tx,
+  );
+
+  const queued = plan.email?.send ? plan.email : plan.email?.queue;
+  const sendAt = nextStatus === "rejected" ? heldRejectionUntil : queued?.sendAt;
+  const candidateEmail: CandidateEmailOutcome = !plan.email
+    ? { send: false, reason: "not_applicable" }
+    : plan.email.send
+      ? { send: true, sendAt: sendAt ?? null }
+      : { send: false, reason: plan.email.reason };
+
   let historyId: string | null = null;
   if (stageChanged) {
     const [history] = await tx
@@ -699,6 +792,7 @@ async function applyToApplication(
         fromStageId: application.currentStageId,
         toStageId,
         status: nextStatus,
+        candidateEmail,
         ...(transition.kind === "move" ? {} : { source: "status_change" }),
       },
     });
@@ -711,7 +805,9 @@ async function applyToApplication(
         candidateNoticeAt: heldRejectionUntil.toISOString(),
         emailEventId,
         // The "last update" the portal keeps showing until then.
-        previousUpdatedAt: application.updatedAt.toISOString(),
+        previousUpdatedAt: (
+          await updatedAtTheCandidateSees(ctx.workspaceId, application, tx)
+        ).toISOString(),
       }
     : {};
 
@@ -726,6 +822,9 @@ async function applyToApplication(
         ...activityMetadata(nextStatus, rejection, sibling),
         ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
         ...candidateNotice,
+        ...(restoredUpdatedAt
+          ? { candidateUpdatedAt: restoredUpdatedAt.toISOString(), undoneAt: now.toISOString() }
+          : {}),
         ...extras.activity,
       },
     });
@@ -793,25 +892,7 @@ async function applyToApplication(
     }
   }
 
-  if (!sibling && row.candidateEmail && toStage) {
-    const emailKind = candidateEmailKind({
-      previousStatus,
-      nextStatus,
-      fromStageOrder: row.fromStageOrder,
-      toStageOrder: toStage.order,
-      toStageCandidateUpdatesEnabled: (
-        parseStageEmailConfig(toStage.emailConfig) ?? {
-          candidateUpdatesEnabled: true,
-        }
-      ).candidateUpdatesEnabled,
-      rejectionSendEmail: rejection?.sendEmail,
-      notifyCandidate:
-        transition.kind === "reactivate"
-          ? transition.sendEmail
-          : transition.kind === "move"
-            ? transition.notifyCandidate
-            : undefined,
-    });
+  if (queued && row.candidateEmail && toStage) {
     const base = {
       applicationId: application.id,
       stageId: toStage.id,
@@ -820,23 +901,19 @@ async function applyToApplication(
       candidateName: `${row.candidateFirstName} ${row.candidateLastName}`,
       jobTitle: row.jobTitle,
       workspaceName: row.workspaceName,
+      ...(sendAt ? { sendAt } : {}),
     };
-    if (emailKind === "rejected") {
-      effects.emails.push({
-        ...base,
-        type: "rejected",
-        ...(rejection?.templateId !== undefined
-          ? { templateId: rejection.templateId }
-          : {}),
-        ...(heldRejectionUntil ? { sendAt: heldRejectionUntil } : {}),
-      });
-    } else if (emailKind === "stage") {
-      effects.emails.push({
-        ...base,
-        type: "stage",
-        stageName: candidateFacingStageName(toStage),
-      });
-    }
+    effects.emails.push(
+      nextStatus === "rejected"
+        ? {
+            ...base,
+            type: "rejected",
+            ...(rejection?.templateId !== undefined
+              ? { templateId: rejection.templateId }
+              : {}),
+          }
+        : { ...base, type: "stage", stageName: candidateFacingStageName(toStage) },
+    );
   }
 
   // An application that is no longer open cannot keep live offers.
@@ -946,6 +1023,7 @@ async function applyToApplication(
     fromStageId: application.currentStageId,
     toStageId,
     toStageName,
+    candidateEmail,
     effects,
   };
 }
@@ -1086,6 +1164,7 @@ async function withdrawLockedSiblings(
       siblingCtx,
       row,
       { kind: "withdraw" },
+      await planPlacement(tx, siblingCtx, row, { kind: "withdraw" }),
       null,
       { hiredApplicationId: hired.applicationId, hiredJobId: hired.jobId },
     );
@@ -1150,7 +1229,8 @@ export async function applyTransitionInTx(
     automationRunId: input.automationRunId,
     source: input.source,
   });
-  return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
+  const [plan] = await planTransitions(tx, ctx, [row], input.transition, null);
+  return applyToApplication(tx, ctx, row, input.transition, plan!, null, null, input.extras);
 }
 
 async function buildApplyContext(
@@ -1488,9 +1568,12 @@ export async function transitionApplications(input: {
         source: input.source,
         holdSeconds: input.holdSeconds,
       });
+      const plans = await planTransitions(tx, ctx, rows, planned, rejection);
       const results: AppliedTransition[] = [];
-      for (const row of rows) {
-        results.push(await applyToApplication(tx, ctx, row, planned, rejection, null));
+      for (const [index, row] of rows.entries()) {
+        results.push(
+          await applyToApplication(tx, ctx, row, planned, plans[index]!, rejection, null),
+        );
       }
       await input.inTransaction?.(tx, results);
       return results;

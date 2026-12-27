@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 
-import { db, emailOutbox, mailMessages, notifications } from "@harly/db";
+import { member, db, emailOutbox, mailMessages, notifications } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -39,6 +39,14 @@ describe.skipIf(!runPipelineIntegration)("candidate email suppression and delive
 
   beforeAll(async () => {
     fx = await createPipelineFixture();
+    // Only members are notified.
+    await db.insert(member).values({
+      id: `owner-${fx.userId}`,
+      organizationId: fx.workspaceId,
+      userId: fx.userId,
+      role: "owner",
+      createdAt: new Date(),
+    });
   });
   afterAll(async () => {
     await fx?.cleanup();

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { resolveEmailLocale } from "@harly/config/email-locale";
+import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import { applicationReceivedEmailDedupeKey } from "@/lib/email/dedupe-keys";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createLogger } from "@/lib/logger";
@@ -48,7 +49,7 @@ async function enqueueAndSend(
     }, applicationReceivedEmailDedupeKey({ applicationId: email.applicationId, recipient: "candidate" })),
   ];
 
-  const ownerRecipients =
+  const ownerRecipients: ApplicationEmail["ownerRecipients"] =
     email.ownerRecipients ??
     email.ownerEmails.map((ownerEmail) => ({
       email: ownerEmail,
@@ -56,19 +57,26 @@ async function enqueueAndSend(
     }));
   for (const recipient of ownerRecipients) {
     ids.push(
-      await enqueueEmailOutbox(email.workspaceId, "application.received.recruiter", {
-        ownerEmail: recipient.email,
-        candidateName: email.candidateName,
-        candidateEmail: email.candidateEmail,
-        candidateId: email.candidateId,
-        applicationId: email.applicationId,
-        jobTitle: email.jobTitle,
-        recipientLocale: resolveEmailLocale(recipient.preferredEmailLocale),
-      }, applicationReceivedEmailDedupeKey({
-        applicationId: email.applicationId,
-        recipient: "recruiter",
-        recipientEmail: recipient.email,
-      })),
+      await enqueueTeamEmail({
+        workspaceId: email.workspaceId,
+        userId: recipient.userId ?? "",
+        mode: recipient.mode ?? "now",
+        kind: "application.received.recruiter",
+        payload: {
+          ownerEmail: recipient.email,
+          candidateName: email.candidateName,
+          candidateEmail: email.candidateEmail,
+          candidateId: email.candidateId,
+          applicationId: email.applicationId,
+          jobTitle: email.jobTitle,
+          recipientLocale: resolveEmailLocale(recipient.preferredEmailLocale),
+        },
+        dedupeKey: applicationReceivedEmailDedupeKey({
+          applicationId: email.applicationId,
+          recipient: "recruiter",
+          recipientEmail: recipient.email,
+        }),
+      }),
     );
   }
 

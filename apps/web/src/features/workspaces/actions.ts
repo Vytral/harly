@@ -22,6 +22,7 @@ import { convertAndStoreLogo } from "@/lib/logo-convert";
 import {
   account as authAccounts,
   customRoles,
+  deleteMemberAvailability,
   invitation,
   member as authMembers,
   organization as authOrganizations,
@@ -1014,6 +1015,7 @@ export async function removeWorkspaceMemberAction(
     }
 
     await db.delete(authMembers).where(eq(authMembers.id, targetMember.id));
+    await deleteMemberAvailability(db, context.organization.id, targetMember.userId);
 
     await logAuditEvent({
       workspaceId: context.organization.id,
@@ -1314,6 +1316,8 @@ export async function leaveWorkspaceAction(): Promise<ActionResult> {
             eq(authMembers.userId, context.user.id),
           ),
         );
+
+      await deleteMemberAvailability(tx, context.organization.id, context.user.id);
 
       await tx
         .update(authSessions)

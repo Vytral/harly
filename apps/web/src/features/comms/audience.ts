@@ -41,8 +41,15 @@ export async function hiringTeams(
   return teams;
 }
 
-/** Record id to the members who may open it. */
-export type Visibility = { candidates: Map<string, Set<string>>; jobs: Map<string, Set<string>> };
+/**
+ * Record id to the members who may open it: `jobs` as a job, `applicationJobs`
+ * as the job of a candidate's application.
+ */
+export type Visibility = {
+  candidates: Map<string, Set<string>>;
+  jobs: Map<string, Set<string>>;
+  applicationJobs: Map<string, Set<string>>;
+};
 
 /**
  * Which of `members` may open each candidate and job, by the same permission and
@@ -55,10 +62,17 @@ export async function visibleRecords(
     members: readonly ActiveMember[];
     candidateIds: readonly string[];
     jobIds: readonly string[];
+    applicationJobIds: readonly string[];
+    /** These members are assigned to the record, so `assigned` access is met. */
+    assigned?: boolean;
   },
   database: typeof db,
 ): Promise<Visibility> {
-  const result: Visibility = { candidates: new Map(), jobs: new Map() };
+  const result: Visibility = {
+    candidates: new Map(),
+    jobs: new Map(),
+    applicationJobs: new Map(),
+  };
   if (input.members.length === 0) return result;
 
   const byRole = new Map<string, string[]>();
@@ -85,7 +99,7 @@ export async function visibleRecords(
             // column makes them apply to every member of the query at once.
             userId: sql`${member.userId}` as unknown as string,
             permissions: policy.permissions,
-            scope: policy.scope,
+            scope: input.assigned ? { ...policy.scope, jobAccess: "all" } : policy.scope,
           }),
         ),
       ),
@@ -116,16 +130,20 @@ export async function visibleRecords(
     );
   }
 
-  const jobClause = clauses("jobs:view", jobScopeSql);
-  if (input.jobIds.length > 0 && jobClause) {
+  for (const [permission, jobIds, into] of [
+    ["jobs:view", input.jobIds, result.jobs],
+    ["candidates:view", input.applicationJobIds, result.applicationJobs],
+  ] as const) {
+    const clause = clauses(permission, jobScopeSql);
+    if (jobIds.length === 0 || !clause) continue;
     collect(
-      result.jobs,
+      into,
       await database
         .select({ id: jobs.id, userId: member.userId })
         .from(jobs)
         .innerJoin(member, eq(member.organizationId, jobs.workspaceId))
         .where(
-          and(eq(jobs.workspaceId, input.workspaceId), inArray(jobs.id, [...input.jobIds]), jobClause),
+          and(eq(jobs.workspaceId, input.workspaceId), inArray(jobs.id, [...jobIds]), clause),
         ),
     );
   }

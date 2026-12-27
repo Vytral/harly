@@ -9,15 +9,15 @@ import {
   candidates,
   db,
   jobs,
-  notifications,
   user,
 } from "@harly/db";
+import { decideMany } from "@/features/comms/decide";
+import { notify } from "@/features/comms/notify";
 
 import {
   jobsAccessibleToMember,
   loadJobAccessTargets,
 } from "@/features/jobs/member-access";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { logAuditEvent } from "@/lib/audit-log";
 
@@ -166,27 +166,42 @@ export async function assignApplicationOwners(
         })),
       );
 
-      // Tell the new owner, never the person assigning to themselves.
+      // Tell the new owner, never the person assigning to themselves, and only
+      // about the applications they may open.
       if (input.ownerId && input.ownerId !== input.actorUserId) {
-        const [only] = changing.length === 1 ? changing : [];
-        const stamp = Date.now();
-        await tx
-          .insert(notifications)
-          .values({
-            workspaceId: input.workspaceId,
-            userId: input.ownerId,
-            actorId: input.actorUserId,
-            type: "application.assigned",
-            title: only
-              ? `You now own ${only.candidateName} ${only.candidateLastName}`
-              : `You now own ${changing.length} candidates`,
-            body: only ? only.jobTitle : null,
-            href: only
-              ? `/dashboard/candidates/${only.candidateId}?application=${only.id}`
-              : "/dashboard/candidates?mine=1",
-            metadata: withNotificationCopy(
-              { applicationIds: changing.map((row) => row.id) },
-              only
+        const notice = {
+          workspaceId: input.workspaceId,
+          actorUserId: input.actorUserId,
+          surface: "system" as const,
+        };
+        const about = (applicationId: string) => ({
+          kind: "team" as const,
+          type: "assignment" as const,
+          applicationId,
+          recipients: [input.ownerId!],
+        });
+        const decisions = await decideMany(
+          changing.map((row) => ({ ...notice, event: about(row.id) })),
+          tx,
+        );
+        const told = changing.filter((_, index) => decisions[index]!.team.length > 0);
+        const [first] = told;
+        const only = told.length === 1 ? first : undefined;
+        if (first) {
+          await notify(
+            {
+              ...notice,
+              event: about(first.id),
+              notificationType: "application.assigned",
+              title: only
+                ? `You now own ${only.candidateName} ${only.candidateLastName}`
+                : `You now own ${told.length} candidates`,
+              body: only ? only.jobTitle : null,
+              href: only
+                ? `/dashboard/candidates/${only.candidateId}?application=${only.id}`
+                : "/dashboard/candidates?mine=1",
+              metadata: { applicationIds: told.map((row) => row.id) },
+              copy: only
                 ? {
                     key: "applicationAssigned",
                     values: {
@@ -194,14 +209,12 @@ export async function assignApplicationOwners(
                       job: only.jobTitle,
                     },
                   }
-                : {
-                    key: "applicationsAssigned",
-                    values: { count: changing.length },
-                  },
-            ),
-            dedupeKey: `application-owner:${changing[0]!.id}:${input.ownerId}:${stamp}`,
-          })
-          .onConflictDoNothing();
+                : { key: "applicationsAssigned", values: { count: told.length } },
+              dedupeKey: `application-owner:${first.id}:${input.ownerId}:${Date.now()}`,
+            },
+            tx,
+          );
+        }
       }
     });
 

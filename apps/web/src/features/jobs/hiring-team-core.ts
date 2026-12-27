@@ -6,7 +6,7 @@ import { db, jobHiringTeam, jobs, member, user } from "@harly/db";
 
 import type { HiringTeamRole } from "@/features/jobs/hiring-team-data";
 import { logAuditEvent } from "@/lib/audit-log";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
 
 /**
  * Hiring team writes, without a session: the dashboard actions and the REST API
@@ -105,17 +105,22 @@ export async function setHiringTeamMember(
       .from(jobs)
       .where(eq(jobs.id, input.jobId))
       .limit(1);
-    await createNotification({
-      workspaceId: input.workspaceId,
-      recipientIds: [input.userId],
-      actorId: input.actor.userId,
-      type: "job.team_added",
-      title: `You joined the hiring team: ${job?.title ?? ""}`.trim(),
-      href: `/dashboard/jobs/${input.jobId}`,
-      metadata: { jobId: input.jobId, role: input.role },
-      copy: { key: "jobTeamAdded", values: { jobTitle: job?.title ?? "" } },
-      dedupeKey: `job-team:${input.jobId}:${input.userId}:${input.role}`,
-    });
+    await notify(
+      {
+        workspaceId: input.workspaceId,
+        // The recipients are already without the actor where they should be.
+        actorUserId: null,
+        actorId: input.actor.userId,
+        surface: "system",
+        event: { kind: "team", type: "assignment", jobId: input.jobId, recipients: [input.userId] },
+        notificationType: "job.team_added",
+        title: `You joined the hiring team: ${job?.title ?? ""}`.trim(),
+        href: `/dashboard/jobs/${input.jobId}`,
+        metadata: { jobId: input.jobId, role: input.role },
+        copy: { key: "jobTeamAdded", values: { jobTitle: job?.title ?? "" } },
+        dedupeKey: `job-team:${input.jobId}:${input.userId}:${input.role}`,
+      },
+    );
   }
   return { ok: true };
 }

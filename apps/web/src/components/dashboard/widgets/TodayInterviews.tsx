@@ -6,6 +6,7 @@ import { CalendarClock, CalendarPlus, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { InterviewsToSchedule, TodayInterview } from "@/features/dashboard/widgets";
+import { reviewSessionHref } from "@/features/review-session/shared";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 
 /** Google Calendar's day view for a `YYYY-MM-DD` date (no per-event deep link is stored). */
@@ -35,6 +36,7 @@ export function TodayInterviews({
 }) {
   const locale = useLocale();
   const t = useTranslations("shell.todayInterviews");
+  const tReview = useTranslations("features.reviewSession.entry");
   const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const { date } = interviews;
   const calendarHref = (date ? `/dashboard/calendars?date=${date}` : "/dashboard/calendars") as Route;
@@ -45,7 +47,14 @@ export function TodayInterviews({
         icon={CalendarClock}
         title={t("title")}
         count={interviews.total}
-        action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
+        action={
+          <span className="flex items-center gap-2">
+            {interviews.total > 0 ? (
+              <TileLink href={reviewSessionHref({ kind: "today" }) as Route}>{tReview("prepare")}</TileLink>
+            ) : null}
+            <TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>
+          </span>
+        }
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
         {interviews.items.length > 0 ? (

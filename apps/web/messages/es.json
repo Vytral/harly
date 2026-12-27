@@ -852,6 +852,16 @@
       "days": "{days} d en la etapa (SLA {sla} d)",
       "empty": "Nada está detenido. Tus candidatos avanzan.",
       "title": "Sin avance"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Horario de entrevistas predeterminado",
+            "keywords": "disponibilidad, entrevistas, horario laboral, programación, agenda"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "p. ej. Inglés, español",
         "commaSeparated": "Separados por comas.",
         "availabilityTitle": "Disponibilidad semanal",
-        "availabilityDescription": "Rangos en formato HH:mm-HH:mm. Si hay varios rangos el mismo día, sepáralos con comas.",
+        "availabilityDescription": "Se muestra en tu perfil de equipo y se usa para entrevistas mientras no guardes un horario de entrevistas propio. Tramos en HH:mm-HH:mm; separa varios con comas.",
         "days": {
           "monday": "Lun",
           "tuesday": "Mar",
@@ -10921,6 +10931,283 @@
           "veteranStatus": "Condición de veterano"
         }
       }
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Disponibilidad para entrevistas",
+        "description": "Cuándo puede Harly ofrecer a los candidatos una hora contigo. No cambia tu perfil público.",
+        "descriptionColleague": "Cuándo puede Harly ofrecer a los candidatos una hora con {name}. No cambia su perfil público.",
+        "timeZone": "Zona horaria",
+        "inheritZone": "Sin definir: {zone}",
+        "zoneSource": {
+          "own": "ajuste propio",
+          "profile": "del perfil",
+          "workspace": "zona horaria del espacio de trabajo",
+          "utc": "sin zona horaria definida"
+        },
+        "weeklyTitle": "Horario semanal",
+        "hoursSource": {
+          "own": "Horario de entrevistas propio.",
+          "profile": "Sigue la disponibilidad semanal del perfil.",
+          "workspace": "Usando el horario predeterminado del espacio de trabajo.",
+          "default": "Usando el horario predeterminado: de lunes a viernes, de 9 a 17."
+        },
+        "zoneInUse": "Las horas son de {zone}.",
+        "useInherited": "Dejar de usar un horario de entrevistas propio",
+        "maxPerDay": "Máximo de entrevistas por día",
+        "maxPerWeek": "Máximo de entrevistas por semana",
+        "noLimit": "Sin límite",
+        "exceptionsTitle": "Ausencias y horas extra",
+        "exceptionsHint": "Las fechas son de la zona horaria de arriba. Las notas solo las ven esta persona y quienes gestionan entrevistas, nunca los candidatos. Las fechas pasadas se eliminan al guardar.",
+        "noExceptions": "Nada previsto.",
+        "kind": {
+          "off": "Ausencia",
+          "extra": "Horas extra"
+        },
+        "add": {
+          "off": "Añadir ausencia",
+          "extra": "Añadir horas extra"
+        },
+        "removeException": "Quitar la entrada {number}",
+        "from": "Primer día, entrada {number}",
+        "to": "Último día, entrada {number}",
+        "allDay": "Todo el día",
+        "startTime": "Hora de inicio, entrada {number}",
+        "endTime": "Hora de fin, entrada {number}",
+        "note": "Nota, entrada {number}",
+        "notePlaceholder": "Nota (opcional)",
+        "exceptionInvalid": "El último día no puede ser anterior al primero, el intervalo es de un año como máximo y la hora de fin debe ser posterior a la de inicio.",
+        "previewTitle": "Próximas horas reservables",
+        "previewHint": "Para una entrevista de {minutes} minutos, con al menos 24 horas de antelación, en los próximos 14 días. Horas de {zone}.",
+        "previewStale": "Guarda para actualizar esta lista.",
+        "previewEmpty": "No hay ninguna hora reservable en los próximos 14 días.",
+        "calendarNotConnected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
+        "existingUnchanged": "Las entrevistas ya programadas no cambian.",
+        "reload": "Cargar la última versión",
+        "saved": "Disponibilidad guardada.",
+        "errors": {
+          "forbidden": "No puedes cambiar esto.",
+          "not_found": "Esta persona ya no es miembro del espacio de trabajo.",
+          "conflict": "Alguien guardó una versión más reciente. Cárgala antes de volver a guardar.",
+          "invalid": "Revisa el horario, los límites y las fechas."
+        },
+        "weekly": {
+          "off": "No disponible",
+          "start": "{day}: desde",
+          "end": "{day}: hasta",
+          "nextDay": "día siguiente",
+          "remove": "Quitar este tramo del {day}",
+          "add": "Añadir un tramo al {day}",
+          "copy": "Copiar el horario del {day} a otros días",
+          "copyWeekdays": "Copiar de lunes a viernes",
+          "copyAll": "Copiar a todos los días",
+          "overlap": "Estos tramos se solapan.",
+          "empty_range": "El inicio y el fin no pueden coincidir."
+        },
+        "defaults": {
+          "title": "Horario de entrevistas predeterminado",
+          "description": "Se usa para entrevistadores sin horario propio, ni para entrevistas ni en su perfil. Cada persona lo aplica en su zona horaria. Las entrevistas ya programadas no cambian.",
+          "custom": "Horario definido para este espacio de trabajo.",
+          "builtIn": "Usando el predeterminado de Harly: de lunes a viernes, de 9 a 17.",
+          "reset": "Restaurar lunes a viernes, de 9 a 17",
+          "noHours": "Elige al menos un día."
+        }
+      }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidato} other {# candidatos}}",
+      "totalCapped": "{total}+ candidatos",
+      "pill": "{label}: {value}",
+      "remove": "Quitar «{filter}»",
+      "tryRemoving": "Nadie coincide con «{filter}». Prueba sin ese filtro.",
+      "couldNotLoad": "No se pudieron cargar los candidatos. Inténtalo de nuevo.",
+      "jobPosting": "Oferta de empleo",
+      "tagMode": "Coincidencia de etiquetas",
+      "tagModes": {
+        "any": "Cualquier etiqueta",
+        "all": "Todas las etiquetas"
+      },
+      "stageKind": "Tipo de fase",
+      "stageKinds": {
+        "applied": "Inscrito",
+        "screening": "Preselección",
+        "interview": "Entrevista",
+        "offer": "Oferta",
+        "hired": "Contratado",
+        "rejected": "Rechazado",
+        "withdrawn": "Retirado",
+        "custom": "Personalizada"
+      },
+      "ownerMe": "Yo",
+      "skill": "Habilidad",
+      "reason": "Motivo de rechazo",
+      "appliedFrom": "Inscrito desde",
+      "appliedTo": "Inscrito hasta",
+      "stageDaysOver": "Días en la fase, como mínimo",
+      "contactedBefore": "Sin contacto desde",
+      "followUp": "Seguimiento",
+      "followUps": {
+        "due": "Vencido",
+        "set": "Programado",
+        "none": "Ninguno"
+      },
+      "referred": "Recomendado"
+    },
+    "reviewSession": {
+      "title": "Sesión de revisión",
+      "loading": "Cargando la sesión",
+      "loadFailed": "No se pudo iniciar la revisión.",
+      "retry": "Reintentar",
+      "exit": "Salir",
+      "shortcuts": "Atajos de teclado",
+      "progress": "{current} de {total}",
+      "finished": "{total} de {total}",
+      "progressLabel": "Progreso de la sesión",
+      "capped": "Se muestran los primeros {shown} de {total}.",
+      "empty": "No hay nada que revisar aquí",
+      "saving": "Guardando…",
+      "status": {
+        "active": "Activa",
+        "hired": "Contratado",
+        "rejected": "Rechazada",
+        "withdrawn": "Retirada"
+      },
+      "tabs": {
+        "label": "Secciones de la ficha",
+        "resume": "Currículum",
+        "application": "Postulación",
+        "scorecard": "Evaluación"
+      },
+      "card": {
+        "missing": "Ya no puedes abrir a esta persona.",
+        "loadError": "No se pudo cargar a esta persona.",
+        "noResume": "Sin currículum",
+        "download": "Descargar {file}",
+        "experience": "Experiencia",
+        "skills": "Habilidades",
+        "applied": "Postuló el {date}",
+        "source": "Origen: {source}",
+        "interviewToday": "Entrevista hoy a las {time}",
+        "seenBefore": "Ya visto antes",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Respuestas y carta de presentación",
+        "noAnswers": "Sin respuestas ni carta de presentación.",
+        "coverLetter": "Carta de presentación",
+        "evaluation": "Evaluación automática",
+        "evaluationScore": "Puntaje {score}/100",
+        "evaluationNote": "Generada a partir de la postulación. No decide nada.",
+        "scorecard": "Mi evaluación"
+      },
+      "actions": {
+        "advance": "Avanzar",
+        "advanceTo": "Avanzar a {stage}",
+        "move": "Mover…",
+        "reject": "Rechazar",
+        "followUp": "Hacer seguimiento",
+        "schedule": "Agendar",
+        "profile": "Perfil completo",
+        "skip": "Omitir",
+        "next": "Siguiente",
+        "previous": "Persona anterior",
+        "more": "Más acciones"
+      },
+      "email": {
+        "sendRejection": "Enviar el rechazo por correo",
+        "template": "Plantilla del correo de rechazo",
+        "builtIn": "Correo predeterminado de Harly",
+        "notifyMove": "Avisar por correo al avanzar o mover. Sale de inmediato.",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}",
+        "held": "{name} recibe el correo de rechazo en {duration}. Deshacer lo detiene.",
+        "now": "{name} recibe el correo de rechazo de inmediato. Deshacer no puede recuperarlo.",
+        "offerNow": "{name} recibe el correo de rechazo de inmediato, porque con él se retira la oferta enviada.",
+        "portalOnly": "Sin correo. {name} ve el rechazo en su portal de inmediato.",
+        "nothing": "Sin correo. {name} no recibe ningún mensaje y su portal no muestra cambios.",
+        "noAddressPortal": "{name} no tiene dirección de correo. Ve el rechazo en su portal de inmediato.",
+        "noAddressNothing": "{name} no tiene dirección de correo, así que no se envía nada y su portal no muestra cambios.",
+        "offer": "Esto también retira la oferta enviada de inmediato. Deshacer no puede restaurarla.",
+        "interviews": "{count, plural, one {# entrevista pendiente se cancela cuando se le haya avisado.} other {# entrevistas pendientes se cancelan cuando se le haya avisado.}}"
+      },
+      "reject": {
+        "title": "Rechazar a {name}",
+        "reason": "Motivo",
+        "hint": "Pulsa un número para elegir el motivo y luego Intro.",
+        "acknowledgeOffer": "Entiendo que la oferta se retira y no se puede restaurar",
+        "confirm": "Rechazar a {name}",
+        "cancel": "Cancelar"
+      },
+      "move": {
+        "title": "Mover a {name} a",
+        "cancel": "Cancelar"
+      },
+      "pill": {
+        "rejected": "Rechazaste a {name}.",
+        "moved": "Moviste a {name} a {stage}.",
+        "sendsAt": "El correo sale el {time}.",
+        "sentNow": "El correo salió de inmediato; Deshacer no puede recuperarlo.",
+        "noEmail": "No se envió ningún correo.",
+        "offer": "La oferta enviada se retiró y no se puede restaurar.",
+        "interviews": "{count, plural, one {Se canceló # entrevista.} other {Se cancelaron # entrevistas.}}"
+      },
+      "undo": {
+        "action": "Deshacer",
+        "done": "Deshecho. {name} está donde estaba.",
+        "stageGone": "Su etapa anterior ya no existe, así que está en otra etapa abierta.",
+        "portalSaw": "Puede que ya haya visto el rechazo en su portal.",
+        "offersLost": "La oferta retirada no se restaura.",
+        "interviewsLost": "{count, plural, one {# entrevista cancelada no se restaura.} other {# entrevistas canceladas no se restauran.}}",
+        "emailSent": "No se puede deshacer: el correo a {name} ya se envió. Si hace falta, reactívalo desde su perfil.",
+        "emailSending": "No se puede deshacer: el correo a {name} se está enviando ahora.",
+        "conflict": "No se puede deshacer: {name} cambió después de tu decisión.",
+        "notAllowed": "No puedes deshacer esto para {name}.",
+        "refused": "No se pudo deshacer la decisión sobre {name}. Revisa su perfil.",
+        "failed": "No pudimos confirmar que se deshizo. Revisa el perfil antes de seguir."
+      },
+      "notice": {
+        "offline": "Estás sin conexión. No se decidió nada; inténtalo cuando vuelvas.",
+        "lost": "Se cortó la conexión. Comprueba dónde está {name} antes de volver a decidir.",
+        "unknown": "No pudimos confirmar la decisión. Comprueba dónde está {name} antes de volver a decidir.",
+        "notAllowed": "No puedes hacer eso con esta persona.",
+        "refused": "Ese cambio no es posible ahora. La ficha se actualizó.",
+        "unsaved": "Guarda o descarta tu evaluación antes de continuar.",
+        "discard": "Descartar"
+      },
+      "banner": {
+        "movedBy": "{actor} cambió esto {when}.",
+        "movedByYou": "Ya cambiaste esto {when}.",
+        "movedBySomeone": "Esto cambió desde que empezaste.",
+        "now": "Ahora: {stage} · {status}.",
+        "keep": "Dejarlo así",
+        "decide": "Decidir igualmente",
+        "closed": "Esta postulación está cerrada: {status}."
+      },
+      "announce": {
+        "now": "Ahora revisas a {name}, {current} de {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# revisado} other {# revisados}}",
+        "advanced": "{count} avanzados",
+        "moved": "{count} movidos",
+        "rejected": "{count} rechazados",
+        "skipped": "{count} omitidos",
+        "changed": "{count} cambiados por otras personas",
+        "reviewSkipped": "Revisar omitidos",
+        "done": "Listo"
+      },
+      "holdSetting": {
+        "title": "Tiempo para deshacer rechazos en sesiones de revisión",
+        "description": "Minutos que el correo de rechazo espera antes de salir. Vacío equivale a {default}. Con 0 sale de inmediato y no se puede deshacer. Máximo {max}. Los rechazos ya hechos conservan su hora.",
+        "unit": "minutos",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "invalid": "Ingresa un número entero de minutos entre 0 y {max}."
+      },
+      "entry": {
+        "start": "Empezar a revisar",
+        "reviewStage": "Revisar esta etapa",
+        "prepare": "Preparar"
+      }
     }
   },
   "labels": {
@@ -14390,7 +14677,9 @@
         "delayWithSentOffer": "Este candidato tiene una oferta enviada y al rechazarlo se retira de inmediato: lo notaría antes de recibir un correo programado. Recházalo sin espera o retira antes la oferta.",
         "offerSigningRevocationFailed": "No se pudo revocar la solicitud de firma de una oferta abierta, por lo que no se cambió nada. Inténtalo de nuevo o retira primero la oferta.",
         "hireNeedsAcceptedOffer": "Para contratar hace falta una oferta aceptada. Registra primero la aceptación del candidato o usa Contratar sin oferta e indica un motivo.",
-        "stageEmailNotSent": "No se envió el correo al candidato. Puede que ya haya cambiado de etapa o que esta etapa no envíe actualizaciones."
+        "stageEmailNotSent": "No se envió el correo al candidato. Puede que ya haya cambiado de etapa o que esta etapa no envíe actualizaciones.",
+        "stageEmailsDisabled": "Los correos de etapa están desactivados para esta etapa, así que no se cambió nada.",
+        "scheduledEmailGone": "Ese correo ya no se puede cancelar: se está enviando, o ya se envió o se canceló."
       },
       "emails": {
         "notQueued": "El correo al candidato no se pudo poner en cola, así que no se enviará automáticamente. Envíalo manualmente o revisa Configuración → Correo electrónico → Registro de envíos.",
@@ -14651,6 +14940,9 @@
         "invalidSettings": "Revisa la configuración e inténtalo de nuevo.",
         "saveFailed": "No se pudo guardar la configuración. Inténtalo de nuevo."
       }
+    },
+    "comms": {
+      "senderName": "Equipo de selección"
     }
   },
   "careerPagePresets": {

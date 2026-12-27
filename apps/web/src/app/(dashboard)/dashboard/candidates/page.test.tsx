@@ -5,8 +5,7 @@ const mocks = vi.hoisted(() => ({
   can: vi.fn(),
   getRolePolicy: vi.fn(),
   getWorkspaceContext: vi.fn(),
-  listCandidateDirectory: vi.fn(),
-  listCandidateDirectoryFacets: vi.fn(),
+  listCandidateDirectoryPage: vi.fn(),
   listTrashedCandidates: vi.fn(),
   listEmailTemplates: vi.fn(),
   listJobOptions: vi.fn(),
@@ -26,8 +25,7 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: mocks.getWorkspaceContext }));
 vi.mock("@/features/candidates/data", () => ({
-  listCandidateDirectory: mocks.listCandidateDirectory,
-  listCandidateDirectoryFacets: mocks.listCandidateDirectoryFacets,
+  listCandidateDirectoryPage: mocks.listCandidateDirectoryPage,
   listTrashedCandidates: mocks.listTrashedCandidates,
 }));
 vi.mock("@/features/email-templates/data", () => ({ listEmailTemplates: mocks.listEmailTemplates }));
@@ -55,8 +53,12 @@ describe("candidates directory page: trash for job-limited roles", () => {
     vi.clearAllMocks();
     mocks.getWorkspaceContext.mockResolvedValue({ organization: { id: "ws-1" }, user: { id: "user-1" }, roleKey: "recruiter" });
     mocks.can.mockResolvedValue(true);
-    mocks.listCandidateDirectory.mockResolvedValue({ rows: [], total: 0, page: 1, pageSize: 50 });
-    mocks.listCandidateDirectoryFacets.mockResolvedValue({});
+    mocks.listCandidateDirectoryPage.mockResolvedValue({
+      rows: [],
+      moved: [],
+      nextCursor: null,
+      total: { value: 0, capped: false },
+    });
     mocks.listTrashedCandidates.mockResolvedValue([]);
     mocks.listEmailTemplates.mockResolvedValue([]);
     mocks.listJobOptions.mockResolvedValue([]);
@@ -70,7 +72,7 @@ describe("candidates directory page: trash for job-limited roles", () => {
     await CandidatesPage({ searchParams: Promise.resolve({ view: "trash" }) });
 
     expect(mocks.listTrashedCandidates).not.toHaveBeenCalled();
-    expect(mocks.listCandidateDirectory).toHaveBeenCalled();
+    expect(mocks.listCandidateDirectoryPage).toHaveBeenCalled();
   });
 
   it("loads trashed candidates for an unrestricted role", async () => {
@@ -98,7 +100,7 @@ describe("candidates directory page: empty results", () => {
   });
 
   it("keeps the search and filters when nothing matches them", async () => {
-    for (const params of [{ q: "nobody" }, { dept: "Sales" }, { mine: "1" }, { stalled: "1" }, { page: "9" }]) {
+    for (const params of [{ q: "nobody" }, { dept: "Sales" }, { mine: "1" }, { stalled: "1" }, { status: "hired" }]) {
       expect(await showsTable(params as unknown as Record<string, string>), JSON.stringify(params)).toBe(true);
     }
   });
@@ -106,5 +108,7 @@ describe("candidates directory page: empty results", () => {
   it("shows the first-run state only for a directory with nobody in it", async () => {
     expect(await showsTable({})).toBe(false);
     expect(await showsTable({ sort: "name" })).toBe(false);
+    // The old page number no longer narrows anything.
+    expect(await showsTable({ page: "9" })).toBe(false);
   });
 });

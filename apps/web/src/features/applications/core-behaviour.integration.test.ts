@@ -175,6 +175,7 @@ describe.skipIf(!runPipelineIntegration)("hiring core behaviour (database)", () 
           fromStageId: fx.stages.screening!.id,
           toStageId: fx.stages.rejected!.id,
           status: "rejected",
+          candidateEmail: { send: true, sendAt: null },
           source: "status_change",
         },
       },

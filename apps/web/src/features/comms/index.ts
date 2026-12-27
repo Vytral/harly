@@ -1,7 +1,8 @@
-export { decide, decideMany } from "./decide";
+export { decide, decideMany, mailboxKey } from "./decide";
 export type {
   CandidateChoice,
   CandidateDecision,
+  CommsDatabase,
   CommsEvent,
   DecideInput,
   Decision,
@@ -10,5 +11,6 @@ export type {
   Surface,
   TeamRecipient,
 } from "./decide";
-export { notify, type NotifyEmail, type NotifyInput } from "./notify";
+export { enqueueTeamEmail, type TeamEmail } from "./enqueue-team-email";
+export { notify, notifyMany, type NotifyEmail, type NotifyInput } from "./notify";
 export { rejectionHold } from "./rejection-hold";

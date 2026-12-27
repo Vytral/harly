@@ -16,7 +16,7 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
   requireJobPermission: mocks.requireJobPermission,
 }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
-vi.mock("@/server/notify/inbox", () => ({ createNotification: mocks.createNotification }));
+vi.mock("@/features/comms/notify", () => ({ notify: mocks.createNotification }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/i18n/server", () => ({
   getTranslations: async () => (key: string) => key,

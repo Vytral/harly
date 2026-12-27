@@ -18,10 +18,16 @@ describe.skipIf(!runPipelineIntegration)("a new demo sandbox (database)", () => 
     const sandbox = await createDemoSandbox({ style: "minimal" as never });
     try {
       const [settings] = await db
-        .select({ channel: workspaceSettings.offerSignatureChannel })
+        .select({
+          channel: workspaceSettings.offerSignatureChannel,
+          teamNotifications: workspaceSettings.teamNotificationDefaults,
+        })
         .from(workspaceSettings)
         .where(eq(workspaceSettings.organizationId, sandbox.workspaceId));
-      expect(settings).toEqual({ channel: "native" });
+      expect(settings).toEqual({
+        channel: "native",
+        teamNotifications: { new_applications: { email: "batch" } },
+      });
     } finally {
       await db.delete(organization).where(eq(organization.id, sandbox.workspaceId));
       await db.delete(user).where(eq(user.id, sandbox.userId));
@@ -35,8 +41,11 @@ describe.skipIf(!runPipelineIntegration)("a new demo sandbox (database)", () => 
       const [settings] = await db
         .insert(workspaceSettings)
         .values({ organizationId: id })
-        .returning({ channel: workspaceSettings.offerSignatureChannel });
-      expect(settings).toEqual({ channel: "email" });
+        .returning({
+          channel: workspaceSettings.offerSignatureChannel,
+          teamNotifications: workspaceSettings.teamNotificationDefaults,
+        });
+      expect(settings).toEqual({ channel: "email", teamNotifications: null });
     } finally {
       await db.delete(organization).where(eq(organization.id, id));
     }

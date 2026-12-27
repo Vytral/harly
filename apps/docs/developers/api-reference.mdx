@@ -140,7 +140,11 @@ A `/move` emails the candidate the stage update only when the move is forward
 (the destination comes after the current stage) and the destination stage has
 `emailConfig.candidateUpdatesEnabled` set to `true`; otherwise nothing is sent.
 A move into a stage of kind `offer` also sends nothing until an offer has been
-sent for that application: the offer email is what tells the candidate. The Harly dashboard works differently: a move there is quiet
+sent for that application: the offer email is what tells the candidate. A
+workspace, job or stage with a
+[stage email rule](/product/candidates-and-pipeline#stage-email-rule) changes
+this: under **Ask** and **Never** a `/move` sends nothing, and under
+**Automatic** it sends after the rule's wait. The Harly dashboard works differently: a move there is quiet
 unless the person moving chooses to email the candidate. Rejection emails follow
 `sendEmail` on `/reject`, and reopening an application emails only with
 `sendEmail: true`.

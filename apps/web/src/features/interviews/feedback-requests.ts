@@ -20,12 +20,11 @@ import {
   interviewParticipants,
   interviews,
   jobs,
-  notifications,
   scorecards,
   user as authUsers,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("interview-feedback");
@@ -288,25 +287,28 @@ export async function nudgeOverdueFeedback(
   // Another worker nudged it first.
   if (claimed.length === 0) return;
 
-  await db
-    .insert(notifications)
-    .values({
-      workspaceId: request.workspaceId,
-      userId: request.userId,
-      type: "interview.feedback_due",
-      title: `Feedback needed: ${request.candidateName}`,
-      body: request.interviewId
-        ? `Your feedback on the ${request.jobTitle} interview is overdue.`
-        : `The feedback you were asked for on the ${request.jobTitle} application is overdue.`,
-      href: `/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
-      metadata: withNotificationCopy(
-        { interviewId: request.interviewId, applicationId: request.applicationId },
-        {
-          key: request.interviewId ? "interviewFeedbackDue" : "feedbackRequestDue",
-          values: { candidateName: request.candidateName, job: request.jobTitle },
-        },
-      ),
-      dedupeKey: `interview-feedback:${request.id}:${request.reminderCount + 1}`,
-    })
-    .onConflictDoNothing();
+  await notify({
+    workspaceId: request.workspaceId,
+    actorUserId: null,
+    surface: "system",
+    event: {
+      kind: "team",
+      type: "feedback.due",
+      applicationId: request.applicationId,
+      recipients: [request.userId],
+      panel: request.interviewId ? [request.userId] : undefined,
+    },
+    notificationType: "interview.feedback_due",
+    title: `Feedback needed: ${request.candidateName}`,
+    body: request.interviewId
+      ? `Your feedback on the ${request.jobTitle} interview is overdue.`
+      : `The feedback you were asked for on the ${request.jobTitle} application is overdue.`,
+    href: `/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
+    metadata: { interviewId: request.interviewId, applicationId: request.applicationId },
+    copy: {
+      key: request.interviewId ? "interviewFeedbackDue" : "feedbackRequestDue",
+      values: { candidateName: request.candidateName, job: request.jobTitle },
+    },
+    dedupeKey: `interview-feedback:${request.id}:${request.reminderCount + 1}`,
+  });
 }

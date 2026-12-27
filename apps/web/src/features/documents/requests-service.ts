@@ -11,11 +11,10 @@ import {
   documentRequests,
   jobHiringTeam,
   member as authMembers,
-  notifications,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import {
   REQUEST_REMINDER_INTERVAL_HOURS,
   REQUEST_REMINDER_LEAD_HOURS,
@@ -419,25 +418,27 @@ export async function sendDocumentRequestReminders(
       const candidateName = [row.firstName, row.lastName].filter(Boolean).join(" ") || row.email;
       const staff = await resolveDocumentRequestStaff(tx, row);
       if (staff.length > 0) {
-        await tx
-          .insert(notifications)
-          .values(staff.map((userId) => ({
+        await notify(
+          {
             workspaceId: row.workspaceId,
-            userId,
-            actorId: null,
-            type: "document.request_overdue",
+            actorUserId: null,
+            surface: "system",
+            event: {
+              kind: "team",
+              type: "documents_offers",
+              applicationId: row.applicationId,
+              audience: { members: staff },
+            },
+            notificationType: "document.request_overdue",
             title: "Document request overdue",
             body: `${candidateName} has not uploaded "${row.title}" and it is past its due date.`,
             href: `/dashboard/candidates/${row.candidateId}`,
-            metadata: withNotificationCopy(
-              { requestId: row.id, applicationId: row.applicationId },
-              { key: "documentRequestOverdueStaff", values: { candidateName, documentTitle: row.title } },
-            ),
+            metadata: { requestId: row.id, applicationId: row.applicationId },
+            copy: { key: "documentRequestOverdueStaff", values: { candidateName, documentTitle: row.title } },
             dedupeKey: `doc-request-overdue-${row.id}`,
-          })))
-          .onConflictDoNothing({
-            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
-          });
+          },
+          tx,
+        );
       }
       overdue += 1;
     }
