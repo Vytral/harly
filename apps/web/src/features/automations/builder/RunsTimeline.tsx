@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { CheckCircleIcon, XCircleIcon, ClockIcon, ProhibitIcon, CaretDownIcon, WarningCircleIcon } from "@/components/ui/icons/phosphor";
 
+import { REJECTION_HOLD_CODES } from "../rejection-hold-policy";
 import { cancelRunAction, getRunAction, listRunsAction, reassignRunApprovalAction, replayRunFromStepAction, resolveRunApprovalAction, resolveRunUncertainAction, retryRunAction } from "../actions";
 import {
   AUTOMATION_LIFECYCLE_STAGE_META,
@@ -110,6 +111,11 @@ function RunRow({
   const tLifecycle = useTranslations("labels.automations.lifecycle");
   const statusNames = statusNameMap(t);
   const logicalStatus = run.logicalStatus ?? run.status;
+  const held = {
+    [REJECTION_HOLD_CODES.waiting]: t("rejectionHold.waiting"),
+    [REJECTION_HOLD_CODES.cancelled]: t("rejectionHold.cancelled"),
+    [REJECTION_HOLD_CODES.withdrawn]: t("rejectionHold.withdrawn"),
+  }[run.error ?? ""];
 
   function retry() {
     startLoad(async () => {
@@ -173,7 +179,14 @@ function RunRow({
             <RelativeTime value={run.startedAt} /> · {statusNames[logicalStatus] ?? logicalStatus}
           </p>
         </div>
-        {run.error && <span className="truncate text-xs text-danger-rust">{run.error}</span>}
+        {held ? (
+          // A run cancelled while it waited is no longer waiting.
+          !(run.cancelledAt && run.error === REJECTION_HOLD_CODES.waiting) && (
+            <span className="max-w-[50%] text-xs text-soft-ink">{held}</span>
+          )
+        ) : (
+          run.error && <span className="truncate text-xs text-danger-rust">{run.error}</span>
+        )}
         <CaretDownIcon
           aria-hidden
           className={cn("size-3.5 shrink-0 text-soft-ink transition-transform", open && "rotate-180")}

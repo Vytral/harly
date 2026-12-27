@@ -4058,6 +4058,11 @@
         "cancelRun": "Ausführung abbrechen",
         "noStepsRecorded": "Keine Schritte aufgezeichnet.",
         "attempts": "{count, plural, one {# Versuch erfasst} other {# Versuche erfasst}}",
+        "rejectionHold": {
+          "waiting": "Wartet, bis die Absage der Bewerbung mitgeteilt wurde.",
+          "cancelled": "Nicht ausgeführt: Die Absage-E-Mail wurde abgebrochen, die Absage wurde also nicht mitgeteilt.",
+          "withdrawn": "Nicht ausgeführt: Die Absage wurde zurückgenommen, bevor sie mitgeteilt wurde."
+        },
         "statusNames": {
           "running": "läuft",
           "succeeded": "erfolgreich",

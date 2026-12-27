@@ -4058,6 +4058,11 @@
         "cancelRun": "Run annuleren",
         "noStepsRecorded": "Geen stappen vastgelegd.",
         "attempts": "{count, plural, one {# poging vastgelegd} other {# pogingen vastgelegd}}",
+        "rejectionHold": {
+          "waiting": "Wacht tot de kandidaat over de afwijzing is geïnformeerd.",
+          "cancelled": "Niet uitgevoerd: de afwijzingsmail is geannuleerd, dus de kandidaat is niet geïnformeerd.",
+          "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd."
+        },
         "statusNames": {
           "running": "bezig",
           "succeeded": "geslaagd",
