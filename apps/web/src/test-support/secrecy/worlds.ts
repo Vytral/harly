@@ -376,7 +376,8 @@ export async function buildWorld(input: {
     [
       { direction: "inbound" as const, fromEmail: email, toEmails: [], textBody: "When will I hear from you?", receivedAt: at(-6) },
       { direction: "outbound" as const, fromEmail: "team@example.test", toEmails: [email], textBody: "Soon.", receivedAt: at(-5) },
-      { direction: "inbound" as const, fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "Internal remark", receivedAt: at(-5) },
+      // Not the same moment as the answer: the export orders by it alone.
+      { direction: "inbound" as const, fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "Internal remark", receivedAt: at(-4.9) },
     ].map((message) => ({
       ...message,
       workspaceId,
