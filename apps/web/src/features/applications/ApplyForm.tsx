@@ -56,6 +56,15 @@ import {
   type ApplyJobActionState,
 } from "@/features/applications/actions";
 import {
+  ProfileNotice,
+  ProfileResume,
+  SaveToProfile,
+} from "@/features/applications/PortalProfileReuse";
+import { submitPortalApplicationAction } from "@/features/portal/apply-actions";
+import type { ApplyProfile } from "@/features/portal/apply";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import {
   hasAnyProfileLink,
   hasRequiredProfileLink,
   isFieldEnabled,
@@ -129,6 +138,8 @@ const initialState: ApplyJobActionState = {
 type ApplyFormVariant = "ashby" | "join" | "playful" | "default";
 
 type ApplyFormProps = {
+  /** A signed-in candidate: the form starts with their profile and submits as them. */
+  portal?: ApplyProfile & { jobId: string };
   /** An AI provider reads resumes to fill in the form, unless the person says not to. */
   aiResumeReading?: boolean;
   /** The workspace can email the link of a saved draft. */
@@ -569,7 +580,7 @@ type FormAction =
       value: string | boolean | undefined;
     }
   | { type: "REMOVE_EXPERIENCE_ENTRY"; id: string }
-  | { type: "CLEAR_PERSONAL" }
+  | { type: "CLEAR_PERSONAL"; keepEmail: boolean }
   | {
       type: "SET_FIELD_ERRORS";
       errors: Partial<Record<keyof ApplicationFormValues, string[]>>;
@@ -586,7 +597,7 @@ type FormAction =
       experienceEntries?: ExperienceEntry[];
     }
   | { type: "CLEAR_FIELDS"; fields: readonly TextField[] }
-  | { type: "RESTORE"; content: DraftContent };
+  | { type: "RESTORE"; content: DraftContent; initial: FormState };
 
 const initialFormState: FormState = {
   fields: initialFields,
@@ -598,6 +609,16 @@ const initialFormState: FormState = {
   educationErrors: {},
   experienceErrors: {},
 };
+
+function initialStateFor(portal: ApplyProfile | undefined): FormState {
+  if (!portal) return initialFormState;
+  return {
+    ...initialFormState,
+    fields: { ...initialFields, ...portal.fields },
+    educationEntries: portal.education,
+    experienceEntries: portal.experience,
+  };
+}
 
 function withoutFieldError(
   errors: FormState["fieldErrors"],
@@ -734,7 +755,7 @@ function formReducer(state: FormState, action: FormAction): FormState {
           ...state.fields,
           firstName: "",
           lastName: "",
-          email: "",
+          email: action.keepEmail ? state.fields.email : "",
           phone: "",
           address: "",
           headline: "",
@@ -774,34 +795,41 @@ function formReducer(state: FormState, action: FormAction): FormState {
       for (const field of action.fields) next[field] = "";
       return { ...state, fields: next };
     }
-    // A draft never replaces what has been typed since the page opened.
+    // A draft never replaces what has been typed since the page opened. What the
+    // profile filled in gives way to it, the address of a signed-in person aside.
     case "RESTORE": {
-      const { content } = action;
+      const { content, initial } = action;
       const fields = { ...state.fields };
-      for (const field of DRAFT_TEXT_FIELDS) fields[field] ||= content.fields[field] ?? "";
+      for (const field of DRAFT_TEXT_FIELDS) {
+        if (field === "email" && initial.fields.email) continue;
+        if (fields[field] === initial.fields[field]) fields[field] = content.fields[field] ?? "";
+      }
       const answers = { ...content.answers };
       for (const [id, value] of Object.entries(state.answers)) if (value) answers[id] = value;
       return {
         ...state,
         fields,
         answers,
-        educationEntries: state.educationEntries.length
-          ? state.educationEntries
-          : content.education.map((entry) => ({ ...entry, school: entry.school ?? "" })),
-        experienceEntries: state.experienceEntries.length
-          ? state.experienceEntries
-          : content.experience.map((entry) => ({
-              ...entry,
-              endDate: entry.endDate,
-              company: entry.company ?? "",
-              title: entry.title ?? "",
-            })),
+        educationEntries:
+          state.educationEntries === initial.educationEntries
+            ? content.education.map((entry) => ({ ...entry, school: entry.school ?? "" }))
+            : state.educationEntries,
+        experienceEntries:
+          state.experienceEntries === initial.experienceEntries
+            ? content.experience.map((entry) => ({
+                ...entry,
+                endDate: entry.endDate,
+                company: entry.company ?? "",
+                title: entry.title ?? "",
+              }))
+            : state.experienceEntries,
       };
     }
   }
 }
 
 export function ApplyForm({
+  portal,
   jobSlug,
   workspaceSlug,
   showPortalOnSuccess = false,
@@ -845,7 +873,9 @@ export function ApplyForm({
   const rBtn = isPlayful ? "rounded-[var(--career-r-btn,10px)]" : "rounded-md";
   const rBtnLg = isPlayful ? "rounded-[var(--career-r-btn,10px)]" : "rounded-lg";
 
-  const action = submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
+  const action = portal
+    ? submitPortalApplicationAction.bind(null, { jobId: portal.jobId })
+    : submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
   const [actionState, formAction, isActionPending] = useActionState(action, initialState);
   // With JavaScript the form calls the action itself, so that a lost connection
   // is an error on the page rather than the loss of the page.
@@ -856,7 +886,8 @@ export function ApplyForm({
   // challenge as soon as one is sent: a refused form can then be resubmitted.
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
-  const [form, dispatch] = useReducer(formReducer, initialFormState);
+  const [initial] = useState(() => initialStateFor(portal));
+  const [form, dispatch] = useReducer(formReducer, initial);
   const {
     fields,
     answers,
@@ -867,7 +898,12 @@ export function ApplyForm({
     educationErrors: clientEducationErrors,
     experienceErrors: clientExperienceErrors,
   } = form;
-  const [showLinks, setShowLinks] = useState(false);
+  const [showLinks, setShowLinks] = useState(() =>
+    Boolean(initial.fields.linkedinUrl || initial.fields.githubUrl || initial.fields.websiteUrl),
+  );
+  const [skipProfileResume, setSkipProfileResume] = useState(false);
+  const [saveToProfile, setSaveToProfile] = useState(false);
+  const router = useRouter();
   const resumeSelection = useRef(0);
   const resumeBusy = useRef(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -893,6 +929,7 @@ export function ApplyForm({
   const isPending = isActionPending || isSending;
   const isSubmitting = isPending || isSubmittingForm || isUploadingResume;
   const tDraft = useTranslations("features.applications.drafts");
+  const tProfile = useTranslations("features.applications.profileReuse");
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [withoutAi, setWithoutAi] = useState(false);
   const [review, setReview] = useState<ResumeReviewData | null>(null);
@@ -928,6 +965,9 @@ export function ApplyForm({
     applicationConfig.sections.details.coverLetter,
   );
 
+  const reusedResume = showResume && !resumeFile && !skipProfileResume ? (portal?.resume ?? null) : null;
+  const reusedPhoto = Boolean(portal?.hasPhoto && showPhoto && !photoFile && !fields.photoUrl);
+
   const questionIds = applicationConfig.questions.map((question) => question.id);
 
   const draftContent: DraftContent = {
@@ -949,11 +989,13 @@ export function ApplyForm({
     skills: detected?.skills.length ? detected.skills : undefined,
     experienceYears: detected?.experienceYears,
     fromResume: fromResume.size ? [...fromResume] : undefined,
+    skipProfileResume: skipProfileResume || undefined,
     form: describeForm(applicationConfig, resolvedConsentText),
   };
 
   const restoreDraft = useCallback((content: DraftContent) => {
-    dispatch({ type: "RESTORE", content });
+    dispatch({ type: "RESTORE", content, initial });
+    if (content.skipProfileResume) setSkipProfileResume(true);
     const { resume } = content;
     if (resume) {
       // The file itself is on the server: a stand-in with what the form reads.
@@ -972,7 +1014,7 @@ export function ApplyForm({
     setFromResume(new Set(content.fromResume));
     const { linkedinUrl, githubUrl, websiteUrl } = content.fields;
     if (linkedinUrl || githubUrl || websiteUrl) setShowLinks(true);
-  }, [setShowLinks]);
+  }, [initial, setShowLinks]);
 
   const draft = useApplicationDraft({
     jobSlug,
@@ -981,6 +1023,7 @@ export function ApplyForm({
     consentText: resolvedConsentText,
     content: draftContent,
     onRestore: restoreDraft,
+    owner: portal?.candidateId,
   });
   // Recomputed on every render, so an item leaves the list once it is fixed.
   const issues = collectApplyFormIssues({
@@ -1135,7 +1178,7 @@ export function ApplyForm({
   }
 
   function clearPersonalInfo() {
-    dispatch({ type: "CLEAR_PERSONAL" });
+    dispatch({ type: "CLEAR_PERSONAL", keepEmail: Boolean(portal) });
   }
 
   function focusField(field: string) {
@@ -1208,7 +1251,7 @@ export function ApplyForm({
       nextErrors.headline = [t("errors.required")];
     }
 
-    if (isFieldRequired(personalFields.photo) && !fields.photoUrl.trim()) {
+    if (isFieldRequired(personalFields.photo) && !fields.photoUrl.trim() && !reusedPhoto) {
       nextErrors.photoUrl = [t("errors.required")];
     }
 
@@ -1306,7 +1349,7 @@ export function ApplyForm({
 
     const nextResumeError = resumeFile
       ? getResumeFileValidationError(resumeFile, tStorage)
-      : showResume && applicationConfig.resumeRequired
+      : showResume && applicationConfig.resumeRequired && !reusedResume
         ? t("errors.resumeRequired")
         : null;
     const nextConsentError =
@@ -1749,6 +1792,11 @@ export function ApplyForm({
     }
   }, [state]);
 
+  const newApplicationId = portal && state.status === "success" ? state.applicationId : undefined;
+  useEffect(() => {
+    if (newApplicationId) router.push(`/portal/applications/${newApplicationId}` as Route);
+  }, [newApplicationId, router]);
+
   const sentOk = state.status === "success";
   const markDraftSent = draft.markSent;
   const marked = useRef(false);
@@ -1775,9 +1823,16 @@ export function ApplyForm({
           {t("success.title")}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          {state.message}
+          {state.message ?? tProfile("submitted")}
         </p>
-        {showPortalOnSuccess ? (
+        {newApplicationId ? (
+          <Link
+            href={`/portal/applications/${newApplicationId}` as Route}
+            className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
+          >
+            {tProfile("viewApplication")}
+          </Link>
+        ) : showPortalOnSuccess ? (
           <Link
             href="/portal/login"
             className="mt-4 inline-block text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
@@ -2278,8 +2333,32 @@ export function ApplyForm({
 
   const missing = collectApplyFormIssues({ ...computeClientErrors(), selfIdErrors: {} });
 
+  const profileDiffers =
+    portal !== undefined &&
+    (DRAFT_TEXT_FIELDS.some(
+      (field) => initial.fields[field] && showsField(field) && fields[field] !== initial.fields[field],
+    ) ||
+      (showEducation &&
+        initial.educationEntries.length > 0 &&
+        JSON.stringify(educationEntries) !== JSON.stringify(initial.educationEntries)) ||
+      (showExperience &&
+        initial.experienceEntries.length > 0 &&
+        JSON.stringify(experienceEntries) !== JSON.stringify(initial.experienceEntries)));
+  const reusedLabels = portal
+    ? [
+        ...DRAFT_TEXT_FIELDS.filter(
+          (field) => field !== "lastName" && initial.fields[field] && showsField(field),
+        ).map((field) => (field === "firstName" ? tProfile("name") : issueLabel(field))),
+        ...(portal.hasPhoto && showPhoto ? [issueLabel("photoUrl")] : []),
+        ...(showEducation && initial.educationEntries.length ? [issueLabel("educationEntries")] : []),
+        ...(showExperience && initial.experienceEntries.length ? [issueLabel("experienceEntries")] : []),
+        ...(portal.resume && showResume ? [issueLabel("resume")] : []),
+      ]
+    : [];
+
   const submitExtras = (
     <>
+      {profileDiffers ? <SaveToProfile checked={saveToProfile} onChange={setSaveToProfile} /> : null}
       {draftEmailEnabled ? (
         <SaveForLater
           jobSlug={jobSlug}
@@ -2312,7 +2391,9 @@ export function ApplyForm({
       className={cn(
         flatVariant ? "space-y-8" : "space-y-6",
         // What has the focus must not sit under the phone's footer.
-        "max-sm:[&_:is(input,textarea,select,button)]:scroll-mb-20",
+        portal
+          ? "max-sm:[&_:is(input,textarea,select,button)]:scroll-mb-36"
+          : "max-sm:[&_:is(input,textarea,select,button)]:scroll-mb-20",
         "[&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-offset-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-[color:var(--board-primary)]",
         "[&:has(#photoFile:focus)_label[for=photoFile]]:outline-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-offset-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-[color:var(--board-primary)]",
       )}
@@ -2321,6 +2402,15 @@ export function ApplyForm({
       <AttributionFields />
       <input type="hidden" name="formVersion" value={formVersion(applicationConfig, resolvedConsentText)} />
       <input type="hidden" name="draftHandle" value={draft.handle ?? ""} />
+      {portal ? (
+        <>
+          <input type="hidden" name="portalPerson" value={portal.candidateId} />
+          <input type="hidden" name="reuseResumeId" value={reusedResume?.id ?? ""} />
+          <input type="hidden" name="reuseProfilePhoto" value={reusedPhoto ? "1" : ""} />
+          <input type="hidden" name="saveToProfile" value={String(profileDiffers && saveToProfile)} />
+          <ProfileNotice items={reusedLabels} />
+        </>
+      ) : null}
       <DraftNotices draft={draft} label={issueLabel} />
       <input
         id="resumeFile"
@@ -3209,7 +3299,7 @@ export function ApplyForm({
                     {t("resume.defaultHint")}
                   </p>
                 </div>
-                {resumeFile ? (
+                {reusedResume ? null : resumeFile ? (
                   <label
                     htmlFor="resumeFile"
                     className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center ${rBtn} border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-700 transition hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500`}
@@ -3226,7 +3316,13 @@ export function ApplyForm({
                   </label>
                 )}
               </div>
-              {resumeFile ? (
+              {reusedResume ? (
+                <ProfileResume
+                  resume={reusedResume}
+                  required={applicationConfig.resumeRequired}
+                  onSkip={() => setSkipProfileResume(true)}
+                />
+              ) : resumeFile ? (
                 <p className="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
                   <span
                     className="inline-flex size-5 items-center justify-center rounded-full text-[var(--board-primary-contrast)]"
@@ -3278,6 +3374,16 @@ export function ApplyForm({
                   </p>
                 </label>
               )}
+              {portal?.resume && !reusedResume ? (
+                <ProfileResume
+                  resume={portal.resume}
+                  replaced={Boolean(resumeFile)}
+                  onUse={() => {
+                    void handleResumeChange(null);
+                    setSkipProfileResume(false);
+                  }}
+                />
+              ) : null}
               {resumeStatus}
             </div>
           ) : null}
@@ -3343,8 +3449,15 @@ export function ApplyForm({
                 autoComplete="email"
                 value={fields.email}
                 onChange={(event) => updateField("email", event.target.value)}
-                className={`${input} mt-1.5`}
+                readOnly={Boolean(portal)}
+                aria-describedby={portal ? "portal-email-hint" : undefined}
+                className={cn(input, "mt-1.5", portal && "bg-muted text-muted-foreground")}
               />
+              {portal ? (
+                <span id="portal-email-hint" className={`${hintClass} block`}>
+                  {tProfile("emailFixed")}
+                </span>
+              ) : null}
               <FieldError errors={mergeErrors(fieldErrorsFor(state, "email"), clientFieldErrors.email)} />
               {fromResumeNote("email")}
             </label>
@@ -3363,7 +3476,11 @@ export function ApplyForm({
                   className={`mt-1.5 flex cursor-pointer items-center justify-between ${rInnerLg} border border-dashed border-input px-4 py-3 text-sm text-foreground transition hover:border-ring hover:bg-muted`}
                 >
                   <span>
-                    {photoFile ? photoFile.name : t("photo.uploadPlaceholder")}
+                    {photoFile
+                      ? photoFile.name
+                      : reusedPhoto
+                        ? tProfile("photo")
+                        : t("photo.uploadPlaceholder")}
                   </span>
                   <span className="text-xs text-muted-foreground">PNG, JPG, WEBP</span>
                 </label>
@@ -3860,7 +3977,7 @@ export function ApplyForm({
           </Button>
         </>
       )}
-      <RequiredFooter count={missing.length} onNext={() => focusField(missing[0]!.target)} />
+      <RequiredFooter aboveTabBar={Boolean(portal)} count={missing.length} onNext={() => focusField(missing[0]!.target)} />
     </form>
   );
 }

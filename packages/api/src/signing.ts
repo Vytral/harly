@@ -8,6 +8,10 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  */
 export const SIGNATURE_HEADER = "x-harly-signature-256";
 export const EVENT_HEADER = "x-harly-event";
+/** The incoming secret's signature while a rotation overlaps. */
+export const NEW_SIGNATURE_HEADER = "x-harly-signature-256-new";
+/** Set on a replayed delivery: the id of the delivery it repeats. */
+export const REPLAY_HEADER = "x-harly-replay-of";
 
 export function generateWebhookSecret(): string {
   return `whsec_${randomBytes(24).toString("base64url")}`;

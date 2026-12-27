@@ -222,11 +222,11 @@ export const NOTIFICATION_KINDS = {
       "privacy.request",
       "report.schedule_failing",
       "ai_budget_threshold",
+      "webhook.paused",
     ],
     planned: [
       "automation.failing",
       "integration.needs_reconnect",
-      "webhook.paused",
     ],
     inAppLocked: true,
   }),

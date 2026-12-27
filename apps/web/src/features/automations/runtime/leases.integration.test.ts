@@ -2613,7 +2613,12 @@ describe.skipIf(!url)("Postgres graph leases", () => {
     const { replayRunFromStep } = await import("../data");
     const replay = await replayRunFromStep({
       database: client!.db,
-      workspaceId,
+      actor: {
+        workspaceId,
+        userId: fixtureUserId,
+        permissions: ["automations:manage"],
+        scope: { jobAccess: "all", departments: [], regions: [] },
+      },
       id: sourceRunId,
       stepIndex: 1,
     });

@@ -8,25 +8,34 @@ import {
   isNull,
   ne,
   not,
+  or,
+  sql,
 } from "drizzle-orm";
 
 import { ApiError } from "@harly/api";
 import {
   activityEvents,
   applications,
+  bulkOperationItems,
+  bulkOperations,
   candidateDeletionJobs,
   candidateFiles,
+  candidateLinks,
   candidateMessages,
   candidateNotes,
+  candidatePortalCredentials,
   candidatePortalNotifications,
   candidatePortalPasskeys,
+  candidatePortalSessions,
   candidateReferrals,
   candidateTags,
   candidates,
   consentRecords,
   db,
   documentAssociations,
+  documentLegalHolds,
   dsarRequests,
+  interviewInvitations,
   interviews,
   jobs,
   jobStages,
@@ -34,10 +43,13 @@ import {
   offers,
   poolEntries,
   scorecards,
+  signatureEnvelopes,
+  signatureEvidenceEvents,
   tasks,
 } from "@harly/db";
 
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
+import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import {
   candidateScopeSql,
   jobScopeSql,
@@ -54,7 +66,7 @@ import {
   type MergeFieldKey,
   type MergeProfile,
 } from "./merge-fields";
-import { applicationIdsOf } from "./lifecycle/context";
+import { applicationIdsOf, candidateDocumentIds } from "./lifecycle/context";
 import type { MergeContext } from "./lifecycle/contract";
 import { mergeDomains } from "./lifecycle/registry";
 
@@ -75,6 +87,10 @@ import { mergeDomains } from "./lifecycle/registry";
  * miss. The survivor's consent records include the duplicate's, so proof of
  * consent is never lost.
  *
+ * Refused while either record has an open privacy request or deletion, a legal
+ * hold, a background action still to reach them, a rejection email still to be
+ * sent, or two applications in progress for one job.
+ *
  * Needs `candidates:edit` and `candidates:delete` and both candidates inside
  * the actor's role scope; a role limited to some jobs cannot merge candidates
  * that also have applications outside them.
@@ -84,6 +100,10 @@ export type MergeBlocker =
   | { code: "sameCandidate" }
   | { code: "anonymized" }
   | { code: "openPrivacyRequest" }
+  | { code: "legalHold" }
+  | { code: "bulkRunning" }
+  | { code: "rejectionPending" }
+  | { code: "alreadyMerged" }
   | { code: "sameJob"; jobId: string; jobTitle: string }
   | { code: "outOfScope" };
 
@@ -113,6 +133,22 @@ export type MergeMoveCounts = {
   documents: number;
 };
 
+/** What of the duplicate does not survive the merge. */
+export type MergeLosses = {
+  /** Portal sessions: they are signed out. */
+  sessions: number;
+  /** Its portal password, when the kept record has its own. */
+  password: number;
+  /** Emailed links that stop working, of either record. */
+  links: number;
+  /** Open interview booking invitations, which are withdrawn. */
+  invitations: number;
+  /** Tags the kept record already has. */
+  tags: number;
+  /** Its talent pool entry, when the kept record is already in the pool. */
+  poolEntry: number;
+};
+
 export type MergeFieldConflict = {
   key: MergeFieldKey;
   keep: string;
@@ -123,6 +159,7 @@ export type MergePreview = {
   survivor: MergeCandidateSummary;
   duplicate: MergeCandidateSummary;
   moves: MergeMoveCounts;
+  losses: MergeLosses;
   conflicts: MergeFieldConflict[];
   blockers: MergeBlocker[];
 };
@@ -288,6 +325,41 @@ async function findBlockers(
     blockers.push({ code: "openPrivacyRequest" });
   }
 
+  const ref = (candidateId: string) => ({ workspaceId: actor.workspaceId, candidateId });
+  const applicationIds: string[] = [];
+  const documentIds: string[] = [];
+  for (const id of ids) {
+    const theirs = await applicationIdsOf(executor, ref(id));
+    applicationIds.push(...theirs);
+    documentIds.push(...(await candidateDocumentIds(executor, ref(id), theirs)));
+  }
+  if (await underLegalHold(executor, actor.workspaceId, ids, documentIds)) {
+    blockers.push({ code: "legalHold" });
+  }
+
+  const [running] = await executor
+    .select({ id: bulkOperationItems.id })
+    .from(bulkOperationItems)
+    .innerJoin(bulkOperations, eq(bulkOperations.id, bulkOperationItems.operationId))
+    .where(
+      and(
+        eq(bulkOperationItems.workspaceId, actor.workspaceId),
+        inArray(bulkOperationItems.candidateId, ids),
+        eq(bulkOperationItems.status, "pending"),
+        inArray(bulkOperations.status, ["queued", "running"]),
+      ),
+    )
+    .limit(1);
+  if (running) blockers.push({ code: "bulkRunning" });
+
+  // The queued email is addressed to the record as it is now, and nothing about
+  // the application may change before the candidate has heard.
+  if (
+    (await pendingRejectionNotices(actor.workspaceId, applicationIds, new Date(), executor)).size > 0
+  ) {
+    blockers.push({ code: "rejectionPending" });
+  }
+
   // Both applied to the same job and both are still in the running (or hired):
   // merging would leave one person twice on the same pipeline.
   const live = await executor
@@ -333,6 +405,112 @@ async function findBlockers(
     if (Number(hidden?.total ?? 0) > 0) blockers.push({ code: "outOfScope" });
   }
   return blockers;
+}
+
+/** An unreleased hold on a document or on signature evidence of either record. */
+async function underLegalHold(
+  executor: Executor,
+  workspaceId: string,
+  candidateIds: string[],
+  documentIds: string[],
+): Promise<boolean> {
+  const offerIds = (
+    await executor
+      .select({ id: offers.id })
+      .from(offers)
+      .where(and(eq(offers.workspaceId, workspaceId), inArray(offers.candidateId, candidateIds)))
+  ).map((row) => row.id);
+  const offerDocuments =
+    offerIds.length === 0
+      ? []
+      : await executor
+          .select({ id: documentAssociations.documentId })
+          .from(documentAssociations)
+          .where(
+            and(
+              eq(documentAssociations.workspaceId, workspaceId),
+              eq(documentAssociations.targetType, "offer"),
+              inArray(documentAssociations.targetId, offerIds),
+            ),
+          );
+  const documents = [...documentIds, ...offerDocuments.map((row) => row.id)];
+  if (documents.length > 0) {
+    const [held] = await executor
+      .select({ id: documentLegalHolds.id })
+      .from(documentLegalHolds)
+      .where(
+        and(
+          eq(documentLegalHolds.workspaceId, workspaceId),
+          inArray(documentLegalHolds.documentId, documents),
+          isNull(documentLegalHolds.releasedAt),
+        ),
+      )
+      .limit(1);
+    if (held) return true;
+  }
+  if (offerIds.length === 0) return false;
+  const [evidence] = await executor
+    .select({ id: signatureEvidenceEvents.id })
+    .from(signatureEvidenceEvents)
+    .innerJoin(signatureEnvelopes, eq(signatureEnvelopes.id, signatureEvidenceEvents.envelopeId))
+    .where(
+      and(
+        eq(signatureEvidenceEvents.workspaceId, workspaceId),
+        inArray(signatureEnvelopes.offerId, offerIds),
+        eq(signatureEvidenceEvents.legalHold, true),
+      ),
+    )
+    .limit(1);
+  return Boolean(evidence);
+}
+
+async function countLosses(
+  executor: Executor,
+  workspaceId: string,
+  survivorId: string,
+  duplicateId: string,
+): Promise<MergeLosses> {
+  const applicationIds = [
+    ...(await applicationIdsOf(executor, { workspaceId, candidateId: survivorId })),
+    ...(await applicationIdsOf(executor, { workspaceId, candidateId: duplicateId })),
+  ];
+  const [row] = (await executor.execute(sql`
+    select
+      (select count(*)::int from ${candidatePortalSessions} where ${candidatePortalSessions.workspaceId} = ${workspaceId} and ${candidatePortalSessions.candidateId} = ${duplicateId}) as "sessions",
+      (select count(*)::int from ${candidatePortalCredentials} d where d.candidate_id = ${duplicateId}
+        and exists (select 1 from ${candidatePortalCredentials} k where k.candidate_id = ${survivorId})) as "password",
+      (select count(*)::int from ${candidateTags} d where d.candidate_id = ${duplicateId}
+        and exists (select 1 from ${candidateTags} k where k.candidate_id = ${survivorId} and lower(k.label) = lower(d.label))) as "tags",
+      (select count(*)::int from ${poolEntries} d where d.candidate_id = ${duplicateId} and d.removed_at is null
+        and exists (select 1 from ${poolEntries} k where k.candidate_id = ${survivorId} and k.removed_at is null)) as "poolEntry"
+  `)) as unknown as Array<Pick<MergeLosses, "sessions" | "password" | "tags" | "poolEntry">>;
+  const [links] = await executor
+    .select({ total: count() })
+    .from(candidateLinks)
+    .where(
+      and(
+        eq(candidateLinks.workspaceId, workspaceId),
+        isNull(candidateLinks.usedAt),
+        isNull(candidateLinks.revokedAt),
+        sql`${candidateLinks.expiresAt} > now()`,
+        or(
+          inArray(candidateLinks.candidateId, [survivorId, duplicateId]),
+          applicationIds.length > 0 ? inArray(candidateLinks.applicationId, applicationIds) : undefined,
+        ),
+      ),
+    );
+  const [invitations] = await executor
+    .select({ total: count() })
+    .from(interviewInvitations)
+    .innerJoin(applications, eq(applications.id, interviewInvitations.applicationId))
+    .where(
+      and(
+        eq(interviewInvitations.workspaceId, workspaceId),
+        eq(applications.candidateId, duplicateId),
+        eq(interviewInvitations.status, "open"),
+      ),
+    );
+  return { ...row!, links: Number(links?.total ?? 0), invitations: Number(invitations?.total ?? 0) };
 }
 
 async function countMoves(
@@ -439,10 +617,11 @@ export async function previewCandidateMerge(input: {
     throw ApiError.unprocessable("Choose two different candidates.");
   }
   const pair = await loadPair(db, actor, input.survivorId, input.duplicateId, false);
-  const [survivor, duplicate, moves, blockers] = await Promise.all([
+  const [survivor, duplicate, moves, losses, blockers] = await Promise.all([
     summarise(db, actor, pair.survivor),
     summarise(db, actor, pair.duplicate),
     countMoves(db, input.workspaceId, pair.duplicate.id),
+    countLosses(db, input.workspaceId, pair.survivor.id, pair.duplicate.id),
     findBlockers(db, actor, pair),
   ]);
   const conflicts = conflictingFields(pair.survivor, pair.duplicate).map((key) => ({
@@ -450,7 +629,7 @@ export async function previewCandidateMerge(input: {
     keep: display(pair.survivor[key]),
     merge: display(pair.duplicate[key]),
   }));
-  return { survivor, duplicate, moves, conflicts, blockers };
+  return { survivor, duplicate, moves, losses, conflicts, blockers };
 }
 
 /**
@@ -474,6 +653,20 @@ export async function mergeCandidates(input: {
 
   const tagEvents: PersistedDomainEvent[] = [];
   const result = await db.transaction(async (tx) => {
+    // Two people merging the same records queue here; the second finds it done.
+    const locked = await tx
+      .select({ id: candidates.id, mergedIntoId: candidates.mergedIntoId })
+      .from(candidates)
+      .where(
+        and(
+          eq(candidates.workspaceId, workspaceId),
+          inArray(candidates.id, [survivorId, duplicateId]),
+          candidateScopeSql(actor, candidates.id),
+        ),
+      )
+      .orderBy(candidates.id)
+      .for("update");
+    if (locked.some((row) => row.mergedIntoId)) throw new MergeRefused({ code: "alreadyMerged" });
     const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
     // Keep applications still while the checks run, so a new application for
     // either candidate waits for the merge instead of slipping past it.
@@ -490,7 +683,7 @@ export async function mergeCandidates(input: {
 
     const blockers = await findBlockers(tx, actor, pair);
     if (blockers.length > 0) {
-      throw ApiError.conflict(blockerMessage(blockers[0]!));
+      throw new MergeRefused(blockers[0]!);
     }
     const moved = await countMoves(tx, workspaceId, duplicateId);
     const now = new Date();
@@ -625,6 +818,12 @@ export async function mergeCandidates(input: {
   return { survivorId, moved: result.moved };
 }
 
+export class MergeRefused extends ApiError {
+  constructor(readonly blocker: MergeBlocker) {
+    super("conflict", blockerMessage(blocker));
+  }
+}
+
 /** Why a merge was refused, in words for the person merging. */
 export function blockerMessage(blocker: MergeBlocker): string {
   switch (blocker.code) {
@@ -634,6 +833,14 @@ export function blockerMessage(blocker: MergeBlocker): string {
       return "A candidate whose data was already anonymized cannot be merged.";
     case "openPrivacyRequest":
       return "One of these candidates has an open privacy request. Finish it before merging.";
+    case "legalHold":
+      return "Documents of one of these candidates are under a legal hold. Release it before merging.";
+    case "bulkRunning":
+      return "A background action is still working on one of these candidates. Wait for it to finish, or stop it.";
+    case "rejectionPending":
+      return "A rejection email for one of these candidates has not been sent yet. Merge after it is sent.";
+    case "alreadyMerged":
+      return "These records were already merged.";
     case "sameJob":
       return `Both candidates have an application in progress for ${blocker.jobTitle}. Reject or withdraw one of them first.`;
     case "outOfScope":

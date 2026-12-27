@@ -11,6 +11,8 @@ import {
   serializeApiKey,
   serializeWebhookEndpoint,
 } from "@/features/developers/data";
+import { countWaitingDeliveries } from "@/features/developers/delivery-log";
+import { listWebhookFilterChoices } from "@/features/developers/filter-choices";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   getRolePermissions,
@@ -20,6 +22,7 @@ import {
   WEBHOOK_EVENTS,
   webhookEventLabelKey,
 } from "@/server/webhooks/events";
+import { sampleEnvelope } from "@/server/webhooks/catalog";
 import { summarizeDeliveries } from "@/features/developers/webhook-ui";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
@@ -40,10 +43,11 @@ export default async function DevelopersSettingsPage() {
   const permissions = await getRolePermissions(organization.id, roleKey);
   const canManage = permissions.includes("integrations:manage");
 
-  const [keys, endpoints, secrets] = await Promise.all([
+  const [keys, endpoints, secrets, filterChoices] = await Promise.all([
     listApiKeys(organization.id),
     listWebhookEndpoints(organization.id),
     listSecrets({ workspaceId: organization.id, actorId: user.id }),
+    listWebhookFilterChoices(),
   ]);
 
   const webhooks = await Promise.all(
@@ -60,6 +64,9 @@ export default async function DevelopersSettingsPage() {
           endpointId: endpoint.id,
         }),
         recent: summarizeDeliveries(recent),
+        waiting: endpoint.pausedAt
+          ? await countWaitingDeliveries(organization.id, endpoint.id)
+          : 0,
       };
     }),
   );
@@ -78,7 +85,9 @@ export default async function DevelopersSettingsPage() {
         webhookEvents={WEBHOOK_EVENTS.map((event) => ({
           value: event,
           label: tWebhookEvents(webhookEventLabelKey(event)),
+          sample: JSON.stringify(sampleEnvelope(event), null, 2),
         }))}
+        webhookFilterChoices={filterChoices}
       />
       <SecretsSection secrets={secrets} encryptionAvailable={isEncryptionConfigured()} />
     </div>

@@ -36,6 +36,8 @@ export type BulkRequest = {
   selection: BulkSelection;
   /** Move only: the open stages of the pipeline's job. */
   stages?: { id: string; name: string }[];
+  /** Email only: sent from the talent pool, so consent applies. */
+  talentPool?: boolean;
 };
 
 const NO_OWNER = "__none__";
@@ -124,7 +126,7 @@ function Body({
   // Nothing to choose: go straight to the preview.
   const shown = useEffectEvent(show);
   useEffect(() => {
-    if (action !== "pool") return;
+    if (action !== "pool" && action !== "poolRemove") return;
     let cancelled = false;
     previewBulkAction({ params: { action }, selection })
       .then((result) => {
@@ -147,9 +149,12 @@ function Body({
       case "tag":
         return label.trim() ? { action, label: label.trim() } : null;
       case "pool":
+      case "poolRemove":
         return { action };
       case "email":
-        return subject.trim() && body.trim() ? { action, subject, body } : null;
+        return subject.trim() && body.trim()
+          ? { action, subject, body, talentPool: request.talentPool }
+          : null;
       case "reject":
         return reasonCode
           ? {
@@ -356,7 +361,7 @@ function Body({
       )}
 
       <DialogFooter className="sm:flex-wrap">
-        {preview && action !== "pool" ? (
+        {preview && action !== "pool" && action !== "poolRemove" ? (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => setPreview(null)}>
             {t("back")}
           </Button>

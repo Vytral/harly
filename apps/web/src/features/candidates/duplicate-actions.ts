@@ -44,6 +44,7 @@ export async function dismissDuplicateAction(input: {
     ...auth.pair,
   });
   if (!ok) return { success: false, error: auth.t("notFound") };
+  revalidatePath("/dashboard/candidates/duplicates");
   revalidatePath(`/dashboard/candidates/${auth.pair.candidateId}`);
   revalidatePath(`/dashboard/candidates/${auth.pair.otherCandidateId}`);
   return { success: true };

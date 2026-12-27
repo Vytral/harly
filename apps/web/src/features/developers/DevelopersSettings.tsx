@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Chip, SecretBanner } from "@/features/developers/developers-ui";
+import type { WebhookFilterChoices } from "@/features/developers/filter-choices";
 import {
   WebhooksSection,
   type WebhookView,
@@ -88,6 +89,7 @@ export function DevelopersSettings(props: {
   scopes: string[];
   publishableScopes: string[];
   webhookEvents: EventOption[];
+  webhookFilterChoices: WebhookFilterChoices;
 }) {
   return (
     <div className="space-y-6">
@@ -101,6 +103,7 @@ export function DevelopersSettings(props: {
         canManage={props.canManage}
         webhooks={props.webhooks}
         events={props.webhookEvents}
+        filterChoices={props.webhookFilterChoices}
       />
       <EmbedSection
         appUrl={props.appUrl}

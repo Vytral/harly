@@ -8,6 +8,7 @@ import { jsonSchema } from "@/server/api/contracts";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { withApi } from "@/server/api/respond";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { webhookCatalog } from "@/server/webhooks/catalog";
 
 export const runtime = "nodejs";
 
@@ -116,6 +117,31 @@ export const GET = withApi(async (request) => {
     };
   }
 
+  // What Harly sends, as OpenAPI 3.1 describes it.
+  const webhooks = Object.fromEntries(
+    webhookCatalog().map((event) => [
+      event.name,
+      {
+        post: {
+          summary: event.meaning,
+          description: `${event.sentWhen} Signed with \`x-harly-signature-256\`.`,
+          operationId: `webhook.${event.name}`,
+          tags: ["Webhook events"],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/WebhookEnvelope" },
+                example: event.example,
+              },
+            },
+          },
+          responses: { 200: { description: "Any 2xx accepts the delivery." } },
+        },
+      },
+    ]),
+  );
+
   const document = {
     openapi: "3.1.0",
     info: {
@@ -124,6 +150,7 @@ export const GET = withApi(async (request) => {
     },
     servers: [{ url: baseUrl() }],
     paths,
+    webhooks,
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -132,7 +159,25 @@ export const GET = withApi(async (request) => {
           bearerFormat: "Harly API key",
         },
       },
-      schemas: {},
+      schemas: {
+        WebhookEnvelope: {
+          type: "object",
+          required: ["event", "created", "workspaceId", "data"],
+          properties: {
+            event: { type: "string" },
+            eventId: { type: ["string", "null"], description: "The same for every retry and replay." },
+            eventVersion: { type: "integer" },
+            schemaVersion: { type: "integer" },
+            occurredAt: { type: "string", format: "date-time" },
+            created: { type: "integer" },
+            workspace: { type: "string" },
+            workspaceId: { type: "string" },
+            parentRunId: { type: ["string", "null"] },
+            aggregate: { type: ["object", "null"] },
+            data: { type: "object" },
+          },
+        },
+      },
       "x-harly-api-scopes": API_SCOPES,
     },
   };
