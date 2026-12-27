@@ -356,13 +356,24 @@ export async function testWorkflow(actor: WorkspaceSearchActor, input: TestInput
     return result("not_started", graph.nodes.map((node) => step(node, "not_reached")));
   }
 
-  const fixtures: Record<string, NodeOutcome> = input.fixtures
-    ? parseSimulationFixtures(await getTranslations("server.automations.builderData"), graph, input.fixtures)
-    : Object.fromEntries(
-        graph.nodes
-          .filter((node) => node.type === "action" || node.type === "delay" || node.type === "approval" || node.type === "wait")
-          .map((node) => [node.id, defaultSimulationFixture(node, input.scenario ?? "success")]),
-      );
+  const runnable = graph.nodes.filter(
+    (node) => node.type === "action" || node.type === "delay" || node.type === "approval" || node.type === "wait",
+  );
+  const defaults: Record<string, NodeOutcome> = Object.fromEntries(
+    runnable.map((node) => [node.id, defaultSimulationFixture(node, input.scenario ?? "success")]),
+  );
+  // Chosen results belong to the draft on screen; the published version may have
+  // other steps, so there only the ones it shares are used.
+  const chosen =
+    input.fixtures && input.definition.kind === "published"
+      ? Object.fromEntries(Object.entries(input.fixtures).filter(([id]) => Object.hasOwn(defaults, id)))
+      : input.fixtures;
+  const fixtures: Record<string, NodeOutcome> = chosen
+    ? {
+        ...(input.definition.kind === "published" ? defaults : {}),
+        ...parseSimulationFixtures(await getTranslations("server.automations.builderData"), graph, chosen),
+      }
+    : defaults;
   const stages = subject.ids?.jobId
     ? (
         await db

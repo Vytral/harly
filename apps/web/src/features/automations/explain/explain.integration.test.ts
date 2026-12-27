@@ -168,6 +168,17 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
     expect(old.steps.find((step) => step.actionType === "add_tag")?.status).toBe("run");
   });
 
+  it("tests the published version whatever the steps of the draft are called", async () => {
+    const result = await testWorkflow(boss(), {
+      workflowId,
+      definition: { kind: "published" },
+      subject: { kind: "sample" },
+      fixtures: { only_in_the_draft: { status: "succeeded", output: {} } },
+    });
+    expect(result.terminal).toBe("succeeded");
+    expect(result.steps.find((step) => step.nodeId === "step")?.status).toBe("run");
+  });
+
   it("explains conditions clause by clause and tells a missing field from a no", async () => {
     const graph = linearGraph("application.created", [
       {

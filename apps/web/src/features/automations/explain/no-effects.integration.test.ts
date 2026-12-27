@@ -44,7 +44,8 @@ import { testWorkflow } from "./dry-run";
 import { actionStep, actorOf, addOwner, linearGraph, publishedWorkflow, storedEvent } from "./testing.fixtures";
 import { explainNotRun } from "./why-not";
 
-const CANARY = "canary-secret-value-91c2";
+// Not the word "canary": the secrets suite searches the whole shared database for it.
+const CANARY = "explain-stored-value-91c2";
 
 describe.skipIf(!runPipelineIntegration)("a test of an automation changes nothing (database)", () => {
   let fx: AuthorizationFixture;
