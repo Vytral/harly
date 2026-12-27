@@ -45,6 +45,9 @@ export const NOTIFICATION_TYPE_CONFIG: Record<
   "interview.completed": { icon: "solar:calendar-check-read-bold", ...TONE_CLASSES.success },
   "interview.rescheduled": { icon: "solar:calendar-restart-bold", ...TONE_CLASSES.warning },
   "interview.feedback_due": { icon: "solar:clipboard-check-bold", ...TONE_CLASSES.warning },
+  "feedback.requested": { icon: "solar:clipboard-check-bold", ...TONE_CLASSES.info },
+  "feedback.requested_many": { icon: "solar:clipboard-check-bold", ...TONE_CLASSES.info },
+  "feedback.reminder": { icon: "solar:clipboard-check-bold", ...TONE_CLASSES.warning },
   "interview.reschedule_requested": { icon: "solar:calendar-restart-bold", ...TONE_CLASSES.warning },
 
   // Jobs

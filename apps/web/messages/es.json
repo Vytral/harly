@@ -12130,7 +12130,8 @@
         "skipped": "{count} omitidos",
         "changed": "{count} cambiados por otras personas",
         "reviewSkipped": "Revisar omitidos",
-        "done": "Listo"
+        "done": "Listo",
+        "secondOpinion": "Pedir una segunda opinión"
       },
       "holdSetting": {
         "title": "Tiempo para deshacer rechazos en sesiones de revisión",
@@ -13730,6 +13731,104 @@
         "undoEmailSent": "No se puede deshacer porque ya se ha enviado un correo.",
         "startedBy": "{action} (iniciada por {name})",
         "formerMember": "un antiguo miembro"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Secciones de tareas",
+        "tasks": "Tareas",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "De quién son las solicitudes",
+        "owed": "Debo",
+        "asked": "Pedí",
+        "all": "Todos"
+      },
+      "filters": {
+        "due": "Vencimiento",
+        "overdue": "Atrasado",
+        "job": "Empleo",
+        "reviewer": "Evaluador"
+      },
+      "summary": "{total, plural, one {# solicitud} other {# solicitudes}}, {overdue, plural, one {# atrasada} other {# atrasadas}}",
+      "empty": {
+        "owed": "No debes feedback.",
+        "asked": "No hay nada pendiente de lo que pediste.",
+        "all": "No hay feedback pendiente.",
+        "filtered": "Ninguna solicitud coincide con estos filtros.",
+        "clear": "Quitar filtros",
+        "hint": "Una solicitud sale de esta lista cuando se envía la evaluación o se cierra la postulación.",
+        "filteredHint": "Cambia o quita los filtros para ver más."
+      },
+      "reviewAll": "{count, plural, one {Revisar # postulación} other {Revisar # postulaciones}}",
+      "loadMore": "Cargar más",
+      "loading": "Cargando…",
+      "loadFailed": "No se pudieron cargar más solicitudes.",
+      "row": {
+        "overdue": "{days, plural, =0 {Atrasado} one {# día de atraso} other {# días de atraso}}",
+        "interview": "Entrevista",
+        "request": "Revisión de la postulación",
+        "due": "vence el {date}",
+        "askedBy": "Lo pidió {name}",
+        "onPanel": "Estuviste en el panel de la entrevista",
+        "waitingOn": "Falta {name}",
+        "waitingOnYou": "Falta tu respuesta",
+        "reminders": "{count, plural, one {# recordatorio enviado} other {# recordatorios enviados}}",
+        "give": "Dar feedback",
+        "openKit": "Abrir el kit de entrevista",
+        "giveFor": "Dar feedback sobre {name}",
+        "remind": "Recordar ahora",
+        "remindFor": "Recordar a {name} sobre {candidate}",
+        "reminded": "Se envió el recordatorio a {name}.",
+        "remindedAt": "Recordado {when}",
+        "justReminded": "Recordado en las últimas 24 horas",
+        "spent": "No quedan recordatorios",
+        "failed": {
+          "recently": "{name} ya recibió un recordatorio en las últimas 24 horas.",
+          "spent": "{name} ya recibió todos los recordatorios.",
+          "unreachable": "{name} ya no puede ver a esta persona.",
+          "notFound": "Esta solicitud ya no está abierta.",
+          "notAllowed": "No tienes permiso para enviar recordatorios.",
+          "error": "No se pudo enviar el recordatorio."
+        },
+        "cancel": "Cancelar solicitud",
+        "cancelFor": "Cancelar la solicitud a {name} sobre {candidate}",
+        "cancelTitle": "¿Cancelar esta solicitud?",
+        "cancelDescription": "{name} dejará de deber feedback sobre {candidate}.",
+        "cancelConfirm": "Cancelar solicitud"
+      },
+      "selection": {
+        "ask": "Pedir feedback",
+        "copyLink": "Copiar enlace de revisión"
+      },
+      "share": {
+        "copyLink": "Copiar enlace de revisión",
+        "copied": "Enlace de revisión copiado.",
+        "accessHint": "El enlace no da acceso: cada persona ve solo lo que permite su rol.",
+        "tooMany": "Un enlace de revisión admite como máximo {max} personas.",
+        "copyFailed": "No se pudo copiar el enlace."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Pedir feedback sobre # postulación} other {Pedir feedback sobre # postulaciones}}",
+        "description": "Cada persona que elijas recibe un solo aviso por todas.",
+        "tooMany": "Elige como máximo {max} postulaciones.",
+        "who": "Quién debe responder",
+        "loading": "Cargando…",
+        "nobodyToAsk": "Nadie más puede dar feedback sobre estas postulaciones.",
+        "note": "Nota (opcional)",
+        "notePlaceholder": "¿Deberíamos entrevistarlos?",
+        "due": "Fecha límite",
+        "cancel": "Cancelar",
+        "send": "Enviar solicitud",
+        "resultTitle": "Se pidió feedback sobre {done} de {requested}",
+        "reason": {
+          "notFound": "No existe o está fuera de tu acceso.",
+          "closed": "La postulación está cerrada.",
+          "nobody": "Ninguna de las personas elegidas puede dar feedback sobre ella.",
+          "partly": "Sin pedir a: {names}"
+        }
       }
     }
   },
@@ -15944,6 +16043,14 @@
       "interviewSyncFailed": {
         "title": "Falló el enlace o el calendario de {candidateName}",
         "body": "Para {job}. Harly ha dejado de reintentarlo. Revisa la entrevista."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} te pidió feedback sobre {count, plural, one {# candidatura} other {# candidaturas}}",
+        "body": "Ábrelas como una sola revisión."
+      },
+      "feedbackReminder": {
+        "title": "{actor} está esperando tu feedback sobre {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {

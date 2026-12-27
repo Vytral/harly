@@ -12130,7 +12130,8 @@
         "skipped": "{count} overgeslagen",
         "changed": "{count} door anderen gewijzigd",
         "reviewSkipped": "Overgeslagen beoordelen",
-        "done": "Klaar"
+        "done": "Klaar",
+        "secondOpinion": "Een tweede mening vragen"
       },
       "holdSetting": {
         "title": "Bedenktijd voor afwijzingen in beoordelingssessies",
@@ -13730,6 +13731,104 @@
         "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden.",
         "startedBy": "{action} (gestart door {name})",
         "formerMember": "een voormalig lid"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Onderdelen van taken",
+        "tasks": "Taken",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Welke verzoeken",
+        "owed": "Van mij verwacht",
+        "asked": "Door mij gevraagd",
+        "all": "Iedereen"
+      },
+      "filters": {
+        "due": "Deadline",
+        "overdue": "Te laat",
+        "job": "Vacature",
+        "reviewer": "Beoordelaar"
+      },
+      "summary": "{total, plural, one {# verzoek} other {# verzoeken}}, {overdue, plural, one {waarvan # te laat} other {waarvan # te laat}}",
+      "empty": {
+        "owed": "Er wordt geen feedback van je verwacht.",
+        "asked": "Niets van wat je vroeg staat nog open.",
+        "all": "Er staat geen feedback open.",
+        "filtered": "Geen verzoek past bij deze filters.",
+        "clear": "Filters wissen",
+        "hint": "Een verzoek verdwijnt uit deze lijst zodra de beoordeling is ingediend of de sollicitatie is afgesloten.",
+        "filteredHint": "Pas de filters aan of wis ze om meer te zien."
+      },
+      "reviewAll": "{count, plural, one {# sollicitatie beoordelen} other {# sollicitaties beoordelen}}",
+      "loadMore": "Meer laden",
+      "loading": "Laden…",
+      "loadFailed": "Meer verzoeken laden is niet gelukt.",
+      "row": {
+        "overdue": "{days, plural, =0 {Te laat} one {# dag te laat} other {# dagen te laat}}",
+        "interview": "Gesprek",
+        "request": "Beoordeling van de sollicitatie",
+        "due": "deadline {date}",
+        "askedBy": "Gevraagd door {name}",
+        "onPanel": "Je zat in het gesprekspanel",
+        "waitingOn": "Wacht op {name}",
+        "waitingOnYou": "Wacht op jou",
+        "reminders": "{count, plural, one {# herinnering verstuurd} other {# herinneringen verstuurd}}",
+        "give": "Feedback geven",
+        "openKit": "Gesprekskit openen",
+        "giveFor": "Feedback geven over {name}",
+        "remind": "Nu herinneren",
+        "remindFor": "{name} herinneren aan {candidate}",
+        "reminded": "{name} heeft een herinnering gekregen.",
+        "remindedAt": "Herinnerd {when}",
+        "justReminded": "In de afgelopen 24 uur herinnerd",
+        "spent": "Geen herinneringen meer over",
+        "failed": {
+          "recently": "{name} is in de afgelopen 24 uur al herinnerd.",
+          "spent": "{name} heeft alle herinneringen gehad.",
+          "unreachable": "{name} kan deze persoon niet meer zien.",
+          "notFound": "Dit verzoek staat niet meer open.",
+          "notAllowed": "Je mag geen herinneringen sturen.",
+          "error": "De herinnering kon niet worden verstuurd."
+        },
+        "cancel": "Verzoek intrekken",
+        "cancelFor": "Verzoek aan {name} over {candidate} intrekken",
+        "cancelTitle": "Dit verzoek intrekken?",
+        "cancelDescription": "Van {name} wordt dan geen feedback over {candidate} meer verwacht.",
+        "cancelConfirm": "Intrekken"
+      },
+      "selection": {
+        "ask": "Feedback vragen",
+        "copyLink": "Beoordelingslink kopiëren"
+      },
+      "share": {
+        "copyLink": "Beoordelingslink kopiëren",
+        "copied": "Beoordelingslink gekopieerd.",
+        "accessHint": "De link geeft geen toegang: iedereen ziet alleen wat zijn rol toestaat.",
+        "tooMany": "Een beoordelingslink bevat maximaal {max} personen.",
+        "copyFailed": "De link kopiëren is niet gelukt."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Feedback vragen over # sollicitatie} other {Feedback vragen over # sollicitaties}}",
+        "description": "Iedere gekozen persoon krijgt één melding voor alles samen.",
+        "tooMany": "Kies maximaal {max} sollicitaties.",
+        "who": "Wie moet antwoorden",
+        "loading": "Laden…",
+        "nobodyToAsk": "Niemand anders kan feedback geven over deze sollicitaties.",
+        "note": "Notitie (optioneel)",
+        "notePlaceholder": "Moeten we hen uitnodigen voor een gesprek?",
+        "due": "Deadline",
+        "cancel": "Annuleren",
+        "send": "Verzoek versturen",
+        "resultTitle": "Gevraagd over {done} van {requested}",
+        "reason": {
+          "notFound": "Niet gevonden of buiten je toegang.",
+          "closed": "De sollicitatie is afgesloten.",
+          "nobody": "Geen van de gekozen personen kan hierover feedback geven.",
+          "partly": "Niet gevraagd: {names}"
+        }
       }
     }
   },
@@ -15944,6 +16043,14 @@
       "interviewSyncFailed": {
         "title": "Link of agenda mislukt voor {candidateName}",
         "body": "Voor {job}. Harly probeert het niet meer. Controleer het gesprek."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} heeft om je feedback over {count, plural, one {# sollicitatie} other {# sollicitaties}} gevraagd",
+        "body": "Open ze als één beoordeling."
+      },
+      "feedbackReminder": {
+        "title": "{actor} wacht op je feedback over {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {

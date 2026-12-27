@@ -154,7 +154,12 @@ export const NOTIFICATION_KINDS = {
   "feedback.due": kind({
     category: "feedback",
     audience: "explicit",
-    types: ["feedback.requested", "interview.feedback_due"],
+    types: [
+      "feedback.requested",
+      "feedback.requested_many",
+      "feedback.reminder",
+      "interview.feedback_due",
+    ],
     defaultEmail: "now",
   }),
   "candidate.reply": kind({

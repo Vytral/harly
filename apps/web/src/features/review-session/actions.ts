@@ -97,6 +97,7 @@ export async function startReviewAction(source: unknown): Promise<ReviewSessionD
         }
       : null,
     members: members.map((member) => ({ userId: member.userId, name: member.name })),
+    canAskFeedback: actorHasPermission(actor, "collab:write"),
   };
 }
 

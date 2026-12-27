@@ -12130,7 +12130,8 @@
         "skipped": "{count} übersprungen",
         "changed": "{count} von anderen geändert",
         "reviewSkipped": "Übersprungene prüfen",
-        "done": "Fertig"
+        "done": "Fertig",
+        "secondOpinion": "Zweite Meinung einholen"
       },
       "holdSetting": {
         "title": "Rückgängig-Frist für Absagen in Prüfsitzungen",
@@ -13730,6 +13731,104 @@
         "undoEmailSent": "Rückgängig machen ist nicht möglich, weil bereits eine E-Mail versendet wurde.",
         "startedBy": "{action} (gestartet von {name})",
         "formerMember": "einem früheren Mitglied"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Bereiche der Aufgaben",
+        "tasks": "Aufgaben",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Wessen Anfragen",
+        "owed": "Ich schulde",
+        "asked": "Von mir angefragt",
+        "all": "Alle"
+      },
+      "filters": {
+        "due": "Fälligkeit",
+        "overdue": "Überfällig",
+        "job": "Stelle",
+        "reviewer": "Bewertende Person"
+      },
+      "summary": "{total, plural, one {# Anfrage} other {# Anfragen}}, {overdue, plural, one {davon # überfällig} other {davon # überfällig}}",
+      "empty": {
+        "owed": "Du schuldest kein Feedback.",
+        "asked": "Von deinen Anfragen ist nichts offen.",
+        "all": "Es steht kein Feedback aus.",
+        "filtered": "Keine Anfrage passt zu diesen Filtern.",
+        "clear": "Filter zurücksetzen",
+        "hint": "Eine Anfrage verschwindet aus dieser Liste, sobald die Bewertung abgegeben oder die Bewerbung abgeschlossen ist.",
+        "filteredHint": "Ändere die Filter oder setze sie zurück, um mehr zu sehen."
+      },
+      "reviewAll": "{count, plural, one {# Bewerbung prüfen} other {# Bewerbungen prüfen}}",
+      "loadMore": "Mehr laden",
+      "loading": "Wird geladen…",
+      "loadFailed": "Weitere Anfragen konnten nicht geladen werden.",
+      "row": {
+        "overdue": "{days, plural, =0 {Überfällig} one {Seit # Tag überfällig} other {Seit # Tagen überfällig}}",
+        "interview": "Interview",
+        "request": "Prüfung der Bewerbung",
+        "due": "fällig am {date}",
+        "askedBy": "Angefragt von {name}",
+        "onPanel": "Du warst im Interviewteam",
+        "waitingOn": "Wartet auf {name}",
+        "waitingOnYou": "Wartet auf dich",
+        "reminders": "{count, plural, one {# Erinnerung gesendet} other {# Erinnerungen gesendet}}",
+        "give": "Feedback geben",
+        "openKit": "Interview-Kit öffnen",
+        "giveFor": "Feedback zu {name} geben",
+        "remind": "Jetzt erinnern",
+        "remindFor": "{name} an {candidate} erinnern",
+        "reminded": "{name} wurde erinnert.",
+        "remindedAt": "Erinnert {when}",
+        "justReminded": "In den letzten 24 Stunden erinnert",
+        "spent": "Keine Erinnerungen mehr übrig",
+        "failed": {
+          "recently": "{name} wurde in den letzten 24 Stunden schon erinnert.",
+          "spent": "{name} hat alle Erinnerungen erhalten.",
+          "unreachable": "{name} kann diese Person nicht mehr sehen.",
+          "notFound": "Diese Anfrage ist nicht mehr offen.",
+          "notAllowed": "Du darfst keine Erinnerungen senden.",
+          "error": "Die Erinnerung konnte nicht gesendet werden."
+        },
+        "cancel": "Anfrage zurückziehen",
+        "cancelFor": "Anfrage an {name} zu {candidate} zurückziehen",
+        "cancelTitle": "Diese Anfrage zurückziehen?",
+        "cancelDescription": "{name} schuldet dann kein Feedback mehr zu {candidate}.",
+        "cancelConfirm": "Zurückziehen"
+      },
+      "selection": {
+        "ask": "Feedback anfragen",
+        "copyLink": "Prüflink kopieren"
+      },
+      "share": {
+        "copyLink": "Prüflink kopieren",
+        "copied": "Prüflink kopiert.",
+        "accessHint": "Der Link gewährt keinen Zugriff: Jede Person sieht nur, was ihre Rolle erlaubt.",
+        "tooMany": "Ein Prüflink umfasst höchstens {max} Personen.",
+        "copyFailed": "Der Link konnte nicht kopiert werden."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Feedback zu # Bewerbung anfragen} other {Feedback zu # Bewerbungen anfragen}}",
+        "description": "Jede ausgewählte Person erhält eine einzige Benachrichtigung für alle.",
+        "tooMany": "Wähle höchstens {max} Bewerbungen.",
+        "who": "Wer soll antworten",
+        "loading": "Wird geladen…",
+        "nobodyToAsk": "Sonst kann niemand Feedback zu diesen Bewerbungen geben.",
+        "note": "Notiz (optional)",
+        "notePlaceholder": "Sollen wir sie zum Gespräch einladen?",
+        "due": "Fällig am",
+        "cancel": "Abbrechen",
+        "send": "Anfrage senden",
+        "resultTitle": "Zu {done} von {requested} angefragt",
+        "reason": {
+          "notFound": "Nicht gefunden oder außerhalb deines Zugriffs.",
+          "closed": "Die Bewerbung ist abgeschlossen.",
+          "nobody": "Keine der ausgewählten Personen kann dazu Feedback geben.",
+          "partly": "Nicht angefragt: {names}"
+        }
       }
     }
   },
@@ -15944,6 +16043,14 @@
       "interviewSyncFailed": {
         "title": "Link oder Kalender für {candidateName} fehlgeschlagen",
         "body": "Für {job}. Harly versucht es nicht mehr. Prüfe das Gespräch."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} hat dich um Feedback zu {count, plural, one {# Bewerbung} other {# Bewerbungen}} gebeten",
+        "body": "Öffne sie in einer gemeinsamen Prüfung."
+      },
+      "feedbackReminder": {
+        "title": "{actor} wartet auf dein Feedback zu {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {
