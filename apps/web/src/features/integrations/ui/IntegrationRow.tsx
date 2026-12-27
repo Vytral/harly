@@ -17,7 +17,16 @@ const TONE: Record<HubEntry["state"], StatusPillTone> = {
 };
 
 /** One integration: how it is, what to do about it, and what happened lately. */
-export async function IntegrationRow({ entry, onOwnPage = false }: { entry: HubEntry; onOwnPage?: boolean }) {
+export async function IntegrationRow({
+  entry,
+  onOwnPage = false,
+  reconnectHref,
+}: {
+  entry: HubEntry;
+  onOwnPage?: boolean;
+  /** Starts the provider's sign-in again, on the page of an OAuth integration. */
+  reconnectHref?: string;
+}) {
   const t = await getTranslations("features.integrationsHub");
   const format = await getFormatter();
   const name = t(`names.${entry.key}`);
@@ -37,6 +46,13 @@ export async function IntegrationRow({ entry, onOwnPage = false }: { entry: HubE
               <Link href={entry.href as Route} aria-label={t(entry.problem === "auth" ? "reconnectNamed" : "configureNamed", { name })}>
                 {t(entry.problem === "auth" ? "reconnect" : "configure")}
               </Link>
+            </Button>
+          ) : null}
+          {reconnectHref && entry.canFix && (entry.problem === "auth" || entry.problem === "unreadable") ? (
+            <Button asChild size="sm">
+              <a href={reconnectHref} aria-label={t("reconnectNamed", { name })}>
+                {t("reconnect")}
+              </a>
             </Button>
           ) : null}
         </div>

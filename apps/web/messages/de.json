@@ -10938,7 +10938,7 @@
         "settingsSaved": "Discord-Einstellungen gespeichert",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnectedToast": "Discord-Benachrichtigungen deaktiviert",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "disconnect": "Trennen"
       },
@@ -11004,8 +11004,6 @@
         "sendTestEmail": "Test-E-Mail senden"
       },
       "esignConnectPanel": {
-        "connectionWorking": "Die DocuSeal-Verbindung funktioniert!",
-        "testFailed": "DocuSeal-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "hideSettings": "Einstellungen ausblenden",
@@ -11013,9 +11011,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Das DocuSeal-API-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instanz",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "editionNote": "Zum Senden aus Harly brauchst du DocuSeal Pro. Mit der Open-Source-Edition gelingt der Verbindungstest, aber das Senden von Angeboten und Dokumenten schlägt fehl.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
@@ -11045,8 +11040,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Kalender getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11058,10 +11051,7 @@
         "account": "Konto",
         "calendar": "Kalender",
         "primaryCalendar": "Hauptkalender",
-        "notSelected": "Nicht ausgewählt",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen"
+        "notSelected": "Nicht ausgewählt"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11079,8 +11069,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11093,9 +11081,6 @@
         "meet": "Meet",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "description": "Meet erstellt für jedes über Google Kalender geplante Videointerview einen Videolink. Die Kalenderauswahl befindet sich auf der Karte Google Kalender.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11447,19 +11432,14 @@
         "notConnected": "Nicht verbunden",
         "disconnectFailed": "Trennen nicht möglich.",
         "disconnected": "Microsoft Teams getrennt",
-        "connectionWorking": "Verbindung funktioniert!",
-        "connectionFailed": "Verbindungstest fehlgeschlagen.",
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Zugangsdaten nicht festgelegt",
         "credentialsHint": "Lege <code>MICROSOFT_CLIENT_ID</code> und <code>MICROSOFT_CLIENT_SECRET</code> auf dem Server fest, um Microsoft Teams zu aktivieren.",
         "accountLabel": "Konto",
-        "statusLabel": "Status",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "teamsDescription": "Teams erstellt für jedes über Outlook geplante Videointerview einen Meeting-Link. Die Kalenderauswahl findest du auf der Outlook-Karte.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11519,7 +11499,7 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test senden"
+          "sendTest": "Test-E-Mail senden"
         }
       },
       "portalAuthMethodsSection": {
@@ -11787,7 +11767,7 @@
         "whenOffNoPosts": "Wenn deaktiviert, werden keine Nachrichten gepostet.",
         "disconnect": "Trennen",
         "testSent": "Testnachricht an Slack gesendet!",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Slack-Einstellungen gespeichert",
         "recentDeliveries": "Letzte Zustellungen",
@@ -11839,7 +11819,7 @@
         "whenOffNoMessages": "Wenn deaktiviert, werden keine Nachrichten gesendet.",
         "testFailed": "Test fehlgeschlagen.",
         "testSent": "Testnachricht an Telegram gesendet",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Telegram-Einstellungen gespeichert",
         "disconnected": "Telegram getrennt",
@@ -11849,8 +11829,6 @@
         "couldNotSave": "Konnte nicht gespeichert werden.",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnected": "Zoom getrennt",
-        "connectionWorking": "Zoom-Verbindung funktioniert",
-        "connectionTestFailed": "Zoom-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "manage": "Verwalten",
@@ -11860,8 +11838,6 @@
         "account": "Konto",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom-Profil",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "disconnectZoom": "Zoom trennen",
         "manageZoom": "Zoom verwalten",
         "savedCredentialsDescription": "Deine Zugangsdaten sind gespeichert. Klicke auf Verbinden, um Zoom zu autorisieren, oder füge neue Zugangsdaten ein, um sie zu ersetzen.",

@@ -20,6 +20,7 @@ import {
 import { telegramText } from "@/server/notify/dispatch";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { getTranslations } from "@/i18n/server";
 
 const log = createLogger("workspace-telegram-settings");
@@ -152,6 +153,8 @@ export async function sendTestTelegramAction(input: {
 }): Promise<TelegramActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "telegram");
+  if (limited) return { ok: false, error: limited };
   await auditIntegration(context, "telegram", "tested");
   const t = await getTranslations("server.workspaces.telegramSettingsActions");
 

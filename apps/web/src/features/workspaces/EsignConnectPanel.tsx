@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState } from "react";
@@ -11,7 +11,6 @@ import { toast } from "@/lib/notification-island/toast";
 import {
   disconnectEsignAction,
   saveEsignSettingsAction,
-  testEsignAction,
 } from "@/features/workspaces/esign-settings-actions";
 import type { WorkspaceEsignStatus } from "@/lib/esign/config";
 import {
@@ -63,18 +62,7 @@ export function EsignConnectPanel({
   const router = useRouter();
   const connected = status.enabled && status.hasToken;
   const [open, setOpen] = useState(false);
-  const [testing, startTest] = useSafeRequest();
-
-  function testConnection() {
-    startTest(async () => {
-      const result = await testEsignAction();
-      if (result.ok) toast.success(t("connectionWorking"));
-      else {
-        toast.error(result.error ?? t("testFailed"));
-        router.refresh();
-      }
-    });
-  }
+  const [disconnecting, startDisconnect] = useSafeRequest();
 
   return (
     <div className="space-y-6">
@@ -98,7 +86,7 @@ export function EsignConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
+      <StatusRowSlot />
 
       <p className="text-sm text-muted-foreground">{t("editionNote")}</p>
 
@@ -115,16 +103,10 @@ export function EsignConnectPanel({
 
       {connected ? (
         <Card className="overflow-hidden p-0">
-          <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-1">
             <StatCell label={t("instance")}>
               <DocuSealLogo className="size-4" />
               <span className="truncate">{status.url ?? t("connected")}</span>
-            </StatCell>
-            <StatCell label={t("status")}>
-              <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50">
-                {testing ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
-                {testing ? t("testing") : t("testConnection")}
-              </button>
             </StatCell>
           </div>
         </Card>
@@ -162,7 +144,7 @@ export function EsignConnectPanel({
                 size="sm"
                 className="text-destructive hover:text-destructive"
                 onClick={() =>
-                  startTest(async () => {
+                  startDisconnect(async () => {
                     const result = await disconnectEsignAction();
                     if (!result.ok) {
                       toast.error(result.error ?? t("disconnectFailed"));
@@ -172,7 +154,7 @@ export function EsignConnectPanel({
                     router.refresh();
                   })
                 }
-                disabled={testing}
+                disabled={disconnecting}
               >
                 {t("disconnect")}
               </Button>

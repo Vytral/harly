@@ -11,15 +11,11 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { logAuditEvent } from "@/lib/audit-log";
-import {
-  clearIntegrationHealth,
-  recordIntegrationFailure,
-  recordIntegrationSuccess,
-} from "@/features/integrations/health/repository";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
-import { getWorkspaceEsignConfig, getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { sealWebhookSecret } from "@/lib/webhook-secrets";
-import { resolveSafeAddress, safeFetchHttp } from "@/lib/ssrf";
+import { resolveSafeAddress } from "@/lib/ssrf";
 import { getTranslations } from "@/i18n/server";
 
 export type EsignSettingsActionResult = { ok: boolean; error?: string };
@@ -244,34 +240,4 @@ export async function disconnectEsignAction(): Promise<EsignSettingsActionResult
   revalidatePath(SETTINGS_PATH);
   await auditIntegration(context, "docuseal", "disconnected");
   return { ok: true };
-}
-
-/** Verify the connection by listing templates against the DocuSeal instance. */
-export async function testEsignAction(): Promise<EsignSettingsActionResult> {
-  assertNotDemo();
-  const context = await requirePermission("integrations:manage");
-  await auditIntegration(context, "docuseal", "tested");
-  const t = await getTranslations("server.workspaces.esignSettingsActions");
-  const config = await getWorkspaceEsignConfig(context.organization.id);
-  if (!config) return { ok: false, error: t("notConnected") };
-
-  try {
-    const res = await safeFetchHttp(`${config.apiUrl}/templates?limit=1`, {
-      headers: { "X-Auth-Token": config.apiToken, Accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      const failure = new Error(`DocuSeal API ${res.status}: ${body.slice(0, 200)}`);
-      await recordIntegrationFailure(context.organization.id, "docuseal", failure);
-      return { ok: false, error: t("returnedStatus", { status: res.status, body: body.slice(0, 200) }) };
-    }
-    await recordIntegrationSuccess(context.organization.id, "docuseal");
-    return { ok: true };
-  } catch (error) {
-    await recordIntegrationFailure(context.organization.id, "docuseal", error);
-    const msg = error instanceof Error ? error.message : t("connectionTestFailed");
-    return { ok: false, error: msg };
-  }
 }
