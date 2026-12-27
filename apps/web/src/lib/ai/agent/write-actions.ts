@@ -85,6 +85,9 @@ import { retryRun, replayRunFromStep } from "@/features/automations/data";
 import { resolveWorkflowUncertain } from "@/features/automations/runtime/worker";
 import { jsonValueSchema } from "@/features/automations/definition/schema-v2";
 import { getAutomationToolManifestV2 } from "@/features/automations/registry";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("ai-write-actions");
 
 /**
  * Central dispatcher for Harly AI WRITE actions.
@@ -1971,7 +1974,7 @@ export async function confirmAgentWriteAction(
     });
     return result;
   } catch (error) {
-    console.error(`Agent write '${tool}' failed`, error);
+    log.error({ error, tool }, "agent write failed");
     const result = {
       success: false,
       error: "The action failed. Please try again.",
@@ -2102,7 +2105,7 @@ export async function undoAgentWriteAction(
     });
     return { ...normalized, receiptId: reservation.receiptId };
   } catch (error) {
-    console.error("Agent undo failed", error);
+    log.error({ error }, "agent undo failed");
     const result = {
       success: false,
       error: "The undo action failed. Please try again.",

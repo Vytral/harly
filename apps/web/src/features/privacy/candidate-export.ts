@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -16,6 +16,8 @@ import {
   evaluationCriterionResults,
   jobs,
   mailMessages,
+  signatureRecipients,
+  user,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { isMailOfCandidate } from "@/features/portal/mail-visibility";
@@ -32,6 +34,43 @@ function valueOrNull(value: unknown) {
 /** Columns read to decide what is theirs, which are not part of the copy. */
 const without = (row: JsonRecord, keys: string[]) =>
   Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+
+/**
+ * Addresses they used besides the profile and application ones: those their
+ * offers were sent to for signature, and those they signed in to the portal with
+ * to download their data. Never a teammate's: mail between teammates must not
+ * leave through this download.
+ */
+async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
+  const [signers, downloads] = await Promise.all([
+    db
+      .select({ email: signatureRecipients.email })
+      .from(signatureRecipients)
+      .where(
+        and(
+          eq(signatureRecipients.workspaceId, input.workspaceId),
+          eq(signatureRecipients.clientUserId, input.candidateId),
+        ),
+      ),
+    db
+      .select({ email: dsarRequests.requestedBy })
+      .from(dsarRequests)
+      .where(
+        and(
+          eq(dsarRequests.workspaceId, input.workspaceId),
+          eq(dsarRequests.candidateId, input.candidateId),
+          eq(dsarRequests.processedBy, "candidate-self-service"),
+        ),
+      ),
+  ]);
+  const used = [...signers, ...downloads].flatMap((row) => (row.email ? [row.email.toLowerCase()] : []));
+  if (used.length === 0) return [];
+  const teammates = await db
+    .select({ email: sql<string>`lower(${user.email})` })
+    .from(user)
+    .where(inArray(sql`lower(${user.email})`, used));
+  return used.filter((email) => !teammates.some((teammate) => teammate.email === email));
+}
 
 /**
  * Builds a portable, machine-readable copy of data relating to one candidate.
@@ -261,9 +300,11 @@ export async function buildCandidateDataExport(input: {
   // other or attached is left out and counted, so its existence is not hidden.
   const snapshots = storedApplications.map((row) => (row.snapshot ?? {}) as Record<string, unknown>);
   const addresses = new Set(
-    [candidate.email, ...snapshots.map((snapshot) => snapshot.email)].flatMap((email) =>
-      typeof email === "string" ? [email.trim().toLowerCase()] : [],
-    ),
+    [
+      candidate.email,
+      ...snapshots.map((snapshot) => snapshot.email),
+      ...(await earlierAddresses(input)),
+    ].flatMap((email) => (typeof email === "string" ? [email.trim().toLowerCase()] : [])),
   );
   const ownMessages = messages.filter((message) => isMailOfCandidate(message, addresses));
   const resumeUrls = new Set(snapshots.map((snapshot) => snapshot.resumeUrl));

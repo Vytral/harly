@@ -7,6 +7,9 @@ import { safeErrorFields } from "@/features/integrations/health/model";
 import { getWorkspaceOutlookConfig, recordOutlookCallFailure } from "@/lib/outlook/config";
 import { sendMail } from "@/lib/outlook/client";
 import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("notify-outlook");
 
 const EVENT_EMOJI: Partial<Record<WebhookEvent, string>> = {
   "application.created": "📥",
@@ -98,10 +101,6 @@ export async function notifyOutlookEvent(
     }
     await recordIntegrationSuccess(workspaceId, "outlook");
   } catch (error) {
-    console.error("[notify] outlook send failed", {
-      workspaceId,
-      event,
-      ...safeErrorFields(error),
-    });
+    log.error({ workspaceId, event, ...safeErrorFields(error) }, "outlook send failed");
   }
 }

@@ -38,46 +38,80 @@ candidate's resume and answers, and sometimes the model's answer. Later versions
 log only the status and the provider's error codes.
 
 You are affected if an AI provider was configured and at least one call failed.
-Upgrade first, so that nothing new is written. Then:
 
-1. **Find out without reading the content.** Count the lines, and list only the
-   days. Do not open, copy or paste them into tickets, chats or AI tools.
+**Look before you upgrade.** Docker deletes a container's log together with the
+container, and an upgrade replaces the container. After the upgrade you can no
+longer find out what that log held. Do steps 1 to 3 first. They take a few
+minutes, and you should not put off the upgrade for longer than that.
+
+1. **Find out without reading the content.** Count the matching lines, then list
+   only the days. Run these in the installation directory. Do not open, copy or
+   paste the matching lines into tickets, chats or AI tools.
 
    ```bash
-   docker compose logs --no-color --timestamps app 2>/dev/null | grep -cE 'requestBodyValues|responseBody|AI_[A-Za-z]+Error'
+   docker compose logs --no-color --no-log-prefix app 2>/dev/null | grep -cE 'requestBodyValues|responseBody|(Value|Text): ([^[]|\[[^o])'
    ```
 
    ```bash
-   docker compose logs --no-color --no-log-prefix --timestamps app 2>/dev/null | grep -E 'requestBodyValues|responseBody|AI_[A-Za-z]+Error' | cut -c1-10 | sort | uniq -c
+   docker compose logs --no-color --no-log-prefix --timestamps app 2>/dev/null | grep -E 'requestBodyValues|responseBody|(Value|Text): ([^[]|\[[^o])' | cut -c1-10 | sort | uniq -c
    ```
 
-   Docker deletes a container's log together with the container, and an upgrade
-   replaces it. Zero lines after upgrading says nothing about copies elsewhere.
-2. **Look where logs are copied.** Log collectors and their archives, journald or
-   syslog, your hosting or Cloudflare dashboard, monitoring and error tracking,
-   server snapshots and backups, and files saved for a support case. Search each
-   for the same words.
-3. **Limit who can read them** while you decide.
-4. **Decide what to keep.** Ask whoever is responsible for privacy, and check for
+   `requestBodyValues` marks a request, `responseBody` an answer from the
+   provider, and `Value:` or `Text:` an answer quoted in the error. Lines written
+   by later versions do not match. Some entries span many lines: the count is of
+   the lines that start the data, not of everything that holds it.
+2. **Decide before the log goes.** If the count is not zero and you may have to
+   show what was exposed, for a breach assessment or a legal hold, save the log
+   to a file only those responsible can read. Otherwise skip this: the upgrade
+   deletes it.
+
+   ```bash
+   (umask 077; docker compose logs --no-color --timestamps app > harly-app-before-upgrade.log)
+   ```
+3. **Upgrade,** so that nothing new is written.
+4. **Look where logs are copied,** whatever step 1 counted: earlier containers
+   are already gone. Log collectors and their archives, journald or syslog, your
+   hosting or Cloudflare dashboard, monitoring and error tracking, server
+   snapshots and backups, and files saved for a support case. Search each with
+   the pattern of step 1.
+5. **Limit who can read them** while you decide.
+6. **Decide what to keep.** Ask whoever is responsible for privacy, and check for
    a legal hold, before you delete anything. If someone without permission could
    read those logs, assess it as a possible personal data breach: some laws set
    short deadlines to report one.
-5. **Delete the affected entries or files,** or let a short retention period
-   remove them, in every place from step 2. Remember backups: write down when the
-   last one that holds them expires.
-6. **Check the database too.** A failed evaluation could keep part of a model's
-   answer in its error text. Back up, count, and clear it:
+7. **Delete the affected entries or files,** or let a short retention period
+   remove them, in every place from step 4. An entry that spans several lines
+   goes whole. Remember backups: write down when the last one that holds them
+   expires.
+8. **Check the database too.** A failure while saving an evaluation could keep
+   the values being saved, a model's answer among them, in its error text. The
+   AI connection's health record holds the provider's own message, which can
+   quote what was sent. Back up, then count:
 
-   ```sql
-   select count(*) from evaluation_jobs where last_error ~ '(Value|Text): |params: ';
+   ```bash
+   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+   select 'evaluation_jobs' as place, count(*) from evaluation_jobs where last_error ~ '(Value|Text): |params: '
+   union all select 'cron_runs', count(*) from cron_runs where error ~ 'params: '
+   union all select 'integration_health', count(*) from integration_health where integration = 'ai' and last_error is not null;
+   SQL
    ```
 
-   ```sql
+   And clear:
+
+   ```bash
+   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
    update evaluation_jobs set last_error = 'Removed' where last_error ~ '(Value|Text): |params: ';
+   update cron_runs set error = 'Removed' where error ~ 'params: ';
+   update integration_health set last_error = null where integration = 'ai' and last_error is not null;
+   SQL
    ```
-7. **Provider keys.** These errors do not carry the key itself, but some providers
+
+   With a managed database, run the same statements with its own client.
+   Automation runs and queued AI jobs never stored AI requests or answers in
+   their errors. Database backups made before this still hold the old text.
+9. **Provider keys.** These errors do not carry the key itself, but some providers
    quote part of it in their message. Replace the key if the logs were exposed.
-8. **Write down** what you found, what you deleted and when.
+10. **Write down** what you found, what you deleted and when.
 
 ## Scheduler and queue runbook
 

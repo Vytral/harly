@@ -571,7 +571,8 @@ async function clearAutomationRuns(tx: Tx, ref: CandidateRef, terms: readonly st
   const runIds: string[] = [];
   for (const run of runs) {
     const data = [run.triggerPayload, run.contextSnapshot];
-    const others = await othersIn(tx, ref, data);
+    // Their own other ids, like a merged duplicate's, are not other people.
+    const others = (await othersIn(tx, ref, data)).filter((id) => !terms.includes(id));
     if (others.length === 0) {
       runIds.push(run.id);
       continue;
