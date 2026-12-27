@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { applications, candidates, customRoles, db, jobs } from "@harly/db";
+import { applications, candidates, customRoles, db, defaultStageRows, jobStages, jobs } from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -86,7 +86,8 @@ describe.skipIf(!runPipelineIntegration)("jobs list paged on the server (databas
     const statuses = ["draft", "open", "closed"] as const;
     const base = Date.parse("2026-01-01T00:00:00Z");
     const seeded = Array.from({ length: 42 }, (_, index) => ({
-      id: randomUUID(),
+      // Not an RFC 4122 id: a cursor must take whatever the column holds.
+      id: randomUUID().replace(/^(.{14})./, "$10"),
       workspaceId: fx.workspaceId,
       title: index < 20 ? titles[index % titles.length]! : `Role ${String(index).padStart(2, "0")}`,
       slug: `list-${index}-${randomUUID().slice(0, 6)}`,
@@ -101,6 +102,11 @@ describe.skipIf(!runPipelineIntegration)("jobs list paged on the server (databas
       deletedAt: index === 41 ? new Date() : null,
     }));
     await db.insert(jobs).values(seeded);
+    const stages = await db
+      .insert(jobStages)
+      .values(seeded.flatMap((job) => defaultStageRows({ workspaceId: fx.workspaceId, jobId: job.id })))
+      .returning();
+    const stageOf = new Map(stages.filter((stage) => stage.kind === "applied").map((stage) => [stage.jobId, stage.id]));
 
     const people = Array.from({ length: 8 }, (_, index) => ({
       id: randomUUID(),
@@ -118,6 +124,7 @@ describe.skipIf(!runPipelineIntegration)("jobs list paged on the server (databas
           workspaceId: fx.workspaceId,
           candidateId: person.id,
           jobId: job.id,
+          currentStageId: stageOf.get(job.id)!,
           status: (["active", "hired", "rejected"] as const)[nth % 3]!,
           source: nth === 1 ? "csv_import" : "public_form",
           appliedAt: new Date(nth % 2 === 0 ? Date.now() - 3_600_000 : base),

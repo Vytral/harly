@@ -97,7 +97,8 @@ export function JobsTable({
   );
 
   const pending = (job: JobRow) => (
-    <span className="whitespace-nowrap">
+    // Two short lines where the table is narrow, one where there is room.
+    <span className="inline-flex flex-wrap items-center gap-x-2 *:whitespace-nowrap">
       {job.activeApplicants > 0 ? (
         <Link
           href={`/dashboard/pipeline?jobId=${job.id}` as Route}
@@ -109,7 +110,7 @@ export function JobsTable({
         <span className="text-[13.5px] text-soft-ink">{t("nonePending")}</span>
       )}
       {job.newApplicants > 0 ? (
-        <span className="ml-2 text-[11.5px] font-medium text-success-olive">
+        <span className="text-[11.5px] font-medium text-success-olive">
           {t("newCandidates", { count: job.newApplicants })}
         </span>
       ) : null}

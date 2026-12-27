@@ -42,7 +42,8 @@ const cursorSchema = z.tuple([
   /** The sort key when it is not the creation date: a title or a count. */
   z.union([z.string(), z.number().int(), z.null()]),
   z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/),
-  z.uuid(),
+  // Any id the column holds, not only RFC 4122 ones.
+  z.guid(),
 ]);
 
 const listed = (actor: WorkspaceSearchActor) => [

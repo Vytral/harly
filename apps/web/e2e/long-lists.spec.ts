@@ -115,11 +115,11 @@ test("the jobs list filters in the address, pages, and works by keyboard", async
     await page.goto(`/dashboard/jobs?q=${data.tag}&dept=${data.tag}&sort=title`);
     await expect(page.getByText("30 items")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Job title" })).toHaveAttribute("aria-sort", "ascending");
-    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await page.getByRole("button", { name: "Clear filters", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/jobs\?sort=title$/);
     await page.getByRole("searchbox", { name: "Search jobs…" }).fill("nothing-has-this-title");
     await expect(page.getByText("No jobs match your filters.")).toBeVisible();
-    await page.getByRole("button", { name: "Clear filters" }).click();
+    await page.getByRole("button", { name: "Clear filters" }).last().click();
     await expect(rows.first()).toBeVisible();
 
     // j and o; a row menu dialog gives focus back.
@@ -160,7 +160,7 @@ test("the talent pool selects all that match and keeps the selection through a c
     const bar = page.getByRole("toolbar", { name: "Bulk actions" });
     await expect(bar.getByText("50 selected", { exact: true })).toBeVisible();
     await bar.getByRole("button", { name: "Select all 55 that match" }).click();
-    await expect(bar.getByText("All 55 that match are selected")).toBeVisible();
+    await expect(bar.getByText("All 55 matching selected")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(bar).toBeHidden();
 
