@@ -1,11 +1,7 @@
 import "server-only";
 
-import { capExceededMessage, IMPORT_MAX_CANDIDATES } from "./shared";
-
-export type GreenhouseCandidateImportRow = {
-  rowNumber: number;
-  values: Record<string, string>;
-};
+import { ProviderError, readJson } from "./http";
+import type { ImportRow, SourceAdapter } from "./types";
 
 type GreenhouseCandidate = {
   id: number;
@@ -24,9 +20,6 @@ type GreenhouseCandidate = {
 };
 
 const GREENHOUSE_ORIGIN = "https://harvest.greenhouse.io";
-const MAX_RETRIES = 3;
-
-export class GreenhouseImportError extends Error {}
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -50,7 +43,7 @@ function websiteUrl(candidate: GreenhouseCandidate): string {
   return entry ? text(entry.url ?? entry.value) : "";
 }
 
-export function greenhouseCandidateToImportRow(candidate: GreenhouseCandidate, rowNumber: number): GreenhouseCandidateImportRow | null {
+export function greenhouseCandidateToImportRow(candidate: GreenhouseCandidate, rowNumber: number): ImportRow | null {
   const email = candidate.email_addresses?.map((item) => text(item.value)).find(Boolean) ?? "";
   const firstName = text(candidate.first_name);
   const lastName = text(candidate.last_name);
@@ -93,52 +86,36 @@ function nextPage(link: string | null): string | null {
   const match = link.match(/<([^>]+)>;\s*rel="next"/i);
   if (!match?.[1]) return null;
   const url = new URL(match[1]);
-  if (url.origin !== GREENHOUSE_ORIGIN) throw new GreenhouseImportError("Greenhouse returned an unsafe pagination URL.");
+  if (url.origin !== GREENHOUSE_ORIGIN) throw new ProviderError("Greenhouse returned an unsafe pagination URL.");
   return url.toString();
 }
 
-async function request(url: string, token: string, fetchImpl: typeof fetch): Promise<Response> {
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    const response = await fetchImpl(url, {
-      headers: { Authorization: `Basic ${Buffer.from(`${token}:`).toString("base64")}`, Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (response.ok) return response;
-    if ((response.status === 429 || response.status >= 500) && attempt < MAX_RETRIES) {
-      const retryAfter = Number(response.headers.get("retry-after"));
-      await new Promise((resolve) => setTimeout(resolve, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1_000 : 250 * 2 ** attempt));
-      continue;
-    }
+export const greenhouseSource: SourceAdapter = {
+  label: "Greenhouse",
+  rate: 40,
+  credentials(input) {
+    const apiKey = (input.apiKey ?? "").trim();
+    if (!/^[A-Za-z0-9_-]{16,256}$/.test(apiKey)) throw new ProviderError("Enter a valid Greenhouse Harvest API key.", "auth");
+    return { apiKey };
+  },
+  async list({ apiKey = "" }, cursor, http) {
+    // The cursor is checked again: it came from the provider.
+    const url = cursor ? nextPage(`<${cursor}>; rel="next"`)! : `${GREENHOUSE_ORIGIN}/v1/candidates?per_page=500&skip_count=true`;
+    const response = await http(url, { headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}`, Accept: "application/json" } });
     // Harvest v1, which this importer calls, was removed on August 31, 2026
     // (https://developers.greenhouse.io/harvest.html). v3 needs OAuth client
     // credentials. No status is documented for the removed version, so every
     // refusal says so.
     if ([401, 403, 404, 410].includes(response.status)) {
-      throw new GreenhouseImportError(`Greenhouse did not accept the request (HTTP ${response.status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead.`);
+      throw new ProviderError(`Greenhouse did not accept the request (HTTP ${response.status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead.`);
     }
-    throw new GreenhouseImportError(`Greenhouse could not list candidates (HTTP ${response.status}).`);
-  }
-  throw new GreenhouseImportError("Greenhouse request failed.");
-}
-
-/** Fetches a bounded, paginated, read-only candidate export. API keys are never persisted. */
-export async function fetchGreenhouseCandidateImportRows(token: string, fetchImpl: typeof fetch = fetch): Promise<{ rows: GreenhouseCandidateImportRow[]; skipped: number }> {
-  if (!/^[A-Za-z0-9_-]{16,256}$/.test(token)) throw new GreenhouseImportError("Enter a valid Greenhouse Harvest API key.");
-  let url: string | null = `${GREENHOUSE_ORIGIN}/v1/candidates?per_page=500&skip_count=true`;
-  let rowNumber = 2;
-  let skipped = 0;
-  const rows: GreenhouseCandidateImportRow[] = [];
-  while (url && rows.length < IMPORT_MAX_CANDIDATES) {
-    const response = await request(url, token, fetchImpl);
-    const body: unknown = await response.json();
-    if (!Array.isArray(body)) throw new GreenhouseImportError("Greenhouse returned an invalid candidate response.");
-    for (const candidate of body as GreenhouseCandidate[]) {
-      const row = greenhouseCandidateToImportRow(candidate, rowNumber++);
-      if (row) rows.push(row); else skipped += 1;
-      if (rows.length === IMPORT_MAX_CANDIDATES) break;
-    }
-    url = nextPage(response.headers.get("link"));
-  }
-  if (url) throw new GreenhouseImportError(capExceededMessage());
-  return { rows, skipped };
-}
+    if (!response.ok) throw new ProviderError(`Greenhouse could not list candidates (HTTP ${response.status}).`);
+    const body = await readJson(response, "Greenhouse");
+    if (!Array.isArray(body)) throw new ProviderError("Greenhouse returned an invalid candidate response.");
+    const people = (body as GreenhouseCandidate[]).map((candidate) => {
+      const values = greenhouseCandidateToImportRow(candidate, 2)?.values ?? null;
+      return { externalId: String(candidate.id), personId: String(candidate.id), values };
+    });
+    return { people, next: nextPage(response.headers.get("link")), unreadable: 0 };
+  },
+};

@@ -5833,10 +5833,6 @@
         }
       },
       "importCandidatesDrawer": {
-        "partialImportProgress": "Ce récapitulatif indique la progression confirmée des lots terminés. Le lot interrompu peut ne pas y figurer entièrement.",
-        "importIncomplete": "Importation incomplète.",
-        "notProcessed": "{count, plural, one {# candidat n’a pas été traité} other {# candidats n’ont pas été traités}}. Relancez la même importation pour terminer ; les candidats déjà enregistrés ne seront pas dupliqués.",
-        "importInterrupted": "L’importation a été interrompue et son résultat est inconnu. Vérifiez le pipeline, puis relancez-la.",
         "importCandidates": "Importer des candidats",
         "description": "Ajoutez des candidats à un poste depuis un fichier CSV ou depuis un autre ATS.",
         "noJobs": "Créez un poste avant d’importer des candidats. Chaque ligne importée est ajoutée au processus de sélection d’un poste.",
@@ -5867,26 +5863,26 @@
         "importCount": "Importer {count, plural, one {# candidat} other {# candidats}}",
         "greenhouseKeyLabel": "Clé API Greenhouse",
         "greenhouseKeyPlaceholder": "Clé API Harvest",
-        "greenhouseHelp": "Importe les candidats éligibles dans le poste sélectionné. La clé n’est utilisée qu’une fois, n’est jamais enregistrée et nécessite l’autorisation Harvest Candidates.",
+        "greenhouseHelp": "Importe les candidats éligibles dans l’offre sélectionnée. Nécessite l’autorisation Harvest Candidates. La clé est conservée chiffrée seulement jusqu’à la fin de l’importation, 72 heures au maximum, et peut être effacée à tout moment.",
         "importGreenhouse": "Importer les candidats Greenhouse",
         "workableCredentials": "Identifiants Workable",
         "subdomain": "Sous-domaine",
         "subdomainPlaceholder": "p. ex. acme",
         "workableTokenLabel": "Jeton d’accès à l’API",
         "workableTokenPlaceholder": "Jeton généré par un administrateur",
-        "workableHelp": "Utilisez un jeton généré par un administrateur, avec uniquement le périmètre <code>r_candidates</code>. Harly lit les profils complets et n’enregistre jamais le jeton.",
+        "workableHelp": "Utilisez un jeton créé par un administrateur avec la seule portée <code>r_candidates</code>. Harly lit les profils complets. La clé est conservée chiffrée seulement jusqu’à la fin de l’importation, 72 heures au maximum, et peut être effacée à tout moment.",
         "importWorkable": "Importer les candidats Workable",
         "ashbyKeyLabel": "Clé API Ashby",
         "ashbyKeyPlaceholder": "Clé API Ashby",
-        "ashbyHelp": "Utilisez une clé générée par un administrateur, avec le périmètre <code>candidatesRead</code>. Harly lit les profils complets et n’enregistre jamais la clé.",
+        "ashbyHelp": "Utilisez une clé créée par un administrateur avec la portée <code>candidatesRead</code>. Harly lit les profils complets. La clé est conservée chiffrée seulement jusqu’à la fin de l’importation, 72 heures au maximum, et peut être effacée à tout moment.",
         "importAshby": "Importer les candidats Ashby",
         "leverKeyLabel": "Clé API Lever",
         "leverKeyPlaceholder": "Clé API Lever",
-        "leverHelp": "Utilisez une clé en lecture seule, avec accès à Opportunities. Harly importe les détails des candidats et n’enregistre jamais la clé.",
+        "leverHelp": "Utilisez une clé en lecture seule avec accès aux Opportunities. Harly importe les informations des candidats. La clé est conservée chiffrée seulement jusqu’à la fin de l’importation, 72 heures au maximum, et peut être effacée à tout moment.",
         "importLever": "Importer les candidats Lever",
         "joinTokenLabel": "Jeton API JOIN",
         "joinTokenPlaceholder": "Jeton API de JOIN",
-        "joinHelp": "Créez-le dans JOIN, sous User Settings → API Credentials. Utilisez un jeton dédié avec accès aux candidatures. Harly l’utilise une seule fois et ne l’enregistre jamais. Les profils candidats sont importés, mais les CV joints ne sont pas téléchargés.",
+        "joinHelp": "Créez-le dans JOIN, sous User Settings → API Credentials. Utilisez un jeton dédié avec accès aux candidatures. Les profils sont importés, mais les CV joints ne sont pas téléchargés. La clé est conservée chiffrée seulement jusqu’à la fin de l’importation, 72 heures au maximum, et peut être effacée à tout moment.",
         "importJoin": "Importer les candidats JOIN",
         "mapColumns": "Associer les colonnes",
         "notMapped": "Non associée",
@@ -5895,9 +5891,6 @@
         "notProvided": "Non renseigné",
         "previewSummary": "{total, plural, one {# ligne trouvée} other {# lignes trouvées}}, dont {ready} à importer.",
         "previewSummaryTruncated": "{total, plural, one {# ligne trouvée} other {# lignes trouvées}}, dont {ready} à importer. Seules les {shown} premières sont affichées.",
-        "importedCsv": "{count, plural, one {# candidat importé} other {# candidats importés}}.",
-        "importedFromSource": "{count, plural, one {# candidat {source} importé} other {# candidats {source} importés}}.",
-        "noneImported": "Aucun candidat n’a été importé.",
         "importedSummary": "<strong>{count}</strong> {count, plural, one {candidat importé} other {candidats importés}}.",
         "alreadyInPipeline": "{count} déjà dans le pipeline de ce poste.",
         "skippedSummary": "{count} {count, plural, one {profil {source} incomplet ignoré} other {profils {source} incomplets ignorés}}.",
@@ -5913,7 +5906,25 @@
           "duplicateColumn": "Chaque colonne source ne peut être associée qu’une seule fois.",
           "nameRequired": "Associez {fullName}, ou bien {firstName} et {lastName}.",
           "emailRequired": "Associez la colonne {email}."
-        }
+        },
+        "runsInBackground": "L’importation s’exécute en arrière-plan. Vous pouvez fermer et revenir plus tard.",
+        "reading": "Lecture de {source} : {count, plural, one {# fiche} other {# fiches}} pour l’instant…",
+        "progress": "Ajout des candidats : {done} sur {total}…",
+        "downloading": "Téléchargement des CV : {count, plural, one {# restant} other {# restants}}…",
+        "waiting": "{source} nous a demandé de ralentir. L’importation reprendra toute seule.",
+        "paused": "Importation en pause.",
+        "needsAuth": "Saisissez à nouveau l’identifiant pour continuer.",
+        "pause": "Mettre en pause",
+        "resume": "Reprendre",
+        "cancelImport": "Annuler l’importation",
+        "forgetCredentials": "Oublier l’identifiant maintenant",
+        "cancelled": "Importation annulée. Les candidats déjà ajoutés sont conservés.",
+        "retryFailed": "Réessayer les échecs",
+        "requestFailed": "La requête a échoué. Vérifiez l’importation avant de réessayer.",
+        "includeResumes": "Importer aussi les CV",
+        "triggerAutomations": "Exécuter les automatisations et webhooks pour les candidatures importées",
+        "triggerAutomationsHelp": "Désactivé par défaut : une importation n’est pas traitée comme de nouvelles candidatures.",
+        "filesFailed": "{count, plural, one {# CV n’a pas pu être importé} other {# CV n’ont pas pu être importés}}."
       },
       "candidateReferrals": {
         "updateError": "Impossible de mettre à jour la recommandation.",
@@ -14642,6 +14653,10 @@
         "title": "Date de réponse dépassée : {name}",
         "body": "La date annoncée au candidat pour {job} est passée."
       },
+      "importFinished": {
+        "title": "Importation terminée",
+        "body": "{count, plural, one {# candidat importé} other {# candidats importés}}, {failed} en échec."
+      },
       "candidateWithdrew": {
         "title": "{name} a retiré sa candidature pour {job}"
       },
@@ -15642,27 +15657,6 @@
         "cancelInterviewFailed": "Impossible d’annuler toutes les ressources d’entretien externes. Réessayez.",
         "candidateHired": "Un candidat embauché ne peut pas être mis à la corbeille."
       },
-      "import": {
-        "importDisabledInDemo": "L’importation depuis d’autres ATS est désactivée dans la démo.",
-        "invalidGreenhouseRequest": "Demande d’importation Greenhouse non valide.",
-        "noPermissionToAddCandidates": "Vous n’avez pas l’autorisation d’ajouter des candidats.",
-        "importFailedGreenhouse": "Impossible d’importer les candidats depuis Greenhouse.",
-        "invalidWorkableRequest": "Demande d’importation Workable non valide.",
-        "importFailedWorkable": "Impossible d’importer les candidats depuis Workable.",
-        "invalidAshbyRequest": "Demande d’importation Ashby non valide.",
-        "importFailedAshby": "Impossible d’importer les candidats depuis Ashby.",
-        "invalidLeverRequest": "Demande d’importation Lever non valide.",
-        "importFailedLever": "Impossible d’importer les candidats depuis Lever.",
-        "invalidJoinRequest": "Demande d’importation JOIN non valide.",
-        "importFailedJoin": "Impossible d’importer les candidats depuis JOIN.",
-        "jobNotFound": "Poste introuvable.",
-        "noOpenPipelineStage": "Ce poste n’a aucune étape ouverte pour recevoir les candidatures.",
-        "importRowFailed": "Impossible d’importer cette ligne.",
-        "invalidRow": "Ligne non valide.",
-        "jobNotOpen": "Ce poste n’est pas ouvert aux candidatures. Publiez-le avant d’importer des candidats.",
-        "candidateInTrash": "Ce candidat se trouve dans la corbeille. Restaurez-le d’abord.",
-        "noRecordsRead": "Rien n’a été importé : {count, plural, one {le seul enregistrement {provider} n’a pas pu être lu. Il lui manque} other {aucun des # enregistrements {provider} n’a pu être lu. Il manque à chacun}} un prénom, un nom ou une adresse e-mail."
-      },
       "referrals": {
         "workspaceAccessDenied": "Accès à l’espace de travail refusé.",
         "referrerNotActive": "Le recommandeur n’est pas un membre actif de cet espace de travail.",
@@ -15715,9 +15709,7 @@
           "invalidToken": "Saisissez un jeton API JOIN valide.",
           "invalidResponse": "JOIN a renvoyé une réponse de candidats invalide.",
           "httpFailed": "La requête vers JOIN a échoué (HTTP {status})."
-        },
-        "capCandidates": "Cet import dépasse {limit, number} candidats. Contactez le support pour effectuer une migration par étapes.",
-        "capOpportunities": "Cet import dépasse {limit, number} opportunités. Contactez le support pour effectuer une migration par étapes."
+        }
       },
       "duplicates": {
         "invalidRequest": "Demande non valide.",
@@ -16554,6 +16546,67 @@
     },
     "comms": {
       "senderName": "L’équipe de recrutement"
+    },
+    "imports": {
+      "errors": {
+        "demo": "L’importation est désactivée dans la démo.",
+        "invalid_request": "Demande d’importation non valide.",
+        "too_many_rows": "Envoyez au maximum 500 lignes à la fois.",
+        "too_many_people": "Une importation contient au maximum 50 000 personnes.",
+        "no_rows": "Il n’y a encore rien à importer.",
+        "job_not_found": "Offre introuvable.",
+        "job_not_open": "Cette offre n’est pas ouverte aux candidatures. Publiez-la avant d’importer des candidats.",
+        "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action sur cette importation.",
+        "not_found": "Importation introuvable.",
+        "not_allowed": "L’état actuel de l’importation ne permet plus cette action.",
+        "active_run": "Une autre importation depuis cette source est encore active. Terminez-la ou annulez-la d’abord.",
+        "credentials_required": "Saisissez à nouveau l’identifiant pour continuer.",
+        "nothing_to_retry": "Il n’y a plus rien à réessayer. Les données préparées sont effacées une semaine après la fin.",
+        "preview_required": "Vérifiez d’abord ce que l’annulation supprimerait.",
+        "undo_expired": "Cette importation ne peut plus être annulée. C’est possible pendant 30 jours.",
+        "failed": "L’importation n’a pas pu aboutir."
+      },
+      "reasons": {
+        "candidateInTrash": "Ce candidat se trouve dans la corbeille. Restaurez-le d’abord.",
+        "anonymized": "Cette personne a été anonymisée et n’est pas rétablie.",
+        "already_in_pipeline": "Déjà dans le pipeline de cette offre ou déjà importé.",
+        "noOpenPipelineStage": "Cette offre n’a aucune étape ouverte pour recevoir des candidatures.",
+        "importRowFailed": "Impossible d’importer cette ligne.",
+        "unreadable": "Prénom, nom ou e-mail manquant.",
+        "gone_at_source": "La fiche n’existe plus dans la source.",
+        "source_invalid": "La source a renvoyé une fiche que Harly n’a pas pu lire."
+      },
+      "runErrors": {
+        "credentials_required": "Saisissez à nouveau l’identifiant pour continuer.",
+        "permission_lost": "En pause : la personne qui l’exécutait ne peut plus ajouter de candidats à cette offre.",
+        "job_not_open": "En pause : l’offre n’accepte plus de candidatures.",
+        "internal_error": "Harly n’a pas pu continuer. Consultez les journaux du serveur, puis reprenez.",
+        "no_records_read": "Rien n’a été importé : aucune fiche ne comportait prénom, nom et e-mail.",
+        "too_many_people": "Une importation contient au maximum 50 000 personnes.",
+        "abandoned": "Annulée : personne n’y est revenu."
+      },
+      "undoReasons": {
+        "anonymized": "Anonymisée depuis l’importation.",
+        "merged": "Fusionnée avec un autre profil.",
+        "trashed": "Mise à la corbeille depuis l’importation.",
+        "application_removed": "La candidature a déjà été supprimée.",
+        "moved": "Déplacée vers une autre étape.",
+        "status_changed": "L’issue de la candidature a changé.",
+        "changed_since_preview": "Modifiée après votre vérification de la liste.",
+        "other_applications": "Possède des candidatures que l’importation n’a pas créées.",
+        "messages": "A été contactée ou a des messages.",
+        "interviews": "A des entretiens.",
+        "offers": "A des propositions ou une décision d’embauche.",
+        "scorecards": "A des évaluations.",
+        "notes": "A des notes.",
+        "tasks": "A des tâches.",
+        "documents": "A des documents ou fichiers ajoutés ensuite.",
+        "tags": "A reçu des étiquettes.",
+        "consent": "A des preuves de consentement.",
+        "edited": "Modifiée depuis l’importation.",
+        "activity": "A de l’activité depuis l’importation.",
+        "other_records": "A d’autres éléments ajoutés depuis l’importation."
+      }
     }
   },
   "careerPagePresets": {

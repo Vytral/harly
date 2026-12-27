@@ -137,7 +137,8 @@ export const baseJobs: Job[] = [
     name: "imports",
     path: "/api/cron/imports",
     intervalMs: 30_000,
-    doesNoWorkYet: true,
+    // A tick stops after about 22 s; the last provider request may run past it.
+    timeoutMs: 60_000,
   },
   {
     name: "candidate-care",

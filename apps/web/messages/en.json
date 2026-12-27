@@ -5833,10 +5833,6 @@
         }
       },
       "importCandidatesDrawer": {
-        "partialImportProgress": "This shows confirmed progress from completed batches. The interrupted batch may not be fully reflected.",
-        "importIncomplete": "Import incomplete.",
-        "notProcessed": "{count, plural, one {# candidate was} other {# candidates were}} not processed. Run the same import again to finish; candidates already saved are not added twice.",
-        "importInterrupted": "The import was interrupted and its result is unknown. Check the pipeline, then run it again.",
         "importCandidates": "Import candidates",
         "description": "Bring candidates into a job from a CSV file or another ATS.",
         "noJobs": "Create a job before importing candidates. Every imported row is added to a job's pipeline.",
@@ -5867,26 +5863,26 @@
         "importCount": "Import {count, plural, one {# candidate} other {# candidates}}",
         "greenhouseKeyLabel": "Greenhouse API key",
         "greenhouseKeyPlaceholder": "Harvest API key",
-        "greenhouseHelp": "Imports eligible candidates into the selected job. The key is used once, never saved, and needs the Harvest Candidates permission.",
+        "greenhouseHelp": "Imports eligible candidates into the selected job. Needs the Harvest Candidates permission. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importGreenhouse": "Import Greenhouse candidates",
         "workableCredentials": "Workable credentials",
         "subdomain": "Subdomain",
         "subdomainPlaceholder": "e.g. acme",
         "workableTokenLabel": "API access token",
         "workableTokenPlaceholder": "Admin-generated token",
-        "workableHelp": "Use an Admin-generated token with only the <code>r_candidates</code> scope. Harly reads complete profiles and never saves the token.",
+        "workableHelp": "Use an Admin-generated token with only the <code>r_candidates</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importWorkable": "Import Workable candidates",
         "ashbyKeyLabel": "Ashby API key",
         "ashbyKeyPlaceholder": "Ashby API key",
-        "ashbyHelp": "Use an Admin-generated key with the <code>candidatesRead</code> scope. Harly reads complete profiles and never saves the key.",
+        "ashbyHelp": "Use an Admin-generated key with the <code>candidatesRead</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importAshby": "Import Ashby candidates",
         "leverKeyLabel": "Lever API key",
         "leverKeyPlaceholder": "Lever API key",
-        "leverHelp": "Use a read-only key with access to Opportunities. Harly imports candidate details and never saves the key.",
+        "leverHelp": "Use a read-only key with access to Opportunities. Harly imports candidate details. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importLever": "Import Lever candidates",
         "joinTokenLabel": "JOIN API token",
         "joinTokenPlaceholder": "API token from JOIN",
-        "joinHelp": "Create it in JOIN under User Settings → API Credentials. Use a dedicated token with application access. Harly uses it once and never saves it. Candidate profiles are imported, but CV attachments are not downloaded.",
+        "joinHelp": "Create it in JOIN under User Settings → API Credentials. Use a dedicated token with application access. Candidate profiles are imported, but CV attachments are not downloaded. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importJoin": "Import JOIN candidates",
         "mapColumns": "Map columns",
         "notMapped": "Not mapped",
@@ -5895,9 +5891,6 @@
         "notProvided": "Not provided",
         "previewSummary": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import.",
         "previewSummaryTruncated": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import, showing the first {shown}.",
-        "importedCsv": "Imported {count, plural, one {# candidate} other {# candidates}}.",
-        "importedFromSource": "Imported {count, plural, one {# {source} candidate} other {# {source} candidates}}.",
-        "noneImported": "No candidates were imported.",
         "importedSummary": "<strong>{count}</strong> {count, plural, one {candidate} other {candidates}} imported.",
         "alreadyInPipeline": "{count} already in this job's pipeline.",
         "skippedSummary": "{count} incomplete {source} {count, plural, one {profile was} other {profiles were}} skipped.",
@@ -5913,7 +5906,25 @@
           "duplicateColumn": "Each source column can only be mapped once.",
           "nameRequired": "Map {fullName}, or both {firstName} and {lastName}.",
           "emailRequired": "Map the {email} column."
-        }
+        },
+        "runsInBackground": "The import runs in the background. You can close this and come back.",
+        "reading": "Reading {source}: {count, plural, one {# record} other {# records}} so far…",
+        "progress": "Adding candidates: {done} of {total}…",
+        "downloading": "Downloading resumes: {count, plural, one {# left} other {# left}}…",
+        "waiting": "{source} asked us to slow down. The import continues on its own.",
+        "paused": "Import paused.",
+        "needsAuth": "Enter the credential again to continue.",
+        "pause": "Pause",
+        "resume": "Resume",
+        "cancelImport": "Cancel import",
+        "forgetCredentials": "Forget the credential now",
+        "cancelled": "Import cancelled. Candidates already added stay.",
+        "retryFailed": "Retry what failed",
+        "requestFailed": "The request failed. Check the import before trying again.",
+        "includeResumes": "Also import resumes",
+        "triggerAutomations": "Run automations and webhooks for imported applications",
+        "triggerAutomationsHelp": "Off by default: an import is not treated as new applicants.",
+        "filesFailed": "{count, plural, one {# resume} other {# resumes}} could not be imported."
       },
       "candidateReferrals": {
         "updateError": "Unable to update referral.",
@@ -14642,6 +14653,10 @@
         "title": "Response date passed: {name}",
         "body": "The date given to the candidate for {job} has passed."
       },
+      "importFinished": {
+        "title": "Import finished",
+        "body": "{count, plural, one {# candidate} other {# candidates}} imported, {failed} failed."
+      },
       "candidateWithdrew": {
         "title": "{name} withdrew their application for {job}"
       },
@@ -15642,27 +15657,6 @@
         "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry.",
         "candidateHired": "A hired candidate cannot be moved to the trash."
       },
-      "import": {
-        "importDisabledInDemo": "Importing from other ATS providers is disabled in the demo.",
-        "invalidGreenhouseRequest": "Invalid Greenhouse import request.",
-        "noPermissionToAddCandidates": "You do not have permission to add candidates.",
-        "importFailedGreenhouse": "Could not import candidates from Greenhouse.",
-        "invalidWorkableRequest": "Invalid Workable import request.",
-        "importFailedWorkable": "Could not import candidates from Workable.",
-        "invalidAshbyRequest": "Invalid Ashby import request.",
-        "importFailedAshby": "Could not import candidates from Ashby.",
-        "invalidLeverRequest": "Invalid Lever import request.",
-        "importFailedLever": "Could not import candidates from Lever.",
-        "invalidJoinRequest": "Invalid JOIN import request.",
-        "importFailedJoin": "Could not import candidates from JOIN.",
-        "jobNotFound": "Job not found.",
-        "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
-        "importRowFailed": "Could not import this row.",
-        "invalidRow": "Invalid row.",
-        "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
-        "candidateInTrash": "This candidate is in the trash. Restore them first.",
-        "noRecordsRead": "Nothing was imported: {count, plural, one {the only {provider} record could not be read. It was} other {none of the # {provider} records could be read. Each was}} missing a first name, last name or email."
-      },
       "referrals": {
         "workspaceAccessDenied": "Workspace access denied.",
         "referrerNotActive": "Referrer is not an active member of this workspace.",
@@ -15715,9 +15709,7 @@
           "invalidToken": "Enter a valid JOIN API token.",
           "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "JOIN request failed (HTTP {status})."
-        },
-        "capCandidates": "This import exceeds {limit, number} candidates. Contact support to run a staged migration.",
-        "capOpportunities": "This import exceeds {limit, number} opportunities. Contact support to run a staged migration."
+        }
       },
       "duplicates": {
         "invalidRequest": "Invalid request.",
@@ -16554,6 +16546,67 @@
     },
     "comms": {
       "senderName": "Hiring team"
+    },
+    "imports": {
+      "errors": {
+        "demo": "Importing is disabled in the demo.",
+        "invalid_request": "Invalid import request.",
+        "too_many_rows": "Send at most 500 rows at a time.",
+        "too_many_people": "An import holds at most 50,000 people.",
+        "no_rows": "There is nothing to import yet.",
+        "job_not_found": "Job not found.",
+        "job_not_open": "This job is not open for applications. Publish it before importing candidates.",
+        "forbidden": "You do not have permission to do this with this import.",
+        "not_found": "Import not found.",
+        "not_allowed": "The import is no longer in a state that allows this.",
+        "active_run": "Another import from this source is still active. Finish or cancel it first.",
+        "credentials_required": "Enter the credential again to continue.",
+        "nothing_to_retry": "There is nothing left that can be retried. Staged data is erased a week after the import ends.",
+        "preview_required": "Review what the undo would remove first.",
+        "undo_expired": "This import can no longer be undone. Undo is possible for 30 days.",
+        "failed": "The import could not be completed."
+      },
+      "reasons": {
+        "candidateInTrash": "This candidate is in the trash. Restore them first.",
+        "anonymized": "This person was anonymized and is not brought back.",
+        "already_in_pipeline": "Already in this job's pipeline or imported before.",
+        "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
+        "importRowFailed": "Could not import this row.",
+        "unreadable": "Missing a first name, last name or email.",
+        "gone_at_source": "The record no longer exists at the source.",
+        "source_invalid": "The source returned a record Harly could not read."
+      },
+      "runErrors": {
+        "credentials_required": "Enter the credential again to continue.",
+        "permission_lost": "Paused: the person running it can no longer add candidates to this job.",
+        "job_not_open": "Paused: the job stopped accepting applications.",
+        "internal_error": "Harly could not continue. Check the server logs, then resume.",
+        "no_records_read": "Nothing was imported: none of the records had a first name, last name and email.",
+        "too_many_people": "An import holds at most 50,000 people.",
+        "abandoned": "Cancelled: nobody came back to it."
+      },
+      "undoReasons": {
+        "anonymized": "Anonymized since the import.",
+        "merged": "Merged with another profile.",
+        "trashed": "Moved to the trash since the import.",
+        "application_removed": "The application was already removed.",
+        "moved": "Moved to another stage.",
+        "status_changed": "The application outcome changed.",
+        "changed_since_preview": "Changed after you reviewed the list.",
+        "other_applications": "Has applications the import did not create.",
+        "messages": "Has been contacted or has messages.",
+        "interviews": "Has interviews.",
+        "offers": "Has offers or a hiring decision.",
+        "scorecards": "Has evaluations.",
+        "notes": "Has notes.",
+        "tasks": "Has tasks.",
+        "documents": "Has documents or files added later.",
+        "tags": "Has been tagged.",
+        "consent": "Has consent records.",
+        "edited": "Edited since the import.",
+        "activity": "Has activity since the import.",
+        "other_records": "Has other records added since the import."
+      }
     }
   },
   "careerPagePresets": {

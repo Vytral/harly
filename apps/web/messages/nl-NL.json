@@ -5833,10 +5833,6 @@
         }
       },
       "importCandidatesDrawer": {
-        "partialImportProgress": "Dit overzicht toont de bevestigde voortgang van voltooide batches. De onderbroken batch is mogelijk niet volledig opgenomen.",
-        "importIncomplete": "Import onvolledig.",
-        "notProcessed": "{count, plural, one {# kandidaat is} other {# kandidaten zijn}} niet verwerkt. Voer dezelfde import opnieuw uit om af te ronden; al opgeslagen kandidaten worden niet dubbel toegevoegd.",
-        "importInterrupted": "De import is onderbroken en het resultaat is onbekend. Controleer de pipeline en voer de import opnieuw uit.",
         "importCandidates": "Kandidaten importeren",
         "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
         "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
@@ -5867,26 +5863,26 @@
         "importCount": "Importeer {count, plural, one {# kandidaat} other {# kandidaten}}",
         "greenhouseKeyLabel": "Greenhouse-API-sleutel",
         "greenhouseKeyPlaceholder": "Harvest-API-sleutel",
-        "greenhouseHelp": "Importeert in aanmerking komende kandidaten in de gekozen vacature. De sleutel wordt eenmalig gebruikt en nooit opgeslagen. Je hebt de machtiging Harvest Candidates nodig.",
+        "greenhouseHelp": "Importeert geschikte kandidaten in de gekozen vacature. Vereist de machtiging Harvest Candidates. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importGreenhouse": "Greenhouse-kandidaten importeren",
         "workableCredentials": "Workable-inloggegevens",
         "subdomain": "Subdomein",
         "subdomainPlaceholder": "bijv. acme",
         "workableTokenLabel": "API-toegangstoken",
         "workableTokenPlaceholder": "Door beheerder gegenereerd token",
-        "workableHelp": "Gebruik een door de beheerder gegenereerd token met alleen het bereik <code>r_candidates</code>. Harly leest volledige profielen en slaat het token nooit op.",
+        "workableHelp": "Gebruik een door een beheerder gemaakte token met alleen de scope <code>r_candidates</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importWorkable": "Workable-kandidaten importeren",
         "ashbyKeyLabel": "Ashby-API-sleutel",
         "ashbyKeyPlaceholder": "Ashby-API-sleutel",
-        "ashbyHelp": "Gebruik een door de beheerder gegenereerde sleutel met het bereik <code>candidatesRead</code>. Harly leest volledige profielen en slaat de sleutel nooit op.",
+        "ashbyHelp": "Gebruik een door een beheerder gemaakte sleutel met de scope <code>candidatesRead</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importAshby": "Ashby-kandidaten importeren",
         "leverKeyLabel": "Lever-API-sleutel",
         "leverKeyPlaceholder": "Lever-API-sleutel",
-        "leverHelp": "Gebruik een sleutel met alleen-lezentoegang tot Opportunities. Harly importeert kandidaatgegevens en slaat de sleutel nooit op.",
+        "leverHelp": "Gebruik een alleen-lezensleutel met toegang tot Opportunities. Harly importeert de kandidaatgegevens. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importLever": "Lever-kandidaten importeren",
         "joinTokenLabel": "JOIN API-token",
         "joinTokenPlaceholder": "API-token van JOIN",
-        "joinHelp": "Maak het aan in JOIN onder User Settings → API Credentials. Gebruik een apart token met toegang tot sollicitaties. Harly gebruikt het eenmalig en slaat het nooit op. Kandidaatprofielen worden geïmporteerd, cv-bijlagen niet.",
+        "joinHelp": "Maak deze in JOIN onder User Settings → API Credentials. Gebruik een aparte token met toegang tot sollicitaties. Profielen worden geïmporteerd, cv-bijlagen niet. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importJoin": "JOIN-kandidaten importeren",
         "mapColumns": "Kolommen koppelen",
         "notMapped": "Niet gekoppeld",
@@ -5895,9 +5891,6 @@
         "notProvided": "Niet opgegeven",
         "previewSummary": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren.",
         "previewSummaryTruncated": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren. Eerste {shown} getoond.",
-        "importedCsv": "{count, plural, one {# kandidaat} other {# kandidaten}} geïmporteerd.",
-        "importedFromSource": "{count, plural, one {# {source}-kandidaat} other {# {source}-kandidaten}} geïmporteerd.",
-        "noneImported": "Er zijn geen kandidaten geïmporteerd.",
         "importedSummary": "<strong>{count}</strong> {count, plural, one {kandidaat} other {kandidaten}} geïmporteerd.",
         "alreadyInPipeline": "{count} al in de pipeline van deze vacature.",
         "skippedSummary": "{count} {count, plural, one {onvolledig {source}-profiel overgeslagen} other {onvolledige {source}-profielen overgeslagen}}.",
@@ -5913,7 +5906,25 @@
           "duplicateColumn": "Elke bronkolom kan maar één keer worden gekoppeld.",
           "nameRequired": "Koppel {fullName}, of {firstName} en {lastName}.",
           "emailRequired": "Koppel de kolom {email}."
-        }
+        },
+        "runsInBackground": "De import loopt op de achtergrond. Je kunt dit sluiten en later terugkomen.",
+        "reading": "{source} wordt gelezen: tot nu toe {count, plural, one {# record} other {# records}}…",
+        "progress": "Kandidaten toevoegen: {done} van {total}…",
+        "downloading": "Cv’s downloaden: nog {count, plural, one {#} other {#}}…",
+        "waiting": "{source} vroeg om rustiger aan te doen. De import gaat vanzelf verder.",
+        "paused": "Import gepauzeerd.",
+        "needsAuth": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "cancelImport": "Import annuleren",
+        "forgetCredentials": "Toegangsgegevens nu vergeten",
+        "cancelled": "Import geannuleerd. Al toegevoegde kandidaten blijven staan.",
+        "retryFailed": "Mislukte opnieuw proberen",
+        "requestFailed": "Het verzoek is mislukt. Controleer de import voordat je het opnieuw probeert.",
+        "includeResumes": "Ook cv’s importeren",
+        "triggerAutomations": "Automatiseringen en webhooks uitvoeren voor geïmporteerde sollicitaties",
+        "triggerAutomationsHelp": "Standaard uit: een import telt niet als nieuwe sollicitaties.",
+        "filesFailed": "{count, plural, one {# cv kon} other {# cv’s konden}} niet worden geïmporteerd."
       },
       "candidateReferrals": {
         "updateError": "Verwijzing kon niet worden bijgewerkt.",
@@ -14642,6 +14653,10 @@
         "title": "Reactiedatum verstreken: {name}",
         "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
       },
+      "importFinished": {
+        "title": "Import voltooid",
+        "body": "{count, plural, one {# kandidaat} other {# kandidaten}} geïmporteerd, {failed} mislukt."
+      },
       "candidateWithdrew": {
         "title": "{name} heeft de sollicitatie voor {job} ingetrokken"
       },
@@ -15642,27 +15657,6 @@
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",
         "candidateHired": "Een aangenomen kandidaat kan niet naar de prullenbak worden verplaatst."
       },
-      "import": {
-        "importDisabledInDemo": "Importeren van andere ATS-providers is uitgeschakeld in de demo.",
-        "invalidGreenhouseRequest": "Ongeldige Greenhouse-importaanvraag.",
-        "noPermissionToAddCandidates": "Je hebt geen recht om kandidaten toe te voegen.",
-        "importFailedGreenhouse": "Kandidaten konden niet uit Greenhouse worden geïmporteerd.",
-        "invalidWorkableRequest": "Ongeldige Workable-importaanvraag.",
-        "importFailedWorkable": "Kandidaten konden niet uit Workable worden geïmporteerd.",
-        "invalidAshbyRequest": "Ongeldige Ashby-importaanvraag.",
-        "importFailedAshby": "Kandidaten konden niet uit Ashby worden geïmporteerd.",
-        "invalidLeverRequest": "Ongeldige Lever-importaanvraag.",
-        "importFailedLever": "Kandidaten konden niet uit Lever worden geïmporteerd.",
-        "invalidJoinRequest": "Ongeldige JOIN-importaanvraag.",
-        "importFailedJoin": "Kandidaten konden niet uit JOIN worden geïmporteerd.",
-        "jobNotFound": "Vacature niet gevonden.",
-        "noOpenPipelineStage": "Deze vacature heeft geen open fase om sollicitaties te ontvangen.",
-        "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
-        "invalidRow": "Ongeldige rij.",
-        "jobNotOpen": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
-        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
-        "noRecordsRead": "Er is niets geïmporteerd: {count, plural, one {het enige record van {provider} kon niet worden gelezen. Er ontbreekt} other {geen van de # records van {provider} kon worden gelezen. Bij elk record ontbreekt}} een voornaam, achternaam of e-mailadres."
-      },
       "referrals": {
         "workspaceAccessDenied": "Geen toegang tot de werkruimte.",
         "referrerNotActive": "De verwijzer is geen actief lid van deze werkruimte.",
@@ -15715,9 +15709,7 @@
           "invalidToken": "Vul een geldig JOIN API-token in.",
           "invalidResponse": "JOIN gaf een ongeldig kandidatenantwoord terug.",
           "httpFailed": "Het verzoek aan JOIN is mislukt (HTTP {status})."
-        },
-        "capCandidates": "Deze import overschrijdt {limit, number} kandidaten. Neem contact op met support om een migratie in fases uit te voeren.",
-        "capOpportunities": "Deze import overschrijdt {limit, number} opportunities. Neem contact op met support om een migratie in fases uit te voeren."
+        }
       },
       "duplicates": {
         "invalidRequest": "Ongeldig verzoek.",
@@ -16554,6 +16546,67 @@
     },
     "comms": {
       "senderName": "Wervingsteam"
+    },
+    "imports": {
+      "errors": {
+        "demo": "Importeren is uitgeschakeld in de demo.",
+        "invalid_request": "Ongeldig importverzoek.",
+        "too_many_rows": "Verstuur maximaal 500 rijen per keer.",
+        "too_many_people": "Een import bevat maximaal 50.000 personen.",
+        "no_rows": "Er is nog niets om te importeren.",
+        "job_not_found": "Vacature niet gevonden.",
+        "job_not_open": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
+        "forbidden": "Je hebt geen toestemming om dit met deze import te doen.",
+        "not_found": "Import niet gevonden.",
+        "not_allowed": "De huidige status van de import staat dit niet meer toe.",
+        "active_run": "Er is nog een import uit deze bron actief. Rond die eerst af of annuleer haar.",
+        "credentials_required": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "nothing_to_retry": "Er valt niets meer opnieuw te proberen. Voorbereide gegevens worden een week na afloop gewist.",
+        "preview_required": "Bekijk eerst wat het ongedaan maken zou verwijderen.",
+        "undo_expired": "Deze import kan niet meer ongedaan worden gemaakt. Dat kan 30 dagen lang.",
+        "failed": "De import kon niet worden voltooid."
+      },
+      "reasons": {
+        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
+        "anonymized": "Deze persoon is geanonimiseerd en wordt niet teruggehaald.",
+        "already_in_pipeline": "Staat al in de pipeline van deze vacature of is eerder geïmporteerd.",
+        "noOpenPipelineStage": "Deze vacature heeft geen open fase om sollicitaties te ontvangen.",
+        "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
+        "unreadable": "Voornaam, achternaam of e-mail ontbreekt.",
+        "gone_at_source": "Het record bestaat niet meer in de bron.",
+        "source_invalid": "De bron gaf een record terug dat Harly niet kon lezen."
+      },
+      "runErrors": {
+        "credentials_required": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "permission_lost": "Gepauzeerd: de uitvoerder mag geen kandidaten meer aan deze vacature toevoegen.",
+        "job_not_open": "Gepauzeerd: de vacature neemt geen sollicitaties meer aan.",
+        "internal_error": "Harly kon niet verdergaan. Controleer de serverlogboeken en hervat daarna.",
+        "no_records_read": "Niets geïmporteerd: geen enkel record had een voornaam, achternaam en e-mail.",
+        "too_many_people": "Een import bevat maximaal 50.000 personen.",
+        "abandoned": "Geannuleerd: niemand is erop teruggekomen."
+      },
+      "undoReasons": {
+        "anonymized": "Geanonimiseerd na de import.",
+        "merged": "Samengevoegd met een ander profiel.",
+        "trashed": "Na de import naar de prullenbak verplaatst.",
+        "application_removed": "De sollicitatie was al verwijderd.",
+        "moved": "Naar een andere fase verplaatst.",
+        "status_changed": "De uitkomst van de sollicitatie is gewijzigd.",
+        "changed_since_preview": "Gewijzigd nadat je de lijst had bekeken.",
+        "other_applications": "Heeft sollicitaties die niet door de import zijn gemaakt.",
+        "messages": "Is benaderd of heeft berichten.",
+        "interviews": "Heeft gesprekken.",
+        "offers": "Heeft aanbiedingen of een aannamebesluit.",
+        "scorecards": "Heeft beoordelingen.",
+        "notes": "Heeft notities.",
+        "tasks": "Heeft taken.",
+        "documents": "Heeft later toegevoegde documenten of bestanden.",
+        "tags": "Heeft labels gekregen.",
+        "consent": "Heeft toestemmingsregistraties.",
+        "edited": "Na de import bewerkt.",
+        "activity": "Heeft activiteit na de import.",
+        "other_records": "Heeft andere gegevens die na de import zijn toegevoegd."
+      }
     }
   },
   "careerPagePresets": {

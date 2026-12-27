@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchGreenhouseCandidateImportRows, greenhouseCandidateToImportRow } from "./greenhouse";
+import { greenhouseCandidateToImportRow, greenhouseSource } from "./greenhouse";
+import { createProviderHttp } from "./http";
+
+const KEY = { apiKey: "a".repeat(32) };
+const over = (fetchImpl: typeof fetch) => createProviderHttp("Greenhouse", { fetchImpl });
 
 describe("Greenhouse import", () => {
   it("maps supported profile data and rejects candidates without an email or full name", () => {
@@ -8,19 +12,24 @@ describe("Greenhouse import", () => {
     expect(greenhouseCandidateToImportRow({ id: 2, first_name: "Ada", last_name: "", company: null, title: null }, 3)).toBeNull();
   });
 
-  it("follows Greenhouse pagination and omits invalid profiles", async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 1, first_name: "Ada", last_name: "Lovelace", company: null, title: null, email_addresses: [{ value: "ada@example.com" }] }, { id: 2, first_name: "No", last_name: "Email", company: null, title: null }]), { headers: { Link: '<https://harvest.greenhouse.io/v1/candidates?page=2>; rel="next"' } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 3, first_name: "Grace", last_name: "Hopper", company: null, title: null, email_addresses: [{ value: "grace@example.com" }] }])));
-    await expect(fetchGreenhouseCandidateImportRows("a".repeat(32), fetcher)).resolves.toMatchObject({ skipped: 1, rows: [{ rowNumber: 2 }, { rowNumber: 4 }] });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+  it("follows Greenhouse pagination and marks invalid profiles", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify([{ id: 2, first_name: "No", last_name: "Email", company: null, title: null }]), {
+        headers: { Link: '<https://harvest.greenhouse.io/v1/candidates?page=2>; rel="next"' },
+      }),
+    );
+    await expect(greenhouseSource.list(KEY, null, over(fetcher))).resolves.toMatchObject({
+      people: [{ externalId: "2", values: null }],
+      next: "https://harvest.greenhouse.io/v1/candidates?page=2",
+    });
+    await expect(greenhouseSource.list(KEY, "https://evil.example/x", over(fetcher))).rejects.toThrow(/unsafe pagination/);
   });
 
   // Removal date: https://developers.greenhouse.io/harvest.html (v1/v2 removed
   // August 31, 2026). No status code is documented for a removed version.
   it.each([401, 403, 404, 410])("says Harvest v1 was removed when it answers %i", async (status) => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, { status }));
-    await expect(fetchGreenhouseCandidateImportRows("a".repeat(32), fetcher)).rejects.toThrow(
+    await expect(greenhouseSource.list(KEY, null, over(fetcher))).rejects.toThrow(
       `Greenhouse did not accept the request (HTTP ${status}). Greenhouse removed Harvest v1`,
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
