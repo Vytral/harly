@@ -27,6 +27,9 @@ const PRIVATE_PREFIXES = [
   "/onboarding",
   "/invite",
   "/no-workspace",
+  // Booking an interview time: no embeds to consent to, and the notice would
+  // cover the times on a phone.
+  "/schedule",
 ];
 
 export function isPublicCookieSurface(pathname: string): boolean {
