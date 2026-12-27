@@ -7,7 +7,9 @@ import { rejectApplicationContract } from "@/server/api/contracts/applications";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
 import { apiKeyTransitionActor } from "@/features/applications/transition-actors";
-import { applicationRejectSchema } from "@/server/api/schemas";
+import type { AppliedTransition } from "@/features/applications/transitions";
+import { explicitChoice, withCandidateEmail } from "@/features/comms/email-choice";
+import { applicationRejectRequestSchema } from "@harly/validators";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -25,13 +27,29 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
+      const { notifyCandidate, ...rejection } = applicationRejectRequestSchema.parse(body);
+      let applied: AppliedTransition | undefined;
       const application = await rejectApplicationForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
-        rejection: applicationRejectSchema.parse(body),
+        rejection,
+        ...(notifyCandidate === undefined
+          ? {}
+          : {
+            notifyCandidate: explicitChoice(notifyCandidate),
+            onApplied: (result) => {
+              applied = result;
+            },
+            }),
         actor: await apiKeyTransitionActor(auth),
       });
-      const response = apiOk(serializeApplication(application));
+      const response = apiOk(
+        await withCandidateEmail(serializeApplication(application), {
+          workspaceId: auth.workspaceId,
+          choice: notifyCandidate,
+          applied,
+        }),
+      );
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

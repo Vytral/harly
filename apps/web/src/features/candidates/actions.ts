@@ -278,7 +278,9 @@ export async function bulkUpdateCandidateStatusAction(input: {
  */
 export async function rejectApplicationsAction(
   input: RejectApplicationsInput,
-): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
+  /** Set by the MCP server, which answers application by application. */
+  surface?: "mcp",
+): Promise<Awaited<ReturnType<typeof updateApplicationStatus>>> {
   if (Array.isArray(input?.applicationIds) && input.applicationIds.length > MAX_BULK_APPLICATIONS) {
     const t = await getTranslations("server.pipeline.actions");
     return { success: false, error: t("tooManyApplications", { max: MAX_BULK_APPLICATIONS }) };
@@ -300,6 +302,7 @@ export async function rejectApplicationsAction(
     applicationIds,
     status: "rejected",
     rejection,
+    ...(surface === "mcp" ? { surface } : {}),
   });
 
   if (result.success) {
