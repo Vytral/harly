@@ -239,9 +239,7 @@ export function EditInterviewDialog({
 
         <div className="space-y-5">
           {stale ? (
-            <div role="alert">
-              <Callout tone="warning">{t("stale")}</Callout>
-            </div>
+            <Callout tone="warning">{t("stale")}</Callout>
           ) : null}
           <Field label={t("titleOptional")} htmlFor="edit-title">
             <Input
