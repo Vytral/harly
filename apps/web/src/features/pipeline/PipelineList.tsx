@@ -19,6 +19,7 @@ import {
   UserMinus,
   UserPlus,
   XCircle,
+  ClipboardPlus,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
@@ -37,6 +38,9 @@ import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
 import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { reviewSessionHref } from "@/features/review-session/shared";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
+import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { onFollowUpKey } from "@/features/tasks/follow-up-key";
 import { isOverSla } from "@/features/pipeline/sla";
 import {
   RejectDialog,
@@ -57,6 +61,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
@@ -83,6 +88,7 @@ type PipelineListProps = {
   page: PipelinePage;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
+  canFollowUp?: boolean;
 };
 
 export function PipelineList({
@@ -91,7 +97,10 @@ export function PipelineList({
   stages,
   page,
   canAssignOwner,
+  canFollowUp = true,
 }: PipelineListProps) {
+  const [followUp, setFollowUp] = useState<PipelineApplication | null>(null);
+  useDeclaredShortcut("tasks.followUp");
   const router = useRouter();
   const confirm = useConfirm();
   const searchParams = useSearchParams();
@@ -525,6 +534,7 @@ export function PipelineList({
                 data-state={isSelected ? "selected" : undefined}
                 onClick={() => router.push(href as Route)}
                 onKeyDown={(e) => {
+                  if (canFollowUp && a.status === "active") onFollowUpKey(e, () => setFollowUp(a));
                   if (e.target !== e.currentTarget) return;
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -584,7 +594,10 @@ export function PipelineList({
                 <div
                   className="col-start-2 flex items-center gap-1 sm:col-auto sm:self-center"
                   onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => {
+                    if (canFollowUp && a.status === "active") onFollowUpKey(e, () => setFollowUp(a));
+                    e.stopPropagation();
+                  }}
                 >
                   <ApplicationStatusBadge status={a.status} />
                   <RowActions
@@ -596,6 +609,7 @@ export function PipelineList({
                     emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}
                     disabled={isPending}
                     hasAcceptedOffer={a.hasAcceptedOffer}
+                    onFollowUp={canFollowUp && a.status === "active" ? () => setFollowUp(a) : undefined}
                     onMove={(stage) => moveToStage([a.id], stage)}
                     onStatus={(status) => void applyStatus([a.id], status)}
                   />
@@ -633,6 +647,22 @@ export function PipelineList({
           </div>
         ) : null}
       </div>
+
+      {followUp ? (
+        <FollowUpDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setFollowUp(null);
+          }}
+          name={`${followUp.candidateFirstName} ${followUp.candidateLastName}`}
+          target={{
+            candidateId: followUp.candidateId,
+            applicationId: followUp.id,
+            jobId: followUp.jobId,
+            jobTitle: followUp.jobTitle,
+          }}
+        />
+      ) : null}
 
       <AssignOwnerDialog
         open={ownerOpen}
@@ -696,7 +726,9 @@ function RowActions({
   hasAcceptedOffer,
   onMove,
   onStatus,
+  onFollowUp,
 }: {
+  onFollowUp?: () => void;
   name: string;
   /** Hire is "Mark as hired" with an accepted offer, otherwise the explicit path. */
   hasAcceptedOffer: boolean;
@@ -712,6 +744,7 @@ function RowActions({
   const t = useTranslations("features.pipeline.PipelineList");
   const tStages = useTranslations("labels.pipeline.stages");
   const tGate = useTranslations("features.applications.gating");
+  const tFollowUp = useTranslations("features.followUps");
   const active = status === "active";
   const reopenable = status === "rejected" || status === "withdrawn";
   return (
@@ -740,6 +773,13 @@ function RowActions({
             {t("sendEmail")}
           </Link>
         </DropdownMenuItem>
+        {onFollowUp ? (
+          <DropdownMenuItem onSelect={onFollowUp}>
+            <ClipboardPlus className="size-4" />
+            {tFollowUp("menu")}
+            <DropdownMenuShortcut aria-hidden>F</DropdownMenuShortcut>
+          </DropdownMenuItem>
+        ) : null}
         {active ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>

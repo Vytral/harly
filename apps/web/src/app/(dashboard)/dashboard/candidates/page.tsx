@@ -99,6 +99,7 @@ const initialImportSource: ImportSource | undefined =
     canExport,
     canEditCandidates,
     canReadTasks,
+    canFollowUp,
     savedViews,
   ] = await Promise.all([
     isQueue
@@ -118,6 +119,7 @@ const initialImportSource: ImportSource | undefined =
     can("candidates:export"),
     can("candidates:edit"),
     can("tasks:read"),
+    can("tasks:write"),
     listMySavedViews("candidates"),
   ]);
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspaceContext.organization.id);
@@ -287,7 +289,7 @@ const initialImportSource: ImportSource | undefined =
           total={directory.total}
           search={search}
           emailTemplates={emailTemplates}
-          access={{ canReject, canDelete, canExport, canAssignOwner: canEditCandidates, canReadTasks }}
+          access={{ canReject, canDelete, canExport, canAssignOwner: canEditCandidates, canReadTasks, canFollowUp }}
         />
       )}
     </div>

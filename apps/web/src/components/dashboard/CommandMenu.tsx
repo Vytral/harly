@@ -19,6 +19,7 @@ import {
   UserX,
   X,
   type LucideIcon,
+  ClipboardPlus,
 } from "lucide-react";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -114,6 +115,7 @@ const CANDIDATE_ACTIONS: Array<{
   { id: "evaluate", icon: ClipboardCheck, permission: "collab:write", shortcut: "candidate.evaluate" },
   { id: "schedule", icon: CalendarClock, permission: "collab:write", shortcut: "candidate.schedule" },
   { id: "email", icon: Mail, permission: "collab:write" },
+  { id: "followUp", icon: ClipboardPlus, permission: "tasks:write", shortcut: "candidate.followUp" },
 ];
 
 const LIST_CLASSES =

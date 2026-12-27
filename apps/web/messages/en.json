@@ -262,7 +262,9 @@
         "review_undo": "Undo the last decision",
         "review_profile": "Open the full profile",
         "review_exit": "Exit the review",
-        "form_save": "Save the section you are editing"
+        "form_save": "Save the section you are editing",
+        "candidate_followUp": "Follow up",
+        "tasks_followUp": "Follow up (on a selected row)"
       },
       "list": "List",
       "review": "Review",
@@ -2580,7 +2582,6 @@
       "edit": "Edit",
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
-      "addFollowUp": "Add follow-up",
       "viewHistory": "View history",
       "portalAccessLink": "Portal access link"
     },
@@ -11375,6 +11376,45 @@
         "unverifiable": "The quote could not be checked."
       },
       "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict."
+    },
+    "followUps": {
+      "menu": "Follow up",
+      "title": "Follow up with {name}",
+      "when": "Come back on",
+      "presets": {
+        "tomorrow": "Tomorrow",
+        "inThreeDays": "In 3 days",
+        "nextWeek": "Next week"
+      },
+      "date": "Date",
+      "wake": "Also bring it back as soon as they reply",
+      "note": "Note (only your team sees it)",
+      "owner": "Who follows up",
+      "me": "{name} (you)",
+      "effect": "Left out of “No movement” until {date}.",
+      "current": "Set for {date}.",
+      "overdue": "Due since {date}.",
+      "save": "Set follow-up",
+      "update": "Save changes",
+      "done": "Done",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Follow-up set for {date}.",
+      "finished": "Follow-up done.",
+      "loading": "Loading…",
+      "section": "Follow-ups",
+      "change": "Change",
+      "wakes": "Or as soon as they reply",
+      "noDate": "No date",
+      "taskTitle": "Follow up with {name}",
+      "errors": {
+        "notAllowed": "Your role does not allow managing follow-ups.",
+        "notFound": "This application is not available to you.",
+        "closed": "This application is closed, so there is nothing to follow up.",
+        "ownerNoAccess": "That person cannot see this application.",
+        "pastDate": "That date is already past for the owner.",
+        "failed": "Could not save the follow-up."
+      }
     }
   },
   "labels": {
@@ -13359,6 +13399,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} asked to reschedule",
         "body": "They can't make the {job} interview."
+      },
+      "followUpReply": {
+        "title": "Follow-up due, the candidate replied: {title}",
+        "body": "Their reply is in the conversation."
       }
     },
     "onboarding": {

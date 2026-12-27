@@ -41,6 +41,7 @@ export const SHORTCUTS = {
   "candidate.reject": { keys: "r", group: "Candidate page" },
   "candidate.evaluate": { keys: "e", group: "Candidate page" },
   "candidate.schedule": { keys: "s", group: "Candidate page" },
+  "candidate.followUp": { keys: "f", group: "Candidate page" },
 
   "inbox.next": { keys: "j", group: "Inbox" },
   "inbox.prev": { keys: "k", group: "Inbox" },
@@ -67,6 +68,9 @@ export const SHORTCUTS = {
   "review.undo": { keys: "u", group: "Review" },
   "review.profile": { keys: ".", group: "Review" },
   "review.exit": { keys: "Escape", group: "Review" },
+
+  // On a focused row or card, where it wins over `list.search`: see features/tasks/follow-up-key.
+  "tasks.followUp": { keys: "f", group: "Tasks" },
 
   "form.save": { keys: "mod+s", group: "Settings" },
 } as const satisfies Record<string, ShortcutDef>;

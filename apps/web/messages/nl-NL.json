@@ -262,7 +262,9 @@
         "review_undo": "Laatste besluit ongedaan maken",
         "review_profile": "Volledig profiel openen",
         "review_exit": "Beoordeling afsluiten",
-        "form_save": "De sectie die je bewerkt opslaan"
+        "form_save": "De sectie die je bewerkt opslaan",
+        "candidate_followUp": "Opvolgen",
+        "tasks_followUp": "Opvolgen (op een geselecteerde rij)"
       },
       "list": "Lijst",
       "review": "Beoordelen",
@@ -2580,7 +2582,6 @@
       "edit": "Bewerken",
       "download": "Downloaden",
       "resumePreviewFor": "Voorbeeld van het cv van {name}",
-      "addFollowUp": "Opvolging toevoegen",
       "viewHistory": "Geschiedenis bekijken",
       "portalAccessLink": "Toegangslink voor het portaal"
     },
@@ -11375,6 +11376,45 @@
         "unverifiable": "Het citaat kon niet worden gecontroleerd."
       },
       "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel."
+    },
+    "followUps": {
+      "menu": "Opvolgen",
+      "title": "{name} opvolgen",
+      "when": "Terugkomen op",
+      "presets": {
+        "tomorrow": "Morgen",
+        "inThreeDays": "Over 3 dagen",
+        "nextWeek": "Volgende week"
+      },
+      "date": "Datum",
+      "wake": "Ook terughalen zodra er antwoord komt",
+      "note": "Notitie (alleen je team ziet die)",
+      "owner": "Wie volgt op",
+      "me": "{name} (jij)",
+      "effect": "Tot {date} niet onder ‘Geen beweging’.",
+      "current": "Gepland op {date}.",
+      "overdue": "Te doen sinds {date}.",
+      "save": "Opvolging plannen",
+      "update": "Wijzigingen opslaan",
+      "done": "Klaar",
+      "saving": "Opslaan…",
+      "cancel": "Annuleren",
+      "saved": "Opvolging gepland op {date}.",
+      "finished": "Opvolging afgerond.",
+      "loading": "Laden…",
+      "section": "Opvolgingen",
+      "change": "Wijzigen",
+      "wakes": "Of zodra er antwoord komt",
+      "noDate": "Geen datum",
+      "taskTitle": "{name} opvolgen",
+      "errors": {
+        "notAllowed": "Met jouw rol kun je geen opvolgingen beheren.",
+        "notFound": "Je hebt geen toegang tot deze sollicitatie.",
+        "closed": "Deze sollicitatie is gesloten, er valt niets op te volgen.",
+        "ownerNoAccess": "Die persoon kan deze sollicitatie niet zien.",
+        "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
+        "failed": "De opvolging kon niet worden opgeslagen."
+      }
     }
   },
   "labels": {
@@ -13359,6 +13399,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} heeft gevraagd om te verzetten",
         "body": "Die kan niet naar het gesprek voor {job}."
+      },
+      "followUpReply": {
+        "title": "Opvolging nu, er is geantwoord: {title}",
+        "body": "Het antwoord staat in het gesprek."
       }
     },
     "onboarding": {

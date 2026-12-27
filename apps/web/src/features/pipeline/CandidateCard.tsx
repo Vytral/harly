@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
@@ -27,6 +27,9 @@ import {
   type PipelineOrigin,
 } from "@/features/candidates/origin";
 import { useDaysSince } from "@/lib/date-hydration";
+import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { onFollowUpKey } from "@/features/tasks/follow-up-key";
 import { cn } from "@/lib/utils";
 import { scoreBand, type ScoreBand } from "@/lib/evaluation/score-band";
 import { HiddenScore, useScoreSentence } from "@/features/evaluations/ui/ScoreSummary";
@@ -175,7 +178,11 @@ export function CandidateCard({
     application.id,
   ) as Route;
 
+  const [followUp, setFollowUp] = useState(false);
+  useDeclaredShortcut("tasks.followUp");
+
   return (
+    <>
     <article
       ref={setNodeRef}
       role="link"
@@ -199,6 +206,7 @@ export function CandidateCard({
         }
       }}
       onKeyDown={(event) => {
+        if (application.status === "active") onFollowUpKey(event, () => setFollowUp(true));
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -328,6 +336,21 @@ export function CandidateCard({
         </button>
       </div>
     </article>
+    {/* Outside the card, so its clicks and keys never open the profile. */}
+    {followUp ? (
+      <FollowUpDialog
+        open
+        onOpenChange={setFollowUp}
+        name={fullName}
+        target={{
+          candidateId: application.candidateId,
+          applicationId: application.id,
+          jobId: application.jobId,
+          jobTitle: application.jobTitle,
+        }}
+      />
+    ) : null}
+    </>
   );
 }
 

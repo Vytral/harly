@@ -262,7 +262,9 @@
         "review_undo": "Annuler la dernière décision",
         "review_profile": "Ouvrir le profil complet",
         "review_exit": "Quitter la revue",
-        "form_save": "Enregistrer la section en cours"
+        "form_save": "Enregistrer la section en cours",
+        "candidate_followUp": "Relance",
+        "tasks_followUp": "Relance (sur une ligne sélectionnée)"
       },
       "list": "Liste",
       "review": "Revue",
@@ -2580,7 +2582,6 @@
       "edit": "Modifier",
       "download": "Télécharger",
       "resumePreviewFor": "Aperçu du CV de {name}",
-      "addFollowUp": "Ajouter un suivi",
       "viewHistory": "Voir l’historique",
       "portalAccessLink": "Lien d'accès au portail"
     },
@@ -11375,6 +11376,45 @@
         "unverifiable": "La citation n’a pas pu être vérifiée."
       },
       "criteriaWithheld": "Ces critères sont privés. Vous voyez la note, mais pas chaque verdict."
+    },
+    "followUps": {
+      "menu": "Relance",
+      "title": "Relancer {name}",
+      "when": "Y revenir le",
+      "presets": {
+        "tomorrow": "Demain",
+        "inThreeDays": "Dans 3 jours",
+        "nextWeek": "La semaine prochaine"
+      },
+      "date": "Date",
+      "wake": "Y revenir aussi dès qu'une réponse arrive",
+      "note": "Note (visible par votre équipe uniquement)",
+      "owner": "Qui relance",
+      "me": "{name} (vous)",
+      "effect": "Absente de « Sans mouvement » jusqu'au {date}.",
+      "current": "Prévue le {date}.",
+      "overdue": "À faire depuis le {date}.",
+      "save": "Programmer la relance",
+      "update": "Enregistrer",
+      "done": "Terminée",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "saved": "Relance programmée le {date}.",
+      "finished": "Relance terminée.",
+      "loading": "Chargement…",
+      "section": "Relances",
+      "change": "Modifier",
+      "wakes": "Ou dès qu'une réponse arrive",
+      "noDate": "Sans date",
+      "taskTitle": "Relancer {name}",
+      "errors": {
+        "notAllowed": "Votre rôle ne permet pas de gérer les relances.",
+        "notFound": "Cette candidature ne vous est pas accessible.",
+        "closed": "Cette candidature est close : il n'y a rien à relancer.",
+        "ownerNoAccess": "Cette personne ne peut pas voir cette candidature.",
+        "pastDate": "Cette date est déjà passée pour la personne responsable.",
+        "failed": "Impossible d'enregistrer la relance."
+      }
     }
   },
   "labels": {
@@ -13359,6 +13399,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} a demandé à reporter",
         "body": "Cette personne ne peut pas assister à l’entretien pour {job}."
+      },
+      "followUpReply": {
+        "title": "Relance à faire, une réponse est arrivée : {title}",
+        "body": "La réponse se trouve dans la conversation."
       }
     },
     "onboarding": {
