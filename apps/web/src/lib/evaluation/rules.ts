@@ -111,6 +111,10 @@ export type EvaluationMetadata = {
   candidateFactsHash: string;
   /** Fingerprint of the structured criteria the matcher ran against. */
   rubricHash: string;
+  /** Published criteria version and, for AI, the model and prompt behind the verdicts. */
+  rubricId?: string;
+  modelId?: string;
+  promptVersion?: string;
   /** Phase 6 (§5.1): semantic model identity, present only when assist applied. */
   semanticModelVersion?: string;
   configuration: EvaluationSnapshotConfiguration;
