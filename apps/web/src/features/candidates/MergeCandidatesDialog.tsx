@@ -20,7 +20,7 @@ import {
   previewCandidateMergeAction,
 } from "@/features/candidates/merge-actions";
 import type { MergeFieldKey, MergeSide } from "@/features/candidates/merge-fields";
-import type { MergePreview } from "@/features/candidates/merge";
+import type { MergeBlocker, MergeCandidateSummary, MergePreview } from "@/features/candidates/merge";
 import { toast } from "@/lib/notification-island/toast";
 
 const MOVE_KEYS = [
@@ -42,6 +42,8 @@ const MOVE_KEYS = [
   "documents",
 ] as const;
 
+const LOSS_KEYS = ["sessions", "password", "links", "invitations", "tags", "poolEntry"] as const;
+
 type Candidate = { candidateId: string; fullName: string };
 
 /**
@@ -54,6 +56,7 @@ export function MergeCandidatesDialog({
   onOpenChange,
   current,
   other,
+  onMerged,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -61,12 +64,19 @@ export function MergeCandidatesDialog({
   current: Candidate;
   /** The suspected duplicate. */
   other: Candidate;
+  /** Stay on the current screen instead of opening the merged profile. */
+  onMerged?: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size="lg" className="max-h-[90dvh] overflow-y-auto">
         {open ? (
-          <MergeForm current={current} other={other} onClose={() => onOpenChange(false)} />
+          <MergeForm
+            current={current}
+            other={other}
+            onMerged={onMerged}
+            onClose={() => onOpenChange(false)}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -76,10 +86,12 @@ export function MergeCandidatesDialog({
 function MergeForm({
   current,
   other,
+  onMerged,
   onClose,
 }: {
   current: Candidate;
   other: Candidate;
+  onMerged?: () => void;
   onClose: () => void;
 }) {
   const [swapped, setSwapped] = useState(false);
@@ -93,6 +105,7 @@ function MergeForm({
       duplicate={duplicate}
       swapTarget={swapped ? current : other}
       onSwap={() => setSwapped((value) => !value)}
+      onMerged={onMerged}
       onClose={onClose}
     />
   );
@@ -103,21 +116,22 @@ function MergeBody({
   duplicate,
   swapTarget,
   onSwap,
+  onMerged,
   onClose,
 }: {
   survivor: Candidate;
   duplicate: Candidate;
   swapTarget: Candidate;
   onSwap: () => void;
+  onMerged?: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations("features.candidates.merge");
   const fields = useTranslations("features.candidates.merge.fields");
   const router = useRouter();
-  const [loaded, setLoaded] = useState<{
-    preview: MergePreview;
-    blockers: string[];
-  } | null>(null);
+  const [loaded, setLoaded] = useState<{ preview: MergePreview } | null>(null);
+  const blockerText = (blocker: MergeBlocker) =>
+    t(`blockers.${blocker.code}`, { job: blocker.code === "sameJob" ? blocker.jobTitle : "" });
   const [choices, setChoices] = useState<Partial<Record<MergeFieldKey, MergeSide>>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -129,7 +143,7 @@ function MergeBody({
       duplicateId: duplicate.candidateId,
     }).then((result) => {
       if (!active) return;
-      if (result.success) setLoaded({ preview: result.preview, blockers: result.blockerMessages });
+      if (result.success) setLoaded({ preview: result.preview });
       else setError(result.error);
     });
     return () => {
@@ -147,19 +161,22 @@ function MergeBody({
         fieldChoices: choices,
       });
       if (!result.success) {
-        setError(result.error);
+        setError(result.blocker ? blockerText(result.blocker) : result.error);
         return;
       }
       toast.success(t("merged", { name: survivor.fullName }));
       onClose();
-      router.push(`/dashboard/candidates/${result.survivorId}` as Route);
+      if (onMerged) onMerged();
+      else router.push(`/dashboard/candidates/${result.survivorId}` as Route);
       router.refresh();
     });
   }
 
   const preview = loaded?.preview ?? null;
   const moves = preview ? MOVE_KEYS.filter((key) => preview.moves[key] > 0) : [];
-  const blocked = (loaded?.blockers.length ?? 0) > 0;
+  const blockers = preview?.blockers ?? [];
+  const blocked = blockers.length > 0;
+  const losses = preview ? LOSS_KEYS.filter((key) => preview.losses[key] > 0) : [];
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -176,11 +193,11 @@ function MergeBody({
 
       {preview === null && !error ? <p className="text-sm text-soft-ink">{t("loading")}</p> : null}
 
-      {loaded && loaded.blockers.length > 0 ? (
+      {blocked ? (
         <Callout tone="danger">
           <ul className="list-disc space-y-1 pl-4">
-            {loaded.blockers.map((message) => (
-              <li key={message}>{message}</li>
+            {blockers.map((blocker) => (
+              <li key={blocker.code === "sameJob" ? blocker.jobId : blocker.code}>{blockerText(blocker)}</li>
             ))}
           </ul>
         </Callout>
@@ -188,6 +205,11 @@ function MergeBody({
 
       {preview ? (
         <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Side heading={t("stays")} candidate={preview.survivor} />
+            <Side heading={t("goes")} candidate={preview.duplicate} />
+          </div>
+
           <section className="space-y-1.5">
             <h3 className="text-sm font-medium text-near-ink">{t("movesTitle", { name: duplicate.fullName })}</h3>
             {moves.length === 0 ? (
@@ -202,15 +224,16 @@ function MergeBody({
                 ))}
               </ul>
             )}
-            {preview.duplicate.applications.length > 0 ? (
-              <ul className="mt-2 space-y-0.5 text-xs text-soft-ink">
-                {preview.duplicate.applications.map((application) => (
-                  <li key={application.id}>
-                    {application.jobTitle} ({application.status})
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+          </section>
+
+          <section className="space-y-1.5">
+            <h3 className="text-sm font-medium text-near-ink">{t("lostTitle")}</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm break-words text-soft-ink">
+              <li>{t("losses.profile", { name: duplicate.fullName, email: preview.duplicate.email })}</li>
+              {losses.map((key) => (
+                <li key={key}>{t(`losses.${key}`, { count: preview.losses[key] })}</li>
+              ))}
+            </ul>
           </section>
 
           {preview.conflicts.length > 0 ? (
@@ -271,5 +294,29 @@ function MergeBody({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** One of the two records, as it is now. */
+function Side({ heading, candidate }: { heading: string; candidate: MergeCandidateSummary }) {
+  const t = useTranslations("features.candidates.merge");
+  const statuses = useTranslations("candidates.table");
+  return (
+    <section className="min-w-0 space-y-1 rounded-[var(--radius-inner)] bg-card-inset p-3 text-sm break-words">
+      <h3 className="text-xs font-medium text-soft-ink">{heading}</h3>
+      <p className="font-medium text-near-ink">{candidate.fullName}</p>
+      <p className="text-soft-ink">{candidate.email}</p>
+      {candidate.applications.length === 0 ? (
+        <p className="text-soft-ink">{t("noApplications")}</p>
+      ) : (
+        <ul className="space-y-0.5 text-near-ink">
+          {candidate.applications.map((application) => (
+            <li key={application.id}>
+              {application.jobTitle} · {statuses(application.status as "active")}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

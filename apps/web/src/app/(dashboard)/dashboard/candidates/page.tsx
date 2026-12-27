@@ -69,6 +69,7 @@ function ImportLink({ label }: { label: string }) {
 
 export default async function CandidatesPage({ searchParams }: CandidatesPageProps) {
   const t = await getTranslations("candidates.directory");
+  const tDuplicates = await getTranslations("candidates.duplicates");
   const locale = await getLocale();
   await requirePagePermission("candidates:view");
   const params = await searchParams;
@@ -191,6 +192,9 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
             icon: <Trash2 className="size-3.5" aria-hidden />,
             active: isTrash,
           },
+          ...(canEditCandidates
+            ? [{ href: "/dashboard/candidates/duplicates", label: tDuplicates("tab"), active: false }]
+            : []),
         ]}
       />
 
