@@ -88,7 +88,7 @@ describe.skipIf(!runPipelineIntegration)("candidate expectations (database)", ()
       workspaceId: fx.workspaceId,
       actor: allowAllActor(fx.userId),
       applicationIds: [applicationId],
-      transition: { kind: "move", toStageId, sendEmail: false },
+      transition: { kind: "move", toStageId, notifyCandidate: false },
     });
   const change = (applicationId: string, kind: "reactivate" | "reject") =>
     transitionApplications({
