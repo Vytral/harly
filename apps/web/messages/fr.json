@@ -8584,9 +8584,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Jusqu’à {max} candidatures à la fois ; {count} sont sélectionnées.",
-        "limitNotice": "{count} candidatures sont sélectionnées. Déplacer, embaucher, refuser et réactiver acceptent jusqu’à {max} candidatures à la fois.",
-        "ownerLimitNotice": "L’attribution d’un responsable accepte jusqu’à {max} candidatures.",
-        "keepFirst": "Garder les {max} premières",
         "notShown": "{count, plural, one {# non affichée} other {# non affichées}}",
         "notReopenable": "Seules les candidatures refusées ou retirées peuvent être réactivées."
       },
@@ -8829,7 +8826,7 @@
         "couldNotLoad": "Impossible de charger plus de candidats. Réessayez.",
         "selectAllMatching": "Sélectionner les {count} résultats",
         "selectLimit": "{count} résultats. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
-        "selectedShown": "Les {shown} affichés sont sélectionnés. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
+        "selectedShown": "Les {shown} affichés sont sélectionnés. Ici, {max} au maximum à la fois ; la vue liste permet de tous les atteindre.",
         "filteredDragHint": "Vue filtrée : une carte déposée sur une autre se place à côté d’elle, et les candidats masqués gardent leur ordre. Une carte déposée en bas va à la fin de la colonne, ou après la dernière affichée s’il en reste à charger.",
         "partialDragHint": "Des colonnes sont chargées en partie : une carte déposée en bas se place juste après la dernière affichée."
       }
@@ -13340,7 +13337,8 @@
           "tag": "Étiqueter {count, plural, one {# personne} other {# personnes}}",
           "pool": "Ajouter {count, plural, one {# personne} other {# personnes}}",
           "email": "Écrire à {count, plural, one {# personne} other {# personnes}}"
-        }
+        },
+        "moveNeedsOneJob": "Ces personnes ne relèvent pas toutes du même poste. Filtrez la liste par poste, ou déplacez-les depuis le pipeline de ce poste."
       },
       "error": {
         "notAllowed": "Vous n’êtes pas autorisé à faire cela.",
@@ -13397,7 +13395,9 @@
         "view": "Voir les résultats",
         "dismiss": "Masquer : {action}",
         "undoHint": "L’annulation remet les candidatures à leur place. Elle ne rétablit ni les offres retirées ni les entretiens annulés.",
-        "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé."
+        "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé.",
+        "startedBy": "{action} (lancée par {name})",
+        "formerMember": "un ancien membre"
       }
     }
   },
@@ -15566,6 +15566,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} a mis à jour plusieurs candidatures pour {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} a arrêté votre action groupée. Ce qui est déjà fait reste fait."
       },
       "interviewMovedByCandidate": {
         "title": "{candidateName} a déplacé son entretien",

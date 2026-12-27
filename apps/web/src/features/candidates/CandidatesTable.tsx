@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import {
   Archive,
+  ArrowRightLeft,
   CheckCircle2,
   Download,
   Mail,
@@ -302,6 +303,7 @@ export function CandidatesTable({
   access?: {
     canReject?: boolean;
     canDelete?: boolean;
+    canMove?: boolean;
     canExport?: boolean;
     canAssignOwner?: boolean;
     canFollowUp?: boolean;
@@ -332,6 +334,7 @@ export function CandidatesTable({
   const locale = useLocale();
   const canReject = access?.canReject !== false;
   const canDelete = access?.canDelete !== false;
+  const canMove = access?.canMove !== false;
   const canExport = access?.canExport !== false;
   const canAssignOwner = access?.canAssignOwner !== false;
   const canFollowUp = access?.canFollowUp !== false;
@@ -1030,6 +1033,12 @@ export function CandidatesTable({
             </BulkAction>
           </WithGateReason>
         )}
+        {canMove && background(MAX_BULK_APPLICATIONS) ? (
+          <BulkAction disabled={isPending} onClick={() => openBulk("move")}>
+            <ArrowRightLeft />
+            {tBulk("move")}
+          </BulkAction>
+        ) : null}
         {canReject ? (
           background(MAX_BULK_APPLICATIONS) ? (
             <BulkAction disabled={isPending} onClick={() => openBulk("reject")}>

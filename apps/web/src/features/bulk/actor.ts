@@ -1,7 +1,11 @@
 import "server-only";
 
+import { and, eq } from "drizzle-orm";
+
+import { db, member } from "@harly/db";
+
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
-import { actorHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
+import { actorHasPermission, isUnrestrictedScope, type WorkspaceSearchActor } from "@/features/search/scope";
 import type { Permission } from "@/features/workspaces/permissions";
 
 import type { StoredParams } from "./items";
@@ -35,3 +39,23 @@ export async function memberActor(
 /** Whose permission an operation needs: undoing a move is a move, undoing a rejection reactivates. */
 export const actionOf = (params: StoredParams): BulkOperationAction =>
   params.action === "undo" && params.sourceAction === "move" ? "move" : params.action;
+
+/**
+ * Whether this person also sees, and can stop, the runs other people started:
+ * an owner or admin whose role reaches every job.
+ */
+export async function supervises(actor: WorkspaceSearchActor): Promise<boolean> {
+  if (!isUnrestrictedScope(actor.scope)) return false;
+  const [row] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(
+        eq(member.organizationId, actor.workspaceId),
+        eq(member.userId, actor.userId),
+        eq(member.status, "active"),
+      ),
+    )
+    .limit(1);
+  return row?.role === "owner" || row?.role === "admin";
+}

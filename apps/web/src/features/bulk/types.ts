@@ -137,6 +137,8 @@ export type BulkOperationView = {
   pending: number;
   canceling: boolean;
   undo: BulkUndoState;
+  /** `name` is null once the account is gone. */
+  startedBy: { self: boolean; name: string | null };
   createdAt: string;
 };
 

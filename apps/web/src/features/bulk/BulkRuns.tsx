@@ -112,7 +112,12 @@ export function BulkRuns({ startedId }: { startedId?: string | null }) {
       {shown.length > 0 ? (
         <section aria-label={t("region")} className="space-y-2 px-4 py-2 sm:px-5">
           {shown.map((view) => {
-            const label = t(`label.${view.action}`);
+            const label = view.startedBy.self
+              ? t(`label.${view.action}`)
+              : t("startedBy", {
+                  action: t(`label.${view.action}`),
+                  name: view.startedBy.name ?? t("formerMember"),
+                });
             return active(view) ? (
               <BulkProgress
                 key={view.id}
@@ -159,11 +164,11 @@ export function BulkRuns({ startedId }: { startedId?: string | null }) {
           title={t(`label.${report.view.action}`)}
           result={report.result}
           csvFileName="bulk-results.csv"
-          onRetry={() => {
+          onRetry={report.view.startedBy.self ? () => {
             const { id } = report.view;
             setReport(null);
             void retryBulkAction(id).then(reload);
-          }}
+          } : undefined}
           undo={
             report.view.undo === "none"
               ? undefined

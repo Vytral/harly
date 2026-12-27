@@ -8715,9 +8715,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Up to {max} applications at a time; {count} are selected.",
-        "limitNotice": "{count} applications are selected. Move, hire, reject and reactivate take up to {max} at a time.",
-        "ownerLimitNotice": "Assigning an owner takes up to {max}.",
-        "keepFirst": "Keep the first {max} selected",
         "notShown": "{count, plural, one {# not shown on screen} other {# not shown on screen}}",
         "notReopenable": "Only rejected or withdrawn applications can be reactivated."
       },
@@ -8960,7 +8957,7 @@
         "couldNotLoad": "Could not load more candidates. Try again.",
         "selectAllMatching": "Select all {count} matching",
         "selectLimit": "{count} match. Up to {max} can be selected at a time.",
-        "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time.",
+        "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time here; the list view reaches everyone.",
         "filteredDragHint": "Filtered view: a card you drop onto another goes next to it, and hidden candidates keep their order. A card dropped at the bottom goes to the end of the column, or after the last one shown if more are not loaded.",
         "partialDragHint": "Columns are partly loaded: a card dropped at the bottom goes right after the last one shown."
       }
@@ -13340,7 +13337,8 @@
           "tag": "Tag {count, plural, one {# person} other {# people}}",
           "pool": "Add {count, plural, one {# person} other {# people}}",
           "email": "Email {count, plural, one {# person} other {# people}}"
-        }
+        },
+        "moveNeedsOneJob": "These people are not all in one job. Filter the list by job, or move them from that job's pipeline."
       },
       "error": {
         "notAllowed": "You are not allowed to do this.",
@@ -13397,7 +13395,9 @@
         "view": "View results",
         "dismiss": "Dismiss: {action}",
         "undoHint": "Undo puts applications back. It does not restore withdrawn offers or canceled interviews.",
-        "undoEmailSent": "Undo is not possible because an email has already been sent."
+        "undoEmailSent": "Undo is not possible because an email has already been sent.",
+        "startedBy": "{action} (started by {name})",
+        "formerMember": "a former member"
       }
     }
   },
@@ -15566,6 +15566,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} updated several applications for {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} stopped your bulk action. What was already done stays done."
       },
       "interviewMovedByCandidate": {
         "title": "{candidateName} moved their interview",
