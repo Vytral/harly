@@ -29,6 +29,14 @@ import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { normalizeHireWithoutOfferReason } from "@/features/applications/next-steps";
 import { buildApplicationEventPayload } from "@/features/applications/application-events";
+import {
+  runHooksAfterCommit,
+  runHooksInTransaction,
+} from "@/features/applications/hooks/run";
+import type {
+  ApplicationTransitionedContext,
+  TransitionSource,
+} from "@/features/applications/hooks/types";
 import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
 import {
   sendPipelineEmails,
@@ -95,11 +103,18 @@ import { emitWebhookEvent } from "@/server/webhooks/emit";
  *  - hiring needs an accepted offer on the application, or an explicit
  *    `withoutOfferReason` that is recorded (the step-gating rule of
  *    `features/applications/next-steps.ts`, enforced here for every caller).
+ *
+ * What other features do on a transition lives in `features/applications/hooks`.
  */
 
 const log = createLogger("application-transitions");
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export type { TransitionSource };
+
+/** The longest a rejection can be held with `holdSeconds`. */
+const MAX_HOLD_SECONDS = 24 * 60 * 60;
 
 /** What a caller supplies to reject: validated against the catalog by the core. */
 export type RejectionInput = z.input<typeof rejectionDecisionSchema>;
@@ -223,6 +238,21 @@ export function permissionForTransition(kind: TransitionKind): TransitionPermiss
   }
 }
 
+type ExpectedState = { stageId: string; status: ApplicationOutcome };
+
+/**
+ * The caller decided on a state that is no longer true. Not retried: the person
+ * has to see `current` and decide again.
+ */
+export class ExpectedStateConflictError extends Error {
+  constructor(
+    readonly current: ReadonlyArray<{ applicationId: string } & ExpectedState>,
+  ) {
+    super("The application changed since it was shown. Review it and decide again.");
+    this.name = "ExpectedStateConflictError";
+  }
+}
+
 /** Message of the `offerRequired` refusal, for API and automation callers. */
 export const OFFER_REQUIRED_MESSAGE =
   "Hiring needs an accepted offer on this application. To hire without an offer, give a reason (withoutOfferReason).";
@@ -298,6 +328,8 @@ export type TransitionEffects = {
   closedApplicationIds: string[];
   /** Job auto-close caused by a hire (openings filled); publish after commit. */
   jobEffects: JobLifecycleEffects[];
+  /** One per application that changed, for the after-commit hooks. */
+  transitioned: ApplicationTransitionedContext[];
 };
 
 export type AppliedTransition = {
@@ -358,6 +390,8 @@ type ApplyContext = {
   /** Next pipeline order per stage, so a bulk move appends in sequence. */
   nextOrder: Map<string, number>;
   reorder?: readonly string[];
+  source?: TransitionSource;
+  holdSeconds?: number;
 };
 
 type PlannedTransition = ApplicationTransition;
@@ -406,6 +440,18 @@ async function resolveRejection(
     templateId: decision.templateId,
     emailDelayHours: decision.sendEmail ? (decision.emailDelayHours ?? 0) : 0,
   };
+}
+
+/** When a held rejection is due: the longer of the email delay and the hold. */
+function rejectionSendAt(
+  delayHours: number,
+  holdSeconds: number | undefined,
+  now: Date,
+): Date | undefined {
+  const delayed = rejectionEmailSendAt(delayHours, now);
+  if (!holdSeconds || holdSeconds <= 0) return delayed;
+  const held = new Date(now.getTime() + Math.min(holdSeconds, MAX_HOLD_SECONDS) * 1000);
+  return delayed && delayed > held ? delayed : held;
 }
 
 // ---------------------------------------------------------------------------
@@ -525,6 +571,7 @@ async function applyToApplication(
     closedOffers: [],
     closedApplicationIds: [],
     jobEffects: [],
+    transitioned: [],
   };
 
   if (
@@ -592,7 +639,7 @@ async function applyToApplication(
     rejection?.sendEmail &&
     row.candidateEmail &&
     toStage
-      ? rejectionEmailSendAt(rejection.emailDelayHours, now)
+      ? rejectionSendAt(rejection.emailDelayHours, ctx.holdSeconds, now)
       : undefined;
   if (heldRejectionUntil) await assertNoSentOffer(tx, ctx.workspaceId, application.id);
   const [updated] = await tx
@@ -844,6 +891,25 @@ async function applyToApplication(
 
   if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
 
+  const transitioned: ApplicationTransitionedContext = {
+    workspaceId: ctx.workspaceId,
+    application: updated,
+    previousStatus,
+    status: nextStatus,
+    fromStageId: application.currentStageId,
+    toStageId,
+    stageChanged,
+    statusChanged,
+    actorUserId: ctx.actorUserId,
+    sibling,
+    source: ctx.source ?? null,
+    heldRejectionUntil: heldRejectionUntil ?? null,
+    automationRunId: ctx.automationRunId ?? null,
+    occurredAt: now,
+  };
+  await runHooksInTransaction("transitioned", tx, transitioned);
+  effects.transitioned.push(transitioned);
+
   if (nextStatus === "hired" && statusChanged && !sibling) {
     // Filling the last opening closes the job, in this same transaction.
     const filled = await onApplicationHired({
@@ -869,6 +935,7 @@ async function applyToApplication(
       effects.events.push(...withdrawn.events);
       effects.closedOffers.push(...withdrawn.closedOffers);
       effects.closedApplicationIds.push(...withdrawn.closedApplicationIds);
+      effects.transitioned.push(...withdrawn.transitioned);
     }
   }
 
@@ -1061,6 +1128,7 @@ export async function applyTransitionInTx(
     transition: Exclude<ApplicationTransition, { kind: "reject" }>;
     extras?: TransitionExtras;
     automationRunId?: string;
+    source?: TransitionSource;
   },
 ): Promise<AppliedTransition> {
   await tx
@@ -1080,6 +1148,7 @@ export async function applyTransitionInTx(
     actorUserId: input.actorUserId,
     database: db,
     automationRunId: input.automationRunId,
+    source: input.source,
   });
   return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
 }
@@ -1092,6 +1161,8 @@ async function buildApplyContext(
     database: typeof db;
     automationRunId?: string;
     reorder?: readonly string[];
+    source?: TransitionSource;
+    holdSeconds?: number;
   },
 ): Promise<ApplyContext> {
   const [settings] = await tx
@@ -1107,6 +1178,8 @@ async function buildApplyContext(
     showApplicationStatus: settings?.show !== false,
     nextOrder: new Map(),
     reorder: input.reorder,
+    source: input.source,
+    holdSeconds: input.holdSeconds,
   };
 }
 
@@ -1161,7 +1234,8 @@ async function loadContextRows(
 /**
  * Everything that must not run inside the transaction: realtime publish,
  * awaited webhooks (stable event ids, so a retry never duplicates), DocuSeal
- * revocation of deferred offers, interview cancellations and candidate emails.
+ * revocation of deferred offers, interview cancellations, candidate emails and
+ * last the after-commit hooks.
  */
 export async function finishTransitionEffects(input: {
   workspaceId: string;
@@ -1216,6 +1290,9 @@ export async function finishTransitionEffects(input: {
     input.actorUserId ?? undefined,
     { database },
   );
+  for (const context of input.effects.flatMap((effect) => effect.transitioned)) {
+    await runHooksAfterCommit("transitioned", context, database);
+  }
   return { emailWarning: summary.emailWarning };
 }
 
@@ -1302,13 +1379,32 @@ export async function transitionApplications(input: {
   /** Retry a lost optimistic race (default true). */
   retryOnConflict?: boolean;
   database?: typeof db;
+  /**
+   * Refuse with `ExpectedStateConflictError` unless every application is still
+   * in this stage and status once its row is locked.
+   */
+  expected?: ExpectedState;
+  /**
+   * Hold a rejection that emails the candidate for this long (at most 24 h),
+   * exactly like a delayed rejection: nothing candidate-facing changes before.
+   * Without an email there is nothing to hold.
+   */
+  holdSeconds?: number;
+  source?: TransitionSource;
+  /**
+   * Writes committed together with the transition (bulk item status). Also
+   * sees the applications that did not change.
+   */
+  inTransaction?: (tx: Tx, applied: readonly AppliedTransition[]) => Promise<void>;
 }): Promise<TransitionResult> {
   const database = input.database ?? db;
   const applicationIds = [...new Set(input.applicationIds)];
   if (
     applicationIds.length === 0 ||
     applicationIds.length > MAX_BULK_APPLICATIONS ||
-    applicationIds.length !== input.applicationIds.length
+    applicationIds.length !== input.applicationIds.length ||
+    // A hold that is not a number must not turn into "email at once".
+    Number.isNaN(input.holdSeconds)
   ) {
     throw new TransitionError("invalidTransition");
   }
@@ -1362,6 +1458,23 @@ export async function transitionApplications(input: {
       if (locked.length !== applicationIds.length || rows.length !== applicationIds.length) {
         throw new TransitionError("notFound", "One or more applications were not found.");
       }
+      const { expected } = input;
+      if (
+        expected &&
+        rows.some(
+          ({ application }) =>
+            application.currentStageId !== expected.stageId ||
+            application.status !== expected.status,
+        )
+      ) {
+        throw new ExpectedStateConflictError(
+          rows.map(({ application }) => ({
+            applicationId: application.id,
+            stageId: application.currentStageId,
+            status: application.status,
+          })),
+        );
+      }
       // Hiring withdraws the candidate's other applications. Two selected
       // applications of one candidate cannot both be hired: the first hire
       // would withdraw the second, whose row above is already stale.
@@ -1372,11 +1485,14 @@ export async function transitionApplications(input: {
         database,
         automationRunId: input.automationRunId,
         reorder: planned.kind === "move" ? planned.orderedApplicationIds : undefined,
+        source: input.source,
+        holdSeconds: input.holdSeconds,
       });
       const results: AppliedTransition[] = [];
       for (const row of rows) {
         results.push(await applyToApplication(tx, ctx, row, planned, rejection, null));
       }
+      await input.inTransaction?.(tx, results);
       return results;
     })
       .catch((error: unknown) => {
