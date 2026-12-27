@@ -9,7 +9,6 @@ import {
   emailOutbox,
   interviewInvitations,
   interviewParticipants,
-  interviews,
   rateLimitBuckets,
 } from "@harly/db";
 
@@ -325,26 +324,30 @@ export async function notifyAbandonedSyncs(options: TickOptions = {}): Promise<n
 
   let told = 0;
   for (const row of rows) {
-    const context = await loadInvitationContext(row.invitation_id);
-    if (!context) continue;
-    const { invitation } = context;
-    const people = await db
-      .select({ userId: interviewParticipants.userId })
-      .from(interviewParticipants)
-      .where(eq(interviewParticipants.interviewId, row.interview_id));
-    await notifyEffectsFailed({
-      workspaceId: invitation.workspaceId,
-      invitationId: invitation.id,
-      applicationId: invitation.applicationId,
-      candidateId: invitation.candidateId,
-      candidateName: `${context.candidate.firstName} ${context.candidate.lastName}`.trim(),
-      jobTitle: context.job.title,
-      createdById: invitation.createdById,
-      interviewId: row.interview_id,
-      interviewerIds: people.map((person) => person.userId),
-      what: row.provider,
-    });
-    told += 1;
+    try {
+      const context = await loadInvitationContext(row.invitation_id);
+      if (!context) continue;
+      const { invitation } = context;
+      const people = await db
+        .select({ userId: interviewParticipants.userId })
+        .from(interviewParticipants)
+        .where(eq(interviewParticipants.interviewId, row.interview_id));
+      await notifyEffectsFailed({
+        workspaceId: invitation.workspaceId,
+        invitationId: invitation.id,
+        applicationId: invitation.applicationId,
+        candidateId: invitation.candidateId,
+        candidateName: `${context.candidate.firstName} ${context.candidate.lastName}`.trim(),
+        jobTitle: context.job.title,
+        createdById: invitation.createdById,
+        interviewId: row.interview_id,
+        interviewerIds: people.map((person) => person.userId),
+        what: row.provider,
+      });
+      told += 1;
+    } catch (error) {
+      log.error({ error, interviewId: row.interview_id }, "abandoned sync notice failed");
+    }
   }
   return told;
 }
