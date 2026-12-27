@@ -3332,9 +3332,18 @@ export const emailOutbox = pgTable(
     actorId: text("actor_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    // Who the message is about, for the communication log. Plain ids without a
+    // foreign key: a row may be queued about a record that is being deleted,
+    // and enqueueing must not fail for it. Erasure removes the rows.
+    candidateId: uuid("candidate_id"),
+    applicationId: uuid("application_id"),
     ...timestamps(),
   },
   (table) => [
+    // Partial: rows written before 0.7.0 carry no candidate.
+    index("email_outbox_candidate_idx")
+      .on(table.workspaceId, table.candidateId, table.createdAt)
+      .where(sql`${table.candidateId} is not null`),
     index("email_outbox_workspace_status_retry_idx").on(
       table.workspaceId,
       table.status,
@@ -7134,3 +7143,152 @@ export const mcpTokens = pgTable(
     check("mcp_tokens_kind_check", sql`${table.kind} in ('access', 'refresh')`),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Team notifications (0.7.0)
+// ---------------------------------------------------------------------------
+
+/** A member's own preferences. No row means the workspace or built-in defaults. */
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    categories: jsonb("categories")
+      .$type<NotificationCategoryPreferences>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    // Minute of the local day the digest is due.
+    digestMinute: integer("digest_minute").default(480).notNull(),
+    // Allowed weekdays, 0 (Sunday) to 6. NULL = every day.
+    digestDays: integer("digest_days").array(),
+    quietStart: integer("quiet_start"),
+    quietEnd: integer("quiet_end"),
+    timezone: text("timezone"),
+    ...timestamps(),
+  },
+  (table) => [
+    primaryKey({
+      name: "notification_preferences_pk",
+      columns: [table.workspaceId, table.userId],
+    }),
+    check(
+      "notification_preferences_digest_minute_check",
+      sql`${table.digestMinute} between 0 and 1439`,
+    ),
+    check(
+      "notification_preferences_digest_days_check",
+      sql`${table.digestDays} <@ array[0, 1, 2, 3, 4, 5, 6]`,
+    ),
+    check(
+      "notification_preferences_quiet_check",
+      sql`num_nulls(${table.quietStart}, ${table.quietEnd}) in (0, 2) and ${table.quietStart} between 0 and 1439 and ${table.quietEnd} between 0 and 1439`,
+    ),
+  ],
+);
+
+/** Follow or mute one job or one candidate. */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id").references(() => candidates.id, {
+      onDelete: "cascade",
+    }),
+    state: text("state").$type<"following" | "muted">().notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "subscriptions_target_check",
+      sql`num_nonnulls(${table.jobId}, ${table.candidateId}) = 1`,
+    ),
+    check(
+      "subscriptions_state_check",
+      sql`${table.state} in ('following', 'muted')`,
+    ),
+    // NULLs are distinct, so each index only constrains its own target.
+    uniqueIndex("subscriptions_user_job_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.jobId,
+    ),
+    uniqueIndex("subscriptions_user_candidate_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.candidateId,
+    ),
+    index("subscriptions_job_idx").on(table.jobId),
+    index("subscriptions_candidate_idx").on(table.candidateId),
+  ],
+);
+
+/** Team emails waiting to be batched. Holds ids and enum values, never text. */
+export const teamEmailQueue = pgTable(
+  "team_email_queue",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    category: text("category").notNull(),
+    type: text("type").notNull(),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id").references(() => candidates.id, {
+      onDelete: "cascade",
+    }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
+    params: jsonb("params")
+      .$type<Record<string, string | number | boolean | null>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    mode: text("mode").$type<"batch" | "digest" | "deferred">().notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    // Set when claimed. Cascade: a purged outbox row must not make its items
+    // look unclaimed and be sent again.
+    outboxId: uuid("outbox_id").references(() => emailOutbox.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "team_email_queue_mode_check",
+      sql`${table.mode} in ('batch', 'digest', 'deferred')`,
+    ),
+    uniqueIndex("team_email_queue_dedupe_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.dedupeKey,
+    ),
+    // Cross-workspace scan of the flush job.
+    index("team_email_queue_due_idx")
+      .on(table.dueAt)
+      .where(sql`${table.outboxId} is null`),
+    index("team_email_queue_outbox_idx").on(table.outboxId),
+    index("team_email_queue_candidate_idx").on(table.candidateId),
+  ],
+);
+
+export type NotificationPreference = typeof notificationPreferences.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type TeamEmailQueueRow = typeof teamEmailQueue.$inferSelect;
