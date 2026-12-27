@@ -7190,7 +7190,7 @@
         "deleteEndpointDescription": "A Harly deixa de enviar eventos para <code>{url}</code>, e o histórico de entregas é removido. Essa ação não pode ser desfeita.",
         "deleteEndpoint": "Excluir endpoint",
         "rotateSecretTitle": "Rotacionar o segredo de assinatura?",
-        "rotateSecretDescription": "O segredo antigo deixa de funcionar imediatamente. Atualize seu servidor com o novo agora, ou ele vai rejeitar as requisições da Harly.",
+        "rotateSecretDescription": "Você recebe um segredo novo, mostrado uma única vez. Enquanto os dois valerem, a Harly continua assinando com o antigo e adiciona um segundo cabeçalho assinado com o novo.",
         "rotateSecret": "Rotacionar segredo",
         "newSigningSecret": "Novo segredo de assinatura",
         "endpointCreated": "Endpoint criado",
@@ -7204,7 +7204,8 @@
           "active": "Ativo",
           "paused": "Pausado",
           "failing": "Com falhas",
-          "new": "Aguardando o primeiro evento"
+          "new": "Aguardando o primeiro evento",
+          "off": "Desativado"
         },
         "noDeliveriesYet": "Nenhuma entrega ainda",
         "lastDelivered": "Última entrega {at}",
@@ -7275,7 +7276,58 @@
         "statusFailed": "Falhou",
         "attempts": "{count, plural, one {# tentativa} other {# tentativas}}",
         "nextAutomaticRetry": "Próxima tentativa automática {when}",
-        "retry": "Repetir"
+        "retry": "Repetir",
+        "overlapLegend": "Manter o segredo antigo por",
+        "overlap": {
+          "h24": "24 horas (recomendado)",
+          "h1": "1 hora",
+          "h168": "7 dias",
+          "h0": "Nada: deixa de funcionar agora (se vazou)"
+        },
+        "rotationTitle": "O segredo antigo para de assinar {when}",
+        "rotationBody": "Até lá, confira o segredo novo com <code>X-Harly-Signature-256-New</code>. Depois ele assinará <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Desativar o segredo antigo agora",
+        "oldSecretRetired": "Segredo antigo desativado",
+        "turnOff": "Desativar (os eventos não são guardados)",
+        "turnOn": "Ativar",
+        "endpointTurnedOff": "Endpoint desativado",
+        "endpointTurnedOn": "Endpoint ativado",
+        "pausedTitle": "Pausado {when}",
+        "pausedBody": "{count, plural, =0 {Nada na fila. Os novos eventos ficam na fila até você retomar.} one {# entrega na fila. Os novos eventos ficam na fila até você retomar.} other {# entregas na fila. Os novos eventos ficam na fila até você retomar.}}",
+        "resume": "Retomar",
+        "resumeAndReplay": "Retomar e reenviar as que falharam",
+        "resumedAndReplayed": "{count, plural, =0 {Retomado} one {Retomado. # entrega de volta à fila} other {Retomado. # entregas de volta à fila}}",
+        "onlyFor": "Somente para: {list}",
+        "anotherJob": "Uma vaga que você não pode ver",
+        "filterTitle": "Somente para algumas vagas (opcional)",
+        "filterHelp": "Escolha vagas ou departamentos, ou nada para todas. Eventos que não são sobre uma vaga, como um novo candidato, são sempre enviados.",
+        "filterJobs": "Somente estas vagas",
+        "filterDepartments": "Somente estes departamentos",
+        "filterNoJobs": "Ainda não há vagas.",
+        "showExample": "Ver exemplo",
+        "hideExample": "Ocultar exemplo",
+        "searchLabel": "Buscar entregas",
+        "searchPlaceholder": "ID de registro, evento ou entrega, código de status ou erro",
+        "search": "Buscar",
+        "statusFilter": "Filtrar por status",
+        "eventFilter": "Filtrar por evento",
+        "anyStatus": "Qualquer status",
+        "anyEvent": "Qualquer evento",
+        "statusWaiting": "Na fila",
+        "noMatches": "Nenhuma entrega encontrada",
+        "noMatchesHint": "Mude a busca ou os filtros.",
+        "loadOlder": "Mostrar entregas mais antigas",
+        "replayMark": "Reenvio",
+        "replayFailedSince": "Reenviar o que falhou",
+        "replayFailed": "Reenviar falhas",
+        "period": {
+          "h1": "na última hora",
+          "h24": "nas últimas 24 horas",
+          "h168": "nos últimos 7 dias",
+          "h720": "nos últimos 30 dias"
+        },
+        "replayQueued": "{count, plural, =0 {Nada para reenviar} one {# entrega de volta à fila} other {# entregas de volta à fila}}{skipped, plural, =0 {} one {. # não pode mais ser enviada} other {. # não podem mais ser enviadas}}",
+        "replayQueuedMore": "{count} entregas de volta à fila. Há mais: reenvie de novo em instantes."
       }
     },
     "documentTemplates": {
@@ -16015,7 +16067,10 @@
           "scorecardSubmitted": "Alguém envia ou atualiza o feedback de uma entrevista.",
           "applicationOwnerChanged": "Uma candidatura é atribuída a outro responsável ou fica sem responsável.",
           "candidateTagAdded": "Uma tag é adicionada a um candidato. O evento leva apenas identificadores.",
-          "candidateTagRemoved": "Uma tag é removida de um candidato. O evento leva apenas identificadores."
+          "candidateTagRemoved": "Uma tag é removida de um candidato. O evento leva apenas identificadores.",
+          "criteriaPublished": "Novos critérios de avaliação de uma vaga são publicados.",
+          "evaluationReviewed": "Alguém confirma ou muda um veredito.",
+          "evaluationRunCompleted": "Uma reavaliação termina."
         }
       }
     },
@@ -16399,6 +16454,10 @@
       "feedbackReminder": {
         "title": "{actor} está esperando seu feedback sobre {candidateName}",
         "body": "{job}"
+      },
+      "webhookPaused": {
+        "title": "Webhook pausado",
+        "body": "As entregas para {host} falhavam sem parar, então a Harly pausou o endpoint. Os novos eventos estão na fila."
       }
     },
     "onboarding": {
@@ -18157,8 +18216,15 @@
         "rotateSecretFailed": "Não foi possível rotacionar o segredo.",
         "loadDeliveriesFailed": "Não foi possível carregar as entregas.",
         "replayDeliveryFailed": "Não foi possível reenviar a entrega.",
-        "endpointPaused": "Este endpoint está pausado. Retome-o para enviar um evento de teste.",
-        "sendTestFailed": "Não foi possível enviar o evento de teste."
+        "endpointPaused": "Este endpoint está desativado. Ative-o para enviar um evento de teste.",
+        "sendTestFailed": "Não foi possível enviar o evento de teste.",
+        "unknownJob": "Uma vaga do filtro não existe mais. Remova e salve de novo.",
+        "rotationInProgress": "Ainda há uma rotação em andamento. Desative primeiro o segredo antigo.",
+        "notSubscribed": "Este endpoint não pede mais este evento.",
+        "bodyRemoved": "O conteúdo desta entrega não é mais guardado, então não pode ser reenviado.",
+        "subjectErased": "A pessoa desta entrega foi apagada, então não é reenviada.",
+        "endpointOff": "Este endpoint está desativado. Ative-o primeiro.",
+        "tooMany": "Muitos reenvios seguidos. Espere alguns minutos e tente de novo."
       }
     },
     "security": {

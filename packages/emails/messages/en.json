@@ -354,6 +354,7 @@
       "email_problem": "Email not delivered",
       "privacy_request": "Request to erase data",
       "report_schedule_failing": "Scheduled report failing",
+      "webhook_paused": "Webhook paused after repeated failures",
       "scorecard_submitted": "Scorecard submitted",
       "task_assigned": "New task for you",
       "task_due": "Task due",

@@ -7190,7 +7190,7 @@
         "deleteEndpointDescription": "Harly sendet keine Ereignisse mehr an <code>{url}</code>, der Zustellverlauf wird entfernt. Das lässt sich nicht rückgängig machen.",
         "deleteEndpoint": "Endpunkt löschen",
         "rotateSecretTitle": "Signaturgeheimnis erneuern?",
-        "rotateSecretDescription": "Das alte Geheimnis funktioniert sofort nicht mehr. Aktualisiere deinen Server direkt mit dem neuen, sonst lehnt er Harly-Anfragen ab.",
+        "rotateSecretDescription": "Du bekommst ein neues Geheimnis, das nur einmal angezeigt wird. Solange beide gelten, signiert Harly weiter mit dem alten und ergänzt einen zweiten Header, der mit dem neuen signiert ist.",
         "rotateSecret": "Geheimnis erneuern",
         "newSigningSecret": "Neues Signaturgeheimnis",
         "endpointCreated": "Endpunkt erstellt",
@@ -7204,7 +7204,8 @@
           "active": "Aktiv",
           "paused": "Pausiert",
           "failing": "Fehlerhaft",
-          "new": "Wartet auf das erste Ereignis"
+          "new": "Wartet auf das erste Ereignis",
+          "off": "Ausgeschaltet"
         },
         "noDeliveriesYet": "Noch keine Zustellungen",
         "lastDelivered": "Zuletzt zugestellt {at}",
@@ -7275,7 +7276,58 @@
         "statusFailed": "Fehlgeschlagen",
         "attempts": "{count, plural, one {# Versuch} other {# Versuche}}",
         "nextAutomaticRetry": "Nächster automatischer Versuch {when}",
-        "retry": "Wiederholen"
+        "retry": "Wiederholen",
+        "overlapLegend": "Das alte Geheimnis behalten für",
+        "overlap": {
+          "h24": "24 Stunden (empfohlen)",
+          "h1": "1 Stunde",
+          "h168": "7 Tage",
+          "h0": "Gar nicht: Es gilt ab sofort nicht mehr (falls es bekannt geworden ist)"
+        },
+        "rotationTitle": "Das alte Geheimnis signiert nur noch bis {when}",
+        "rotationBody": "Bis dahin prüfst du das neue Geheimnis mit <code>X-Harly-Signature-256-New</code>. Danach signiert es <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Altes Geheimnis jetzt abschalten",
+        "oldSecretRetired": "Altes Geheimnis abgeschaltet",
+        "turnOff": "Ausschalten (Ereignisse werden nicht gespeichert)",
+        "turnOn": "Einschalten",
+        "endpointTurnedOff": "Endpunkt ausgeschaltet",
+        "endpointTurnedOn": "Endpunkt eingeschaltet",
+        "pausedTitle": "Pausiert {when}",
+        "pausedBody": "{count, plural, =0 {Nichts wartet. Neue Ereignisse werden gesammelt, bis du fortsetzt.} one {# Zustellung wartet. Neue Ereignisse werden gesammelt, bis du fortsetzt.} other {# Zustellungen warten. Neue Ereignisse werden gesammelt, bis du fortsetzt.}}",
+        "resume": "Fortsetzen",
+        "resumeAndReplay": "Fortsetzen und Fehlgeschlagene erneut senden",
+        "resumedAndReplayed": "{count, plural, =0 {Fortgesetzt} one {Fortgesetzt. # Zustellung erneut eingereiht} other {Fortgesetzt. # Zustellungen erneut eingereiht}}",
+        "onlyFor": "Nur für: {list}",
+        "anotherJob": "Eine Stelle, die du nicht sehen kannst",
+        "filterTitle": "Nur für bestimmte Stellen (optional)",
+        "filterHelp": "Wähle Stellen oder Abteilungen, oder nichts für alle. Ereignisse ohne Bezug zu einer Stelle, etwa neue Kandidaten, werden immer gesendet.",
+        "filterJobs": "Nur diese Stellen",
+        "filterDepartments": "Nur diese Abteilungen",
+        "filterNoJobs": "Es gibt noch keine Stellen.",
+        "showExample": "Beispiel anzeigen",
+        "hideExample": "Beispiel ausblenden",
+        "searchLabel": "Zustellungen durchsuchen",
+        "searchPlaceholder": "Datensatz-, Ereignis- oder Zustellungs-ID, Statuscode oder Fehler",
+        "search": "Suchen",
+        "statusFilter": "Nach Status filtern",
+        "eventFilter": "Nach Ereignis filtern",
+        "anyStatus": "Jeder Status",
+        "anyEvent": "Jedes Ereignis",
+        "statusWaiting": "Wartet",
+        "noMatches": "Keine passenden Zustellungen",
+        "noMatchesHint": "Ändere die Suche oder die Filter.",
+        "loadOlder": "Ältere Zustellungen anzeigen",
+        "replayMark": "Erneut gesendet",
+        "replayFailedSince": "Fehlgeschlagene erneut senden aus",
+        "replayFailed": "Erneut senden",
+        "period": {
+          "h1": "der letzten Stunde",
+          "h24": "den letzten 24 Stunden",
+          "h168": "den letzten 7 Tagen",
+          "h720": "den letzten 30 Tagen"
+        },
+        "replayQueued": "{count, plural, =0 {Nichts erneut zu senden} one {# Zustellung erneut eingereiht} other {# Zustellungen erneut eingereiht}}{skipped, plural, =0 {} one {. # kann nicht mehr gesendet werden} other {. # können nicht mehr gesendet werden}}",
+        "replayQueuedMore": "{count} Zustellungen erneut eingereiht. Es gibt noch mehr: Sende gleich noch einmal."
       }
     },
     "documentTemplates": {
@@ -16015,7 +16067,10 @@
           "scorecardSubmitted": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
           "applicationOwnerChanged": "Eine Bewerbung wird einer anderen Person zugewiesen oder die Zuweisung entfernt.",
           "candidateTagAdded": "Ein Tag wird hinzugefügt. Das Ereignis enthält nur IDs.",
-          "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs."
+          "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs.",
+          "criteriaPublished": "Neue Bewertungskriterien einer Stelle werden veröffentlicht.",
+          "evaluationReviewed": "Jemand bestätigt oder ändert ein Urteil.",
+          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen."
         }
       }
     },
@@ -16399,6 +16454,10 @@
       "feedbackReminder": {
         "title": "{actor} wartet auf dein Feedback zu {candidateName}",
         "body": "{job}"
+      },
+      "webhookPaused": {
+        "title": "Webhook pausiert",
+        "body": "Zustellungen an {host} sind wiederholt fehlgeschlagen, deshalb hat Harly den Endpunkt pausiert. Neue Ereignisse warten."
       }
     },
     "onboarding": {
@@ -18157,8 +18216,15 @@
         "rotateSecretFailed": "Das Secret konnte nicht rotiert werden.",
         "loadDeliveriesFailed": "Zustellungen konnten nicht geladen werden.",
         "replayDeliveryFailed": "Die Zustellung konnte nicht erneut ausgeführt werden.",
-        "endpointPaused": "Dieser Endpunkt ist pausiert. Setze ihn fort, um ein Test-Event zu senden.",
-        "sendTestFailed": "Das Test-Event konnte nicht gesendet werden."
+        "endpointPaused": "Dieser Endpunkt ist ausgeschaltet. Schalte ihn ein, um ein Test-Event zu senden.",
+        "sendTestFailed": "Das Test-Event konnte nicht gesendet werden.",
+        "unknownJob": "Eine Stelle im Filter gibt es nicht mehr. Entferne sie und speichere erneut.",
+        "rotationInProgress": "Ein Wechsel läuft noch. Schalte zuerst das alte Geheimnis ab.",
+        "notSubscribed": "Dieser Endpunkt fordert dieses Ereignis nicht mehr an.",
+        "bodyRemoved": "Der Inhalt dieser Zustellung wird nicht mehr gespeichert und kann nicht erneut gesendet werden.",
+        "subjectErased": "Die Person, um die es geht, wurde gelöscht. Die Zustellung wird nicht erneut gesendet.",
+        "endpointOff": "Dieser Endpunkt ist ausgeschaltet. Schalte ihn zuerst ein.",
+        "tooMany": "Zu viele erneute Sendungen auf einmal. Warte ein paar Minuten und versuch es erneut."
       }
     },
     "security": {
