@@ -1860,6 +1860,10 @@ export const candidates = pgTable(
     index("candidates_workspace_activity_idx")
       .on(table.workspaceId, table.lastActivityAt.desc(), table.id.desc())
       .where(sql`${table.deletedAt} is null`),
+    // `updatedSince` in the API pages by (updated_at, id).
+    index("candidates_workspace_updated_idx")
+      .on(table.workspaceId, table.updatedAt, table.id)
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -2001,6 +2005,7 @@ export const applications = pgTable(
       table.pipelineOrder,
     ),
     index("applications_applied_at_idx").on(table.workspaceId, table.appliedAt),
+    index("applications_workspace_updated_idx").on(table.workspaceId, table.updatedAt, table.id),
     index("applications_workspace_job_applied_idx").on(
       table.workspaceId,
       table.jobId,
