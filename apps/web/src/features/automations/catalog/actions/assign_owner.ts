@@ -115,6 +115,7 @@ export default defineAction<z.infer<typeof assignOwnerSchema>>({
       success: true,
       data: { applicationId: application.id, assigned, ownerId, ...(skipped ? { skipped } : {}) },
     });
+    const onceKey = ctx.onceKey ?? ctx.effectKey;
     const earlier = async (executor: typeof db) => {
       const [row] = await executor
         .select({ metadata: activityEvents.metadata })
@@ -124,7 +125,7 @@ export default defineAction<z.infer<typeof assignOwnerSchema>>({
             eq(activityEvents.workspaceId, ctx.workspaceId),
             eq(activityEvents.entityId, application.id),
             eq(activityEvents.type, "application.owner_changed"),
-            sql`${activityEvents.metadata}->>'effectKey' = ${ctx.effectKey}`,
+            sql`${activityEvents.metadata}->>'effectKey' = ${onceKey}`,
           ),
         )
         .limit(1);
@@ -162,7 +163,7 @@ export default defineAction<z.infer<typeof assignOwnerSchema>>({
       actorUserId: ctx.actorUserId,
       applicationIds: [application.id],
       ownerId: null,
-      effectKey: ctx.effectKey,
+      effectKey: onceKey,
       automated: true,
       automationParentRunId: ctx.runId,
       choose: async (tx, locked) => {

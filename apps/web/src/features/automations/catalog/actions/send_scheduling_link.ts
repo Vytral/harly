@@ -78,12 +78,13 @@ export default defineAction<z.infer<typeof sendSchedulingLinkSchema>>({
     if (application.status !== "active" || application.jobStatus === "closed" || application.jobDeletedAt) {
       return skip("application_closed");
     }
+    const invitationId = idForEffect(ctx.onceKey ?? ctx.effectKey);
     try {
       const { invitation, created } = await createInvitation(
         { workspaceId: ctx.workspaceId, actorUserId: ctx.actorUserId },
-        { applicationId: application.id, templateId: input.templateId, id: idForEffect(ctx.effectKey) },
+        { applicationId: application.id, templateId: input.templateId, id: invitationId },
       );
-      const own = invitation.id === idForEffect(ctx.effectKey);
+      const own = invitation.id === invitationId;
       return {
         success: true,
         data: {

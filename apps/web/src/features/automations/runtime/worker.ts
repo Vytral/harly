@@ -92,6 +92,8 @@ export type ActionExecutionRequest = {
   actorUserId: string;
   triggerEvent: WorkflowEvent;
   triggerPayload: Record<string, unknown>;
+  /** The run this one retries or replays. */
+  replayOfRunId?: string | null;
   node: Extract<WorkflowNode, { type: "action" }>;
   input: Record<string, JsonValue>;
   effectKey: string;
@@ -178,6 +180,24 @@ function actionErrorDetails(result: ActionResult) {
     retryAdvice: result.errorDetails?.retryAdvice ??
       (result.uncertain ? "reconcile" : result.retryable ? "after_backoff" : "never"),
   } as const;
+}
+
+/**
+ * The same for a step and for every retry of it, although a retry is a new run
+ * with new effect keys: a step that acted and then failed must not act again.
+ */
+async function onceKeyOf(database: typeof db, request: ActionExecutionRequest): Promise<string> {
+  let origin = request.runId;
+  let parent = request.replayOfRunId;
+  for (let depth = 0; parent && depth < 20; depth += 1) {
+    origin = parent;
+    const [run] = await database
+      .select({ replayOfRunId: workflowRuns.replayOfRunId })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, request.workspaceId), eq(workflowRuns.id, parent)));
+    parent = run?.replayOfRunId;
+  }
+  return origin === request.runId ? request.effectKey : `workflow:${origin}:node:${request.node.id}`;
 }
 
 /** The output of a step skipped for a merged candidate. */
@@ -294,6 +314,7 @@ export function createRegistryActionAdapter(
           triggerEvent: request.triggerEvent,
           triggerPayload: request.triggerPayload,
           effectKey: request.effectKey,
+          onceKey: await onceKeyOf(database, request),
           nodeId: request.node.id,
           runId: request.runId,
           workflowId: request.workflowId,
@@ -904,6 +925,7 @@ export async function runWorkflowV2(
                 actorUserId: context.version.createdById ?? "",
                 triggerEvent: context.run.triggerEvent as WorkflowEvent,
                 triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+                replayOfRunId: context.run.replayOfRunId,
                 node: decision.node,
                 input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
                 effectKey: reservation.execution.effectKey,
@@ -959,6 +981,7 @@ export async function runWorkflowV2(
               actorUserId: context.version.createdById ?? "",
               triggerEvent: context.run.triggerEvent as WorkflowEvent,
               triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+              replayOfRunId: context.run.replayOfRunId,
               node: decision.node,
               input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
               effectKey: reservation.execution.effectKey,

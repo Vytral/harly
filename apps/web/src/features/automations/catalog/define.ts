@@ -27,6 +27,11 @@ export type ActionContext = {
   triggerPayload: Record<string, unknown>;
   /** Stable idempotency key for this effect across process retries. */
   effectKey: string;
+  /**
+   * Like `effectKey`, but also the same in a new run that retries this one. For
+   * effects that must happen once even if the step failed after making them.
+   */
+  onceKey?: string;
   /** The graph step, for state that outlives one run. Unset in engine v1. */
   nodeId?: string;
   /** Aborted when worker loses its fenced lease during provider I/O. */

@@ -159,7 +159,7 @@ export default defineAction<z.infer<typeof notifyTeamSchema>>({
             ? `/dashboard/jobs/${jobId}`
             : "/dashboard",
         metadata: { source: "workflow", runId: ctx.runId },
-        dedupeKey: ctx.effectKey,
+        dedupeKey: ctx.onceKey ?? ctx.effectKey,
       },
       database,
     );

@@ -146,7 +146,7 @@ export default defineAction<z.infer<typeof requestFeedbackSchema>>({
       noteHiddenFrom: note
         ? await withheldFrom(database, { workspaceId: ctx.workspaceId, jobId: application.jobId, userIds: reviewerIds, texts: [note] })
         : undefined,
-      effectKey: ctx.effectKey,
+      effectKey: ctx.onceKey ?? ctx.effectKey,
     });
     if (asked.requested.length === 0) {
       return nobody(

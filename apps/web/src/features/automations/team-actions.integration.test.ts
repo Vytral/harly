@@ -158,7 +158,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
         ...recipe,
       })
       .returning();
-    const start = async (payload: Record<string, unknown>) => {
+    const start = async (payload: Record<string, unknown>, replayOfRunId?: string) => {
       const [run] = await db
         .insert(workflowRuns)
         .values({
@@ -172,6 +172,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           logicalStatus: "queued",
           cursorNodeId: graph.entryNodeId,
           contextSnapshot: payload,
+          replayOfRunId,
         })
         .returning();
       return run!.id;
@@ -698,6 +699,78 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
         expect((await stepOf(runId))?.errorCode).toBe("INVALID_ACTION_TARGET");
         await nothingHappened(foreign);
       }
+    });
+  });
+
+  describe("a step that acted, failed and is retried as a new run", () => {
+    /** The effect happens, the step is reported failed, and a retry is a new run of the same steps. */
+    async function failThenRetry(node: Step) {
+      const target = await newTarget();
+      const workflow = await publish([node]);
+      const first = await workflow.start(payloadFor(target));
+      const real = createRegistryActionAdapter();
+      await runWorkflowV2(first, {
+        actionAdapter: {
+          execute: async (request) => {
+            await real.execute(request);
+            return { status: "failed", code: "ACTION_THROW" };
+          },
+        },
+      });
+      expect(await runOf(first)).toMatchObject({ logicalStatus: "failed" });
+      const retry = await workflow.start(payloadFor(target), first);
+      await go(retry);
+      expect(await runOf(retry)).toMatchObject({ logicalStatus: "succeeded" });
+      return { target, retry };
+    }
+
+    it("keeps the owner it assigned", async () => {
+      const node = action("assign_owner", { pool: "members", members: [ana, bo], onlyIfUnowned: false });
+      const { target, retry } = await failThenRetry(node);
+      expect(await ownerChanges(target)).toHaveLength(1);
+      expect(await outputOf(retry)).toMatchObject({ assigned: true, ownerId: await ownerOf(target) });
+    });
+
+    it("asks nobody twice, even who has answered since", async () => {
+      const node = action("request_feedback", { reviewers: "members", members: [ana] });
+      const target = await newTarget();
+      const workflow = await publish([node]);
+      const first = await workflow.start(payloadFor(target));
+      await go(first);
+      await db
+        .update(interviewFeedbackRequests)
+        .set({ status: "submitted" })
+        .where(eq(interviewFeedbackRequests.applicationId, target.applicationId));
+      await go(await workflow.start(payloadFor(target), first));
+      expect(await requestsOf(target)).toHaveLength(1);
+    });
+
+    it("notifies nobody twice", async () => {
+      const { target } = await failThenRetry(action("notify_team", { members: [ana], title: "Once" }));
+      const notices = await noticesFor(ana, "automation.team_notice");
+      expect(notices.filter((row) => row.href?.includes(target.candidateId))).toHaveLength(1);
+    });
+
+    it("makes no second invitation, even after the first was closed", async () => {
+      const { saveTemplate } = await import("@/features/scheduling/templates");
+      const template = await saveTemplate(
+        { workspaceId: fx.workspaceId, actorUserId: fx.userId },
+        {
+          name: "Retried",
+          rules: { v: 1, type: "technical", mode: "video", durationMins: 30, minNoticeMins: 60, horizonDays: 7, groups: [{ mode: "all", userIds: [ana] }] },
+        },
+      );
+      const node = action("send_scheduling_link", { templateId: template.id });
+      const target = await newTarget();
+      const workflow = await publish([node]);
+      const first = await workflow.start(payloadFor(target));
+      await go(first);
+      await db
+        .update(interviewInvitations)
+        .set({ status: "revoked" })
+        .where(eq(interviewInvitations.applicationId, target.applicationId));
+      await go(await workflow.start(payloadFor(target), first));
+      expect(await invitationsOf(target)).toHaveLength(1);
     });
   });
 
