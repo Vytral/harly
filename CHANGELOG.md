@@ -23,6 +23,7 @@ This patch protects signed documents and completes the anonymization of candidat
 
 ### Fixed
 
+- An automation no longer acts on something that happened shortly before it was published. Events wait up to a minute for the scheduler, so publishing "when a candidate is rejected, send an email" could write to somebody rejected just before.
 - **Cloudflare Workers:** Harly answers again. Since 0.6.0 the sign-in page, the dashboard, the career site and parts of the API failed with error 500, because the code that takes a photo from a resume loads an image library that Workers does not have. That one feature is not available on Workers and its setting says so; candidates keep their initials or an uploaded photo. Docker is not affected.
 - While a rejection email is waiting to be sent, automations started by that rejection hold every action the candidate could notice until the email is out.
 - **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
