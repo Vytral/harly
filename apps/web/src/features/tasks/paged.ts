@@ -4,7 +4,12 @@ import { and, count, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm"
 
 import { db, candidates, jobs, tasks, user as authUsers } from "@harly/db";
 
-import { isUnrestrictedScope, taskScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
+import {
+  actorHasPermission,
+  isUnrestrictedScope,
+  taskScopeSql,
+  type WorkspaceSearchActor,
+} from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { getTranslations } from "@/i18n/server";
@@ -96,7 +101,10 @@ function textSql(q: string): SQL {
   )!;
 }
 
-function where(actor: WorkspaceSearchActor, filter: TaskFilter, today: string): SQL {
+/** A follow-up is about a person: it goes with them when they are trashed or anonymized. */
+const personStillThere = sql`(${tasks.kind} is distinct from 'follow_up' or not exists (select 1 from ${candidates} where ${candidates.id} = ${tasks.candidateId} and (${candidates.deletedAt} is not null or ${candidates.anonymizedAt} is not null)))`;
+
+export function taskListWhere(actor: WorkspaceSearchActor, filter: TaskFilter, today: string): SQL {
   const owners = filter.owner.map((value) => (value === "me" ? actor.userId : value));
   const followUp = filter.kind.includes("follow_up");
   const ordinary = filter.kind.includes("task");
@@ -104,6 +112,7 @@ function where(actor: WorkspaceSearchActor, filter: TaskFilter, today: string): 
     eq(tasks.workspaceId, actor.workspaceId),
     isNull(tasks.deletedAt),
     taskScopeSql(actor),
+    personStillThere,
     owners.length ? inArray(tasks.ownerId, owners) : undefined,
     filter.priority.length ? inArray(tasks.priority, filter.priority) : undefined,
     filter.status.length ? inArray(tasks.status, filter.status) : undefined,
@@ -115,6 +124,21 @@ function where(actor: WorkspaceSearchActor, filter: TaskFilter, today: string): 
         : sql`${tasks.kind} is distinct from 'follow_up'`,
     filter.q ? textSql(filter.q) : undefined,
   )!;
+}
+
+/** How many tasks the list holds under these filters (no text search). */
+export async function countTasks(
+  actor: WorkspaceSearchActor,
+  filter: TaskFilter,
+  today: string,
+  database: Database | typeof db = db,
+): Promise<number> {
+  if (!actorHasPermission(actor, "tasks:read")) return 0;
+  const [row] = await database
+    .select({ value: count() })
+    .from(tasks)
+    .where(taskListWhere(actor, { ...filter, q: "" }, today));
+  return row?.value ?? 0;
 }
 
 /** The position and group of every task that passes; joins only to match text. */
@@ -245,7 +269,7 @@ export async function listTaskGroups(
   const actor = await reader();
   const rows = await positions(
     actor,
-    ranked(filter, groupSql(layout, today), where(actor, filter, today)),
+    ranked(filter, groupSql(layout, today), taskListWhere(actor, filter, today)),
     limit,
   );
   const byGroup = Map.groupBy(rows, (row) => row.grp);
@@ -271,7 +295,7 @@ export async function loadTaskGroup(
   const limit = Math.min(Math.max(options.limit ?? TASK_PAGE_SIZE, 1), MAX_LIMIT);
   const actor = await reader();
   const condition = and(
-    where(actor, filter, today),
+    taskListWhere(actor, filter, today),
     sql`${groupSql(layout, today)} = ${group}`,
   )!;
   const rows = await positions(

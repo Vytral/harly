@@ -352,18 +352,7 @@
       "giveFeedback": "Dar feedback",
       "waitingDays": "{count, plural, one {Aguardando há # dia} other {Aguardando há # dias}}"
     },
-    "forYouToday": {
-      "title": "Para você hoje",
-      "empty": "Nada precisa da sua atenção agora."
-    },
     "homePage": {
-      "candidatesToReview": "Candidatos para revisar",
-      "review": "Revisar",
-      "jobsToApprove": "Vagas para aprovar",
-      "open": "Abrir",
-      "tasksDue": "Tarefas pendentes",
-      "view": "Ver",
-      "interviewsToday": "Entrevistas de hoje",
       "reviewCount": "{count, plural, one {# candidato para revisar} other {# candidatos para revisar}}",
       "waitingCount": "{count} aguardando há mais de uma semana",
       "interviewCount": "{count, plural, one {# entrevista hoje} other {# entrevistas hoje}}",
@@ -1252,6 +1241,47 @@
         "noMatches": "Nenhuma configuração corresponde a “{query}”. Tente outra palavra.",
         "current": "Configurações: {section}"
       }
+    },
+    "work": {
+      "title": "Para você hoje",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Nada precisa da sua atenção agora",
+      "emptyDescription": "Aqui aparecem as revisões, respostas, acompanhamentos e aprovações que são seus.",
+      "emptyAction": "Ver vagas",
+      "failed": "Não foi possível contar: {list}. Recarregue para tentar de novo.",
+      "stalledList": "Ver quem está parado",
+      "rows": {
+        "review": "para revisar",
+        "replies": "respostas de candidatos para responder",
+        "followUps": "acompanhamentos pendentes",
+        "interviews": "entrevistas hoje",
+        "feedbackOwed": "feedbacks que você deve",
+        "feedbackAsked": "feedbacks que você pediu, ainda em aberto",
+        "stalled": "pessoas paradas, sem acompanhamento",
+        "offerApprovals": "propostas para aprovar",
+        "jobApprovals": "vagas para aprovar",
+        "tasks": "tarefas pendentes"
+      },
+      "actions": {
+        "review": "Revisar",
+        "replies": "Responder",
+        "followUps": "Abrir",
+        "interviews": "Ver",
+        "feedbackOwed": "Enviar",
+        "feedbackAsked": "Cobrar",
+        "stalled": "Abrir",
+        "offerApprovals": "Aprovar",
+        "jobApprovals": "Aprovar",
+        "tasks": "Ver"
+      },
+      "today": {
+        "title": "Suas entrevistas de hoje",
+        "prepare": "Preparar",
+        "calendar": "Calendário completo",
+        "zone": "Horários em {zone}",
+        "emptyTitle": "Nenhuma entrevista hoje",
+        "emptyDescription": "Aqui aparecem as entrevistas de hoje das quais você participa."
+      }
     }
   },
   "accessLogin": {
@@ -1994,7 +2024,10 @@
       "applications": "Candidaturas",
       "all": "Todas as vagas",
       "views": "Visualizações de vagas",
-      "allJobs": "Todas as vagas"
+      "allJobs": "Todas as vagas",
+      "toApprove": "Para aprovar",
+      "toApproveEmptyTitle": "Nada para aprovar",
+      "toApproveEmptyDescription": "Aqui aparecem as vagas que aguardam sua aprovação."
     },
     "actions": {
       "publicLinkCopied": "Link público copiado.",
@@ -8733,7 +8766,8 @@
           "expired": "Expiradas",
           "withdrawn": "Retiradas",
           "all": "Todas",
-          "label": "Visualizações de propostas"
+          "label": "Visualizações de propostas",
+          "toApprove": "Aguardando minha aprovação"
         },
         "job": "Vaga",
         "owner": "Responsável",
@@ -15677,7 +15711,8 @@
         "candidates": "Candidatos",
         "assigned": "Atribuídas",
         "assignedToMe": "Atribuídas a mim",
-        "archived": "Arquivadas"
+        "archived": "Arquivadas",
+        "waitingForMe": "Aguardando minha resposta"
       },
       "unknownSender": "Remetente desconhecido"
     },

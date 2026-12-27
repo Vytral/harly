@@ -1,63 +1,92 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
-import { ListTodo, type LucideIcon } from "lucide-react";
+import {
+  CalendarClock,
+  ClipboardCheck,
+  FileCheck,
+  FileSignature,
+  Hourglass,
+  ListChecks,
+  ListTodo,
+  MessageSquare,
+  MessagesSquare,
+  Reply,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { Work, WorkKind } from "@/features/work/counts";
 import { Tile, TileHeader, EmptyHint } from "./primitives";
 
-export type ForYouItem = {
-  label: string;
-  count: number;
-  href: Route;
-  icon: LucideIcon;
-  action: string;
+const ICONS: Record<WorkKind, LucideIcon> = {
+  review: ClipboardCheck,
+  replies: Reply,
+  followUps: Send,
+  interviews: CalendarClock,
+  feedbackOwed: MessageSquare,
+  feedbackAsked: MessagesSquare,
+  stalled: Hourglass,
+  offerApprovals: FileSignature,
+  jobApprovals: FileCheck,
+  tasks: ListChecks,
 };
 
 /**
  * "For you today": one row per kind of work waiting on the viewer. Rows with
  * nothing pending are left out, so the list is the to-do and nothing else.
  */
-export function ForYouTodayCard({
-  items,
-  className,
-}: {
-  items: ForYouItem[];
-  className?: string;
-}) {
-  const t = useTranslations("shell.forYouToday");
-  const pending = items.filter((item) => item.count > 0);
+export function ForYouTodayCard({ work }: { work: Work }) {
+  const t = useTranslations("shell.work");
+  const locale = useLocale();
+  const number = new Intl.NumberFormat(locale);
   return (
-    <Tile className={className}>
+    <Tile>
       <TileHeader icon={ListTodo} title={t("title")} />
-      {pending.length > 0 ? (
+      {work.rows.length > 0 ? (
         <ul className="flex flex-col gap-1 px-2 pb-3 pt-3">
-          {pending.map((item) => {
-            const Icon = item.icon;
+          {work.rows.map((row) => {
+            const Icon = ICONS[row.kind];
+            const count = `${number.format(row.count)}${row.capped ? "+" : ""}`;
+            const label = t(`rows.${row.kind}`);
             return (
               <li
-                key={item.label}
+                key={row.kind}
+                data-work={row.kind}
                 className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-row-wash"
               >
-                <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-card-inset">
-                  <Icon className="size-[18px] text-near-ink" />
-                  <span className="absolute -right-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-near-ink px-1 text-[11px] font-medium leading-[18px] text-pure-snow tabular-nums dark:text-warm-paper">
-                    {item.count}
-                  </span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card-inset">
+                  <Icon aria-hidden className="size-[18px] text-near-ink" />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-near-ink">
-                  {item.label}
+                <span className="min-w-0 flex-1 text-[14px] font-medium text-near-ink">
+                  <span className="mr-1.5 font-semibold tabular-nums">{count}</span>
+                  {label}
                 </span>
-                <Button asChild variant="outline" size="sm">
-                  <Link href={item.href}>{item.action}</Link>
+                <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Link href={row.href as Route} aria-label={t("open", { action: t(`actions.${row.kind}`), count, label })}>
+                    {t(`actions.${row.kind}`)}
+                  </Link>
                 </Button>
               </li>
             );
           })}
         </ul>
-      ) : (
-        <EmptyHint icon={ListTodo} text={t("empty")} />
-      )}
+      ) : work.failed.length === 0 ? (
+        <EmptyHint
+          icon={ListTodo}
+          title={t("emptyTitle")}
+          text={t("emptyDescription")}
+          action={{ label: t("emptyAction"), href: "/dashboard/jobs" }}
+        />
+      ) : null}
+      {work.failed.length > 0 ? (
+        <p role="status" className="px-5 pb-4 pt-2 text-[13px] text-soft-ink">
+          {t("failed", {
+            list: new Intl.ListFormat(locale).format(work.failed.map((kind) => t(`rows.${kind}`))),
+          })}
+        </p>
+      ) : null}
     </Tile>
   );
 }

@@ -115,6 +115,24 @@ function filterSql(filter: FeedbackFilter): SQL | undefined {
   );
 }
 
+/** The total of a view, without its rows. */
+export async function countFeedback(
+  actor: WorkspaceSearchActor,
+  view: FeedbackView,
+  database: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+): Promise<number> {
+  assertView(actor, view);
+  const [row] = await database
+    .select({ total: count() })
+    .from(interviewFeedbackRequests)
+    .leftJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+    .innerJoin(applications, eq(applications.id, requestApplication))
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .where(openRequestsWhere(actor, view));
+  return row?.total ?? 0;
+}
+
 export async function listFeedback(
   actor: WorkspaceSearchActor,
   filter: FeedbackFilter,

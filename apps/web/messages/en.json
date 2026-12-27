@@ -352,18 +352,7 @@
       "giveFeedback": "Give feedback",
       "waitingDays": "{count, plural, one {Waiting # day} other {Waiting # days}}"
     },
-    "forYouToday": {
-      "title": "For you today",
-      "empty": "Nothing needs you right now."
-    },
     "homePage": {
-      "candidatesToReview": "Candidates to review",
-      "review": "Review",
-      "jobsToApprove": "Jobs to approve",
-      "open": "Open",
-      "tasksDue": "Tasks due",
-      "view": "View",
-      "interviewsToday": "Interviews today",
       "reviewCount": "{count, plural, one {# candidate to review} other {# candidates to review}}",
       "waitingCount": "{count} waiting over a week",
       "interviewCount": "{count, plural, one {# interview today} other {# interviews today}}",
@@ -1252,6 +1241,47 @@
         "noMatches": "No settings match “{query}”. Try another word.",
         "current": "Settings: {section}"
       }
+    },
+    "work": {
+      "title": "For you today",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Nothing needs you right now",
+      "emptyDescription": "Reviews, replies, follow-ups and approvals that are yours appear here.",
+      "emptyAction": "See jobs",
+      "failed": "Could not count: {list}. Reload to try again.",
+      "stalledList": "Show who is stalled",
+      "rows": {
+        "review": "to review",
+        "replies": "candidate replies to answer",
+        "followUps": "follow-ups due",
+        "interviews": "interviews today",
+        "feedbackOwed": "feedback you owe",
+        "feedbackAsked": "feedback you asked for, still open",
+        "stalled": "stalled people, no follow-up set",
+        "offerApprovals": "offers to approve",
+        "jobApprovals": "jobs to approve",
+        "tasks": "tasks due"
+      },
+      "actions": {
+        "review": "Review",
+        "replies": "Reply",
+        "followUps": "Open",
+        "interviews": "View",
+        "feedbackOwed": "Give",
+        "feedbackAsked": "Chase",
+        "stalled": "Open",
+        "offerApprovals": "Approve",
+        "jobApprovals": "Approve",
+        "tasks": "View"
+      },
+      "today": {
+        "title": "Your interviews today",
+        "prepare": "Prepare",
+        "calendar": "Full calendar",
+        "zone": "Times in {zone}",
+        "emptyTitle": "No interviews today",
+        "emptyDescription": "Interviews you are on today appear here."
+      }
     }
   },
   "accessLogin": {
@@ -1994,7 +2024,10 @@
       "applications": "Applications",
       "all": "All jobs",
       "views": "Job views",
-      "allJobs": "All jobs"
+      "allJobs": "All jobs",
+      "toApprove": "To approve",
+      "toApproveEmptyTitle": "Nothing to approve",
+      "toApproveEmptyDescription": "Jobs waiting for your approval appear here."
     },
     "actions": {
       "publicLinkCopied": "Public link copied.",
@@ -8864,7 +8897,8 @@
           "expired": "Expired",
           "withdrawn": "Withdrawn",
           "all": "All",
-          "label": "Offer views"
+          "label": "Offer views",
+          "toApprove": "Waiting for me"
         },
         "job": "Job",
         "owner": "Owner",
@@ -15677,7 +15711,8 @@
         "candidates": "Candidates",
         "assigned": "Assigned",
         "assignedToMe": "Assigned to me",
-        "archived": "Archived"
+        "archived": "Archived",
+        "waitingForMe": "Waiting on me"
       },
       "unknownSender": "Unknown sender"
     },

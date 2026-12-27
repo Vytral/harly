@@ -10,7 +10,11 @@ import { applications, db, jobHiringTeam } from "@harly/db";
  * until someone claims it. One predicate for the directory, the pipeline pager
  * and the Home widget; the pipeline screen mirrors it with `isMyApplication`.
  */
-export function myApplicationSql(input: { workspaceId: string; userId: string }): SQL {
+export function myApplicationSql(input: {
+  /** A column when the caller correlates rather than knows the workspace. */
+  workspaceId: string | typeof applications.workspaceId;
+  userId: string;
+}): SQL {
   return or(
     eq(applications.ownerId, input.userId),
     and(
