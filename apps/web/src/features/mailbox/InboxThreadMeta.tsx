@@ -34,9 +34,14 @@ export function threadStage(thread: InboxThread, t: MailboxTranslator): { label:
 export function ThreadChips({ thread, size = "sm" }: { thread: InboxThread; size?: "sm" | "md" }) {
   const tRoot = useTranslations();
   const stage = threadStage(thread, tRoot);
-  if (!thread.jobTitle && !stage) return null;
+  if (!thread.jobTitle && !stage && !thread.portal) return null;
   return (
     <>
+      {thread.portal ? (
+        <span className="rounded-full bg-lime-wash px-2 py-0.5 text-[11px] font-semibold text-near-ink">
+          {tRoot("features.mailbox.inboxThreadReader.portalMark")}
+        </span>
+      ) : null}
       {thread.jobTitle ? (
         <span className="max-w-[11rem] truncate rounded-full bg-card-inset px-2 py-0.5 text-[11px] font-medium text-soft-ink" title={thread.jobTitle}>
           {thread.jobTitle}

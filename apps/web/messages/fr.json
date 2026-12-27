@@ -5279,7 +5279,8 @@
         "sendReply": "Envoyer la réponse",
         "replySent": "Réponse envoyée",
         "sentCopyNotSaved": "Réponse envoyée, mais une copie n’a pas pu être enregistrée dans le dossier Envoyés de la boîte mail.",
-        "draftFailed": "Impossible de rédiger une réponse."
+        "draftFailed": "Impossible de rédiger une réponse.",
+        "portalNote": "Conversation du portail : le candidat y voit vos réponses."
       },
       "interviewBriefSheet": {
         "title": "Fiche d’entretien",
@@ -7589,7 +7590,10 @@
         "openCandidateProfile": "Ouvrir le profil du candidat",
         "sentCopyNotSaved": "Envoyé, mais la copie n’a pas pu être enregistrée dans les envoyés.",
         "replyTo": "Répondre à {name}…",
-        "sendReply": "Envoyer la réponse"
+        "sendReply": "Envoyer la réponse",
+        "portalMark": "Portail",
+        "portalOnly": "Le candidat voit votre réponse sur le portail. Aucun e-mail n’est envoyé, car l’envoi d’e-mails n’est pas configuré.",
+        "portalAndEmail": "Le candidat voit votre réponse sur le portail et par e-mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} o",
@@ -8638,6 +8642,22 @@
       },
       "PortalShellServer": {
         "orgFallback": "Carrières"
+      },
+      "PortalMessages": {
+        "title": "Messages",
+        "empty": "Aucun message pour le moment. Posez vos questions sur le poste, le processus ou la prochaine étape.",
+        "you": "Vous",
+        "team": "Équipe {company}",
+        "noText": "Ce message ne contient pas de texte.",
+        "label": "Votre message",
+        "placeholder": "Écrivez votre question",
+        "hint": "Texte uniquement, sans pièces jointes. {count} sur {max} caractères.",
+        "send": "Envoyer",
+        "sending": "Envoi…",
+        "retry": "Réessayer",
+        "sent": "Envoyé. {company} vous répondra ici.",
+        "offline": "Votre message n’a pas pu être envoyé. Vérifiez votre connexion et réessayez. Votre texte est toujours là.",
+        "closed": "Cette candidature est clôturée : il n’est plus possible d’envoyer de nouveaux messages à {company}."
       }
     },
     "publicJob": {
@@ -9722,7 +9742,9 @@
         "showStatusDescription": "Les candidats peuvent voir à quelle étape du processus de sélection ils se trouvent, par exemple « Présélection » ou « Entretien ».",
         "showTeamTitle": "Afficher l’équipe de recrutement",
         "showTeamDescription": "Affiche aux candidats les noms, rôles et photos de profil des membres de votre espace de travail. Désactivé par défaut, pour protéger la vie privée.",
-        "noSignInMethods": "Aucune"
+        "noSignInMethods": "Aucune",
+        "messagesTitle": "Questions à l’équipe",
+        "messagesDescription": "Les candidats peuvent vous écrire depuis leur candidature et y lire vos réponses. Si l’envoi d’e-mails est configuré, les réponses sont aussi envoyées par e-mail."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13252,6 +13274,9 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} a demandé à reporter",
         "body": "Cette personne ne peut pas assister à l’entretien pour {job}."
+      },
+      "candidateMessage": {
+        "title": "{candidateName} a envoyé un message depuis le portail"
       }
     },
     "onboarding": {
@@ -13374,6 +13399,10 @@
       "offerDeadlineExtended": {
         "title": "Le délai de réponse à votre offre a été prolongé",
         "body": "{offerTitle}"
+      },
+      "messageReceived": {
+        "title": "Nouveau message de {company}",
+        "body": "Ouvrez votre candidature pour le lire."
       }
     },
     "enums": {
@@ -14507,6 +14536,14 @@
         "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
         "notAvailable": "Cet entretien ne peut plus être modifié.",
         "changed": "Cet entretien a changé depuis que vous avez ouvert la page. Vérifiez les informations actuelles et répondez à nouveau si nécessaire."
+      },
+      "messageActions": {
+        "invalid": "Écrivez un message de 2000 caractères maximum.",
+        "sessionExpired": "Votre session a expiré. Reconnectez-vous pour envoyer votre message.",
+        "unavailable": "La messagerie n’est pas disponible pour cette candidature.",
+        "closed": "Cette candidature n’accepte plus de nouveaux messages.",
+        "rateLimited": "Vous avez envoyé plusieurs messages en peu de temps. Réessayez plus tard.",
+        "subject": "Question sur le poste {jobTitle}"
       }
     },
     "applications": {
@@ -14902,7 +14939,8 @@
         "aiSummaryFailed": "L’IA n’a pas pu résumer ce fil. La boîte de réception reste disponible.",
         "aiReplyFailed": "L’IA n’a pas pu rédiger de réponse. La boîte de réception reste disponible.",
         "noSenderEmail": "Ce fil n’a pas d’adresse d’expéditeur.",
-        "senderInTrash": "Cet expéditeur appartient à un candidat placé dans la corbeille. Restaurez ou supprimez définitivement ce candidat d’abord."
+        "senderInTrash": "Cet expéditeur appartient à un candidat placé dans la corbeille. Restaurez ou supprimez définitivement ce candidat d’abord.",
+        "portalThreadLinked": "Une conversation du portail reste rattachée à son candidat et à sa candidature."
       },
       "compose": {
         "attachmentTooLarge": "Une pièce jointe dépasse la limite de 10 Mo.",
@@ -14922,6 +14960,11 @@
         "sampleRecipient": "Il s'agit d'une adresse de données d'exemple, qui ne peut pas recevoir d'e-mails.",
         "generic": "Envoi impossible. Veuillez réessayer.",
         "suppressed": "Cette adresse a généré un rebond ou s’est désabonnée auparavant ; Harly ne lui écrira donc pas. Un administrateur peut lever le blocage dans Paramètres, E-mail."
+      },
+      "portalReply": {
+        "noAttachments": "Les conversations du portail n’acceptent pas de pièces jointes. Envoyez le message sans elles ou demandez des documents depuis le profil du candidat.",
+        "notEmailed": "Publié sur le portail. Aucun e-mail envoyé, car il s’agit d’une adresse d’exemple.",
+        "emailFailed": "Le candidat peut lire votre réponse sur le portail, mais l’e-mail n’a pas pu être envoyé. Renvoyez-la sans modification pour réessayer uniquement l’e-mail."
       }
     },
     "emailOutbox": {

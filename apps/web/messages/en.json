@@ -5279,7 +5279,8 @@
         "sendReply": "Send reply",
         "replySent": "Reply sent",
         "sentCopyNotSaved": "Reply sent, but a copy could not be saved to the mailbox’s Sent folder.",
-        "draftFailed": "Could not draft a reply."
+        "draftFailed": "Could not draft a reply.",
+        "portalNote": "Portal conversation: the candidate sees your replies there."
       },
       "interviewBriefSheet": {
         "title": "Interview Brief",
@@ -7720,7 +7721,10 @@
         "openCandidateProfile": "Open candidate profile",
         "sentCopyNotSaved": "Sent, but the copy could not be saved to Sent.",
         "replyTo": "Reply to {name}…",
-        "sendReply": "Send reply"
+        "sendReply": "Send reply",
+        "portalMark": "Portal",
+        "portalOnly": "The candidate sees your reply in the portal. No email is sent, because email sending is not set up.",
+        "portalAndEmail": "The candidate sees your reply in the portal and by email."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8769,6 +8773,22 @@
       },
       "PortalShellServer": {
         "orgFallback": "Careers"
+      },
+      "PortalMessages": {
+        "title": "Messages",
+        "empty": "No messages yet. Ask about the role, the process or the next step.",
+        "you": "You",
+        "team": "{company} team",
+        "noText": "This message has no text.",
+        "label": "Your message",
+        "placeholder": "Write your question",
+        "hint": "Plain text, no attachments. {count} of {max} characters.",
+        "send": "Send",
+        "sending": "Sending…",
+        "retry": "Try again",
+        "sent": "Sent. {company} will reply here.",
+        "offline": "Your message could not be sent. Check your connection and try again. Your text is still here.",
+        "closed": "This application is closed, so new messages can no longer be sent to {company}."
       }
     },
     "publicJob": {
@@ -9853,7 +9873,9 @@
         "showStatusDescription": "Candidates can see which pipeline stage they are in, such as \"Screening\" or \"Interview\".",
         "showTeamTitle": "Show hiring team",
         "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy.",
-        "noSignInMethods": "None"
+        "noSignInMethods": "None",
+        "messagesTitle": "Questions to the team",
+        "messagesDescription": "Candidates can write to you from their application and read your replies there. Replies are also emailed when email sending is set up."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13252,6 +13274,9 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} asked to reschedule",
         "body": "They can't make the {job} interview."
+      },
+      "candidateMessage": {
+        "title": "{candidateName} sent a message from the portal"
       }
     },
     "onboarding": {
@@ -13374,6 +13399,10 @@
       "offerDeadlineExtended": {
         "title": "Your offer deadline was extended",
         "body": "{offerTitle}"
+      },
+      "messageReceived": {
+        "title": "New message from {company}",
+        "body": "Open your application to read it."
       }
     },
     "enums": {
@@ -14507,6 +14536,14 @@
         "sessionExpired": "Your session expired. Sign in again.",
         "notAvailable": "This interview can't be changed any more.",
         "changed": "This interview has changed since you opened the page. Check the current details and answer again if you need to."
+      },
+      "messageActions": {
+        "invalid": "Write a message of up to 2000 characters.",
+        "sessionExpired": "Your session has ended. Sign in again to send your message.",
+        "unavailable": "Messages are not available for this application.",
+        "closed": "This application is closed to new messages.",
+        "rateLimited": "You have sent several messages in a short time. Try again later.",
+        "subject": "Question about {jobTitle}"
       }
     },
     "applications": {
@@ -14902,7 +14939,8 @@
         "aiSummaryFailed": "AI could not summarize this thread. The Inbox is still available.",
         "aiReplyFailed": "AI could not draft a reply. The Inbox is still available.",
         "noSenderEmail": "This thread has no sender email address.",
-        "senderInTrash": "This sender belongs to a candidate in the trash. Restore or purge that candidate first."
+        "senderInTrash": "This sender belongs to a candidate in the trash. Restore or purge that candidate first.",
+        "portalThreadLinked": "A portal conversation stays with its candidate and application."
       },
       "compose": {
         "attachmentTooLarge": "One attachment is larger than the 10 MB limit.",
@@ -14922,6 +14960,11 @@
         "sampleRecipient": "This is a sample-data address and can't receive email.",
         "generic": "Unable to send. Please try again.",
         "suppressed": "This address bounced or opted out earlier, so Harly will not email it. An admin can lift the block in Settings, Email."
+      },
+      "portalReply": {
+        "noAttachments": "Portal conversations take no attachments. Send the message without them, or ask for documents from the candidate's profile.",
+        "notEmailed": "Posted in the portal. No email was sent because this is a sample address.",
+        "emailFailed": "The candidate can read your reply in the portal, but the email could not be sent. Send it again unchanged to retry the email only."
       }
     },
     "emailOutbox": {

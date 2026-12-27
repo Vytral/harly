@@ -37,6 +37,7 @@ export default async function PortalSettingsPage() {
         portalShowApplicationStatus:
           workspaceSettings.portalShowApplicationStatus,
         portalShowHiringTeam: workspaceSettings.portalShowHiringTeam,
+        candidateMessagesEnabled: workspaceSettings.candidateMessagesEnabled,
       })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, organization.id))
@@ -64,6 +65,7 @@ export default async function PortalSettingsPage() {
       appUrl={getHarlyPublicOrigin()}
       showApplicationStatus={row?.portalShowApplicationStatus ?? true}
       showHiringTeam={row?.portalShowHiringTeam ?? false}
+      candidateMessages={row?.candidateMessagesEnabled === true}
     />
   );
 }

@@ -5279,7 +5279,8 @@
         "sendReply": "Enviar resposta",
         "replySent": "Resposta enviada",
         "sentCopyNotSaved": "Resposta enviada, mas não foi possível salvar uma cópia na pasta Enviados da caixa de e-mail.",
-        "draftFailed": "Não foi possível redigir uma resposta."
+        "draftFailed": "Não foi possível redigir uma resposta.",
+        "portalNote": "Conversa do portal: o candidato vê suas respostas lá."
       },
       "interviewBriefSheet": {
         "title": "Resumo para a entrevista",
@@ -7589,7 +7590,10 @@
         "openCandidateProfile": "Abrir perfil do candidato",
         "sentCopyNotSaved": "Enviada, mas não foi possível salvar a cópia na pasta Enviados.",
         "replyTo": "Responder a {name}…",
-        "sendReply": "Enviar resposta"
+        "sendReply": "Enviar resposta",
+        "portalMark": "Portal",
+        "portalOnly": "O candidato vê sua resposta no portal. Nenhum e-mail é enviado porque o envio de e-mails não está configurado.",
+        "portalAndEmail": "O candidato vê sua resposta no portal e por e-mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8638,6 +8642,22 @@
       },
       "PortalShellServer": {
         "orgFallback": "Carreiras"
+      },
+      "PortalMessages": {
+        "title": "Mensagens",
+        "empty": "Ainda não há mensagens. Pergunte sobre a vaga, o processo ou o próximo passo.",
+        "you": "Você",
+        "team": "Equipe da {company}",
+        "noText": "Esta mensagem não tem texto.",
+        "label": "Sua mensagem",
+        "placeholder": "Escreva sua pergunta",
+        "hint": "Somente texto, sem anexos. {count} de {max} caracteres.",
+        "send": "Enviar",
+        "sending": "Enviando…",
+        "retry": "Tentar novamente",
+        "sent": "Enviado. A {company} responderá aqui.",
+        "offline": "Não foi possível enviar sua mensagem. Verifique a conexão e tente novamente. Seu texto continua aqui.",
+        "closed": "Esta candidatura foi encerrada e não é mais possível enviar novas mensagens para a {company}."
       }
     },
     "publicJob": {
@@ -9722,7 +9742,9 @@
         "showStatusDescription": "Os candidatos veem em qual etapa do funil estão, como \"Triagem\" ou \"Entrevista\".",
         "showTeamTitle": "Mostrar equipe de seleção",
         "showTeamDescription": "Exibe aos candidatos o nome, o cargo e a foto de perfil dos membros do seu espaço de trabalho. Desativado por padrão, por privacidade.",
-        "noSignInMethods": "Nenhum"
+        "noSignInMethods": "Nenhum",
+        "messagesTitle": "Perguntas à equipe",
+        "messagesDescription": "Os candidatos podem escrever a vocês pela candidatura e ler as respostas lá. Se o envio de e-mails estiver configurado, as respostas também são enviadas por e-mail."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13252,6 +13274,9 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} pediu para remarcar",
         "body": "A pessoa não pode comparecer à entrevista de {job}."
+      },
+      "candidateMessage": {
+        "title": "{candidateName} enviou uma mensagem pelo portal"
       }
     },
     "onboarding": {
@@ -13374,6 +13399,10 @@
       "offerDeadlineExtended": {
         "title": "O prazo da sua proposta foi estendido",
         "body": "{offerTitle}"
+      },
+      "messageReceived": {
+        "title": "Nova mensagem da {company}",
+        "body": "Abra sua candidatura para ler."
       }
     },
     "enums": {
@@ -14507,6 +14536,14 @@
         "sessionExpired": "Sua sessão expirou. Entre novamente.",
         "notAvailable": "Esta entrevista não pode mais ser alterada.",
         "changed": "Esta entrevista mudou desde que você abriu a página. Confira os dados atuais e responda novamente se precisar."
+      },
+      "messageActions": {
+        "invalid": "Escreva uma mensagem de até 2000 caracteres.",
+        "sessionExpired": "Sua sessão terminou. Entre novamente para enviar sua mensagem.",
+        "unavailable": "Mensagens não estão disponíveis para esta candidatura.",
+        "closed": "Esta candidatura não aceita mais mensagens.",
+        "rateLimited": "Você enviou várias mensagens em pouco tempo. Tente novamente mais tarde.",
+        "subject": "Pergunta sobre {jobTitle}"
       }
     },
     "applications": {
@@ -14902,7 +14939,8 @@
         "aiSummaryFailed": "A IA não conseguiu resumir esta conversa. A caixa de entrada continua disponível.",
         "aiReplyFailed": "A IA não conseguiu rascunhar uma resposta. A caixa de entrada continua disponível.",
         "noSenderEmail": "Esta conversa não tem endereço de e-mail do remetente.",
-        "senderInTrash": "Este remetente pertence a um candidato na lixeira. Restaure ou exclua definitivamente esse candidato antes."
+        "senderInTrash": "Este remetente pertence a um candidato na lixeira. Restaure ou exclua definitivamente esse candidato antes.",
+        "portalThreadLinked": "Uma conversa do portal permanece com o candidato e a candidatura."
       },
       "compose": {
         "attachmentTooLarge": "Um dos anexos tem mais de 10 MB.",
@@ -14922,6 +14960,11 @@
         "sampleRecipient": "Este é um endereço de dados de exemplo e não pode receber e-mails.",
         "generic": "Não foi possível enviar. Tente novamente.",
         "suppressed": "Este endereço devolveu mensagens ou cancelou o recebimento antes, então a Harly não enviará e-mails para ele. Um administrador pode remover o bloqueio em Configurações, E-mail."
+      },
+      "portalReply": {
+        "noAttachments": "Conversas do portal não aceitam anexos. Envie a mensagem sem eles ou solicite documentos pelo perfil do candidato.",
+        "notEmailed": "Publicado no portal. Nenhum e-mail foi enviado porque este é um endereço de exemplo.",
+        "emailFailed": "O candidato pode ler sua resposta no portal, mas o e-mail não pôde ser enviado. Envie novamente sem alterações para tentar apenas o e-mail."
       }
     },
     "emailOutbox": {

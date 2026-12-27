@@ -467,7 +467,7 @@ export function RecruitingInbox({
     if (thread) setComposerThreadId(thread.id);
   }
 
-  const canReplyHere = Boolean(thread && mailboxStatus.canReply && thread.participantEmail);
+  const canReplyHere = Boolean(thread && (mailboxStatus.canReply || thread.portal) && thread.participantEmail);
   useShortcut("inbox.next", () => step(1));
   useShortcut("inbox.prev", () => step(-1));
   useShortcut("inbox.reply", openReply, { enabled: canReplyHere });
@@ -681,10 +681,15 @@ export function RecruitingInbox({
                       attachments: payload.attachments.map((file) => ({ filename: file.filename, contentType: file.contentType, base64: file.base64 })),
                     }).then((result) => {
                       if (result.ok) {
-                        const message = result.sentCopySaved === false ? t("replySentCopyNotSaved") : t("replySent");
+                        const copyNotSaved = "sentCopySaved" in result && result.sentCopySaved === false;
+                        const warning = "warning" in result ? result.warning : undefined;
+                        const message = warning ?? (copyNotSaved ? t("replySentCopyNotSaved") : t("replySent"));
                         setAnnouncement(message);
-                        if (result.sentCopySaved === false) toast.warning(message);
+                        if (warning || copyNotSaved) toast.warning(message);
                         else toast.success(t("replySentToast"));
+                        router.refresh();
+                      } else if (thread.portal) {
+                        // Stored for the portal even when its email failed.
                         router.refresh();
                       }
                       return result;

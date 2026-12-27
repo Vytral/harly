@@ -47,6 +47,7 @@ export function ConversationThread({
   const first = conversation[0]!;
   const last = conversation[conversation.length - 1]!;
   const threadId = first.threadId;
+  const portal = Boolean(first.portal);
   const status = conversationStatus(conversation);
   const replySubject = /^re:/i.test(first.subject) ? first.subject : `Re: ${first.subject}`;
 
@@ -67,6 +68,9 @@ export function ConversationThread({
           <UserAvatar name={candidateName} src={candidateAvatarUrl} size="sm" className="mt-0.5 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{first.subject}</p>
+            {portal ? (
+              <p className="mt-0.5 text-xs font-medium text-near-ink">{t("portalNote")}</p>
+            ) : null}
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
               {candidateName} · {t("messageCount", { count: conversation.length })} ·{" "}
               <RelativeTime value={last.createdAt} />
@@ -155,7 +159,7 @@ export function ConversationThread({
       {replying && threadId ? (
         <div className="border-t border-border/60 bg-card-inset/40 px-5 py-4">
           <MailComposer
-            to={conversationCounterpart(conversation, candidateEmail)}
+            to={portal ? candidateEmail : conversationCounterpart(conversation, candidateEmail)}
             showSubject={false}
             defaultSubject={replySubject}
             placeholder={t("replyPlaceholder", { name: candidateName })}
@@ -187,6 +191,8 @@ export function ConversationThread({
                 })),
               });
               if (!result.ok) {
+                // A portal reply is stored even when its email failed.
+                if (portal) router.refresh();
                 return {
                   ok: false,
                   error: "error" in result ? result.error : undefined,
@@ -196,7 +202,9 @@ export function ConversationThread({
               // Answering the candidate counts as having read what they wrote.
               await markMailboxThreadReadAction({ threadId });
               const copyNotSaved = "sentCopySaved" in result && result.sentCopySaved === false;
-              if (copyNotSaved) toast.warning(t("sentCopyNotSaved"));
+              const warning = "warning" in result ? result.warning : undefined;
+              if (warning) toast.warning(warning);
+              else if (copyNotSaved) toast.warning(t("sentCopyNotSaved"));
               else toast.success(t("replySent"));
               setReplying(false);
               router.refresh();

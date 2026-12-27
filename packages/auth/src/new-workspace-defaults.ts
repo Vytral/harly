@@ -14,4 +14,6 @@ export const NEW_WORKSPACE_SETTINGS = {
   // Stage emails are asked about on every surface, never sent by default.
   // Older workspaces keep the behaviour that depends on where the move is made.
   stageEmailPolicy: "ask",
+  // Candidates can ask the team questions from the portal, once it is on.
+  candidateMessagesEnabled: true,
 } as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;
