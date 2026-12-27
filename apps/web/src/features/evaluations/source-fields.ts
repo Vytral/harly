@@ -14,9 +14,16 @@ import type { RulesEvaluation } from "@/lib/evaluation/rules";
  */
 export const SCORE_PROMPT_VERSION = "p2";
 
-/** Engine version persisted for AI rows; bulk and auto-score both compare against it. */
-export function aiEngineVersion(modelId: string, mode: string): string {
-  return `${modelId}:${mode}:${SCORE_PROMPT_VERSION}`;
+/** The same for the per-criterion verdict prompt, used with published criteria. */
+export const VERDICT_PROMPT_VERSION = "p3";
+
+/** Engine version persisted for AI rows; bulk scoring compares against it. */
+export function aiEngineVersion(
+  modelId: string,
+  mode: string,
+  promptVersion: string = SCORE_PROMPT_VERSION,
+): string {
+  return `${modelId}:${mode}:${promptVersion}`;
 }
 
 export function sourceScopedEvaluationFields(

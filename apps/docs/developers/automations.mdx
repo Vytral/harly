@@ -72,7 +72,7 @@ Typical examples:
     | **Source** | `application.source` | Where the application came from |
     | **Job** | `job.title`, `job.department`, `job.location` | |
     | **Job level** | `job.experienceLevel` | The experience text set on the job |
-    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80` |
+    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80`. Empty, not 0, when there is too little information to score: comparisons do not match, and `ai.recommendation` is `needs_information` |
 
     A field is only available when the event carries that record: `application.*`
     conditions need an application trigger.

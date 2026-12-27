@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -14,6 +14,7 @@ import {
   evaluationRubrics,
 } from "@harly/db";
 import type { CandidateScore } from "@/lib/ai/schemas";
+import type { VerdictResult, EvaluationCriterion } from "@/lib/evaluation/verdicts";
 import type {
   EvaluationMetadata,
   RuleCriterionResult,
@@ -67,13 +68,19 @@ type PersistEvaluationInput = {
   rubricVersion: string;
   rubricId?: string | null;
   rubricSnapshot?: RulesRubric | null;
-  result: CandidateScore;
+  result: CandidateScore | VerdictResult;
   criterionResults?: RuleCriterionResult[];
+  /** Verdict rows of a published version; replace the two legacy shapes. */
+  verdictRows?: Array<Omit<typeof evaluationCriterionResults.$inferInsert, "evaluationId">>;
   candidateFactsSnapshot?: unknown;
   skillProfilesSnapshot?: unknown;
   /** Full-fidelity trace (§17.3): version metadata + per-criterion details. */
   evaluationMetadataSnapshot?: EvaluationMetadata | null;
-  criterionDetailsSnapshot?: StructuredCriterionResult[] | RuleCriterionResult[] | null;
+  criterionDetailsSnapshot?:
+    | StructuredCriterionResult[]
+    | RuleCriterionResult[]
+    | VerdictResult["criteria"]
+    | null;
   /** Phase 5 (§13): display-only quantified achievements, never scored. */
   impactHighlightsSnapshot?: unknown;
   evidenceCoverage?: number | null;
@@ -383,11 +390,14 @@ export async function persistCandidateEvaluation(
       .delete(evaluationCriterionResults)
       .where(eq(evaluationCriterionResults.evaluationId, evaluation.id));
 
-    const criterionRows = toCriterionRows(
-      evaluation.id,
-      input.criterionResults,
-      input.result.criteria,
-    );
+    const criterionRows = input.verdictRows
+      ? input.verdictRows.map((row) => ({ ...row, evaluationId: evaluation.id }))
+      : toCriterionRows(
+          evaluation.id,
+          input.criterionResults,
+          // Only the legacy shape reaches this: verdict results bring their rows.
+          input.result.criteria as CandidateScore["criteria"],
+        );
     if (criterionRows.length > 0) {
       await tx.insert(evaluationCriterionResults).values(criterionRows);
     }
@@ -476,11 +486,23 @@ export async function findReusableCandidateFacts(input: {
   return snapshot;
 }
 
-export async function getPublishedRulesRubric(
+export type PublishedRubric = {
+  id: string;
+  version: number;
+  criteria: EvaluationCriterion[];
+};
+
+/**
+ * The criteria a job is evaluated against: its published version, or with
+ * `rubricId` that version of the same job (to preview a draft). Null when the
+ * job has none, or an empty one.
+ */
+export async function getPublishedRubric(
   workspaceId: string,
   jobId: string,
-  database: typeof db = db,
-): Promise<RulesRubric | null> {
+  options: { rubricId?: string; database?: typeof db } = {},
+): Promise<PublishedRubric | null> {
+  const database = options.database ?? db;
   const [rubric] = await database
     .select({ id: evaluationRubrics.id, version: evaluationRubrics.version })
     .from(evaluationRubrics)
@@ -488,7 +510,9 @@ export async function getPublishedRulesRubric(
       and(
         eq(evaluationRubrics.workspaceId, workspaceId),
         eq(evaluationRubrics.jobId, jobId),
-        eq(evaluationRubrics.status, "published"),
+        options.rubricId
+          ? eq(evaluationRubrics.id, options.rubricId)
+          : eq(evaluationRubrics.status, "published"),
       ),
     )
     .orderBy(desc(evaluationRubrics.version))
@@ -497,15 +521,17 @@ export async function getPublishedRulesRubric(
   const criteria = await database
     .select()
     .from(evaluationCriteria)
-    .where(eq(evaluationCriteria.rubricId, rubric.id));
+    .where(eq(evaluationCriteria.rubricId, rubric.id))
+    .orderBy(asc(evaluationCriteria.position), asc(evaluationCriteria.key));
+  if (criteria.length === 0) return null;
   return {
-    version: `job-rubric-v${rubric.version}`,
+    id: rubric.id,
+    version: rubric.version,
     criteria: criteria.map((criterion) => ({
       key: criterion.key,
       label: criterion.label,
-      type: criterion.type as RulesRubric["criteria"][number]["type"],
-      importance:
-        criterion.importance as RulesRubric["criteria"][number]["importance"],
+      type: criterion.type as EvaluationCriterion["type"],
+      importance: criterion.importance as EvaluationCriterion["importance"],
       weight: criterion.weight,
       aliases: Array.isArray(criterion.aliases)
         ? (criterion.aliases as string[])
@@ -515,6 +541,8 @@ export async function getPublishedRulesRubric(
       isKnockout: criterion.isKnockout,
       excluded: criterion.excluded,
       sourceProvenance: asTextProvenance(criterion.sourceProvenance),
+      description: criterion.description,
+      assessedIn: criterion.assessedIn ?? "both",
     })),
   };
 }

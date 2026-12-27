@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "Candidate email",
       "rejectionEmailSent": "The rejection email is sent",
-      "rejectionEmailNotSent": "No email is sent"
+      "rejectionEmailNotSent": "No email is sent",
+      "recommendNeedsInformation": "Needs information"
     },
     "uiBlocks": {
       "today": "today",
@@ -4740,14 +4741,15 @@
           "strongYes": "Strong yes",
           "yes": "Yes",
           "maybe": "Maybe",
-          "no": "No"
+          "no": "No",
+          "needsInformation": "Needs information"
         },
         "criterionStatuses": {
           "met": "Met",
           "partiallyMet": "Partially met",
           "notMet": "Not met",
-          "notDemonstrated": "Not demonstrated",
-          "unknown": "Unknown"
+          "noEvidence": "No evidence",
+          "notApplicable": "Not applicable"
         },
         "scoredWithRules": "Scored with Harly's built-in rules because the AI provider didn't return a usable answer.",
         "aiEvaluationReady": "AI evaluation ready",
@@ -4769,7 +4771,9 @@
         "profileOnly": "Profile only, no readable resume",
         "updated": "Updated <time></time>",
         "criteriaWithEvidence": "{backed} of {total} criteria backed by evidence",
-        "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation."
+        "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation.",
+        "disqualifier": "Disqualifier",
+        "notEnoughToScore": "Not enough information to score"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
@@ -8204,7 +8208,9 @@
         "featuredReferral": "Featured referral",
         "selectCandidate": "Select {name}",
         "dragCandidate": "Drag {name} to another stage",
-        "ownedBy": "Owner: {name}"
+        "ownedBy": "Owner: {name}",
+        "fitNeedsInformation": "Needs information",
+        "noScoreTooltip": "{engine} does not have enough information to score this. Missing information does not count against the candidate."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Strong yes",
@@ -8233,7 +8239,8 @@
         "basedOnResume": "Based on resume + profile",
         "profileOnly": "Profile only. No readable resume",
         "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
-        "dismiss": "Hide until more candidates need a rating"
+        "dismiss": "Hide until more candidates need a rating",
+        "recommendationNeedsInformation": "Needs information"
       },
       "PipelineJobSelect": {
         "switchJob": "Switch job"
@@ -8461,7 +8468,8 @@
           "strong_yes": "Strong yes",
           "yes": "Yes",
           "maybe": "Maybe",
-          "no": "No"
+          "no": "No",
+          "needs_information": "Needs information"
         },
         "couldNotRemove": "Could not remove from pool.",
         "removed": "Removed from pool.",

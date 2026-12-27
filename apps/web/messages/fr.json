@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "E-mail du candidat",
       "rejectionEmailSent": "L’e-mail de refus est envoyé",
-      "rejectionEmailNotSent": "Aucun e-mail n’est envoyé"
+      "rejectionEmailNotSent": "Aucun e-mail n’est envoyé",
+      "recommendNeedsInformation": "Informations manquantes"
     },
     "uiBlocks": {
       "today": "aujourd’hui",
@@ -4740,14 +4741,15 @@
           "strongYes": "Très favorable",
           "yes": "Favorable",
           "maybe": "Peut-être",
-          "no": "Défavorable"
+          "no": "Défavorable",
+          "needsInformation": "Informations manquantes"
         },
         "criterionStatuses": {
           "met": "Satisfait",
           "partiallyMet": "Partiellement satisfait",
           "notMet": "Non satisfait",
-          "notDemonstrated": "Non démontré",
-          "unknown": "Inconnu"
+          "noEvidence": "Aucun élément",
+          "notApplicable": "Sans objet"
         },
         "scoredWithRules": "Score calculé avec les règles intégrées de Harly, car le fournisseur d’IA n’a pas renvoyé de réponse exploitable.",
         "aiEvaluationReady": "Évaluation IA prête",
@@ -4769,7 +4771,9 @@
         "profileOnly": "Profil seul, aucun CV lisible",
         "updated": "Mis à jour <time></time>",
         "criteriaWithEvidence": "{backed} sur {total} critères étayés par des éléments",
-        "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation."
+        "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
+        "disqualifier": "Critère éliminatoire",
+        "notEnoughToScore": "Pas assez d’informations pour attribuer une note"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Envoyer un e-mail à # candidat} other {Envoyer un e-mail à # candidats}}",
@@ -8073,7 +8077,9 @@
         "featuredReferral": "Recommandation en vedette",
         "selectCandidate": "Sélectionner {name}",
         "dragCandidate": "Faire glisser {name} vers une autre étape",
-        "ownedBy": "Responsable : {name}"
+        "ownedBy": "Responsable : {name}",
+        "fitNeedsInformation": "Informations manquantes",
+        "noScoreTooltip": "{engine} n’a pas assez d’informations pour attribuer une note. Une information manquante ne pénalise pas la candidature."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Très favorable",
@@ -8102,7 +8108,8 @@
         "basedOnResume": "Fondé sur le CV et le profil",
         "profileOnly": "Profil uniquement. Aucun CV lisible",
         "basisNote": "Fondé sur le CV et les réponses de chaque candidat pour ce poste. Harly peut se tromper. C’est vous qui décidez.",
-        "dismiss": "Masquer jusqu’à ce que d’autres candidats aient besoin d’une évaluation"
+        "dismiss": "Masquer jusqu’à ce que d’autres candidats aient besoin d’une évaluation",
+        "recommendationNeedsInformation": "Informations manquantes"
       },
       "PipelineJobSelect": {
         "switchJob": "Changer de poste"
@@ -8330,7 +8337,8 @@
           "strong_yes": "Très favorable",
           "yes": "Oui",
           "maybe": "Peut-être",
-          "no": "Non"
+          "no": "Non",
+          "needs_information": "Informations manquantes"
         },
         "couldNotRemove": "Impossible de retirer du vivier.",
         "removed": "Retiré du vivier.",

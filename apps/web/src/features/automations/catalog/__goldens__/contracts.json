@@ -1978,7 +1978,10 @@
           "minLength": 1
         },
         "score": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "recommendation": {
           "type": "string"

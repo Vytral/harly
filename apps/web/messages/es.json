@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "Correo del candidato",
       "rejectionEmailSent": "Se envía el correo de rechazo",
-      "rejectionEmailNotSent": "No se envía ningún correo"
+      "rejectionEmailNotSent": "No se envía ningún correo",
+      "recommendNeedsInformation": "Falta información"
     },
     "uiBlocks": {
       "today": "hoy",
@@ -4740,14 +4741,15 @@
           "strongYes": "Muy recomendable",
           "yes": "Recomendable",
           "maybe": "Quizás",
-          "no": "No recomendable"
+          "no": "No recomendable",
+          "needsInformation": "Falta información"
         },
         "criterionStatuses": {
           "met": "Cumplido",
           "partiallyMet": "Cumplido parcialmente",
           "notMet": "No cumplido",
-          "notDemonstrated": "No demostrado",
-          "unknown": "Desconocido"
+          "noEvidence": "Sin evidencia",
+          "notApplicable": "No aplica"
         },
         "scoredWithRules": "Puntuado con las reglas integradas de Harly porque el proveedor de IA no devolvió una respuesta utilizable.",
         "aiEvaluationReady": "Evaluación con IA lista",
@@ -4769,7 +4771,9 @@
         "profileOnly": "Solo perfil, sin CV legible",
         "updated": "Actualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} criterios respaldados con evidencia",
-        "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación."
+        "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
+        "disqualifier": "Descalificador",
+        "notEnoughToScore": "No hay información suficiente para puntuar"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar correo a # candidato} other {Enviar correo a # candidatos}}",
@@ -8073,7 +8077,9 @@
         "featuredReferral": "Referido destacado",
         "selectCandidate": "Seleccionar a {name}",
         "dragCandidate": "Arrastra a {name} a otra etapa",
-        "ownedBy": "Responsable: {name}"
+        "ownedBy": "Responsable: {name}",
+        "fitNeedsInformation": "Falta información",
+        "noScoreTooltip": "{engine} no tiene información suficiente para puntuar. La información que falta no cuenta en contra del candidato."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Sí, sin duda",
@@ -8102,7 +8108,8 @@
         "basedOnResume": "Basada en el CV y el perfil",
         "profileOnly": "Solo perfil. No hay CV legible",
         "basisNote": "Basada en el CV y las respuestas de cada candidato para este puesto. Harly puede equivocarse. La decisión es tuya.",
-        "dismiss": "Ocultar hasta que haya más candidatos por valorar"
+        "dismiss": "Ocultar hasta que haya más candidatos por valorar",
+        "recommendationNeedsInformation": "Falta información"
       },
       "PipelineJobSelect": {
         "switchJob": "Cambiar de puesto"
@@ -8330,7 +8337,8 @@
           "strong_yes": "Sí, sin duda",
           "yes": "Sí",
           "maybe": "Quizás",
-          "no": "No"
+          "no": "No",
+          "needs_information": "Falta información"
         },
         "couldNotRemove": "No se pudo quitar del banco de talento.",
         "removed": "Quitado del banco de talento.",

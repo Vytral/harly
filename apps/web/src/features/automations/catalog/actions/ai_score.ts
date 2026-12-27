@@ -15,7 +15,7 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
   schema: aiScoreSchema,
   output: z.object({
         applicationId: id,
-        score: z.number(),
+        score: z.number().nullable(),
         recommendation: z.string(),
         evaluationId: id.optional(),
       }).passthrough(),
@@ -50,7 +50,7 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
     ],
     outputs: [
       { path: "applicationId", type: "string", nullable: false, description: "Target application ID" },
-      { path: "score", type: "number", nullable: false, description: "Candidate match score" },
+      { path: "score", type: "number", nullable: true, description: "Candidate match score. Null when there is too little evidence to score." },
       { path: "recommendation", type: "string", nullable: false, description: "Hiring recommendation" },
       { path: "evaluationId", type: "string", nullable: true, description: "ID of the saved evaluation" },
     ],
@@ -95,7 +95,7 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
       success: true,
       data: {
         applicationId,
-        score: evaluation.score ?? 0,
+        score: evaluation.score ?? null,
         recommendation: evaluation.recommendation ?? "neutral",
         evaluationId: evaluation.evaluationId,
       },

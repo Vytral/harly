@@ -125,7 +125,7 @@ export async function draftEmailWithAI(
     }),
   });
 
-  recordAiUsage({ surface: "candidate_email_draft", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
+  recordAiUsage({ workspaceId: config.healthWorkspaceId, surface: "candidate_email_draft", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no email draft.");
 
   const candidateText = `${result.output.subject}\n${result.output.body}`.toLocaleLowerCase();

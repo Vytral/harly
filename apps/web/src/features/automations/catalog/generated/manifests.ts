@@ -272,8 +272,8 @@ export const MANIFESTS: readonly AutomationToolManifestV2[] = [
       {
         "path": "score",
         "type": "number",
-        "nullable": false,
-        "description": "Candidate match score"
+        "nullable": true,
+        "description": "Candidate match score. Null when there is too little evidence to score."
       },
       {
         "path": "recommendation",

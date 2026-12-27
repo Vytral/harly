@@ -70,6 +70,7 @@ export async function refineScorecardTextWithAI(
   });
 
   recordAiUsage({
+    workspaceId: config.healthWorkspaceId,
     surface: "refine_scorecard",
     provider: config.provider,
     modelId: config.modelId,

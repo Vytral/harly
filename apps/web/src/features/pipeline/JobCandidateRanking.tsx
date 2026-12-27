@@ -22,11 +22,13 @@ const RECOMMENDATION_META = {
   yes: { labelKey: "recommendationYes", className: "bg-sage-wash text-success-olive" },
   maybe: { labelKey: "recommendationMaybe", className: "bg-warning/10 text-warning" },
   no: { labelKey: "recommendationNo", className: "bg-destructive/10 text-destructive" },
+  needs_information: { labelKey: "recommendationNeedsInformation", className: "bg-muted text-muted-foreground" },
 } as const;
 
 function needsEvaluation(application: PipelineApplication) {
   return (
-    application.aiScore == null ||
+    // An evaluation without a score is still an evaluation.
+    application.aiRecommendation == null ||
     (application.evaluationSource === "rules" &&
       application.evaluationEngineVersion?.split(":")[0] !== RULES_EVALUATION_VERSION)
   );
@@ -73,10 +75,12 @@ export function JobCandidateRanking({
       applications
         .filter((application) => application.status === "active")
         .slice()
+        // No score is not a low score: those follow the scored ones, unranked.
         .sort((first, second) => {
-          const firstScore = first.aiScore ?? -1;
-          const secondScore = second.aiScore ?? -1;
-          return secondScore - firstScore;
+          if (first.aiScore == null || second.aiScore == null) {
+            return Number(first.aiScore == null) - Number(second.aiScore == null);
+          }
+          return second.aiScore - first.aiScore;
         }),
     [applications],
   );
@@ -86,7 +90,7 @@ export function JobCandidateRanking({
     () =>
       new Map(
         activeApplications
-          .filter((application) => !needsEvaluation(application))
+          .filter((application) => !needsEvaluation(application) && application.aiScore != null)
           .map((application, index) => [application.id, index + 1]),
       ),
     [activeApplications],
@@ -209,7 +213,7 @@ export function JobCandidateRanking({
               const meta = recommendation
                 ? RECOMMENDATION_META[recommendation]
                 : null;
-              const hasEvaluation = application.aiScore != null && !needsEvaluation(application);
+              const hasEvaluation = !needsEvaluation(application);
 
               return (
                 <div
@@ -217,7 +221,7 @@ export function JobCandidateRanking({
                   className="flex items-center gap-3 px-3 py-3 transition-colors hover:bg-row-wash/60 sm:px-4"
                 >
                   <span className="w-5 shrink-0 text-center text-xs font-semibold tabular-nums text-soft-ink">
-                    {hasEvaluation ? scoredRankById.get(application.id) : "–"}
+                    {scoredRankById.get(application.id) ?? "–"}
                   </span>
                   <Link
                     href={`/dashboard/candidates/${application.candidateId}`}
@@ -248,7 +252,7 @@ export function JobCandidateRanking({
                   ) : null}
 
                   <div className="flex shrink-0 items-center gap-2">
-                    {hasEvaluation && application.aiScore != null ? (
+                    {hasEvaluation ? (
                       <>
                         {meta ? (
                           <Badge className={cn("hidden text-[11px] sm:inline-flex", meta.className)}>
@@ -258,11 +262,11 @@ export function JobCandidateRanking({
                         <span
                           className={cn(
                             "text-base font-semibold tabular-nums",
-                            scoreTone(application.aiScore),
+                            application.aiScore == null ? "text-muted-foreground" : scoreTone(application.aiScore),
                           )}
                           title={t("scoreTitle", { source: application.evaluationSource === "rules" ? t("scoreSourceRules", { version: application.evaluationEngineVersion ?? "rules" }) : t("automaticEvaluation"), basis: application.aiUsedResume ? t("basedOnResume") : t("profileOnly") })}
                         >
-                          {application.aiScore}
+                          {application.aiScore ?? "—"}
                         </span>
                       </>
                     ) : (
