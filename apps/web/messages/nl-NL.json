@@ -1103,6 +1103,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, botbescherming, spam"
+          },
+          "status": {
+            "title": "Status van integraties",
+            "keywords": "gezondheid, verbroken verbinding, verbinding testen, opnieuw verbinden"
           }
         },
         "agents": {
@@ -10153,7 +10157,8 @@
           "syncs_held": "Vastgehouden agendasynchronisaties",
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
-          "import_credentials_erased": "Gewiste inloggegevens voor import"
+          "import_credentials_erased": "Gewiste inloggegevens voor import",
+          "integration_health_held": "Integratiestatussen vastgehouden"
         },
         "notices": {
           "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
@@ -13830,6 +13835,87 @@
           "partly": "Niet gevraagd: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "Wat werkt, wat niet en wat je eraan kunt doen.",
+      "empty": "Er is nog geen integratie ingesteld.",
+      "notSetUp": "Niet ingesteld:",
+      "webhooks": "Webhooks beheer je onder Ontwikkelaars.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "AI-provider",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "E-mail versturen",
+        "mailbox": "Mailbox (IMAP)",
+        "captcha": "Botbescherming"
+      },
+      "states": {
+        "connected": "Werkt",
+        "degraded": "Reageert niet",
+        "needs_reconnect": "Opnieuw verbinden",
+        "error": "Mislukt",
+        "not_connected": "Niet ingesteld"
+      },
+      "runsAs": "Werkt als {account}",
+      "account": "Account: {account}",
+      "lastSuccess": "Laatst gelukt: {time}",
+      "noSuccessYet": "Nog geen geslaagd gebruik vastgelegd",
+      "lastProblem": "Laatste probleem: {time}.",
+      "problems": {
+        "auth": {
+          "what": "De provider accepteert de opgeslagen aanmelding of sleutel niet meer.",
+          "todo": "Verbind opnieuw of voer een nieuwe sleutel in en test daarna."
+        },
+        "unreachable": {
+          "what": "De provider reageert niet.",
+          "todo": "Dit is vaak tijdelijk. Controleer de status van de provider en het netwerk van je server en test daarna."
+        },
+        "refused": {
+          "what": "De provider weigert de verzoeken van Harly.",
+          "todo": "Controleer bij de provider de rechten, het abonnement en het adres en test daarna."
+        },
+        "unreadable": {
+          "what": "De opgeslagen inloggegevens kunnen niet worden ontsleuteld.",
+          "todo": "Zet de eerdere versleutelingssleutel van deze server terug of voer de gegevens opnieuw in."
+        }
+      },
+      "configure": "Instellen",
+      "configureNamed": "{name} instellen",
+      "reconnect": "Opnieuw verbinden",
+      "reconnectNamed": "{name} opnieuw verbinden",
+      "test": "Testen",
+      "testNamed": "{name} testen",
+      "testing": "Bezig met testen…",
+      "results": {
+        "ok": "Het werkt. Er is niets naar iemand gestuurd.",
+        "sending_only": "De sleutel werkt. Je kunt er alleen mee versturen, dus meer kon niet worden gecontroleerd.",
+        "not_connected": "Het is niet ingesteld.",
+        "auth": "De provider weigerde de opgeslagen gegevens. Verbind opnieuw of voer een nieuwe sleutel in.",
+        "refused": "De provider weigerde het verzoek. Controleer de instellingen.",
+        "unreachable": "De provider reageerde niet. Probeer het over een paar minuten opnieuw.",
+        "blocked": "Harly maakt geen verbinding met dat adres. Het moet openbaar zijn, of de serverbeheerder moet privéadressen toestaan.",
+        "unreadable": "De opgeslagen gegevens kunnen niet worden ontsleuteld. Voer ze opnieuw in.",
+        "rate_limited": "Te veel tests. Wacht tien minuten en probeer het opnieuw.",
+        "failed": "De test kon niet worden uitgevoerd."
+      },
+      "activity": {
+        "title": "Activiteit",
+        "by": "door {actor}",
+        "connected": "Verbonden",
+        "saved": "Instellingen opgeslagen",
+        "disconnected": "Verbinding verbroken",
+        "tested": "Getest",
+        "attention": "Had aandacht nodig",
+        "recovered": "Werkt weer"
+      }
     }
   },
   "labels": {
@@ -16051,6 +16137,14 @@
       "feedbackReminder": {
         "title": "{actor} wacht op je feedback over {candidateName}",
         "body": "{job}"
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} opnieuw verbinden",
+        "body": "Harly kan niet meer inloggen. Verbind het opnieuw in Instellingen."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
+        "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
       }
     },
     "onboarding": {

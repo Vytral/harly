@@ -385,7 +385,8 @@
       "interview_times_needed": "Tijden voor het gesprek nodig",
       "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
       "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
-      "update": "Nieuws"
+      "update": "Nieuws",
+      "integration_needs_reconnect": "Een integratie vraagt aandacht"
     }
   },
   "interviewInvitationReminder": {

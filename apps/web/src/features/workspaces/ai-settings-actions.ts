@@ -12,6 +12,7 @@ import { db, organization, workspaceSettings } from "@harly/db";
 
 import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
 import { meteredModel } from "@/lib/ai/metered";
@@ -142,9 +143,10 @@ export async function saveAiSettingsAction(input: {
       },
     });
   // Failures recorded against the previous model or key no longer apply.
-  await clearIntegrationHealth(context.organization.id, "ai");
+  await clearIntegrationHealth(context.organization.id, "ai", { keepNotice: true });
 
   revalidatePath("/settings");
+  await auditIntegration(context, "ai", "saved");
   return { ok: true };
 }
 
@@ -158,6 +160,8 @@ export async function disableAiAction(): Promise<AiSettingsActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath("/settings");
+  await clearIntegrationHealth(context.organization.id, "ai");
+  await auditIntegration(context, "ai", "disconnected");
   return { ok: true };
 }
 
@@ -169,6 +173,7 @@ export async function testAiConnectionAction(input: {
 }): Promise<AiSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
+  await auditIntegration(context, "ai", "tested");
   const t = await getTranslations("server.workspaces.aiSettingsActions");
 
   if (!isEncryptionConfigured()) {

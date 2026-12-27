@@ -1103,6 +1103,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "Captcha, Bot-Schutz, Spam"
+          },
+          "status": {
+            "title": "Status der Integrationen",
+            "keywords": "Zustand, Verbindung unterbrochen, Verbindung testen, neu verbinden"
           }
         },
         "agents": {
@@ -10153,7 +10157,8 @@
           "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
           "webhooks_off": "Deaktivierte Webhooks",
           "retention_paused": "Angehaltene Datenaufbewahrung",
-          "import_credentials_erased": "Gelöschte Import-Zugangsdaten"
+          "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
+          "integration_health_held": "Zurückgehaltene Integrationsstatus"
         },
         "notices": {
           "automationPaused": "Die Automatisierung „{name}“ bleibt bis zum erneuten Aktualisieren angehalten, weil 0.6 Folgendes nicht unterstützt: {kind, select, trigger {ihren Auslöser ({detail})} reentryLimit {ihre Wiedereintrittsgrenze} step {einen ihrer Schritte ({detail})} action {eine ihrer Aktionen ({detail})} actionVersion {diese Version einer Aktion ({detail})} waitMode {ihren Wartemodus ({detail})} waitKind {ihre Warteart ({detail})} waitEvent {das Ereignis, auf das sie wartet ({detail})} operator {einen Bedingungsoperator ({detail})} field {ein Bedingungsfeld ({detail})} other {{detail}}}.",
@@ -13830,6 +13835,87 @@
           "partly": "Nicht angefragt: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "Was funktioniert, was nicht und was du dagegen tun kannst.",
+      "empty": "Noch ist keine Integration eingerichtet.",
+      "notSetUp": "Nicht eingerichtet:",
+      "webhooks": "Webhooks verwaltest du unter Entwickler.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "KI-Anbieter",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "E-Mail-Versand",
+        "mailbox": "Postfach (IMAP)",
+        "captcha": "Bot-Schutz"
+      },
+      "states": {
+        "connected": "Funktioniert",
+        "degraded": "Antwortet nicht",
+        "needs_reconnect": "Neu verbinden",
+        "error": "Schlägt fehl",
+        "not_connected": "Nicht eingerichtet"
+      },
+      "runsAs": "Läuft als {account}",
+      "account": "Konto: {account}",
+      "lastSuccess": "Zuletzt erfolgreich: {time}",
+      "noSuccessYet": "Noch keine erfolgreiche Nutzung erfasst",
+      "lastProblem": "Letztes Problem: {time}.",
+      "problems": {
+        "auth": {
+          "what": "Der Anbieter akzeptiert die gespeicherte Anmeldung oder den Schlüssel nicht mehr.",
+          "todo": "Verbinde neu oder gib einen neuen Schlüssel ein und teste dann."
+        },
+        "unreachable": {
+          "what": "Der Anbieter antwortet nicht.",
+          "todo": "Das ist oft vorübergehend. Prüfe den Status des Anbieters und das Netzwerk deines Servers und teste dann."
+        },
+        "refused": {
+          "what": "Der Anbieter lehnt die Anfragen von Harly ab.",
+          "todo": "Prüfe beim Anbieter Berechtigungen, Tarif und Adresse und teste dann."
+        },
+        "unreadable": {
+          "what": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln.",
+          "todo": "Stelle den früheren Verschlüsselungsschlüssel dieses Servers wieder her oder gib die Zugangsdaten neu ein."
+        }
+      },
+      "configure": "Einrichten",
+      "configureNamed": "{name} einrichten",
+      "reconnect": "Neu verbinden",
+      "reconnectNamed": "{name} neu verbinden",
+      "test": "Testen",
+      "testNamed": "{name} testen",
+      "testing": "Wird getestet…",
+      "results": {
+        "ok": "Es funktioniert. Niemandem wurde etwas geschickt.",
+        "sending_only": "Der Schlüssel funktioniert. Er darf nur senden, mehr ließ sich nicht prüfen.",
+        "not_connected": "Nicht eingerichtet.",
+        "auth": "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Verbinde neu oder gib einen neuen Schlüssel ein.",
+        "refused": "Der Anbieter hat die Anfrage abgelehnt. Prüfe seine Einstellungen.",
+        "unreachable": "Der Anbieter hat nicht geantwortet. Versuch es in ein paar Minuten erneut.",
+        "blocked": "Zu dieser Adresse verbindet sich Harly nicht. Sie muss öffentlich sein, oder der Betreiber des Servers muss private Adressen erlauben.",
+        "unreadable": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln. Gib sie neu ein.",
+        "rate_limited": "Zu viele Tests. Warte zehn Minuten und versuch es erneut.",
+        "failed": "Der Test konnte nicht ausgeführt werden."
+      },
+      "activity": {
+        "title": "Aktivität",
+        "by": "von {actor}",
+        "connected": "Verbunden",
+        "saved": "Einstellungen gespeichert",
+        "disconnected": "Getrennt",
+        "tested": "Getestet",
+        "attention": "Brauchte Aufmerksamkeit",
+        "recovered": "Funktioniert wieder"
+      }
     }
   },
   "labels": {
@@ -16051,6 +16137,14 @@
       "feedbackReminder": {
         "title": "{actor} wartet auf dein Feedback zu {candidateName}",
         "body": "{job}"
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}}: neu verbinden",
+        "body": "Harly kann sich nicht mehr anmelden. Verbinde es in den Einstellungen neu."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}} schlägt fehl",
+        "body": "Die letzten Versuche von Harly haben nicht geklappt. In den Einstellungen siehst du, was zu tun ist."
       }
     },
     "onboarding": {

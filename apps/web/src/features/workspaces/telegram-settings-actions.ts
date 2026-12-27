@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
@@ -113,6 +114,7 @@ export async function saveTelegramSettingsAction(input: {
     });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "telegram", "saved");
   return { ok: true };
 }
 
@@ -136,6 +138,7 @@ export async function disconnectTelegramAction(): Promise<TelegramActionResult> 
 
   await clearIntegrationHealth(context.organization.id, "telegram");
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "telegram", "disconnected");
   return { ok: true };
 }
 
@@ -149,6 +152,7 @@ export async function sendTestTelegramAction(input: {
 }): Promise<TelegramActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "telegram", "tested");
   const t = await getTranslations("server.workspaces.telegramSettingsActions");
 
   let botToken = input.botToken?.trim() || null;

@@ -385,7 +385,8 @@
       "interview_times_needed": "Faltan horarios para la entrevista",
       "interview_invitation_expired": "El enlace de reserva caducó sin usar",
       "interview_effects_failed": "No se pudo preparar la entrevista",
-      "update": "Novedad"
+      "update": "Novedad",
+      "integration_needs_reconnect": "Una integración necesita atención"
     }
   },
   "interviewInvitationReminder": {
