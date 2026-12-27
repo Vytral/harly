@@ -8,6 +8,7 @@ import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { getLocalUploadPath } from "@harly/storage";
+import { isAutomaticMail } from "@harly/emails";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
 
 import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
@@ -240,7 +241,7 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           executor.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
         const candidateId = sentByMailbox ? null : (owningThread?.candidateId ?? null);
         const inbound: Omit<InboundCandidateMessage, "messageId"> | null = candidateId
-          ? { workspaceId, candidateId, applicationId: owningThread?.applicationId ?? null, threadId, channel: "mailbox", receivedAt, alreadyRead: seen }
+          ? { workspaceId, candidateId, applicationId: owningThread?.applicationId ?? null, threadId, channel: "mailbox", receivedAt, alreadyRead: seen, automatic: isAutomaticMail({ from: fromEmail, header: (name) => parsed.headerLines?.find((line) => line.key === name)?.line.replace(/^[^:]*:/, "") }) }
           : null;
         const [saved] = inbound
           ? await db.transaction(async (tx) => {

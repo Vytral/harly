@@ -23,6 +23,8 @@ export type InboundCandidateMessage = {
   receivedAt?: Date;
   /** Already read in the mail client it came from. */
   alreadyRead?: boolean;
+  /** An automatic reply or a bounce, as far as the mail's headers say. */
+  automatic?: boolean;
 };
 
 export type InboundMessageHandler = {
