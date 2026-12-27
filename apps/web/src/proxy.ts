@@ -12,6 +12,7 @@ import {
   matchesPathPrefix,
   requiresSession,
 } from "@/lib/proxy-routes";
+import { storableError } from "@/lib/sanitize-error";
 import { mustSetUp2fa } from "@/lib/two-factor";
 import { detectSuspiciousSession, getTrustedClientIp, isEmailDomainAllowed, isIpAllowed } from "@/server/security/policy";
 
@@ -270,7 +271,8 @@ async function route(request: NextRequest): Promise<NextResponse> {
       // Fail closed: when the policy lookup errors we cannot tell whether an
       // IP allowlist, domain restriction, forced 2FA or password change
       // applies, so serving the page would silently bypass those policies.
-      console.error("[proxy] workspace security policy lookup failed", error);
+      // The server logger cannot be loaded here, so keep to a line without values.
+      console.error("[proxy] workspace security policy lookup failed:", storableError(error, "unknown error"));
       return new NextResponse("Service temporarily unavailable. Please retry shortly.", {
         status: 503,
         headers: { "retry-after": "5" },

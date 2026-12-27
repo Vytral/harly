@@ -4,6 +4,9 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import type { WebhookEvent } from "@/server/webhooks/events";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("notify-zoom");
 
 /**
  * Fire-and-forget: never throws.
@@ -38,6 +41,6 @@ export async function notifyZoomEvent(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }).catch((error) => {
-    console.error("[zoom] Failed to send webhook", error);
+    log.error({ error }, "failed to send webhook");
   });
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -8,6 +8,8 @@ import {
   db,
   dsarRequests,
   jobs,
+  signatureRecipients,
+  user,
 } from "@harly/db";
 import { addressesWithOwn } from "@/features/candidates/lifecycle/context";
 import { exportDomains } from "@/features/candidates/lifecycle/registry";
@@ -20,6 +22,43 @@ type JsonRecord = Record<string, unknown>;
 
 function valueOrNull(value: unknown) {
   return value === undefined ? null : value;
+}
+
+/**
+ * Addresses they used besides those Harly keys their data by: the ones their
+ * offers were sent to for signature, and the ones they signed in to the portal
+ * with to download their data. Never a teammate's: mail between teammates must
+ * not leave through this download.
+ */
+async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
+  const [signers, downloads] = await Promise.all([
+    db
+      .select({ email: signatureRecipients.email })
+      .from(signatureRecipients)
+      .where(
+        and(
+          eq(signatureRecipients.workspaceId, input.workspaceId),
+          eq(signatureRecipients.clientUserId, input.candidateId),
+        ),
+      ),
+    db
+      .select({ email: dsarRequests.requestedBy })
+      .from(dsarRequests)
+      .where(
+        and(
+          eq(dsarRequests.workspaceId, input.workspaceId),
+          eq(dsarRequests.candidateId, input.candidateId),
+          eq(dsarRequests.processedBy, "candidate-self-service"),
+        ),
+      ),
+  ]);
+  const used = [...signers, ...downloads].flatMap((row) => (row.email ? [row.email.toLowerCase()] : []));
+  if (used.length === 0) return [];
+  const teammates = await db
+    .select({ email: sql<string>`lower(${user.email})` })
+    .from(user)
+    .where(inArray(sql`lower(${user.email})`, used));
+  return used.filter((email) => !teammates.some((teammate) => teammate.email === email));
 }
 
 /**
@@ -80,7 +119,7 @@ export async function buildCandidateDataExport(input: {
   const sections = await exportDomains({
     ...ref,
     email: candidate.email,
-    addresses: await addressesWithOwn(db, ref),
+    addresses: [...(await addressesWithOwn(db, ref)), ...(await earlierAddresses(input))],
     applicationIds: candidateApplications.map((application) => application.id),
     heldApplicationIds: new Set(
       storedApplications

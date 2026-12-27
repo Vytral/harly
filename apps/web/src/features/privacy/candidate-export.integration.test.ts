@@ -3,7 +3,21 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { applications, candidateFiles, candidates, candidateTags, db, mailAttachments, mailMessages, mailThreads } from "@harly/db";
+import {
+  activityEvents,
+  applications,
+  candidateFiles,
+  candidates,
+  candidateTags,
+  db,
+  dsarRequests,
+  mailAttachments,
+  mailMessages,
+  mailThreads,
+  signatureEnvelopes,
+  signatureRecipients,
+  user,
+} from "@harly/db";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
@@ -137,5 +151,91 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     expect(JSON.stringify(data)).not.toContain(fx.userId);
     expect(Object.keys(data.files[0]!)).not.toEqual(expect.arrayContaining(["fileUrl"]));
     expect(Object.keys(data.messages[0]!).sort()).toEqual(["direction", "fromEmail", "receivedAt", "subject", "textBody", "toEmails"]);
+  });
+
+  it("holds mail of an earlier address Harly has on record: one they signed with or downloaded from", async () => {
+    const person = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const [envelope] = await db
+      .insert(signatureEnvelopes)
+      .values({ workspaceId: fx.workspaceId, provider: "native", providerEnvelopeId: randomUUID(), status: "completed" })
+      .returning();
+    await db.insert(signatureRecipients).values({
+      workspaceId: fx.workspaceId,
+      envelopeId: envelope!.id,
+      providerRecipientId: "1",
+      email: "signed-with@example.test",
+      name: "Casey",
+      clientUserId: person.candidateId,
+    });
+    // A teammate's address, however it got here, is never taken for theirs.
+    const [teammate] = await db.select({ email: user.email }).from(user).where(eq(user.id, fx.userId));
+    await db.insert(signatureRecipients).values({
+      workspaceId: fx.workspaceId,
+      envelopeId: envelope!.id,
+      providerRecipientId: "2",
+      email: teammate!.email,
+      name: "Teammate",
+      clientUserId: person.candidateId,
+    });
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      entityType: "candidate",
+      entityId: person.candidateId,
+      type: "candidate.email_changed",
+      metadata: { previousEmail: "changed-from@example.test", newEmail: "changed-to@example.test" },
+    });
+    await db.insert(dsarRequests).values([
+      { workspaceId: fx.workspaceId, candidateId: person.candidateId, type: "export", status: "completed", requestedBy: "signed-in-with@example.test", processedBy: "candidate-self-service" },
+      // Filed by the team: not an address of theirs.
+      { workspaceId: fx.workspaceId, candidateId: person.candidateId, type: "export", status: "completed", requestedBy: `${INTERNAL}-staff@example.test`, processedBy: fx.userId },
+    ]);
+    const [thread] = await db
+      .insert(mailThreads)
+      .values({ workspaceId: fx.workspaceId, candidateId: person.candidateId, source: "provider", subject: "Old", normalizedSubject: "old", participantEmail: "signed-with@example.test", lastMessageAt: new Date() })
+      .returning();
+    const mail = (fromEmail: string, textBody: string) => ({
+      workspaceId: fx.workspaceId,
+      threadId: thread!.id,
+      candidateId: person.candidateId,
+      direction: "inbound" as const,
+      fromEmail,
+      toEmails: ["team@example.test"],
+      subject: "Old",
+      textBody,
+      messageId: `<${randomUUID()}@example.test>`,
+      receivedAt: new Date(),
+    });
+    await db.insert(mailMessages).values([
+      mail("signed-with@example.test", "one"),
+      mail("signed-in-with@example.test", "two"),
+      mail(`${INTERNAL}-staff@example.test`, `${INTERNAL} three`),
+      mail(teammate!.email, `${INTERNAL} four`),
+      mail("changed-from@example.test", "five"),
+    ]);
+
+    const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;
+
+    expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["five", "one", "two"]);
+    expect(data.messagesNotIncluded).toBe(2);
+  });
+
+  it("leaves out a resume the team uploaded for a person without any application", async () => {
+    const [person] = await db
+      .insert(candidates)
+      .values({ workspaceId: fx.workspaceId, firstName: "No", lastName: "Application", email: `${randomUUID()}@example.test` })
+      .returning();
+    await db.insert(candidateFiles).values({
+      workspaceId: fx.workspaceId,
+      candidateId: person!.id,
+      fileName: "resume.pdf",
+      fileUrl: "/uploads/by-the-team",
+      fileType: "application/pdf",
+      fileSize: 10,
+      uploadedById: fx.userId,
+    });
+
+    const data = (await buildCandidateDataExport({ candidateId: person!.id, workspaceId: fx.workspaceId }))!;
+
+    expect(data).toMatchObject({ files: [], filesNotIncluded: 1 });
   });
 });
