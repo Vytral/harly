@@ -8,11 +8,21 @@ import {
   workflowNodeAttempts,
   type db,
 } from "@harly/db";
+import { storableError } from "@/lib/sanitize-error";
+
 import { jsonValueSchema, type JsonValue } from "../definition/schema-v2";
-import type { NodeOutcome } from "./advance";
+import type { NodeErrorDetails, NodeOutcome } from "./advance";
 import { graphRunLeases, type RunLease } from "./leases";
 
 /** Short transactions only. Provider calls must occur after reserve commits. */
+/** A message can quote query values or an AI answer: only a safe line is kept. */
+function storableDetails(details: NodeErrorDetails | undefined): NodeErrorDetails | null {
+  if (!details) return null;
+  const { message, ...rest } = details;
+  const safe = message ? storableError(new Error(message), "") : "";
+  return safe ? { ...rest, message: safe } : rest;
+}
+
 export function graphNodeStore(database: Pick<typeof db, "transaction">) {
   return {
     async reserve(
@@ -142,6 +152,7 @@ export function graphNodeStore(database: Pick<typeof db, "transaction">) {
         outcome.status === "succeeded"
           ? jsonValueSchema.parse(outcome.output)
           : null;
+      const errorDetails = outcome.status === "succeeded" ? null : storableDetails(outcome.details);
       return database.transaction(async (tx) => {
         if (!(await graphRunLeases(tx).renew(lease))) return false;
         const [execution] = await tx
@@ -161,8 +172,7 @@ export function graphNodeStore(database: Pick<typeof db, "transaction">) {
           .set({
             status: outcome.status,
             errorCode: outcome.status === "succeeded" ? null : outcome.code,
-            errorDetails:
-              outcome.status === "succeeded" ? null : outcome.details ?? null,
+            errorDetails,
             providerRef:
               "providerRef" in outcome ? (outcome.providerRef ?? null) : null,
             finishedAt: sql`clock_timestamp()`,
@@ -186,8 +196,7 @@ export function graphNodeStore(database: Pick<typeof db, "transaction">) {
             resolvedPort:
               outcome.status === "succeeded" ? (outcome.port ?? null) : null,
             errorCode: outcome.status === "succeeded" ? null : outcome.code,
-            errorDetails:
-              outcome.status === "succeeded" ? null : outcome.details ?? null,
+            errorDetails,
             retryable:
               outcome.status === "failed"
                 ? (outcome.retryable ?? false)

@@ -71,6 +71,16 @@ export function InterviewAvailabilityEditor({
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(base));
   const [conflict, setConflict] = useState(false);
 
+  // The page was refreshed (a calendar feed changed): take it unless that would drop edits.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    if (!dirty) {
+      setBase(initial);
+      setDraft(draftOf(initial));
+    }
+  }
+
   function reseed(view: AvailabilityView) {
     setBase(view);
     setDraft(draftOf(view));
@@ -376,7 +386,7 @@ export function InterviewAvailabilityEditor({
         )}
       </div>
 
-      <p className="text-small text-soft-ink">{t("calendarNotConnected")}</p>
+      <p className="text-small text-soft-ink">{t(`calendar.${base.calendar}`)}</p>
       <p className="text-small text-soft-ink">{t("existingUnchanged")}</p>
     </FormSection>
   );

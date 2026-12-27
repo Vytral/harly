@@ -3050,7 +3050,8 @@
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
       "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
-      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in.",
+      "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
     },
     "duplicates": {
       "tab": "Dubbelen",
@@ -4874,7 +4875,28 @@
         "recordAndResume": "Vastleggen en hervatten",
         "cancel": "Annuleren",
         "unreadableDefinition": "Deze versie van Harly kan de gepubliceerde automatisering niet lezen en heeft haar daarom niet uitgevoerd. Publiceer haar opnieuw of werk Harly bij.",
-        "occurrenceGone": "Niet uitgevoerd: de aanleiding geldt niet meer, bijvoorbeeld omdat de sollicitatie de fase heeft verlaten of het gesprek is verplaatst."
+        "occurrenceGone": "Niet uitgevoerd: de aanleiding geldt niet meer, bijvoorbeeld omdat de sollicitatie de fase heeft verlaten of het gesprek is verplaatst.",
+        "waitDateInvalid": "De datum waarop gewacht wordt is ongeldig.",
+        "waitDateTooFar": "De datum ligt meer dan 180 dagen vooruit, te lang om te wachten.",
+        "missingValue": "De gebeurtenis had geen waarde voor een veld van deze stap.",
+        "outcome": {
+          "skipped": {
+            "candidate_unavailable": "Overgeslagen: de kandidaat is verwijderd of geanonimiseerd.",
+            "candidate_merged": "Overgeslagen: de kandidaat is samengevoegd met een ander profiel.",
+            "application_closed": "Overgeslagen: de sollicitatie is niet meer actief.",
+            "already_owned": "Niets gewijzigd: de sollicitatie heeft al een eigenaar.",
+            "no_eligible_member": "Niemand toegewezen: geen actief lid van de groep kan deze vacature zien.",
+            "no_eligible_reviewer": "Niemand gevraagd: niemand in de groep mag feedback geven op deze vacature.",
+            "no_interview": "Niemand gevraagd: de sollicitatie heeft geen interview.",
+            "already_requested": "Niets nieuws: de feedback was al gevraagd.",
+            "no_recipient": "Niemand geïnformeerd: de groep heeft geen actieve leden.",
+            "no_access": "Niemand geïnformeerd: geen van hen kan dit record openen.",
+            "private_text": "Niemand geïnformeerd: de tekst herhaalt privécriteria of noemt aanbodvoorwaarden die deze mensen niet mogen zien.",
+            "already_invited": "Niets verstuurd: er staat al een uitnodiging van dit type open."
+          },
+          "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
+          "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
+        }
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5286,7 +5308,8 @@
           "recipientsHelp": "Laat leeg om als kandidaat te ondertekenen. Voeg maximaal tien ontvangers toe voor ondertekening in volgorde. De volgende ondertekenaar wordt pas uitgenodigd nadat de vorige heeft ondertekend.",
           "secretRefsHelp": "Verwijs naar geheimnamen en plak nooit het geheim zelf.",
           "toggleYes": "Ja",
-          "toggleNo": "Nee"
+          "toggleNo": "Nee",
+          "fixedTextOnly": "Vaste tekst: zonder gegevens over de kandidaat."
         },
         "delay": {
           "waitUntil": "Wachten tot",
@@ -5295,7 +5318,8 @@
           "hours": "Uren",
           "localTime": "Lokale tijd",
           "timeZone": "Tijdzone",
-          "workspaceZone": "Tijdzone van de werkruimte, tenzij ingesteld"
+          "workspaceZone": "Tijdzone van de werkruimte, tenzij ingesteld",
+          "untilDate": "Een datum uit de gebeurtenis"
         },
         "approval": {
           "whoCanApprove": "Wie kan goedkeuren",
@@ -5321,6 +5345,42 @@
           "resourceHelp": "Kies pakket voor uploads via het portaal, of document voor een ondertekenstap. Harly stemt beide af na een herstart.",
           "resource": "Bron",
           "deadlineHours": "Deadline (uren)"
+        },
+        "until": {
+          "date": "Datum om op te wachten",
+          "chooseDate": "Kies een datum",
+          "dates": {
+            "interviewStart": "Begintijd van het interview",
+            "offerExpiry": "Vervaldatum van het aanbod",
+            "offerStart": "Startdatum in het aanbod",
+            "taskDue": "Deadline van de taak",
+            "triggerMoment": "Moment waarop de tijdtrigger gepland stond"
+          },
+          "fixed": "Een vaste datum en tijd",
+          "otherField": "Een ander veld van de gebeurtenis",
+          "fieldPath": "Veldpad, bijvoorbeeld application.startsAt",
+          "offset": "Verschuiving ten opzichte van die datum",
+          "amount": "Aantal",
+          "unit": "Eenheid",
+          "direction": "Ervoor of erna",
+          "hours": "Uur",
+          "days": "Dagen",
+          "before": "Ervoor",
+          "after": "Erna",
+          "timeZone": "Tijdzone",
+          "helpZone": "De tijdzone geldt alleen voor datums zonder tijd of zone: een losse dag begint daar om 00:00.",
+          "helpDaylight": "De verschuiving telt exacte uren. Rond de zomertijd valt “1 dag ervoor” op de klok een uur eerder of later.",
+          "helpMoved": "De datum komt uit wat de run startte. Wordt een interview of deadline later verzet, dan schuift deze wachttijd niet mee.",
+          "helpLimits": "Een datum in het verleden gaat meteen door. Meer dan 180 dagen wachten beëindigt de run met een fout."
+        },
+        "team": {
+          "addMember": "Lid toevoegen",
+          "removeMember": "{name} verwijderen",
+          "unknownMember": "Lid",
+          "chooseInterviewType": "Kies een interviewtype",
+          "archivedInterviewType": "Gearchiveerd interviewtype",
+          "noInterviewTypes": "Er zijn nog geen interviewtypen. Maak er een bij het uitnodigen van een kandidaat en kies het hier.",
+          "schedulingHelp": "Alleen actieve sollicitaties worden uitgenodigd. Een open uitnodiging van hetzelfde type wordt niet opnieuw verstuurd."
         }
       },
       "WorkflowNode": {
@@ -5689,6 +5749,7 @@
         "sendToCount": "{count, plural, =0 {Versturen} one {Versturen naar #} other {Versturen naar #}}",
         "skippedSample": "{count} voorbeeldkandidaten overgeslagen.",
         "skippedSuppressed": "{count} overgeslagen omdat ze nu niet gemaild kunnen worden.",
+        "skippedConsentEnded": "{count} overgeslagen omdat hun toestemming voor contact is verlopen of ingetrokken en ze geen actieve sollicitatie hebben.",
         "skippedMissingValue": "{count} overgeslagen omdat een variabele voor hen geen waarde heeft."
       },
       "CandidateActionBar": {
@@ -6022,7 +6083,8 @@
         "sectionWhen": "Wanneer",
         "sectionPeople": "Interviewers",
         "sectionWhere": "Waar",
-        "sectionMessages": "Berichten"
+        "sectionMessages": "Berichten",
+        "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12079,7 +12141,6 @@
         "previewHint": "Voor een gesprek van {minutes} minuten, minstens 24 uur vooraf, in de komende 14 dagen. Tijden in {zone}.",
         "previewStale": "Sla op om deze lijst bij te werken.",
         "previewEmpty": "Geen boekbare tijd in de komende 14 dagen.",
-        "calendarNotConnected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
         "existingUnchanged": "Al geplande gesprekken blijven zoals ze zijn.",
         "reload": "Nieuwste versie laden",
         "saved": "Beschikbaarheid opgeslagen.",
@@ -12109,6 +12170,11 @@
           "builtIn": "De ingebouwde standaard: maandag tot en met vrijdag, 9 tot 17 uur.",
           "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
           "noHours": "Kies minstens één dag."
+        },
+        "calendar": {
+          "not_connected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
+          "feed": "Tijden die bezet zijn in de gekoppelde agendafeed worden niet aangeboden.",
+          "feed_unreadable": "De gekoppelde agendafeed kon niet worden gelezen en geldt als niet gecontroleerd."
         }
       },
       "public": {
@@ -12343,6 +12409,44 @@
         "jobLabel": "Standaard gesprekstype voor deze vacature",
         "noDefault": "Geen",
         "defaultFailed": "Opslaan is mislukt. Probeer het opnieuw."
+      },
+      "calendarFeed": {
+        "title": "Agendafeed",
+        "description": "Plak het privé-ICS-adres van je agenda, zodat Harly ziet wanneer je bezet bent. Harly leest en bewaart alleen begin- en eindtijden, nooit titels, personen of locaties.",
+        "connected": "Er is een agendafeed gekoppeld.",
+        "lastRead": "Laatst gelezen: {when}.",
+        "neverRead": "Nog niet gelezen.",
+        "problem": "De laatste controle is mislukt: {reason}",
+        "notChecked": "Zolang de feed niet gelezen kan worden, gelden je tijden als niet gecontroleerd, niet als vrij: na zes uur krijgen kandidaten geen tijden meer met je aangeboden, tenzij een gesprekstype dat toestaat.",
+        "urlLabel": "Privé-ICS-adres",
+        "replaceLabel": "Nieuw adres",
+        "urlHint": "Het begint met https of webcal. Wie het heeft, kan je agenda lezen. Daarom slaat Harly het versleuteld op en toont het nooit meer.",
+        "add": "Feed toevoegen",
+        "replace": "Adres vervangen",
+        "test": "Adres testen",
+        "check": "Nu lezen",
+        "remove": "Feed verwijderen",
+        "confirmRemove": "Verwijderen? Kies nogmaals",
+        "working": "Agenda wordt gelezen…",
+        "found": "{count, plural, =0 {De agenda is gelezen. Geen bezette tijden in de komende 2 weken.} one {# bezette tijd in de komende 2 weken.} other {# bezette tijden in de komende 2 weken.}}",
+        "saved": "Feed opgeslagen.",
+        "removed": "Feed verwijderd.",
+        "unsupported": "Agendafeeds zijn niet beschikbaar in deze installatie.",
+        "errors": {
+          "invalid_url": "dit is geen privé-agendaadres (https of webcal, zonder gebruikersnaam).",
+          "blocked_address": "het adres verwijst naar een privé- of geblokkeerd netwerk.",
+          "unreachable": "de server reageerde niet.",
+          "rejected": "de server heeft het verzoek geweigerd. Mogelijk is het adres gewijzigd.",
+          "too_large": "de agenda is groter dan 5 MB.",
+          "not_calendar": "het adres levert geen agenda op.",
+          "malformed": "het agendabestand is beschadigd of onvolledig.",
+          "unsupported": "de agenda gebruikt een herhaling of tijdzone die Harly niet kan lezen.",
+          "too_complex": "de agenda heeft te veel afspraken of herhalingen.",
+          "forbidden": "je kunt dit niet wijzigen.",
+          "rate_limited": "te veel pogingen. Wacht een minuut.",
+          "not_found": "er is geen feed om te lezen.",
+          "failed": "er ging iets mis. Probeer het opnieuw."
+        }
       }
     },
     "candidateFilters": {
@@ -14849,6 +14953,68 @@
           "aiDecide": {
             "label": "AI: beslissen",
             "blurb": "Niet beschikbaar. Beslissingen over aannames vereisen een uitdrukkelijk besluit van een mens."
+          },
+          "assignOwner": {
+            "label": "Eigenaar toewijzen",
+            "blurb": "Geef de sollicitatie een eigenaar, om de beurt of op werkdruk.",
+            "fields": {
+              "strategy": "Hoe kiezen",
+              "pool": "Kiezen uit",
+              "members": "Leden, in volgorde",
+              "onlyIfUnowned": "Alleen als er geen eigenaar is"
+            },
+            "options": {
+              "strategy": {
+                "rotation": "Om de beurt",
+                "least_loaded": "Minste actieve sollicitaties"
+              },
+              "pool": {
+                "job_team": "Het wervingsteam van de vacature",
+                "members": "Specifieke leden"
+              }
+            }
+          },
+          "requestFeedback": {
+            "label": "Feedback vragen",
+            "blurb": "Vraag beoordelaars om feedback, met een deadline.",
+            "fields": {
+              "reviewers": "Wie vragen",
+              "members": "Beoordelaars",
+              "dueInDays": "Dagen om te antwoorden",
+              "note": "Notitie voor beoordelaars"
+            },
+            "options": {
+              "reviewers": {
+                "job_team": "Het wervingsteam van de vacature",
+                "interview_panel": "Het interviewpanel",
+                "members": "Specifieke beoordelaars"
+              }
+            },
+            "placeholders": {
+              "note": "Waar moeten ze op letten?"
+            }
+          },
+          "notifyTeam": {
+            "label": "Team informeren",
+            "blurb": "Stuur een melding naar de eigenaar, het wervingsteam of specifieke leden.",
+            "fields": {
+              "toOwner": "Eigenaar van de sollicitatie",
+              "toJobTeam": "Wervingsteam van de vacature",
+              "members": "Specifieke leden",
+              "title": "Titel",
+              "body": "Bericht"
+            },
+            "placeholders": {
+              "title": "Klaar voor een besluit",
+              "body": "Wat moet het team nu doen?"
+            }
+          },
+          "sendSchedulingLink": {
+            "label": "Planlink sturen",
+            "blurb": "Nodig de kandidaat uit om een interviewmoment te boeken.",
+            "fields": {
+              "templateId": "Interviewtype"
+            }
           }
         },
         "fields": {
@@ -15000,7 +15166,12 @@
           "waitForEvent": "Wachten op gebeurtenis",
           "stopAutomation": "Automatisering stoppen",
           "completeAutomation": "Automatisering afronden",
-          "triggerWhen": "Wanneer {sentence}"
+          "triggerWhen": "Wanneer {sentence}",
+          "waitUntilDate": "Wachten tot een datum",
+          "waitUntilDaysBefore": "{count, plural, one {Tot # dag vóór een datum} other {Tot # dagen vóór een datum}}",
+          "waitUntilDaysAfter": "{count, plural, one {Tot # dag na een datum} other {Tot # dagen na een datum}}",
+          "waitUntilHoursBefore": "{count, plural, one {Tot # uur vóór een datum} other {Tot # uur vóór een datum}}",
+          "waitUntilHoursAfter": "{count, plural, one {Tot # uur na een datum} other {Tot # uur na een datum}}"
         }
       },
       "bindings": {
@@ -15037,7 +15208,10 @@
           "meetingLink": "Vergaderlink",
           "canceledInterviewId": "Geannuleerd gesprek-ID",
           "offerId": "Aanbod-ID",
-          "sentOfferId": "Verstuurd aanbod-ID"
+          "sentOfferId": "Verstuurd aanbod-ID",
+          "ownerId": "ID van eigenaar",
+          "requested": "Gevraagde beoordelaars",
+          "invitationId": "Uitnodigings-ID"
         },
         "outputLabel": "{step} · {output}",
         "onAnotherBranch": "Deze stap zit in een andere vertakking en is mogelijk niet uitgevoerd.",
@@ -15063,7 +15237,9 @@
         "fillIn": "Vul {field} in.",
         "automation": "Automatisering",
         "timeThresholdRequired": "Kies hoe lang voor of na de datum dit start.",
-        "runAgainInvalid": "Kies hoe vaak dit opnieuw mag draaien."
+        "runAgainInvalid": "Kies hoe vaak dit opnieuw mag draaien.",
+        "chooseMembers": "Kies minstens één lid, of een andere groep.",
+        "chooseRecipients": "Kies wie je wilt informeren: de eigenaar, het wervingsteam of specifieke leden."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Jouw kopie heeft “{title}”; de serverkopie niet.",
@@ -15202,7 +15378,10 @@
         "conditionFieldReplaced": "Het voorwaardeveld {field} bestaat niet. Gebruik {replacement}.",
         "conditionFieldUnknown": "Het voorwaardeveld {field} bestaat niet. Verwijder de voorwaarde.",
         "conditionValueMissing": "Kies een waarde voor de voorwaarde op {field}.",
-        "conditionOperatorUnsupported": "{field} kan niet op die manier worden vergeleken. Kies een andere operator."
+        "conditionOperatorUnsupported": "{field} kan niet op die manier worden vergeleken. Kies een andere operator.",
+        "untilRequired": "Kies de datum waarop deze stap wacht.",
+        "untilInvalid": "Vul de datum in als JJJJ-MM-DD of met volledige datum en tijd.",
+        "literalRequired": "Dit veld accepteert alleen vaste tekst. Verwijder de gegevens uit de gebeurtenis of een eerdere stap."
       },
       "lifecycle": {
         "stages": {
@@ -16459,6 +16638,14 @@
       "webhookPaused": {
         "title": "Webhook gepauzeerd",
         "body": "Leveringen aan {host} bleven mislukken, daarom heeft Harly het endpoint gepauzeerd. Nieuwe gebeurtenissen wachten."
+      },
+      "feedbackRequestedByAutomation": {
+        "title": "Je feedback over {candidateName} wordt gevraagd",
+        "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly kan je agendafeed niet lezen",
+        "body": "Tot die tijd gelden je tijden als niet gecontroleerd. Open je account om het adres te testen."
       },
       "hiddenName": "[naam verborgen]"
     },

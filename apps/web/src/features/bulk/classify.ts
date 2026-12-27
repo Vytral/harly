@@ -19,7 +19,7 @@ import {
 
 import { referencedVariables } from "@/features/candidates/bulk-email";
 import { jobsAccessibleToMember, loadJobAccessTargets } from "@/features/jobs/member-access";
-import { consentEndedAmong } from "@/features/pool/consent";
+import { consentEndedAmong, consentEndedWithoutActive } from "@/features/pool/consent";
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
@@ -307,11 +307,11 @@ async function checkEmail(
 ) {
   const open = targets.filter((target) => !target.reason);
   const blocked = await findBlockedAddresses(workspaceId, open.map((target) => target.email), "bulk");
-  const theirs: { id: string; candidateId: string }[] = [];
+  const theirs: { id: string; candidateId: string; status: string }[] = [];
   for (const part of chunks(open.map((target) => target.candidateId))) {
     theirs.push(
       ...(await db
-        .select({ id: applications.id, candidateId: applications.candidateId })
+        .select({ id: applications.id, candidateId: applications.candidateId, status: applications.status })
         .from(applications)
         .innerJoin(jobs, and(eq(jobs.id, applications.jobId), isNull(jobs.deletedAt)))
         .where(and(eq(applications.workspaceId, workspaceId), inArray(applications.candidateId, part)))),
@@ -321,10 +321,12 @@ async function checkEmail(
   const notReady = new Set(theirs.flatMap((row) => (pending.has(row.id) ? [row.candidateId] : [])));
   const applied = new Set(theirs.map((row) => row.candidateId));
   const ended = new Set<string>();
-  if (params.talentPool) {
-    for (const part of chunks(open.map((target) => target.candidateId))) {
-      for (const id of await consentEndedAmong(workspaceId, part)) ended.add(id);
-    }
+  for (const part of chunks(open.map((target) => target.candidateId))) {
+    // Mail from the talent pool is about future roles, whatever else is open.
+    const without = params.talentPool
+      ? await consentEndedAmong(workspaceId, part)
+      : await consentEndedWithoutActive(workspaceId, part, theirs);
+    for (const id of without) ended.add(id);
   }
   const needsJob = referencedVariables(`${params.subject}\n${params.body}`).includes(NEEDS_APPLICATION);
   for (const target of open) {

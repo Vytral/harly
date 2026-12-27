@@ -386,7 +386,9 @@
       "interview_times_needed": "Tijden voor het gesprek nodig",
       "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
       "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
-      "update": "Nieuws"
+      "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
+      "update": "Nieuws",
+      "automation_team_notice": "Bericht van een automatisering"
     }
   },
   "interviewInvitationReminder": {

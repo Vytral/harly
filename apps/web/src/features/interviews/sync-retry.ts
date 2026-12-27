@@ -15,10 +15,10 @@ import {
 } from "@harly/db";
 
 import {
-  gcalEventIdForInterview,
-  syncInterviewToGCal,
-  updateInterviewGCalEvent,
-} from "@/lib/gcal/sync";
+  calendarRefFor,
+  cancelCalendarEvent,
+  upsertCalendarEvent,
+} from "@/lib/calendar/port";
 import {
   replaceInterviewToTeams,
   syncInterviewToTeams,
@@ -220,14 +220,19 @@ export async function retryInterviewSyncForWorkspace(input: {
               if (!interview.gcalEventId && !sync.providerResourceId) {
                 return false;
               }
-              return (await import("@/lib/gcal/sync")).cancelInterviewGCalEvent({
-                workspaceId: workspace.id,
-                interviewId: interview.id,
-                gcalEventId:
-                  interview.gcalEventId ??
-                  sync.providerResourceId ??
-                  gcalEventIdForInterview(interview.id),
-              });
+              return (
+                await cancelCalendarEvent({
+                  workspaceId: workspace.id,
+                  interviewId: interview.id,
+                  ref: {
+                    provider: "google_calendar",
+                    eventId:
+                      interview.gcalEventId ??
+                      sync.providerResourceId ??
+                      calendarRefFor(interview.id).eventId,
+                  },
+                })
+              ).ok;
             case "zoom":
               if (!interview.zoomMeetingId && !sync.providerResourceId) return false;
               return (await import("@/lib/zoom/sync")).cancelInterviewZoomMeeting({
@@ -277,41 +282,35 @@ export async function retryInterviewSyncForWorkspace(input: {
       run: async (): Promise<ProviderRetryResult> => {
         switch (sync.provider) {
           case "google_calendar": {
+            const event = {
+              workspaceId: workspace.id,
+              interviewId: interview.id,
+              title: summary,
+              start: interview.scheduledAt,
+              durationMins: interview.durationMins,
+              attendees,
+              location: interview.meetLink ?? interview.location ?? undefined,
+              timeZone,
+            };
             if (interview.gcalEventId) {
-              const ok = await updateInterviewGCalEvent({
-                workspaceId: workspace.id,
-                interviewId: interview.id,
-                gcalEventId: interview.gcalEventId,
-                summary,
+              const { ok } = await upsertCalendarEvent({
+                ...event,
+                ref: { provider: "google_calendar", eventId: interview.gcalEventId },
                 description: interview.candidateMessage ?? "",
-                start: interview.scheduledAt,
-                durationMins: interview.durationMins,
-                attendees: attendees.length > 0 ? attendees : undefined,
-                location: interview.meetLink ?? interview.location ?? undefined,
-                timeZone,
               });
               return { ok, resourceId: interview.gcalEventId };
             }
-            const providerResult = await syncInterviewToGCal({
-              workspaceId: workspace.id,
-              interviewId: interview.id,
-              summary,
+            const providerResult = await upsertCalendarEvent({
+              ...event,
               description: interview.candidateMessage ?? undefined,
-              start: interview.scheduledAt,
-              durationMins: interview.durationMins,
-              attendees: attendees.length > 0 ? attendees : undefined,
-              location: interview.meetLink ?? interview.location ?? undefined,
               // A Zoom/Teams/Jitsi/external interview already has its link:
               // the event only mirrors it. Meet is created for video
               // interviews that have no other link.
-              mode:
-                interview.mode === "video" && !interview.meetLink
-                  ? "video"
-                  : undefined,
-              timeZone,
+              conference:
+                interview.mode === "video" && !interview.meetLink ? "google_meet" : "none",
             });
             return providerResult.ok
-              ? { ok: true, resourceId: providerResult.eventId, resourceUrl: providerResult.meetLink }
+              ? { ok: true, resourceId: providerResult.ref.eventId, resourceUrl: providerResult.joinUrl }
               : { ok: false };
           }
           case "zoom": {

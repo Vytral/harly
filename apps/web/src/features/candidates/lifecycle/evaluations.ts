@@ -1,13 +1,12 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import {
   aiEvaluationRevisions,
   aiEvaluations,
   candidateEmbeddings,
   db,
-  evaluationCriteria,
   evaluationCriterionResults,
   evaluationJobs,
   evaluationReviews,
@@ -20,6 +19,8 @@ import { cascade, excluded, handled,
   byRetention, type CandidateLifecycle } from "./contract";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
+
+const INTERNAL = "the team's own assessment, only in an authorized export";
 
 /** Automated and human evaluation, and the decisions taken from them (design 05). */
 export const evaluationsLifecycle: CandidateLifecycle = {
@@ -62,13 +63,13 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       merge: FOLLOWS,
       anonymize: handled,
       erase: cascade("evaluation_reviews_application_id_applications_id_fk"),
-      export: handled,
+      export: excluded(INTERNAL),
     },
     hiring_decisions: {
       merge: FOLLOWS,
       anonymize: handled,
       erase: cascade("hiring_decisions_application_id_applications_id_fk"),
-      export: handled,
+      export: excluded(INTERNAL),
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
@@ -88,9 +89,9 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       .set({ rationale: null, snapshot: null })
       .where(and(eq(hiringDecisions.workspaceId, workspaceId), inArray(hiringDecisions.applicationId, applicationIds)));
   },
-  async export({ workspaceId, candidateId, applicationIds, heldApplicationIds }) {
+  async export({ workspaceId, candidateId, applicationIds }) {
     const none = applicationIds.length === 0;
-    const [evaluations, revisions, evidence, reviews, decisions] = await Promise.all([
+    const [evaluations, revisions, evidence] = await Promise.all([
       db
         .select({
           applicationId: aiEvaluations.applicationId,
@@ -118,9 +119,6 @@ export const evaluationsLifecycle: CandidateLifecycle = {
           gaps: aiEvaluations.gaps,
           criteria: aiEvaluations.criteria,
           usedResume: aiEvaluations.usedResume,
-          // The score after a person's review; who reviewed stays out.
-          reviewedScore: aiEvaluations.reviewedScore,
-          reviewedAt: aiEvaluations.reviewedAt,
           // Excerpts of the candidate's own text that were flagged.
           inputWarnings: aiEvaluations.inputWarnings,
           createdAt: aiEvaluations.createdAt,
@@ -164,67 +162,18 @@ export const evaluationsLifecycle: CandidateLifecycle = {
         .from(evaluationCriterionResults)
         .innerJoin(aiEvaluations, eq(aiEvaluations.id, evaluationCriterionResults.evaluationId))
         .where(and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, candidateId))),
-      none
-        ? []
-        : db
-            .select({
-              applicationId: evaluationReviews.applicationId,
-              label: evaluationCriterionResults.label,
-              // A review outlives its evaluation; its version still names the criterion.
-              rubricLabel: evaluationCriteria.label,
-              previousResult: evaluationReviews.fromStatus,
-              result: evaluationReviews.toStatus,
-              createdAt: evaluationReviews.createdAt,
-            })
-            .from(evaluationReviews)
-            .leftJoin(
-              evaluationCriterionResults,
-              and(
-                eq(evaluationCriterionResults.evaluationId, evaluationReviews.evaluationId),
-                eq(evaluationCriterionResults.criterionKey, evaluationReviews.criterionKey),
-              ),
-            )
-            .leftJoin(
-              evaluationCriteria,
-              and(
-                eq(evaluationCriteria.rubricId, evaluationReviews.rubricId),
-                eq(evaluationCriteria.key, evaluationReviews.criterionKey),
-              ),
-            )
-            .where(
-              and(
-                eq(evaluationReviews.workspaceId, workspaceId),
-                inArray(evaluationReviews.applicationId, applicationIds),
-              ),
-            )
-            .orderBy(asc(evaluationReviews.createdAt), asc(evaluationReviews.id)),
-      none
-        ? []
-        : db
-            .select({
-              applicationId: hiringDecisions.applicationId,
-              outcome: hiringDecisions.outcome,
-              createdAt: hiringDecisions.createdAt,
-            })
-            .from(hiringDecisions)
-            .where(
-              and(
-                eq(hiringDecisions.workspaceId, workspaceId),
-                inArray(hiringDecisions.applicationId, applicationIds),
-              ),
-            )
-            .orderBy(asc(hiringDecisions.createdAt), asc(hiringDecisions.id)),
     ]);
     // Free text from an evaluation can repeat private guidance.
     const viewer = "candidate_export";
     const shared = await shareableEvaluationText(evaluations, viewer);
     const snapshots = await shareableEvaluationText(
       revisions.map((row) => {
-        // A stored revision is a whole evaluation row: never with who ran it.
-        const { generatedById, reviewedById, ...snapshot } = row.snapshot as Record<string, unknown>;
-        void generatedById;
-        void reviewedById;
-        return snapshot as { rubricId: string | null };
+        // A stored revision is a whole evaluation row: without who ran it, or what
+        // a person decided when they reviewed it.
+        const own = Object.entries(row.snapshot as Record<string, unknown>).filter(
+          ([key]) => key !== "generatedById" && !key.startsWith("reviewed"),
+        );
+        return Object.fromEntries(own) as { rubricId: string | null };
       }),
       viewer,
     );
@@ -233,19 +182,6 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       aiEvaluations: shared.map((row) => ({ ...row, rubricId: undefined })),
       aiEvaluationRevisions: revisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
       evaluationEvidence: sharedEvidence.map((row) => ({ ...row, rubricId: undefined })),
-      // The criterion and its result: no notes, guidance or reviewer names.
-      criterionReviews: reviews.map(({ label, rubricLabel, ...review }) => ({
-        ...review,
-        // Never its key, which is internal: without a stored name there is none.
-        criterion: label ?? rubricLabel ?? null,
-        reviewer: "team member",
-      })),
-      decisions: decisions
-        .filter(
-          (decision) =>
-            !(decision.outcome === "do_not_proceed" && heldApplicationIds.has(decision.applicationId)),
-        )
-        .map((decision) => ({ ...decision, decidedBy: "team member" })),
     };
   },
 };
