@@ -7190,7 +7190,7 @@
         "deleteEndpointDescription": "Harly cesse d’envoyer des événements à <code>{url}</code> et l’historique de ses livraisons est supprimé. Cette action est irréversible.",
         "deleteEndpoint": "Supprimer le point de terminaison",
         "rotateSecretTitle": "Renouveler le secret de signature ?",
-        "rotateSecretDescription": "L’ancien secret cesse de fonctionner immédiatement. Mettez votre serveur à jour avec le nouveau tout de suite, sans quoi il rejettera les requêtes de Harly.",
+        "rotateSecretDescription": "Vous obtenez un nouveau secret, affiché une seule fois. Tant que les deux sont valables, Harly continue de signer avec l’ancien et ajoute un second en-tête signé avec le nouveau.",
         "rotateSecret": "Renouveler le secret",
         "newSigningSecret": "Nouveau secret de signature",
         "endpointCreated": "Point de terminaison créé",
@@ -7204,7 +7204,8 @@
           "active": "Actif",
           "paused": "Suspendu",
           "failing": "En échec",
-          "new": "En attente du premier événement"
+          "new": "En attente du premier événement",
+          "off": "Désactivé"
         },
         "noDeliveriesYet": "Aucune livraison pour le moment",
         "lastDelivered": "Dernière livraison {at}",
@@ -7275,7 +7276,58 @@
         "statusFailed": "Échec",
         "attempts": "{count, plural, one {# tentative} other {# tentatives}}",
         "nextAutomaticRetry": "Prochaine nouvelle tentative automatique {when}",
-        "retry": "Relancer"
+        "retry": "Relancer",
+        "overlapLegend": "Conserver l’ancien secret pendant",
+        "overlap": {
+          "h24": "24 heures (recommandé)",
+          "h1": "1 heure",
+          "h168": "7 jours",
+          "h0": "Pas du tout : il cesse de fonctionner maintenant (s’il a fuité)"
+        },
+        "rotationTitle": "L’ancien secret cessera de signer {when}",
+        "rotationBody": "D’ici là, vérifiez le nouveau secret avec <code>X-Harly-Signature-256-New</code>. Ensuite, il signera <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Retirer l’ancien secret maintenant",
+        "oldSecretRetired": "Ancien secret retiré",
+        "turnOff": "Désactiver (les événements ne sont pas conservés)",
+        "turnOn": "Activer",
+        "endpointTurnedOff": "Point de terminaison désactivé",
+        "endpointTurnedOn": "Point de terminaison activé",
+        "pausedTitle": "Suspendu {when}",
+        "pausedBody": "{count, plural, =0 {Rien en attente. Les nouveaux événements sont mis en file jusqu’à la reprise.} one {# livraison en attente. Les nouveaux événements sont mis en file jusqu’à la reprise.} other {# livraisons en attente. Les nouveaux événements sont mis en file jusqu’à la reprise.}}",
+        "resume": "Reprendre",
+        "resumeAndReplay": "Reprendre et renvoyer les échecs",
+        "resumedAndReplayed": "{count, plural, =0 {Repris} one {Repris. # livraison remise en file} other {Repris. # livraisons remises en file}}",
+        "onlyFor": "Uniquement pour : {list}",
+        "anotherJob": "Une offre que vous ne pouvez pas voir",
+        "filterTitle": "Uniquement pour certaines offres (facultatif)",
+        "filterHelp": "Choisissez des offres ou des départements, ou rien pour toutes. Les événements sans lien avec une offre, comme un nouveau candidat, sont toujours envoyés.",
+        "filterJobs": "Uniquement ces offres",
+        "filterDepartments": "Uniquement ces départements",
+        "filterNoJobs": "Aucune offre pour le moment.",
+        "showExample": "Voir un exemple",
+        "hideExample": "Masquer l’exemple",
+        "searchLabel": "Rechercher des livraisons",
+        "searchPlaceholder": "ID d’enregistrement, d’événement ou de livraison, code ou erreur",
+        "search": "Rechercher",
+        "statusFilter": "Filtrer par statut",
+        "eventFilter": "Filtrer par événement",
+        "anyStatus": "Tous les statuts",
+        "anyEvent": "Tous les événements",
+        "statusWaiting": "En attente",
+        "noMatches": "Aucune livraison correspondante",
+        "noMatchesHint": "Modifiez la recherche ou les filtres.",
+        "loadOlder": "Afficher les livraisons plus anciennes",
+        "replayMark": "Renvoi",
+        "replayFailedSince": "Renvoyer les échecs des",
+        "replayFailed": "Renvoyer les échecs",
+        "period": {
+          "h1": "la dernière heure",
+          "h24": "dernières 24 heures",
+          "h168": "7 derniers jours",
+          "h720": "30 derniers jours"
+        },
+        "replayQueued": "{count, plural, =0 {Rien à renvoyer} one {# livraison remise en file} other {# livraisons remises en file}}{skipped, plural, =0 {} one {. # ne peut plus être envoyée} other {. # ne peuvent plus être envoyées}}",
+        "replayQueuedMore": "{count} livraisons remises en file. Il en reste : relancez dans un instant."
       }
     },
     "documentTemplates": {
@@ -16013,7 +16065,10 @@
           "scorecardSubmitted": "Quelqu’un soumet ou met à jour un avis d’entretien.",
           "applicationOwnerChanged": "Une candidature est attribuée à un autre responsable ou désattribuée.",
           "candidateTagAdded": "Une étiquette est ajoutée à un candidat. L'événement ne contient que des identifiants.",
-          "candidateTagRemoved": "Une étiquette est retirée d'un candidat. L'événement ne contient que des identifiants."
+          "candidateTagRemoved": "Une étiquette est retirée d'un candidat. L'événement ne contient que des identifiants.",
+          "criteriaPublished": "De nouveaux critères d’évaluation d’une offre sont publiés.",
+          "evaluationReviewed": "Quelqu’un confirme ou modifie un verdict.",
+          "evaluationRunCompleted": "Une réévaluation se termine."
         }
       }
     },
@@ -16397,6 +16452,10 @@
       "feedbackReminder": {
         "title": "{actor} attend votre avis sur {candidateName}",
         "body": "{job}"
+      },
+      "webhookPaused": {
+        "title": "Webhook suspendu",
+        "body": "Les livraisons vers {host} échouaient sans cesse, Harly a donc suspendu le point de terminaison. Les nouveaux événements sont en attente."
       }
     },
     "onboarding": {
@@ -18155,8 +18214,15 @@
         "rotateSecretFailed": "Impossible de renouveler le secret.",
         "loadDeliveriesFailed": "Impossible de charger les livraisons.",
         "replayDeliveryFailed": "Impossible de rejouer la livraison.",
-        "endpointPaused": "Ce point de terminaison est suspendu. Reprenez-le pour envoyer un événement de test.",
-        "sendTestFailed": "Impossible d’envoyer l’événement de test."
+        "endpointPaused": "Ce point de terminaison est désactivé. Activez-le pour envoyer un événement de test.",
+        "sendTestFailed": "Impossible d’envoyer l’événement de test.",
+        "unknownJob": "Une offre du filtre n’existe plus. Retirez-la et enregistrez à nouveau.",
+        "rotationInProgress": "Un renouvellement est encore en cours. Retirez d’abord l’ancien secret.",
+        "notSubscribed": "Ce point de terminaison ne demande plus cet événement.",
+        "bodyRemoved": "Le contenu de cette livraison n’est plus conservé, elle ne peut pas être renvoyée.",
+        "subjectErased": "La personne concernée a été effacée, la livraison n’est donc pas renvoyée.",
+        "endpointOff": "Ce point de terminaison est désactivé. Activez-le d’abord.",
+        "tooMany": "Trop de renvois à la fois. Patientez quelques minutes et réessayez."
       }
     },
     "security": {

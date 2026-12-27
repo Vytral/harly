@@ -1,0 +1,1559 @@
+---
+title: "Webhook events"
+description: "Every webhook event Harly can send, what it means, when it is sent and an example delivery."
+---
+
+{/* Generated from apps/web/src/server/webhooks/catalog.ts. Do not edit by hand:
+    run `UPDATE_WEBHOOK_DOCS=1 pnpm --filter web exec vitest run src/server/webhooks/catalog.test.ts`. */}
+
+A delivery is only sent to endpoints that selected its event. Events added in a
+later release are never added to existing endpoints. All examples use made-up
+data. See [Webhooks](/developers/webhooks) for signatures, retries and replays.
+
+The same list is available from `GET /api/v1/webhooks/events`.
+
+## Applications
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `application.created` | A new application exists. | From any channel: career page, portal, public API, REST, MCP, talent pool or Add candidate. Not for imported history. |
+| `application.stage_changed` | An application moved to another pipeline stage. | On every move, whoever or whatever made it. |
+| `application.status_changed` | The status of an application changed. | When it becomes active, on hold, hired, rejected or withdrawn. |
+| `application.hired` | A candidate was hired. | When the application is marked as hired, by hand or by an accepted offer. |
+| `application.withdrawn` | An application was withdrawn. | When the candidate or a recruiter withdraws it, or because the candidate was hired for another role. |
+| `application.rejected` | An application was rejected. | When the decision is recorded. The candidate may be told later, or not yet. |
+| `application.owner_changed` | The owner of an application changed. | When an owner is assigned, replaced or removed. Ids only. |
+
+<AccordionGroup>
+
+<Accordion title="application.created">
+
+```json
+{
+  "event": "application.created",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "title": "Backend engineer"
+    },
+    "source": "careers_page",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.stage_changed">
+
+```json
+{
+  "event": "application.stage_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "fromStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+    "toStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+    "status": "active",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.status_changed">
+
+```json
+{
+  "event": "application.status_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "fromStatus": "active",
+    "toStatus": "on_hold",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.hired">
+
+```json
+{
+  "event": "application.hired",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.withdrawn">
+
+```json
+{
+  "event": "application.withdrawn",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.rejected">
+
+```json
+{
+  "event": "application.rejected",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "currentStageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0004",
+      "status": "active",
+      "source": "careers_page",
+      "pipelineOrder": 1,
+      "ownerId": "user_example_recruiter",
+      "appliedAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "rejection": {
+      "reasonCode": "not_a_match"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="application.owner_changed">
+
+```json
+{
+  "event": "application.owner_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "fromOwnerId": null,
+    "toOwnerId": "user_example_recruiter",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Candidates
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `candidate.created` | A candidate record was created. | When a new person is added, or a removed one is restored by adding them again. |
+| `candidate.updated` | A candidate profile changed. | When profile fields are edited by the team, the candidate or the API. |
+| `candidate.referred` | Someone referred a candidate. | When a referral is recorded. |
+| `candidate.referral_deleted` | A referral was removed. | When a referral, or the job it was for, is deleted. |
+| `candidate.tag_added` | A tag was added to a candidate. | When a person, an automation or the API adds it. Ids only. |
+| `candidate.tag_removed` | A tag was removed from a candidate. | When a person, an automation or the API removes it. Ids only. |
+
+<AccordionGroup>
+
+<Accordion title="candidate.created">
+
+```json
+{
+  "event": "candidate.created",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "firstName": "Alex",
+      "lastName": "Example",
+      "email": "alex@example.com",
+      "phone": null,
+      "location": "Berlin",
+      "headline": "Backend engineer",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.updated">
+
+```json
+{
+  "event": "candidate.updated",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "firstName": "Alex",
+      "lastName": "Example",
+      "email": "alex@example.com",
+      "phone": null,
+      "location": "Berlin",
+      "headline": "Backend engineer",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.referred">
+
+```json
+{
+  "event": "candidate.referred",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "referral": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0009",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "referredById": "user_example_recruiter",
+      "note": "Worked together before.",
+      "featured": false,
+      "createdAt": "2027-03-01T09:00:00.000Z"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.referral_deleted">
+
+```json
+{
+  "event": "candidate.referral_deleted",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "referralId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0009",
+    "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.tag_added">
+
+```json
+{
+  "event": "candidate.tag_added",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "tagId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000a",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.tag_removed">
+
+```json
+{
+  "event": "candidate.tag_removed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "tagId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000a",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Interviews
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `interview.scheduled` | An interview was booked. | When the team schedules it or the candidate books a time. |
+| `interview.canceled` | An interview was canceled. | When it is canceled. |
+| `interview.completed` | An interview took place. | When it is marked as completed. |
+| `interview.rescheduled` | An interview changed. | When its time or details change. |
+| `interview.no_show` | The candidate did not attend. | When the interview is marked as a no-show. |
+
+<AccordionGroup>
+
+<Accordion title="interview.scheduled">
+
+```json
+{
+  "event": "interview.scheduled",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "interview": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "interviewerId": "user_example_recruiter",
+      "panelIds": [],
+      "title": "Technical interview",
+      "type": "technical",
+      "mode": "video",
+      "status": "scheduled",
+      "scheduledAt": "2027-03-01T09:00:00.000Z",
+      "durationMins": 60
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="interview.canceled">
+
+```json
+{
+  "event": "interview.canceled",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "interview": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "interviewerId": "user_example_recruiter",
+      "panelIds": [],
+      "title": "Technical interview",
+      "type": "technical",
+      "mode": "video",
+      "status": "canceled",
+      "scheduledAt": "2027-03-01T09:00:00.000Z",
+      "durationMins": 60
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="interview.completed">
+
+```json
+{
+  "event": "interview.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "interview": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "interviewerId": "user_example_recruiter",
+      "panelIds": [],
+      "title": "Technical interview",
+      "type": "technical",
+      "mode": "video",
+      "status": "completed",
+      "scheduledAt": "2027-03-01T09:00:00.000Z",
+      "durationMins": 60
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="interview.rescheduled">
+
+```json
+{
+  "event": "interview.rescheduled",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "interview": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "interviewerId": "user_example_recruiter",
+      "panelIds": [],
+      "title": "Technical interview",
+      "type": "technical",
+      "mode": "video",
+      "status": "scheduled",
+      "scheduledAt": "2027-03-01T09:00:00.000Z",
+      "durationMins": 60
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="interview.no_show">
+
+```json
+{
+  "event": "interview.no_show",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "interview": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "interviewerId": "user_example_recruiter",
+      "panelIds": [],
+      "title": "Technical interview",
+      "type": "technical",
+      "mode": "video",
+      "status": "no_show",
+      "scheduledAt": "2027-03-01T09:00:00.000Z",
+      "durationMins": 60
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Offers
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `offer.created` | An offer was drafted. | When the draft is saved. |
+| `offer.sent` | An offer reached the candidate. | When it is sent. |
+| `offer.accepted` | The candidate accepted the offer. | When the acceptance is recorded. `application.hired` follows. |
+| `offer.declined` | The candidate declined the offer. | When the decline is recorded. |
+| `offer.withdrawn` | An offer was withdrawn. | By hand, or because its application was closed. |
+| `offer.expired` | An offer expired. | When the respond-by date passes without an answer. |
+
+<AccordionGroup>
+
+<Accordion title="offer.created">
+
+```json
+{
+  "event": "offer.created",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "draft",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.sent">
+
+```json
+{
+  "event": "offer.sent",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "sent",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.accepted">
+
+```json
+{
+  "event": "offer.accepted",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "accepted",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.declined">
+
+```json
+{
+  "event": "offer.declined",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "declined",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.withdrawn">
+
+```json
+{
+  "event": "offer.withdrawn",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "withdrawn",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "reason": "manual",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.expired">
+
+```json
+{
+  "event": "offer.expired",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0006",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "status": "expired",
+      "title": "Backend engineer",
+      "salaryAmount": 70000,
+      "currency": "EUR",
+      "salaryPeriod": "year",
+      "startDate": "2027-03-01T09:00:00.000Z",
+      "expiresAt": "2027-03-01T09:00:00.000Z",
+      "createdAt": "2027-03-01T09:00:00.000Z",
+      "updatedAt": "2027-03-01T09:00:00.000Z"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Feedback
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `scorecard.submitted` | Interview feedback was submitted or changed. | When a reviewer submits or updates a scorecard. |
+
+<AccordionGroup>
+
+<Accordion title="scorecard.submitted">
+
+```json
+{
+  "event": "scorecard.submitted",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "scorecard": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000b",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "reviewerId": "user_example_recruiter"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "resubmitted": false,
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Tasks
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `task.created` | A task was created. | Within a few minutes of its creation. |
+| `task.updated` | A task changed. | Within a few minutes of the change. |
+| `task.completed` | A task was marked as done. | When it is completed. |
+| `task.deleted` | A task was deleted. | Within a few minutes of the deletion. |
+
+<AccordionGroup>
+
+<Accordion title="task.created">
+
+```json
+{
+  "event": "task.created",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "task": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0007",
+      "title": "Send the case study",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2027-03-01T09:00:00.000Z",
+      "ownerId": "user_example_recruiter",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="task.updated">
+
+```json
+{
+  "event": "task.updated",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "task": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0007",
+      "title": "Send the case study",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2027-03-01T09:00:00.000Z",
+      "ownerId": "user_example_recruiter",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="task.completed">
+
+```json
+{
+  "event": "task.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "task": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0007",
+      "title": "Send the case study",
+      "status": "completed",
+      "priority": "medium",
+      "dueDate": "2027-03-01T09:00:00.000Z",
+      "ownerId": "user_example_recruiter",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="task.deleted">
+
+```json
+{
+  "event": "task.deleted",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "task": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0007",
+      "title": "Send the case study",
+      "status": "todo",
+      "priority": "medium",
+      "dueDate": "2027-03-01T09:00:00.000Z",
+      "ownerId": "user_example_recruiter",
+      "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+      "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Documents
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `document.signature_sent` | A document was sent for signature. | When the signature request is created. |
+| `document.signature_changed` | A signature request progressed. | When a signer views, signs or declines. |
+| `document.signature_voided` | A signature request was voided. | When the team cancels it. |
+
+<AccordionGroup>
+
+<Accordion title="document.signature_sent">
+
+```json
+{
+  "event": "document.signature_sent",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "document": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0008"
+    },
+    "provider": "native",
+    "envelopeId": "envelope_example",
+    "status": "pending",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="document.signature_changed">
+
+```json
+{
+  "event": "document.signature_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "document": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0008"
+    },
+    "provider": "native",
+    "envelopeId": "envelope_example",
+    "status": "signed",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="document.signature_voided">
+
+```json
+{
+  "event": "document.signature_voided",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "document": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0008"
+    },
+    "provider": "native",
+    "envelopeId": "envelope_example",
+    "status": "unsigned",
+    "reason": "Sent to the wrong person.",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Jobs
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `job.published` | A job went live. | When it is published or reopened. |
+| `job.updated` | A job changed. | When its content is edited, it goes back to draft, or it is restored from the trash. |
+| `job.closed` | A job was closed. | When it is closed or moved to the trash. |
+
+<AccordionGroup>
+
+<Accordion title="job.published">
+
+```json
+{
+  "event": "job.published",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "title": "Backend engineer",
+      "status": "open",
+      "department": "Engineering"
+    },
+    "previousStatus": "draft",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="job.updated">
+
+```json
+{
+  "event": "job.updated",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "title": "Backend engineer",
+      "status": "open",
+      "department": "Engineering"
+    },
+    "change": "edited",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="job.closed">
+
+```json
+{
+  "event": "job.closed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
+      "title": "Backend engineer",
+      "status": "closed",
+      "department": "Engineering"
+    },
+    "previousStatus": "open",
+    "reason": "filled",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Evaluations
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `evaluation.completed` | An AI evaluation finished. | After each evaluation. The score is null when there is too little information. |
+| `criteria.published` | A new version of a job's scoring criteria was published. | On publishing. Ids and the version only. |
+| `evaluation.reviewed` | A person confirmed or changed one verdict. | On each review. Ids, the criterion key and the action only. |
+| `evaluation_run.completed` | A re-evaluation run of a job finished. | Once, when the last application of the run is done. |
+
+<AccordionGroup>
+
+<Accordion title="evaluation.completed">
+
+```json
+{
+  "event": "evaluation.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+      "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "evaluation": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000c",
+      "score": 82,
+      "evidenceCoverage": 64,
+      "evidenceCoverageBasis": "criteria_weight",
+      "recommendation": "yes"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="criteria.published">
+
+```json
+{
+  "event": "criteria.published",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "rubric": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000e",
+      "version": 2
+    },
+    "actorId": "user_example_recruiter",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="evaluation.reviewed">
+
+```json
+{
+  "event": "evaluation.reviewed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "evaluation": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000c"
+    },
+    "criterionKey": "experience",
+    "action": "confirm",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="evaluation_run.completed">
+
+```json
+{
+  "event": "evaluation_run.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000d",
+    "total": 12,
+    "failed": 0,
+    "fellBack": 0,
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Integrations
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `webhook.received` | Harly accepted a payload on an inbound webhook of an automation. | Within a few minutes of receiving it. |
+
+<AccordionGroup>
+
+<Accordion title="webhook.received">
+
+```json
+{
+  "event": "webhook.received",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+    "endpointId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010",
+    "externalEventId": "external-123",
+    "payload": {
+      "note": "Whatever the sender posted."
+    }
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>

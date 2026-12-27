@@ -89,7 +89,7 @@ describe("POST /api/v1/webhooks/{id}/test", () => {
     // The dispatcher is called with the new delivery id, which claims the row
     // with a worker lock before sending — closing the race where a concurrent
     // cron tick could double-deliver the test ping.
-    expect(mocks.dispatchDueWebhooks).toHaveBeenCalledWith(1, [DELIVERY_ID]);
+    expect(mocks.dispatchDueWebhooks).toHaveBeenCalledWith(1, [DELIVERY_ID], { includePaused: true });
   });
 
   it("reports not-delivered when the dispatcher fails the delivery", async () => {
