@@ -55,6 +55,50 @@ data. It is optional and disabled until you enable it.
   notes, scorecards, and other candidates are never exposed.
 </Note>
 
+## First entry from the confirmation email
+
+A new applicant has no password yet. When the portal is on, their confirmation
+email carries **See your application**, a link that signs them in without one.
+It opens a page with a **Continue** button, then the application. With password
+sign-in enabled they can also set a password there.
+
+The link is added only when all of this is true. Otherwise the email links to
+the portal as before:
+
+- **Password** or **Magic link** is enabled. Workspaces that allow only access
+  codes or single sign-on do not send it.
+- The candidate has no password, no passkey and no earlier portal session.
+
+If someone applies again to a job they have already applied to, the form shows
+the same confirmation as before and the owner of the address receives **We
+already have your application**, at most once a day for each job. No second
+application is created.
+
+A candidate who opens a used or expired link can ask for a new one. It is only
+ever sent to the address the first one went to, at most three times an hour.
+
+### How these links are protected
+
+- 256 random bits, stored only as a SHA-256 hash. The link is created when the
+  email is sent, so it is not in the email queue, and it is removed from the
+  copy kept in the Inbox and from replies that quote it.
+- Works once, for 7 days. Opening it changes nothing, so mail scanners and link
+  previews cannot use it up; only the button does.
+- Stops working when the candidate signs in another way, sets a password,
+  changes email address, or is merged, anonymized or erased, and when you turn
+  the portal or the methods above off.
+- Anyone who has the email can use an unused link. The page shows a shortened
+  form of the address before signing in, and says so if the browser is signed in
+  as someone else.
+- Pages under `/c/` are not indexed, not cached and send no referrer. The address
+  still appears in the access log of a reverse proxy or host that records
+  request paths, so limit who reads those logs.
+- Turn off click tracking in your email provider: a tracking service that
+  rewrites links sees them.
+
+Links are deleted 30 days after they expire by the `candidate-care` scheduled
+job.
+
 ## What candidates can do
 
 | Action | Where in the portal |
@@ -192,6 +236,7 @@ workspace member auth. Register the portal-specific callbacks in each provider.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Portal shows blank page | Portal not enabled | Toggle on in Settings → Candidate portal |
+| Confirmation email has no sign-in link | The candidate already has a way in, or neither Password nor Magic link is enabled | Expected. They sign in with an enabled method |
 | Magic link email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |
 | Google sign-in fails with `redirect_uri_mismatch` | Portal callback URI not registered | Register `${HARLY_URL}/api/portal/auth/callback/google` in Google Cloud Console |
 | GitHub sign-in fails | Callback URI wrong | Register `${HARLY_URL}/api/portal/auth/callback/github` |

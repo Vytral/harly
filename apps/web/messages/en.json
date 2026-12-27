@@ -13383,7 +13383,9 @@
         "reportScheduled": "Scheduled report",
         "automationEmail": "Automation email",
         "offerReminder": "Offer reminder",
-        "candidateBulk": "Message to candidate"
+        "candidateBulk": "Message to candidate",
+        "applicationAlreadyReceived": "Repeated application notice",
+        "candidateFirstEntryLink": "New sign-in link"
       },
       "summary": {
         "applicationFallback": "Application",

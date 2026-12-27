@@ -190,7 +190,8 @@ describe.skipIf(!runPipelineIntegration)("candidate links (database)", { timeout
   it("refuses a forged submission and keeps the link", async () => {
     const who = await applicant();
     const token = (await firstEntry(who))!;
-    for (const headers of [{ "sec-fetch-site": "cross-site" }, { origin: "https://evil.example" }, { origin: "null" }]) {
+    const forged: Record<string, string>[] = [{ "sec-fetch-site": "cross-site" }, { origin: "https://evil.example" }, { origin: "null" }];
+    for (const headers of forged) {
       expect((await post(token, { headers })).path).toBe(`/c/${token}`);
     }
     expect((await linksOf(who.candidateId))[0]!.usedAt).toBeNull();

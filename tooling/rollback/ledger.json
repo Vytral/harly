@@ -1,4 +1,6 @@
 {
+  "email_kind:application.already_received": "rule:emails_held",
+  "email_kind:candidate.first_entry_link": "rule:emails_held",
   "ai_evaluations.input_warnings": "ignored",
   "ai_evaluations.reviewed_at": "ignored",
   "ai_evaluations.reviewed_by_id": "ignored",

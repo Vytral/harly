@@ -13383,7 +13383,9 @@
         "reportScheduled": "Geplanter Bericht",
         "automationEmail": "Automatisierungs-E-Mail",
         "offerReminder": "Angebotserinnerung",
-        "candidateBulk": "Nachricht an Kandidaten"
+        "candidateBulk": "Nachricht an Kandidaten",
+        "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
+        "candidateFirstEntryLink": "Neuer Anmeldelink"
       },
       "summary": {
         "applicationFallback": "Bewerbung",

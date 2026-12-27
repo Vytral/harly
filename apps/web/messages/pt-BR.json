@@ -13383,7 +13383,9 @@
         "reportScheduled": "Relatório agendado",
         "automationEmail": "E-mail de automação",
         "offerReminder": "Lembrete de proposta",
-        "candidateBulk": "Mensagem ao candidato"
+        "candidateBulk": "Mensagem ao candidato",
+        "applicationAlreadyReceived": "Aviso de candidatura repetida",
+        "candidateFirstEntryLink": "Novo link de acesso"
       },
       "summary": {
         "applicationFallback": "Candidatura",

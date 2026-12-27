@@ -13383,7 +13383,9 @@
         "reportScheduled": "Rapport planifié",
         "automationEmail": "E-mail d’automatisation",
         "offerReminder": "Rappel d’offre",
-        "candidateBulk": "Message au candidat"
+        "candidateBulk": "Message au candidat",
+        "applicationAlreadyReceived": "Avis de candidature en double",
+        "candidateFirstEntryLink": "Nouveau lien de connexion"
       },
       "summary": {
         "applicationFallback": "Candidature",
