@@ -124,6 +124,8 @@ describe.skipIf(!runPipelineIntegration)("a burst of automation runs and the con
         createdById: fx.userId,
         engineVersion: engine,
         status: "published",
+        // Another suite's event scheduler must not deliver the earlier cases' events to this one.
+        publishedAt: new Date(),
         enabled: true,
         ...LIMITS,
         maxRunsPerMinute,
