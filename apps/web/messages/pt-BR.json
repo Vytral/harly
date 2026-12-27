@@ -3047,7 +3047,8 @@
       "notesHint": "Somente sua equipe vê estas notas. Elas nunca são enviadas ao candidato.",
       "notifyCandidate": "Avisar o candidato sobre as alterações",
       "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas.",
-      "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente."
+      "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente.",
+      "feedUnchecked": "{count, plural, one {Não foi possível ler o feed de agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler os feeds de agenda de # entrevistadores, então os horários não foram verificados.}}"
     },
     "duplicates": {
       "tab": "Duplicados",
@@ -6079,7 +6080,8 @@
         "sectionWhen": "Quando",
         "sectionPeople": "Entrevistadores",
         "sectionWhere": "Onde",
-        "sectionMessages": "Mensagens"
+        "sectionMessages": "Mensagens",
+        "feedUnchecked": "{count, plural, one {Não foi possível ler o feed de agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler os feeds de agenda de # entrevistadores, então os horários não foram verificados.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12136,7 +12138,6 @@
         "previewHint": "Para uma entrevista de {minutes} minutos, com pelo menos 24 horas de antecedência, nos próximos 14 dias. Horários de {zone}.",
         "previewStale": "Salve para atualizar esta lista.",
         "previewEmpty": "Nenhum horário reservável nos próximos 14 dias.",
-        "calendarNotConnected": "Nenhuma agenda é consultada. O Harly usa este horário e as entrevistas registradas no Harly.",
         "existingUnchanged": "Entrevistas já agendadas continuam como estão.",
         "reload": "Carregar a versão mais recente",
         "saved": "Disponibilidade salva.",
@@ -12166,6 +12167,11 @@
           "builtIn": "Usando o padrão do Harly: segunda a sexta, das 9h às 17h.",
           "reset": "Restaurar segunda a sexta, das 9h às 17h",
           "noHours": "Escolha pelo menos um dia."
+        },
+        "calendar": {
+          "not_connected": "Nenhuma agenda é consultada. O Harly usa este horário e as entrevistas registradas no Harly.",
+          "feed": "Horários ocupados no feed de agenda conectado não são oferecidos.",
+          "feed_unreadable": "Não foi possível ler o feed de agenda conectado, então ele conta como não verificado."
         }
       },
       "public": {
@@ -12400,6 +12406,44 @@
         "jobLabel": "Tipo de entrevista padrão da vaga",
         "noDefault": "Nenhum",
         "defaultFailed": "Não foi possível salvar. Tente novamente."
+      },
+      "calendarFeed": {
+        "title": "Feed de agenda",
+        "description": "Cole o endereço ICS privado da sua agenda para o Harly saber quando você está ocupado. O Harly só lê e guarda horários de início e fim, nunca títulos, pessoas ou locais.",
+        "connected": "Há um feed de agenda conectado.",
+        "lastRead": "Última leitura: {when}.",
+        "neverRead": "Ainda não foi lido.",
+        "problem": "A última verificação falhou: {reason}",
+        "notChecked": "Enquanto o feed não puder ser lido, seus horários contam como não verificados, não como livres: depois de seis horas, candidatos deixam de receber horários com você, a menos que um tipo de entrevista permita.",
+        "urlLabel": "Endereço ICS privado",
+        "replaceLabel": "Novo endereço",
+        "urlHint": "Começa com https ou webcal. Quem tiver o endereço pode ler sua agenda, por isso o Harly o guarda criptografado e nunca o mostra de novo.",
+        "add": "Adicionar feed",
+        "replace": "Substituir endereço",
+        "test": "Testar endereço",
+        "check": "Ler agora",
+        "remove": "Remover feed",
+        "confirmRemove": "Remover? Selecione de novo",
+        "working": "Lendo a agenda…",
+        "found": "{count, plural, =0 {A agenda foi lida. Nenhum horário ocupado nas próximas 2 semanas.} one {# horário ocupado nas próximas 2 semanas.} other {# horários ocupados nas próximas 2 semanas.}}",
+        "saved": "Feed salvo.",
+        "removed": "Feed removido.",
+        "unsupported": "Feeds de agenda não estão disponíveis nesta instalação.",
+        "errors": {
+          "invalid_url": "não é um endereço privado de agenda (https ou webcal, sem nome de usuário).",
+          "blocked_address": "o endereço aponta para uma rede privada ou bloqueada.",
+          "unreachable": "o servidor não respondeu.",
+          "rejected": "o servidor recusou o pedido. O endereço pode ter mudado.",
+          "too_large": "a agenda passa de 5 MB.",
+          "not_calendar": "o endereço não retorna uma agenda.",
+          "malformed": "o arquivo da agenda está danificado ou incompleto.",
+          "unsupported": "a agenda usa uma repetição ou um fuso horário que o Harly não consegue ler.",
+          "too_complex": "a agenda tem eventos ou repetições demais.",
+          "forbidden": "você não pode alterar isso.",
+          "rate_limited": "muitas tentativas. Aguarde um minuto.",
+          "not_found": "não há feed para ler.",
+          "failed": "algo deu errado. Tente de novo."
+        }
       }
     },
     "candidateFilters": {
@@ -16595,6 +16639,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Seu feedback sobre {candidateName} foi pedido",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "O Harly não consegue ler seu feed de agenda",
+        "body": "Até lá, seus horários contam como não verificados. Abra sua conta para testar o endereço."
       }
     },
     "onboarding": {

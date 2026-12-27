@@ -18,6 +18,7 @@ import { createLogger } from "@/lib/logger";
 import { persistDomainEvent } from "@/server/events/emit";
 
 import { chooseAssignment, type AssigneeLoad } from "./assign";
+import { refreshExternalCalendars } from "./availability";
 import {
   candidateInvitationState,
   loadInvitationContext,
@@ -26,7 +27,7 @@ import {
 import { invitationEventPayload } from "./events";
 import { everyoneOn, isOffered, panelOf, slotInputFor } from "./listing";
 import { notifyBooked } from "./notices";
-import { bookingRulesSchema, type BookingRules } from "./rules";
+import { bookingRulesSchema, bookingWindow, type BookingRules } from "./rules";
 import { checkSlot } from "./slots";
 
 /**
@@ -232,6 +233,12 @@ export async function bookInvitation(input: {
     return { status: "closed" };
   }
   const rules = parsed.data;
+
+  await refreshExternalCalendars({
+    workspaceId: invitation.workspaceId,
+    userIds: panelOf(rules),
+    window: bookingWindow(rules, now),
+  });
 
   let interviewId: string;
   try {

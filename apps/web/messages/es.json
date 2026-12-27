@@ -3047,7 +3047,8 @@
       "notesHint": "Solo las ve tu equipo. Nunca se envían al candidato.",
       "notifyCandidate": "Avisar al candidato de los cambios",
       "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos.",
-      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio."
+      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio.",
+      "feedUnchecked": "{count, plural, one {No se pudo leer el calendario de # entrevistador, así que su hora está sin comprobar.} other {No se pudieron leer los calendarios de # entrevistadores, así que su hora está sin comprobar.}}"
     },
     "duplicates": {
       "tab": "Duplicados",
@@ -6079,7 +6080,8 @@
         "sectionWhen": "Cuándo",
         "sectionPeople": "Entrevistadores",
         "sectionWhere": "Dónde",
-        "sectionMessages": "Mensajes"
+        "sectionMessages": "Mensajes",
+        "feedUnchecked": "{count, plural, one {No se pudo leer el calendario de # entrevistador, así que su hora está sin comprobar.} other {No se pudieron leer los calendarios de # entrevistadores, así que su hora está sin comprobar.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12136,7 +12138,6 @@
         "previewHint": "Para una entrevista de {minutes} minutos, con al menos 24 horas de antelación, en los próximos 14 días. Horas de {zone}.",
         "previewStale": "Guarda para actualizar esta lista.",
         "previewEmpty": "No hay ninguna hora reservable en los próximos 14 días.",
-        "calendarNotConnected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
         "existingUnchanged": "Las entrevistas ya programadas no cambian.",
         "reload": "Cargar la última versión",
         "saved": "Disponibilidad guardada.",
@@ -12166,6 +12167,11 @@
           "builtIn": "Usando el predeterminado de Harly: de lunes a viernes, de 9 a 17.",
           "reset": "Restaurar lunes a viernes, de 9 a 17",
           "noHours": "Elige al menos un día."
+        },
+        "calendar": {
+          "not_connected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
+          "feed": "No se ofrecen las horas ocupadas en el calendario conectado.",
+          "feed_unreadable": "No se pudo leer el calendario conectado, así que cuenta como sin comprobar."
         }
       },
       "public": {
@@ -12400,6 +12406,44 @@
         "jobLabel": "Tipo de entrevista por defecto del puesto",
         "noDefault": "Ninguno",
         "defaultFailed": "No se ha podido guardar. Inténtalo de nuevo."
+      },
+      "calendarFeed": {
+        "title": "Calendario por dirección privada",
+        "description": "Pega la dirección ICS privada de tu calendario para que Harly vea cuándo estás ocupado. Harly solo lee y guarda horas de inicio y fin, nunca títulos, personas ni lugares.",
+        "connected": "Hay un calendario conectado.",
+        "lastRead": "Última lectura: {when}.",
+        "neverRead": "Todavía no se ha leído.",
+        "problem": "La última comprobación falló: {reason}",
+        "notChecked": "Mientras no se pueda leer, tus horas cuentan como sin comprobar, no como libres: pasadas seis horas ya no se ofrecen horas contigo a los candidatos, salvo que un tipo de entrevista lo permita.",
+        "urlLabel": "Dirección ICS privada",
+        "replaceLabel": "Nueva dirección",
+        "urlHint": "Empieza por https o webcal. Quien la tenga puede leer tu calendario, por eso Harly la guarda cifrada y no vuelve a mostrarla.",
+        "add": "Añadir",
+        "replace": "Sustituir dirección",
+        "test": "Probar dirección",
+        "check": "Leer ahora",
+        "remove": "Quitar",
+        "confirmRemove": "¿Quitar? Pulsa otra vez",
+        "working": "Leyendo el calendario…",
+        "found": "{count, plural, =0 {Se ha leído el calendario. No hay horas ocupadas en las próximas 2 semanas.} one {# hueco ocupado en las próximas 2 semanas.} other {# huecos ocupados en las próximas 2 semanas.}}",
+        "saved": "Calendario guardado.",
+        "removed": "Calendario quitado.",
+        "unsupported": "Los calendarios por dirección privada no están disponibles en esta instalación.",
+        "errors": {
+          "invalid_url": "no es una dirección de calendario privada (https o webcal, sin nombre de usuario).",
+          "blocked_address": "la dirección apunta a una red privada o bloqueada.",
+          "unreachable": "el servidor no respondió.",
+          "rejected": "el servidor rechazó la petición. Puede que la dirección haya cambiado.",
+          "too_large": "el calendario supera los 5 MB.",
+          "not_calendar": "la dirección no devuelve un calendario.",
+          "malformed": "el archivo del calendario está dañado o incompleto.",
+          "unsupported": "el calendario usa una repetición o zona horaria que Harly no sabe leer.",
+          "too_complex": "el calendario tiene demasiados eventos o repeticiones.",
+          "forbidden": "no puedes cambiar esto.",
+          "rate_limited": "demasiados intentos. Espera un minuto.",
+          "not_found": "no hay ningún calendario que leer.",
+          "failed": "algo salió mal. Inténtalo de nuevo."
+        }
       }
     },
     "candidateFilters": {
@@ -16595,6 +16639,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Se pide tu feedback sobre {candidateName}",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly no puede leer tu calendario",
+        "body": "Tus horas cuentan como sin comprobar hasta que pueda. Abre tu cuenta para probar la dirección."
       }
     },
     "onboarding": {

@@ -151,8 +151,9 @@ export function EditInterviewDialog({
     const { result } = availability;
     const warnings: string[] = [];
     const calendarUnchecked = result.gcalAvailability === "unknown";
-    if (result.gcalBusy.length > 0) {
-      warnings.push(t("calendarConflicts", { count: result.gcalBusy.length }));
+    const calendarCount = result.gcalBusy.length + result.feedBusy.length;
+    if (calendarCount > 0) {
+      warnings.push(t("calendarConflicts", { count: calendarCount }));
     }
     if (result.internalConflicts.length > 0) {
       warnings.push(t("interviewConflicts", { count: result.internalConflicts.length }));
@@ -169,6 +170,10 @@ export function EditInterviewDialog({
         count: result.candidateConflicts.length,
       });
       warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
+    }
+    if (result.feedUnchecked.length > 0) {
+      const feedWarning = t("feedUnchecked", { count: result.feedUnchecked.length });
+      warning = warning ? `${warning} ${feedWarning}` : feedWarning;
     }
     return warning;
   }
