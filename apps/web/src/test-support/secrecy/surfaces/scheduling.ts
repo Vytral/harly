@@ -6,7 +6,7 @@ import { isInvitationMail } from "./side-effects";
 /** The booking link: the page, its times, what pressing its buttons does and the mail that follows. */
 
 /** The limits count per origin, which every world of the run shares. */
-async function forgetRateLimits() {
+export async function forgetRateLimits() {
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@harly/db");
   // Only the shared visitor's: the counters of single links belong to other tests.
@@ -109,6 +109,91 @@ async function booking(world: World, act: (seen: { interviewId: string; startsAt
     mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
   };
 }
+
+/** The portal's own door to the same two invitations, named by id and signed for by the session. */
+async function portalInvitations(world: World) {
+  const id = (label: string) => [...world.labels].find(([, name]) => name === `${label} invitation`)![0];
+  return { open: id("open"), used: id("used") };
+}
+
+const portalActions = () => import("@/features/portal/booking-actions");
+
+const portalSurfaces: Surface[] = [
+  defineSurface({
+    name: "portal interview picker",
+    covers: { actions: ["portal/booking-actions#loadPortalInvitationAction"] },
+    reveals: "after",
+    observe: async (world) => {
+      await forgetRateLimits();
+      const { loadPortalInvitationAction } = await portalActions();
+      const { open, used } = await portalInvitations(world);
+      return [await loadPortalInvitationAction(open), await loadPortalInvitationAction(used)];
+    },
+  }),
+  defineSurface({
+    name: "portal: asking for other times",
+    covers: { actions: ["portal/booking-actions#sendPortalNoTimesNoteAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      await forgetRateLimits();
+      const { sendPortalNoTimesNoteAction } = await portalActions();
+      return {
+        result: await sendPortalNoTimesNoteAction((await portalInvitations(world)).open, "Mornings"),
+        stored: await invitations(world),
+      };
+    },
+  }),
+  defineSurface({
+    name: "portal: booking a time",
+    covers: { actions: ["portal/booking-actions#bookPortalSlotAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      await forgetRateLimits();
+      const { bookPortalSlotAction, loadPortalInvitationAction } = await portalActions();
+      const { open } = await portalInvitations(world);
+      const seen = await loadPortalInvitationAction(open);
+      const startsAt =
+        seen.state === "open" ? seen.slots.at(-1)! : new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const earlier = new Set((await world.deliver()).map(key));
+      return {
+        result: await bookPortalSlotAction(open, { startsAt, timeZone: "Europe/Madrid" }),
+        after: await loadPortalInvitationAction(open),
+        invitations: await invitations(world),
+        mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
+      };
+    },
+  }),
+  defineSurface({
+    name: "portal: moving a booked interview",
+    covers: { actions: ["portal/booking-actions#reschedulePortalSlotAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      await forgetRateLimits();
+      const { loadPortalInvitationAction, reschedulePortalSlotAction } = await portalActions();
+      const { used } = await portalInvitations(world);
+      const seen = await loadPortalInvitationAction(used);
+      const offered = seen.state === "booked" ? seen.change.slots : [];
+      const to = offered.at(-2) ?? new Date(Date.now() + 4 * 86_400_000).toISOString();
+      return booking(world, (held) =>
+        reschedulePortalSlotAction(used, { ...held, to, timeZone: "Europe/Madrid", reason: "" }),
+      );
+    },
+  }),
+  defineSurface({
+    name: "portal: cancelling a booked interview",
+    covers: { actions: ["portal/booking-actions#cancelPortalSlotAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      const { cancelPortalSlotAction } = await portalActions();
+      const { used } = await portalInvitations(world);
+      return booking(world, (held) => cancelPortalSlotAction(used, { ...held, reason: "" }));
+    },
+  }),
+];
 
 export const schedulingSurfaces: Surface[] = [
   upkeepSurface,
@@ -225,4 +310,6 @@ export const schedulingSurfaces: Surface[] = [
       };
     },
   }),
+  // Last: they act on what the link's surfaces left behind.
+  ...portalSurfaces,
 ];
