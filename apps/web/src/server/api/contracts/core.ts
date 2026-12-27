@@ -65,6 +65,7 @@ const RESOURCE_LABEL: Record<ScopedResource, string> = {
   application: "Application",
   interview: "Interview",
   offer: "Offer",
+  candidateRequest: "Request",
   task: "Task",
   poolEntry: "Pool entry",
 };
