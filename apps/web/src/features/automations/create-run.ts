@@ -16,6 +16,9 @@ import { logTriggerSkips } from "./trigger-log";
 /** Stops a run whose moment passed: the record it was about moved on. */
 export const OCCURRENCE_GONE = "OCCURRENCE_GONE";
 
+/** In the definition snapshot: the run whose first start is already charged. */
+export const ADMITTED_RUN = "admittedRunId";
+
 export type RunnableWorkflow = {
   id: string;
   name: string;
@@ -134,6 +137,9 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
           circuitBreakerThreshold: workflow.circuitBreakerThreshold,
           circuitBreakerCooldownSeconds: workflow.circuitBreakerCooldownSeconds,
           circuitOpenUntil: workflow.circuitOpenUntil,
+          // Charged below. It names this run, so a copy for a retry or replay
+          // is not taken as paid.
+          ...(input.admit ? { [ADMITTED_RUN]: runId } : {}),
         },
         sourceEventId: input.sourceEventId,
         status: "running",
@@ -165,7 +171,10 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
     });
     const deferUntil = admission.ok ? null : admission.deferUntil;
     if (deferUntil) {
-      await tx.update(workflowRuns).set({ nextAttemptAt: deferUntil }).where(eq(workflowRuns.id, runId));
+      await tx
+        .update(workflowRuns)
+        .set({ nextAttemptAt: deferUntil, definitionSnapshot: sql`${workflowRuns.definitionSnapshot} - ${ADMITTED_RUN}::text` })
+        .where(eq(workflowRuns.id, runId));
       await logTriggerSkips(scoped, workspaceId, [{ ...skip, reason: "deferred_quota" }], now);
     }
     return { kind: "created", runId, deferUntil, admission } as const;

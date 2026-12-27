@@ -10,6 +10,7 @@ import {
   db,
   documents,
   emailTemplates,
+  interviewTemplates,
   interviews,
   jobs,
   jobStages,
@@ -179,6 +180,7 @@ export async function getBuilderData(workflowId?: string) {
     levelRows,
     webhookEndpointRows,
     actorProfile,
+    interviewTypes,
   ] = await Promise.all([
     db
       .select({
@@ -367,6 +369,11 @@ export async function getBuilderData(workflowId?: string) {
       .from(authUsers)
       .where(eq(authUsers.id, context.user.id))
       .limit(1),
+    db
+      .select({ id: interviewTemplates.id, name: interviewTemplates.name })
+      .from(interviewTemplates)
+      .where(and(eq(interviewTemplates.workspaceId, workspaceId), isNull(interviewTemplates.archivedAt)))
+      .orderBy(asc(interviewTemplates.name)),
   ]);
 
   const stageNames = Array.from(new Set(stageRows.map((r) => r.name))).sort();
@@ -437,6 +444,7 @@ export async function getBuilderData(workflowId?: string) {
       hint: `${interview.scheduledAt.toISOString().slice(0, 16).replace("T", " ")} UTC · ${interview.jobTitle}`,
     })),
     tags,
+    interviewTypes,
     webhookEndpoints: webhookEndpointRows.map((endpoint) => ({
       id: endpoint.id,
       name: endpoint.name,

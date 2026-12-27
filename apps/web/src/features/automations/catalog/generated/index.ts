@@ -24,6 +24,10 @@ import a19 from "../actions/send_in_app_alert";
 import a20 from "../actions/send_email";
 import a21 from "../actions/send_booking_link";
 import a22 from "../actions/http_request";
+import a23 from "../actions/assign_owner";
+import a24 from "../actions/notify_team";
+import a25 from "../actions/request_feedback";
+import a26 from "../actions/send_scheduling_link";
 
 import type { ActionDefinition } from "../define";
 
@@ -51,4 +55,8 @@ export const ACTION_ENTRIES = [
   a20,
   a21,
   a22,
+  a23,
+  a24,
+  a25,
+  a26,
 ] as unknown as readonly ActionDefinition[];

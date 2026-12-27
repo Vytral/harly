@@ -387,7 +387,8 @@
       "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
-      "update": "Neuigkeit"
+      "update": "Neuigkeit",
+      "automation_team_notice": "Mitteilung einer Automatisierung"
     }
   },
   "interviewInvitationReminder": {
