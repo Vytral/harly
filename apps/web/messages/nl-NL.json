@@ -781,7 +781,8 @@
       },
       "detailCandidateEmail": "E-mailadres van kandidaat",
       "rejectionEmailSent": "De afwijzingsmail wordt verstuurd",
-      "rejectionEmailNotSent": "Er wordt geen e-mail verstuurd"
+      "rejectionEmailNotSent": "Er wordt geen e-mail verstuurd",
+      "recommendNeedsInformation": "Informatie ontbreekt"
     },
     "uiBlocks": {
       "today": "vandaag",
@@ -4606,14 +4607,15 @@
           "strongYes": "Zeker ja",
           "yes": "Ja",
           "maybe": "Misschien",
-          "no": "Nee"
+          "no": "Nee",
+          "needsInformation": "Informatie ontbreekt"
         },
         "criterionStatuses": {
           "met": "Voldaan",
           "partiallyMet": "Deels voldaan",
           "notMet": "Niet voldaan",
-          "notDemonstrated": "Niet aangetoond",
-          "unknown": "Onbekend"
+          "noEvidence": "Geen bewijs",
+          "notApplicable": "Niet van toepassing"
         },
         "scoredWithRules": "Gescoord met de ingebouwde regels van Harly, omdat de AI-provider geen bruikbaar antwoord gaf.",
         "aiEvaluationReady": "AI-beoordeling klaar",
@@ -4635,7 +4637,9 @@
         "profileOnly": "Alleen profiel, geen leesbaar cv",
         "updated": "Bijgewerkt <time></time>",
         "criteriaWithEvidence": "{backed} van {total} criteria onderbouwd met bewijs",
-        "evaluationUpToDate": "Al up-to-date: het profiel en de vacature zijn sinds de laatste beoordeling niet gewijzigd."
+        "evaluationUpToDate": "Al up-to-date: het profiel en de vacature zijn sinds de laatste beoordeling niet gewijzigd.",
+        "disqualifier": "Uitsluitingscriterium",
+        "notEnoughToScore": "Niet genoeg informatie om te scoren"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-mail naar # kandidaat} other {E-mail naar # kandidaten}}",
@@ -7939,7 +7943,9 @@
         "featuredReferral": "Uitgelichte aanbeveling",
         "selectCandidate": "{name} selecteren",
         "dragCandidate": "{name} naar een andere fase slepen",
-        "ownedBy": "Eigenaar: {name}"
+        "ownedBy": "Eigenaar: {name}",
+        "fitNeedsInformation": "Informatie ontbreekt",
+        "noScoreTooltip": "{engine} heeft niet genoeg informatie om te scoren. Ontbrekende informatie telt niet in het nadeel van de kandidaat."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Zeker ja",
@@ -7968,7 +7974,8 @@
         "basedOnResume": "Gebaseerd op cv en profiel",
         "profileOnly": "Alleen profiel. Geen leesbaar cv",
         "basisNote": "Gebaseerd op het cv van elke kandidaat en de antwoorden op deze vacature. Harly kan zich vergissen. Jij beslist.",
-        "dismiss": "Verbergen tot meer kandidaten een beoordeling nodig hebben"
+        "dismiss": "Verbergen tot meer kandidaten een beoordeling nodig hebben",
+        "recommendationNeedsInformation": "Informatie ontbreekt"
       },
       "PipelineJobSelect": {
         "switchJob": "Vacature wisselen"
@@ -8196,7 +8203,8 @@
           "strong_yes": "Zeker ja",
           "yes": "Ja",
           "maybe": "Misschien",
-          "no": "Nee"
+          "no": "Nee",
+          "needs_information": "Informatie ontbreekt"
         },
         "couldNotRemove": "Kon niet uit de talentenpool worden verwijderd.",
         "removed": "Verwijderd uit de talentenpool.",

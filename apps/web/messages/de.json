@@ -781,7 +781,8 @@
       },
       "detailCandidateEmail": "E-Mail des Kandidaten",
       "rejectionEmailSent": "Die Absage-E-Mail wird gesendet",
-      "rejectionEmailNotSent": "Es wird keine E-Mail gesendet"
+      "rejectionEmailNotSent": "Es wird keine E-Mail gesendet",
+      "recommendNeedsInformation": "Informationen fehlen"
     },
     "uiBlocks": {
       "today": "heute",
@@ -4606,14 +4607,15 @@
           "strongYes": "Klar ja",
           "yes": "Ja",
           "maybe": "Vielleicht",
-          "no": "Nein"
+          "no": "Nein",
+          "needsInformation": "Informationen fehlen"
         },
         "criterionStatuses": {
           "met": "Erfüllt",
           "partiallyMet": "Teilweise erfüllt",
           "notMet": "Nicht erfüllt",
-          "notDemonstrated": "Nicht nachgewiesen",
-          "unknown": "Unbekannt"
+          "noEvidence": "Kein Nachweis",
+          "notApplicable": "Nicht zutreffend"
         },
         "scoredWithRules": "Mit den integrierten Regeln von Harly bewertet, weil der KI-Anbieter keine verwertbare Antwort geliefert hat.",
         "aiEvaluationReady": "KI-Bewertung bereit",
@@ -4635,7 +4637,9 @@
         "profileOnly": "Nur Profil, kein lesbarer Lebenslauf",
         "updated": "Aktualisiert <time></time>",
         "criteriaWithEvidence": "{backed} von {total} Kriterien mit Belegen gestützt",
-        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert."
+        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
+        "disqualifier": "Ausschlusskriterium",
+        "notEnoughToScore": "Nicht genug Informationen für eine Bewertung"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
@@ -7939,7 +7943,9 @@
         "featuredReferral": "Hervorgehobene Empfehlung",
         "selectCandidate": "{name} auswählen",
         "dragCandidate": "{name} in eine andere Phase ziehen",
-        "ownedBy": "Verantwortlich: {name}"
+        "ownedBy": "Verantwortlich: {name}",
+        "fitNeedsInformation": "Informationen fehlen",
+        "noScoreTooltip": "{engine} hat nicht genug Informationen für eine Bewertung. Fehlende Angaben zählen nicht gegen die Person."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Klares Ja",
@@ -7968,7 +7974,8 @@
         "basedOnResume": "Auf Basis von Lebenslauf und Profil",
         "profileOnly": "Nur Profil. Kein lesbarer Lebenslauf",
         "basisNote": "Grundlage sind der Lebenslauf und die Antworten jedes Kandidaten zu dieser Stelle. Harly kann sich irren. Die Entscheidung liegt bei dir.",
-        "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen"
+        "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen",
+        "recommendationNeedsInformation": "Informationen fehlen"
       },
       "PipelineJobSelect": {
         "switchJob": "Stelle wechseln"
@@ -8196,7 +8203,8 @@
           "strong_yes": "Klares Ja",
           "yes": "Ja",
           "maybe": "Vielleicht",
-          "no": "Nein"
+          "no": "Nein",
+          "needs_information": "Informationen fehlen"
         },
         "couldNotRemove": "Konnte nicht aus dem Pool entfernt werden.",
         "removed": "Aus dem Pool entfernt.",

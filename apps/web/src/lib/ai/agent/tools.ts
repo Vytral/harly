@@ -2292,7 +2292,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     getCandidateScore: tool({
       strict: true,
       description:
-        "Latest AI fit evaluation for one applicationId: score, recommendation, summary, strengths, gaps.",
+        "Latest AI fit evaluation for one applicationId: score, recommendation, summary, strengths, gaps. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationId: z.string().describe("The application id."),
       }),
@@ -2622,7 +2622,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     compareCandidates: tool({
       strict: true,
       description:
-        "Compare two or more applications by AI fit score. Only scored applications are included.",
+        "Compare two or more applications by AI fit score. Only evaluated applications are included. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationIds: z
           .array(z.string())

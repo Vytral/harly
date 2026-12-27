@@ -781,7 +781,8 @@
       },
       "detailCandidateEmail": "E-mail do candidato",
       "rejectionEmailSent": "O e-mail de reprovação é enviado",
-      "rejectionEmailNotSent": "Nenhum e-mail é enviado"
+      "rejectionEmailNotSent": "Nenhum e-mail é enviado",
+      "recommendNeedsInformation": "Faltam informações"
     },
     "uiBlocks": {
       "today": "hoje",
@@ -4606,14 +4607,15 @@
           "strongYes": "Muito recomendado",
           "yes": "Sim",
           "maybe": "Talvez",
-          "no": "Não"
+          "no": "Não",
+          "needsInformation": "Faltam informações"
         },
         "criterionStatuses": {
           "met": "Atendido",
           "partiallyMet": "Atendido parcialmente",
           "notMet": "Não atendido",
-          "notDemonstrated": "Não demonstrado",
-          "unknown": "Desconhecido"
+          "noEvidence": "Sem evidência",
+          "notApplicable": "Não se aplica"
         },
         "scoredWithRules": "Pontuado com as regras integradas da Harly porque o provedor de IA não retornou uma resposta utilizável.",
         "aiEvaluationReady": "Avaliação por IA pronta",
@@ -4635,7 +4637,9 @@
         "profileOnly": "Somente perfil, sem currículo legível",
         "updated": "Atualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} critérios com evidências",
-        "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação."
+        "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação.",
+        "disqualifier": "Eliminatório",
+        "notEnoughToScore": "Não há informações suficientes para pontuar"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar e-mail para # candidato} other {Enviar e-mail para # candidatos}}",
@@ -7939,7 +7943,9 @@
         "featuredReferral": "Indicação em destaque",
         "selectCandidate": "Selecionar {name}",
         "dragCandidate": "Arraste {name} para outra etapa",
-        "ownedBy": "Responsável: {name}"
+        "ownedBy": "Responsável: {name}",
+        "fitNeedsInformation": "Faltam informações",
+        "noScoreTooltip": "{engine} não tem informações suficientes para pontuar. Informação ausente não conta contra a pessoa candidata."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Muito recomendado",
@@ -7968,7 +7974,8 @@
         "basedOnResume": "Com base no currículo e no perfil",
         "profileOnly": "Somente perfil. Sem currículo legível",
         "basisNote": "Com base no currículo de cada candidato e nas respostas dadas para esta vaga. A Harly pode errar. A decisão é sua.",
-        "dismiss": "Ocultar até que mais candidatos precisem de avaliação"
+        "dismiss": "Ocultar até que mais candidatos precisem de avaliação",
+        "recommendationNeedsInformation": "Faltam informações"
       },
       "PipelineJobSelect": {
         "switchJob": "Trocar de vaga"
@@ -8196,7 +8203,8 @@
           "strong_yes": "Muito recomendado",
           "yes": "Recomendado",
           "maybe": "Talvez",
-          "no": "Não recomendado"
+          "no": "Não recomendado",
+          "needs_information": "Faltam informações"
         },
         "couldNotRemove": "Não foi possível remover do banco de talentos.",
         "removed": "Removido do banco de talentos.",

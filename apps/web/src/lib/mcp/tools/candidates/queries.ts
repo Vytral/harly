@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Recommendation } from "@/lib/evaluation/projection";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -38,7 +39,7 @@ export type ApplicationSearchFilters = {
   query?: string;
   minScore?: number;
   maxScore?: number;
-  recommendation?: "strong_yes" | "yes" | "maybe" | "no";
+  recommendation?: Recommendation;
   appliedAfter?: Date;
   appliedBefore?: Date;
   sort: "recent" | "oldest" | "score";
