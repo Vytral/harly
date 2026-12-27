@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "Candidate email",
       "rejectionEmailSent": "The rejection email is sent",
-      "rejectionEmailNotSent": "No email is sent"
+      "rejectionEmailNotSent": "No email is sent",
+      "recommendNeedsInformation": "Needs information"
     },
     "uiBlocks": {
       "today": "today",
@@ -4691,6 +4692,47 @@
       "WorkflowNode": {
         "inputFor": "Input for {kind}",
         "outputFor": "{kind} output: {port}"
+      },
+      "secrets": {
+        "title": "Automation secrets",
+        "description": "Tokens and passwords that HTTP request steps send without showing them in the automation.",
+        "add": "New secret",
+        "addFirst": "Add your first secret",
+        "emptyTitle": "No secrets yet",
+        "emptyDescription": "Save an API token here, then write {example} in the headers or body of an HTTP request step. The value is stored encrypted and is never shown again.",
+        "encryptionUnavailable": "Encryption is not configured, so secrets cannot be saved. Fix AI_ENCRYPTION_KEY or set BETTER_AUTH_SECRET, then restart Harly.",
+        "meta": "Created by {name} · updated {date}",
+        "formerMember": "a former member",
+        "unused": "No automation uses it.",
+        "usedInPublished": "(published version)",
+        "usedInDraft": "(draft)",
+        "usedInBoth": "(published version and draft)",
+        "replace": "Replace value",
+        "replaceLabel": "Replace the value of {name}",
+        "edit": "Edit",
+        "editLabel": "Edit {name}",
+        "delete": "Delete",
+        "deleteLabel": "Delete {name}",
+        "deleteTitle": "Delete {name}?",
+        "deleteInUse": "{count, plural, one {This automation uses it and its HTTP request will fail until the secret exists again.} other {These # automations use it and their HTTP requests will fail until the secret exists again.}}",
+        "deleteUnused": "The value is removed and cannot be recovered.",
+        "deleteConfirm": "Delete secret",
+        "deleted": "Secret deleted",
+        "saved": "Secret saved",
+        "failed": "The secret could not be changed.",
+        "createTitle": "New secret",
+        "replaceTitle": "Replace the value of {name}",
+        "editTitle": "Edit {name}",
+        "formDescription": "Anyone who manages integrations can use this secret in an HTTP request step.",
+        "replaceDescription": "The next requests send the new value. The old one cannot be recovered.",
+        "nameLabel": "Name",
+        "nameHelp": "Starts with a letter; letters, digits, hyphens and underscores, up to 128.",
+        "nameLocked": "Automations refer to this name, so it cannot change.",
+        "descriptionLabel": "Description (optional)",
+        "valueLabel": "Value",
+        "valueHelp": "At least {min} characters, on one line. You will not be able to read it again.",
+        "cancel": "Cancel",
+        "save": "Save"
       }
     },
     "candidates": {
@@ -4699,14 +4741,15 @@
           "strongYes": "Strong yes",
           "yes": "Yes",
           "maybe": "Maybe",
-          "no": "No"
+          "no": "No",
+          "needsInformation": "Needs information"
         },
         "criterionStatuses": {
           "met": "Met",
           "partiallyMet": "Partially met",
           "notMet": "Not met",
-          "notDemonstrated": "Not demonstrated",
-          "unknown": "Unknown"
+          "noEvidence": "No evidence",
+          "notApplicable": "Not applicable"
         },
         "scoredWithRules": "Scored with Harly's built-in rules because the AI provider didn't return a usable answer.",
         "aiEvaluationReady": "AI evaluation ready",
@@ -4728,7 +4771,9 @@
         "profileOnly": "Profile only, no readable resume",
         "updated": "Updated <time></time>",
         "criteriaWithEvidence": "{backed} of {total} criteria backed by evidence",
-        "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation."
+        "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation.",
+        "disqualifier": "Disqualifier",
+        "notEnoughToScore": "Not enough information to score"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
@@ -8163,7 +8208,9 @@
         "featuredReferral": "Featured referral",
         "selectCandidate": "Select {name}",
         "dragCandidate": "Drag {name} to another stage",
-        "ownedBy": "Owner: {name}"
+        "ownedBy": "Owner: {name}",
+        "fitNeedsInformation": "Needs information",
+        "noScoreTooltip": "{engine} does not have enough information to score this. Missing information does not count against the candidate."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Strong yes",
@@ -8192,7 +8239,8 @@
         "basedOnResume": "Based on resume + profile",
         "profileOnly": "Profile only. No readable resume",
         "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
-        "dismiss": "Hide until more candidates need a rating"
+        "dismiss": "Hide until more candidates need a rating",
+        "recommendationNeedsInformation": "Needs information"
       },
       "PipelineJobSelect": {
         "switchJob": "Switch job"
@@ -8420,7 +8468,8 @@
           "strong_yes": "Strong yes",
           "yes": "Yes",
           "maybe": "Maybe",
-          "no": "No"
+          "no": "No",
+          "needs_information": "Needs information"
         },
         "couldNotRemove": "Could not remove from pool.",
         "removed": "Removed from pool.",
@@ -13096,6 +13145,21 @@
           "email": "Durable candidate email outbox",
           "meetingProvider": "At least one connected interview scheduling or video provider"
         }
+      },
+      "secrets": {
+        "forbidden": "You need permission to manage integrations.",
+        "aimForbidden": "Only someone who manages integrations can add or change an HTTP request that sends a secret.",
+        "invalidName": "Use a name that starts with a letter and has only letters, digits, hyphens or underscores (128 at most).",
+        "descriptionTooLong": "The description can have at most {max} characters.",
+        "invalidValueLength": "The value must have between {min} and {max} characters.",
+        "invalidValueCharacters": "The value must be one line of plain ASCII characters, without spaces at the start or end.",
+        "encryptionUnavailable": "Encryption is not configured, so secrets cannot be saved. Fix AI_ENCRYPTION_KEY or set BETTER_AUTH_SECRET, then restart Harly.",
+        "nameTaken": "A secret with this name already exists.",
+        "notFound": "This secret no longer exists.",
+        "changedElsewhere": "It changed while you were working on it. Review it and try again.",
+        "renameInUse": "The name cannot change because these automations refer to it: {names}.",
+        "rateLimited": "Too many changes in a short time. Wait a minute and try again.",
+        "failed": "The secret could not be changed."
       }
     },
     "workspaces": {

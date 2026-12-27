@@ -146,14 +146,13 @@ export async function listPoolCandidates(filters?: {
 
   const evaluationByPoolContext = new Map<
     string,
-    { score: number; recommendation: string }
+    { score: number | null; recommendation: string }
   >();
   for (const ev of evalRows) {
-    // No score below the coverage floor.
-    if (ev.score === null) continue;
     const key = `${ev.candidateId}:${ev.jobId}`;
     const existing = evaluationByPoolContext.get(key);
-    if (!existing || ev.score > existing.score) {
+    // Any score outranks none.
+    if (!existing || (ev.score ?? -1) > (existing.score ?? -1)) {
       evaluationByPoolContext.set(key, {
         score: ev.score,
         recommendation: ev.recommendation,

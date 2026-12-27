@@ -4091,11 +4091,7 @@ export const aiEvaluations = pgTable(
     modelId: text("model_id").notNull(),
     // NULL when coverage is below the floor: there is no score, not a low one.
     score: integer("score"),
-    // The type leaves out `needs_information`, which the database accepts, until
-    // the screens that switch on this column handle it. Remove `$type` then.
-    recommendation: aiRecommendationEnum("recommendation")
-      .$type<"strong_yes" | "yes" | "maybe" | "no">()
-      .notNull(),
+    recommendation: aiRecommendationEnum("recommendation").notNull(),
     summary: text("summary").notNull(),
     // string[]
     strengths: jsonb("strengths")

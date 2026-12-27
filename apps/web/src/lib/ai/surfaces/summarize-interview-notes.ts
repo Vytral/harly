@@ -61,6 +61,7 @@ export async function summarizeInterviewNotesWithAI(
   });
 
   recordAiUsage({
+    workspaceId: config.healthWorkspaceId,
     surface: "summarize_notes",
     provider: config.provider,
     modelId: config.modelId,

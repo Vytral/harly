@@ -4,17 +4,9 @@ import { revalidatePath } from "next/cache";
 import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
-import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
+import { aiEngineVersion, VERDICT_PROMPT_VERSION } from "@/features/evaluations/source-fields";
 
-import {
-  aiEvaluations,
-  applicationAnswers,
-  applicationQuestions,
-  applications,
-  candidates,
-  db,
-  jobs,
-} from "@harly/db";
+import { aiEvaluations, applications, db, jobs } from "@harly/db";
 
 import {
   getRolePolicy,
@@ -24,18 +16,9 @@ import {
 } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { ANONYMIZATION_BLOCKED_MESSAGES } from "@/lib/ai/candidate-context";
-import { logAiCandidateDecision } from "@/lib/ai/governance";
-import { scoreCandidateWithAI } from "@/lib/ai/surfaces/score-candidate";
-import {
-  evaluateCandidateWithRulesAsync,
-  RULES_EVALUATION_VERSION,
-} from "@/lib/evaluation/rules";
-import {
-  findReusableCandidateFacts,
-  getPublishedRulesRubric,
-  persistCandidateEvaluation,
-} from "@/features/evaluations/service";
-import { loadResumeDocument } from "@/lib/resume/load-resume-text";
+import { RULES_EVALUATION_VERSION } from "@/lib/evaluation/version";
+import { evaluateApplication } from "@/features/evaluations/evaluate";
+import { getPublishedRubric } from "@/features/evaluations/service";
 import { enforceRateLimit } from "@/server/api/ratelimit";
 import type { EvaluationMode } from "@/lib/evaluation/mode";
 import {
@@ -91,218 +74,25 @@ export async function generateAiEvaluationAction(input: {
     };
   }
 
-  const [row] = await db
-    .select({
-      applicationId: applications.id,
-      candidateId: candidates.id,
-      jobId: jobs.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      headline: candidates.headline,
-      location: candidates.location,
-      skills: candidates.skills,
-      experienceYears: candidates.experienceYears,
-      jobTitle: jobs.title,
-      jobDescription: jobs.description,
-      jobRequirements: jobs.requirements,
-      jobSector: jobs.sector,
-      jobExperienceLevel: jobs.experienceLevel,
-      jobEducation: jobs.education,
-      jobKeywords: jobs.keywords,
-      evaluationMode: jobs.evaluationMode,
-      appliedAt: applications.appliedAt,
-      applicationCreatedAt: applications.createdAt,
-    })
-    .from(applications)
-    .innerJoin(
-      candidates,
-      and(
-        eq(candidates.workspaceId, workspaceId),
-        eq(candidates.id, applications.candidateId),
-      ),
-    )
-    .innerJoin(
-      jobs,
-      and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, applications.jobId)),
-    )
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.id, parsed.data.applicationId),
-      ),
-    )
-    .limit(1);
-
-  if (!row) {
-    return { success: false, error: t("applicationNotFound") };
-  }
-
-  const aiConfig = await getWorkspaceAiConfig(workspaceId);
-  const evaluationMode: EvaluationMode = row.evaluationMode === "relaxed" || row.evaluationMode === "strict"
-    ? row.evaluationMode
-    : "balanced";
-  const candidateSkills = Array.isArray(row.skills)
-    ? (row.skills as string[])
-    : [];
-  const [resume, answerRows] = await Promise.all([
-    loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
-    db
-      .select({
-        question: applicationQuestions.label,
-        askedAs: applicationAnswers.questionLabel,
-        answer: applicationAnswers.answer,
-      })
-      .from(applicationAnswers)
-      .innerJoin(
-        applicationQuestions,
-        and(
-          eq(applicationQuestions.workspaceId, workspaceId),
-          eq(applicationQuestions.id, applicationAnswers.questionId),
-        ),
-      )
-      .where(
-        and(
-          eq(applicationAnswers.workspaceId, workspaceId),
-          eq(applicationAnswers.applicationId, row.applicationId),
-        ),
-      )
-      .orderBy(applicationQuestions.order),
-  ]);
-  const referenceDateValue = row.appliedAt ?? row.applicationCreatedAt;
-  const parsedReferenceDate = referenceDateValue ? new Date(referenceDateValue) : null;
-  const pinnedReferenceDate = parsedReferenceDate && !Number.isNaN(parsedReferenceDate.getTime())
-    ? parsedReferenceDate.toISOString()
-    : "1970-01-01T00:00:00.000Z";
-
   try {
-    const scoreInput = {
-      job: {
-        title: row.jobTitle,
-        description: row.jobDescription,
-        requirements: row.jobRequirements,
-        sector: row.jobSector,
-        experienceLevel: row.jobExperienceLevel,
-        education: row.jobEducation,
-        keywords: Array.isArray(row.jobKeywords)
-          ? (row.jobKeywords as string[])
-          : [],
-        evaluationMode,
-      },
-      candidate: {
-        fullName: `${row.firstName} ${row.lastName}`,
-        headline: row.headline,
-        location: row.location,
-        resumeText: resume.text,
-        // What the candidate was asked then, not the question's current wording.
-        answers: answerRows.map((row) => ({
-          question: row.askedAs ?? row.question,
-          answer: row.answer,
-        })),
-        skills: candidateSkills,
-        experienceYears: row.experienceYears,
-      },
-      // Pin current-role math to an immutable application event. A missing
-      // appliedAt must not silently fall through to wall-clock time.
-      referenceDate: pinnedReferenceDate,
-      sourceDocument: resume.document ?? undefined,
-    };
-    // Rules-first: deterministic evaluation is always the primary path and the
-    // persisted authority for criterion assessments. When AI is configured we
-    // may overlay an AI scorecard, but AI failure/timeout/unavailability MUST
-    // fall back to rules — never fail the entire eval solely because AI failed.
-    const publishedRubric = await getPublishedRulesRubric(workspaceId, row.jobId);
-    const reusableFacts = !resume.text
-      ? null
-      : await findReusableCandidateFacts({
-          workspaceId,
-          applicationId: row.applicationId,
-          resumeText: resume.text,
-        });
-    const rulesEvaluation = await evaluateCandidateWithRulesAsync({
-      ...scoreInput,
-      rubric: publishedRubric ?? undefined,
-      candidateFacts: reusableFacts ?? undefined,
-    });
-
-    let source: "ai" | "rules" = "rules";
-    let result = rulesEvaluation.result;
-    if (aiConfig) {
-      try {
-        result = await scoreCandidateWithAI(aiConfig, {
-          ...scoreInput,
-          rubricCriteria: publishedRubric?.criteria,
-        });
-        source = "ai";
-      } catch (aiError) {
-        console.warn(
-          "AI evaluation unavailable; falling back to deterministic rules",
-          aiError,
-        );
-        source = "rules";
-        result = rulesEvaluation.result;
-      }
-    }
-
-    const persisted = await persistCandidateEvaluation({
+    const outcome = await evaluateApplication({
       workspaceId,
-      candidateId: row.candidateId,
-      applicationId: row.applicationId,
-      jobId: row.jobId,
-      source,
-      provider: source === "ai" && aiConfig ? aiConfig.provider : "harly",
-      modelId: source === "ai" && aiConfig ? aiConfig.modelId : RULES_EVALUATION_VERSION,
-      engine: source === "ai" ? "provider-ai" : "harly-rules",
-      engineVersion:
-        source === "ai" && aiConfig
-          ? aiEngineVersion(aiConfig.modelId, evaluationMode)
-          : `${RULES_EVALUATION_VERSION}:${evaluationMode}`,
-      // Prefer rules as persisted authority for rubric / assessments / coverage.
-      rubricVersion: rulesEvaluation.rubric.version,
-      rubricSnapshot: rulesEvaluation.rubric,
-      result,
-      ...sourceScopedEvaluationFields(source, rulesEvaluation, result),
-      candidateFactsSnapshot: rulesEvaluation.candidateFacts,
-      skillProfilesSnapshot: rulesEvaluation.skillProfiles,
-      evaluationMetadataSnapshot: rulesEvaluation.metadata,
-      impactHighlightsSnapshot: rulesEvaluation.impactHighlights,
-      usedResume: resume.text !== null,
-      generatedById: context.user.id,
-      inputFingerprintSource: scoreInput,
-      activity: { actorId: context.user.id, jobTitle: row.jobTitle },
-    });
-
-    if (source === "ai" && aiConfig) await logAiCandidateDecision({
-      workspaceId,
-      candidateId: row.candidateId,
-      applicationId: row.applicationId,
-      jobId: row.jobId,
-      provider: aiConfig.provider,
-      modelId: aiConfig.modelId,
+      applicationId: parsed.data.applicationId,
       actor: { id: context.user.id, email: context.user.email },
-      inputFingerprintSource: scoreInput,
-      outputFingerprintSource: result,
-      inputSummary: {
-        usedResume: resume.text !== null,
-        answerCount: answerRows.length,
-        skillsCount: candidateSkills.length,
-      },
-      outputSummary: {
-        score: result.score,
-        recommendation: result.recommendation,
-        criteriaCount: result.criteria.length,
-      },
+      trigger: "manual",
     });
+    if (!outcome) return { success: false, error: t("applicationNotFound") };
 
-    revalidatePath(`/dashboard/candidates/${row.candidateId}`);
+    revalidatePath(`/dashboard/candidates/${outcome.candidateId}`);
     revalidatePath("/dashboard/pipeline");
     revalidatePath("/dashboard/jobs");
-    revalidatePath(`/dashboard/jobs/${row.jobId}`);
+    revalidatePath(`/dashboard/jobs/${outcome.jobId}`);
     revalidatePath("/dashboard/talent-pool");
     return {
       success: true,
-      source,
-      aiFellBack: Boolean(aiConfig) && source === "rules",
-      unchanged: !persisted.changed,
+      source: outcome.source,
+      aiFellBack: outcome.aiFellBack,
+      unchanged: !outcome.changed,
     };
   } catch (error) {
     console.error("Automatic evaluation failed", error);
@@ -378,8 +168,11 @@ export async function bulkGenerateAiEvaluationsForJobAction(input: {
   const evaluationMode: EvaluationMode = job?.evaluationMode === "relaxed" || job?.evaluationMode === "strict"
     ? job.evaluationMode
     : "balanced";
+  const published = aiConfig
+    ? await getPublishedRubric(workspaceId, parsed.data.jobId)
+    : null;
   const currentEvaluationVersion = aiConfig
-    ? aiEngineVersion(aiConfig.modelId, evaluationMode)
+    ? aiEngineVersion(aiConfig.modelId, evaluationMode, published ? VERDICT_PROMPT_VERSION : undefined)
     : `${RULES_EVALUATION_VERSION}:${evaluationMode}`;
 
   // Re-score applications without an evaluation or with an obsolete engine

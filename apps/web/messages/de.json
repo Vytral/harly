@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "E-Mail des Kandidaten",
       "rejectionEmailSent": "Die Absage-E-Mail wird gesendet",
-      "rejectionEmailNotSent": "Es wird keine E-Mail gesendet"
+      "rejectionEmailNotSent": "Es wird keine E-Mail gesendet",
+      "recommendNeedsInformation": "Informationen fehlen"
     },
     "uiBlocks": {
       "today": "heute",
@@ -4691,6 +4692,47 @@
       "WorkflowNode": {
         "inputFor": "Eingang für {kind}",
         "outputFor": "Ausgang von {kind}: {port}"
+      },
+      "secrets": {
+        "title": "Automatisierungs-Secrets",
+        "description": "Tokens und Passwörter, die HTTP-Anfrage-Schritte senden, ohne sie in der Automatisierung zu zeigen.",
+        "add": "Neues Secret",
+        "addFirst": "Erstes Secret anlegen",
+        "emptyTitle": "Noch keine Secrets",
+        "emptyDescription": "Speichere hier ein API-Token und schreibe {example} in die Header oder den Body eines HTTP-Anfrage-Schritts. Der Wert wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        "encryptionUnavailable": "Die Verschlüsselung ist nicht eingerichtet, daher können keine Secrets gespeichert werden. Korrigiere AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET und starte Harly neu.",
+        "meta": "Erstellt von {name} · aktualisiert am {date}",
+        "formerMember": "einem ehemaligen Mitglied",
+        "unused": "Keine Automatisierung verwendet es.",
+        "usedInPublished": "(veröffentlichte Version)",
+        "usedInDraft": "(Entwurf)",
+        "usedInBoth": "(veröffentlichte Version und Entwurf)",
+        "replace": "Wert ersetzen",
+        "replaceLabel": "Wert von {name} ersetzen",
+        "edit": "Bearbeiten",
+        "editLabel": "{name} bearbeiten",
+        "delete": "Löschen",
+        "deleteLabel": "{name} löschen",
+        "deleteTitle": "{name} löschen?",
+        "deleteInUse": "{count, plural, one {Diese Automatisierung verwendet es. Ihre HTTP-Anfrage schlägt fehl, bis das Secret wieder existiert.} other {Diese # Automatisierungen verwenden es. Ihre HTTP-Anfragen schlagen fehl, bis das Secret wieder existiert.}}",
+        "deleteUnused": "Der Wert wird entfernt und kann nicht wiederhergestellt werden.",
+        "deleteConfirm": "Secret löschen",
+        "deleted": "Secret gelöscht",
+        "saved": "Secret gespeichert",
+        "failed": "Das Secret konnte nicht geändert werden.",
+        "createTitle": "Neues Secret",
+        "replaceTitle": "Wert von {name} ersetzen",
+        "editTitle": "{name} bearbeiten",
+        "formDescription": "Alle, die Integrationen verwalten, können dieses Secret in einem HTTP-Anfrage-Schritt verwenden.",
+        "replaceDescription": "Die nächsten Anfragen senden den neuen Wert. Der alte lässt sich nicht wiederherstellen.",
+        "nameLabel": "Name",
+        "nameHelp": "Beginnt mit einem Buchstaben; Buchstaben, Ziffern, Binde- und Unterstriche, bis zu 128.",
+        "nameLocked": "Automatisierungen verweisen auf diesen Namen, deshalb kann er nicht geändert werden.",
+        "descriptionLabel": "Beschreibung (optional)",
+        "valueLabel": "Wert",
+        "valueHelp": "Mindestens {min} Zeichen, in einer Zeile. Du kannst ihn später nicht mehr lesen.",
+        "cancel": "Abbrechen",
+        "save": "Speichern"
       }
     },
     "candidates": {
@@ -4699,14 +4741,15 @@
           "strongYes": "Klar ja",
           "yes": "Ja",
           "maybe": "Vielleicht",
-          "no": "Nein"
+          "no": "Nein",
+          "needsInformation": "Informationen fehlen"
         },
         "criterionStatuses": {
           "met": "Erfüllt",
           "partiallyMet": "Teilweise erfüllt",
           "notMet": "Nicht erfüllt",
-          "notDemonstrated": "Nicht nachgewiesen",
-          "unknown": "Unbekannt"
+          "noEvidence": "Kein Nachweis",
+          "notApplicable": "Nicht zutreffend"
         },
         "scoredWithRules": "Mit den integrierten Regeln von Harly bewertet, weil der KI-Anbieter keine verwertbare Antwort geliefert hat.",
         "aiEvaluationReady": "KI-Bewertung bereit",
@@ -4728,7 +4771,9 @@
         "profileOnly": "Nur Profil, kein lesbarer Lebenslauf",
         "updated": "Aktualisiert <time></time>",
         "criteriaWithEvidence": "{backed} von {total} Kriterien mit Belegen gestützt",
-        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert."
+        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
+        "disqualifier": "Ausschlusskriterium",
+        "notEnoughToScore": "Nicht genug Informationen für eine Bewertung"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
@@ -8032,7 +8077,9 @@
         "featuredReferral": "Hervorgehobene Empfehlung",
         "selectCandidate": "{name} auswählen",
         "dragCandidate": "{name} in eine andere Phase ziehen",
-        "ownedBy": "Verantwortlich: {name}"
+        "ownedBy": "Verantwortlich: {name}",
+        "fitNeedsInformation": "Informationen fehlen",
+        "noScoreTooltip": "{engine} hat nicht genug Informationen für eine Bewertung. Fehlende Angaben zählen nicht gegen die Person."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Klares Ja",
@@ -8061,7 +8108,8 @@
         "basedOnResume": "Auf Basis von Lebenslauf und Profil",
         "profileOnly": "Nur Profil. Kein lesbarer Lebenslauf",
         "basisNote": "Grundlage sind der Lebenslauf und die Antworten jedes Kandidaten zu dieser Stelle. Harly kann sich irren. Die Entscheidung liegt bei dir.",
-        "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen"
+        "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen",
+        "recommendationNeedsInformation": "Informationen fehlen"
       },
       "PipelineJobSelect": {
         "switchJob": "Stelle wechseln"
@@ -8289,7 +8337,8 @@
           "strong_yes": "Klares Ja",
           "yes": "Ja",
           "maybe": "Vielleicht",
-          "no": "Nein"
+          "no": "Nein",
+          "needs_information": "Informationen fehlen"
         },
         "couldNotRemove": "Konnte nicht aus dem Pool entfernt werden.",
         "removed": "Aus dem Pool entfernt.",
@@ -13096,6 +13145,21 @@
           "email": "Dauerhafte Warteschlange für E-Mails an Kandidaten",
           "meetingProvider": "Mindestens ein verbundener Anbieter für Interview-Terminplanung oder Video"
         }
+      },
+      "secrets": {
+        "forbidden": "Du brauchst die Berechtigung, Integrationen zu verwalten.",
+        "aimForbidden": "Nur wer Integrationen verwaltet, kann eine HTTP-Anfrage, die ein Secret sendet, hinzufügen oder ändern.",
+        "invalidName": "Verwende einen Namen, der mit einem Buchstaben beginnt und nur Buchstaben, Ziffern, Binde- oder Unterstriche enthält (höchstens 128).",
+        "descriptionTooLong": "Die Beschreibung darf höchstens {max} Zeichen lang sein.",
+        "invalidValueLength": "Der Wert muss zwischen {min} und {max} Zeichen lang sein.",
+        "invalidValueCharacters": "Der Wert muss eine einzelne Zeile aus ASCII-Zeichen ohne Leerzeichen am Anfang oder Ende sein.",
+        "encryptionUnavailable": "Die Verschlüsselung ist nicht eingerichtet, daher können keine Secrets gespeichert werden. Korrigiere AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET und starte Harly neu.",
+        "nameTaken": "Ein Secret mit diesem Namen existiert bereits.",
+        "notFound": "Dieses Secret existiert nicht mehr.",
+        "changedElsewhere": "Es wurde inzwischen geändert. Prüfe es und versuche es erneut.",
+        "renameInUse": "Der Name kann nicht geändert werden, weil diese Automatisierungen darauf verweisen: {names}.",
+        "rateLimited": "Zu viele Änderungen in kurzer Zeit. Warte eine Minute und versuche es erneut.",
+        "failed": "Das Secret konnte nicht geändert werden."
       }
     },
     "workspaces": {

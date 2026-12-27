@@ -70,7 +70,7 @@ vi.mock("@/lib/evaluation/rules", () => ({
 }));
 
 vi.mock("@/features/evaluations/service", () => ({
-  getPublishedRulesRubric: vi.fn(),
+  getPublishedRubric: vi.fn(),
   persistCandidateEvaluation: mocks.persistCandidateEvaluation,
   findReusableCandidateFacts: mocks.findReusableCandidateFacts,
 }));
@@ -219,6 +219,8 @@ describe("automatic scoring wiring", () => {
       expect.objectContaining({
         candidate: expect.objectContaining({ fullName: "Ada Lovelace" }),
       }),
+      // Who the call is accounted to.
+      expect.anything(),
     );
   });
 });

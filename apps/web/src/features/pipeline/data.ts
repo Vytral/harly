@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Recommendation } from "@/lib/evaluation/projection";
 import {
   and,
   asc,
@@ -85,7 +86,7 @@ export type PipelineApplication = {
   aiScore: number | null;
   evaluationSource: "ai" | "rules" | null;
   evaluationEngineVersion: string | null;
-  aiRecommendation: "strong_yes" | "yes" | "maybe" | "no" | null;
+  aiRecommendation: Recommendation | null;
   aiSummary: string | null;
   aiUsedResume: boolean | null;
   isFeaturedReferral: boolean;
@@ -531,6 +532,7 @@ export type PipelineSummary = {
     yes: number;
     maybe: number;
     no: number;
+    needs_information: number;
   };
 };
 
@@ -677,6 +679,7 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
     yes: 0,
     maybe: 0,
     no: 0,
+    needs_information: 0,
   };
   for (const row of recRows) {
     const key = row.recommendation as keyof typeof byRec;

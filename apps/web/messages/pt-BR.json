@@ -805,7 +805,8 @@
       },
       "detailCandidateEmail": "E-mail do candidato",
       "rejectionEmailSent": "O e-mail de reprovação é enviado",
-      "rejectionEmailNotSent": "Nenhum e-mail é enviado"
+      "rejectionEmailNotSent": "Nenhum e-mail é enviado",
+      "recommendNeedsInformation": "Faltam informações"
     },
     "uiBlocks": {
       "today": "hoje",
@@ -4691,6 +4692,47 @@
       "WorkflowNode": {
         "inputFor": "Entrada de {kind}",
         "outputFor": "Saída de {kind}: {port}"
+      },
+      "secrets": {
+        "title": "Segredos de automações",
+        "description": "Tokens e senhas que as etapas de requisição HTTP enviam sem exibi-los na automação.",
+        "add": "Novo segredo",
+        "addFirst": "Adicionar o primeiro segredo",
+        "emptyTitle": "Nenhum segredo ainda",
+        "emptyDescription": "Salve aqui um token de API e escreva {example} nos cabeçalhos ou no corpo de uma etapa de requisição HTTP. O valor é armazenado criptografado e nunca mais é exibido.",
+        "encryptionUnavailable": "A criptografia não está configurada, então não é possível salvar segredos. Corrija AI_ENCRYPTION_KEY ou defina BETTER_AUTH_SECRET e reinicie o Harly.",
+        "meta": "Criado por {name} · atualizado em {date}",
+        "formerMember": "um ex-membro",
+        "unused": "Nenhuma automação o usa.",
+        "usedInPublished": "(versão publicada)",
+        "usedInDraft": "(rascunho)",
+        "usedInBoth": "(versão publicada e rascunho)",
+        "replace": "Substituir valor",
+        "replaceLabel": "Substituir o valor de {name}",
+        "edit": "Editar",
+        "editLabel": "Editar {name}",
+        "delete": "Excluir",
+        "deleteLabel": "Excluir {name}",
+        "deleteTitle": "Excluir {name}?",
+        "deleteInUse": "{count, plural, one {Esta automação o usa e a requisição HTTP dela vai falhar até que o segredo exista novamente.} other {Estas # automações o usam e as requisições HTTP delas vão falhar até que o segredo exista novamente.}}",
+        "deleteUnused": "O valor é removido e não pode ser recuperado.",
+        "deleteConfirm": "Excluir segredo",
+        "deleted": "Segredo excluído",
+        "saved": "Segredo salvo",
+        "failed": "Não foi possível alterar o segredo.",
+        "createTitle": "Novo segredo",
+        "replaceTitle": "Substituir o valor de {name}",
+        "editTitle": "Editar {name}",
+        "formDescription": "Quem gerencia integrações pode usar este segredo em uma etapa de requisição HTTP.",
+        "replaceDescription": "As próximas requisições enviam o novo valor. O anterior não pode ser recuperado.",
+        "nameLabel": "Nome",
+        "nameHelp": "Começa com uma letra; letras, números, hifens e sublinhados, até 128.",
+        "nameLocked": "Há automações que usam este nome, por isso ele não pode mudar.",
+        "descriptionLabel": "Descrição (opcional)",
+        "valueLabel": "Valor",
+        "valueHelp": "Pelo menos {min} caracteres, em uma única linha. Não será possível lê-lo novamente.",
+        "cancel": "Cancelar",
+        "save": "Salvar"
       }
     },
     "candidates": {
@@ -4699,14 +4741,15 @@
           "strongYes": "Muito recomendado",
           "yes": "Sim",
           "maybe": "Talvez",
-          "no": "Não"
+          "no": "Não",
+          "needsInformation": "Faltam informações"
         },
         "criterionStatuses": {
           "met": "Atendido",
           "partiallyMet": "Atendido parcialmente",
           "notMet": "Não atendido",
-          "notDemonstrated": "Não demonstrado",
-          "unknown": "Desconhecido"
+          "noEvidence": "Sem evidência",
+          "notApplicable": "Não se aplica"
         },
         "scoredWithRules": "Pontuado com as regras integradas da Harly porque o provedor de IA não retornou uma resposta utilizável.",
         "aiEvaluationReady": "Avaliação por IA pronta",
@@ -4728,7 +4771,9 @@
         "profileOnly": "Somente perfil, sem currículo legível",
         "updated": "Atualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} critérios com evidências",
-        "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação."
+        "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação.",
+        "disqualifier": "Eliminatório",
+        "notEnoughToScore": "Não há informações suficientes para pontuar"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar e-mail para # candidato} other {Enviar e-mail para # candidatos}}",
@@ -8032,7 +8077,9 @@
         "featuredReferral": "Indicação em destaque",
         "selectCandidate": "Selecionar {name}",
         "dragCandidate": "Arraste {name} para outra etapa",
-        "ownedBy": "Responsável: {name}"
+        "ownedBy": "Responsável: {name}",
+        "fitNeedsInformation": "Faltam informações",
+        "noScoreTooltip": "{engine} não tem informações suficientes para pontuar. Informação ausente não conta contra a pessoa candidata."
       },
       "JobCandidateRanking": {
         "recommendationStrongYes": "Muito recomendado",
@@ -8061,7 +8108,8 @@
         "basedOnResume": "Com base no currículo e no perfil",
         "profileOnly": "Somente perfil. Sem currículo legível",
         "basisNote": "Com base no currículo de cada candidato e nas respostas dadas para esta vaga. A Harly pode errar. A decisão é sua.",
-        "dismiss": "Ocultar até que mais candidatos precisem de avaliação"
+        "dismiss": "Ocultar até que mais candidatos precisem de avaliação",
+        "recommendationNeedsInformation": "Faltam informações"
       },
       "PipelineJobSelect": {
         "switchJob": "Trocar de vaga"
@@ -8289,7 +8337,8 @@
           "strong_yes": "Muito recomendado",
           "yes": "Recomendado",
           "maybe": "Talvez",
-          "no": "Não recomendado"
+          "no": "Não recomendado",
+          "needs_information": "Faltam informações"
         },
         "couldNotRemove": "Não foi possível remover do banco de talentos.",
         "removed": "Removido do banco de talentos.",
@@ -13096,6 +13145,21 @@
           "email": "Fila durável de e-mails para candidatos",
           "meetingProvider": "Pelo menos um provedor de entrevistas ou vídeo conectado"
         }
+      },
+      "secrets": {
+        "forbidden": "Você precisa de permissão para gerenciar integrações.",
+        "aimForbidden": "Somente quem gerencia integrações pode adicionar ou alterar uma requisição HTTP que envia um segredo.",
+        "invalidName": "Use um nome que comece com uma letra e tenha apenas letras, números, hifens ou sublinhados (no máximo 128).",
+        "descriptionTooLong": "A descrição pode ter no máximo {max} caracteres.",
+        "invalidValueLength": "O valor deve ter entre {min} e {max} caracteres.",
+        "invalidValueCharacters": "O valor deve ser uma única linha de caracteres ASCII, sem espaços no início ou no fim.",
+        "encryptionUnavailable": "A criptografia não está configurada, então não é possível salvar segredos. Corrija AI_ENCRYPTION_KEY ou defina BETTER_AUTH_SECRET e reinicie o Harly.",
+        "nameTaken": "Já existe um segredo com este nome.",
+        "notFound": "Este segredo não existe mais.",
+        "changedElsewhere": "Ele mudou enquanto você o editava. Revise e tente novamente.",
+        "renameInUse": "O nome não pode mudar porque estas automações o usam: {names}.",
+        "rateLimited": "Muitas alterações em pouco tempo. Aguarde um minuto e tente novamente.",
+        "failed": "Não foi possível alterar o segredo."
       }
     },
     "workspaces": {

@@ -26,6 +26,7 @@ const RECOMMENDATION_META = {
   yes: { labelKey: "recommendations.yes", className: "bg-success-olive/10 text-success-olive" },
   maybe: { labelKey: "recommendations.maybe", className: "bg-warning-clay/12 text-warning-clay" },
   no: { labelKey: "recommendations.no", className: "bg-danger-rust/10 text-danger-rust" },
+  needs_information: { labelKey: "recommendations.needsInformation", className: "bg-muted text-muted-foreground" },
 } as const;
 
 /** Colour per shared score band (lib/evaluation/score-band.ts). */
@@ -59,10 +60,10 @@ function formatCriterionScore(score: number | null | undefined): string {
 
 const CRITERION_STATUS_META = {
   met: { labelKey: "criterionStatuses.met", className: "bg-primary/10 text-primary" },
-  partially_met: { labelKey: "criterionStatuses.partiallyMet", className: "bg-clay/15 text-clay" },
+  partial: { labelKey: "criterionStatuses.partiallyMet", className: "bg-clay/15 text-clay" },
   not_met: { labelKey: "criterionStatuses.notMet", className: "bg-destructive/10 text-destructive" },
-  not_demonstrated: { labelKey: "criterionStatuses.notDemonstrated", className: "bg-muted text-muted-foreground" },
-  unknown: { labelKey: "criterionStatuses.unknown", className: "bg-muted text-muted-foreground" },
+  insufficient_evidence: { labelKey: "criterionStatuses.noEvidence", className: "bg-muted text-muted-foreground" },
+  not_applicable: { labelKey: "criterionStatuses.notApplicable", className: "bg-muted text-muted-foreground" },
 } as const;
 
 function ScoreRing({ score, compact = false }: { score: number | null; compact?: boolean }) {
@@ -368,6 +369,9 @@ export function AiScoreCard({
                         {t(meta.labelKey)}
                       </span>
                     </div>
+                    {evaluation.score === null ? (
+                      <p className="mt-1 text-sm font-medium">{t("notEnoughToScore")}</p>
+                    ) : null}
                     <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
                       {evaluation.summary}
                     </p>
@@ -385,6 +389,11 @@ export function AiScoreCard({
                           {criterion.status ? (
                             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", CRITERION_STATUS_META[criterion.status].className)}>
                               {t(CRITERION_STATUS_META[criterion.status].labelKey)}
+                            </span>
+                          ) : null}
+                          {criterion.disqualifier ? (
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                              {t("disqualifier")}
                             </span>
                           ) : null}
                           {criterion.matchMethod === "semantic_assist" ? (

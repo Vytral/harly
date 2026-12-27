@@ -75,7 +75,7 @@ vi.mock("@/lib/evaluation/rules", () => ({
 }));
 
 vi.mock("@/features/evaluations/service", () => ({
-  getPublishedRulesRubric: vi.fn(),
+  getPublishedRubric: vi.fn(),
   persistCandidateEvaluation: mocks.persistCandidateEvaluation,
   findReusableCandidateFacts: mocks.findReusableCandidateFacts,
 }));

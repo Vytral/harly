@@ -28,7 +28,7 @@ export const CONDITION_FIELD_GUIDE = [
   { field: "candidate.location", values: "Text. Also firstName, lastName, email and headline." },
   { field: "job.title", values: "Text. Also department, location, employmentType and workplaceType." },
   { field: "job.experienceLevel", values: "Free text set on the job." },
-  { field: "ai.score", values: "0 to 100, from the latest evaluation. Also recommendation and summary." },
+  { field: "ai.score", values: "0 to 100, from the latest evaluation; empty when there is not enough information to score. Also recommendation (strong_yes, yes, maybe, no, needs_information) and summary." },
   { field: "trigger.toStageKind", values: "Only on application.stage_changed." },
 ] as const;
 

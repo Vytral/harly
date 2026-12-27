@@ -52,6 +52,7 @@ import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { graphNodeStore } from "./node-store";
 import { graphRunLeases, type RunLease } from "./leases";
 import { graphRunStore } from "./run-store";
+import { withSecretRedaction } from "../secrets/redact";
 import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
 import { rejectionHold } from "../rejection-hold";
@@ -278,7 +279,9 @@ export function createRegistryActionAdapter(
           target: resolvedTarget.target,
         };
 
-        const result = await handler.run(parsed.data, context);
+        const result = await withSecretRedaction(database, request.workspaceId, parsed.data, () =>
+          handler.run(parsed.data, context),
+        );
         if (result.success) {
           const output = jsonValueSchema.safeParse(result.data ?? {});
           if (!output.success) {
