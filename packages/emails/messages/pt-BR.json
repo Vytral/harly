@@ -386,7 +386,8 @@
       "interview_times_needed": "Faltam horários para a entrevista",
       "interview_invitation_expired": "O link de reserva expirou sem uso",
       "interview_effects_failed": "Falha ao preparar a entrevista",
-      "update": "Novidade"
+      "update": "Novidade",
+      "automation_team_notice": "Recado de uma automação"
     }
   },
   "interviewInvitationReminder": {

@@ -176,6 +176,60 @@ email outbox. Intermediate PDF versions and evidence are retained; the
 document remains `pending` and an automation wait does not continue until the
 last required signer completes.
 
+## Team steps
+
+Four actions work with the people on a job. Each runs as the workflow's creator,
+who needs the permission shown, and each acts once per run step, however often
+the step is retried.
+
+| Action | What it does | Permission of the creator |
+| --- | --- | --- |
+| Assign application owner | Gives the application an owner, in turns or to whoever has the fewest active applications, from the hiring team or named members | `candidates:edit` |
+| Request feedback | Asks named reviewers, the hiring team or the interview panel, due in 1 to 60 days | `collab:write` |
+| Notify the team | Sends an in-app notice to the application owner, the hiring team or named members | `collab:write` |
+| Send scheduling link | Invites the candidate to book one of your [interview types](/product/interviews-and-scheduling) | `interviews:manage` |
+
+- **Who is picked.** Only active members who can see the job. Suspended members
+  and members whose role does not reach the job are passed over. **Assign
+  application owner** leaves an application that already has an owner, unless you
+  turn off **Only if it has no owner**. Each step keeps its own turn order.
+- **Feedback.** Nobody with an open request is asked again, and an open request
+  is not changed. The note is fixed text: it cannot use data from the event, so
+  it cannot carry scores to someone who has not given their own feedback yet.
+- **Notices.** Each recipient must be able to open the candidate or job. A text
+  that repeats a private scoring criterion is not sent to people who may not
+  read the criteria. People receive email only if they chose it in their
+  notification preferences, and that email does not include your text.
+- **Scheduling links.** Only active applications of open jobs are invited. An
+  open invitation of the same type is not sent twice. While a rejection is held
+  back, the step waits like any other message to the candidate.
+
+Retrying a run does not repeat what a team step had already done, also when the
+step was reported as failed after acting and the retry is a new run on the
+current version.
+
+A step that has nothing to do succeeds and says why in the run history, for
+example that the application is closed, that nobody is eligible, or that the
+candidate was deleted, anonymized or merged into another profile.
+
+## Wait until a date
+
+A **Delay** step can wait until a date instead of for a duration: the interview
+start, an offer's expiry or start date, a task's due date, the moment a time
+trigger was due, another field of the event, or a fixed date. Add a shift before
+or after it.
+
+- The date is read from what started the run, when the run reaches the step. If
+  the interview or deadline is moved afterwards, the wait does not move. Start a
+  separate automation from **Interview rescheduled** if the new time matters.
+- A date with a time zone is an exact instant. The step's time zone applies only
+  to a date without one: a day alone starts at 00:00 there, and a time that
+  daylight saving skips moves to the first that exists.
+- The shift counts exact hours, so across a daylight saving change **1 day
+  before** lands an hour earlier or later on the clock.
+- A date already past continues at once. A date more than 180 days away, or a
+  value that is not a date, ends the run with an error.
+
 ## Time triggers
 
 A time trigger starts when something has not happened, or is about to. Choose
@@ -371,6 +425,7 @@ only the candidate. The run shows that it is waiting.
 | --- | --- |
 | Move to stage, Set status, Request documents, Send document for signature, Schedule, Reschedule and Cancel interview, Send offer, Queue candidate data erasure, HTTP request | Notes, tags, tasks, AI scoring, Generate document, Create offer, in-app alerts, Slack, Discord and Telegram messages |
 | Send email and Send booking link to the candidate | Send email and Send booking link to a teammate |
+| Send scheduling link | Assign application owner, Request feedback, Notify the team |
 
 If you cancel the held email, the candidate is never told, so such a step does
 not run and the run ends as skipped. The same happens to runs started by the

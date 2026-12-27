@@ -386,7 +386,8 @@
       "interview_times_needed": "Interviewtermine benötigt",
       "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
-      "update": "Neuigkeit"
+      "update": "Neuigkeit",
+      "automation_team_notice": "Mitteilung einer Automatisierung"
     }
   },
   "interviewInvitationReminder": {
