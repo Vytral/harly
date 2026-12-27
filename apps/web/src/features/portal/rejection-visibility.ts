@@ -18,6 +18,9 @@ import { candidatePortalNotifications, db } from "@harly/db";
  * the email was cancelled before that. Cancelling a failed email later changes
  * nothing: the candidate has seen the rejection by then. A rejection without a
  * held email is visible at once.
+ *
+ * The one thing that moves it afterwards is the recruiter archiving the step the
+ * candidate is still shown (`moveHeldRejections`).
  */
 
 /** Outbox dedupe key of a pipeline email (`sendPipelineEmails`). */
@@ -61,7 +64,7 @@ export async function rejectionNotices(
         else (e."metadata"->>'candidateNoticeAt')::timestamptz > now()
       end as "held",
       h."id" is not null as "stage_changed",
-      h."from_stage_id" as "from_stage_id",
+      coalesce((e."metadata"->>'candidateStageId')::uuid, h."from_stage_id") as "from_stage_id",
       (e."metadata"->>'previousUpdatedAt')::timestamptz as "previous_updated_at",
       coalesce(o."sent_at", (e."metadata"->>'candidateNoticeAt')::timestamptz) as "notice_at",
       o."status" as "email_status",
@@ -226,6 +229,65 @@ export async function rejectionsHeldFromCandidate(
 }
 
 /**
+ * By stage, the held rejections of a job whose candidate is still shown that
+ * stage, although the application left it for its rejected stage: nothing that
+ * looks at the stage's applications finds them.
+ */
+export async function heldRejectionsByShownStage(
+  input: { workspaceId: string; jobId: string },
+  executor: Executor = db,
+): Promise<Map<string, string[]>> {
+  const rejected = (await executor.execute(sql`
+    select app."id" from "applications" app
+    where app."workspace_id" = ${input.workspaceId}
+      and app."job_id" = ${input.jobId}
+      and app."status" = 'rejected'
+      and exists (
+        select 1 from "activity_events" a
+        where a."workspace_id" = app."workspace_id"
+          and a."entity_type" = 'application'
+          and a."entity_id" = app."id"
+          and a."type" = 'application.rejected'
+          and a."metadata"->>'candidateNoticeAt' is not null
+      )
+  `)) as unknown as Array<{ id: string }>;
+  const byStage = new Map<string, string[]>();
+  const notices = await rejectionNotices(input.workspaceId, rejected.map((row) => row.id), executor);
+  for (const notice of notices.values()) {
+    if (!notice.held || !notice.stage_changed || !notice.from_stage_id) continue;
+    byStage.set(notice.from_stage_id, [...(byStage.get(notice.from_stage_id) ?? []), notice.application_id]);
+  }
+  return byStage;
+}
+
+/**
+ * The step a held rejection still shows was merged into another: show what an
+ * application that was moved along shows, the new step, entered now. Call it in
+ * the transaction of the merge, whose `now()` the moved applications share.
+ */
+export async function moveHeldRejections(
+  input: { workspaceId: string; applicationIds: readonly string[]; toStageId: string },
+  executor: Executor,
+): Promise<void> {
+  if (input.applicationIds.length === 0) return;
+  await executor.execute(sql`
+    update "activity_events" set "metadata" = "metadata" || jsonb_build_object(
+      'candidateStageId', ${input.toStageId}::text,
+      'previousUpdatedAt', now()
+    )
+    where "id" in (
+      select distinct on (a."entity_id") a."id"
+      from "activity_events" a
+      where a."workspace_id" = ${input.workspaceId}
+        and a."entity_type" = 'application'
+        and a."type" = 'application.rejected'
+        and a."entity_id" in (${sql.join(input.applicationIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      order by a."entity_id", a."created_at" desc
+    )
+  `);
+}
+
+/**
  * For rejections the candidate has not heard about yet, when they will. Unlike
  * the portal, which never shows a rejection whose email was cancelled, this ends
  * at the due time either way: what waits for the notice must not wait forever.
@@ -234,9 +296,10 @@ export async function pendingRejectionNotices(
   workspaceId: string,
   applicationIds: readonly string[],
   now: Date = new Date(),
+  executor: Executor = db,
 ): Promise<Map<string, Date>> {
   const pending = new Map<string, Date>();
-  for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds)) {
+  for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds, executor)) {
     const dueAt = new Date(notice.notice_at);
     // Undone or withdrawn since: there is no rejection left to wait for.
     if (notice.application_status !== "rejected") continue;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql, not } from "drizzle-orm";
 
 import { applications, candidates, db, jobs, jobStages } from "@harly/db";
 
@@ -9,6 +9,7 @@ import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import { DEFAULT_STAGE_SLA_DAYS, effectiveSlaDays } from "@/features/pipeline/sla";
 import { overSlaSql, stageEnteredAtSql } from "@/features/pipeline/sla-sql";
+import { quietFollowUpSql } from "@/features/tasks/follow-up-sql";
 import {
   actorHasPermission,
   jobScopeSql,
@@ -44,6 +45,7 @@ export async function getNoMovement(
   const where = and(
     eq(applications.workspaceId, actor.workspaceId),
     overSlaSql(),
+    not(quietFollowUpSql(actor.workspaceId)),
     myApplicationSql({ workspaceId: actor.workspaceId, userId: actor.userId }),
     jobScopeSql(actor),
   );

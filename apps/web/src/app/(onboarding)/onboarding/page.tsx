@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
+import { isDemoMode } from "@harly/config";
 import { customRoles, db, passkeys, user as userTable, workspaceSettings } from "@harly/db";
 import { auth } from "@/lib/auth";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
@@ -14,6 +15,7 @@ import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { organizationExists } from "@/lib/self-host";
 import { OwnerOnboarding } from "@/features/onboarding/OwnerOnboarding";
 import { RecruiterOnboarding } from "@/features/onboarding/RecruiterOnboarding";
+import { createdWorkspace } from "@/features/portal-setup/creator";
 
 const BUILTIN_ROLE_KEYS = [
   "owner",
@@ -87,6 +89,7 @@ export default async function OnboardingPage() {
       <OwnerOnboarding
         userName={firstName}
         initialAvatar={userRow?.image ?? null}
+        askPortal={!isDemoMode()}
         suggestedCompanyName={process.env.HARLY_ORG_NAME?.trim() || null}
       />
     );
@@ -111,6 +114,7 @@ export default async function OnboardingPage() {
         userName={firstName}
         initialAvatar={userRow?.image ?? null}
         aiConfigured={ai.enabled && ai.hasApiKey && ai.encryptionReady}
+        askPortal={!isDemoMode() && context.roleKey === "owner" && (await createdWorkspace(context.organization.id, session.user.id))}
         initialOrg={{
           id: context.organization.id,
           name: context.organization.name,

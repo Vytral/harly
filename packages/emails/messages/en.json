@@ -236,5 +236,55 @@
       "heading": "Your feedback is due",
       "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
     }
+  },
+  "interviewInvitation": {
+    "subject": "Choose a time for your interview: {job} at {company}",
+    "preview": "Pick the interview time that suits you for {job}.",
+    "heading": "Choose your interview time",
+    "body": "Hi {name}, we would like to meet you for <strong>{job}</strong> at {company}. Pick the time that suits you best.",
+    "interview": "Interview",
+    "action": "Choose a time",
+    "until": "This link works until {date}. If the time you need is not there, you can tell us on the same page."
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirm your new email for {company}",
+      "heading": "Confirm your new email",
+      "body": "Someone asked to use this address for a candidate account at {company}. Open the link and confirm. It works once, for one hour.",
+      "button": "Confirm this email",
+      "notice": "If you did not ask for this, ignore this email. Nothing changes."
+    },
+    "unavailable": {
+      "subject": "About your request at {company}",
+      "heading": "This address cannot be used",
+      "body": "Someone asked to use this address for a candidate account at {company}. It cannot be used for that account, and nothing has changed.",
+      "notice": "If you did not ask for this, you can ignore this email."
+    },
+    "requested": {
+      "subject": "A change of email was requested at {company}",
+      "heading": "Email change requested",
+      "body": "A change of the email of your candidate account at {company} to {email} was requested. Nothing changes until that address is confirmed.",
+      "notice": "If it was not you, sign in to the portal, cancel the request in your profile and change your password."
+    },
+    "changed": {
+      "subject": "Your email at {company} was changed",
+      "heading": "Your email was changed",
+      "body": "Your candidate account at {company} now uses {email}. You have been signed out everywhere.",
+      "notice": "If it was not you, contact {company} right away."
+    }
+  },
+  "candidateNotice": {
+    "button": "See your application",
+    "signsIn": "This button signs you in once and works for 7 days. Do not forward this email.",
+    "alreadyReceived": {
+      "subject": "We already have your application for {job}",
+      "heading": "We already have your application",
+      "body": "Someone, probably you, applied again for {job} at {company}. Your first application is there, and no second one was created. If it was not you, you can ignore this email."
+    },
+    "newLink": {
+      "subject": "Your new sign-in link for {company}",
+      "heading": "Here is your new link",
+      "body": "You asked for a new link to see your application at {company}. If you did not ask, you can ignore this email."
+    }
   }
 }

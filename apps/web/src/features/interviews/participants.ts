@@ -9,6 +9,8 @@ import {
   user as authUsers,
 } from "@harly/db";
 
+import { interviewerNamesHidden } from "@/features/scheduling/names";
+
 import type { InterviewParticipantRole } from "./shared";
 
 type Executor = Pick<typeof db, "select" | "insert" | "delete" | "update">;
@@ -94,7 +96,9 @@ export async function loadInterviewAttendeeEmails(input: {
   database?: Executor;
 }): Promise<string[]> {
   const people = await loadInterviewPeople(input);
-  const emails = [input.candidateEmail, ...people.map((p) => p.email)].filter(
+  // The guest list would show the candidate who the interviewers are.
+  const candidate = (await interviewerNamesHidden(input)) ? null : input.candidateEmail;
+  const emails = [candidate, ...people.map((p) => p.email)].filter(
     (email): email is string => Boolean(email),
   );
   return [...new Set(emails)];

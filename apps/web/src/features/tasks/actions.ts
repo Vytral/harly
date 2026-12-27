@@ -20,6 +20,7 @@ import {
 import { taskScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { createLogger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/audit-log";
+import { assertFollowUpOwner, FollowUpError } from "./follow-up";
 import { assertTaskReferences, serializeTask, TaskMessageError } from "./service";
 import { emitRealtimeInvalidation } from "@/server/events/emit";
 import {
@@ -330,6 +331,7 @@ export async function updateTask(
         applicationId: tasks.applicationId,
         jobId: tasks.jobId,
         interviewId: tasks.interviewId,
+        kind: tasks.kind,
       })
       .from(tasks)
       .where(
@@ -370,6 +372,9 @@ export async function updateTask(
       ownerId,
       links,
     });
+    if (existing.kind === "follow_up" && ownerId !== existing.ownerId && links.applicationId) {
+      await assertFollowUpOwner(workspace.id, links.applicationId, ownerId);
+    }
 
     const set: Record<string, unknown> = {};
     if (fields.title !== undefined) set.title = fields.title;
@@ -492,6 +497,10 @@ export async function updateTask(
     return { success: true };
   } catch (error) {
     log.error(error, "updateTask failed");
+    if (error instanceof FollowUpError) {
+      const tFollowUp = await getTranslations("features.followUps.errors");
+      return { success: false, error: tFollowUp(error.key) };
+    }
     return {
       success: false,
       error:

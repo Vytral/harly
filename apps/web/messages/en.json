@@ -260,7 +260,9 @@
         "review_undo": "Undo the last decision",
         "review_profile": "Open the full profile",
         "review_exit": "Exit the review",
-        "form_save": "Save the section you are editing"
+        "form_save": "Save the section you are editing",
+        "candidate_followUp": "Follow up",
+        "tasks_followUp": "Follow up (on a selected row)"
       },
       "list": "List",
       "review": "Review",
@@ -566,7 +568,6 @@
       "candidates": "Candidates",
       "applications90d": "Apps (90d)",
       "scored": "scored",
-      "remaining": "remaining",
       "actionLabels": {
         "moveCandidateStage": "Moved candidate",
         "rejectCandidate": "Rejected candidate",
@@ -805,7 +806,8 @@
       "detailCandidateEmail": "Candidate email",
       "rejectionEmailSent": "The rejection email is sent",
       "rejectionEmailNotSent": "No email is sent",
-      "recommendNeedsInformation": "Needs information"
+      "recommendNeedsInformation": "Needs information",
+      "queued": "queued"
     },
     "uiBlocks": {
       "today": "today",
@@ -869,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blind feedback",
-            "keywords": "hide other scorecards, bias, anonymous evaluations, independent reviews"
+            "keywords": "hide other scorecards, bias, anonymous evaluations, independent reviews, strict blind review, hide score"
           },
           "rejectionReasons": {
             "title": "Rejection reasons",
@@ -2949,7 +2951,6 @@
       "edit": "Edit",
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
-      "addFollowUp": "Add follow-up",
       "viewHistory": "View history",
       "portalAccessLink": "Portal access link"
     },
@@ -3628,6 +3629,41 @@
       "emailSetup": "Email setup",
       "replyRouting": "Reply routing",
       "jobCriteria": "Scoring criteria"
+    },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "Confirm your email",
+        "title": "Confirm your email",
+        "invalid": "This link is no longer valid. You can ask for a new one from your profile."
+      }
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Your link",
+        "invalidTitle": "This link is no longer valid",
+        "invalidBody": "Sign in to the candidate portal to see your applications.",
+        "busyTitle": "Too many attempts",
+        "busyBody": "Wait a few minutes, then open the link again.",
+        "sentTitle": "Check your email",
+        "sentBody": "If this link can be replaced, a new one is on its way to the address the first one was sent to. It can take a few minutes.",
+        "doneTitle": "Already done",
+        "doneBody": "You are signed in.",
+        "signIn": "Sign in",
+        "open": "Go to your applications",
+        "switchAccount": "You are signed in as {email}. Continuing signs you out of that account."
+      },
+      "firstEntry": {
+        "validTitle": "See your application",
+        "validBody": "Continue to sign in to the {company} candidate portal as {email}.",
+        "validNote": "This link works once. If you do not recognize the address, close this page.",
+        "submit": "Continue",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link signs in once. You can ask for a new one at the same email address.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Links work for 7 days. You can ask for a new one at the same email address.",
+        "renew": "Send me a new link",
+        "signInInstead": "Sign in another way"
+      }
     }
   },
   "ui": {
@@ -4605,7 +4641,8 @@
         "rejectionHold": {
           "waiting": "Waiting until the candidate has been told about the rejection.",
           "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
-          "withdrawn": "Not run: the rejection was undone before the candidate was told."
+          "withdrawn": "Not run: the rejection was undone before the candidate was told.",
+          "candidateWithdrew": "Not run: the candidate withdrew the application after this run started."
         },
         "statusNames": {
           "running": "running",
@@ -5796,10 +5833,6 @@
         }
       },
       "importCandidatesDrawer": {
-        "partialImportProgress": "This shows confirmed progress from completed batches. The interrupted batch may not be fully reflected.",
-        "importIncomplete": "Import incomplete.",
-        "notProcessed": "{count, plural, one {# candidate was} other {# candidates were}} not processed. Run the same import again to finish; candidates already saved are not added twice.",
-        "importInterrupted": "The import was interrupted and its result is unknown. Check the pipeline, then run it again.",
         "importCandidates": "Import candidates",
         "description": "Bring candidates into a job from a CSV file or another ATS.",
         "noJobs": "Create a job before importing candidates. Every imported row is added to a job's pipeline.",
@@ -5830,26 +5863,26 @@
         "importCount": "Import {count, plural, one {# candidate} other {# candidates}}",
         "greenhouseKeyLabel": "Greenhouse API key",
         "greenhouseKeyPlaceholder": "Harvest API key",
-        "greenhouseHelp": "Imports eligible candidates into the selected job. The key is used once, never saved, and needs the Harvest Candidates permission.",
+        "greenhouseHelp": "Imports eligible candidates into the selected job. Needs the Harvest Candidates permission. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importGreenhouse": "Import Greenhouse candidates",
         "workableCredentials": "Workable credentials",
         "subdomain": "Subdomain",
         "subdomainPlaceholder": "e.g. acme",
         "workableTokenLabel": "API access token",
         "workableTokenPlaceholder": "Admin-generated token",
-        "workableHelp": "Use an Admin-generated token with only the <code>r_candidates</code> scope. Harly reads complete profiles and never saves the token.",
+        "workableHelp": "Use an Admin-generated token with only the <code>r_candidates</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importWorkable": "Import Workable candidates",
         "ashbyKeyLabel": "Ashby API key",
         "ashbyKeyPlaceholder": "Ashby API key",
-        "ashbyHelp": "Use an Admin-generated key with the <code>candidatesRead</code> scope. Harly reads complete profiles and never saves the key.",
+        "ashbyHelp": "Use an Admin-generated key with the <code>candidatesRead</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importAshby": "Import Ashby candidates",
         "leverKeyLabel": "Lever API key",
         "leverKeyPlaceholder": "Lever API key",
-        "leverHelp": "Use a read-only key with access to Opportunities. Harly imports candidate details and never saves the key.",
+        "leverHelp": "Use a read-only key with access to Opportunities. Harly imports candidate details. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importLever": "Import Lever candidates",
         "joinTokenLabel": "JOIN API token",
         "joinTokenPlaceholder": "API token from JOIN",
-        "joinHelp": "Create it in JOIN under User Settings → API Credentials. Use a dedicated token with application access. Harly uses it once and never saves it. Candidate profiles are imported, but CV attachments are not downloaded.",
+        "joinHelp": "Create it in JOIN under User Settings → API Credentials. Use a dedicated token with application access. Candidate profiles are imported, but CV attachments are not downloaded. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
         "importJoin": "Import JOIN candidates",
         "mapColumns": "Map columns",
         "notMapped": "Not mapped",
@@ -5858,9 +5891,6 @@
         "notProvided": "Not provided",
         "previewSummary": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import.",
         "previewSummaryTruncated": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import, showing the first {shown}.",
-        "importedCsv": "Imported {count, plural, one {# candidate} other {# candidates}}.",
-        "importedFromSource": "Imported {count, plural, one {# {source} candidate} other {# {source} candidates}}.",
-        "noneImported": "No candidates were imported.",
         "importedSummary": "<strong>{count}</strong> {count, plural, one {candidate} other {candidates}} imported.",
         "alreadyInPipeline": "{count} already in this job's pipeline.",
         "skippedSummary": "{count} incomplete {source} {count, plural, one {profile was} other {profiles were}} skipped.",
@@ -5876,7 +5906,25 @@
           "duplicateColumn": "Each source column can only be mapped once.",
           "nameRequired": "Map {fullName}, or both {firstName} and {lastName}.",
           "emailRequired": "Map the {email} column."
-        }
+        },
+        "runsInBackground": "The import runs in the background. You can close this and come back.",
+        "reading": "Reading {source}: {count, plural, one {# record} other {# records}} so far…",
+        "progress": "Adding candidates: {done} of {total}…",
+        "downloading": "Downloading resumes: {count, plural, one {# left} other {# left}}…",
+        "waiting": "{source} asked us to slow down. The import continues on its own.",
+        "paused": "Import paused.",
+        "needsAuth": "Enter the credential again to continue.",
+        "pause": "Pause",
+        "resume": "Resume",
+        "cancelImport": "Cancel import",
+        "forgetCredentials": "Forget the credential now",
+        "cancelled": "Import cancelled. Candidates already added stay.",
+        "retryFailed": "Retry what failed",
+        "requestFailed": "The request failed. Check the import before trying again.",
+        "includeResumes": "Also import resumes",
+        "triggerAutomations": "Run automations and webhooks for imported applications",
+        "triggerAutomationsHelp": "Off by default: an import is not treated as new applicants.",
+        "filesFailed": "{count, plural, one {# resume} other {# resumes}} could not be imported."
       },
       "candidateReferrals": {
         "updateError": "Unable to update referral.",
@@ -6126,6 +6174,13 @@
           "educationEntries": "Education",
           "experienceEntries": "Work experience"
         }
+      },
+      "availabilityCard": {
+        "title": "Availability",
+        "startDate": "Earliest start date",
+        "noticePeriod": "Notice period",
+        "interviewTimes": "Best times to interview",
+        "note": "Stated by the candidate. Not used for scoring."
       }
     },
     "careerPage": {
@@ -8645,10 +8700,6 @@
         "recommendationNo": "No",
         "rankFailed": "Could not rank applicants.",
         "rankFailedRetry": "Could not rank applicants. Try again shortly.",
-        "evaluationUnavailable": "Automatic evaluation is unavailable right now.",
-        "fellBackWarning": "{fellBack} of {total} scored with Harly's built-in rules because the AI provider did not return a usable answer. Try again in a moment.",
-        "scoredOnly": "{count, plural, one {Scored # candidate} other {Scored # candidates}}",
-        "scoredWithFailures": "{count, plural, one {Scored # candidate · {failed} failed} other {Scored # candidates · {failed} failed}}",
         "everyoneScored": "Everyone is already scored.",
         "heading": "Harly can suggest an order",
         "allRated": "{count, plural, one {All # active applicant rated. Yours to overrule.} other {All # active applicants rated. Yours to overrule.}}",
@@ -8661,7 +8712,8 @@
         "notEvaluated": "Not evaluated",
         "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
         "dismiss": "Hide until more candidates need a rating",
-        "recommendationNeedsInformation": "Needs information"
+        "recommendationNeedsInformation": "Needs information",
+        "queued": "{count, plural, one {Rating # candidate in the background. Progress is on the job page.} other {Rating # candidates in the background. Progress is on the job page.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Switch job"
@@ -8921,7 +8973,6 @@
         "searchPlaceholder": "Search the pool",
         "searchLabel": "Search the pool by name, email, or skill",
         "sourceFilter": "Source",
-        "clear": "Clear",
         "noMatchTitle": "No candidates match these filters",
         "noMatchDescription": "Try a different name, email, skill, or source.",
         "clearFilters": "Clear filters",
@@ -8939,7 +8990,12 @@
         "nounSingular": "candidate",
         "nounPlural": "candidates",
         "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
-        "browseCandidates": "Browse candidates"
+        "browseCandidates": "Browse candidates",
+        "tagFilter": "Tag",
+        "skillFilter": "Skill",
+        "loadMore": "Load more",
+        "loading": "Loading…",
+        "couldNotLoad": "Couldn't load more candidates."
       }
     },
     "portal": {
@@ -9125,7 +9181,8 @@
         "onlineProfiles": "Online profiles",
         "profileUpdated": "Profile updated",
         "saving": "Saving…",
-        "saveProfile": "Save profile"
+        "saveProfile": "Save profile",
+        "emailChangeHint": "Change it under Email address, below."
       },
       "portalSecurityCard": {
         "continueToPage": "Continue to the page you were opening",
@@ -9184,6 +9241,76 @@
         "sent": "Sent. {company} will reply here.",
         "offline": "Your message could not be sent. Check your connection and try again. Your text is still here.",
         "closed": "This application is closed, so new messages can no longer be sent to {company}."
+      },
+      "PortalWithdraw": {
+        "title": "Withdraw your application",
+        "intro": "No longer interested? You can close this application yourself.",
+        "open": "Withdraw application",
+        "dialogTitle": "Withdraw this application?",
+        "dialogDescription": "{job} at {company}. This is what happens:",
+        "consequenceInterviews": "Upcoming interviews are cancelled.",
+        "consequenceOffer": "The offer waiting for your answer is closed.",
+        "consequenceFinal": "You cannot undo this. Only {company} can reopen it.",
+        "consequenceApplyAgain": "You can apply again later.",
+        "reasonLabel": "Reason (optional)",
+        "reasonNone": "Prefer not to say",
+        "noteLabel": "Anything you want {company} to know (optional)",
+        "keep": "Keep my application",
+        "confirm": "Withdraw",
+        "withdrawing": "Withdrawing…",
+        "done": "Your application was withdrawn. You can apply again later.",
+        "reasons": {
+          "accepted_other_offer": "I accepted another offer",
+          "not_right_role": "The role is not right for me",
+          "salary": "Salary",
+          "location": "Location",
+          "timing": "Timing",
+          "personal": "Personal reasons",
+          "other": "Other"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Your resume",
+        "current": "{file}, sent {date}",
+        "none": "You have not sent a resume yet.",
+        "hint": "PDF, Word or text, up to 10 MB. The team is told, and earlier files are kept.",
+        "replace": "Replace resume",
+        "add": "Upload resume",
+        "uploading": "Uploading…",
+        "sent": "Your new resume was sent.",
+        "wrongType": "Choose a PDF, Word or text file.",
+        "tooLarge": "The file is larger than 10 MB.",
+        "uploadFailed": "The file could not be uploaded. Try again."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Availability",
+        "startDate": "Earliest start date",
+        "noticePeriod": "Notice period",
+        "interviewTimes": "Best times to interview",
+        "description": "Shown to the hiring team. It is never used to score you.",
+        "interviewTimesHint": "For example: weekday mornings.",
+        "save": "Save availability",
+        "saving": "Saving…",
+        "saved": "Saved."
+      },
+      "PortalEmailChangeCard": {
+        "title": "Email address",
+        "current": "You sign in with {email}.",
+        "pending": "Waiting for you to confirm {email}. Check that inbox.",
+        "cancel": "Cancel this change",
+        "newEmail": "New email",
+        "hint": "We send a link there. Nothing changes until you confirm it.",
+        "password": "Your current password",
+        "send": "Send confirmation link",
+        "sending": "Sending…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "Use {email} to sign in to your account at {company}. You will be signed out everywhere.",
+        "confirm": "Confirm this email",
+        "confirming": "Confirming…",
+        "done": "Your email is now {email}. Sign in with it.",
+        "signIn": "Sign in",
+        "used": "Already done. Sign in to {company} with your new email."
       }
     },
     "publicJob": {
@@ -9921,8 +10048,6 @@
         "priority": "Priority",
         "status": "Status",
         "due": "Due",
-        "all": "All",
-        "open": "Open",
         "priorities": {
           "low": "Low",
           "medium": "Medium",
@@ -9935,11 +10060,6 @@
           "completed": "Done",
           "canceled": "Canceled"
         },
-        "dueOverdueOrToday": "Overdue or today",
-        "dueOverdue": "Overdue",
-        "dueToday": "Due today",
-        "dueWithDate": "With due date",
-        "dueNone": "No due date",
         "summaryOpen": "open",
         "summaryOverdue": "overdue",
         "summaryDone": "done",
@@ -9950,7 +10070,24 @@
         "archiveDescription": "It will leave the active task list.",
         "archiveConfirm": "Archive task",
         "updateFailed": "Couldn't update task.",
-        "deleteFailed": "Couldn't delete task."
+        "deleteFailed": "Couldn't delete task.",
+        "me": "Me",
+        "unavailableMember": "Not available",
+        "kind": "Type",
+        "kinds": {
+          "task": "Tasks",
+          "follow_up": "Follow-ups"
+        },
+        "dueValues": {
+          "overdue": "Overdue",
+          "today": "Due today",
+          "due": "With due date",
+          "no_due": "No due date"
+        },
+        "loadMore": "Load more",
+        "loadMoreIn": "Load more: {group}",
+        "loading": "Loading…",
+        "loadFailed": "Couldn't load more tasks."
       },
       "TaskBoard": {
         "dropHere": "Drop here",
@@ -10259,7 +10396,7 @@
         "on": "On",
         "off": "Off",
         "enablePortalAria": "Enable portal",
-        "portalTitle": "Candidate Portal",
+        "portalTitle": "Candidate portal",
         "portalDescription": "A self-service portal where candidates can sign in, track their applications, and update their profile.",
         "portalUrlLabel": "Portal URL:",
         "authenticationLabel": "Authentication",
@@ -10297,7 +10434,10 @@
         "responseDaysTitle": "Default response time (days)",
         "responseDaysDescription": "Candidates are told to expect news within this time, unless a stage sets its own. Leave empty to promise nothing.",
         "responseDaysSaved": "Response time saved",
-        "responseDaysInvalid": "Enter a whole number of days from 1 to 365."
+        "responseDaysInvalid": "Enter a whole number of days from 1 to 365.",
+        "withdrawTitle": "Withdraw an application",
+        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and your team is told.",
+        "optionsWhenOff": "These options apply once the portal is on."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11354,10 +11494,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blind feedback",
-        "description": "Interviewers see other people's scorecards on a candidate only after they submit their own, so one opinion does not sway the next. Owners, admins and roles that edit jobs always see all feedback.",
-        "enabled": "Blind feedback is on.",
-        "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
-        "updateFailed": "Could not update the setting."
+        "description": "Choose who has to give their own feedback before seeing other people’s scorecards and the automatic score.",
+        "saved": "Blind feedback setting saved.",
+        "updateFailed": "Could not update the setting.",
+        "modes": {
+          "off": {
+            "title": "Off",
+            "description": "Everyone with access sees all scorecards and scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers see them after submitting their own. Owners, admins and roles that edit jobs always see everything."
+          },
+          "strict": {
+            "title": "Strict",
+            "description": "Anyone who owes feedback on a candidate, decision makers included, sees them only after submitting."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "How to enable",
@@ -11393,14 +11546,67 @@
       "saveCurrent": "Save the current filters as a view",
       "namePlaceholder": "For example: My open candidates",
       "save": "Save",
-      "help": "Views are private to you. To share a list, send its link.",
+      "help": "Private to you unless you share it.",
       "saved": "Saved view \"{name}\"",
       "deleted": "Deleted view \"{name}\"",
       "renameLabel": "View name",
       "confirmRename": "Save name",
       "cancel": "Cancel",
       "renameView": "Rename {name}",
-      "deleteView": "Delete {name}"
+      "deleteView": "Delete {name}",
+      "sharedHelp": "Everyone who can open this list sees the name and the filters, and gets only what their own access allows. The search text is not shared. Do not put people's names in the view name.",
+      "mine": "Mine",
+      "team": "Team",
+      "teamEmpty": "No views shared with the team yet.",
+      "shareWithTeam": "Share with the team",
+      "share": "Share with the team",
+      "unshare": "Stop sharing",
+      "shared": "\"{name}\" is now shared with the team",
+      "unshared": "\"{name}\" is private again",
+      "setDefault": "Open this list with this view",
+      "unsetDefault": "Stop opening with this view",
+      "isDefault": "Your default view",
+      "rename": "Rename",
+      "replaceFilters": "Replace filters with the current ones",
+      "updated": "Updated \"{name}\"",
+      "duplicate": "Duplicate as my own",
+      "duplicated": "Copy saved in your views",
+      "copyName": "{name} (copy)",
+      "delete": "Delete",
+      "deleteSharedTitle": "Delete the shared view \"{name}\"?",
+      "deleteSharedDescription": "It disappears for the whole team. No records are deleted.",
+      "actionsFor": "Actions for the view {name}",
+      "sharedByYou": "Shared by you",
+      "sharedBy": "Shared by {name}",
+      "sharedByFormer": "Shared by {name}, no longer a member",
+      "restrictedName": "Shared view",
+      "needsAttention": "Some filters match nothing you can see",
+      "appliedNotice": "\"{name}\": {details}",
+      "missingNamed": "{kind} \"{value}\" no longer exists.",
+      "missingUnnamed": "{count, plural, one {# filter refers} other {# filters refer}} to something that no longer exists or that you can't see.",
+      "kinds": {
+        "job": "Job",
+        "role": "Job",
+        "dept": "Department",
+        "stage": "Stage",
+        "tag": "Tag",
+        "skill": "Skill",
+        "source": "Source",
+        "owner": "Owner",
+        "reason": "Rejection reason"
+      },
+      "errors": {
+        "invalid": "Invalid request.",
+        "name": "Give the view a name.",
+        "duplicate": "You already have a view with that name.",
+        "limit": "You have reached 25 saved views on this list. Delete one first.",
+        "notFound": "This view no longer exists.",
+        "notAllowed": "You can't change this view.",
+        "changed": "Someone else changed this view. Check it and try again.",
+        "unavailableFilters": "These filters include something you can't see, so they can't be shared.",
+        "authorGone": "Its author has left the workspace. Duplicate it or delete it instead.",
+        "failed": "Could not update the view."
+      }
     },
     "scheduling": {
       "availability": {
@@ -11482,6 +11688,125 @@
           "reset": "Restore Monday to Friday, 9 to 5",
           "noHours": "Choose at least one day."
         }
+      },
+      "public": {
+        "pageTitle": "Choose your interview time",
+        "closedTitle": "This invitation is no longer open",
+        "closedBody": "If you still expect an interview, contact the team that invited you.",
+        "limitedTitle": "Please wait a moment",
+        "limitedBody": "Too many attempts. Try again in a little while.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Ask the team for a new one.",
+        "askNewLink": "Ask for a new link",
+        "minutes": "{count} min",
+        "with": "With {names}",
+        "timeZone": "Time zone",
+        "timesAvailable": "{count, plural, one {# time available} other {# times available}}",
+        "day": "Day",
+        "timesOn": "Times on {date}",
+        "clockChange": "The clocks change on this day. Each time shows its offset.",
+        "chooseTime": "Choose a time",
+        "confirm": "Confirm {date}, {time} ({zone})",
+        "booking": "Booking…",
+        "loading": "Loading times",
+        "needsJavascript": "Turn on JavaScript to choose a time.",
+        "taken": "That time was just taken. Here are the current times.",
+        "failed": "Something went wrong. Nothing was booked. Try again.",
+        "noTimes": "There are no times available right now. You can tell us when suits you.",
+        "noneSuits": "None of these times suit me",
+        "noteLabel": "When would suit you?",
+        "noteOptional": "Message (optional)",
+        "sendNote": "Send to the team",
+        "noteSent": "Sent. The team will get back to you.",
+        "noteFailed": "Your message was not sent. Try again.",
+        "bookedTitle": "Your interview is booked",
+        "bookedBody": "We have emailed you the confirmation. To change it, reply to that email.",
+        "downloadCalendar": "Download calendar file",
+        "googleCalendar": "Add to Google Calendar"
+      },
+      "invitations": {
+        "tabsLabel": "Calendar views",
+        "calendarTab": "Calendar",
+        "tab": "Invitations ({count})",
+        "invite": "Let the candidate choose a time",
+        "inviteTitle": "Invite to book an interview",
+        "changeTitle": "Change the invitation",
+        "inviteDescription": "The candidate picks one of the free times and the interview is created.",
+        "everyone": "Everyone of these attends",
+        "oneOf": "Plus one of these",
+        "noTemplate": "No interview type",
+        "calendarUnknown": "Busy time outside Harly is not known: no external calendar is read. Times come from interview hours and Harly interviews.",
+        "checkTimes": "Check available times",
+        "previewCount": "{count, plural, one {# time available for the candidate} other {# times available for the candidate}}",
+        "previewNone": "No times available. Widen the window, add interviewers or reduce the notice. You can still send it.",
+        "viewTimes": "View times (your time zone)",
+        "defaultHours": "using default hours",
+        "copyOnly": "Create and copy link",
+        "send": "Send invitation",
+        "save": "Save",
+        "saveAndSend": "Save and send again",
+        "sent": "Invitation sent",
+        "saved": "Invitation saved",
+        "savedEmailPending": "Saved, but the email has not been sent yet. Check email delivery or copy the link.",
+        "alreadyOpen": "This application already has an open invitation. Change it from the list.",
+        "linkCopied": "Link copied",
+        "copyFailed": "The link could not be copied",
+        "copyLink": "Copy link",
+        "resend": "Resend",
+        "change": "Change or extend",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke this invitation?",
+        "revokeDescription": "The link stops working. The candidate is not emailed.",
+        "bookedFor": "Booked for {date}",
+        "sentExpires": "Sent {sent} · expires {expires}",
+        "candidateNote": "Candidate wrote: {note}",
+        "emptyTitle": "No invitations yet",
+        "emptyBody": "Open a candidate’s Interviews tab to invite them to choose a time.",
+        "loadFailed": "Invitations could not be loaded.",
+        "retry": "Retry",
+        "states": {
+          "waiting": "Waiting",
+          "times_requested": "Asked for other times",
+          "booked": "Booked",
+          "expired": "Expired",
+          "revoked": "Revoked",
+          "on_hold": "On hold (rejection pending)",
+          "closed": "No longer open"
+        },
+        "fields": {
+          "application": "Application",
+          "template": "Interview type",
+          "type": "Kind of interview",
+          "mode": "Format",
+          "durationMins": "Duration (minutes)",
+          "horizonDays": "Days ahead",
+          "noticeHours": "Minimum notice (hours)",
+          "bufferBeforeMins": "Buffer before (minutes)",
+          "bufferAfterMins": "Buffer after (minutes)",
+          "expiryDays": "Link expires after (days)",
+          "publicName": "Name the candidate sees (optional)",
+          "location": "Location or meeting link (optional)",
+          "message": "Message to the candidate (optional)",
+          "showNames": "Show interviewer names to the candidate"
+        },
+        "reasons": {
+          "not_a_member": "not an active member",
+          "calendar_unreadable": "calendar cannot be read",
+          "no_hours": "no interview hours in this window",
+          "busy": "already busy",
+          "day_limit": "daily limit reached",
+          "week_limit": "weekly limit reached"
+        },
+        "errors": {
+          "forbidden": "You cannot manage interview invitations.",
+          "not_found": "The invitation or application was not found.",
+          "invalid": "Check the values and try again.",
+          "invalid_people": "Someone chosen is no longer an active member.",
+          "application_closed": "This application or job no longer takes interviews.",
+          "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
+          "already_open": "There is already another open invitation of this type.",
+          "failed": "Something went wrong. Try again."
+        }
       }
     },
     "candidateFilters": {
@@ -11521,7 +11846,8 @@
         "set": "Set",
         "none": "None"
       },
-      "referred": "Referred"
+      "referred": "Referred",
+      "unavailable": "Not available"
     },
     "reviewSession": {
       "title": "Review session",
@@ -12270,6 +12596,217 @@
         "unverifiable": "The quote could not be checked."
       },
       "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict."
+    },
+    "evaluationRuns": {
+      "title": "Re-evaluation",
+      "none": "Score this job's applications again, for example after publishing new criteria. It never starts on its own.",
+      "reevaluate": "Re-evaluate applications",
+      "history": "{count, plural, one {# earlier run} other {# earlier runs}}",
+      "status": {
+        "queued": "Waiting to start",
+        "running": "Running",
+        "paused": "Paused",
+        "completed": "Finished",
+        "canceled": "Canceled"
+      },
+      "pause": {
+        "user": "Paused by a member of your team.",
+        "limit": "Stopped at the monthly AI token limit. Resume once there is room.",
+        "forbidden": "The person it ran as can no longer do this. Someone with access can resume it.",
+        "ai_unavailable": "The AI provider is no longer connected. Connect it again, then resume.",
+        "ai_failing": "The AI provider failed several times in a row, so it stopped. Check the provider, then resume."
+      },
+      "superseded": "Newer criteria were published, so it stopped. Start a new run to use them.",
+      "progress": "Applications evaluated",
+      "counts": {
+        "done": "{count} updated",
+        "unchanged": "{count} unchanged",
+        "failed": "{count} failed",
+        "skipped": "{count} skipped",
+        "removed": "{count} deleted or anonymized since",
+        "canceled": "{count} not evaluated"
+      },
+      "fellBack": "{count, plural, one {# used Harly's built-in rules because the AI call failed} other {# used Harly's built-in rules because the AI call failed}}",
+      "usedTokens": "{tokens} tokens used",
+      "resume": "Resume",
+      "pauseAction": "Pause",
+      "cancel": "Cancel run",
+      "problems": "{count, plural, one {# not evaluated: see why} other {# not evaluated: see why}}",
+      "showMore": "Show more",
+      "hiddenCandidate": "A candidate",
+      "reason": {
+        "gone": "Skipped: the candidate was deleted or anonymized.",
+        "closed": "Skipped: the application was closed after the run started.",
+        "error": "Failed: the evaluation could not be completed.",
+        "interrupted": "Failed: the server stopped during the evaluation several times."
+      },
+      "withClosed": "closed applications included",
+      "refused": {
+        "forbidden": "You do not have permission to do this.",
+        "not_found": "This could not be found. Reload the page.",
+        "active": "A run is already in progress or paused for this job.",
+        "nothing": "There are no applications to evaluate.",
+        "limit": "The monthly AI token limit has no room left.",
+        "superseded": "Newer criteria were published. Start a new run."
+      },
+      "failedRequest": "The request did not go through. Try again.",
+      "dialogTitle": "Re-evaluate applications",
+      "dialogDescription": "Active applications are included. It runs in the background and can be paused.",
+      "includeClosed": "Also include closed applications",
+      "estimating": "Estimating…",
+      "range": "{min} to {max}",
+      "estimate": {
+        "people": "Applications",
+        "criteria": "Criteria",
+        "implicit": "From the job's fields",
+        "version": "Version {version}",
+        "engine": "Engine",
+        "ai": "AI ({model})",
+        "rules": "Harly rules",
+        "calls": "AI calls",
+        "tokens": "Tokens (estimate)",
+        "limit": "Monthly limit",
+        "left": "{left} of {limit} left",
+        "noLimit": "None set",
+        "callsNote": "The calls include a second one that checks each quoted piece of evidence. Retries are not counted.",
+        "fromHistory": "Tokens are estimated from recent calls to this model.",
+        "assumed": "There are no earlier calls to this model, so the token figure is a rough assumption.",
+        "rulesNote": "No AI provider is connected, so Harly's built-in rules evaluate. No AI calls and no tokens.",
+        "overLimit": "This may pass the monthly limit. The run stops there and can be resumed later."
+      },
+      "effects": "Reviews your team made are kept and marked to check again. No candidate is moved, rejected or told anything, and automations do not run for each application.",
+      "close": "Close",
+      "starting": "Starting…",
+      "start": "{count, plural, one {Re-evaluate # application} other {Re-evaluate # applications}}",
+      "started": "{count, plural, one {Re-evaluating # application in the background.} other {Re-evaluating # applications in the background.}}"
+    },
+    "followUps": {
+      "menu": "Follow up",
+      "title": "Follow up with {name}",
+      "when": "Come back on",
+      "presets": {
+        "tomorrow": "Tomorrow",
+        "inThreeDays": "In 3 days",
+        "nextWeek": "Next week"
+      },
+      "date": "Date",
+      "wake": "Also bring it back as soon as they reply",
+      "note": "Note (only your team sees it)",
+      "owner": "Who follows up",
+      "me": "{name} (you)",
+      "effect": "Left out of “No movement” until {date}.",
+      "current": "Set for {date}.",
+      "overdue": "Due since {date}.",
+      "save": "Set follow-up",
+      "update": "Save changes",
+      "done": "Done",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Follow-up set for {date}.",
+      "finished": "Follow-up done.",
+      "loading": "Loading…",
+      "section": "Follow-ups",
+      "change": "Change",
+      "wakes": "Or as soon as they reply",
+      "noDate": "No date",
+      "taskTitle": "Follow up with {name}",
+      "errors": {
+        "notAllowed": "Your role does not allow managing follow-ups.",
+        "notFound": "This application is not available to you.",
+        "closed": "This application is closed, so there is nothing to follow up.",
+        "ownerNoAccess": "That person cannot see this application.",
+        "pastDate": "That date is already past for the owner.",
+        "failed": "Could not save the follow-up."
+      }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria version {version}",
+      "help": "Rate what you saw in the interview. Anything you did not assess counts neither for nor against.",
+      "withheld": "Some criteria for this job are private and are not part of your form. Your overall rating and comment count as usual.",
+      "lookFor": "What to look for",
+      "ratings": {
+        "0": "Did not assess",
+        "1": "Missing",
+        "2": "Below",
+        "3": "Meets",
+        "4": "Strong"
+      },
+      "evidencePlaceholder": "Evidence in your own words",
+      "evidenceFor": "Evidence for {criterion}",
+      "editing": "You already submitted this evaluation. Saving updates it.",
+      "restored": "Restored your unsubmitted draft. Only you can see it, in this browser.",
+      "stale": "This evaluation was saved somewhere else after you started your draft. Saving replaces it with what you see here.",
+      "discard": "Discard my draft",
+      "conflict": "This evaluation was saved somewhere else in the meantime. Check your text and save again.",
+      "edited": "Edited"
+    },
+    "portalSetup": {
+      "stepLabel": "Candidate portal",
+      "stepDesc": "Yes, no or later",
+      "heading": "Should candidates have a portal?",
+      "intro": "A private page where candidates follow their applications. We recommend it, and nothing is turned on unless you choose yes.",
+      "loading": "Checking what your portal would offer",
+      "loadFailed": "This step could not be loaded. You can also decide later in Settings → Candidate portal.",
+      "retry": "Try again",
+      "candidatesTitle": "What candidates get",
+      "getStatus": "The stage each application is in, interviews, documents and offers",
+      "getApplications": "Their applications, interviews, documents and offers",
+      "getSelfService": "Their own profile, resume, availability and privacy requests",
+      "getEmailLink": "A button in the confirmation email that signs them in",
+      "getMessages": "A place to ask your team questions about an application",
+      "getWithdraw": "A way to withdraw an application themselves",
+      "teamTitle": "What it asks of your team",
+      "teamMessages": "Answer candidates' questions",
+      "teamWithdraw": "Follow up when a candidate withdraws: interviews are cancelled and your team is told",
+      "teamStages": "Name pipeline stages so candidates can read them",
+      "teamPrivacy": "Handle requests for a copy or deletion of personal data",
+      "needsTitle": "What it needs",
+      "signIn": "Candidates sign in with:",
+      "address": "Address:",
+      "oneWorkspace": "Only one workspace per installation can have the portal.",
+      "emailReady": "Email sending is set up.",
+      "noEmailTitle": "Email sending is not set up",
+      "noEmailLoses": "Candidates get no confirmation or sign-in email and cannot change their email address.",
+      "noEmailAccessCode": "To let someone in, create a one-time link on their candidate record and send it to them yourself.",
+      "noEmailProvider": "New candidates can get in only with the sign-in provider you connected.",
+      "noEmailNoWayIn": "New candidates would have no way in. Turn on access codes under sign-in methods.",
+      "noEmailReplies": "Your replies to their questions appear only in the portal.",
+      "noEmailSettings": "Candidates get no email from this workspace.",
+      "localAddress": "This address only works on your own machine or network. Candidates cannot open it until Harly has a public address (HARLY_URL).",
+      "offNote": "Not included for now: {features}. You can turn this on in Settings → Candidate portal.",
+      "offMessages": "questions to the team",
+      "offWithdraw": "withdrawing an application",
+      "choiceLegend": "Turn on the candidate portal?",
+      "recommended": "Recommended",
+      "choice": {
+        "yes": {
+          "title": "Yes, turn it on",
+          "description": "Candidates can sign in as described above, starting now."
+        },
+        "no": {
+          "title": "No",
+          "description": "The portal stays off. You can turn it on in Settings."
+        },
+        "later": {
+          "title": "Decide later",
+          "description": "Nothing changes. Home reminds owners and administrators until one of them answers."
+        }
+      },
+      "onTitle": "The candidate portal is on",
+      "onBody": "You can change or turn it off in Settings → Candidate portal.",
+      "taken": "Another workspace on this installation already has the candidate portal. Only one can have it at a time, so it stays off here.",
+      "twoPortals": "The portal is on in another workspace too. Candidates who are not signed in cannot reach either sign-in page until only one workspace has it.",
+      "alreadyOn": "The candidate portal was turned on in the meantime. Turn it off in Settings if you do not want it.",
+      "saveFailed": "Your answer could not be saved. Try again.",
+      "setUpEmail": "Set up email sending",
+      "setUpEmailHelp": "So candidates get confirmations and sign-in links",
+      "invitation": {
+        "title": "Let candidates follow their applications",
+        "body": "The candidate portal is off. See what it offers and what it needs before you decide.",
+        "review": "See the details",
+        "dismiss": "No, thanks"
+      },
+      "offNoteSettings": "Not included for now: {features}. You can turn these on under Portal options below."
     },
     "bulk": {
       "actions": {
@@ -13399,7 +13936,8 @@
         "applicationOwnerChanged": "Application owner changed",
         "candidateTagAdded": "Candidate tag added",
         "candidateTagRemoved": "Candidate tag removed",
-        "evaluationReviewed": "Evaluation reviewed"
+        "evaluationReviewed": "Evaluation reviewed",
+        "evaluationRunCompleted": "Evaluation run completed"
       }
     },
     "esign": {
@@ -13527,7 +14065,19 @@
         "feedbackRequested": "Feedback requested",
         "feedbackRequestedFrom": "Feedback requested from {names}",
         "mergedDuplicate": "Merged duplicate profile {name} into this candidate",
-        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate"
+        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate",
+        "withdrawReasons": {
+          "accepted_other_offer": "accepted another offer",
+          "not_right_role": "role not right",
+          "salary": "salary",
+          "location": "location",
+          "timing": "timing",
+          "personal": "personal reasons",
+          "other": "other reason"
+        },
+        "withdrewInPortal": "Withdrew in the portal",
+        "withdrewInPortalBecause": "Withdrew in the portal ({reason})",
+        "emailChanged": "Changed their email in the portal"
       },
       "origin": {
         "review": "Review queue",
@@ -13899,7 +14449,9 @@
         "reportScheduled": "Scheduled report",
         "automationEmail": "Automation email",
         "offerReminder": "Offer reminder",
-        "candidateBulk": "Message to candidate"
+        "candidateBulk": "Message to candidate",
+        "applicationAlreadyReceived": "Repeated application notice",
+        "candidateFirstEntryLink": "New sign-in link"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -14433,12 +14985,42 @@
         "title": "{candidateName} asked to reschedule",
         "body": "They can't make the {job} interview."
       },
+      "followUpReply": {
+        "title": "Follow-up due, the candidate replied: {title}",
+        "body": "Their reply is in the conversation."
+      },
       "candidateMessage": {
         "title": "{candidateName} sent a message from the portal"
       },
       "candidateResponseOverdue": {
         "title": "Response date passed: {name}",
         "body": "The date given to the candidate for {job} has passed."
+      },
+      "interviewBooked": {
+        "title": "{candidateName} booked an interview",
+        "body": "For {job}. It is on the calendar."
+      },
+      "interviewBookedRejectionPending": {
+        "title": "{candidateName} booked an interview while a rejection is pending",
+        "body": "For {job}. It is cancelled once they hear of the rejection. Check the time."
+      },
+      "interviewTimesNeeded": {
+        "title": "{candidateName} needs other interview times",
+        "body": "For {job}. See their note on the invitation."
+      },
+      "importFinished": {
+        "title": "Import finished",
+        "body": "{count, plural, one {# candidate} other {# candidates}} imported, {failed} failed."
+      },
+      "candidateWithdrew": {
+        "title": "{name} withdrew their application for {job}"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} withdrew from {job} (a rejection was pending)"
+      },
+      "candidateResumeUpdated": {
+        "title": "New resume from {name}",
+        "body": "Existing evaluations were not run again."
       },
       "bulkFinished": {
         "title": "Bulk action finished: {done} of {total} done"
@@ -15422,7 +16004,8 @@
         "noPermissionDuplicateDetection": "You do not have permission to run AI duplicate detection.",
         "aiNotConfigured": "AI is not configured for this workspace.",
         "duplicateDetectionFailed": "AI duplicate detection failed. Try again later.",
-        "invalidCandidate": "Invalid candidate."
+        "invalidCandidate": "Invalid candidate.",
+        "runAlreadyActive": "A re-evaluation is already in progress or paused for this job. See the job page."
       },
       "data": {
         "candidateNotFound": "Candidate not found.",
@@ -15434,27 +16017,6 @@
         "cancelSignatureFailed": "Could not cancel every external signature request. Please retry.",
         "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry.",
         "candidateHired": "A hired candidate cannot be moved to the trash."
-      },
-      "import": {
-        "importDisabledInDemo": "Importing from other ATS providers is disabled in the demo.",
-        "invalidGreenhouseRequest": "Invalid Greenhouse import request.",
-        "noPermissionToAddCandidates": "You do not have permission to add candidates.",
-        "importFailedGreenhouse": "Could not import candidates from Greenhouse.",
-        "invalidWorkableRequest": "Invalid Workable import request.",
-        "importFailedWorkable": "Could not import candidates from Workable.",
-        "invalidAshbyRequest": "Invalid Ashby import request.",
-        "importFailedAshby": "Could not import candidates from Ashby.",
-        "invalidLeverRequest": "Invalid Lever import request.",
-        "importFailedLever": "Could not import candidates from Lever.",
-        "invalidJoinRequest": "Invalid JOIN import request.",
-        "importFailedJoin": "Could not import candidates from JOIN.",
-        "jobNotFound": "Job not found.",
-        "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
-        "importRowFailed": "Could not import this row.",
-        "invalidRow": "Invalid row.",
-        "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
-        "candidateInTrash": "This candidate is in the trash. Restore them first.",
-        "noRecordsRead": "Nothing was imported: {count, plural, one {the only {provider} record could not be read. It was} other {none of the # {provider} records could be read. Each was}} missing a first name, last name or email."
       },
       "referrals": {
         "workspaceAccessDenied": "Workspace access denied.",
@@ -15508,9 +16070,7 @@
           "invalidToken": "Enter a valid JOIN API token.",
           "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "JOIN request failed (HTTP {status})."
-        },
-        "capCandidates": "This import exceeds {limit, number} candidates. Contact support to run a staged migration.",
-        "capOpportunities": "This import exceeds {limit, number} opportunities. Contact support to run a staged migration."
+        }
       },
       "duplicates": {
         "invalidRequest": "Invalid request.",
@@ -15713,6 +16273,30 @@
         "closed": "This application is closed to new messages.",
         "rateLimited": "You have sent several messages in a short time. Try again later.",
         "subject": "Question about {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Your session expired. Sign in again.",
+        "failed": "That did not work. Try again.",
+        "invalid": "Check what you entered.",
+        "withdraw_unavailable": "This application cannot be withdrawn here.",
+        "withdraw_changed": "This changed since you opened the page. Check the current status.",
+        "withdraw_accepted_offer": "You accepted an offer for this application. Contact the hiring team.",
+        "withdraw_signing": "Your signature is being confirmed, so this cannot be withdrawn now.",
+        "withdraw_try_again": "The signature service did not answer. Try again in a few minutes.",
+        "withdraw_rate_limited": "Too many attempts. Try again tomorrow.",
+        "resume_unavailable": "You can replace your resume while an application is open.",
+        "resume_invalid": "That file could not be read as a resume. Use a PDF, Word or text file up to 10 MB.",
+        "resume_rate_limited": "You have replaced your resume several times today. Try again tomorrow.",
+        "email_unavailable": "Your email cannot be changed here.",
+        "email_invalid": "Enter a valid email address.",
+        "email_same": "That is already your email.",
+        "email_password": "The password is not correct.",
+        "email_sign_in_again": "For your security, sign out, sign in again and then change your email.",
+        "email_signature_pending": "A document is waiting for your signature. Sign it first, or ask the team.",
+        "email_rate_limited": "Too many attempts. Try again later.",
+        "confirm_invalid": "This link is no longer valid.",
+        "confirm_unavailable": "This address cannot be used for your account.",
+        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again."
       }
     },
     "applications": {
@@ -16323,6 +16907,67 @@
     },
     "comms": {
       "senderName": "Hiring team"
+    },
+    "imports": {
+      "errors": {
+        "demo": "Importing is disabled in the demo.",
+        "invalid_request": "Invalid import request.",
+        "too_many_rows": "Send at most 500 rows at a time.",
+        "too_many_people": "An import holds at most 50,000 people.",
+        "no_rows": "There is nothing to import yet.",
+        "job_not_found": "Job not found.",
+        "job_not_open": "This job is not open for applications. Publish it before importing candidates.",
+        "forbidden": "You do not have permission to do this with this import.",
+        "not_found": "Import not found.",
+        "not_allowed": "The import is no longer in a state that allows this.",
+        "active_run": "Another import from this source is still active. Finish or cancel it first.",
+        "credentials_required": "Enter the credential again to continue.",
+        "nothing_to_retry": "There is nothing left that can be retried. Staged data is erased a week after the import ends.",
+        "preview_required": "Review what the undo would remove first.",
+        "undo_expired": "This import can no longer be undone. Undo is possible for 30 days.",
+        "failed": "The import could not be completed."
+      },
+      "reasons": {
+        "candidateInTrash": "This candidate is in the trash. Restore them first.",
+        "anonymized": "This person was anonymized and is not brought back.",
+        "already_in_pipeline": "Already in this job's pipeline or imported before.",
+        "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
+        "importRowFailed": "Could not import this row.",
+        "unreadable": "Missing a first name, last name or email.",
+        "gone_at_source": "The record no longer exists at the source.",
+        "source_invalid": "The source returned a record Harly could not read."
+      },
+      "runErrors": {
+        "credentials_required": "Enter the credential again to continue.",
+        "permission_lost": "Paused: the person running it can no longer add candidates to this job.",
+        "job_not_open": "Paused: the job stopped accepting applications.",
+        "internal_error": "Harly could not continue. Check the server logs, then resume.",
+        "no_records_read": "Nothing was imported: none of the records had a first name, last name and email.",
+        "too_many_people": "An import holds at most 50,000 people.",
+        "abandoned": "Cancelled: nobody came back to it."
+      },
+      "undoReasons": {
+        "anonymized": "Anonymized since the import.",
+        "merged": "Merged with another profile.",
+        "trashed": "Moved to the trash since the import.",
+        "application_removed": "The application was already removed.",
+        "moved": "Moved to another stage.",
+        "status_changed": "The application outcome changed.",
+        "changed_since_preview": "Changed after you reviewed the list.",
+        "other_applications": "Has applications the import did not create.",
+        "messages": "Has been contacted or has messages.",
+        "interviews": "Has interviews.",
+        "offers": "Has offers or a hiring decision.",
+        "scorecards": "Has evaluations.",
+        "notes": "Has notes.",
+        "tasks": "Has tasks.",
+        "documents": "Has documents or files added later.",
+        "tags": "Has been tagged.",
+        "consent": "Has consent records.",
+        "edited": "Edited since the import.",
+        "activity": "Has activity since the import.",
+        "other_records": "Has other records added since the import."
+      }
     }
   },
   "careerPagePresets": {

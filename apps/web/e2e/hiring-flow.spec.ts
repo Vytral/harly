@@ -202,7 +202,7 @@ test.describe("candidate-to-hire native signing flow", () => {
       .getByRole("button", { name: "Strong", exact: true })
       .click();
     await evaluationDrawer
-      .locator("#evaluation-comment")
+      .getByRole("textbox", { name: "Comments" })
       .fill(
         "Strong product thinking and clear communication; recommend proceeding.",
       );

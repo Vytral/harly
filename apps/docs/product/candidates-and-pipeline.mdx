@@ -585,15 +585,46 @@ A stage time limit is for your team. What candidates are told about timing is
 set separately, with **Reply within** on the stage. See
 [what happens next, and by when](/product/candidate-portal#what-happens-next-and-by-when).
 
+An application with a [follow-up](/product/tasks-and-scorecards#follow-ups) that
+is not due yet is left out of **No movement** and of these counts, although its
+card or row still says it is over SLA.
+
 ## Saved views
 
-The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, every candidate filter, sort, and the pipeline's job, view and stage
-tab)
-under a name. Apply,
-rename or delete a view from the same menu. Views are private to you and apply
-through your own permissions; to share a list with a colleague, send them its
-link. You can keep up to 25 views for each screen.
+The **Views** button on **Candidates**, the pipeline, **Tasks** and
+**Talent pool** saves the filters you have set (and, on the pipeline and tasks,
+the job or board layout) under a name. The menu has two tabs: **Mine** and
+**Team**. You can keep up to 25 views of your own on each list, shared ones
+included.
+
+For each view you can:
+
+- open it;
+- **Open this list with this view**: your own default, used when you open the
+  list from the navigation. It changes nothing for anyone else;
+- **Duplicate as my own**;
+- **Rename** it, or **Replace filters with the current ones**;
+- **Share with the team**, **Stop sharing** or **Delete** it.
+
+### Views shared with the team
+
+Sharing a view needs the `candidates:edit` permission. A shared view can be
+changed by its author, while they keep that permission, and by workspace owners
+and admins. If two people change it at the same time, the second is told and
+nothing is overwritten.
+
+A shared view carries only filters, never results. Whoever opens it gets what
+their own permissions and job access allow. The search text is not shared,
+because it may hold a person's name. The view's name is visible to everyone who
+can open the list, so do not put names of people in it.
+
+If a view points at a job, department, stage, tag, skill, source or member that
+no longer exists, it still opens and says what is missing. For someone with
+access limited to certain jobs, values outside that access are blanked out, and
+the view shows as **Shared view** instead of its name.
+
+When a member leaves the workspace, their shared views stay and owners and
+admins can manage them.
 
 ## Merge duplicate candidates
 
@@ -628,20 +659,68 @@ recorded on the survivor's timeline and in the audit log.
 Candidates you want to revisit later can be kept in the talent pool rather than
 left in a closed job. Add them with a tag and a note describing why, and respect
 the retention period recorded in your [privacy settings](/security/privacy).
+The **Talent pool** list can be filtered by text, source and tag (several values
+at once); the filters are in the page address, and **Load more** brings the next
+candidates.
 
 ## Import candidates
 
-Owners and administrators can import candidates from a CSV file or a supported
-ATS from **Candidates → Import candidates**. Select the destination job before
-starting the import.
+People who can edit candidates on a job can import them into it from a CSV file
+or a supported ATS with **Candidates → Import candidates**. Select the job first.
+The job must be published and accepting applications.
 
-For an ATS import, create the provider credential first, then choose the ATS,
-paste the credential, and select its import action. The credential is used for
-that import and is not saved by Harly. Profiles missing a first name, last name,
-or email are skipped. See the detailed guides for [JOIN.com](/integrations/join),
-[Workable](/integrations/workable), [Ashby](/integrations/ashby), and
-[Lever](/integrations/lever) for provider permissions, field mapping, limits,
-and document limitations. The Greenhouse import no longer works because
+An import runs in the background. You can close the window, and it continues
+after a restart. Open the dialog again to follow it, pause it, resume it or
+cancel it. Candidates already added stay when you cancel. Only one import per
+source can be active in a workspace.
+
+Importing is silent. Imported people get no email, nobody is notified of new
+applicants, and no automation or webhook runs. Turn on **Run automations and
+webhooks for imported applications** for one import if you want them to. The
+person who started the import is told when it finishes.
+
+Importing again is safe. Harly remembers which source record became which
+candidate and application, so nobody and nothing is added twice, even after you
+rejected the application or changed the email address. An existing candidate
+with the same email is reused and their profile is not overwritten. Candidates
+in the trash are skipped, and an anonymized person is never brought back.
+
+An import holds up to 50,000 people from an ATS. A CSV file holds up to 500 rows.
+When an import ends, the summary lists each row that did not get in and why, and
+lets you retry the ones that failed for a passing reason.
+
+### Source credentials
+
+An ATS import needs a credential from that system. Harly stores it encrypted
+only while the import needs it, for at most 72 hours, and erases it when the
+import finishes, fails or is cancelled. **Forget the credential now** erases it
+at once and stops the import until you enter it again. The credential is never
+shown again, logged or exported.
+
+A run also stops if the person who started it loses permission to add candidates
+to the job, or if the job stops accepting applications.
+
+### Resumes
+
+For Ashby, Lever and Workable you can also import resumes. Files up to 10 MB in
+PDF, Word, JSON or plain text are stored with the candidate and are not parsed
+or scored. Downloads never follow a link into a private network. Resume
+downloads are not available on Cloudflare Workers, where the summary reports
+those files as not imported.
+
+### Undo
+
+An import can be undone for 30 days. You first review what would be removed and
+what would be kept. Undo removes only what the import created and nobody has
+touched since. A candidate that was edited, moved, contacted, merged
+or anonymized, or that has notes, interviews, offers, scorecards, tasks,
+documents, tags or consent records, is kept and listed with the reason. A
+candidate who existed before the import is never removed. Undo needs permission
+to delete candidates.
+
+See the guides for [JOIN.com](/integrations/join), [Workable](/integrations/workable),
+[Ashby](/integrations/ashby) and [Lever](/integrations/lever) for provider
+permissions and field mapping. The Greenhouse import no longer works because
 Greenhouse removed the API it uses. Import a CSV export instead, as described in
 [Greenhouse candidate import](/integrations/greenhouse).
 

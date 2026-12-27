@@ -1,3 +1,5 @@
+import { followUpWakeHandler } from "@/features/tasks/follow-up-wake";
+
 import { messageReceivedEvent } from "./event";
 import type { InboundMessageHandler } from "./inbound";
 import { portalMessageNotice } from "./notify-team";
@@ -9,4 +11,5 @@ import { portalMessageNotice } from "./notify-team";
 export const inboundMessageHandlers: readonly InboundMessageHandler[] = [
   messageReceivedEvent,
   portalMessageNotice,
+  followUpWakeHandler,
 ];

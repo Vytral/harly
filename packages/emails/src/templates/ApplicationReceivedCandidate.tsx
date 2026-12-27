@@ -17,6 +17,8 @@ export type ApplicationReceivedCandidateProps = {
   jobBoardUrl?: string;
   portalUrl?: string;
   profileUrl?: string;
+  /** `portalUrl` signs the reader in, once. */
+  signsIn?: boolean;
 };
 
 export function applicationReceivedCandidateSubject({
@@ -39,6 +41,7 @@ export function ApplicationReceivedCandidate({
   jobBoardUrl,
   portalUrl,
   profileUrl,
+  signsIn,
 }: ApplicationReceivedCandidateProps) {
   const t = emailTranslator(locale);
   return (
@@ -69,9 +72,14 @@ export function ApplicationReceivedCandidate({
             href={portalUrl}
             className="bg-brand text-[14px] leading-[1.5] font-inter text-fg-inverted inline-block border-none px-4 py-2.5 text-center box-border no-underline"
           >
-            {t("applicationCandidate.application")}
+            {t(signsIn ? "candidateNotice.button" : "applicationCandidate.application")}
           </Button>
           <EmailFallbackLink url={portalUrl} locale={locale} />
+          {signsIn ? (
+            <Text className="text-[13px] leading-[1.5] font-inter text-fg-3 m-0 mt-3">
+              {t("candidateNotice.signsIn")}
+            </Text>
+          ) : null}
         </Section>
       ) : null}
       {profileUrl ? (

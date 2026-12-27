@@ -1,5 +1,6 @@
 import "server-only";
 
+import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
 import type { Support } from "@/lib/evaluation/support";
@@ -81,9 +82,11 @@ import {
 import { listCandidateFacet } from "@/features/filters/facets";
 import { applicationJoins, applicationWhere } from "@/features/filters/candidate-sql";
 import {
-  getWorkspaceBlindFeedbackEnabled,
   splitVisibleScorecards,
 } from "@/features/scorecards/visibility";
+import { getBlindFeedbackMode, owedFeedbackApplicationIds } from "@/features/scorecards/blind-mode";
+import { structuredEntries } from "@/features/evaluations/scorecard-entries";
+import { loadRubricVersions, loadScorecardEdits } from "@/features/scorecards/history";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidates";
 import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
@@ -335,6 +338,16 @@ function textFromMetadata(value: unknown, key: string) {
 
   const entry = value[key];
   return typeof entry === "string" ? entry : null;
+}
+
+function candidateWithdrawalLabel(
+  metadata: unknown,
+  tl: (key: string, values?: Record<string, string>) => string,
+) {
+  const reason = WITHDRAW_REASONS.find((code) => code === textFromMetadata(metadata, "reasonCode"));
+  return reason
+    ? tl("withdrewInPortalBecause", { reason: tl(`withdrawReasons.${reason}`) })
+    : tl("withdrewInPortal");
 }
 
 /** Defensive mapping for the Phase 5 impact snapshot (AI rows carry null). */function toImpactHighlights(value: unknown): ImpactHighlightItem[] {
@@ -1202,6 +1215,8 @@ export async function getCandidateProfile(candidateId: string) {
       stageName: scorecards.stageName,
       interviewId: scorecards.interviewId,
       authorId: scorecards.authorId,
+      criteria: scorecards.criteria,
+      rubricId: scorecards.rubricId,
       authorName: authUsers.name,
       authorImage: authUsers.image,
       createdAt: scorecards.createdAt,
@@ -1218,15 +1233,23 @@ export async function getCandidateProfile(candidateId: string) {
 
   // Blind feedback: others' scorecards stay hidden until the viewer has
   // submitted their own for the application (see scorecards/visibility.ts).
+  const blindMode = await getBlindFeedbackMode(workspace.id);
   const { visible: visibleScorecardRows, hidden: hiddenScorecardCount } =
     splitVisibleScorecards(
       scorecardRows.filter((row) => inProfileScope(row.applicationId)),
       {
         userId: actor.userId,
         permissions: actor.permissions,
-        blindEnabled: await getWorkspaceBlindFeedbackEnabled(workspace.id),
+        blindEnabled: blindMode !== "off",
+        strict: blindMode === "strict",
+        owed: blindMode === "strict" ? await owedFeedbackApplicationIds(actor) : undefined,
       },
     );
+  const [scorecardEdits, scorecardVersions] = await Promise.all([
+    loadScorecardEdits(workspace.id, visibleScorecardRows.map((row) => row.id)),
+    loadRubricVersions(workspace.id, visibleScorecardRows.map((row) => row.rubricId)),
+  ]);
+  const seesPrivateCriteria = actor.permissions.includes("jobs:view");
 
   const aiEvaluationRows = await db
     .select({
@@ -1582,6 +1605,16 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "candidate.email_changed") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("emailChanged"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "file.uploaded") {
       return {
         id: event.id,
@@ -1611,7 +1644,11 @@ export async function getCandidateProfile(candidateId: string) {
         label:
           textFromMetadata(event.metadata, "reason") === "hired_for_another_role"
             ? tl("withdrawnHiredElsewhere")
-            : tl("markedAsWithdrawn"),
+            : textFromMetadata(event.metadata, "via") === "candidate"
+              ? [candidateWithdrawalLabel(event.metadata, tl), textFromMetadata(event.metadata, "note")]
+                  .filter(Boolean)
+                  .join(": ")
+              : tl("markedAsWithdrawn"),
         actorName: event.actorName,
         createdAt: event.createdAt,
       };
@@ -1960,6 +1997,9 @@ export async function getCandidateProfile(candidateId: string) {
       comment: row.comment,
       stageName: row.stageName,
       interviewId: row.interviewId,
+      criteria: structuredEntries(row.criteria, seesPrivateCriteria),
+      criteriaVersion: row.rubricId ? (scorecardVersions.get(row.rubricId) ?? null) : null,
+      editedAt: scorecardEdits.get(row.id)?.toISOString() ?? null,
       isMine: row.authorId === actor.userId,
       authorName: row.authorName,
       authorImage: row.authorImage,

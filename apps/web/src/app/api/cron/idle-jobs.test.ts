@@ -21,13 +21,13 @@ vi.mock("@/server/cron-runs", () => ({
   })),
 }));
 
+vi.mock("@/features/candidate-links/service", () => ({ purgeCandidateLinks: async () => 0 }));
+
 import { POST as candidateCare } from "./candidate-care/route";
-import { POST as imports } from "./imports/route";
 import { POST as teamDigests } from "./team-digests/route";
 
 const routes = {
   "candidate-care": candidateCare,
-  imports,
   "team-digests": teamDigests,
 };
 

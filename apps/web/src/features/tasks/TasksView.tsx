@@ -1,16 +1,16 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { KanbanSquare, List, Plus, Search } from "lucide-react";
+import { KanbanSquare, List, Plus } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { Filters, type FilterDef } from "@/components/ui/filters";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
 import { PageTitle } from "@/components/dashboard/PageTitleContext";
 import { deleteTask, updateTask } from "./actions";
 import { CreateTaskDialog } from "./CreateTaskDialog";
@@ -18,22 +18,24 @@ import { EditTaskDialog } from "./EditTaskDialog";
 import { TaskBoard } from "./TaskBoard";
 import { TaskList } from "./TaskList";
 import { type TaskHandlers } from "./task-ui";
-import { taskDueState, type TaskItem, type TaskStatus } from "./shared";
+import { TASK_PRIORITIES, TASK_STATUSES, type TaskItem, type TaskStatus } from "./shared";
+import { loadTaskGroupAction } from "./paged-actions";
+import type { TaskGroup, TaskLayout, TaskSummary } from "./paged-shared";
 import {
-  FILTER_ALL,
-  matchesDue,
-  matchesStatus,
-  OPEN_STATUSES,
   parseTaskFilters,
-  withTaskFilter,
-  type TaskFilters,
+  serializeTaskFilters,
+  TASK_DUE_VALUES,
+  TASK_KINDS,
+  TASK_VIEW_KEYS,
 } from "./url-filters";
-import { TASK_PRIORITIES, TASK_STATUSES } from "./shared";
+import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
+import type { SavedViewItem } from "@/features/saved-views/shared";
 import type { TaskContextOptions } from "./TaskLinkFields";
 import { useOpenFromQuery } from "@/components/dashboard/use-open-from-query";
 
 type Member = { id: string; name: string; image: string | null };
-type View = "list" | "board";
+type Key = (typeof TASK_VIEW_KEYS)[number];
+const LAYOUT_KEY = ["view"] as const;
 
 const NEXT_STATUS: Record<TaskStatus, TaskStatus> = {
   pending: "in_progress",
@@ -52,61 +54,120 @@ function SummaryChip({ count, label, tone }: { count: number; label: string; ton
   );
 }
 
+type Extra = { items: TaskItem[]; nextCursor: string | null };
+
+/**
+ * The server sends the first rows of each group; "load more" appends to one. A
+ * refresh after an action reads the extended groups again at the same length.
+ */
+function useTaskGroups(groups: TaskGroup[], search: string, layout: TaskLayout, today: string) {
+  const [state, setState] = useState(() => ({
+    source: groups,
+    key: `${layout}?${search}`,
+    extra: {} as Record<string, Extra>,
+  }));
+  const key = `${layout}?${search}`;
+  if (state.source !== groups) {
+    setState({ source: groups, key, extra: state.key === key ? state.extra : {} });
+  }
+  const [loading, startLoading] = useTransition();
+  const t = useTranslations("features.tasks.tasksView");
+
+  function load(group: string, cursor: string | undefined, limit?: number) {
+    startLoading(async () => {
+      try {
+        const page = await loadTaskGroupAction({ search, layout, today, group, cursor, limit });
+        setState((current) => {
+          if (current.key !== key) return current;
+          const before = cursor
+            ? (current.extra[group] ?? current.source.find((item) => item.key === group))?.items ?? []
+            : [];
+          const seen = new Set(before.map((item) => item.id));
+          const items = [...before, ...page.items.filter((item) => !seen.has(item.id))];
+          return { ...current, extra: { ...current.extra, [group]: { items, nextCursor: page.nextCursor } } };
+        });
+      } catch {
+        toast.error(t("loadFailed"));
+      }
+    });
+  }
+
+  const reread = useEffectEvent(() => {
+    for (const [group, extra] of Object.entries(state.extra)) {
+      load(group, undefined, Math.min(Math.max(extra.items.length, 1), 500));
+    }
+  });
+  useEffect(() => reread(), [state.source]);
+
+  const merged = groups.map((group) => ({ ...group, ...state.extra[group.key] }));
+  return {
+    groups: merged,
+    loading,
+    hasMore: (group: string) => Boolean(merged.find((item) => item.key === group)?.nextCursor),
+    loadMore: (group: string) => {
+      const cursor = merged.find((item) => item.key === group)?.nextCursor;
+      if (cursor) load(group, cursor);
+    },
+  };
+}
+
 export function TasksView({
-  tasks: initialTasks,
+  groups,
+  summary,
+  today,
+  layout,
+  openTask = null,
   members,
   contextOptions,
   currentUserId,
+  savedViews,
+  canShare,
 }: {
-  tasks: TaskItem[];
+  groups: TaskGroup[];
+  summary: TaskSummary;
+  /** The day the groups and "overdue" were computed for. */
+  today: string;
+  layout: TaskLayout;
+  /** The task `?task=<id>` asks for, which may not be among the loaded rows. */
+  openTask?: TaskItem | null;
   members: Member[];
-  /** The viewer, so `?owner=me` can be resolved. */
   currentUserId: string;
-  counts: Record<string, number>;
   contextOptions: TaskContextOptions;
+  savedViews: SavedViewItem[];
+  canShare: boolean;
 }) {
   const t = useTranslations("features.tasks.tasksView");
-  // Optimistic edits are derived on top of the server's `initialTasks` , a
+  // Optimistic edits are derived on top of the server's rows , a
   // status-override map plus a removed-set , so there is no prop→state mirror
   // (no setState-in-effect). After revalidation the server truth flows in and
   // each override becomes a no-op once it matches.
   const [statusOverride, setStatusOverride] = useState<Record<string, TaskStatus>>({});
   const [removed, setRemoved] = useState<Set<string>>(() => new Set());
   const [pending, setPending] = useState<Set<string>>(() => new Set());
-  const [view, setView] = useState<View>("list");
   // `?new=1` (header "+" menu) opens the create sheet on arrival.
   const [createOpen, setCreateOpen] = useOpenFromQuery("new");
   const [createStatus, setCreateStatus] = useState<TaskStatus>("pending");
   const searchParams = useSearchParams();
   // `?task=<id>` (Home's task rows) opens that task for editing on arrival.
   const taskParam = searchParams.get("task");
-  const [editingTask, setEditingTask] = useState<TaskItem | null>(
-    () => initialTasks.find((t) => t.id === taskParam) ?? null,
-  );
+  const [editingTask, setEditingTask] = useState<TaskItem | null>(openTask);
   const [seenTaskParam, setSeenTaskParam] = useState(taskParam);
-  if (taskParam !== seenTaskParam) {
+  // Waits for the server's copy of the task the new address asks for.
+  if (taskParam !== seenTaskParam && (taskParam === null || openTask?.id === taskParam)) {
     setSeenTaskParam(taskParam);
-    const requested = initialTasks.find((t) => t.id === taskParam);
-    if (requested) setEditingTask(requested);
+    if (taskParam) setEditingTask(openTask);
   }
-  const [query, setQuery] = useState("");
   const router = useRouter();
 
-  // Filters live in the URL (single source of truth), so a link lands on a
-  // filtered list and a reload keeps it. Writes use the History API, which
-  // Next syncs into useSearchParams without re-fetching the page.
-  const { assignee, priority, status, due } = useMemo(
-    () => parseTaskFilters(searchParams, currentUserId),
-    [searchParams, currentUserId],
+  // Filters live in the URL and the server applies them, so a link lands on a
+  // filtered list and a reload keeps it.
+  const url = useUrlFilters<Key>(TASK_VIEW_KEYS, { preserve: LAYOUT_KEY });
+  const filter = useMemo(
+    () => parseTaskFilters(new URLSearchParams(searchParams.toString())),
+    [searchParams],
   );
-  const setFilter = useCallback(
-    (key: keyof TaskFilters, value: string) => {
-      const next = withTaskFilter(new URLSearchParams(window.location.search), key, value, currentUserId);
-      const qs = next.toString();
-      window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-    },
-    [currentUserId],
-  );
+  const search = serializeTaskFilters(filter);
+  const list = useTaskGroups(groups, search, layout, today);
 
   useEffect(() => {
     if (!taskParam) return;
@@ -119,14 +180,16 @@ export function TasksView({
 
   const tasks = useMemo(
     () =>
-      initialTasks
+      list.groups
+        .flatMap((group) => group.items)
         .filter((t) => !removed.has(t.id))
         .map((t) => {
           const ov = statusOverride[t.id];
           return ov && ov !== t.status ? { ...t, status: ov } : t;
         }),
-    [initialTasks, statusOverride, removed],
+    [list.groups, statusOverride, removed],
   );
+  const totals = Object.fromEntries(list.groups.map((group) => [group.key, group.total]));
 
   const settle = useCallback((id: string) => {
     setPending((p) => {
@@ -203,99 +266,38 @@ export function TasksView({
     [pending, runStatus, runRemove, setCreateOpen],
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return tasks.filter((t) => {
-      if (assignee !== FILTER_ALL && t.ownerId !== assignee) return false;
-      if (priority !== FILTER_ALL && t.priority !== priority) return false;
-      if (!matchesStatus(t, status)) return false;
-      if (!matchesDue(t, due)) return false;
-      if (!q) return true;
-      return [t.title, t.candidateName, t.jobTitle, t.ownerName]
-        .filter(Boolean)
-        .some((v) => v!.toLowerCase().includes(q));
-    });
-  }, [tasks, query, assignee, priority, status, due]);
-
-  const summary = useMemo(() => {
-    let open = 0;
-    let overdue = 0;
-    let done = 0;
-    for (const t of tasks) {
-      if (t.status === "completed") done += 1;
-      else if (t.status === "pending" || t.status === "in_progress") {
-        open += 1;
-        if (taskDueState(t.dueDate) === "overdue") overdue += 1;
-      }
+  const owner = (value: string) => (value === currentUserId ? "me" : value);
+  const ownerOptions = [
+    { value: "me", label: t("me") },
+    ...members.filter((m) => m.id !== currentUserId).map((m) => ({ value: m.id, label: m.name })),
+  ];
+  for (const value of filter.owner.map(owner)) {
+    if (!ownerOptions.some((option) => option.value === value)) {
+      ownerOptions.push({ value, label: t("unavailableMember") });
     }
-    return { open, overdue, done };
-  }, [tasks]);
-
-  const priorityLabels = Object.fromEntries(
-    TASK_PRIORITIES.map((p) => [p, t(`priorities.${p}`)]),
-  );
-  const statusLabels = Object.fromEntries(
-    TASK_STATUSES.map((s) => [s, t(`statuses.${s}`)]),
-  );
+  }
+  const select = (key: Key, label: string, options: { value: string; label: string }[], optional = false) =>
+    ({ key, label, kind: "select", multiple: true, options, optional }) satisfies FilterDef<Key>;
+  const filterDefs: FilterDef<Key>[] = [
+    select("owner", t("assignee"), ownerOptions),
+    select("priority", t("priority"), TASK_PRIORITIES.map((value) => ({ value, label: t(`priorities.${value}`) }))),
+    select("status", t("status"), TASK_STATUSES.map((value) => ({ value, label: t(`statuses.${value}`) }))),
+    select(
+      "due",
+      t("due"),
+      TASK_DUE_VALUES.map((value) => ({ value, label: t(`dueValues.${value}`) })),
+    ),
+    select("kind", t("kind"), TASK_KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))),
+  ];
+  const filtersActive = search !== "";
 
   return (
     <div className="space-y-5">
       <PageTitle title={t("pageTitle")} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet-mist" />
-          <Input
-            type="search"
-            aria-label={t("searchLabel")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchPlaceholder")}
-            className="w-full rounded-full border-transparent bg-card-inset pl-9 md:text-small"
-          />
-        </div>
-
-        <FilterPill
-          label={t("assignee")}
-          value={assignee}
-          onChange={(v) => setFilter("assignee", v)}
-          options={["all", ...members.map((m) => m.id)]}
-          labelMap={{ all: t("all"), ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
-          allValue="all"
-        />
-        <FilterPill
-          label={t("priority")}
-          value={priority}
-          onChange={(v) => setFilter("priority", v)}
-          options={["all", ...TASK_PRIORITIES]}
-          labelMap={{ all: t("all"), ...priorityLabels }}
-          allValue="all"
-        />
-        <FilterPill
-          label={t("status")}
-          value={status}
-          onChange={(v) => setFilter("status", v)}
-          options={["all", OPEN_STATUSES, ...TASK_STATUSES]}
-          labelMap={{ all: t("all"), [OPEN_STATUSES]: t("open"), ...statusLabels }}
-          allValue="all"
-        />
-        <FilterPill
-          label={t("due")}
-          value={due}
-          onChange={(v) => setFilter("due", v)}
-          options={["all", "overdue,today", "overdue", "today", "due", "no_due"]}
-          labelMap={{
-            all: t("all"),
-            "overdue,today": t("dueOverdueOrToday"),
-            overdue: t("dueOverdue"),
-            today: t("dueToday"),
-            due: t("dueWithDate"),
-            no_due: t("dueNone"),
-          }}
-          allValue="all"
-        />
-
-        <div className="flex items-center gap-1.5 sm:ml-auto">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <SavedViewsMenu surface="tasks" views={savedViews} canShare={canShare} />
+        <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
           <SummaryChip count={summary.open} label={t("summaryOpen")} tone="bg-slate-info" />
           <SummaryChip count={summary.overdue} label={t("summaryOverdue")} tone="bg-rust" />
           <SummaryChip count={summary.done} label={t("summaryDone")} tone="bg-success-olive" />
@@ -310,12 +312,12 @@ export function TasksView({
               <button
                 key={key}
                 type="button"
-                onClick={() => setView(key)}
+                onClick={() => url.set("view", key === "board" ? ["board"] : null)}
                 aria-label={label}
-                aria-pressed={view === key}
+                aria-pressed={layout === key}
                 className={cn(
                   "rounded-full p-1.5 transition",
-                  view === key ? "bg-pure-snow text-near-ink" : "text-soft-ink hover:text-near-ink",
+                  layout === key ? "bg-pure-snow text-near-ink" : "text-soft-ink hover:text-near-ink",
                 )}
               >
                 <Icon className="size-4" />
@@ -334,20 +336,34 @@ export function TasksView({
         </div>
       </div>
 
-      {view === "list" ? (
+      <Filters
+        search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder") }}
+        filters={filterDefs}
+        values={{ ...filter, q: filter.q ? [filter.q] : [], owner: filter.owner.map(owner) }}
+        onChange={(key, value) => url.set(key, value)}
+        onClear={url.clear}
+      />
+
+      {layout === "list" ? (
         <TaskList
-          tasks={filtered}
+          tasks={tasks}
           handlers={handlers}
-          filtersActive={
-            query.trim() !== "" ||
-            assignee !== FILTER_ALL ||
-            priority !== FILTER_ALL ||
-            status !== FILTER_ALL ||
-            due !== FILTER_ALL
-          }
+          filtersActive={filtersActive}
+          totals={totals}
+          today={today}
+          hasMore={list.hasMore}
+          loading={list.loading}
+          onLoadMore={list.loadMore}
         />
       ) : (
-        <TaskBoard tasks={filtered} handlers={handlers} />
+        <TaskBoard
+          tasks={tasks}
+          handlers={handlers}
+          totals={totals}
+          hasMore={list.hasMore}
+          loading={list.loading}
+          onLoadMore={list.loadMore}
+        />
       )}
 
       <CreateTaskDialog

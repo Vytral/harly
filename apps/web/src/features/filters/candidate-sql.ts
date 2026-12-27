@@ -11,6 +11,7 @@ import {
   or,
   sql,
   type SQL,
+  not,
 } from "drizzle-orm";
 
 import {
@@ -38,6 +39,7 @@ import {
   type CandidateFilterField,
 } from "@/features/filters/field-registry";
 import { overSlaSql, stageEnteredAtSql } from "@/features/pipeline/sla-sql";
+import { followUpDaySql, ownerTodaySql, quietFollowUpSql } from "@/features/tasks/follow-up-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
 import { normalizeSearchQuery } from "@/features/search/query";
 import {
@@ -65,7 +67,9 @@ function followUpSql(actor: WorkspaceSearchActor, value: NonNullable<CandidateFi
   // Who may not read tasks learns nothing about them, not even their absence.
   if (!actorHasPermission(actor, "tasks:read")) return sql`false`;
   const open = sql`select 1 from ${tasks} where ${tasks.workspaceId} = ${actor.workspaceId} and ${tasks.applicationId} = ${applications.id} and ${followUpOpen}`;
-  if (value === "due") return sql`exists (${open} and ${tasks.dueDate} <= now())`;
+  if (value === "due") {
+    return sql`exists (${open} and ${followUpDaySql()} <= ${ownerTodaySql(tasks.workspaceId, tasks.ownerId)})`;
+  }
   return value === "set" ? sql`exists (${open})` : sql`not exists (${open})`;
 }
 
@@ -124,7 +128,7 @@ export function applicationWhere(
       ? sql`(${applications.status} = 'active' and ${stageEnteredAtSql()} <= now() - make_interval(days => ${filter.stageDaysOver}))`
       : undefined,
     filter.followUp ? followUpSql(actor, filter.followUp) : undefined,
-    filter.stalled ? overSlaSql() : undefined,
+    filter.stalled ? and(overSlaSql(), not(quietFollowUpSql(actor.workspaceId))) : undefined,
     ...fieldPredicates(actor, filter, "application", registry),
   )!;
 }

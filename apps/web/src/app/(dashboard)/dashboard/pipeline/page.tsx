@@ -35,11 +35,12 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
   const one = (key: string) => [params[key]].flat()[0];
   const view = one("view") === "board" ? "board" : "list";
   const { organization: workspace } = await getWorkspaceContext();
-  const [data, aiStatus, canEditJobs, canAssignOwner, savedViews] = await Promise.all([
+  const [data, aiStatus, canEditJobs, canAssignOwner, canFollowUp, savedViews] = await Promise.all([
     getPipelineData(one("jobId") ?? one("job"), { search: params, view, stage: one("stage") }),
     getWorkspaceAiStatus(workspace.id),
     can("jobs:edit"),
     can("candidates:edit"),
+    can("tasks:write"),
     listMySavedViews("pipeline"),
   ]);
 
@@ -68,7 +69,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
             jobTitle={data.selectedJob.title}
           />
         ) : null}
-        <SavedViewsMenu surface="pipeline" views={savedViews} />
+        <SavedViewsMenu surface="pipeline" views={savedViews} canShare={canAssignOwner} />
         {data.stages.length > 0 ? (
           <PipelineViewToggle jobId={data.selectedJob.id} view={view} />
         ) : null}
@@ -124,6 +125,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           stages={data.stages}
           page={data}
           canAssignOwner={canAssignOwner}
+          canFollowUp={canFollowUp}
         />
       ) : (
         <PipelineBoard

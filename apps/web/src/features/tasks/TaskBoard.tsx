@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import type { TaskItem, TaskStatus } from "./shared";
+import { LoadMore } from "./LoadMore";
 import { TaskCard, TaskCardOverlay } from "./TaskCard";
 import { STATUS_ACCENT, STATUS_COLOR, STATUS_ICON, type TaskHandlers } from "./task-ui";
 
@@ -28,10 +29,14 @@ function Column({
   status,
   tasks,
   handlers,
+  total,
+  more,
 }: {
   status: TaskStatus;
   tasks: TaskItem[];
   handlers: TaskHandlers;
+  total: number;
+  more: React.ReactNode;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: status, data: { status } });
   const Icon = STATUS_ICON[status];
@@ -47,7 +52,7 @@ function Column({
         <Icon className={cn("size-4 shrink-0", STATUS_COLOR[status])} strokeWidth={2} />
         <h2 className="truncate text-sm font-semibold">{tStatus(status)}</h2>
         <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
-          {tasks.length}
+          {total}
         </span>
         <button
           type="button"
@@ -76,6 +81,7 @@ function Column({
         ) : (
           tasks.map((task) => <TaskCard key={task.id} task={task} handlers={handlers} />)
         )}
+        {more}
       </div>
     </section>
   );
@@ -84,10 +90,19 @@ function Column({
 export function TaskBoard({
   tasks,
   handlers,
+  totals,
+  hasMore,
+  loading,
+  onLoadMore,
 }: {
   tasks: TaskItem[];
   handlers: TaskHandlers;
+  totals: Record<string, number>;
+  hasMore: (group: string) => boolean;
+  loading: boolean;
+  onLoadMore: (group: string) => void;
 }) {
+  const tStatus = useTranslations("features.tasks.TaskBoard.statuses");
   const [active, setActive] = useState<TaskItem | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -134,6 +149,12 @@ export function TaskBoard({
             status={status}
             tasks={tasks.filter((t) => t.status === status)}
             handlers={handlers}
+            total={totals[status] ?? 0}
+            more={
+              hasMore(status) ? (
+                <LoadMore loading={loading} label={tStatus(status)} onClick={() => onLoadMore(status)} />
+              ) : null
+            }
           />
         ))}
       </div>

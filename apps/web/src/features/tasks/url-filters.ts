@@ -1,90 +1,79 @@
-import { taskDueState, TASK_PRIORITIES, TASK_STATUSES, type TaskItem } from "./shared";
+import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "./shared";
 
 /**
  * Task filters that live in the URL, so a link (Home's "Tasks due") lands on
- * exactly the rows it counted and a filtered view survives a reload.
+ * exactly the rows it counted and a filtered view survives a reload. Values of
+ * one key are OR'ed, keys are AND'ed. A key may repeat (`?status=a&status=b`)
+ * or hold a comma list (`?due=overdue,today`), as older links do.
  *
  *   ?owner=me|<userId>   assignee ("me" is the viewer)
- *   ?priority=urgent     one priority
- *   ?status=pending,in_progress   one or more statuses
- *   ?due=overdue,today   one or more of overdue | today | due | no_due
+ *   ?priority=urgent
+ *   ?status=pending,in_progress
+ *   ?due=overdue,today   overdue | today | due | no_due
+ *   ?kind=follow_up      task | follow_up
+ *   ?q=text              title, candidate, job or assignee
  *
  * No params means no filter. Unknown values are ignored.
  */
 
-export const FILTER_ALL = "all";
+export const TASK_DUE_VALUES = ["overdue", "today", "due", "no_due"] as const;
+export type TaskDueValue = (typeof TASK_DUE_VALUES)[number];
 
-export type TaskFilters = {
-  /** A user id, or {@link FILTER_ALL}. */
-  assignee: string;
-  priority: string;
-  /** Comma-separated task statuses, or {@link FILTER_ALL}. */
-  status: string;
-  /** Comma-separated due tokens, or {@link FILTER_ALL}. */
-  due: string;
+export const TASK_KINDS = ["task", "follow_up"] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const TASK_FILTER_KEYS = ["q", "owner", "priority", "status", "due", "kind"] as const;
+export type TaskFilterKey = (typeof TASK_FILTER_KEYS)[number];
+/** What a saved view keeps: the filters and the layout (`view=board`). */
+export const TASK_VIEW_KEYS = [...TASK_FILTER_KEYS, "view"] as const;
+
+export type TaskFilter = {
+  q: string;
+  owner: string[];
+  priority: TaskPriority[];
+  status: TaskStatus[];
+  due: TaskDueValue[];
+  kind: TaskKind[];
 };
 
-/** Open work: what "overdue" and "due today" are about. */
-export const OPEN_STATUSES = "pending,in_progress";
+const MAX_VALUES = 50;
 
-const DUE_TOKENS = ["overdue", "today", "due", "no_due"] as const;
-type DueToken = (typeof DUE_TOKENS)[number];
+export type TaskParams =
+  | URLSearchParams
+  | Partial<Record<string, string | readonly string[] | undefined>>;
 
-/** Keeps known tokens in canonical order and drops the rest; "all" if none remain. */
-function normalizeList(raw: string | null, allowed: readonly string[]): string {
-  if (!raw) return FILTER_ALL;
-  const wanted = new Set(raw.split(",").map((token) => token.trim()));
-  const kept = allowed.filter((token) => wanted.has(token));
-  return kept.length > 0 ? kept.join(",") : FILTER_ALL;
+function values(params: TaskParams, key: string): string[] {
+  const raw = params instanceof URLSearchParams ? params.getAll(key) : [params[key] ?? []].flat();
+  return [...new Set(raw.flatMap((item) => item.split(",")).map((item) => item.trim()))]
+    .filter((item) => item !== "" && item !== "all")
+    .slice(0, MAX_VALUES);
 }
 
-type ParamReader = { get(name: string): string | null };
+/** Known values only, in canonical order. */
+const known = <T extends string>(raw: string[], allowed: readonly T[]): T[] =>
+  allowed.filter((value) => raw.includes(value));
 
-export function parseTaskFilters(params: ParamReader, currentUserId: string): TaskFilters {
-  const owner = params.get("owner") ?? params.get("assignee");
-  const priority = params.get("priority");
+export function parseTaskFilters(params: TaskParams): TaskFilter {
+  const first = (key: string) =>
+    params instanceof URLSearchParams ? (params.get(key) ?? "") : ([params[key] ?? ""].flat()[0] ?? "");
+  const owner = values(params, "owner");
   return {
-    assignee: !owner ? FILTER_ALL : owner === "me" ? currentUserId : owner,
-    priority: priority && (TASK_PRIORITIES as string[]).includes(priority) ? priority : FILTER_ALL,
-    status: normalizeList(params.get("status"), TASK_STATUSES),
-    due: normalizeList(params.get("due"), DUE_TOKENS),
+    q: first("q").trim().slice(0, 100),
+    owner: owner.length > 0 ? owner : values(params, "assignee"),
+    priority: known(values(params, "priority"), TASK_PRIORITIES),
+    status: known(values(params, "status"), TASK_STATUSES),
+    due: known(values(params, "due"), TASK_DUE_VALUES),
+    kind: known(values(params, "kind"), TASK_KINDS),
   };
 }
 
-/** Returns `params` with one filter written (or removed when it is "all"). */
-export function withTaskFilter(
-  params: URLSearchParams,
-  key: keyof TaskFilters,
-  value: string,
-  currentUserId: string,
-): URLSearchParams {
-  const next = new URLSearchParams(params);
-  const name = key === "assignee" ? "owner" : key;
-  next.delete("assignee");
-  if (value === FILTER_ALL) next.delete(name);
-  else next.set(name, key === "assignee" && value === currentUserId ? "me" : value);
-  return next;
-}
-
-export function matchesStatus(task: Pick<TaskItem, "status">, status: string): boolean {
-  return status === FILTER_ALL || status.split(",").includes(task.status);
-}
-
-/** Due filters other than "has a date" speak about open work only. */
-export function matchesDue(task: Pick<TaskItem, "status" | "dueDate">, due: string): boolean {
-  if (due === FILTER_ALL) return true;
-  const open = task.status === "pending" || task.status === "in_progress";
-  const state = taskDueState(task.dueDate);
-  return (due.split(",") as DueToken[]).some((token) => {
-    switch (token) {
-      case "overdue":
-        return open && state === "overdue";
-      case "today":
-        return open && state === "today";
-      case "due":
-        return state !== null;
-      case "no_due":
-        return !task.dueDate;
+/** The canonical query string of the filters; empty without any. */
+export function serializeTaskFilters(filter: TaskFilter): string {
+  const params = new URLSearchParams();
+  for (const key of TASK_FILTER_KEYS) {
+    for (const value of [filter[key]].flat()) {
+      if (value) params.append(key, value);
     }
-  });
+  }
+  return params.toString();
 }

@@ -10,6 +10,7 @@ import {
   inArray,
   isNull,
   notInArray,
+  not,
 } from "drizzle-orm";
 
 import { db } from "@harly/db";
@@ -38,6 +39,7 @@ import { getRankingCounts } from "@/features/pipeline/ranking";
 import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
+import { quietFollowUpSql } from "@/features/tasks/follow-up-sql";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
 
 export type PipelineJobOption = {
@@ -522,6 +524,7 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobId),
         overSlaSql(),
+        not(quietFollowUpSql(workspace.id)),
       ),
     );
 

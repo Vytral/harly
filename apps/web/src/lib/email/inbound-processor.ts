@@ -319,6 +319,7 @@ export async function processInboundEmail(
           channel: "provider",
           receivedAt: email.receivedAt,
           alreadyRead: false,
+          automatic: email.automatic,
         }
       : null;
   const inserted = await insertCanonicalMessage({

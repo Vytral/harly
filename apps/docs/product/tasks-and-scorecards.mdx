@@ -1,6 +1,6 @@
 ---
 title: "Tasks and scorecards"
-description: "Assign follow-up tasks to hiring team members and collect structured, comparable interview feedback with scorecards that plug into every candidate record."
+description: "Assign follow-up tasks to hiring team members and collect interview feedback with scorecards on the job's criteria, with blind review."
 ---
 
 Tasks track the work a hire needs; scorecards turn interview impressions into
@@ -13,9 +13,9 @@ A task is a piece of follow-up work tied to a candidate, application, or job —
 for example, "send the take-home" or "check references." Assign it to a
 teammate with a due date.
 
-- Tasks appear on the owner's list and on the related candidate. Create one from
-  a candidate with **Add follow-up**; it is linked to the application you are
-  working on.
+- Tasks appear on the owner's list and on the related candidate. To create one
+  from a candidate, or to come back to an application later, use
+  [**Follow up**](#follow-ups).
 - When a task's due day arrives, its owner gets one in-app notification (and
   another only if the due date changes). Tasks that fell due more than a week
   ago are not announced.
@@ -23,36 +23,124 @@ teammate with a due date.
 - An [automation](/developers/automations) can create a task on a stage change,
   so routine steps are never forgotten.
 
+The **Tasks** page shows tasks as a list grouped by how soon they are due, or as
+a board by status. Filter by text, assignee, priority, status, due date and type
+(tasks or follow-ups); several values of one filter are combined with "or". The
+filters are in the page address, so links keep working. Each group or column
+shows how many tasks it holds and loads more on request. You can keep a set of
+filters as a [saved view](/product/candidates-and-pipeline#saved-views).
+
 <Tip>
   Use a task for anything with an owner and a deadline. Use a note for a decision
   or context. Keeping them distinct keeps the timeline readable.
 </Tip>
 
+## Follow-ups
+
+A follow-up says "not now, bring this back on a date". It is a task linked to
+one application, with a date, an optional note and, if you want, **wake me if
+they answer**. Each application has at most one open follow-up per owner:
+setting it again changes it.
+
+Open it with **Follow up** or the `f` key on the candidate page, on a focused
+row in **Candidates** or the pipeline list, on a focused card on the board, or
+in a review session. Pick **Tomorrow**, **In 3 days**, **Next week** (its
+Monday) or a date, and press **Done** when you have dealt with it. On an
+application that is already closed, the candidate page creates an ordinary task
+instead. Follow-ups added before 0.7 are ordinary tasks and stay that way.
+
+**Who can.** You need permission to manage tasks and to see the application.
+The owner must be able to see it too.
+
+**Dates** are calendar days in the owner's time zone: their notification
+settings, else their profile, else the workspace, else UTC. The owner gets one
+in-app notification when the day arrives.
+
+**Until then**, the application is left out of **No movement** on the dashboard,
+the pipeline's count and the **Over SLA** filter. Its own row or card still says
+it is over SLA. If the owner leaves the workspace, the follow-up no longer hides
+anything.
+
+**Wake me if they answer** makes the follow-up due the moment a reply from the
+candidate reaches Harly, and notifies the owner once. Limits:
+
+- A reply linked to an application wakes only that application's follow-ups; an
+  unlinked one wakes all of that person's.
+- Mail dated more than 15 minutes before the follow-up was first set does not
+  wake it, so importing old mail is quiet.
+- Automatic replies and bounces do not wake it when their headers declare what
+  they are (`Auto-Submitted`, `Precedence`, `X-Autoreply`, a delivery report,
+  a `mailer-daemon` or `postmaster` sender). An out-of-office answer that
+  declares nothing counts as a reply.
+
+**Closing the application** (reject, hire, withdraw) cancels its open
+follow-ups; reopening it, or undoing the decision, brings them back. Merging two
+profiles keeps them. Anonymizing or deleting the candidate closes or removes
+them.
+
+Follow-ups and their notes are only for your team. Setting one sends nothing to
+the candidate, changes nothing in their portal and does not start task
+automations.
+
+API clients use `PUT` and `DELETE /api/v1/applications/{id}/follow-up` with the
+`tasks:write` scope; MCP clients use `tasks_follow_up_set`.
+
 ## Scorecards
 
-A scorecard is a set of criteria an interviewer rates after an interview.
-Instead of free-form impressions, each interviewer submits scores and notes
-against the same criteria, so candidates are compared on the same basis.
+A scorecard is one person's feedback on an application or on one interview: an
+overall **Strong**, **Mixed** or **Weak** and a comment. Open it with **Add
+evaluation** on the candidate page, from an interview, or in a review session.
 
-<Steps>
-  <Step title="Assign the scorecard">
-    Attach a scorecard to an interview or interviewer. Choose the template that
-    matches the stage.
-  </Step>
-  <Step title="Submit feedback">
-    After the interview, the interviewer rates each criterion and adds notes.
-    Submit once — a completed scorecard is part of the record.
-  </Step>
-  <Step title="Compare">
-    Before a stage decision, review scorecards side by side. Look at the reasons,
-    not only the totals.
-  </Step>
-</Steps>
+When the job has [published scoring criteria](/product/scoring-criteria), the
+form also lists them. For each one choose **Missing**, **Below**, **Meets** or
+**Strong**, or leave **Did not assess**, and write the evidence in your own
+words. The number keys 1 to 4 rate the focused criterion and 0 clears it.
+
+- **Did not assess** counts neither for nor against.
+- Criteria assessed only from the application, and disqualifiers, are left out.
+- [Private criteria](/product/scoring-criteria) and all guidance are shown only
+  to members who may view jobs. Others fill the public criteria and are told
+  that some are not part of their form.
+- A scorecard stays on the criteria version it was filled against. Publishing a
+  new version changes no saved scorecard.
+- Ratings from people and the automatic score stay separate. Nothing averages
+  them.
+- Jobs without published criteria keep the free form scorecard, and scorecards
+  saved earlier are shown as they were.
+
+**Drafts.** What you have not submitted is kept only in your browser, for 30
+days, and nobody else can see it. It does not follow you to another device.
+
+**Submitting** is explicit. You can edit your own scorecard afterwards; it is
+then marked **Edited** and the change is recorded in the audit log. If the same
+scorecard was saved from another window in the meantime, Harly asks you to check
+and save again.
 
 <Warning>
   A scorecard is a decision aid, not a decision. A human owns every hire and
   reject. Do not auto-advance or auto-reject on a score alone.
 </Warning>
+
+## Blind feedback
+
+Set it in **Settings → Hiring process**. It covers other people's scorecards and
+the automatic score and verdicts.
+
+| Setting | Interviewers | Owners, admins and roles that edit jobs |
+| --- | --- | --- |
+| Off | See everything | See everything |
+| Interviewers | See scorecards after submitting their own, and the automatic score once they owe no feedback | See everything |
+| Strict | Also wait while they owe feedback from a later interview | Wait too while they owe feedback on that application |
+
+You owe feedback when you have an open feedback request, or a place on an
+interview panel you have not submitted for. Observers owe none.
+
+New workspaces start on **Strict**. Existing workspaces keep what they had.
+
+Blind feedback guards against anchoring; it is not an access control. Someone who
+may change the setting or the interview panel can lift it. API keys are issued by
+an admin and are not filtered, and webhooks carry submitted scorecards without
+private criteria.
 
 ## Next steps
 

@@ -98,6 +98,8 @@ const nextConfig: NextConfig = {
     .map((origin) => origin.trim().replace(/^https?:\/\//, "").replace(/:\d+$/, ""))
     .filter(Boolean),
   typedRoutes: true,
+  // The address of a candidate link is its secret: keep it out of the dev request log.
+  logging: { incomingRequests: { ignore: [/^\/c\//] } },
   transpilePackages: [
     "@harly/db",
     "@harly/auth",

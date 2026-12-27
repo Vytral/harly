@@ -25,6 +25,10 @@ import {
   type StageKind,
 } from "@harly/db";
 import {
+  heldRejectionsByShownStage,
+  moveHeldRejections,
+} from "@/features/portal/rejection-visibility";
+import {
   parseStageEmailConfig,
   type StageEmailConfig,
 } from "@/features/pipeline/stage-editor/sections/email";
@@ -93,7 +97,13 @@ async function countsByStage(
       ),
     )
     .groupBy(applications.currentStageId);
-  return new Map(rows.map((row) => [row.stageId, Number(row.total)]));
+  const counts = new Map(rows.map((row) => [row.stageId, Number(row.total)]));
+  // A candidate still shown this stage counts as in it: archiving it or changing
+  // what it means has to treat them like anybody else there.
+  for (const [stageId, ids] of await heldRejectionsByShownStage(scope, executor)) {
+    counts.set(stageId, (counts.get(stageId) ?? 0) + ids.length);
+  }
+  return counts;
 }
 
 /**
@@ -126,17 +136,7 @@ async function countApplicationsInStage(
   scope: JobScope,
   stageId: string,
 ): Promise<number> {
-  const [row] = await executor
-    .select({ total: count() })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, scope.workspaceId),
-        eq(applications.jobId, scope.jobId),
-        eq(applications.currentStageId, stageId),
-      ),
-    );
-  return Number(row?.total ?? 0);
+  return (await countsByStage(executor, scope)).get(stageId) ?? 0;
 }
 
 /** SQLSTATE codes for a transaction Postgres aborted to break a lock cycle or lose a serialization race. */
@@ -647,6 +647,19 @@ async function archiveStageOnce(
 
     const active = activeStages(stages);
     const sourceKind = effectiveStageKind(stage);
+    // Waits for a rejection being written out of this stage, so that the held
+    // ones read below are all of them.
+    await tx
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, input.workspaceId),
+          eq(applications.currentStageId, stage.id),
+        ),
+      )
+      .for("update");
+    const held = (await heldRejectionsByShownStage(input, tx)).get(stage.id) ?? [];
     const applicationCount = await countApplicationsInStage(tx, input, stage.id);
     const targetId = input.mergeIntoStageId ?? null;
 
@@ -705,6 +718,21 @@ async function archiveStageOnce(
           ),
         );
       const base = (tail?.last ?? -1) + 1;
+
+      // Held rejections are not in the stage any more; their candidates are
+      // shown what everybody moved along is shown.
+      if (held.length > 0) {
+        await tx.insert(applicationStageHistory).values(
+          held.map((applicationId) => ({
+            workspaceId: input.workspaceId,
+            applicationId,
+            fromStageId: stage.id,
+            toStageId: targetId,
+            movedById: input.actorUserId,
+          })),
+        );
+        await moveHeldRejections({ workspaceId: input.workspaceId, applicationIds: held, toStageId: targetId }, tx);
+      }
 
       await tx.execute(sql`
         update applications as a

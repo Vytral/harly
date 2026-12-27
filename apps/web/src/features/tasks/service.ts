@@ -22,6 +22,7 @@ import {
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { taskScopeSql } from "@/features/search/scope";
 import { type ActorAccess } from "@/features/workspaces/actor-access";
+import { assertFollowUpOwner } from "./follow-up";
 
 /**
  * Workspace-scoped task service for the REST API.  It deliberately accepts an
@@ -489,6 +490,9 @@ export async function updateTaskForApi(input: {
       links,
     }),
   ]);
+  if (existing.kind === "follow_up" && ownerId !== existing.ownerId && links.applicationId) {
+    await assertFollowUpOwner(input.workspaceId, links.applicationId, ownerId);
+  }
 
   const set: Partial<typeof tasks.$inferInsert> = { updatedAt: new Date() };
   if (input.values.title !== undefined) set.title = input.values.title;

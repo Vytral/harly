@@ -248,6 +248,11 @@ export async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<
       union
       select lower(a."snapshot"->>'email') from "applications" a
       where a."candidate_id" = ${ref.candidateId} and a."workspace_id" = ${ref.workspaceId}
+      union
+      -- Addresses they changed away from in the portal.
+      select lower(e."metadata"->>'previousEmail') from "activity_events" e
+      where e."workspace_id" = ${ref.workspaceId} and e."entity_type" = 'candidate'
+        and e."entity_id" = ${ref.candidateId} and e."type" = 'candidate.email_changed'
     )
     select own.email from own
     where own.email is not null and own.email <> ''

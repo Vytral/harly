@@ -365,6 +365,7 @@ type ResolvedRejection = {
 export type TransitionExtras = {
   activity?: Record<string, unknown>;
   hiredPayload?: Record<string, unknown>;
+  withdrawnPayload?: Record<string, unknown>;
 };
 
 /** Internal: a withdrawal caused by the candidate being hired elsewhere. */
@@ -878,7 +879,7 @@ async function applyToApplication(
         rejection: { reasonCode: rejection?.reasonCode ?? null },
       });
     } else if (nextStatus === "withdrawn") {
-      await persist("application.withdrawn", {});
+      await persist("application.withdrawn", { ...extras.withdrawnPayload });
     }
   }
 

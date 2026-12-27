@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 
-import { db, emailOutbox } from "@harly/db";
+import { db, emailOutbox, interviewInvitations } from "@harly/db";
 
 import type { ApplicationTransition } from "@/features/applications/transitions";
 import { allowAllActor } from "@/test-support/transition-actor";
@@ -96,6 +96,27 @@ async function cancelInterview(world: World) {
   await settle();
 }
 
+/** The recruiter retires the step the application was in, or was rejected from. */
+async function archiveStep(world: World, from = "interview", into = "screening") {
+  const { archiveStage } = await import("@/features/pipeline/stage-lifecycle");
+  const stageId = (kind: string) => [...world.labels].find(([, label]) => label === `job stage ${kind}`)![0];
+  await archiveStage({
+    workspaceId: world.workspaceId,
+    jobId: world.ids.job,
+    actorUserId: world.userId,
+    stageId: stageId(from),
+    mergeIntoStageId: stageId(into),
+  });
+}
+
+/** What a recruiter does to a booking link, as the cron does to interviews. */
+async function revokeInvitations(world: World) {
+  await db
+    .update(interviewInvitations)
+    .set({ tokenVersion: 2 })
+    .where(eq(interviewInvitations.workspaceId, world.workspaceId));
+}
+
 export const variants: Variant[] = [
   { name: "held by hours", rejected: (world) => reject(world), told: true, phases: TOLD },
   {
@@ -135,7 +156,12 @@ export const variants: Variant[] = [
     },
     // The sweep still takes the interview off; to the candidate that is a
     // recruiter cancelling one.
-    activeAt: { swept: cancelInterview },
+    activeAt: {
+      swept: async (world) => {
+        await cancelInterview(world);
+        await revokeInvitations(world);
+      },
+    },
     told: false,
     phases: ["held", "before", "swept"],
     // Accepted: waiting ends when the notice was due, so that a cancelled email
@@ -144,6 +170,13 @@ export const variants: Variant[] = [
     known: [
       { surface: "apply again from the portal", phases: ["swept"], path: /^\$\.(ok|error)$/, reason: "re-applying opens up once the notice was due" },
       { surface: "apply again from the public API", phases: ["swept"], path: /^\$\.mail/, reason: "the second application is confirmed by email" },
+      {
+        surface: "candidate links, first entry and the repeated application notice",
+        phases: ["swept"],
+        path: /^\$\.(mails|opened|links)/,
+        reason: "applying again is accepted then, so there is no repeated application to be told about",
+      },
+      { surface: "withdraw the application", phases: ["swept"], path: /^\$\.mail/, reason: "the mailbox holds the second application's confirmation" },
     ],
   },
   { name: "held, rejected by a background run", rejected: async (world) => void (await bulkReject(world)), told: true, phases: TOLD },
@@ -181,7 +214,34 @@ export const variants: Variant[] = [
     phases: ["held", "before", "after"],
   },
   {
+    name: "stage archived while held",
+    active: (world) => archiveStep(world),
+    rejected: async (world) => {
+      await reject(world);
+      await archiveStep(world);
+    },
+    told: true,
+    phases: ["held", "before", "after"],
+  },
+  {
+    // The step it moved into is retired too.
+    name: "stage archived twice while held",
+    active: async (world) => {
+      await archiveStep(world);
+      await archiveStep(world, "screening", "applied");
+    },
+    rejected: async (world) => {
+      await reject(world);
+      await archiveStep(world);
+      await archiveStep(world, "screening", "applied");
+    },
+    told: true,
+    phases: ["held", "after"],
+  },
+  {
     name: "second application",
+    // Another application stays open, so the resume can always be replaced.
+    later: { "replace the resume": "never" },
     world: { secondApplication: true },
     rejected: (world) => reject(world),
     told: true,
@@ -223,6 +283,9 @@ export const variants: Variant[] = [
       "where you stand (dashboard)": "never",
       "portal job detail (apply again)": "never",
       "apply again from the portal": "never",
+      // A closed job takes no more bookings, whatever the application.
+      "asking for other times": "never",
+      "booking invitation email": "never",
     },
   },
   {

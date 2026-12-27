@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { consumeMagicLinkToken, isPortalEnabled } from "@/lib/portal-auth";
 import { auditPortalEvent, findActiveCandidateByEmail } from "@/lib/portal-credentials";
+import { isSameOriginFormPost } from "@/lib/portal-form-origin";
 import { establishPortalSession } from "@/lib/portal-session";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
@@ -32,26 +33,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // The confirm form is same-origin; refuse forged cross-site submissions that
-  // could sign a victim into an attacker-chosen account.
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return redirectTo("/portal/login?error=invalid_token");
-  }
-  // Browsers also send Origin on form POSTs. Where present it must be this
-  // deployment's public origin (the same check the passkey routes get from
-  // WebAuthn's expectedOrigin), covering clients without Fetch Metadata.
-  // The confirm page sets `referrer: no-referrer` to keep the token out of
-  // referrers, so browsers send the opaque `Origin: null` for its form. That
-  // is accepted only when Fetch Metadata (which sites cannot forge) says the
-  // submission came from this origin.
-  const origin = request.headers.get("origin");
-  const opaqueSameOrigin =
-    origin === "null" && request.headers.get("sec-fetch-site") === "same-origin";
-  if (
-    origin !== null &&
-    !opaqueSameOrigin &&
-    origin !== new URL(getHarlyPublicOrigin()).origin
-  ) {
+  if (!isSameOriginFormPost(request)) {
     return redirectTo("/portal/login?error=invalid_token");
   }
 

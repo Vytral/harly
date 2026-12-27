@@ -16,6 +16,32 @@ data. It is optional and disabled until you enable it.
 
 ## Enable the portal
 
+The owner who sets a workspace up is asked during onboarding. The step lists
+what candidates get, what it asks of your team, which sign-in methods will work,
+the portal address and what does not work without email. **Yes** turns the
+portal on and changes no other setting. **No** leaves it off. **Decide later**,
+the default, changes nothing: Home keeps a notice for owners and administrators
+until one of them turns the portal on or selects **No, thanks**. Invited members
+are not asked, and nothing turns the portal on for you: not the installer,
+`harly init`, an environment variable or an upgrade. The demo does not ask.
+
+Workspaces that existed before 0.7.0 see the same notice on Home while their
+portal is off.
+
+<Note>
+  Only one workspace per installation can have the portal on, because the
+  sign-in pages serve one company. Turning it on in a second workspace is
+  refused, in Settings, in onboarding and over MCP. Installations that already
+  had two keep both switches, and Settings warns that candidates who are not
+  signed in cannot reach either sign-in page until one is turned off.
+</Note>
+
+Without email sending, candidates get no confirmation or sign-in email and
+cannot change their address. Keep **Access code** on and share a one-time link
+from the candidate's record.
+
+To turn it on later:
+
 <Steps>
   <Step title="Open portal settings">
     Go to **Settings → Candidate portal** and toggle **Enable portal** on.
@@ -55,6 +81,50 @@ data. It is optional and disabled until you enable it.
   notes, scorecards, and other candidates are never exposed.
 </Note>
 
+## First entry from the confirmation email
+
+A new applicant has no password yet. When the portal is on, their confirmation
+email carries **See your application**, a link that signs them in without one.
+It opens a page with a **Continue** button, then the application. With password
+sign-in enabled they can also set a password there.
+
+The link is added only when all of this is true. Otherwise the email links to
+the portal as before:
+
+- **Password** or **Magic link** is enabled. Workspaces that allow only access
+  codes or single sign-on do not send it.
+- The candidate has no password, no passkey and no earlier portal session.
+
+If someone applies again to a job they have already applied to, the form shows
+the same confirmation as before and the owner of the address receives **We
+already have your application**, at most once a day for each job. No second
+application is created.
+
+A candidate who opens a used or expired link can ask for a new one. It is only
+ever sent to the address the first one went to, at most three times an hour.
+
+### How these links are protected
+
+- 256 random bits, stored only as a SHA-256 hash. The link is created when the
+  email is sent, so it is not in the email queue, and it is removed from the
+  copy kept in the Inbox and from replies that quote it.
+- Works once, for 7 days. Opening it changes nothing, so mail scanners and link
+  previews cannot use it up; only the button does.
+- Stops working when the candidate signs in another way, sets a password,
+  changes email address, or is merged, anonymized or erased, and when you turn
+  the portal or the methods above off.
+- Anyone who has the email can use an unused link. The page shows a shortened
+  form of the address before signing in, and says so if the browser is signed in
+  as someone else.
+- Pages under `/c/` are not indexed, not cached and send no referrer. The address
+  still appears in the access log of a reverse proxy or host that records
+  request paths, so limit who reads those logs.
+- Turn off click tracking in your email provider: a tracking service that
+  rewrites links sees them.
+
+Links are deleted 30 days after they expire by the `candidate-care` scheduled
+job.
+
 ## What candidates can do
 
 | Action | Where in the portal |
@@ -62,6 +132,10 @@ data. It is optional and disabled until you enable it.
 | View application status | Applications list |
 | See which stage an application is in | Application detail |
 | Ask the team a question and read the answers | Application detail, **Messages** (when enabled) |
+| Withdraw an application | Application detail (when enabled) |
+| Replace their resume while an application is open | Profile, **Your resume** |
+| Change the email they sign in with | Profile, **Email address** (needs outbound email) |
+| State an earliest start date, notice period and interview times | Profile, **Availability** |
 | Upload requested documents | Document requests section |
 | Download their uploaded documents | Documents section |
 | Choose the language of emails about their applications, interviews and offers | Profile, **Email language** |
@@ -126,6 +200,68 @@ needs the portal itself to be enabled.
 - Candidates can write while the application is open and for 30 days after it
   ends. A rejection whose email is still held back changes nothing they see.
 - Each candidate can send 10 messages an hour and 40 a day.
+
+## Withdrawing an application
+
+Turn it on in **Settings → Candidate portal → Withdraw an application**. It is
+on in workspaces created from 0.7.0 and off in existing ones.
+
+The candidate can give a reason and a note, both optional. When they confirm:
+
+- the application becomes **Withdrawn**, and their reason and note appear on the
+  candidate's timeline;
+- upcoming interviews are cancelled, with the usual cancellation email;
+- a draft or sent offer is withdrawn and its signature request revoked;
+- queued stage, rejection and automation emails for the application are
+  cancelled;
+- automation runs started before the withdrawal skip any step that would reach
+  the candidate or move the application. Runs started by the withdrawal itself,
+  and anything that happens afterwards, run as usual;
+- the application owner and interviewers, or the job's hiring team, are told.
+
+The candidate cannot undo it. Your team can reopen the application, and the
+candidate can apply to the job again.
+
+It is not offered once an application is hired, rejected or withdrawn, or after
+an offer was accepted. It is refused while the candidate's signature on an offer
+is being confirmed. While a rejection email is held back, the candidate can
+withdraw like anyone else: the rejection email is never sent, and the timeline
+and your notification say a rejection was pending.
+
+## Resume and availability
+
+A new resume is added to the candidate's files, where it becomes the one shown
+on their record. Earlier files are kept, the resume attached to each
+application stays as submitted, and no evaluation is run again. The owner of
+each open application, or the hiring team, gets an in-app notice. Uploads follow
+the same checks as the application form, up to 5 a day.
+
+Availability appears on the candidate's page for your team. It is never used for
+scoring.
+
+## Changing the email address
+
+The option appears when the workspace can send email. The candidate enters the
+new address and their password. Without a password, they must have signed in
+within the last 30 minutes. Nothing changes until they open the link sent to the
+new address and confirm; the link works once, for one hour. The old address is
+told when the change is requested and again when it is done.
+
+The page answers the same whether or not the new address already belongs to
+another candidate. In that case the address receives a notice without a link.
+
+After confirming:
+
+- the candidate is signed out everywhere, and sign-in links, access codes and
+  other links already sent stop working. Their password and passkeys stay;
+- queued email and the team's replies go to the new address, and an
+  unsubscribe follows it;
+- earlier portal messages stay visible;
+- calendar invitations already sent, past applications and connected systems
+  keep the old address. A later import of the old address creates a new record.
+
+The change is refused while a document is waiting for the candidate's
+signature. It allows three requests an hour.
 
 ## Privacy controls for candidates
 
@@ -192,6 +328,7 @@ workspace member auth. Register the portal-specific callbacks in each provider.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Portal shows blank page | Portal not enabled | Toggle on in Settings → Candidate portal |
+| Confirmation email has no sign-in link | The candidate already has a way in, or neither Password nor Magic link is enabled | Expected. They sign in with an enabled method |
 | Magic link email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |
 | Google sign-in fails with `redirect_uri_mismatch` | Portal callback URI not registered | Register `${HARLY_URL}/api/portal/auth/callback/google` in Google Cloud Console |
 | GitHub sign-in fails | Callback URI wrong | Register `${HARLY_URL}/api/portal/auth/callback/github` |

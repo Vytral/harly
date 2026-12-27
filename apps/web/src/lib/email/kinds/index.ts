@@ -9,6 +9,7 @@ import interviewScheduled from "./interview.scheduled";
 import interviewRescheduled from "./interview.rescheduled";
 import interviewCanceled from "./interview.canceled";
 import interviewReminder from "./interview.reminder";
+import interviewInvitation from "./interview.invitation";
 import interviewInterviewer from "./interview.interviewer";
 import nativeSignatureInvitation from "./native.signature.invitation";
 import nativeSignatureNotice from "./native.signature.notice";
@@ -17,6 +18,9 @@ import reportScheduled from "./report.scheduled";
 import automationEmail from "./automation.email";
 import candidateBulk from "./candidate.bulk";
 import privacyRequestReceived from "./privacy.request.received";
+import applicationRepeatedCandidate from "./application.repeated.candidate";
+import candidateEntryLink from "./candidate.entry.link";
+import portalEmailChange from "./portal.email.change";
 import type { OutboxKind } from "./define";
 
 /** Every email the outbox can deliver. A new kind is a new file and one line here. */
@@ -33,6 +37,7 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     interviewRescheduled,
     interviewCanceled,
     interviewReminder,
+    interviewInvitation,
     interviewInterviewer,
     nativeSignatureInvitation,
     nativeSignatureNotice,
@@ -41,5 +46,8 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     automationEmail,
     candidateBulk,
     privacyRequestReceived,
+    applicationRepeatedCandidate,
+    candidateEntryLink,
+    portalEmailChange,
   ].map((definition) => [definition.kind, definition]),
 );

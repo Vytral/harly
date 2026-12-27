@@ -1,0 +1,105 @@
+import "server-only";
+
+/**
+ * One request to a source system. Nothing here sleeps for long or retries:
+ * the engine decides, so a rate limit is waited out between scheduler ticks
+ * instead of holding a request or a lease open.
+ */
+
+export type ProviderErrorKind =
+  /** The credential was refused. */
+  | "auth"
+  /** Try again later: rate limit, 5xx, network. */
+  | "transient"
+  /** The stored cursor was refused; the listing restarts. */
+  | "cursor"
+  /** This record no longer exists at the source. */
+  | "gone"
+  | "fatal";
+
+export class ProviderError extends Error {
+  constructor(
+    message: string,
+    readonly kind: ProviderErrorKind = "fatal",
+    readonly retryAfterMs?: number,
+  ) {
+    super(message);
+    this.name = "ProviderError";
+  }
+}
+
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+export type Sleep = (delayMs: number) => Promise<void>;
+
+export function sleep(delayMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+/** Sliding window: at most `perWindow` requests in any `windowMs`. */
+export function createRequestLimiter(perWindow = 9, windowMs = 10_000, sleepImpl: Sleep = sleep) {
+  const times: number[] = [];
+  return async function acquire(): Promise<void> {
+    for (;;) {
+      const now = Date.now();
+      while (times[0] !== undefined && times[0] <= now - windowMs) times.shift();
+      if (times.length < perWindow) {
+        times.push(now);
+        return;
+      }
+      await sleepImpl(Math.max(50, (times[0] ?? now) + windowMs - now + 50));
+    }
+  };
+}
+
+/** Parses a Retry-After header, supporting both delta-seconds and HTTP-date. */
+export function retryAfterMs(response: Response): number | null {
+  const value = response.headers.get("retry-after")?.trim();
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : null;
+}
+
+/** `http(url, init)` resolves with any answer that is not worth retrying. */
+export type ProviderHttp = (url: string, init?: RequestInit) => Promise<Response>;
+
+export function createProviderHttp(
+  provider: string,
+  options: { acquire?: () => Promise<void>; fetchImpl?: typeof fetch } = {},
+): ProviderHttp {
+  return async (url, init = {}) => {
+    await options.acquire?.();
+    let response: Response;
+    try {
+      response = await (options.fetchImpl ?? fetch)(url, {
+        ...init,
+        cache: "no-store",
+        // A redirect would carry the credential to wherever it points.
+        redirect: "error",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch {
+      throw new ProviderError(`${provider} request failed.`, "transient");
+    }
+    if (response.status === 429 || response.status >= 500) {
+      await response.body?.cancel();
+      throw new ProviderError(
+        `${provider} request failed (HTTP ${response.status}).`,
+        "transient",
+        retryAfterMs(response) ?? undefined,
+      );
+    }
+    return response;
+  };
+}
+
+/** The body as JSON; an unreadable one is worth another try. */
+export async function readJson(response: Response, provider: string): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    throw new ProviderError(`${provider} request failed.`, "transient");
+  }
+}

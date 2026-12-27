@@ -1,4 +1,5 @@
 import { candidateActivityHook } from "./candidate-activity";
+import { followUpHook } from "./follow-ups";
 import type { ApplicationHook } from "./types";
 
 /**
@@ -6,4 +7,4 @@ import type { ApplicationHook } from "./types";
  * adds its own file in this folder and one line here. Hooks run one after
  * another in this order.
  */
-export const applicationHooks: readonly ApplicationHook[] = [candidateActivityHook];
+export const applicationHooks: readonly ApplicationHook[] = [candidateActivityHook, followUpHook];

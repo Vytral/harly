@@ -446,6 +446,18 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     }, { journal: false });
   }
 
+  // Staged import rows hold names and addresses that 0.6 erasure cannot find,
+  // and without them an unfinished run cannot go on: it is cancelled. Running
+  // the import again adds nothing twice.
+  const unfinished = await tx`update import_runs set status = 'cancelled', finished_at = now(), locked_at = null, locked_by = null
+    where status not in ('completed', 'completed_with_errors', 'failed', 'cancelled', 'undoing', 'undone') returning id`;
+  if (unfinished.length > 0) {
+    out.warnings.push(`${unfinished.length} unfinished imports are cancelled. After upgrading again, run them again: nothing is added twice.`);
+  }
+  const staged = await tx`update import_items set data = null, candidate_email = null
+    where data is not null or candidate_email is not null returning id`;
+  for (let i = 0; i < staged.length; i += 1) count(out, "import_staged_data_erased");
+
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select
     (select count(*) from workspace_settings where application_received_email = false)::int as received_off,

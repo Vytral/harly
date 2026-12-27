@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { createTask, deleteTask, updateTask } from "@/features/tasks/actions";
+import { setFollowUpAction } from "@/features/tasks/follow-up-actions";
 import {
   getMyTasksDueCount,
   getTask,
@@ -268,6 +269,29 @@ export const tasksTools: McpToolDefinition[] = [
         "Could not update the task.",
       );
       return formatTask(await fetchTask(taskId), ctx.appOrigin);
+    },
+  }),
+
+  defineMcpTool({
+    name: "tasks_follow_up_set",
+    title: "Set a follow-up on an application",
+    description:
+      "Set 'come back to this' on an active application: a date and, optionally, a note and wakeOnReply (due at once when the candidate replies). There is one open follow-up per application and owner, so calling again replaces it (omitted wakeOnReply and note are cleared). Assigned to you unless ownerId is set; the owner must be able to see the application. Never visible to the candidate. Finish it with tasks_complete using the returned id.",
+    group: "tasks",
+    scope: "tasks:write",
+    permission: "tasks:write",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      applicationId: z.string().uuid().describe("Application id (from candidates_search or candidates_get)."),
+      dueDate: dueDateField.describe("YYYY-MM-DD, a day in the owner's time zone. Not in the past."),
+      wakeOnReply: z.boolean().default(false).describe("Make it due as soon as the candidate replies."),
+      note: z.string().trim().max(2000).optional().describe("Private note for the owner."),
+      ownerId: z.string().optional().describe("Owner user id (tasks_list_assignees). Default: you."),
+    }),
+    async run(input, ctx) {
+      const result = await setFollowUpAction(input);
+      if (!result.success) throw new McpToolError(result.error);
+      return { ...result.followUp, url: appLink(ctx.appOrigin, "/dashboard/tasks") };
     },
   }),
 

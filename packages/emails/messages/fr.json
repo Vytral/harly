@@ -236,5 +236,55 @@
       "heading": "Votre avis est attendu",
       "body": "Bonjour {name}, merci de partager votre retour sur l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong>. L’équipe l’attend."
     }
+  },
+  "interviewInvitation": {
+    "subject": "Choisissez l’horaire de votre entretien : {job} chez {company}",
+    "preview": "Choisissez l’horaire d’entretien qui vous convient pour le poste {job}.",
+    "heading": "Choisissez l’horaire de votre entretien",
+    "body": "Bonjour {name}, nous souhaitons vous rencontrer pour le poste <strong>{job}</strong> chez {company}. Choisissez l’horaire qui vous convient le mieux.",
+    "interview": "Entretien",
+    "action": "Choisir un horaire",
+    "until": "Ce lien fonctionne jusqu’au {date}. Si aucun horaire ne vous convient, vous pouvez nous le signaler sur la même page."
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirmez votre nouvelle adresse e-mail pour {company}",
+      "heading": "Confirmez votre nouvelle adresse",
+      "body": "Quelqu'un souhaite utiliser cette adresse pour un compte candidat chez {company}. Ouvrez le lien et confirmez. Il fonctionne une seule fois, pendant une heure.",
+      "button": "Confirmer cette adresse",
+      "notice": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail. Rien ne change."
+    },
+    "unavailable": {
+      "subject": "À propos de votre demande chez {company}",
+      "heading": "Cette adresse ne peut pas être utilisée",
+      "body": "Quelqu'un a voulu utiliser cette adresse pour un compte candidat chez {company}. Elle ne peut pas servir à ce compte et rien n'a changé.",
+      "notice": "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail."
+    },
+    "requested": {
+      "subject": "Changement d'adresse e-mail demandé chez {company}",
+      "heading": "Changement d'adresse demandé",
+      "body": "Il a été demandé de remplacer l'adresse de votre compte candidat chez {company} par {email}. Rien ne change tant que cette adresse n'est pas confirmée.",
+      "notice": "Si ce n'était pas vous, connectez-vous au portail, annulez la demande dans votre profil et changez votre mot de passe."
+    },
+    "changed": {
+      "subject": "Votre adresse e-mail chez {company} a changé",
+      "heading": "Votre adresse e-mail a changé",
+      "body": "Votre compte candidat chez {company} utilise désormais {email}. Vous avez été déconnecté partout.",
+      "notice": "Si ce n'était pas vous, contactez {company} sans attendre."
+    }
+  },
+  "candidateNotice": {
+    "button": "Voir votre candidature",
+    "signsIn": "Ce bouton vous connecte une seule fois et reste valable 7 jours. Ne transférez pas cet e-mail.",
+    "alreadyReceived": {
+      "subject": "Nous avons déjà votre candidature pour {job}",
+      "heading": "Nous avons déjà votre candidature",
+      "body": "Quelqu'un, probablement vous, a de nouveau postulé au poste {job} chez {company}. Votre première candidature est bien enregistrée et aucune autre n'a été créée. Si ce n'était pas vous, vous pouvez ignorer cet e-mail."
+    },
+    "newLink": {
+      "subject": "Votre nouveau lien de connexion pour {company}",
+      "heading": "Voici votre nouveau lien",
+      "body": "Vous avez demandé un nouveau lien pour consulter votre candidature chez {company}. Si ce n'est pas le cas, vous pouvez ignorer cet e-mail."
+    }
   }
 }

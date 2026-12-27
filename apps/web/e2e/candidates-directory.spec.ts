@@ -6,7 +6,7 @@ import { candidates, createDatabaseClient } from "@harly/db";
 import { E2E_DATABASE_URL, FIXTURE } from "./constants";
 import { expect, test } from "./test-fixtures";
 
-test("the directory reaches every candidate by page and by search", async ({ page }) => {
+test("the directory reaches every candidate by loading more and by search", async ({ page }) => {
   test.setTimeout(90_000);
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
   const tag = `Paging${randomUUID().slice(0, 8)}`;
@@ -33,20 +33,13 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     const checkbox = (person: string) => page.getByRole("checkbox", { name: `Select ${tag} ${person}`, exact: true });
     await checkbox("Person00").click();
     await expect(checkbox("Person00")).toBeChecked();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page).toHaveURL(/page=2/);
-    await expect(rows).toHaveCount(10);
-    await expect(page.getByText(`${tag} Person59`)).toBeVisible();
+    // The next page is appended, so what was selected stays selected.
+    await page.getByRole("button", { name: "Load more", exact: true }).click();
+    await expect(rows).toHaveCount(60);
+    await expect(rows.getByText(`${tag} Person59`)).toBeVisible();
+    await expect(checkbox("Person00")).toBeChecked();
 
-    // Browser Back does not bring an old selection with it.
-    await page.goBack();
-    await expect(rows).toHaveCount(50);
-    await expect(checkbox("Person00")).not.toBeChecked();
-    await page.goForward();
-    await expect(rows).toHaveCount(10);
-
-    // Searching from a later page goes back to the first one, keeps the focus
-    // and drops the selection made on the page that was left.
+    // Searching keeps the focus and drops the selection that left the list.
     await checkbox("Person59").click();
     await expect(checkbox("Person59")).toBeChecked();
     const search = page.getByRole("searchbox", { name: "Search candidates" });
@@ -56,16 +49,10 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     await search.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
     await search.pressSequentially(" Person59", { delay: 60 });
     await expect(rows).toHaveCount(1);
-    await expect(page).not.toHaveURL(/page=/);
     await expect(search).toBeFocused();
     await expect(search).toHaveValue(`${tag} Person59`);
 
     await expect(checkbox("Person59")).not.toBeChecked();
-
-    await page.goto(`/dashboard/candidates?q=${tag}&sort=name&page=2`);
-    await expect(rows).toHaveCount(10);
-    await page.getByRole("button", { name: "Previous", exact: true }).click();
-    await expect(rows).toHaveCount(50);
 
     // Typing alone searches everyone, and never takes the focus away.
     await page.goto("/dashboard/candidates");
