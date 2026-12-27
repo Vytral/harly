@@ -352,6 +352,7 @@
       "email_problem": "Correo no entregado",
       "privacy_request": "Solicitud de borrado de datos",
       "report_schedule_failing": "Un informe programado está fallando",
+      "webhook_paused": "Webhook en pausa por fallos repetidos",
       "scorecard_submitted": "Valoración enviada",
       "task_assigned": "Nueva tarea para ti",
       "task_due": "Tarea pendiente",

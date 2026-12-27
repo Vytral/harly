@@ -144,6 +144,10 @@ insert into api_keys (id, workspace_id, name, type, prefix, last4, hashed_key, s
 insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext, secret_iv, secret_tag, paused_at, filters)
   values ('70000000-0000-4000-8000-000000000903', 'rb-ws', 'https://hooks.rollback.invalid/x', '["candidate.created"]', 'c', 'i', 't', now(), '{"jobIds":["70000000-0000-4000-8000-000000000001"]}');
 
+-- INT-H: a secret rotation half way.
+insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext, secret_iv, secret_tag, previous_secret_ciphertext, previous_secret_iv, previous_secret_tag, secret_switch_at)
+  values ('70000000-0000-4000-8000-000000000905', 'rb-ws', 'https://hooks.rollback.invalid/rotating', '[]', 'new', 'new-iv', 'new-tag', 'old', 'old-iv', 'old-tag', now() + interval '1 day');
+
 -- REC: the held rejection as the review session records it (portal masking reads this).
 insert into activity_events (workspace_id, entity_type, entity_id, type, metadata) values
   ('rb-ws', 'application', '70000000-0000-4000-8000-000000000203', 'application.rejected',

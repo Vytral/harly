@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db, webhookEndpoints, webhookDeliveries } from "@harly/db";
 
 import { dispatchDueWebhooks } from "./dispatch";
+import { endpointWants, jobOfEvent } from "./filters";
 import { buildWebhookEnvelope, type WebhookEvent } from "./events";
 import { notifySlackEvent } from "@/server/notify/slack";
 import { notifyChatEvent, notifyTelegramEvent } from "@/server/notify/dispatch";
@@ -94,9 +95,11 @@ export async function emitWebhookEvent(
         ),
       );
 
-    const subscribed = endpoints.filter((endpoint) =>
-      (Array.isArray(endpoint.events) ? endpoint.events : []).includes(event),
-    );
+    const job = jobOfEvent(database, workspaceId, event, data);
+    const subscribed: typeof endpoints = [];
+    for (const endpoint of endpoints) {
+      if (await endpointWants(endpoint, event, job)) subscribed.push(endpoint);
+    }
     if (subscribed.length > 0) {
       const aggregate = deriveEventAggregate(event, data);
 
@@ -124,6 +127,8 @@ export async function emitWebhookEvent(
           .returning();
 
         if (!row) continue;
+        // A paused endpoint keeps it queued.
+        if (endpoint.pausedAt) continue;
         // Best-effort immediate delivery; the dispatcher is the safety net.
         void dispatchDueWebhooks(1, [row.id]).catch((err) =>
           log.error(err, "deliverWebhook failed"),

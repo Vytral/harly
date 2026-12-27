@@ -352,6 +352,7 @@
       "email_problem": "E-Mail nicht zugestellt",
       "privacy_request": "Antrag auf Datenlöschung",
       "report_schedule_failing": "Geplanter Bericht schlägt fehl",
+      "webhook_paused": "Webhook nach wiederholten Fehlern pausiert",
       "scorecard_submitted": "Bewertungsbogen eingereicht",
       "task_assigned": "Neue Aufgabe für dich",
       "task_due": "Aufgabe fällig",

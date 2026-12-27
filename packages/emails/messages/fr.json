@@ -352,6 +352,7 @@
       "email_problem": "E-mail non distribué",
       "privacy_request": "Demande d’effacement des données",
       "report_schedule_failing": "Un rapport planifié échoue",
+      "webhook_paused": "Webhook suspendu après des échecs répétés",
       "scorecard_submitted": "Fiche d’évaluation envoyée",
       "task_assigned": "Nouvelle tâche pour vous",
       "task_due": "Tâche à échéance",

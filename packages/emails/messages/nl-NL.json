@@ -352,6 +352,7 @@
       "email_problem": "E-mail niet afgeleverd",
       "privacy_request": "Verzoek om gegevens te wissen",
       "report_schedule_failing": "Gepland rapport mislukt steeds",
+      "webhook_paused": "Webhook gepauzeerd na herhaalde fouten",
       "scorecard_submitted": "Scorekaart ingediend",
       "task_assigned": "Nieuwe taak voor je",
       "task_due": "Taak moet af",
