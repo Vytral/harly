@@ -381,7 +381,31 @@
       "bulk_completed": "Sammelaktion abgeschlossen",
       "import_finished": "Import abgeschlossen",
       "interview_times_needed": "Interviewtermine benötigt",
+      "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
+      "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
       "update": "Neuigkeit"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Erinnerung: Wähle einen Termin für dein Gespräch bei {company}",
+    "preview": "Wähle einen Termin für dein Gespräch für {job}.",
+    "heading": "Wähle einen Termin",
+    "body": "Hallo {name}, du hast noch keinen Termin für dein Gespräch für die Stelle <strong>{job}</strong> bei {company} gewählt."
+  },
+  "interviewLinkReady": {
+    "subject": "Dein Link zum Gespräch bei {company}",
+    "preview": "Der Link für dein {type} am {when}.",
+    "heading": "Dein Link ist da",
+    "body": "Hallo {name}, hier ist der Link für dein {type} für die Stelle <strong>{job}</strong> bei {company}.",
+    "outro": "Bewahre diese E-Mail auf, um am Anruf teilzunehmen. Die angehängte Datei aktualisiert deinen Kalender."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} braucht andere Gesprächstermine",
+    "preview": "{name} wartet auf neue Termine für {job}.",
+    "heading": "Neue Termine nötig",
+    "greeting": "Hallo {name},",
+    "note": "{name} hat geschrieben, dass keiner der angebotenen Termine für {job} passt. Die Notiz steht bei der Einladung.",
+    "noSlots": "Für {job} gibt es keine Termine mehr, die du {name} anbieten kannst. Erweitere den Zeitraum oder füge Interviewer hinzu.",
+    "action": "In Harly öffnen"
   }
 }

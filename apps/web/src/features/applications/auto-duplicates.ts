@@ -1,3 +1,4 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
 import { and, eq, or } from "drizzle-orm";
@@ -12,6 +13,8 @@ import { notify } from "@/features/comms/notify";
 
 import { detectCandidateDuplicatesForWorkspace } from "@/features/candidates/duplicate-detection";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
+
+const log = createLogger("auto-duplicates");
 
 /**
  * Flag likely duplicate candidates after application intake when the workspace
@@ -107,10 +110,6 @@ export async function scheduleAutoDuplicateCheck(
       }
     });
   } catch (error) {
-    console.error(
-      "Auto duplicate check failed for candidate",
-      candidateId,
-      error,
-    );
+    log.error({ err: error, candidateId }, "Auto duplicate check failed for candidate");
   }
 }

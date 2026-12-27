@@ -43,6 +43,52 @@ export const invitationEmailSurface = defineSurface({
   observe: async (world) => (await world.deliver()).filter(isInvitationMail),
 });
 
+/** What the cron jobs do to a candidate's invitations without anyone asking. */
+const upkeepSurface = defineSurface({
+  name: "invitation reminders, expiry and unfinished bookings",
+  covers: { emails: ["interview.invitation", "interview.scheduled", "interview.link.ready"] },
+  reveals: "after",
+  acts: true,
+  observe: async (world) => {
+    await forgetRateLimits();
+    const { and, eq } = await import("drizzle-orm");
+    const { db, interviewInvitations, interviews, notifications } = await import("@harly/db");
+    const { completeBookingEffects, sendLinkReadyEmails } = await import("@/features/interviews/effects-sweep");
+    const { expireInvitations, remindUnbookedInvitations } = await import("@/features/scheduling/upkeep");
+    const only = { workspaceId: world.workspaceId };
+    const mine = eq(interviewInvitations.workspaceId, world.workspaceId);
+    const earlier = new Set((await world.deliver()).map(key));
+    const fresh = async () => (await world.deliver()).filter((mail) => !earlier.has(key(mail)));
+
+    const open = await db.select().from(interviewInvitations).where(and(mine, eq(interviewInvitations.status, "open")));
+    const reminded = await remindUnbookedInvitations({ only });
+    const effects = await completeBookingEffects({ only });
+    // The provider makes the link after that confirmation has gone.
+    await fresh();
+    await db
+      .update(interviews)
+      .set({ meetLink: "https://meet.example.test/room", jitsiRoom: "room" })
+      .where(and(eq(interviews.id, world.ids.interview), eq(interviews.status, "scheduled")));
+    await db.update(interviews).set({ source: "self_booked" }).where(eq(interviews.id, world.ids.interview));
+    const linkReady = await sendLinkReadyEmails({ only });
+    const mail = await fresh();
+
+    const expired = await expireInvitations({ only, now: new Date(Date.now() + 11 * 86_400_000) });
+    const seen = await page(world.bookingToken);
+    const told = (
+      await db.select({ type: notifications.type }).from(notifications).where(eq(notifications.workspaceId, world.workspaceId))
+    ).filter((notice) => notice.type === "interview.invitation_expired");
+    // The surfaces after this one find the link as it was.
+    for (const invitation of open) {
+      await db
+        .update(interviewInvitations)
+        .set({ status: "open" })
+        .where(and(eq(interviewInvitations.id, invitation.id), eq(interviewInvitations.status, "expired")));
+    }
+    return { reminded, effects, linkReady, mail, expired, seen, told };
+  },
+});
+
 /** What is on file and what left because of one press on a booked interview. */
 async function booking(world: World, act: (seen: { interviewId: string; startsAt: string }) => Promise<unknown>) {
   await forgetRateLimits();
@@ -65,6 +111,7 @@ async function booking(world: World, act: (seen: { interviewId: string; startsAt
 }
 
 export const schedulingSurfaces: Surface[] = [
+  upkeepSurface,
   defineSurface({
     name: "booking page and its times",
     covers: { routes: ["schedule/[token]/page.tsx"] },

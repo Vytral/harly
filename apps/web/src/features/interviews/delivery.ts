@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
 import {
   candidates,
   db,
+  emailOutbox,
   interviews,
   jobs,
   organization,
@@ -107,6 +108,12 @@ export type DeliveryInput = {
   via?: string;
   /** Throw after recording a provider failure (workflow actions). */
   strict?: boolean;
+  /**
+   * Finishing a run that died part way: an email already queued for this time
+   * (after `since`, when it was moved) is not queued again. Its key would not
+   * stop that, it carries a revision that moved.
+   */
+  resume?: { since?: Date };
   database?: Database;
 };
 
@@ -673,6 +680,32 @@ async function syncCalBooking(
 
 export type InterviewerEmailAction = "scheduled" | "rescheduled" | "canceled";
 
+async function queuedBefore(
+  database: Database,
+  interview: Interview,
+  since: Date | undefined,
+  kind: string,
+  to?: { email: string; action: InterviewerEmailAction },
+): Promise<boolean> {
+  const [row] = await database
+    .select({ id: emailOutbox.id })
+    .from(emailOutbox)
+    .where(
+      and(
+        eq(emailOutbox.workspaceId, interview.workspaceId),
+        eq(emailOutbox.kind, kind),
+        sql`${emailOutbox.payload}->>'interviewId' = ${interview.id}`,
+        sql`${emailOutbox.payload}->>'scheduledAt' = ${interview.scheduledAt.toISOString()}`,
+        since ? sql`${emailOutbox.createdAt} >= ${since.toISOString()}::timestamptz` : undefined,
+        to ? sql`${emailOutbox.payload}->>'recipientEmail' = ${to.email}` : undefined,
+        // The 24 hour reminder names the same time and is another email.
+        to ? sql`${emailOutbox.payload}->>'action' = ${to.action}` : undefined,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 /** Queue one email to one interviewer; the calendar entry travels as an ICS. */
 async function queueInterviewerEmail(input: {
   /** The people on this change who may be told about it. */
@@ -686,9 +719,19 @@ async function queueInterviewerEmail(input: {
   timeZone: string;
   panel: string[];
   database: Database;
+  resume?: { since?: Date };
 }): Promise<void> {
   const { person, interview, context } = input;
   if (!person.email || !input.allowed.has(person.userId)) return;
+  if (
+    input.resume &&
+    (await queuedBefore(input.database, interview, input.resume.since, "interview.interviewer", {
+      email: person.email,
+      action: input.action,
+    }))
+  ) {
+    return;
+  }
   try {
     const tl = await getTranslationsLabels();
     const revision = interview.updatedAt.getTime();
@@ -862,7 +905,11 @@ export async function runInterviewEffects(
   const kind = input.notifyCandidate && !input.externalBooking
     ? candidateEmailKind(input.action, input.change, linkChanged)
     : null;
-  if (kind && context.candidateEmail) {
+  const alreadySent =
+    kind && input.resume ? await queuedBefore(database, row, input.resume.since, kind) : false;
+  if (alreadySent) {
+    result.emailStatus = "skipped";
+  } else if (kind && context.candidateEmail) {
     const tl = await getTranslationsLabels();
     const replyTo = await resolveCandidateReplyTo({
       workspaceId: input.workspaceId,
@@ -957,6 +1004,7 @@ export async function runInterviewEffects(
         timeZone,
         panel: panelNames,
         database,
+        resume: input.resume,
       });
     }
     if (input.action === "updated" && input.previousPeople) {

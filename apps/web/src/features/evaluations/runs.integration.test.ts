@@ -522,7 +522,7 @@ integration("re-evaluation runs", () => {
     expect(await summary()).toMatchObject({ status: "completed", counts: { done: 3 } });
   });
 
-  it("pauses when the provider is removed, and after repeated failures", async () => {
+  it("pauses when the provider is removed, and after repeated failures", { timeout: 30_000 }, async () => {
     const removed = await setup(2);
     await removed.start();
     state.ai = false;

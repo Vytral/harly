@@ -125,6 +125,8 @@ import {
 } from "./deletion-jobs";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 
+const log = createLogger("candidate-actions");
+
 export type CandidateActionState = {
   success: boolean;
   error?: string;
@@ -566,7 +568,7 @@ export async function createCandidateNote(input: {
   } catch (error) {
     const message = t("unableToCreateNote");
 
-    console.error("Failed to create candidate note", error);
+    log.error({ err: error }, "Failed to create candidate note");
 
     return {
       success: false,
@@ -723,7 +725,7 @@ export async function updateCandidateNote(input: {
       },
     };
   } catch (error) {
-    console.error("Failed to update candidate note", error);
+    log.error({ err: error }, "Failed to update candidate note");
     return { success: false, error: t("unableToUpdateNote") };
   }
 }
@@ -775,7 +777,7 @@ export async function deleteCandidateNote(input: {
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch (error) {
-    console.error("Failed to delete candidate note", error);
+    log.error({ err: error }, "Failed to delete candidate note");
     return { success: false, error: t("unableToDeleteNote") };
   }
 }
@@ -1064,7 +1066,7 @@ export async function createCandidate(input: {
         code: "candidateEmailExists",
       };
     }
-    console.error("Failed to create candidate", error);
+    log.error({ err: error }, "Failed to create candidate");
     return { success: false, error: t("unableToCreateCandidate") };
   }
 }
@@ -1223,7 +1225,7 @@ export async function updateCandidateAvatarAction(input: {
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch (error) {
-    console.error("Failed to update candidate avatar", error);
+    log.error({ err: error }, "Failed to update candidate avatar");
     return { success: false, error: t("unableToUpdateAvatar") };
   }
 }
@@ -1375,7 +1377,7 @@ export async function attachCandidateFile(input: {
   } catch (error) {
     const message = t("unableToUploadFile");
 
-    console.error("Failed to attach candidate file", error);
+    log.error({ err: error }, "Failed to attach candidate file");
 
     return { success: false, error: message };
   }
@@ -2058,7 +2060,7 @@ export async function generateEmailDraftAction(input: {
       return { ok: false, error: error.message };
     }
     if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
-    console.error("Email draft AI failed", error);
+    log.error({ err: error }, "Email draft AI failed");
     return {
       ok: false,
       error: t("draftGenerationFailed"),
@@ -2444,7 +2446,7 @@ export async function refineScorecardTextAction(input: {
       return { ok: false, error: error.message };
     }
     if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
-    console.error("Scorecard refine AI failed", error);
+    log.error({ err: error }, "Scorecard refine AI failed");
     return { ok: false, error: t("refinementFailed") };
   }
 }
@@ -2507,7 +2509,7 @@ export async function suggestScorecardAttributesAction(input: {
     return { ok: true, attributes };
   } catch (error) {
     if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
-    console.error("Scorecard attribute AI failed", error);
+    log.error({ err: error }, "Scorecard attribute AI failed");
     return { ok: false, error: t("suggestionFailed") };
   }
 }

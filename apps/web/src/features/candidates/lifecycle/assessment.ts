@@ -39,7 +39,7 @@ export const assessmentLifecycle: CandidateLifecycle = {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("candidate_tags_candidate_id_candidates_id_fk"),
-      export: handled,
+      export: excluded("the team's own labels; authorized exports keep them"),
     },
     tasks: {
       merge: handled,
@@ -109,26 +109,18 @@ export const assessmentLifecycle: CandidateLifecycle = {
     );
   },
   async export({ workspaceId, candidateId }) {
-    const [tags, cards] = await Promise.all([
-      db
-        .select({ label: candidateTags.label, createdAt: candidateTags.createdAt })
-        .from(candidateTags)
-        .where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, candidateId)))
-        .orderBy(asc(candidateTags.label)),
-      db
-        .select({
-          applicationId: scorecards.applicationId,
-          stage: scorecards.stageName,
-          result: scorecards.rating,
-          criteria: scorecards.criteria,
-          createdAt: scorecards.createdAt,
-        })
-        .from(scorecards)
-        .where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId)))
-        .orderBy(asc(scorecards.createdAt), asc(scorecards.id)),
-    ]);
+    const cards = await db
+      .select({
+        applicationId: scorecards.applicationId,
+        stage: scorecards.stageName,
+        result: scorecards.rating,
+        criteria: scorecards.criteria,
+        createdAt: scorecards.createdAt,
+      })
+      .from(scorecards)
+      .where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId)))
+      .orderBy(asc(scorecards.createdAt), asc(scorecards.id));
     return {
-      tags,
       // Criterion names and results only: no comments, notes or names.
       scorecards: cards.map(({ criteria, ...card }) => ({
         ...card,

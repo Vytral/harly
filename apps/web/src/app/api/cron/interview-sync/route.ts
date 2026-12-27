@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { cancelInterviewsAfterRejectionNotice } from "@/features/interviews/closed-applications";
+import {
+  completeBookingEffects,
+  notifyAbandonedSyncs,
+  sendLinkReadyEmails,
+} from "@/features/interviews/effects-sweep";
 import { retryInterviewSyncForWorkspace } from "@/features/interviews/sync-retry";
 import { claimDueInterviewSyncs } from "@/lib/interviews/sync-ledger";
 import { authorizeCron } from "@/server/cron-auth";
@@ -26,6 +31,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const afterRejection = await cancelInterviewsAfterRejectionNotice();
+    // Before the ledger claim: what this creates is then not due for a retry.
+    const effects = await completeBookingEffects();
     const workerId = `interview-sync:${randomUUID()}`;
     const claimed = await claimDueInterviewSyncs({
       workerId,
@@ -47,14 +54,21 @@ export async function POST(request: NextRequest) {
       (result) => result.status === "fulfilled" && result.value.success,
     ).length;
     const failed = results.length - succeeded;
+    const linkReady = await sendLinkReadyEmails();
+    const abandoned = await notifyAbandonedSyncs();
 
     const counters = {
       afterRejection,
       claimed: claimed.length,
       succeeded,
       failed,
+      effectsCompleted: effects.completed,
+      effectsFailed: effects.failed,
+      effectsAbandoned: effects.gaveUp,
+      linkReady,
+      abandoned,
     };
-    await run.finish(failed > 0 ? "failed" : "succeeded", counters);
+    await run.finish(failed + effects.failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {
     await run.finish("failed", {}, error);

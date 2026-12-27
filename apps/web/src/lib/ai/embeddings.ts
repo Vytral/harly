@@ -1,9 +1,11 @@
 import "server-only";
 
-import { embed, cosineSimilarity as aiCosineSimilarity } from "ai";
+import { cosineSimilarity as aiCosineSimilarity } from "ai";
+import { embed } from "@/lib/ai/generate";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
+import { reportAiCall } from "@/lib/ai/health";
 import { safeAiFetch } from "@/lib/ai/safe-fetch";
 import { meterCall, estimateTokens } from "@/lib/ai/metered";
 import { getProvider, type AiModelConfig } from "@/lib/ai/providers";
@@ -35,7 +37,9 @@ export async function embedText(config: AiModelConfig, text: string): Promise<nu
   );
   let result;
   try {
-    result = await embed({ model: openai.embeddingModel(EMBEDDING_MODEL_ID), value });
+    result = await reportAiCall(config.healthWorkspaceId, () =>
+      embed({ model: openai.embeddingModel(EMBEDDING_MODEL_ID), value }),
+    );
   } catch (error) {
     await meter.failed(error);
     throw error;

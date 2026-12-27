@@ -73,12 +73,6 @@
    "createdAt": "<time>"
   }
  ],
- "tags": [
-  {
-   "label": "mineword wrote this",
-   "createdAt": "<time>"
-  }
- ],
  "consents": [
   {
    "type": "data_processing",
@@ -206,6 +200,7 @@
    "decidedBy": "team member"
   }
  ],
+ "filesNotIncluded": 0,
  "messagesNotIncluded": 0,
  "candidateRequests": [
   {

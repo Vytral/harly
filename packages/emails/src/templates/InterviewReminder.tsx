@@ -22,6 +22,8 @@ export type InterviewReminderProps = {
   duration?: string;
   /** What the team chose to tell the candidate. Never the internal interview notes. */
   candidateMessage?: string;
+  /** Not the 24 hour reminder: the video link that was missing now exists. */
+  linkReady?: boolean;
   /** Self-booked only: where the candidate changes or cancels it. */
   manageUrl?: string;
 };
@@ -43,8 +45,10 @@ export function interviewReminderSubject({
   companyName,
   jobTitle,
   locale,
-}: Pick<InterviewReminderProps, "companyName" | "jobTitle" | "locale">) {
-  return (emailTranslator(locale) as unknown as Copy)("interviewReminder.subject", { company: companyName, job: jobTitle });
+  linkReady,
+}: Pick<InterviewReminderProps, "companyName" | "jobTitle" | "locale" | "linkReady">) {
+  const copy = linkReady ? "interviewLinkReady" : "interviewReminder";
+  return (emailTranslator(locale) as unknown as Copy)(`${copy}.subject`, { company: companyName, job: jobTitle });
 }
 
 export function InterviewReminder({
@@ -62,9 +66,11 @@ export function InterviewReminder({
   location,
   duration,
   candidateMessage,
+  linkReady,
   manageUrl,
 }: InterviewReminderProps) {
   const t = emailTranslator(locale) as unknown as Copy;
+  const intro = linkReady ? "interviewLinkReady" : "interviewReminder";
   const joinUrl = meetingUrl(location);
   const rows = [
     { label: t("interviewReminder.time"), value: when },
@@ -74,7 +80,7 @@ export function InterviewReminder({
   ];
   return (
     <WorkspaceLayout
-      preview={t("interviewReminder.preview", { type: interviewType.toLowerCase(), when })}
+      preview={t(`${intro}.preview`, { type: interviewType.toLowerCase(), when })}
       locale={locale}
       companyName={companyName}
       companyLogoUrl={companyLogoUrl}
@@ -83,10 +89,10 @@ export function InterviewReminder({
       hideBranding={hideBranding}
     >
       <Text className="text-[40px] leading-[1.05] tracking-[-1px] font-inter text-fg m-0 mb-3.5 font-medium">
-        {t("interviewReminder.heading")}
+        {t(`${intro}.heading`)}
       </Text>
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t.rich("interviewReminder.body", {
+        {t.rich(`${intro}.body`, {
           name: candidateName,
           type: interviewType.toLowerCase(),
           job: jobTitle,
@@ -102,7 +108,7 @@ export function InterviewReminder({
       <ManageBookingLink url={manageUrl} locale={locale} />
 
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t("interviewReminder.outro")}
+        {t(`${intro}.outro`)}
       </Text>
     </WorkspaceLayout>
   );
