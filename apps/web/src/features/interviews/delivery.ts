@@ -697,6 +697,13 @@ async function queueInterviewerEmail(input: {
       userId: person.userId,
       mode: "now",
       kind: "interview.interviewer",
+      about: {
+        type: `interview.${input.action}`,
+        applicationId: interview.applicationId,
+        candidateId: interview.candidateId,
+        jobId: interview.jobId,
+        interviewAt: interview.scheduledAt,
+      },
       payload: {
         recipientEmail: person.email,
         recipientName: person.name ?? undefined,
@@ -723,11 +730,13 @@ async function queueInterviewerEmail(input: {
       actorId: input.actorUserId,
       database: input.database,
     });
-    await processEmailOutbox({
-      ids: [outboxId],
-      workspaceId: input.workspaceId,
-      database: input.database,
-    });
+    if (outboxId) {
+      await processEmailOutbox({
+        ids: [outboxId],
+        workspaceId: input.workspaceId,
+        database: input.database,
+      });
+    }
   } catch (error) {
     // The interview is saved and the calendar event exists: a missing
     // internal email must not fail the change.

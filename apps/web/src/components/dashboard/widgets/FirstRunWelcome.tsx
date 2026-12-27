@@ -71,7 +71,7 @@ export function FirstRunWelcome({
       icon: Upload,
       title: t("importTitle"),
       text: t("importText"),
-      href: "/dashboard/candidates?import=csv" as Route,
+      href: "/dashboard/candidates/import?source=csv" as Route,
       done: doneKeys.has("pipeline_candidates"),
     },
   ];

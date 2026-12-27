@@ -11,7 +11,7 @@ import { attachCandidateFile, createCandidate } from "@/features/candidates/acti
 import { uploadCandidateResume } from "@/features/candidates/resume-upload-client";
 import { getResumeFileValidationError } from "@/lib/storage-validation";
 import { Callout } from "@/components/ui/callout";
-import type { ImportJobOption } from "@/features/candidates/import/ImportCandidatesDrawer";
+import type { ImportJobOption } from "@/features/imports/ui/SourceSetup";
 import type { WorkspaceMemberOption } from "@/features/jobs/hiring-team-data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

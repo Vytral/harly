@@ -29,6 +29,7 @@ import {
   organization,
   workspaceSettings,
 } from "@harly/db";
+import { applicantSql } from "@/features/applications/imported";
 import { notify } from "@/features/comms/notify";
 import { publishPersistedDomainEvents } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
@@ -229,7 +230,7 @@ export async function listJobsWithStats() {
       applicants: sql<number>`count(${applications.id})::int`,
       activeApplicants: sql<number>`count(*) filter (where ${applications.status} = 'active')::int`,
       hiredApplicants: sql<number>`count(*) filter (where ${applications.status} = 'hired')::int`,
-      newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
+      newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz and ${applicantSql()})::int`,
     })
     .from(jobs)
     .leftJoin(

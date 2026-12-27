@@ -116,7 +116,7 @@ import { getCriteria, publishDraft, saveDraft } from "./criteria";
 import { evaluateApplication } from "./evaluate";
 
 /** Kinds that only ever go to the team. */
-const TEAM_KINDS = ["application.received.recruiter", "interview.interviewer", "report.scheduled"];
+const TEAM_KINDS = ["application.received.recruiter", "interview.interviewer", "report.scheduled", "team.digest"];
 
 const publicPage = (name: string, load: () => Promise<{ default: unknown }>, params: Record<string, string>) =>
   defineSurface({

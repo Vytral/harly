@@ -471,6 +471,50 @@ applications, Harly asks which application it applies to. Hired candidates can't
 be moved to the trash, and the pipeline board leaves out candidates in the
 trash.
 
+### Actions on many people
+
+Small selections act at once, as before: up to 100 applications for move,
+reject, hire, withdraw and reactivate, 200 for owners and 50 people for email.
+A larger selection, **every match of a filter**, and **Add tag** or **Add to
+talent pool** of any size run in the background, up to 10,000 people at a time.
+From the candidates list those are reject, set owner, add tag, add to talent
+pool and email; the pipeline list also has move. Hiring, reactivating and moving
+to the trash stay one request at a time, and the board keeps its limits.
+
+1. Choose what to do, then **Review**. Harly counts exactly who it applies to and
+   who is left out, by reason, with a few names. For email it shows how many get
+   one and a sample.
+2. Confirm. The selection is fixed at that moment: people who start matching
+   later are not added, and anyone whose application changed after the review is
+   left out.
+3. Watch the progress or leave the page. **Stop** ends it before the next person;
+   what is done stays done.
+4. **View results** lists who was done, left out or failed, with the reason, and
+   downloads it as CSV. **Retry** runs the failed ones again. The result stays on
+   the page for a day.
+
+Each person is checked again when their turn comes: still in the stage you saw,
+still open, not merged or anonymized, and still within your role. If you lose the
+permission or leave the workspace, the rest fails. Candidate email follows the
+[stage email rule](#stage-email-rule), and nobody gets more than one email from
+one action. People who cannot be emailed right now are left out. People whose
+role is limited to certain jobs only act on those jobs, and only the person who
+started an action can see it.
+
+A rejection keeps its reason and note, and can hold the email. People with a sent
+offer are left out unless you include them, which withdraws the offer. An offer
+waiting for a signature at an outside provider is always rejected one at a time.
+
+**Undo** is offered after a move or a rejection until one of its emails has been
+sent. It puts each application back if nothing changed it since, without emailing
+anyone. It does not restore withdrawn offers or canceled interviews.
+
+Webhooks and automations receive every change, one per person; automation rate
+limits apply, so their runs can trail behind. Team members get **one** notice per
+action instead of one per person, chat integrations get none, and a new owner is
+told once. Harly deletes finished actions after 90 days; the changes stay in each
+record's timeline.
+
 ### Filter the candidate list
 
 A filter can hold several values: **Stage: Screening, Interview** matches either
@@ -484,9 +528,10 @@ The pipeline board and list have the same filters except department, job and
 stage, which the job picker and the columns or tabs cover. They search name,
 email and application source. Counts on columns and tabs reflect the filters.
 
-On the pipeline, **Select all in this column** (board) and **Select all
-matching** (list) also select applications that are not loaded yet, up to 200.
-The limits of each [bulk action](#bulk-actions-and-search) still apply.
+On the pipeline, **Select all in this column** (board) selects applications that
+are not loaded yet, up to 200. **Select all matching** (list) and **Select all
+that match** (candidates) reach every match; past what one request takes, the
+action runs as a [background action](#actions-on-many-people).
 
 The list loads 50 people at a time. **Load more** adds the next ones and keeps
 your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
@@ -620,36 +665,65 @@ candidates.
 
 ## Import candidates
 
-People who can edit candidates on a job can import them into it from a CSV file
-or a supported ATS with **Candidates → Import candidates**. Select the job first.
-The job must be published and accepting applications.
+People who can edit candidates on a job can import them into it from a CSV file,
+Ashby, Lever, Workable or JOIN. Open **Candidates → Import candidates** (the
+**Imports** page), choose the source, then the job. The job must be published and
+accepting applications.
 
-An import runs in the background. You can close the window, and it continues
-after a restart. Open the dialog again to follow it, pause it, resume it or
-cancel it. Candidates already added stay when you cancel. Only one import per
-source can be active in a workspace.
+### What an import brings
 
-Importing is silent. Imported people get no email, nobody is notified of new
-applicants, and no automation or webhook runs. Turn on **Run automations and
-webhooks for imported applications** for one import if you want them to. The
-person who started the import is told when it finishes.
+Each source page lists what comes over and what does not. In every case:
 
-Importing again is safe. Harly remembers which source record became which
-candidate and application, so nobody and nothing is added twice, even after you
-rejected the application or changed the email address. An existing candidate
-with the same email is reused and their profile is not overwritten. Candidates
-in the trash are skipped, and an anonymized person is never brought back.
+- Everyone goes into the one job you choose, in its first stage, dated the day of
+  the import. Other jobs, closed jobs, drafts, stages, outcomes and application
+  dates are not imported.
+- Notes, feedback, scorecards, messages, interviews and offers are not imported.
+- People are matched by email address only. Someone already in Harly is added to
+  the job and their profile is not changed. Harly does not look for the same
+  person under another address during an import.
+- Running an import again adds only what is missing. It does not update anyone.
+- If you permanently erased or anonymized a person, Harly no longer knows them.
+  Importing them again creates a new profile.
 
-An import holds up to 50,000 people from an ATS. A CSV file holds up to 500 rows.
-When an import ends, the summary lists each row that did not get in and why, and
-lets you retry the ones that failed for a passing reason.
+### Check, then start
+
+Nothing is added until you start it. For a CSV file, choose which column holds
+which field. Harly then lists every row with what would happen to it: new
+profile, added to the job as an existing person, already in the job, in the
+trash, anonymized, the same email as an earlier row, invalid or unreadable.
+An import that is not started within 24 hours is discarded.
+
+An import is silent by default. Imported people get no email, nobody is notified
+of new applicants, they are not counted as new applicants on jobs, and no
+automation or webhook runs. You can turn on **Treat them as new applications**
+before starting. Automations you enabled may then email them, and that cannot be
+taken back. Reports count imported people by their import date, under the source
+`csv_import`.
+
+No reply-date notice is raised for an imported person until someone on your team
+moves them to another stage.
+
+An import holds up to 50,000 people. A CSV file can be up to 20 MB.
+
+### While it runs, and afterwards
+
+An import runs in the background. You can leave the page and find it again on the
+**Imports** page, where you can pause, resume or cancel it. People already added
+stay when you cancel. Only one import per source can be active in a workspace.
+The person who started an import is told when it finishes. That person, and
+members who manage integrations and can edit candidates on the job, see it.
+
+The finished import shows what was added and what was not, with the reason. You
+can retry records that failed for a passing reason and download the results as a
+CSV file that is safe to open in a spreadsheet. Email addresses of records that
+were not added are erased a week after the import ends.
 
 ### Source credentials
 
 An ATS import needs a credential from that system. Harly stores it encrypted
 only while the import needs it, for at most 72 hours, and erases it when the
-import finishes, fails or is cancelled. **Forget the credential now** erases it
-at once and stops the import until you enter it again. The credential is never
+import finishes, fails or is cancelled. **Forget now** on the import's page erases
+it at once, and an import that still needs it stops until you enter it again. The credential is never
 shown again, logged or exported.
 
 A run also stops if the person who started it loses permission to add candidates

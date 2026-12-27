@@ -125,13 +125,12 @@ export const baseJobs: Job[] = [
     name: "team-digests",
     path: "/api/cron/team-digests",
     intervalMs: 5 * 60_000,
-    doesNoWorkYet: true,
+    timeoutMs: 150_000,
   },
   {
     name: "bulk-operations",
     path: "/api/cron/bulk-operations",
     intervalMs: 10_000,
-    doesNoWorkYet: true,
   },
   {
     name: "imports",

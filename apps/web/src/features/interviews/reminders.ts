@@ -214,12 +214,18 @@ async function queueReminderEmails(
   for (const person of people) {
     const mode = modes.get(person.userId) ?? "off";
     if (!person.email || mode === "off") continue;
-    ids.push(
-      await enqueueTeamEmail({
+    const id = await enqueueTeamEmail({
         workspaceId,
         userId: person.userId,
         mode,
         kind: "interview.interviewer",
+        about: {
+          type: "interview.scheduled",
+          applicationId: interview.applicationId,
+          candidateId: interview.candidateId,
+          jobId: interview.jobId,
+          interviewAt: interview.scheduledAt,
+        },
         payload: {
           recipientEmail: person.email,
           recipientName: person.name ?? undefined,
@@ -241,8 +247,8 @@ async function queueReminderEmails(
           candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
         },
         dedupeKey: `interview:${interview.id}:reminder:${person.userId}:${scheduledAt}`,
-      }),
-    );
+      });
+    if (id) ids.push(id);
   }
   await processEmailOutbox({ ids, workspaceId });
 }
@@ -273,6 +279,11 @@ export async function chaseInterviewFeedback(
           userId: request.userId,
           mode,
           kind: "interview.interviewer",
+          about: {
+            type: "interview.feedback_due",
+            applicationId: request.applicationId,
+            candidateId: request.candidateId,
+          },
           payload: {
             recipientEmail: request.userEmail,
             recipientName: request.userName ?? undefined,
@@ -288,7 +299,9 @@ export async function chaseInterviewFeedback(
           },
           dedupeKey: `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
         });
-        await processEmailOutbox({ ids: [outboxId], workspaceId: request.workspaceId });
+        if (outboxId) {
+          await processEmailOutbox({ ids: [outboxId], workspaceId: request.workspaceId });
+        }
       }
       nudged += 1;
     } catch (error) {
