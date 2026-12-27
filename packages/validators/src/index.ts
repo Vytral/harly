@@ -276,16 +276,29 @@ export const applicationBulkCreateSchema = z.object({
   source: z.string().trim().min(1).max(60).optional(),
 });
 
+/** Only events about these jobs. Null, or both lists empty, is every job. */
+export const webhookFiltersSchema = z.object({
+  jobIds: z.array(z.uuid()).max(500).optional(),
+  departments: z.array(z.string().trim().min(1).max(160)).max(100).optional(),
+});
 export const webhookCreateSchema = z.object({
   url: z.url(),
   events: z.array(z.string().trim().min(1).max(120)).min(1).max(100),
   description: nullableString,
+  filters: webhookFiltersSchema.nullish(),
 });
 export const webhookUpdateSchema = z.object({
   url: z.url().optional(),
   events: z.array(z.string().trim().min(1).max(120)).min(1).max(100).optional(),
   enabled: z.boolean().optional(),
   description: nullableString,
+  filters: webhookFiltersSchema.nullish(),
+  paused: z.boolean().optional(),
+});
+export const webhookBulkReplaySchema = z.object({
+  since: z.iso.datetime({ offset: true }),
+  status: z.array(z.enum(["failed", "dead_letter"])).min(1).max(2).optional(),
+  limit: z.number().int().min(1).max(500).optional(),
 });
 export const webhookDeliveryReplaySchema = z.object({}).strict();
 

@@ -119,18 +119,26 @@ export const portalActionSurfaces: Surface[] = [
   ),
 ];
 
+async function applyFromPortal(world: Parameters<Surface["observe"]>[0], jobId: string) {
+  const { submitPortalApplicationAction } = await import("@/features/portal/apply-actions");
+  const form = new FormData();
+  form.set("portalPerson", world.ids.candidate);
+  form.set("firstName", "Casey");
+  form.set("lastName", "Doe");
+  form.set("consentGiven", "true");
+  const result = await submitPortalApplicationAction({ jobId }, { status: "idle" }, form);
+  // The new id differs between the twins by construction.
+  return { ok: result.status === "success", error: result.message ?? result.fieldErrors };
+}
+
 /** Applying again changes the most, so it runs last (see `index.ts`). */
 export const applyAgainSurfaces: Surface[] = [
-  action("apply to another job from the portal", ["portal/actions#applyToJobAction"], "never", async (world) => {
-    const { applyToJobAction } = await import("@/features/portal/actions");
-    const result = await applyToJobAction({ jobId: world.ids.otherJob, answers: {}, consentGiven: true });
-    return { ok: result.ok, error: result.error };
-  }),
-  action("apply again from the portal", ["portal/actions#applyToJobAction"], "after", async (world) => {
-    const { applyToJobAction } = await import("@/features/portal/actions");
-    const result = await applyToJobAction({ jobId: world.ids.job, answers: {}, consentGiven: true });
-    return { ok: result.ok, error: result.error };
-  }),
+  action("apply to another job from the portal", ["portal/apply-actions#submitPortalApplicationAction"], "never", (world) =>
+    applyFromPortal(world, world.ids.otherJob),
+  ),
+  action("apply again from the portal", ["portal/apply-actions#submitPortalApplicationAction"], "after", (world) =>
+    applyFromPortal(world, world.ids.job),
+  ),
   defineSurface({
     name: "apply again from the public API",
     covers: { routes: ["api/public/v1/jobs/[slug]/applications/route.ts"] },

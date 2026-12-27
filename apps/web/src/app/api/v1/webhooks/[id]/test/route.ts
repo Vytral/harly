@@ -40,7 +40,7 @@ export const POST = withApi(
       })
       .returning();
 
-    const summary = await dispatchDueWebhooks(1, [delivery.id]);
+    const summary = await dispatchDueWebhooks(1, [delivery.id], { includePaused: true });
     const delivered = summary.success > 0;
     const status = delivered
       ? "success"

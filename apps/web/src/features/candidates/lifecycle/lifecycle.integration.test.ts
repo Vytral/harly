@@ -188,7 +188,7 @@ describe.skipIf(!runPipelineIntegration)("candidate lifecycle (database)", { tim
     await cleanAnonymizedCandidate(mine.candidateId, fx.workspaceId);
     const settled = await rowsOf(fx.workspaceId);
 
-    await expect(merge(fx, keep.candidateId, gone.candidateId)).rejects.toThrow("Candidate not found.");
+    await expect(merge(fx, keep.candidateId, gone.candidateId)).rejects.toThrow("These records were already merged.");
     expect(await anonymize(fx, mine.candidateId)).toBe("failed");
     expect(await anonymize(fx, gone.candidateId)).toBe("skipped_merged");
     expect(await cleanAnonymizedCandidate(mine.candidateId, fx.workspaceId)).toBe("cleaned");

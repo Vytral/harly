@@ -485,6 +485,23 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     await change(tx, out, "webhooks_off", "webhook_endpoints", "id", endpoint.id, { enabled: false });
   }
 
+  // 7b. 0.6 signs with one secret. Half way through a rotation that has to be the
+  //     outgoing one, which is what signs the usual header until the switch.
+  const rotating = await tx`select id, url, secret_switch_at, previous_secret_ciphertext, previous_secret_iv, previous_secret_tag
+    from webhook_endpoints where secret_switch_at > now() and previous_secret_ciphertext is not null`;
+  for (const endpoint of rotating) {
+    await change(tx, out, "webhooks_secret", "webhook_endpoints", "id", endpoint.id, {
+      secret_ciphertext: endpoint.previous_secret_ciphertext,
+      secret_iv: endpoint.previous_secret_iv,
+      secret_tag: endpoint.previous_secret_tag,
+    });
+  }
+  if (rotating.length > 0) {
+    out.warnings.push(
+      `${rotating.length} webhook secret rotations are half way. 0.6 signs with the old secret until you upgrade again: a receiver that already dropped it must take it back.`,
+    );
+  }
+
   // 8. 0.6 retention does not know talent consent and anonymisation is final.
   const consenting = await tx`
     select s.organization_id as id from workspace_settings s

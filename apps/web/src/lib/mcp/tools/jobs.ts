@@ -567,7 +567,7 @@ const jobsDuplicate = defineMcpTool({
   name: "jobs_duplicate",
   title: "Duplicate a job",
   description:
-    "Create a new DRAFT job by copying an existing one's content: title (suffixed ' (copy)' unless you give one), description, sections, salary, location, keywords and application form. Candidates, custom stages and the hiring team are not copied (the new job gets the default stages and you as recruiter). Not idempotent. Returns the new job.",
+    "Create a new DRAFT job from an existing one: title (suffixed ' (copy)' unless you give one), posting content and settings, pipeline stages and their rules, application questions, document requirements, interview kits and evaluation criteria (as an unpublished draft). Candidates, the hiring team, links, history, automations, publication and the closing date are not copied; you are its recruiter. Not idempotent. Returns the new job.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:create",

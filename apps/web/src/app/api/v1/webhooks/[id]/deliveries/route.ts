@@ -3,9 +3,9 @@ import type { z } from "zod";
 
 import {
   getWebhookEndpoint,
-  listWebhookDeliveries,
   serializeDelivery,
 } from "@/features/developers/data";
+import { searchWebhookDeliveries } from "@/features/developers/delivery-log";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { listWebhookDeliveriesContract } from "@/server/api/contracts/webhooks";
 import { apiOk, withApi } from "@/server/api/respond";
@@ -21,14 +21,20 @@ export const GET = withApi(
         workspaceId: auth.workspaceId,
         id: params.id,
       });
-      const deliveries = await listWebhookDeliveries({
+      const limit = q.limit ?? parseLimit(null);
+      const { rows, nextCursor } = await searchWebhookDeliveries({
         caller: auth,
         workspaceId: auth.workspaceId,
         endpointId: params.id,
-        limit: q.limit ?? parseLimit(null),
+        limit,
         status: q.status,
+        event: q.event,
+        search: q.search,
+        cursor: q.cursor,
       });
-      return apiOk(deliveries.map(serializeDelivery));
+      return apiOk(rows.map(serializeDelivery), {
+        pagination: { nextCursor, hasMore: nextCursor !== null, limit },
+      });
     },
   ),
 );

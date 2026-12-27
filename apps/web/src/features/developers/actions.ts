@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray } from "drizzle-orm";
+import { ApiError } from "@harly/api";
 import { getTranslations } from "@/i18n/server";
 
 import { db, webhookDeliveries, webhookDeliveryAttempts } from "@harly/db";
@@ -24,13 +25,19 @@ import {
   createWebhookEndpoint,
   deleteWebhookEndpoint,
   getWebhookEndpoint,
-  listWebhookDeliveries,
-  replayWebhookDelivery,
+  finishWebhookSecretRotation,
   revokeApiKey,
   rotateWebhookSecret,
   serializeDelivery,
   updateWebhookEndpoint,
 } from "@/features/developers/data";
+import {
+  replayFailedWebhookDeliveries,
+  replayWebhookDelivery,
+  searchWebhookDeliveries,
+} from "@/features/developers/delivery-log";
+import { WebhookRefusal } from "@/features/developers/webhook-refusal";
+import type { WebhookFilters } from "@/server/webhooks/filters";
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
@@ -40,6 +47,17 @@ const SETTINGS_PATH = "/settings/developers";
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+/** A refusal Harly understands, and a rate limit, in the reader's language. */
+function webhookError(
+  error: unknown,
+  t: (key: string) => string,
+  fallback: string,
+): string {
+  if (error instanceof WebhookRefusal) return t(error.reason);
+  if (error instanceof ApiError && error.code === "rate_limited") return t("tooMany");
+  return errorMessage(error, fallback);
 }
 
 export async function createApiKeyAction(input: {
@@ -104,6 +122,7 @@ export async function createWebhookAction(input: {
   url: string;
   events: string[];
   description?: string;
+  filters?: WebhookFilters | null;
 }): Promise<DevActionResult & { secret?: string }> {
   assertNotDemo();
   const t = await getTranslations("server.developers.actions");
@@ -116,6 +135,7 @@ export async function createWebhookAction(input: {
       url: input.url,
       events: input.events,
       description: input.description ?? null,
+      filters: input.filters ?? null,
       createdById: user.id,
     });
     revalidatePath(SETTINGS_PATH);
@@ -123,7 +143,7 @@ export async function createWebhookAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: errorMessage(error, t("createWebhookFailed")),
+      error: webhookError(error, t, t("createWebhookFailed")),
     };
   }
 }
@@ -134,6 +154,8 @@ export async function updateWebhookAction(input: {
   events?: string[];
   enabled?: boolean;
   description?: string | null;
+  filters?: WebhookFilters | null;
+  paused?: boolean;
 }): Promise<DevActionResult> {
   assertNotDemo();
   const t = await getTranslations("server.developers.actions");
@@ -147,6 +169,8 @@ export async function updateWebhookAction(input: {
         events: input.events,
         enabled: input.enabled,
         description: input.description,
+        filters: input.filters,
+        paused: input.paused,
       },
     });
     revalidatePath(SETTINGS_PATH);
@@ -154,7 +178,7 @@ export async function updateWebhookAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: errorMessage(error, t("updateWebhookFailed")),
+      error: webhookError(error, t, t("updateWebhookFailed")),
     };
   }
 }
@@ -179,6 +203,7 @@ export async function deleteWebhookAction(
 
 export async function rotateWebhookSecretAction(
   id: string,
+  overlapHours?: number,
 ): Promise<DevActionResult & { secret?: string }> {
   assertNotDemo();
   const t = await getTranslations("server.developers.actions");
@@ -187,39 +212,57 @@ export async function rotateWebhookSecretAction(
     const { secret } = await rotateWebhookSecret({
       workspaceId: organization.id,
       id,
+      overlapHours,
     });
     revalidatePath(SETTINGS_PATH);
     return { ok: true, secret };
   } catch (error) {
-    return {
-      ok: false,
-      error: errorMessage(error, t("rotateSecretFailed")),
-    };
+    return { ok: false, error: webhookError(error, t, t("rotateSecretFailed")) };
   }
 }
 
+export async function finishWebhookRotationAction(id: string): Promise<DevActionResult> {
+  assertNotDemo();
+  const t = await getTranslations("server.developers.actions");
+  try {
+    const { organization } = await requirePermission("integrations:manage");
+    await finishWebhookSecretRotation({ workspaceId: organization.id, id });
+    revalidatePath(SETTINGS_PATH);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: webhookError(error, t, t("rotateSecretFailed")) };
+  }
+}
+
+export type DeliveryView = ReturnType<typeof serializeDelivery> & { durationMs: number | null };
+
 export async function listWebhookDeliveriesAction(
   endpointId: string,
-): Promise<
-  DevActionResult & {
-    deliveries?: Array<
-      ReturnType<typeof serializeDelivery> & { durationMs: number | null }
-    >;
-  }
-> {
+  query: {
+    status?: "pending" | "processing" | "success" | "failed" | "dead_letter";
+    event?: string;
+    search?: string;
+    cursor?: string;
+  } = {},
+): Promise<DevActionResult & { deliveries?: DeliveryView[]; nextCursor?: string | null }> {
   const t = await getTranslations("server.developers.actions");
   try {
     const { organization } = await requirePermission("integrations:manage");
     await getWebhookEndpoint({ workspaceId: organization.id, id: endpointId });
-    const deliveries = await listWebhookDeliveries({
+    const { rows, nextCursor } = await searchWebhookDeliveries({
       workspaceId: organization.id,
       endpointId,
+      status: query.status,
+      event: query.event,
+      search: query.search,
+      cursor: query.cursor,
       limit: 20,
     });
-    const durations = await lastAttemptDurations(deliveries.map((d) => d.id));
+    const durations = await lastAttemptDurations(rows.map((d) => d.id));
     return {
       ok: true,
-      deliveries: deliveries.map((delivery) => ({
+      nextCursor,
+      deliveries: rows.map((delivery) => ({
         ...serializeDelivery(delivery),
         durationMs: durations.get(delivery.id) ?? null,
       })),
@@ -248,10 +291,29 @@ export async function replayWebhookDeliveryAction(input: {
     revalidatePath(SETTINGS_PATH);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: errorMessage(error, t("replayDeliveryFailed")),
-    };
+    return { ok: false, error: webhookError(error, t, t("replayDeliveryFailed")) };
+  }
+}
+
+/** Replay what failed in the last `hours`, up to 500 at a time. */
+export async function replayFailedWebhooksAction(input: {
+  endpointId: string;
+  hours: number;
+}): Promise<DevActionResult & { queued?: number; skipped?: number; hasMore?: boolean }> {
+  assertNotDemo();
+  const t = await getTranslations("server.developers.actions");
+  try {
+    const { organization } = await requirePermission("integrations:manage");
+    const hours = Math.min(Math.max(Math.floor(input.hours) || 24, 1), 24 * 90);
+    const result = await replayFailedWebhookDeliveries({
+      workspaceId: organization.id,
+      endpointId: input.endpointId,
+      since: new Date(Date.now() - hours * 3_600_000),
+    });
+    revalidatePath(SETTINGS_PATH);
+    return { ok: true, ...result };
+  } catch (error) {
+    return { ok: false, error: webhookError(error, t, t("replayDeliveryFailed")) };
   }
 }
 
@@ -325,7 +387,7 @@ export async function testWebhookAction(id: string): Promise<WebhookTestResult> 
         status: "pending",
       })
       .returning();
-    const summary = await dispatchDueWebhooks(1, [delivery.id]);
+    const summary = await dispatchDueWebhooks(1, [delivery.id], { includePaused: true });
     const [row] = await db
       .select()
       .from(webhookDeliveries)

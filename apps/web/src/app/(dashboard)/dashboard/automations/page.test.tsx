@@ -28,6 +28,18 @@ vi.mock("@/features/automations/data", () => ({
   listPendingWorkflowApprovals,
   serializeWorkflow,
 }));
+const actor = { workspaceId: "workspace-1", userId: "user-1" };
+vi.mock("@/features/search/workspace-search", () => ({ resolveSearchActor: async () => actor }));
+vi.mock("@/features/automations/activity/data", () => ({
+  countAttention: async () => 0,
+  listWorkflowStats: async () => [],
+  listAttention: vi.fn(),
+  listRuns: vi.fn(),
+}));
+vi.mock("@/features/automations/activity/ui/AutomationsTabs", () => ({
+  AutomationsTabs: () => null,
+}));
+vi.mock("@/features/automations/activity/ui/RunList", () => ({ RunList: () => null }));
 vi.mock("@/features/automations/AutomationsManager", () => ({
   AutomationsManager: () => null,
 }));
@@ -94,10 +106,7 @@ describe("Automations page demo branch", () => {
     expect(requirePagePermission).toHaveBeenCalledWith("automations:manage");
     expect(listWorkflows).toHaveBeenCalledWith("workspace-1");
     expect(getWorkspaceAutomationPolicy).toHaveBeenCalledWith("workspace-1");
-    expect(listPendingWorkflowApprovals).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      actorId: "user-1",
-    });
+    expect(listPendingWorkflowApprovals).toHaveBeenCalledWith({ actor });
     expect((page as ReactElement).type).not.toBe(AutomationsDemo);
   });
 });

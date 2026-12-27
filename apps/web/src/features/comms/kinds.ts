@@ -223,10 +223,10 @@ export const NOTIFICATION_KINDS = {
       "report.schedule_failing",
       "ai_budget_threshold",
       "integration.needs_reconnect",
+      "webhook.paused",
     ],
     planned: [
       "automation.failing",
-      "webhook.paused",
     ],
     inAppLocked: true,
   }),

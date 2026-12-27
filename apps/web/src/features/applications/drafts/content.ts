@@ -67,6 +67,8 @@ const contentSchema = z.object({
   skills: z.array(z.string().max(100)).max(100).optional(),
   experienceYears: z.number().min(0).max(80).optional(),
   fromResume: z.array(z.enum(DRAFT_TEXT_FIELDS)).max(DRAFT_TEXT_FIELDS.length).optional(),
+  /** A signed-in candidate chose not to send the resume on their profile. */
+  skipProfileResume: z.boolean().optional(),
   /** The form as it was when this was typed. */
   form: z.object({
     questions: z.record(z.string().max(100), z.string().max(20)),

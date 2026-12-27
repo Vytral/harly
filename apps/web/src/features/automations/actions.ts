@@ -24,7 +24,6 @@ import {
   rollbackWorkflow,
   requestCancelRun,
   replayRunFromStep,
-  retryRun,
   listWorkflows,
   listPendingWorkflowApprovals,
   serializeRun,
@@ -34,6 +33,9 @@ import {
   setWorkspaceAutomationEnabled,
   updateWorkflow,
 } from "./data";
+import { retryRun } from "./activity/retry";
+import { redactRun, redactStep } from "./activity/redact";
+import { assertRunInScope, restrictedRunIds } from "./activity/scope";
 import {
   triggerSchema,
   workflowInputSchema,
@@ -223,13 +225,10 @@ export async function listWorkflowsAction() {
 export async function listPendingWorkflowApprovalsAction() {
   const t = await getTranslations("server.automations.actions");
   try {
-    const { organization, user } = await requireAutomationsPermission();
+    await requireAutomationsPermission();
     return {
       ok: true,
-      approvals: await listPendingWorkflowApprovals({
-        workspaceId: organization.id,
-        actorId: user.id,
-      }),
+      approvals: await listPendingWorkflowApprovals({ actor: await resolveSearchActor() }),
     };
   } catch (error) {
     return {
@@ -323,7 +322,11 @@ export async function listRunsAction(input: {
       workflowId: input.workflowId,
       limit: input.limit,
     });
-    return { ok: true, runs: runs.map(serializeRun) };
+    const hidden = await restrictedRunIds(await resolveSearchActor(), runs);
+    return {
+      ok: true,
+      runs: runs.map((run) => (hidden.has(run.id) ? redactRun(serializeRun(run)) : serializeRun(run))),
+    };
   } catch (error) {
     return { ok: false, error: errorMessage(error, t("loadRunsFailed")) };
   }
@@ -338,10 +341,11 @@ export async function getRunAction(id: string) {
       workspaceId: organization.id,
       runId: run.id,
     });
+    const hidden = await restrictedRunIds(await resolveSearchActor(), [run]);
     return {
       ok: true,
-      run: serializeRun(run),
-      steps: steps.map(serializeRunStep),
+      run: hidden.has(run.id) ? redactRun(serializeRun(run)) : serializeRun(run),
+      steps: steps.map((step) => (hidden.has(run.id) ? redactStep(serializeRunStep(step)) : serializeRunStep(step))),
     };
   } catch (error) {
     return { ok: false, error: errorMessage(error, t("loadRunFailed")) };
@@ -354,6 +358,7 @@ export async function cancelRunAction(
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
+    await assertRunInScope(await resolveSearchActor(), id);
     await requestCancelRun({ workspaceId: organization.id, id });
     await logAuditEvent({
       workspaceId: organization.id,
@@ -374,7 +379,7 @@ export async function retryRunAction(
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
-    await retryRun({ workspaceId: organization.id, id });
+    await retryRun(await resolveSearchActor(), { runId: id });
     await logAuditEvent({
       workspaceId: organization.id,
       actorId: user.id,
@@ -399,6 +404,7 @@ export async function resolveRunApprovalAction(input: {
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
+    await assertRunInScope(await resolveSearchActor(), input.runId);
     const count = await resolveWorkflowApproval({
       workspaceId: organization.id,
       actorId: user.id,
@@ -437,6 +443,7 @@ export async function reassignRunApprovalAction(input: {
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
+    await assertRunInScope(await resolveSearchActor(), input.runId);
     const result = await reassignWorkflowApproval({
       workspaceId: organization.id,
       actorId: user.id,
@@ -497,6 +504,7 @@ export async function resolveRunUncertainAction(input: {
         };
       output = checked.data;
     }
+    await assertRunInScope(await resolveSearchActor(), input.runId);
     const result = await resolveWorkflowUncertain({
       workspaceId: organization.id,
       runId: input.runId,
@@ -538,7 +546,7 @@ export async function replayRunFromStepAction(
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
     const run = await replayRunFromStep({
-      workspaceId: organization.id,
+      actor: await resolveSearchActor(),
       id,
       stepIndex,
     });
