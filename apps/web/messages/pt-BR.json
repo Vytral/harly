@@ -14511,7 +14511,8 @@
           "jobAlerts": "Alertas de vagas",
           "applicationDrafts": "Candidaturas não concluídas",
           "automationsNotRun": "Automações que não foram executadas",
-          "importedFrom": "Importado de"
+          "importedFrom": "Importado de",
+          "emails": "E-mails automáticos"
         }
       }
     },

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { tableSection } from "./access-section";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 
 import { emailOutbox, notifications, subscriptions, teamEmailQueue } from "@harly/db";
@@ -50,7 +51,7 @@ export const commsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: handled,
       export: excluded("delivery queue; correspondence is exported as messages"),
-      accessExport: excluded("work queue; it may hold sign-in links, and correspondence is exported as messages"),
+      accessExport: handled,
     },
     notifications: {
       merge: excluded("staff notices; a link to the merged record redirects"),
@@ -73,6 +74,28 @@ export const commsLifecycle: CandidateLifecycle = {
       export: excluded("teammates' follow settings"),
       accessExport: excluded("which teammate follows the record: not data about the candidate"),
     },
+  },
+  // Automatic emails are not filed as messages: the queue is their only record.
+  // The stored payload can hold sign-in links, so only its subject is read.
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds } = context;
+    return [
+      tableSection(context, "emails", {
+        table: emailOutbox,
+        where: and(
+          eq(emailOutbox.workspaceId, workspaceId),
+          or(eq(emailOutbox.candidateId, candidateId), inArray(emailOutbox.applicationId, applicationIds)),
+        ),
+        columns: {
+          kind: emailOutbox.kind,
+          subject: sql<string | null>`${emailOutbox.payload}->>'subject'` as never,
+          status: emailOutbox.status,
+          createdAt: emailOutbox.createdAt,
+          sendAt: emailOutbox.sendAt,
+          sentAt: emailOutbox.sentAt,
+        },
+      }),
+    ];
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
     await tx

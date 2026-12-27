@@ -215,6 +215,9 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       ]) {
         expect(JSON.stringify(result.section(key)), key).toContain(word);
       }
+      // Of a queued email, what it was and when, never its payload.
+      expect(result.section("emails").length).toBeGreaterThan(0);
+      expect(JSON.stringify(result.section("emails"))).not.toContain("payload");
       expect(result.everything).toContain("INTERNALNOTE");
       expect(result.everything).toContain("INTERNALTAG");
       expect(manifest.harlyVersion).toBeTruthy();

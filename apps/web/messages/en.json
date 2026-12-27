@@ -14511,7 +14511,8 @@
           "jobAlerts": "Job alerts",
           "applicationDrafts": "Unfinished applications",
           "automationsNotRun": "Automations that did not run",
-          "importedFrom": "Imported from"
+          "importedFrom": "Imported from",
+          "emails": "Automatic emails"
         }
       }
     },

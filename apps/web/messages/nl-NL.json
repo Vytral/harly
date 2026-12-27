@@ -14511,7 +14511,8 @@
           "jobAlerts": "Vacaturemeldingen",
           "applicationDrafts": "Onafgemaakte sollicitaties",
           "automationsNotRun": "Niet uitgevoerde automatiseringen",
-          "importedFrom": "Geïmporteerd uit"
+          "importedFrom": "Geïmporteerd uit",
+          "emails": "Automatische e-mails"
         }
       }
     },

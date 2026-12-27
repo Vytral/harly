@@ -9,6 +9,7 @@ export const SECTION_ORDER = [
   "savedSignatures",
   "messages",
   "earlierMessages",
+  "emails",
   "notes",
   "tags",
   "scorecards",
