@@ -85,7 +85,8 @@ const payloadSchemas = {
       evaluation: z
         .object({
           id: z.string(),
-          score: z.number(),
+          // Null when there is not enough information to score.
+          score: z.number().nullable(),
           recommendation: z.string(),
           source: z.string().optional(),
         })

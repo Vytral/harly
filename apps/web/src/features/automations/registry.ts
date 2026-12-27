@@ -1023,7 +1023,7 @@ const aiScoreWorkflowHandler: ActionHandler<z.infer<typeof aiScoreSchema>> = {
       success: true,
       data: {
         applicationId,
-        score: evaluation.score ?? 0,
+        score: evaluation.score ?? null,
         recommendation: evaluation.recommendation ?? "neutral",
         evaluationId: evaluation.evaluationId,
       },
