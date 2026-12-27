@@ -205,7 +205,9 @@ test.describe("shell navigation", () => {
       await page.goto("/dashboard/candidates");
       const bar = page.locator("[data-tabbar]");
       await expect(bar).toBeVisible();
-      await page.getByRole("searchbox").or(page.getByPlaceholder("Search candidates")).first().focus();
+      const search = page.getByPlaceholder("Search candidates");
+      await search.tap();
+      await expect(search).toBeFocused();
       await expect(bar).toBeHidden();
 
       await page.setViewportSize({ width: 667, height: 375 });
@@ -288,10 +290,10 @@ test.describe("shell navigation", () => {
       );
       await owner(page);
       await page.getByRole("button", { name: /^Notifications/ }).click();
-      await expect(page.getByRole("dialog").getByText("[name hidden] applied")).toBeVisible();
+      await expect(page.getByRole("dialog").getByText("[name hidden] applied", { exact: true })).toBeVisible();
       await expect(page.getByRole("dialog")).not.toContainText(name);
       await page.goto("/dashboard/notifications");
-      await expect(page.getByRole("main").getByText("[name hidden] applied")).toBeVisible();
+      await expect(page.getByRole("main").getByText("[name hidden] applied", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("main")).not.toContainText(name);
     } finally {
       await hide(false);
