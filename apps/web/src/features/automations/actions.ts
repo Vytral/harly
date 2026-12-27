@@ -741,6 +741,7 @@ export async function rollbackWorkflowAction(
       workspaceId: organization.id,
       workflowId: id,
       version,
+      actorId: user.id,
     });
     await logAuditEvent({
       workspaceId: organization.id,

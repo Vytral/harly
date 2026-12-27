@@ -52,6 +52,7 @@ import {
   type WorkflowEvent,
 } from "./schema";
 import { actionRejects, startedByScore } from "./score-rejection-guard";
+import { withSecretRedaction } from "./secrets/redact";
 import { conditionsUseEvaluation, isEvaluationTrigger } from "./score-rejection-policy";
 
 const log = createLogger("automations");
@@ -462,7 +463,10 @@ async function executeAction(
     const permit = await withWorkspaceAutomationEffectPermit({
       workspaceId,
       database: actionCtx.database,
-      effect: () => handler.run(parsed.data, actionCtx),
+      effect: () =>
+        withSecretRedaction(actionCtx.database ?? db, workspaceId, parsed.data, () =>
+          handler.run(parsed.data, actionCtx),
+        ),
     });
     if (!permit.started) {
       if (externalReservation && actionCtx.workflowId) {
