@@ -26,10 +26,15 @@ type Executor = typeof db | Tx;
 type CandidateRef = { candidateId: string; workspaceId: string };
 type Owned = { applicationIds: readonly string[]; offerIds: readonly string[] };
 
-export type RetentionReason = "manual_attestation" | "signed" | "partially_signed" | "accepted_offer";
+export type RetentionReason =
+  | "manual_attestation"
+  | "signed"
+  | "partially_signed"
+  | "accepted_offer"
+  | "kept_earlier";
 
 /** Shown in place of a kept document's name, which usually names the person. */
-const RETAINED_NAME = "Retained document";
+export const RETAINED_NAME = "Retained document";
 
 const list = (ids: readonly string[]) => sql`string_to_array(${ids.join(",")}, ',')::uuid[]`;
 
@@ -138,6 +143,10 @@ export async function candidateDocuments(
               or exists (select 1 from env where env.doc = d."id" and (env.offer_id = o."id" or env.envelope = o."signature_envelope_ref_id"))
             )
         ) then 'accepted_offer'
+      -- Only retention gives this name, to what it kept. The evidence that
+      -- decided it may no longer be traceable to the document.
+      when d."name" = ${RETAINED_NAME} and d."original_name" ~ '^retained-document(\\.[A-Za-z0-9]{1,5})?$'
+        then 'kept_earlier'
     end as reason
     from "documents" d
     where d."workspace_id" = ${ref.workspaceId} and d."id" = any(${list(ids)})
@@ -171,24 +180,65 @@ export async function candidateDocuments(
 }
 
 /**
- * End signature requests still open on these documents, so nobody is reminded
- * or asked to sign. What was already signed stays as it is.
+ * Signature requests of an offer of theirs. A DocuSeal offer has no document
+ * until it is signed, so its request is only reachable through the offer.
  */
-async function closeOpenSignatures(tx: Tx, ref: CandidateRef, ids: readonly string[]) {
-  const open = (await tx.execute(sql`
-    with env as (${envelopesOf(ref, ids)})
-    select distinct envelope from env where status in ('created', 'sent', 'delivered')
-  `)) as unknown as Array<{ envelope: string }>;
+function offerEnvelopesOf(ref: CandidateRef, offerIds: readonly string[]) {
+  return sql`
+    select e."id" as envelope from "signature_envelopes" e
+    where e."workspace_id" = ${ref.workspaceId} and (
+      e."offer_id" = any(${list(offerIds)})
+      or e."id" in (select o."signature_envelope_ref_id" from "offers" o where o."id" = any(${list(offerIds)}))
+      or (e."provider" = 'docuseal' and e."provider_envelope_id" in (
+        select o."esign_submission_id" from "offers" o where o."id" = any(${list(offerIds)})
+      ))
+      or (e."kind" = 'offer' and e."id" in (
+        select r."envelope_id" from "signature_recipients" r
+        where r."workspace_id" = ${ref.workspaceId} and r."client_user_id" = ${ref.candidateId}
+      ))
+    )`;
+}
+
+/**
+ * End signature requests still open on these documents and offers, so nobody
+ * is reminded or asked to sign. What was already signed stays as it is. A
+ * DocuSeal request is archived there by the reconciliation job, which is told
+ * to do it on its next run.
+ */
+async function closeOpenSignatures(
+  tx: Tx,
+  ref: CandidateRef,
+  ids: readonly string[],
+  offerIds: readonly string[],
+) {
+  const found = (await tx.execute(sql`
+    with env as (${envelopesOf(ref, ids)}),
+    theirs as (select envelope from env union ${offerEnvelopesOf(ref, offerIds)})
+    select e."id" as envelope, e."provider" as provider, e."status" as status
+    from theirs inner join "signature_envelopes" e on e."id" = theirs.envelope
+    where e."status" in ('created', 'sent', 'delivered') or (e."status" = 'voided' and e."provider" = 'docuseal')
+  `)) as unknown as Array<{ envelope: string; provider: string; status: string }>;
   const now = new Date();
-  for (const { envelope } of open) {
+  for (const { envelope, provider, status } of found) {
+    const archive = provider === "docuseal"
+      ? { nextReconcileAt: now, reconcileAttempts: 0, reconcileError: null }
+      : {};
+    await tx
+      .update(signatureEnvelopes)
+      .set({
+        status: "voided",
+        voidedAt: sql`coalesce(${signatureEnvelopes.voidedAt}, ${now.toISOString()}::timestamptz)`,
+        // A reason marks it as voided by Harly: nothing is copied back from the provider.
+        voidReason: sql`coalesce(${signatureEnvelopes.voidReason}, 'data_retention')`,
+        ...archive,
+        updatedAt: now,
+      })
+      .where(eq(signatureEnvelopes.id, envelope));
+    if (status === "voided") continue;
     await tx
       .update(signatureRecipients)
       .set({ status: "voided", updatedAt: now })
       .where(and(eq(signatureRecipients.envelopeId, envelope), sql`${signatureRecipients.status} <> 'signed'`));
-    await tx
-      .update(signatureEnvelopes)
-      .set({ status: "voided", voidedAt: now, voidReason: sql`coalesce(${signatureEnvelopes.voidReason}, 'data_retention')`, lastEventAt: now, updatedAt: now })
-      .where(eq(signatureEnvelopes.id, envelope));
     await tx
       .update(signatureArtifacts)
       .set({ kind: VOIDED_PARTIAL_KIND })
@@ -201,21 +251,40 @@ async function closeOpenSignatures(tx: Tx, ref: CandidateRef, ids: readonly stri
         eventKey: `retention:${envelope}:voided`,
         eventType: "voided",
         generatedAt: now,
-        payload: { reason: "data_retention" },
+        // Says whose it was, for a signature that reaches DocuSeal before the archive does.
+        payload: { reason: "data_retention", candidateId: ref.candidateId },
         processedAt: now,
       })
       .onConflictDoNothing();
   }
 }
 
+/**
+ * Record on each envelope which kept document it was sent for. A request voided
+ * on 0.2.x left that only in an activity entry.
+ */
+async function linkKeptEnvelopes(tx: Tx, ref: CandidateRef, ids: readonly string[]) {
+  await tx.execute(sql`
+    with env as (${envelopesOf(ref, ids)})
+    update "signature_envelopes" e set "document_id" = link.doc
+    from (select distinct on (envelope) envelope, doc from env order by envelope, doc) link
+    where e."id" = link.envelope and e."document_id" is null
+  `);
+}
+
 /** Erase what is not evidence and take the person's name off what is. */
-export async function applyDocumentRetention(tx: Tx, ref: CandidateRef, found: CandidateDocuments) {
+export async function applyDocumentRetention(
+  tx: Tx,
+  ref: CandidateRef,
+  found: CandidateDocuments,
+  offerIds: readonly string[],
+) {
   const all = [...found.erase, ...found.keep.map((row) => row.id)];
-  if (all.length === 0) return;
-  await closeOpenSignatures(tx, ref, all);
+  const kept = found.keep.map((row) => row.id);
+  if (kept.length > 0) await linkKeptEnvelopes(tx, ref, kept);
+  await closeOpenSignatures(tx, ref, all, offerIds);
   if (found.erase.length > 0) await tx.delete(documents).where(inArray(documents.id, found.erase));
-  if (found.keep.length > 0) {
-    const kept = found.keep.map((row) => row.id);
+  if (kept.length > 0) {
     await tx
       .update(documents)
       .set({

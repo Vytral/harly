@@ -72,6 +72,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "documentsRetained",
   "dueAt",
   "emailSent",
+  "envelopeId",
   "featured",
   "from",
   "fromOwnerId",
@@ -83,6 +84,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "jobTitle",
   "mentionedName",
   "mentionedUserId",
+  "mergedCandidateId",
   "mode",
   "noteId",
   "offerId",
@@ -101,6 +103,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "scheduledAt",
   "score",
   "settled",
+  "signatureEnvelopeId",
   "source",
   "stageId",
   "status",
@@ -293,6 +296,37 @@ async function deletedDocumentIdsOf(
 }
 
 /**
+ * Duplicates merged into the person, and those merged into them. Their records
+ * moved, but stored copies made before the merge still carry their ids.
+ */
+async function mergedIdsOf(executor: Executor, ref: CandidateRef): Promise<string[]> {
+  const rows = (await executor.execute(sql`
+    with recursive merged as (
+      select "id" from "candidates"
+      where "workspace_id" = ${ref.workspaceId} and "merged_into_id" = ${ref.candidateId}
+      union
+      select c."id" from "candidates" c inner join merged m on c."merged_into_id" = m."id"
+      where c."workspace_id" = ${ref.workspaceId}
+    )
+    select "id" from merged where "id" <> ${ref.candidateId}
+  `)) as unknown as Array<{ id: string }>;
+  return rows.map((row) => row.id);
+}
+
+/** The names duplicates had, which the merge entry keeps until it is cleared. */
+async function mergedNamesOf(executor: Executor, ref: CandidateRef): Promise<ChatPerson["names"]> {
+  const rows = (await executor.execute(sql`
+    select "metadata"->>'mergedCandidateName' as name from "activity_events"
+    where "workspace_id" = ${ref.workspaceId} and "entity_type" = 'candidate'
+      and "entity_id" = ${ref.candidateId} and "type" = 'candidate.merged'
+  `)) as unknown as Array<{ name: string | null }>;
+  return rows.flatMap(({ name }) => {
+    const [firstName, ...rest] = (name ?? "").trim().split(/\s+/);
+    return firstName ? [{ firstName, lastName: rest.join(" ") || null }] : [];
+  });
+}
+
+/**
  * Who the candidate is, for finding mentions of them: the ids of their records
  * and, while retention has not erased them yet, their addresses, phones and names.
  */
@@ -324,7 +358,7 @@ async function personOf(
       emails.filter((email) => !email.endsWith("@anonymized.invalid")),
     ),
     phones: profiles.flatMap((profile) => stringField(profile, "phone") ?? []),
-    names,
+    names: [...names, ...(await mergedNamesOf(executor, ref))],
   };
 }
 
@@ -345,7 +379,13 @@ async function relatedRecordsOf(
   return {
     records,
     documentIds,
-    relatedIds: [ref.candidateId, ...applicationIds, ...records.all, ...documentIds],
+    relatedIds: [
+      ref.candidateId,
+      ...(await mergedIdsOf(executor, ref)),
+      ...applicationIds,
+      ...records.all,
+      ...documentIds,
+    ],
   };
 }
 
