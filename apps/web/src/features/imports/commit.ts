@@ -190,7 +190,7 @@ async function commitInTx(
     ])
     .onConflictDoNothing();
 
-  const [fingerprint] = await fingerprints(tx, [{ candidateId, applicationId: created.application.id }]);
+  const [fingerprint] = await fingerprints(tx, run.workspaceId, [{ candidateId, applicationId: created.application.id }]);
   const wantsFile =
     (run.options as { includeResumes?: boolean }).includeResumes && RESUME_SOURCES.includes(run.source as ImportSourceKey);
   const updated = await tx

@@ -58,6 +58,7 @@ work:
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
 | `mailbox-sync` | 2 minutes |
+| `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
 Each job is a `POST` to `/api/cron/<job>` (`webhooks-dispatch` is
@@ -245,7 +246,8 @@ redeploys the older image at once.
 
 Upgrading to 0.7 again restores what was held. To stay on 0.7 after preparing, run `harly downgrade restore`. Import
 source credentials are erased and not restored, and email held for more than three days comes back cancelled so you can
-review it in the delivery log. Restoring a backup instead loses everything recorded since it was taken.
+review it in the delivery log. Unfinished imports are cancelled and their staged data erased; run them again after
+upgrading, and nothing is added twice. Restoring a backup instead loses everything recorded since it was taken.
 
 ## Update from the app
 

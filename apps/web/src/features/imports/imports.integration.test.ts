@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import * as t from "@harly/db";
 import { db } from "@harly/db";
@@ -39,7 +39,6 @@ vi.mock("@/lib/ssrf", async (original) => {
 
 import { permanentlyDeleteCandidate } from "@/features/candidates/data";
 
-import { countsOf } from "./items";
 import * as service from "./service";
 import { housekeepImports, LEASE_MS, tickImports } from "./worker";
 

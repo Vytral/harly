@@ -73,7 +73,8 @@ async function claim(worker: string, runId: string | undefined, seen: string[]):
           seen.length ? notInArray(importRuns.id, seen) : undefined,
         ),
       )
-      .orderBy(sql`${importRuns.nextRunAt} asc nulls first`, asc(importRuns.createdAt))
+      // Least recently worked first, so a big import does not starve the others.
+      .orderBy(asc(importRuns.updatedAt))
       .limit(1)
       .for("update", { skipLocked: true });
     if (!next) return null;

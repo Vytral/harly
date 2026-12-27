@@ -40,25 +40,35 @@ const IGNORED_TABLES = new Set([
   "sample_data_items",
 ]);
 
-const referencing = (column: string) =>
+const allTables = () =>
   (Object.values(schema) as unknown[])
     .filter((value): value is PgTable => value instanceof PgTable)
-    .map((table) => getTableConfig(table))
+    .map((table) => getTableConfig(table));
+
+const referencing = (column: string) =>
+  allTables()
     .filter((table) => !IGNORED_TABLES.has(table.name) && table.columns.some((c) => c.name === column))
     .map((table) => table.name);
 
-let tables: { candidate: string[]; application: string[] } | undefined;
+let tables: { candidate: string[]; application: string[]; scoped: Set<string> } | undefined;
 
 const list = (values: readonly string[]) =>
   sql.join(values.map((value) => sql`${value}`), sql`, `);
 
-function counts(scope: "person" | "application", table: string, column: SQL, ids: readonly string[], extra: SQL = sql``) {
-  return sql`select ${scope}::text as scope, ${table}::text as name, ${column}::text as key, count(*)::int as n from ${sql.identifier(table)} where ${column}::text in (${list(ids)})${extra} group by 3`;
-}
-
-export async function fingerprints(tx: Tx | typeof db, targets: readonly FingerprintTarget[]): Promise<Fingerprint[]> {
+export async function fingerprints(
+  tx: Tx | typeof db,
+  workspaceId: string,
+  targets: readonly FingerprintTarget[],
+): Promise<Fingerprint[]> {
   if (targets.length === 0) return [];
-  tables ??= { candidate: referencing("candidate_id"), application: referencing("application_id") };
+  const known = (tables ??= {
+    candidate: referencing("candidate_id"),
+    application: referencing("application_id"),
+    scoped: new Set(allTables().filter((t) => t.columns.some((c) => c.name === "workspace_id")).map((t) => t.name)),
+  });
+  // The ids stay uncast and the workspace is named, so that indexes are used.
+  const counts = (scope: "person" | "application", table: string, column: string, ids: readonly string[], extra: SQL = sql``) =>
+    sql`select ${scope}::text as scope, ${table}::text as name, ${sql.identifier(column)}::text as key, count(*)::int as n from ${sql.identifier(table)} where ${sql.identifier(column)} in (${list(ids)})${known.scoped.has(table) ? sql` and "workspace_id" = ${workspaceId}` : sql``}${extra} group by 3`;
   const candidateIds = [...new Set(targets.map((t) => t.candidateId))];
   const applicationIds = [...new Set(targets.flatMap((t) => (t.applicationId ? [t.applicationId] : [])))];
   const fileIds = targets.flatMap((t) => (t.fileId ? [t.fileId] : []));
@@ -66,32 +76,32 @@ export async function fingerprints(tx: Tx | typeof db, targets: readonly Fingerp
   const people = (await tx.execute(sql`
     select "id"::text as id, md5((to_jsonb(c) - 'updated_at' - 'last_activity_at')::text) as hash,
       "deleted_at" is not null as trashed, "anonymized_at" is not null as anonymized, "merged_into_id" is not null as merged
-    from "candidates" c where "id"::text in (${list(candidateIds)})
+    from "candidates" c where "id" in (${list(candidateIds)})
   `)) as unknown as { id: string; hash: string; trashed: boolean; anonymized: boolean; merged: boolean }[];
   const apps = applicationIds.length
     ? ((await tx.execute(sql`
         select "id"::text as id, md5((to_jsonb(a) - 'updated_at' - 'pipeline_order')::text) as hash,
           "current_stage_id"::text as stage, "status"::text as status
-        from "applications" a where "id"::text in (${list(applicationIds)})
+        from "applications" a where "id" in (${list(applicationIds)})
       `)) as unknown as { id: string; hash: string; stage: string | null; status: string }[])
     : [];
 
   const queries: SQL[] = [
-    counts("person", "applications", sql`"candidate_id"`, candidateIds),
-    counts("person", "candidate_duplicate_dismissals", sql`"candidate_a_id"`, candidateIds),
-    counts("person", "candidate_duplicate_dismissals", sql`"candidate_b_id"`, candidateIds),
-    counts("person", "document_associations", sql`"target_id"`, candidateIds, sql` and "target_type" = 'candidate'`),
-    counts("person", "activity_events", sql`"entity_id"`, candidateIds, sql` and "entity_type" = 'candidate'`),
-    ...tables.candidate.map((table) =>
-      counts("person", table, sql`"candidate_id"`, candidateIds,
+    counts("person", "applications", "candidate_id", candidateIds),
+    counts("person", "candidate_duplicate_dismissals", "candidate_a_id", candidateIds),
+    counts("person", "candidate_duplicate_dismissals", "candidate_b_id", candidateIds),
+    counts("person", "document_associations", "target_id", candidateIds, sql` and "target_type" = 'candidate'`),
+    counts("person", "activity_events", "entity_id", candidateIds, sql` and "entity_type" = 'candidate'`),
+    ...known.candidate.map((table) =>
+      counts("person", table, "candidate_id", candidateIds,
         table === "candidate_files" && fileIds.length ? sql` and "id"::text not in (${list(fileIds)})` : sql``),
     ),
   ];
   if (applicationIds.length) {
     queries.push(
-      counts("application", "document_associations", sql`"target_id"`, applicationIds, sql` and "target_type" = 'application'`),
-      counts("application", "activity_events", sql`"entity_id"`, applicationIds, sql` and "entity_type" = 'application'`),
-      ...tables.application.map((table) => counts("application", table, sql`"application_id"`, applicationIds)),
+      counts("application", "document_associations", "target_id", applicationIds, sql` and "target_type" = 'application'`),
+      counts("application", "activity_events", "entity_id", applicationIds, sql` and "entity_type" = 'application'`),
+      ...known.application.map((table) => counts("application", table, "application_id", applicationIds)),
     );
   }
   const rows = (await tx.execute(sql.join(queries, sql` union all `))) as unknown as {

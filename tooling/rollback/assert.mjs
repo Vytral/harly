@@ -41,6 +41,7 @@ const touched = [
   "70000000-0000-4000-8000-000000000903", // webhook dates back-dated by the probe
   "gone@rollback",
   "asked@rollback",
+  "staged@rollback",
 ];
 let lost = 0;
 for (const [table, rows] of Object.entries(data.before)) {
@@ -69,6 +70,7 @@ for (const [table, rows] of Object.entries(data.before)) {
 
 const edited = data.after.job_stages.map(JSON.parse).find((r) => r.id.endsWith("0012"));
 if (!edited?.email_config.editedOnOld) failures.push("restore overwrote a setting changed on the old release");
+if (data.after.import_items.some((r) => r.includes("staged@"))) failures.push("kept staged import data");
 if (data.after.application_drafts.some((r) => r.includes("asked@"))) failures.push("kept the draft of an erased candidate");
 
 if (failures.length) {

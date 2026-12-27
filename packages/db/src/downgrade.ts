@@ -361,6 +361,18 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     }, { journal: false });
   }
 
+  // Staged import rows hold names and addresses that 0.6 erasure cannot find,
+  // and without them an unfinished run cannot go on: it is cancelled. Running
+  // the import again adds nothing twice.
+  const unfinished = await tx`update import_runs set status = 'cancelled', finished_at = now(), locked_at = null, locked_by = null
+    where status not in ('completed', 'completed_with_errors', 'failed', 'cancelled', 'undoing', 'undone') returning id`;
+  if (unfinished.length > 0) {
+    out.warnings.push(`${unfinished.length} unfinished imports are cancelled. After upgrading again, run them again: nothing is added twice.`);
+  }
+  const staged = await tx`update import_items set data = null, candidate_email = null
+    where data is not null or candidate_email is not null returning id`;
+  for (let i = 0; i < staged.length; i += 1) count(out, "import_staged_data_erased");
+
   // Rows keyed by an address only: 0.6 erasure cannot find them.
   await tx`insert into harly_rollback.erasure_watch (candidate_id, email_md5)
     select c.id, md5(lower(c.email)) from candidates c

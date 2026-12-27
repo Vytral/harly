@@ -74,7 +74,7 @@ export async function previewUndo(run: ImportRun): Promise<ImportUndoPreview> {
       .limit(PREVIEW_BATCH);
     if (items.length === 0) return preview;
     after = items.at(-1)!.id;
-    const current = await fingerprints(db, items.map(targetOf));
+    const current = await fingerprints(db, run.workspaceId, items.map(targetOf));
     const rows = items.map((item, index) => {
       const { action, reason } = judge(item, current[index]!);
       preview[action] += 1;
@@ -112,7 +112,7 @@ async function undoInTx(tx: Tx, run: ImportRun, worker: string, itemId: string, 
       .where(and(eq(applications.workspaceId, run.workspaceId), eq(applications.id, applicationId)))
       .for("update");
   }
-  const [now] = await fingerprints(tx, [targetOf(item)]);
+  const [now] = await fingerprints(tx, run.workspaceId, [targetOf(item)]);
   const judged = judge(item, now!);
   const previewed = item.undoFingerprint as unknown as Fingerprint | null;
   const reason =
