@@ -12,7 +12,6 @@ import {
   activityEvents,
   apiKeys,
   applications,
-  applicationStageHistory,
   auditLogs,
   candidates,
   customRoles,
