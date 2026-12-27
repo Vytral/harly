@@ -8,6 +8,7 @@ import { db, workspaceSettings } from "@harly/db";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import {
   getWorkspaceOutlookConfig,
@@ -123,6 +124,8 @@ export async function saveOutlookSettingsAction(input: {
   calendarId: string;
   events: string[];
   enabled: boolean;
+  /** Write interview events to this calendar, instead of any other. */
+  writeCalendar?: boolean;
 }): Promise<OutlookActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
@@ -134,7 +137,9 @@ export async function saveOutlookSettingsAction(input: {
     .set({
       outlookEnabled: input.enabled,
       outlookCalendarId: input.calendarId,
-      outlookEvents: cleanEvents,
+      // Turning the connection off stops writing events too.
+      outlookEvents:
+        input.enabled && input.writeCalendar ? [...cleanEvents, OUTLOOK_WRITER_MARK] : cleanEvents,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
@@ -166,6 +171,11 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "outlook");
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "outlook_calendar",
+    reason: "Microsoft was disconnected.",
+  });
   await abandonProviderSyncs({
     workspaceId: context.organization.id,
     provider: "microsoft_teams",

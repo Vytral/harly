@@ -58,15 +58,17 @@ export type InterviewRow = {
   meetLink: string | null;
   notes: string | null;
   gcalEventId?: string | null;
+  outlookEventId?: string | null;
   teamsMeetingId?: string | null;
   zoomMeetingId?: string | null;
   jitsiRoom?: string | null;
 };
 
 /** Which connected calendar / meeting provider holds the event for an interview. */
-export function interviewProviders(row: Pick<InterviewRow, "gcalEventId" | "teamsMeetingId" | "zoomMeetingId" | "jitsiRoom">): string[] {
+export function interviewProviders(row: Pick<InterviewRow, "gcalEventId" | "outlookEventId" | "teamsMeetingId" | "zoomMeetingId" | "jitsiRoom">): string[] {
   const providers: string[] = [];
   if (row.gcalEventId) providers.push("google_calendar");
+  if (row.outlookEventId) providers.push("outlook_calendar");
   if (row.teamsMeetingId) providers.push("microsoft_teams");
   if (row.zoomMeetingId) providers.push("zoom");
   if (row.jitsiRoom) providers.push("jitsi");

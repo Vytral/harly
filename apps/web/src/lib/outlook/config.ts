@@ -19,6 +19,8 @@ import { isWebhookEvent, type WebhookEvent } from "@/server/webhooks/events";
 
 import { withProviderRefreshLock } from "@/server/provider-refresh-lock";
 
+import { hasWriterMark } from "@/lib/calendar/writer";
+
 import {
   persistOutlookTokens,
   requestOutlookRefresh,
@@ -38,6 +40,8 @@ export type WorkspaceOutlookStatus = {
   hasCredentials: boolean;
   calendarId: string | null;
   events: WebhookEvent[];
+  /** Interview events are written to this calendar. */
+  writesCalendar: boolean;
   encryptionReady: boolean;
 };
 
@@ -97,6 +101,7 @@ export async function getWorkspaceOutlookStatus(
     hasCredentials: hasDbCredentials || hasEnvCredentials,
     calendarId: row?.outlookCalendarId ?? null,
     events: toEvents(row?.outlookEvents),
+    writesCalendar: hasWriterMark(row?.outlookEvents),
     encryptionReady: isEncryptionConfigured(),
   };
 }

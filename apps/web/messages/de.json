@@ -11024,7 +11024,8 @@
         "notSelected": "Nicht ausgewählt",
         "status": "Status",
         "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen"
+        "testConnection": "Verbindung testen",
+        "outlookWrites": "Neue Interviewtermine werden in den Outlook-Kalender eingetragen, wie in den Outlook-Einstellungen gewählt. Google Calendar wird weiterhin für belegte Zeiten gelesen."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11478,7 +11479,12 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test senden"
+          "sendTest": "Test senden",
+          "writeTitle": "Interviewtermine in diesen Kalender eintragen",
+          "writeDescription": "Harly legt hier den Termin jedes Interviews an, verschiebt und entfernt ihn, und Outlook lädt die Teilnehmenden ein.",
+          "writeInsteadOfGoogle": "Google Calendar ist ebenfalls verbunden. Solange dies aktiv ist, werden neue Interviewtermine hier und nicht in Google eingetragen. Vorhandene Termine in Google bleiben dort.",
+          "personalAccount": "Dies ist ein persönliches Microsoft-Konto. Es kann die Frei/Gebucht-Zeiten von Kolleginnen und Kollegen nicht lesen (nur die eigenen) und keine Teams-Besprechungen anlegen. Verbinde dafür ein Geschäfts- oder Schulkonto.",
+          "accountUnknown": "Harly konnte nicht erkennen, ob es ein geschäftliches oder persönliches Konto ist. Frei/Gebucht der anderen und Teams-Besprechungen brauchen ein Geschäfts- oder Schulkonto."
         }
       },
       "portalAuthMethodsSection": {
@@ -18032,7 +18038,11 @@
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
         "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
         "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht.",
-        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert."
+        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert.",
+        "outlookNeedsReconnect": "Der Outlook-Kalender muss erneut verbunden werden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookNotConnected": "Der Outlook-Kalender ist nicht verbunden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookUpdateFailed": "Der Outlook-Kalender konnte nicht aktualisiert werden. Das Vorstellungsgespräch wurde gespeichert und lässt sich später synchronisieren.",
+        "meetNeedsGoogleCalendar": "Google Meet braucht die Termine in Google Calendar, sie werden aber in Outlook eingetragen. Das Vorstellungsgespräch wurde ohne Videolink gespeichert."
       },
       "apiSideEffects": {
         "notifications": {

@@ -11155,7 +11155,8 @@
         "notSelected": "Not selected",
         "status": "Status",
         "testing": "Testing…",
-        "testConnection": "Test connection"
+        "testConnection": "Test connection",
+        "outlookWrites": "New interview events are written to Outlook Calendar, as chosen in the Outlook settings. Google Calendar is still read for busy time."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Could not load calendars.",
@@ -11609,7 +11610,12 @@
           "enableTitle": "Enable",
           "enableDescription": "When off, no notifications are sent.",
           "disconnect": "Disconnect",
-          "sendTest": "Send test"
+          "sendTest": "Send test",
+          "writeTitle": "Write interview events to this calendar",
+          "writeDescription": "Harly creates, moves and removes the event of each interview here, and Outlook invites the attendees.",
+          "writeInsteadOfGoogle": "Google Calendar is also connected. While this is on, new interview events are written here and not to Google. Events already in Google stay there.",
+          "personalAccount": "This is a personal Microsoft account. It cannot read colleagues' free/busy (only its own) and cannot create Teams meetings. Connect a work or school account for both.",
+          "accountUnknown": "Harly could not tell whether this is a work or a personal account. Colleagues' free/busy and Teams meetings need a work or school account."
         }
       },
       "portalAuthMethodsSection": {
@@ -18032,7 +18038,11 @@
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
         "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
         "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
-        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved.",
+        "outlookNeedsReconnect": "Outlook Calendar needs to be reconnected. The interview was saved without a calendar event.",
+        "outlookNotConnected": "Outlook Calendar isn't connected. The interview was saved without a calendar event.",
+        "outlookUpdateFailed": "Outlook Calendar couldn't be updated. The interview was saved and can be synced later.",
+        "meetNeedsGoogleCalendar": "Google Meet needs interview events in Google Calendar, and they are written to Outlook. The interview was saved without a video link."
       },
       "apiSideEffects": {
         "notifications": {

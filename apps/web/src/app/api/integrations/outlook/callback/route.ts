@@ -2,9 +2,11 @@ import { isDemoMode } from "@harly/config";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { db, workspaceSettings } from "@harly/db";
+import { eq } from "drizzle-orm";
 
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
+import { hasWriterMark, OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookCredentials } from "@/lib/outlook/config";
 import { getMe } from "@/lib/outlook/client";
@@ -121,7 +123,9 @@ export async function GET(req: NextRequest) {
   let accountEmail: string | null = null;
   try {
     const user = await getMe(tokenData.access_token);
-    accountEmail = user.mail ?? null;
+    // Personal accounts have no `mail`; their sign-in name is the address.
+    accountEmail =
+      user.mail ?? (user.userPrincipalName?.includes("@") ? user.userPrincipalName : null);
   } catch (err) {
     log.error(err, "Failed to fetch Outlook user profile");
   }
@@ -136,6 +140,16 @@ export async function GET(req: NextRequest) {
   );
   const encryptedRefresh = encryptSecret(tokenData.refresh_token);
 
+  // Signing in again to the same account keeps the choice of writing events there.
+  const [before] = await db
+    .select({
+      email: workspaceSettings.outlookAccountEmail,
+      events: workspaceSettings.outlookEvents,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, wsId));
+  const keepWriting = hasWriterMark(before?.events) && before?.email === accountEmail;
+
   const set: Partial<typeof workspaceSettings.$inferInsert> = {
     outlookEnabled: true,
     outlookAccountEmail: accountEmail,
@@ -149,6 +163,7 @@ export async function GET(req: NextRequest) {
       "interview.scheduled",
       "interview.canceled",
       "interview.rescheduled",
+      ...(keepWriting ? [OUTLOOK_WRITER_MARK] : []),
     ],
     updatedAt: new Date(),
   };

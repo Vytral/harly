@@ -15,8 +15,11 @@ import {
   type GCalFailure,
 } from "@/lib/gcal/sync";
 
+import { cancelInterviewOutlookEvent, upsertInterviewOutlookEvent } from "@/lib/outlook/events";
+
 import { readFeeds } from "./feeds";
 import type { Busy } from "./ics";
+import { calendarWriter, connectedAccounts, type CalendarProvider } from "./writer";
 
 /**
  * One calendar contract for every provider. `workspace` is the calendar the
@@ -24,7 +27,7 @@ import type { Busy } from "./ics";
  * feed address.
  */
 
-export type { Busy };
+export type { Busy, CalendarProvider };
 export type CalendarSubject = { kind: "workspace" } | { kind: "member"; userId: string };
 export type BusyResult = {
   subject: CalendarSubject;
@@ -34,7 +37,6 @@ export type BusyResult = {
   /** Never free. `wasReadable`: it answered before, so its blocks are now unknown. */
   | { status: "unreadable"; wasReadable: boolean }
 );
-export type CalendarProvider = "google_calendar" | "outlook_calendar";
 export type CalendarRef = { provider: CalendarProvider; eventId: string };
 export type CalendarFailure = "not_connected" | "needs_reconnect" | "transient" | "rejected";
 
@@ -87,20 +89,46 @@ export async function getFreeBusy(input: {
   );
 }
 
-/** The reference of the event an interview gets, stored or not. */
+/**
+ * The calendar an interview's event lives in: where it already is, otherwise
+ * the workspace's writer. `ref` is null while there is no event.
+ */
+export async function calendarTarget(
+  workspaceId: string,
+  interview: { gcalEventId: string | null; outlookEventId: string | null },
+): Promise<{ provider: CalendarProvider; ref: CalendarRef | null } | null> {
+  const { write, google } = await calendarWriter(workspaceId);
+  if (interview.gcalEventId) {
+    // Disconnected Google: the old event is out of reach, and a second one
+    // elsewhere would not remove it.
+    return google
+      ? { provider: "google_calendar", ref: { provider: "google_calendar", eventId: interview.gcalEventId } }
+      : null;
+  }
+  if (interview.outlookEventId) {
+    const usable = write === "outlook_calendar" || (await connectedAccounts(db, workspaceId)).outlook !== null;
+    return usable
+      ? { provider: "outlook_calendar", ref: { provider: "outlook_calendar", eventId: interview.outlookEventId } }
+      : null;
+  }
+  return write ? { provider: write, ref: null } : null;
+}
+
+/** The id of the Google event an interview gets, stored or not. */
 export function calendarRefFor(interviewId: string): CalendarRef {
   return { provider: "google_calendar", eventId: gcalEventIdForInterview(interviewId) };
 }
 
 /**
- * Create the interview's event, or change the one at `ref`. Safe to repeat: the
- * event id is derived from the interview. The id, and a new join link, are
- * stored on the interview.
+ * Create the interview's event, or change the one it has. Safe to repeat: one
+ * event per interview. The id, and a new join link, are stored on the interview.
  */
 export async function upsertCalendarEvent(input: {
   workspaceId: string;
   interviewId: string;
   ref?: CalendarRef;
+  /** Where to create it; without it, the workspace's writer. */
+  provider?: CalendarProvider;
   title: string;
   /** What the candidate may read. */
   description?: string;
@@ -109,13 +137,30 @@ export async function upsertCalendarEvent(input: {
   timeZone: string;
   attendees: string[];
   location?: string;
+  /** Google only: Outlook events never start an online meeting. */
   conference?: "google_meet" | "none";
 }): Promise<
   { ok: true; ref: CalendarRef; joinUrl?: string } | { ok: false; reason: CalendarFailure }
 > {
-  const { ref, title, conference, attendees, ...event } = input;
-  // Outlook events are not written yet.
-  if (ref && ref.provider !== "google_calendar") return { ok: false, reason: "not_connected" };
+  const { ref, provider, title, conference, attendees, ...event } = input;
+  const target = ref?.provider ?? provider ?? (await calendarWriter(input.workspaceId)).write;
+  if (!target) return { ok: false, reason: "not_connected" };
+  if (target === "outlook_calendar") {
+    const result = await upsertInterviewOutlookEvent({
+      workspaceId: input.workspaceId,
+      interviewId: input.interviewId,
+      fields: {
+        subject: title,
+        description: input.description,
+        start: input.start,
+        durationMins: input.durationMins,
+        location: input.location,
+        attendees: attendees.length > 0 ? attendees : undefined,
+      },
+    });
+    if (!result.ok) return result;
+    return { ok: true, ref: { provider: target, eventId: result.eventId ?? "" } };
+  }
   const common = {
     ...event,
     summary: title,
@@ -169,17 +214,26 @@ export async function cancelCalendarEvent(input: {
   interviewId?: string;
 }): Promise<{ ok: boolean; reason?: Exclude<CalendarFailure, "rejected"> }> {
   const { workspaceId, ref } = input;
-  if (ref.provider !== "google_calendar") return { ok: false, reason: "not_connected" };
+  const column = ref.provider === "google_calendar" ? interviews.gcalEventId : interviews.outlookEventId;
   const interviewId =
     input.interviewId ??
     (
       await db
         .select({ id: interviews.id })
         .from(interviews)
-        .where(and(eq(interviews.workspaceId, workspaceId), eq(interviews.gcalEventId, ref.eventId)))
+        .where(and(eq(interviews.workspaceId, workspaceId), eq(column, ref.eventId)))
         .limit(1)
     )[0]?.id ??
     "";
+  if (ref.provider === "outlook_calendar") {
+    const result = await cancelInterviewOutlookEvent({
+      workspaceId,
+      interviewId,
+      eventId: ref.eventId || null,
+    });
+    if (result.ok) return { ok: true };
+    return { ok: false, reason: result.reason === "rejected" ? "transient" : result.reason };
+  }
   let reason: GCalFailure = "transient";
   const ok = await cancelInterviewGCalEvent({
     workspaceId,
@@ -199,8 +253,8 @@ export async function calendarCapabilities(workspaceId: string): Promise<{
   write: CalendarProvider | null;
   busySources: ("google" | "outlook" | "ics_feed" | "harly")[];
 }> {
-  const [google, [feed]] = await Promise.all([
-    getWorkspaceGCalConfig(workspaceId),
+  const [{ write, google }, [feed]] = await Promise.all([
+    calendarWriter(workspaceId),
     db
       .select({ id: calendarFeeds.id })
       .from(calendarFeeds)
@@ -208,7 +262,11 @@ export async function calendarCapabilities(workspaceId: string): Promise<{
       .limit(1),
   ]);
   return {
-    write: google ? "google_calendar" : null,
-    busySources: ["harly", ...(google ? (["google"] as const) : []), ...(feed ? (["ics_feed"] as const) : [])],
+    write,
+    busySources: [
+      "harly",
+      ...(google ? (["google"] as const) : []),
+      ...(feed ? (["ics_feed"] as const) : []),
+    ],
   };
 }

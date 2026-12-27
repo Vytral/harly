@@ -12,7 +12,8 @@ export type InterviewSyncProvider =
   | "google_calendar"
   | "zoom"
   | "microsoft_teams"
-  | "jitsi";
+  | "jitsi"
+  | "outlook_calendar";
 export type InterviewSyncOperation = "upsert" | "cancel";
 
 /**

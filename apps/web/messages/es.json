@@ -11024,7 +11024,8 @@
         "notSelected": "No seleccionado",
         "status": "Estado",
         "testing": "Probando…",
-        "testConnection": "Probar conexión"
+        "testConnection": "Probar conexión",
+        "outlookWrites": "Los nuevos eventos de entrevista se escriben en el calendario de Outlook, como se eligió en los ajustes de Outlook. Google Calendar se sigue leyendo para la ocupación."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "No se pudieron cargar los calendarios.",
@@ -11478,7 +11479,12 @@
           "enableTitle": "Activar",
           "enableDescription": "Si está desactivado, no se envían notificaciones.",
           "disconnect": "Desconectar",
-          "sendTest": "Enviar prueba"
+          "sendTest": "Enviar prueba",
+          "writeTitle": "Escribir los eventos de entrevista en este calendario",
+          "writeDescription": "Harly crea, mueve y elimina aquí el evento de cada entrevista, y Outlook invita a los asistentes.",
+          "writeInsteadOfGoogle": "Google Calendar también está conectado. Mientras esté activado, los nuevos eventos de entrevista se escriben aquí y no en Google. Los que ya están en Google se quedan allí.",
+          "personalAccount": "Esta es una cuenta personal de Microsoft. No puede leer la disponibilidad de tus compañeros (solo la suya) ni crear reuniones de Teams. Conecta una cuenta profesional o educativa para ambas cosas.",
+          "accountUnknown": "Harly no pudo saber si es una cuenta profesional o personal. La disponibilidad de los compañeros y las reuniones de Teams requieren una cuenta profesional o educativa."
         }
       },
       "portalAuthMethodsSection": {
@@ -18032,7 +18038,11 @@
         "applicationClosed": "Esta postulación está rechazada, contratada o retirada, por lo que no se puede programar una entrevista.",
         "calSyncFailed": "No se pudo actualizar la reserva de Cal.com. Revísala en Cal.com para que el horario y el candidato vean la hora correcta.",
         "invitationNotOpen": "Esa invitación ya no está abierta. Puede que la persona ya haya reservado.",
-        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada."
+        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada.",
+        "outlookNeedsReconnect": "Hay que volver a conectar el calendario de Outlook. La entrevista se guardó sin evento en el calendario.",
+        "outlookNotConnected": "El calendario de Outlook no está conectado. La entrevista se guardó sin evento en el calendario.",
+        "outlookUpdateFailed": "No se pudo actualizar el calendario de Outlook. La entrevista se guardó y se puede sincronizar más tarde.",
+        "meetNeedsGoogleCalendar": "Google Meet necesita que los eventos de entrevista estén en Google Calendar, y se escriben en Outlook. La entrevista se guardó sin enlace de vídeo."
       },
       "apiSideEffects": {
         "notifications": {

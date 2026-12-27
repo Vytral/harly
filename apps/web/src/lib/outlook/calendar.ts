@@ -1,0 +1,180 @@
+import "server-only";
+
+import { IntegrationHttpError } from "@/features/integrations/health/model";
+
+/**
+ * The Microsoft Graph calls of the calendar: events, free/busy and the account
+ * type. Errors carry the status and Graph's error code only, never the body,
+ * which can quote addresses and subjects.
+ */
+
+const GRAPH_API = "https://graph.microsoft.com/v1.0";
+const TIMEOUT_MS = 10_000;
+/** A property of our own on each event, so a create whose answer was lost is found again. */
+export const INTERVIEW_PROPERTY = "String {6f1c1c0e-5a0e-4f6e-9a55-7d0a3b9f2c41} Name harlyInterviewId";
+
+export class GraphError extends IntegrationHttpError {
+  constructor(
+    status: number,
+    readonly code: string,
+    readonly retryAfterSec: number | null,
+  ) {
+    super(`Microsoft Graph API ${status} ${code}`, status, code ? [code] : []);
+    this.name = "GraphError";
+  }
+}
+
+export function retryAfterSeconds(header: string | null, now = Date.now()): number | null {
+  if (!header) return null;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - now) / 1000));
+}
+
+async function graph<T>(
+  accessToken: string,
+  path: string,
+  init: { method?: string; body?: unknown; timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<T> {
+  const timeout = AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS);
+  const res = await fetch(path.startsWith("https://") ? path : `${GRAPH_API}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      // Ids that survive the event being moved between folders.
+      Prefer: 'IdType="ImmutableId", outlook.timezone="UTC"',
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+  });
+  if (!res.ok) {
+    let code = "";
+    try {
+      const payload = (await res.json()) as { error?: { code?: unknown } };
+      if (typeof payload.error?.code === "string") code = payload.error.code.slice(0, 80);
+    } catch {
+      // Not every failure has a JSON body.
+    }
+    throw new GraphError(res.status, code, retryAfterSeconds(res.headers.get("retry-after")));
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export type GraphEvent = {
+  id: string;
+  start?: { dateTime: string };
+  end?: { dateTime: string };
+};
+
+export type EventFields = {
+  subject?: string;
+  /** Plain text the candidate may read. */
+  description?: string;
+  start?: Date;
+  durationMins?: number;
+  attendees?: string[];
+  location?: string;
+};
+
+const dateTime = (date: Date) => ({ dateTime: date.toISOString().replace("Z", ""), timeZone: "UTC" });
+
+/** Never an online meeting: the video link is made by the video provider and only mirrored here. */
+function eventBody(fields: EventFields): Record<string, unknown> {
+  return {
+    ...(fields.subject ? { subject: fields.subject } : {}),
+    ...(fields.description !== undefined
+      ? { body: { contentType: "text", content: fields.description } }
+      : {}),
+    ...(fields.start && fields.durationMins
+      ? {
+          start: dateTime(fields.start),
+          end: dateTime(new Date(fields.start.getTime() + fields.durationMins * 60_000)),
+        }
+      : {}),
+    ...(fields.location !== undefined ? { location: { displayName: fields.location } } : {}),
+    ...(fields.attendees
+      ? {
+          attendees: fields.attendees.map((address) => ({
+            emailAddress: { address },
+            type: "required",
+          })),
+        }
+      : {}),
+  };
+}
+
+const eventsPath = (calendarId: string | null) =>
+  calendarId ? `/me/calendars/${encodeURIComponent(calendarId)}/events` : "/me/events";
+
+export function createCalendarEvent(
+  accessToken: string,
+  calendarId: string | null,
+  input: EventFields & { transactionId: string; interviewId: string },
+): Promise<GraphEvent> {
+  const { transactionId, interviewId, ...fields } = input;
+  return graph(accessToken, eventsPath(calendarId), {
+    method: "POST",
+    body: {
+      ...eventBody(fields),
+      transactionId,
+      singleValueExtendedProperties: [{ id: INTERVIEW_PROPERTY, value: interviewId }],
+    },
+  });
+}
+
+export function updateCalendarEvent(
+  accessToken: string,
+  eventId: string,
+  fields: EventFields,
+): Promise<GraphEvent> {
+  return graph(accessToken, `/me/events/${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    body: eventBody(fields),
+  });
+}
+
+/** An organizer's delete sends the cancellation to the attendees. One already gone counts as removed. */
+export async function deleteCalendarEvent(accessToken: string, eventId: string): Promise<void> {
+  try {
+    await graph(accessToken, `/me/events/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+  } catch (error) {
+    if (!isGone(error)) throw error;
+  }
+}
+
+export function isGone(error: unknown): boolean {
+  return error instanceof GraphError && (error.status === 404 || error.status === 410);
+}
+
+export async function findInterviewEvent(
+  accessToken: string,
+  calendarId: string | null,
+  interviewId: string,
+): Promise<GraphEvent | null> {
+  const filter = `singleValueExtendedProperties/Any(ep: ep/id eq '${INTERVIEW_PROPERTY}' and ep/value eq '${interviewId.replaceAll("'", "''")}')`;
+  const query = new URLSearchParams({ $filter: filter, $select: "id,start,end", $top: "1" });
+  const data = await graph<{ value?: GraphEvent[] }>(
+    accessToken,
+    `${eventsPath(calendarId)}?${query}`,
+  );
+  return data.value?.[0] ?? null;
+}
+
+export type OutlookAccountKind = "work" | "personal" | "unknown";
+
+/** Personal Microsoft accounts offer the consumer meeting service and have no directory to ask. */
+export async function readAccountKind(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<OutlookAccountKind> {
+  const calendar = await graph<{ allowedOnlineMeetingProviders?: string[] }>(
+    accessToken,
+    "/me/calendar?$select=allowedOnlineMeetingProviders",
+    { signal, timeoutMs: 5_000 },
+  );
+  const providers = calendar.allowedOnlineMeetingProviders ?? [];
+  if (providers.includes("teamsForBusiness")) return "work";
+  return providers.includes("skypeForConsumer") ? "personal" : "unknown";
+}

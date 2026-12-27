@@ -2485,6 +2485,7 @@ export async function permanentlyDeleteCandidate(
     .select({
       id: interviews.id,
       gcalEventId: interviews.gcalEventId,
+      outlookEventId: interviews.outlookEventId,
       teamsMeetingId: interviews.teamsMeetingId,
       zoomMeetingId: interviews.zoomMeetingId,
       jitsiRoom: interviews.jitsiRoom,
@@ -2497,6 +2498,7 @@ export async function permanentlyDeleteCandidate(
         eq(interviews.workspaceId, workspace.id),
         or(
           isNotNull(interviews.gcalEventId),
+          isNotNull(interviews.outlookEventId),
           isNotNull(interviews.teamsMeetingId),
           isNotNull(interviews.zoomMeetingId),
           isNotNull(interviews.jitsiRoom),
@@ -2512,6 +2514,13 @@ export async function permanentlyDeleteCandidate(
             workspaceId: workspace.id,
             interviewId: iv.id,
             ref: { provider: "google_calendar", eventId: iv.gcalEventId },
+          }).then((result) => result.ok)
+        : Promise.resolve(true),
+      iv.outlookEventId
+        ? cancelCalendarEvent({
+            workspaceId: workspace.id,
+            interviewId: iv.id,
+            ref: { provider: "outlook_calendar", eventId: iv.outlookEventId },
           }).then((result) => result.ok)
         : Promise.resolve(true),
       iv.teamsMeetingId
@@ -2576,6 +2585,7 @@ export async function permanentlyDeleteCandidate(
       (count, interview) =>
         count +
         Number(Boolean(interview.gcalEventId)) +
+        Number(Boolean(interview.outlookEventId)) +
         Number(Boolean(interview.teamsMeetingId)) +
         Number(Boolean(interview.zoomMeetingId)) +
         Number(Boolean(interview.jitsiRoom)) +

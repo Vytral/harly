@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Callout } from "@/components/ui/callout";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -48,8 +49,11 @@ export function GCalConnectPanel({
   tileSurface,
   description,
   health,
+  outlookWrites,
 }: {
   health?: IntegrationHealthView;
+  /** Interview events go to Outlook, chosen there. */
+  outlookWrites: boolean;
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
@@ -165,6 +169,10 @@ export function GCalConnectPanel({
             </StatCell>
           </div>
         </Card>
+      ) : null}
+
+      {isConnected && outlookWrites ? (
+        <Callout tone="info">{t("outlookWrites")}</Callout>
       ) : null}
 
       {isConnected && canEdit ? (

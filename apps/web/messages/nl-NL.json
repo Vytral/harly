@@ -11024,7 +11024,8 @@
         "notSelected": "Niet geselecteerd",
         "status": "Status",
         "testing": "Testen…",
-        "testConnection": "Verbinding testen"
+        "testConnection": "Verbinding testen",
+        "outlookWrites": "Nieuwe gesprekken komen in de Outlook-agenda, zoals gekozen in de Outlook-instellingen. Google Agenda wordt nog wel gelezen voor bezette tijd."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kon agenda’s niet laden.",
@@ -11478,7 +11479,12 @@
           "enableTitle": "Inschakelen",
           "enableDescription": "Als dit uit staat, worden er geen meldingen verstuurd.",
           "disconnect": "Ontkoppelen",
-          "sendTest": "Testbericht versturen"
+          "sendTest": "Testbericht versturen",
+          "writeTitle": "Gesprekken in deze agenda zetten",
+          "writeDescription": "Harly maakt, verplaatst en verwijdert hier de afspraak van elk gesprek, en Outlook nodigt de deelnemers uit.",
+          "writeInsteadOfGoogle": "Google Agenda is ook gekoppeld. Zolang dit aan staat, komen nieuwe gesprekken hier en niet in Google. Afspraken die al in Google staan, blijven daar.",
+          "personalAccount": "Dit is een persoonlijk Microsoft-account. Het kan de beschikbaarheid van collega’s niet lezen (alleen de eigen) en geen Teams-vergaderingen maken. Koppel voor beide een werk- of schoolaccount.",
+          "accountUnknown": "Harly kon niet vaststellen of dit een werk- of persoonlijk account is. Voor de beschikbaarheid van collega’s en Teams-vergaderingen is een werk- of schoolaccount nodig."
         }
       },
       "portalAuthMethodsSection": {
@@ -18032,7 +18038,11 @@
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
         "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
         "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
-        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen.",
+        "outlookNeedsReconnect": "De Outlook-agenda moet opnieuw worden verbonden. Het gesprek is opgeslagen zonder agenda-afspraak.",
+        "outlookNotConnected": "De Outlook-agenda is niet verbonden. Het gesprek is opgeslagen zonder agenda-afspraak.",
+        "outlookUpdateFailed": "De Outlook-agenda kon niet worden bijgewerkt. Het gesprek is opgeslagen en kan later worden gesynchroniseerd.",
+        "meetNeedsGoogleCalendar": "Voor Google Meet moeten de afspraken in Google Agenda staan, maar ze worden in Outlook gezet. Het gesprek is opgeslagen zonder videolink."
       },
       "apiSideEffects": {
         "notifications": {
