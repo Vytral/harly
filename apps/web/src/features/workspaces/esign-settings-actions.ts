@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { logAuditEvent } from "@/lib/audit-log";
 import {
@@ -161,6 +162,7 @@ export async function saveEsignSettingsAction(input: {
     });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "docuseal", "saved");
   return { ok: true };
 }
 
@@ -186,6 +188,7 @@ export async function saveOfferSignatureChannelAction(
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "docuseal", "saved");
   return { ok: true };
 }
 
@@ -239,6 +242,7 @@ export async function disconnectEsignAction(): Promise<EsignSettingsActionResult
 
   await clearIntegrationHealth(context.organization.id, "docuseal");
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "docuseal", "disconnected");
   return { ok: true };
 }
 
@@ -246,6 +250,7 @@ export async function disconnectEsignAction(): Promise<EsignSettingsActionResult
 export async function testEsignAction(): Promise<EsignSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "docuseal", "tested");
   const t = await getTranslations("server.workspaces.esignSettingsActions");
   const config = await getWorkspaceEsignConfig(context.organization.id);
   if (!config) return { ok: false, error: t("notConnected") };

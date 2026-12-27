@@ -11,6 +11,7 @@ import { getMe } from "@/lib/outlook/client";
 import { sealOutlookAccessToken } from "@/lib/outlook/token-envelope";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import { verifyAndConsumeOauthStateNonce } from "@/server/oauth-state";
 
@@ -158,6 +159,7 @@ export async function GET(req: NextRequest) {
     .values({ organizationId: wsId, ...set })
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
   await recordIntegrationSuccess(wsId, "outlook");
+  await auditIntegration({ organization: { id: wsId }, user: session.user }, "outlook", "connected");
 
   return NextResponse.redirect(
     `${appUrl}/settings/integrations?outlook=connected`,

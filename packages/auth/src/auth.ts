@@ -25,6 +25,7 @@ import {
   isEncryptionConfigured,
 } from "./crypto-adapter";
 import { loadHarlyConfig } from "@harly/config";
+import { safeErrorText } from "@harly/config/safe-error";
 import {
   INVITATION_ID_HEADER,
   INVITE_LINK_HEADER,
@@ -175,7 +176,7 @@ async function sendAuthEmail(options: {
       react: options.react,
     });
   } catch (error) {
-    console.error(`[Harly] Failed to send "${options.subject}":`, error);
+    console.error(`[Harly] Failed to send "${options.subject}":`, safeErrorText(error));
     throw new Error("Failed to send authentication email.");
   }
 }
@@ -215,7 +216,7 @@ async function sendMagicLinkEmail(email: string, url: string) {
       react: message.react,
     });
   } catch (error) {
-    console.error("[Harly] Failed to send magic link email:", error);
+    console.error("[Harly] Failed to send magic link email:", safeErrorText(error));
     throw new Error("Failed to send magic link email.");
   }
 }
@@ -265,7 +266,7 @@ async function getOAuthCredentialsFromDb(
   } catch (error) {
     console.error(
       `[Harly] Failed to load ${provider} credentials from DB:`,
-      error,
+      safeErrorText(error),
     );
     return null;
   }

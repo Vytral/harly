@@ -388,7 +388,8 @@
       "interview_effects_failed": "No se pudo preparar la entrevista",
       "interview_calendar_unreadable": "No se puede leer el calendario",
       "update": "Novedad",
-      "automation_team_notice": "Aviso de una automatización para el equipo"
+      "automation_team_notice": "Aviso de una automatización para el equipo",
+      "integration_needs_reconnect": "Una integración necesita atención"
     }
   },
   "interviewInvitationReminder": {

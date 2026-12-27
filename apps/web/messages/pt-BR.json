@@ -352,18 +352,7 @@
       "giveFeedback": "Dar feedback",
       "waitingDays": "{count, plural, one {Aguardando há # dia} other {Aguardando há # dias}}"
     },
-    "forYouToday": {
-      "title": "Para você hoje",
-      "empty": "Nada precisa da sua atenção agora."
-    },
     "homePage": {
-      "candidatesToReview": "Candidatos para revisar",
-      "review": "Revisar",
-      "jobsToApprove": "Vagas para aprovar",
-      "open": "Abrir",
-      "tasksDue": "Tarefas pendentes",
-      "view": "Ver",
-      "interviewsToday": "Entrevistas de hoje",
       "reviewCount": "{count, plural, one {# candidato para revisar} other {# candidatos para revisar}}",
       "waitingCount": "{count} aguardando há mais de uma semana",
       "interviewCount": "{count, plural, one {# entrevista hoje} other {# entrevistas hoje}}",
@@ -1107,6 +1096,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, proteção contra robôs, spam"
+          },
+          "status": {
+            "title": "Status das integrações",
+            "keywords": "saúde, conexão quebrada, testar conexão, reconectar"
           }
         },
         "agents": {
@@ -1251,6 +1244,47 @@
         "count": "{count, plural, one {# configuração encontrada} other {# configurações encontradas}}",
         "noMatches": "Nenhuma configuração corresponde a “{query}”. Tente outra palavra.",
         "current": "Configurações: {section}"
+      }
+    },
+    "work": {
+      "title": "Para você hoje",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Nada precisa da sua atenção agora",
+      "emptyDescription": "Aqui aparecem as revisões, respostas, acompanhamentos e aprovações que são seus.",
+      "emptyAction": "Ver vagas",
+      "failed": "Não foi possível contar: {list}. Recarregue para tentar de novo.",
+      "stalledList": "Ver quem está parado",
+      "rows": {
+        "review": "{count, plural, one {para revisar} other {para revisar}}",
+        "replies": "{count, plural, one {resposta de candidato para responder} other {respostas de candidatos para responder}}",
+        "followUps": "{count, plural, one {acompanhamento pendente} other {acompanhamentos pendentes}}",
+        "interviews": "{count, plural, one {entrevista hoje} other {entrevistas hoje}}",
+        "feedbackOwed": "{count, plural, one {feedback que você deve} other {feedbacks que você deve}}",
+        "feedbackAsked": "{count, plural, one {feedback que você pediu, ainda em aberto} other {feedbacks que você pediu, ainda em aberto}}",
+        "stalled": "{count, plural, one {pessoa parada, sem acompanhamento} other {pessoas paradas, sem acompanhamento}}",
+        "offerApprovals": "{count, plural, one {proposta para aprovar} other {propostas para aprovar}}",
+        "jobApprovals": "{count, plural, one {vaga para aprovar} other {vagas para aprovar}}",
+        "tasks": "{count, plural, one {tarefa pendente} other {tarefas pendentes}}"
+      },
+      "actions": {
+        "review": "Revisar",
+        "replies": "Responder",
+        "followUps": "Abrir",
+        "interviews": "Ver",
+        "feedbackOwed": "Enviar",
+        "feedbackAsked": "Cobrar",
+        "stalled": "Abrir",
+        "offerApprovals": "Aprovar",
+        "jobApprovals": "Aprovar",
+        "tasks": "Ver"
+      },
+      "today": {
+        "title": "Suas entrevistas de hoje",
+        "prepare": "Preparar",
+        "calendar": "Calendário completo",
+        "zone": "Horários em {zone}",
+        "emptyTitle": "Nenhuma entrevista hoje",
+        "emptyDescription": "Aqui aparecem as entrevistas de hoje das quais você participa."
       }
     }
   },
@@ -1997,7 +2031,10 @@
       "applications": "Candidaturas",
       "all": "Todas as vagas",
       "views": "Visualizações de vagas",
-      "allJobs": "Todas as vagas"
+      "allJobs": "Todas as vagas",
+      "toApprove": "Para aprovar",
+      "toApproveEmptyTitle": "Nada para aprovar",
+      "toApproveEmptyDescription": "Aqui aparecem as vagas que aguardam sua aprovação."
     },
     "actions": {
       "publicLinkCopied": "Link público copiado.",
@@ -8912,7 +8949,8 @@
           "expired": "Expiradas",
           "withdrawn": "Retiradas",
           "all": "Todas",
-          "label": "Visualizações de propostas"
+          "label": "Visualizações de propostas",
+          "toApprove": "Aguardando minha aprovação"
         },
         "job": "Vaga",
         "owner": "Responsável",
@@ -10532,7 +10570,8 @@
           "syncs_held": "Sincronizações de calendário retidas",
           "webhooks_off": "Webhooks desativados",
           "retention_paused": "Retenção de dados pausada",
-          "import_credentials_erased": "Credenciais de importação apagadas"
+          "import_credentials_erased": "Credenciais de importação apagadas",
+          "integration_health_held": "Status de integrações retidos"
         },
         "notices": {
           "automationPaused": "A automação “{name}” fica pausada até você atualizar de novo, porque a 0.6 não aceita {kind, select, trigger {o gatilho dela ({detail})} reentryLimit {o limite de reentrada dela} step {uma das etapas dela ({detail})} action {uma das ações dela ({detail})} actionVersion {esta versão de uma ação ({detail})} waitMode {o modo de espera dela ({detail})} waitKind {o tipo de espera dela ({detail})} waitEvent {o evento que ela aguarda ({detail})} operator {um operador de condição ({detail})} field {um campo de condição ({detail})} other {{detail}}}.",
@@ -11256,14 +11295,14 @@
         "dataRetention": "Retenção de dados",
         "dataRetentionDescription": "Por quanto tempo os dados dos candidatos são mantidos após o fim do processo seletivo.",
         "enforceTitle": "Aplicar automaticamente",
-        "enforceDescription": "Quando ativado, uma tarefa noturna anonimiza os candidatos que passaram do prazo de retenção. Ela apaga nome, dados de contato e currículo, e exclui os documentos. Candidatos contratados e qualquer dado sob retenção legal são sempre ignorados. O histórico do funil é mantido para as métricas. Esta opção vem desativada por padrão, então os prazos abaixo são apenas orientativos até que você a ative.",
+        "enforceDescription": "Quando ativado, uma tarefa em segundo plano anonimiza os candidatos que passaram do prazo de retenção. Ela apaga o perfil, os dados do currículo e os documentos não assinados; documentos que alguém assinou e os de propostas aceitas são mantidos. Candidatos com uma candidatura aberta ou contratada, e quem tiver um documento que já esteve sob retenção legal, são ignorados. O histórico do funil é mantido para as métricas. Esta opção vem desativada por padrão, então os prazos abaixo são apenas orientativos até que você a ative.",
         "applicantsMonths": "Candidatos (meses)",
         "applicantsHelpEnforced": "Candidatos não selecionados são anonimizados após esse período.",
         "applicantsHelpPending": "Candidatos não selecionados são anonimizados após esse período, quando a aplicação automática estiver ativada.",
         "talentPoolMonths": "Banco de talentos (meses)",
         "talentPoolHelp": "Candidatos que aceitam fazer parte do seu banco de talentos. Exige novo consentimento.",
         "auditRetentionMonths": "Retenção do log de auditoria (meses)",
-        "auditRetentionHelp": "As evidências de auditoria são removidas pela tarefa noturna de retenção protegida. Mínimo de 12 meses.",
+        "auditRetentionHelp": "As evidências de auditoria são removidas pela tarefa de retenção protegida. Mínimo de 12 meses.",
         "consent": "Consentimento",
         "consentDescription": "Texto exibido ao lado da caixa de consentimento no formulário de candidatura.",
         "consentCheckboxText": "Texto da caixa de consentimento",
@@ -14338,6 +14377,87 @@
           "partly": "Sem pedido para: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "O que funciona, o que não funciona e o que fazer.",
+      "empty": "Nenhuma integração foi configurada ainda.",
+      "notSetUp": "Não configuradas:",
+      "webhooks": "Os webhooks são gerenciados em Desenvolvedores.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "Provedor de IA",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "Envio de e-mail",
+        "mailbox": "Caixa de correio (IMAP)",
+        "captcha": "Proteção contra bots"
+      },
+      "states": {
+        "connected": "Conectada",
+        "degraded": "Sem resposta",
+        "needs_reconnect": "Precisa reconectar",
+        "error": "Falhando",
+        "not_connected": "Não configurada"
+      },
+      "runsAs": "Funciona como {account}",
+      "account": "Conta: {account}",
+      "lastSuccess": "Último sucesso: {time}",
+      "noSuccessYet": "Nenhum uso bem-sucedido registrado ainda",
+      "lastProblem": "Último problema: {time}.",
+      "problems": {
+        "auth": {
+          "what": "O provedor não aceita mais o login ou a chave salvos.",
+          "todo": "Reconecte ou informe uma nova chave e teste."
+        },
+        "unreachable": {
+          "what": "O provedor não está respondendo.",
+          "todo": "Costuma ser temporário. Verifique o status do provedor e a rede do seu servidor e teste."
+        },
+        "refused": {
+          "what": "O provedor está recusando as solicitações do Harly.",
+          "todo": "Verifique no provedor as permissões, o plano e o endereço configurados e teste."
+        },
+        "unreadable": {
+          "what": "Não é possível descriptografar as credenciais salvas.",
+          "todo": "Restaure a chave de criptografia usada antes por este servidor ou informe as credenciais novamente."
+        }
+      },
+      "configure": "Configurar",
+      "configureNamed": "Configurar {name}",
+      "reconnect": "Reconectar",
+      "reconnectNamed": "Reconectar {name}",
+      "test": "Testar",
+      "testNamed": "Testar {name}",
+      "testing": "Testando…",
+      "results": {
+        "ok": "Funciona. Nada foi enviado a ninguém.",
+        "sending_only": "A chave funciona. Ela só permite enviar, então não foi possível verificar o resto.",
+        "not_connected": "Não está configurado.",
+        "auth": "O provedor recusou as credenciais salvas. Reconecte ou informe uma nova chave.",
+        "refused": "O provedor recusou a solicitação. Verifique as configurações dele.",
+        "unreachable": "O provedor não respondeu. Tente novamente em alguns minutos.",
+        "blocked": "O Harly não se conecta a esse endereço. Ele precisa ser público, ou quem administra o servidor precisa permitir endereços privados.",
+        "unreadable": "Não é possível descriptografar as credenciais salvas. Informe-as novamente.",
+        "rate_limited": "Muitos testes. Aguarde dez minutos e tente novamente.",
+        "failed": "Não foi possível executar o teste."
+      },
+      "activity": {
+        "title": "Atividade",
+        "by": "por {actor}",
+        "connected": "Conectada",
+        "saved": "Configurações salvas",
+        "disconnected": "Desconectada",
+        "tested": "Testada",
+        "attention": "Precisava de atenção",
+        "recovered": "Voltou a funcionar"
+      }
     }
   },
   "labels": {
@@ -15982,7 +16102,8 @@
         "candidates": "Candidatos",
         "assigned": "Atribuídas",
         "assignedToMe": "Atribuídas a mim",
-        "archived": "Arquivadas"
+        "archived": "Arquivadas",
+        "waitingForMe": "Aguardando minha resposta"
       },
       "unknownSender": "Remetente desconhecido"
     },
@@ -16649,6 +16770,14 @@
       "calendarFeedUnreadable": {
         "title": "O Harly não consegue ler seu feed de agenda",
         "body": "Até lá, seus horários contam como não verificados. Abra sua conta para testar o endereço."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
+        "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} está falhando",
+        "body": "As últimas tentativas do Harly não funcionaram. Veja em Configurações o que fazer."
       }
     },
     "onboarding": {

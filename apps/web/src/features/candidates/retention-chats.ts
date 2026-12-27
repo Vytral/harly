@@ -261,7 +261,10 @@ export async function clearCandidateChats(
       .orderBy(asc(aiMessages.createdAt), sql`ctid`);
     // Chats saved before every candidate was linked, or about one who was in the
     // trash then, name the others only in their messages.
-    for (const id of await candidatesNamedIn(tx, ref, messages)) otherIds.add(id);
+    for (const id of await candidatesNamedIn(tx, ref, messages)) {
+      // A duplicate merged into them is them.
+      if (!person.ids.includes(id)) otherIds.add(id);
+    }
     if (otherIds.size === 0) {
       await tx.delete(aiConversations).where(eq(aiConversations.id, conversation.id));
       continue;

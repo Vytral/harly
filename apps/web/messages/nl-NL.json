@@ -352,18 +352,7 @@
       "giveFeedback": "Feedback geven",
       "waitingDays": "{count, plural, one {# dag wachtend} other {# dagen wachtend}}"
     },
-    "forYouToday": {
-      "title": "Vandaag voor jou",
-      "empty": "Er is op dit moment niets dat je aandacht nodig heeft."
-    },
     "homePage": {
-      "candidatesToReview": "Kandidaten om te beoordelen",
-      "review": "Beoordelen",
-      "jobsToApprove": "Vacatures om goed te keuren",
-      "open": "Openen",
-      "tasksDue": "Te verrichten taken",
-      "view": "Bekijken",
-      "interviewsToday": "Gesprekken vandaag",
       "reviewCount": "{count, plural, one {# kandidaat om te beoordelen} other {# kandidaten om te beoordelen}}",
       "waitingCount": "{count} wacht langer dan een week",
       "interviewCount": "{count, plural, one {# gesprek vandaag} other {# gesprekken vandaag}}",
@@ -1107,6 +1096,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, botbescherming, spam"
+          },
+          "status": {
+            "title": "Status van integraties",
+            "keywords": "gezondheid, verbroken verbinding, verbinding testen, opnieuw verbinden"
           }
         },
         "agents": {
@@ -1251,6 +1244,47 @@
         "count": "{count, plural, one {# instelling gevonden} other {# instellingen gevonden}}",
         "noMatches": "Geen instelling komt overeen met “{query}”. Probeer een ander woord.",
         "current": "Instellingen: {section}"
+      }
+    },
+    "work": {
+      "title": "Vandaag voor jou",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Er is nu niets dat je aandacht nodig heeft",
+      "emptyDescription": "Hier verschijnen beoordelingen, antwoorden, follow-ups en goedkeuringen die bij jou liggen.",
+      "emptyAction": "Vacatures bekijken",
+      "failed": "Niet geteld: {list}. Laad de pagina opnieuw om het nog eens te proberen.",
+      "stalledList": "Tonen wie vastzit",
+      "rows": {
+        "review": "{count, plural, one {te beoordelen} other {te beoordelen}}",
+        "replies": "{count, plural, one {antwoord van een kandidaat openstaand} other {antwoorden van kandidaten openstaand}}",
+        "followUps": "{count, plural, one {follow-up die nu moet} other {follow-ups die nu moeten}}",
+        "interviews": "{count, plural, one {gesprek vandaag} other {gesprekken vandaag}}",
+        "feedbackOwed": "{count, plural, one {feedback die je nog moet geven} other {feedback die je nog moet geven}}",
+        "feedbackAsked": "{count, plural, one {gevraagde feedback staat nog open} other {gevraagde feedback staat nog open}}",
+        "stalled": "{count, plural, one {persoon zonder voortgang en zonder follow-up} other {personen zonder voortgang en zonder follow-up}}",
+        "offerApprovals": "{count, plural, one {aanbieding om goed te keuren} other {aanbiedingen om goed te keuren}}",
+        "jobApprovals": "{count, plural, one {vacature om goed te keuren} other {vacatures om goed te keuren}}",
+        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}"
+      },
+      "actions": {
+        "review": "Beoordelen",
+        "replies": "Antwoorden",
+        "followUps": "Openen",
+        "interviews": "Bekijken",
+        "feedbackOwed": "Geven",
+        "feedbackAsked": "Herinneren",
+        "stalled": "Openen",
+        "offerApprovals": "Goedkeuren",
+        "jobApprovals": "Goedkeuren",
+        "tasks": "Bekijken"
+      },
+      "today": {
+        "title": "Je gesprekken vandaag",
+        "prepare": "Voorbereiden",
+        "calendar": "Volledige agenda",
+        "zone": "Tijden in {zone}",
+        "emptyTitle": "Vandaag geen gesprekken",
+        "emptyDescription": "Hier verschijnen de gesprekken van vandaag waaraan je deelneemt."
       }
     }
   },
@@ -1997,7 +2031,10 @@
       "applications": "Sollicitaties",
       "all": "Alle vacatures",
       "views": "Vacatureweergaven",
-      "allJobs": "Alle vacatures"
+      "allJobs": "Alle vacatures",
+      "toApprove": "Goed te keuren",
+      "toApproveEmptyTitle": "Niets goed te keuren",
+      "toApproveEmptyDescription": "Hier verschijnen vacatures die op je goedkeuring wachten."
     },
     "actions": {
       "publicLinkCopied": "Openbare link gekopieerd.",
@@ -8912,7 +8949,8 @@
           "expired": "Verlopen",
           "withdrawn": "Ingetrokken",
           "all": "Alle",
-          "label": "Weergaven van aanbiedingen"
+          "label": "Weergaven van aanbiedingen",
+          "toApprove": "Wacht op mij"
         },
         "job": "Vacature",
         "owner": "Eigenaar",
@@ -10532,7 +10570,8 @@
           "syncs_held": "Vastgehouden agendasynchronisaties",
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
-          "import_credentials_erased": "Gewiste inloggegevens voor import"
+          "import_credentials_erased": "Gewiste inloggegevens voor import",
+          "integration_health_held": "Integratiestatussen vastgehouden"
         },
         "notices": {
           "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
@@ -11256,14 +11295,14 @@
         "dataRetention": "Bewaartermijn gegevens",
         "dataRetentionDescription": "Hoelang kandidaatgegevens worden bewaard nadat het wervingsproces is afgerond.",
         "enforceTitle": "Automatisch toepassen",
-        "enforceDescription": "Als dit aan staat, anonimiseert een nachtelijke taak kandidaten die hun bewaartermijn hebben overschreden. Naam, contactgegevens en cv-gegevens worden verwijderd en hun documenten worden gewist. Aangenomen kandidaten en alles onder juridische bewaarplicht worden altijd overgeslagen. Pipelinegeschiedenis blijft bewaard voor statistieken. Dit staat standaard uit, dus de onderstaande maanden zijn adviserend tot je dit aanzet.",
+        "enforceDescription": "Als dit aan staat, anonimiseert een achtergrondtaak kandidaten die hun bewaartermijn hebben overschreden. Profiel, cv-gegevens en niet-ondertekende documenten worden gewist; documenten die iemand heeft ondertekend en die van geaccepteerde aanbiedingen blijven bewaard. Kandidaten met een openstaande of aangenomen sollicitatie, en iedereen van wie ooit een document onder juridische bewaarplicht stond, worden overgeslagen. Pipelinegeschiedenis blijft bewaard voor statistieken. Dit staat standaard uit, dus de onderstaande maanden zijn adviserend tot je dit aanzet.",
         "applicantsMonths": "Sollicitanten (maanden)",
         "applicantsHelpEnforced": "Afgewezen kandidaten worden na deze periode geanonimiseerd.",
         "applicantsHelpPending": "Afgewezen kandidaten worden na deze periode geanonimiseerd zodra handhaving aan staat.",
         "talentPoolMonths": "Talentpool (maanden)",
         "talentPoolHelp": "Kandidaten die zich voor je talentpool hebben aangemeld. Vereist opnieuw toestemming.",
         "auditRetentionMonths": "Bewaartermijn auditlog (maanden)",
-        "auditRetentionHelp": "Auditbewijs wordt verwijderd door de beschermde nachtelijke bewaartaak. Minimaal 12 maanden.",
+        "auditRetentionHelp": "Auditbewijs wordt verwijderd door de beschermde bewaartaak. Minimaal 12 maanden.",
         "consent": "Toestemming",
         "consentDescription": "Tekst naast het toestemmingsvakje op het sollicitatieformulier.",
         "consentCheckboxText": "Tekst toestemmingsvakje",
@@ -14338,6 +14377,87 @@
           "partly": "Niet gevraagd: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "Wat werkt, wat niet en wat je eraan kunt doen.",
+      "empty": "Er is nog geen integratie ingesteld.",
+      "notSetUp": "Niet ingesteld:",
+      "webhooks": "Webhooks beheer je onder Ontwikkelaars.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "AI-provider",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "E-mail versturen",
+        "mailbox": "Mailbox (IMAP)",
+        "captcha": "Botbescherming"
+      },
+      "states": {
+        "connected": "Verbonden",
+        "degraded": "Reageert niet",
+        "needs_reconnect": "Opnieuw verbinden",
+        "error": "Mislukt",
+        "not_connected": "Niet ingesteld"
+      },
+      "runsAs": "Werkt als {account}",
+      "account": "Account: {account}",
+      "lastSuccess": "Laatst gelukt: {time}",
+      "noSuccessYet": "Nog geen geslaagd gebruik vastgelegd",
+      "lastProblem": "Laatste probleem: {time}.",
+      "problems": {
+        "auth": {
+          "what": "De provider accepteert de opgeslagen aanmelding of sleutel niet meer.",
+          "todo": "Verbind opnieuw of voer een nieuwe sleutel in en test daarna."
+        },
+        "unreachable": {
+          "what": "De provider reageert niet.",
+          "todo": "Dit is vaak tijdelijk. Controleer de status van de provider en het netwerk van je server en test daarna."
+        },
+        "refused": {
+          "what": "De provider weigert de verzoeken van Harly.",
+          "todo": "Controleer bij de provider de rechten, het abonnement en het adres en test daarna."
+        },
+        "unreadable": {
+          "what": "De opgeslagen inloggegevens kunnen niet worden ontsleuteld.",
+          "todo": "Zet de eerdere versleutelingssleutel van deze server terug of voer de gegevens opnieuw in."
+        }
+      },
+      "configure": "Instellen",
+      "configureNamed": "{name} instellen",
+      "reconnect": "Opnieuw verbinden",
+      "reconnectNamed": "{name} opnieuw verbinden",
+      "test": "Testen",
+      "testNamed": "{name} testen",
+      "testing": "Bezig met testen…",
+      "results": {
+        "ok": "Het werkt. Er is niets naar iemand gestuurd.",
+        "sending_only": "De sleutel werkt. Je kunt er alleen mee versturen, dus meer kon niet worden gecontroleerd.",
+        "not_connected": "Het is niet ingesteld.",
+        "auth": "De provider weigerde de opgeslagen gegevens. Verbind opnieuw of voer een nieuwe sleutel in.",
+        "refused": "De provider weigerde het verzoek. Controleer de instellingen.",
+        "unreachable": "De provider reageerde niet. Probeer het over een paar minuten opnieuw.",
+        "blocked": "Harly maakt geen verbinding met dat adres. Het moet openbaar zijn, of de serverbeheerder moet privéadressen toestaan.",
+        "unreadable": "De opgeslagen gegevens kunnen niet worden ontsleuteld. Voer ze opnieuw in.",
+        "rate_limited": "Te veel tests. Wacht tien minuten en probeer het opnieuw.",
+        "failed": "De test kon niet worden uitgevoerd."
+      },
+      "activity": {
+        "title": "Activiteit",
+        "by": "door {actor}",
+        "connected": "Verbonden",
+        "saved": "Instellingen opgeslagen",
+        "disconnected": "Verbinding verbroken",
+        "tested": "Getest",
+        "attention": "Had aandacht nodig",
+        "recovered": "Werkt weer"
+      }
     }
   },
   "labels": {
@@ -15982,7 +16102,8 @@
         "candidates": "Kandidaten",
         "assigned": "Toegewezen",
         "assignedToMe": "Aan mij toegewezen",
-        "archived": "Gearchiveerd"
+        "archived": "Gearchiveerd",
+        "waitingForMe": "Wacht op mij"
       },
       "unknownSender": "Onbekende afzender"
     },
@@ -16649,6 +16770,14 @@
       "calendarFeedUnreadable": {
         "title": "Harly kan je agendafeed niet lezen",
         "body": "Tot die tijd gelden je tijden als niet gecontroleerd. Open je account om het adres te testen."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} opnieuw verbinden",
+        "body": "Harly kan niet meer inloggen. Verbind het opnieuw in Instellingen."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
+        "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
       }
     },
     "onboarding": {

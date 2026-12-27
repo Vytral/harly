@@ -13,6 +13,7 @@ import {
 import { isDemoMode } from "@harly/config";
 
 import { getWorkspaceEmailConfig } from "./config";
+import { reportEmailDelivery } from "./health";
 import { resolveSenderFromOverride } from "./sender-identity";
 import { createLogger } from "@/lib/logger";
 import { neutralSenderName } from "@/lib/email/candidate-sender";
@@ -132,8 +133,11 @@ export async function sendWorkspaceEmail(
   }
 
   try {
-    return await sender.send(options);
+    const sent = await sender.send(options);
+    await reportEmailDelivery(workspaceId);
+    return sent;
   } catch (error) {
+    if (!(error instanceof DeliveryOutcomeUnknownError)) await reportEmailDelivery(workspaceId, error);
     if (sendOptions?.rethrowUnknownOutcome && error instanceof DeliveryOutcomeUnknownError) {
       throw error;
     }

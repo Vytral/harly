@@ -17,6 +17,9 @@ import {
   type EvaluationJobLease,
 } from "@/features/evaluations/service";
 import { isAiLimitError } from "@/lib/ai/limit-error";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("auto-score");
 
 /**
  * Fire-and-forget: score a new application if auto-score is enabled for the
@@ -78,7 +81,7 @@ export async function scheduleAutoScore(
       return;
     }
     if (error instanceof EvaluationLeaseLostError) {
-      console.warn("Auto-score result discarded, another worker took over", applicationId);
+      log.warn({ applicationId }, "Auto-score result discarded, another worker took over");
       return;
     }
     if (lease) {
@@ -87,7 +90,7 @@ export async function scheduleAutoScore(
         storableError(error, "Automatic evaluation failed."),
       );
     }
-    console.error("Auto-score failed for application", applicationId, error);
+    log.error({ error, applicationId }, "Auto-score failed for application");
     if (claimed) throw error;
   }
 }

@@ -20,6 +20,9 @@ import type { NotificationCopy } from "@/features/notifications/copy";
 import { kindForType } from "@/features/comms/kinds";
 import type { CommsEvent } from "@/features/comms/decide";
 import { notify } from "@/features/comms/notify";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("notify-inbox");
 
 // ---------------------------------------------------------------------------
 // Audiences. `notify()` drops whoever may not see the record from each of them.
@@ -92,10 +95,7 @@ export async function notifyInboundEmail(params: {
       dedupeKey: `email:${params.messageId ?? randomUUID()}`,
     });
   } catch (error) {
-    console.error("[notify] inbound email notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "inbound email notify failed");
   }
 }
 
@@ -125,10 +125,7 @@ export async function notifyPrivacyRequest(params: {
       dedupeKey: `privacy-request:${params.requestId}`,
     });
   } catch (error) {
-    console.error("[notify] privacy request notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "privacy request notify failed");
   }
 }
 
@@ -193,10 +190,7 @@ export async function notifyEmailDeliveryProblem(params: {
       dedupeKey: `email-${params.problem}:${params.outboxId}`,
     });
   } catch (error) {
-    console.error("[notify] email delivery problem notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "email delivery problem notify failed");
   }
 }
 
@@ -466,10 +460,6 @@ export async function notifyInboxEvent(
       dedupeKey: `event:${eventId ?? randomUUID()}`,
     });
   } catch (error) {
-    console.error("[notify] inbox notify failed", {
-      workspaceId,
-      event,
-      error,
-    });
+    log.error({ workspaceId, event, error }, "inbox notify failed");
   }
 }

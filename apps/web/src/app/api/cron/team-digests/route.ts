@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { flushTeamEmails } from "@/features/comms/digest";
+import { sweepIntegrationNotices } from "@/features/integrations/health/notices";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
@@ -27,7 +28,9 @@ export async function POST(request: NextRequest) {
       const ids = outboxIds.slice(i, i + DELIVERY_PAGE);
       sent += (await processEmailOutbox({ ids, limit: ids.length, deadlineAt })).sent;
     }
-    const counters = { emails: outboxIds.length, items, dropped, sent };
+    // Never fails the digests: it logs and returns 0.
+    const integrationNotices = await sweepIntegrationNotices().catch(() => 0);
+    const counters = { emails: outboxIds.length, items, dropped, sent, integrationNotices };
     await run.finish("succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {

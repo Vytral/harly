@@ -38,6 +38,9 @@ import {
   updatedSinceWhere,
   type UpdatedSince,
 } from "@/server/api/updated-since";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("applications");
 
 /** Workspace-scoped application service for the REST API. */
 export { serializeApplication };
@@ -304,7 +307,7 @@ async function createBulkItem(input: {
         },
       };
     }
-    console.error("[api] bulk application item failed", error);
+    log.error({ error }, "bulk application item failed");
     return {
       candidateId: input.candidateId,
       outcome: "failed",
