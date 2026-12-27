@@ -24,6 +24,47 @@ a first draft. Harly never publishes criteria on its own.
   identical to an older version makes that version current again.
 - **Duplicating** a job copies its published criteria into the new job's draft.
 
+## Re-evaluating applications
+
+Publishing never recalculates a score. To do it, open the job and choose
+**Re-evaluate applications** (needs `jobs:edit`). Active applications are
+included; closed ones only if you ask. Candidates that are deleted or anonymized
+are never included.
+
+Before anything starts, Harly shows how many applications there are and, with an
+AI provider, how many AI calls that means (including the second call that checks
+each quoted piece of evidence), a token range, and what is left of the monthly
+token limit. The figures are estimates and carry no prices. Without a provider
+the built-in rules evaluate, with no calls and no tokens.
+
+The run works in the background through the `evaluation-jobs` scheduler job and
+shows its progress on the job page. You can pause, resume or cancel it, and a
+server restart loses nothing. When it ends, or while it runs, it lists what was
+updated, what did not change, and who was skipped or failed and why.
+
+- A run keeps to the criteria version that was current when it started. If a
+  newer version is published, it stops; start another one.
+- At most one run per job can be active.
+- Reviews your team made are kept and marked to check again.
+- No candidate is moved, rejected or told anything.
+- A run sends **one** `evaluation_run.completed` webhook when it finishes, and no
+  `evaluation.completed` per application, so automations on that trigger do not
+  run for every candidate. A canceled run sends nothing.
+- It acts as the person who started it (or last resumed it). If they lose access
+  to the job or the permission, it pauses.
+- It pauses when the monthly token limit has no room, when the provider is
+  disconnected, or after five AI failures in a row (those five were evaluated
+  with the rules and are counted as such).
+
+**Rate the rest** on the pipeline starts the same kind of run, limited to the
+active applications without a current score, and needs `collab:write`.
+
+The monthly token limit counts all AI use recorded for the workspace in the
+calendar month (UTC). The workspace's parallel-request limit (4 by default, 1
+for Ollama and OpenAI-compatible servers) bounds how many applications are
+evaluated at once. A run can pass the limit by what the applications already in
+progress use beyond their estimate.
+
 ## What a criterion holds
 
 | Field | Meaning |
