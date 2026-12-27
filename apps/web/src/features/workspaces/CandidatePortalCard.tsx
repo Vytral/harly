@@ -272,6 +272,7 @@ export function CandidatePortalCard({
   showApplicationStatus,
   showHiringTeam,
   responseDays,
+  candidateMessages,
   authConfig,
   authRequirements,
 }: {
@@ -290,6 +291,7 @@ export function CandidatePortalCard({
   showApplicationStatus: boolean;
   showHiringTeam: boolean;
   responseDays: number | null;
+  candidateMessages: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
   const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
@@ -305,6 +307,7 @@ export function CandidatePortalCard({
   const [optimisticHiringTeam, setOptimisticHiringTeam] = useState(
     showHiringTeam,
   );
+  const [optimisticMessages, setOptimisticMessages] = useState(candidateMessages);
   const [toggling, startToggle] = useSafeToggle();
   const [savingUi, startSaveUi] = useSafeToggle();
 
@@ -329,12 +332,14 @@ export function CandidatePortalCard({
   function saveUiOptions(next: {
     showApplicationStatus: boolean;
     showHiringTeam: boolean;
+    candidateMessages?: boolean;
   }) {
     startSaveUi(async () => {
       const result = await savePortalUiOptionsAction(next);
       if (!result.ok) {
         setOptimisticStatus(showApplicationStatus);
         setOptimisticHiringTeam(showHiringTeam);
+        setOptimisticMessages(candidateMessages);
         toast.error(result.error ?? t("updateFailed"));
         return;
       }
@@ -342,6 +347,7 @@ export function CandidatePortalCard({
     }, () => {
       setOptimisticStatus(showApplicationStatus);
       setOptimisticHiringTeam(showHiringTeam);
+      setOptimisticMessages(candidateMessages);
     });
   }
 
@@ -358,6 +364,15 @@ export function CandidatePortalCard({
     saveUiOptions({
       showApplicationStatus: optimisticStatus,
       showHiringTeam: next,
+    });
+  }
+
+  function toggleMessages(next: boolean) {
+    setOptimisticMessages(next);
+    saveUiOptions({
+      showApplicationStatus: optimisticStatus,
+      showHiringTeam: optimisticHiringTeam,
+      candidateMessages: next,
     });
   }
 
@@ -509,6 +524,21 @@ export function CandidatePortalCard({
               }
             />
             <ResponseDaysRow saved={responseDays} disabled={!canEdit || !optimisticStatus} />
+            <SettingRow
+              htmlFor="portal-messages"
+              descriptionId="portal-messages-desc"
+              title={t("messagesTitle")}
+              description={t("messagesDescription")}
+              control={
+                <Switch
+                  id="portal-messages"
+                  aria-describedby="portal-messages-desc"
+                  checked={optimisticMessages}
+                  onCheckedChange={toggleMessages}
+                  disabled={!canEdit || savingUi}
+                />
+              }
+            />
           </SettingRows>
         </Card>
       </div>

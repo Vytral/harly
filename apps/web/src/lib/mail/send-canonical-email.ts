@@ -50,6 +50,8 @@ export type SendCanonicalEmailInput = {
   authorId?: string | null;
   sourceHint?: "provider" | "smtp";
   replyTo?: string | null;
+  /** When the conversation already holds this message, so it is not saved twice. */
+  messageId?: string;
 };
 
 export { SampleRecipientError, SuppressedRecipientError };
@@ -134,7 +136,7 @@ function payloadHash(input: SendCanonicalEmailInput) {
  * is never re-sent automatically; `sending` means another request owns it.
  */
 async function reserve(input: SendCanonicalEmailInput, hash: string): Promise<Reservation> {
-  const generatedMessageId = generateMessageId();
+  const generatedMessageId = input.messageId ?? generateMessageId();
   const [created] = await db
     .insert(mailIdempotencyKeys)
     .values({

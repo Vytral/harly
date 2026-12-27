@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/icons/phosphor";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
+import { splitQuoted } from "@/lib/mail/quoted";
 import { MailComposer, type ComposerAttachment, type ComposerTemplate } from "@/features/mailbox/MailComposer";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
 import { threadPersonName } from "@/features/mailbox/inbox-filters";
@@ -77,19 +78,6 @@ function AttachmentDownload({ attachment }: { attachment: InboxMessage["attachme
       {error ? <span role="alert" className="text-destructive">{t("unavailable")}</span> : null}
     </button>
   );
-}
-
-/** Splits a reply body into what the sender wrote and the quoted history below it. */
-export function splitQuoted(body: string): { main: string; quoted: string } {
-  const lines = body.split("\n");
-  const index = lines.findIndex(
-    (line, i) =>
-      (/^On .{5,200}wrote:\s*$/i.test(line.trim()) || /^-{2,}\s*Original Message\s*-{2,}$/i.test(line.trim()) || /^>/.test(line)) && i > 0,
-  );
-  if (index < 1) return { main: body, quoted: "" };
-  const main = lines.slice(0, index).join("\n").trimEnd();
-  if (!main.trim()) return { main: body, quoted: "" };
-  return { main, quoted: lines.slice(index).join("\n").trim() };
 }
 
 function isAutomated(message: InboxMessage) {
@@ -252,7 +240,9 @@ export function InboxThreadReader({
   /** Suppress the "Email sending is not connected" nudge (public demo). */
   hideSendingNotice?: boolean;
 }) {
-  const canSendReply = canReply && Boolean(thread.participantEmail);
+  // A portal conversation is answered in the portal with or without email.
+  const sendable = canReply || Boolean(thread.portal);
+  const canSendReply = sendable && Boolean(thread.participantEmail);
   const tRoot = useTranslations();
   const participantName = threadPersonName(thread, tRoot);
   const replySubject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;
@@ -375,7 +365,12 @@ export function InboxThreadReader({
       </div>
 
       <footer className="shrink-0 border-t border-hairline bg-card px-4 py-3 sm:px-5">
-        {!canReply && !hideSendingNotice ? (
+        {thread.portal ? (
+          <p className="mx-auto mb-2 w-full max-w-3xl text-xs leading-5 text-soft-ink">
+            {canReply ? t("portalAndEmail") : t("portalOnly")}
+          </p>
+        ) : null}
+        {!sendable && !hideSendingNotice ? (
           <div className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3">
             <EnvelopeSimpleDuotoneIcon className="mt-0.5 size-5 shrink-0 text-soft-ink" />
             <div className="min-w-0 text-sm">

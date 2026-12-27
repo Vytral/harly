@@ -1,5 +1,6 @@
 import "server-only";
 
+import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
 import type { Support } from "@/lib/evaluation/support";
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
@@ -1331,6 +1332,7 @@ export async function getCandidateProfile(candidateId: string) {
       applicationId: mailMessages.applicationId,
       readAt: mailMessages.readAt,
       deliveryStatus: mailMessages.deliveryStatus,
+      portalAt: mailThreads.portalAt,
     })
     .from(mailMessages)
     .innerJoin(
@@ -1403,6 +1405,7 @@ export async function getCandidateProfile(candidateId: string) {
         ),
       ),
     );
+  const portalMessages = await portalMessagesEnabled(workspace.id);
   const messageRows = [
     ...canonicalMessageRows,
     ...legacyMessageRows.map((message) => ({
@@ -2060,6 +2063,7 @@ export async function getCandidateProfile(candidateId: string) {
       applicationId: row.applicationId,
       direction: row.direction,
       transport: row.source,
+      portal: portalMessages && "portalAt" in row && row.portalAt !== null,
       subject: row.subject,
       body: row.body,
       toEmail: Array.isArray(row.toEmails) ? String(row.toEmails[0] ?? "") : "",

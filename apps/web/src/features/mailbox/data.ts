@@ -15,6 +15,7 @@ import {
   user,
 } from "@harly/db";
 
+import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   candidateScopeSql,
@@ -63,6 +64,8 @@ export type InboxThread = {
   needsReply?: boolean;
   preview: string | null;
   searchText?: string | null;
+  /** The candidate reads this conversation in the portal. */
+  portal?: boolean;
 };
 
 export type InboxMessage = {
@@ -200,11 +203,12 @@ export async function getInboxData(input: {
     ...inboxFilterConditions(filter, currentUser.id),
   );
 
-  const [threadRows, memberRows, candidateRows, applicationRows, mailboxRows, inboundStatus, sender] = await Promise.all([
+  const [threadRows, memberRows, candidateRows, applicationRows, mailboxRows, inboundStatus, sender, portalMessages] = await Promise.all([
     db
       .select({
         id: mailThreads.id,
         transport: mailThreads.source,
+        portalAt: mailThreads.portalAt,
         subject: mailThreads.subject,
         participantEmail: mailThreads.participantEmail,
         status: mailThreads.status,
@@ -288,6 +292,7 @@ export async function getInboxData(input: {
       .limit(1),
     getWorkspaceInboundEmailStatus(organization.id),
     getWorkspaceEmailSender(organization.id),
+    portalMessagesEnabled(organization.id),
   ]);
 
   const hasMore = page < MAX_PAGE && threadRows.length > visible;
@@ -295,6 +300,7 @@ export async function getInboxData(input: {
     id: row.id,
     source: "mailbox",
     transport: row.transport,
+    portal: portalMessages && Boolean(row.portalAt && row.activeCandidateId),
     subject: row.subject,
     participantEmail: row.participantEmail,
     status: row.status,

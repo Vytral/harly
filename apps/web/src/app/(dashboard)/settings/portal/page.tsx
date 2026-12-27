@@ -38,6 +38,7 @@ export default async function PortalSettingsPage() {
           workspaceSettings.portalShowApplicationStatus,
         portalShowHiringTeam: workspaceSettings.portalShowHiringTeam,
         candidateResponseDays: workspaceSettings.candidateResponseDays,
+        candidateMessagesEnabled: workspaceSettings.candidateMessagesEnabled,
       })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, organization.id))
@@ -66,6 +67,7 @@ export default async function PortalSettingsPage() {
       showApplicationStatus={row?.portalShowApplicationStatus ?? true}
       showHiringTeam={row?.portalShowHiringTeam ?? false}
       responseDays={row?.candidateResponseDays ?? null}
+      candidateMessages={row?.candidateMessagesEnabled === true}
     />
   );
 }

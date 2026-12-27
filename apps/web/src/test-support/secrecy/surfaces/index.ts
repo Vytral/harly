@@ -1,4 +1,5 @@
 import { applyAgainSurfaces, portalActionSurfaces } from "./portal-actions";
+import { portalMessageSurfaces } from "./portal-messages";
 import { portalPageSurfaces } from "./portal-pages";
 import { portalRouteSurfaces } from "./portal-routes";
 import { sideEffectSurfaces } from "./side-effects";
@@ -8,6 +9,7 @@ export const surfaces = [
   ...sideEffectSurfaces,
   ...portalPageSurfaces,
   ...portalRouteSurfaces,
+  ...portalMessageSurfaces,
   ...portalActionSurfaces,
   ...applyAgainSurfaces,
 ];

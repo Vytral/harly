@@ -12,8 +12,10 @@ import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireCandidatePermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
-import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { findBlockingSuppression } from "@/lib/email/suppression";
+import { replyToPortalThread } from "@/features/candidate-messages/portal-reply";
+import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
+import { fileSentCopy, sendThroughMailbox } from "@/lib/mail/mailbox-smtp";
 import { sanitizeComposerHtml } from "@/features/email-templates/template-html.server";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
@@ -171,8 +173,9 @@ export async function linkMailboxThreadToApplicationAction(input: { threadId: st
   if (!parsed.success) return { ok: false, error: t("actions.invalidThreadOrApplication") };
   await requirePermission("candidates:edit");
   const { organization, user } = await getWorkspaceContext();
-  const [thread] = await db.select({ candidateId: mailThreads.candidateId }).from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
+  const [thread] = await db.select({ candidateId: mailThreads.candidateId, portalAt: mailThreads.portalAt }).from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
   if (!thread) return { ok: false, error: t("actions.threadNotFound") };
+  if (thread.portalAt) return { ok: false, error: t("actions.portalThreadLinked") };
   if (!thread.candidateId) return { ok: false, error: t("actions.linkCandidateFirst") };
   const [activeCandidate] = await db
     .select({ id: candidates.id })
@@ -235,8 +238,9 @@ export async function linkMailboxThreadToCandidateAction(input: { threadId: stri
   if (!parsed.success) return { ok: false, error: t("actions.invalidThreadOrCandidate") };
   await requirePermission("candidates:edit");
   const { organization, user } = await getWorkspaceContext();
-  const [visibleThread] = await db.select({ id: mailThreads.id }).from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
+  const [visibleThread] = await db.select({ id: mailThreads.id, portalAt: mailThreads.portalAt }).from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
   if (!visibleThread) return { ok: false, error: t("actions.threadNotFound") };
+  if (visibleThread.portalAt) return { ok: false, error: t("actions.portalThreadLinked") };
   if (parsed.data.candidateId) {
     // The target candidate must be one the caller may see, not just one in the
     // workspace: linking a thread to a candidate outside the caller's scope
@@ -312,6 +316,32 @@ export async function replyMailboxThreadAction(input: {
 
   const [thread] = await db.select().from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
   if (!thread) return { ok: false, error: t("actions.threadNotFound") };
+  if (thread.portalAt && thread.candidateId && thread.applicationId && (await portalMessagesEnabled(organization.id))) {
+    if (parsed.data.attachments?.length) return { ok: false, error: t("portalReply.noAttachments") };
+    const outcome = await replyToPortalThread({
+      workspaceId: organization.id,
+      workspaceName: organization.name,
+      authorId: user.id,
+      thread: { id: thread.id, candidateId: thread.candidateId, applicationId: thread.applicationId, subject: thread.subject },
+      body: parsed.data.body,
+      html: parsed.data.html?.trim() ? sanitizeComposerHtml(parsed.data.html).trim() : undefined,
+      subject: parsed.data.subject,
+      idempotencyKey: parsed.data.idempotencyKey,
+    }, t);
+    if (outcome.ok) {
+      await logAuditEvent({
+        workspaceId: organization.id,
+        actorId: user.id,
+        actorEmail: user.email,
+        action: "mailbox.reply.sent",
+        resourceType: "mail_thread",
+        resourceId: thread.id,
+        metadata: { transport: "portal", emailed: outcome.emailed },
+      });
+    }
+    revalidatePath("/dashboard/inbox");
+    return outcome;
+  }
   let replyAddress = thread.participantEmail;
   if (thread.candidateId) {
     const [activeCandidate] = await db
@@ -390,32 +420,19 @@ export async function replyMailboxThreadAction(input: {
     if (delivery.kind === "unknown") return conflictResult("delivery_unknown", t);
     if (delivery.kind === "in_progress") return conflictResult("delivery_in_progress", t);
     try {
-      const { default: nodemailer } = await import("nodemailer");
-      const smtpTarget = await pinMailHost(mailboxConfig.smtp.host);
-      const transport = nodemailer.createTransport({ host: smtpTarget.host, tls: { servername: smtpTarget.servername }, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
-      const info = await transport.sendMail({
-        from: mailboxConfig.address,
+      const reply = {
         to: replyAddress,
         subject,
         text: parsed.data.body,
         html: safeHtml || undefined,
-        attachments: attachments?.map((file) => ({ filename: file.filename, content: file.content, contentType: file.contentType })),
+        attachments: attachments?.map((file) => ({ filename: file.filename, content: file.content!, contentType: file.contentType })),
         inReplyTo: lastMessage?.messageId ?? undefined,
-        references: lastMessage?.messageId ?? undefined,
         messageId: delivery.messageId,
-      });
-      const [saved] = await db.insert(mailMessages).values({ workspaceId: organization.id, threadId: thread.id, candidateId: thread.candidateId, applicationId, messageId: info.messageId || delivery.messageId, inReplyTo: lastMessage?.messageId ?? null, references: lastMessage?.messageId ?? null, direction: "outbound", fromEmail: mailboxConfig.address, toEmails: [replyAddress], subject, textBody: parsed.data.body, receivedAt: now, readAt: now }).returning({ id: mailMessages.id });
-      await completeLegacyMailDelivery({ id: delivery.id, threadId: thread.id, mailMessageId: saved.id, providerMessageId: info.messageId });
-      let sentCopySaved = true;
-      if (mailboxConfig.smtp.sentFolder) {
-        const { ImapFlow } = await import("imapflow");
-        const raw = Buffer.from([`From: ${mailboxConfig.address}`, `To: ${replyAddress}`, `Subject: ${subject}`, `Message-ID: ${info.messageId || delivery.messageId}`, lastMessage?.messageId ? `In-Reply-To: ${lastMessage.messageId}` : "", "Content-Type: text/plain; charset=utf-8", "", parsed.data.body].filter(Boolean).join("\r\n"));
-        try {
-          const imapTarget = await pinMailHost(mailboxConfig.imap.host);
-          const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
-          try { await client.connect(); await client.append(mailboxConfig.smtp.sentFolder, raw); } finally { await client.logout().catch(() => undefined); }
-        } catch { sentCopySaved = false; }
-      }
+      };
+      const sentId = await sendThroughMailbox(mailboxConfig, reply);
+      const [saved] = await db.insert(mailMessages).values({ workspaceId: organization.id, threadId: thread.id, candidateId: thread.candidateId, applicationId, messageId: sentId, inReplyTo: lastMessage?.messageId ?? null, references: lastMessage?.messageId ?? null, direction: "outbound", fromEmail: mailboxConfig.address, toEmails: [replyAddress], subject, textBody: parsed.data.body, receivedAt: now, readAt: now }).returning({ id: mailMessages.id });
+      await completeLegacyMailDelivery({ id: delivery.id, threadId: thread.id, mailMessageId: saved.id, providerMessageId: sentId });
+      const sentCopySaved = await fileSentCopy(mailboxConfig, { ...reply, messageId: sentId });
       await db.update(mailThreads).set({ lastMessageAt: now }).where(and(eq(mailThreads.id, thread.id), eq(mailThreads.workspaceId, organization.id)));
       await logAuditEvent({
         workspaceId: organization.id,

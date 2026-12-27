@@ -5307,7 +5307,8 @@
         "sendReply": "Antwort senden",
         "replySent": "Antwort gesendet",
         "sentCopyNotSaved": "Antwort gesendet, aber eine Kopie konnte nicht im Ordner „Gesendet“ des Postfachs gespeichert werden.",
-        "draftFailed": "Die Antwort konnte nicht entworfen werden."
+        "draftFailed": "Die Antwort konnte nicht entworfen werden.",
+        "portalNote": "Portal-Unterhaltung: Der Kandidat sieht Ihre Antworten dort."
       },
       "interviewBriefSheet": {
         "title": "Interview-Briefing",
@@ -7617,7 +7618,10 @@
         "openCandidateProfile": "Kandidatenprofil öffnen",
         "sentCopyNotSaved": "Gesendet, aber die Kopie konnte nicht im Ordner Gesendet gespeichert werden.",
         "replyTo": "Antworten an {name}…",
-        "sendReply": "Antwort senden"
+        "sendReply": "Antwort senden",
+        "portalMark": "Portal",
+        "portalOnly": "Der Kandidat sieht Ihre Antwort im Portal. Es wird keine E-Mail gesendet, da der E-Mail-Versand nicht eingerichtet ist.",
+        "portalAndEmail": "Der Kandidat sieht Ihre Antwort im Portal und per E-Mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8675,6 +8679,22 @@
       },
       "PortalShellServer": {
         "orgFallback": "Karriere"
+      },
+      "PortalMessages": {
+        "title": "Nachrichten",
+        "empty": "Noch keine Nachrichten. Fragen Sie nach der Stelle, dem Ablauf oder dem nächsten Schritt.",
+        "you": "Sie",
+        "team": "Team von {company}",
+        "noText": "Diese Nachricht enthält keinen Text.",
+        "label": "Ihre Nachricht",
+        "placeholder": "Schreiben Sie Ihre Frage",
+        "hint": "Nur Text, keine Anhänge. {count} von {max} Zeichen.",
+        "send": "Senden",
+        "sending": "Wird gesendet…",
+        "retry": "Erneut versuchen",
+        "sent": "Gesendet. {company} antwortet Ihnen hier.",
+        "offline": "Ihre Nachricht konnte nicht gesendet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut. Ihr Text ist noch da.",
+        "closed": "Diese Bewerbung ist abgeschlossen. Neue Nachrichten an {company} sind nicht mehr möglich."
       }
     },
     "publicJob": {
@@ -9785,6 +9805,8 @@
         "showTeamTitle": "Einstellungsteam anzeigen",
         "showTeamDescription": "Zeigt Kandidaten Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
         "noSignInMethods": "Keine",
+        "messagesTitle": "Fragen an das Team",
+        "messagesDescription": "Kandidaten können Ihnen aus ihrer Bewerbung schreiben und Ihre Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet.",
         "responseDaysTitle": "Standard-Antwortzeit (Tage)",
         "responseDaysDescription": "Kandidaten erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
         "responseDaysSaved": "Antwortzeit gespeichert",
@@ -13587,6 +13609,9 @@
         "title": "{candidateName} bat um einen neuen Termin",
         "body": "Er oder sie kann nicht am Interview für {job} teilnehmen."
       },
+      "candidateMessage": {
+        "title": "{candidateName} hat eine Nachricht aus dem Portal gesendet"
+      },
       "candidateResponseOverdue": {
         "title": "Antworttermin verstrichen: {name}",
         "body": "Der dem Kandidaten genannte Termin für {job} ist verstrichen."
@@ -13712,6 +13737,10 @@
       "offerDeadlineExtended": {
         "title": "Die Frist deines Angebots wurde verlängert",
         "body": "{offerTitle}"
+      },
+      "messageReceived": {
+        "title": "Neue Nachricht von {company}",
+        "body": "Öffnen Sie Ihre Bewerbung, um sie zu lesen."
       }
     },
     "enums": {
@@ -14845,6 +14874,14 @@
         "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
         "notAvailable": "Dieses Interview kann nicht mehr geändert werden.",
         "changed": "Dieses Interview hat sich geändert, seit du die Seite geöffnet hast. Prüfe die aktuellen Angaben und antworte bei Bedarf erneut."
+      },
+      "messageActions": {
+        "invalid": "Schreiben Sie eine Nachricht mit höchstens 2000 Zeichen.",
+        "sessionExpired": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um die Nachricht zu senden.",
+        "unavailable": "Für diese Bewerbung sind keine Nachrichten verfügbar.",
+        "closed": "Zu dieser Bewerbung sind keine neuen Nachrichten mehr möglich.",
+        "rateLimited": "Sie haben in kurzer Zeit mehrere Nachrichten gesendet. Versuchen Sie es später erneut.",
+        "subject": "Frage zu {jobTitle}"
       }
     },
     "applications": {
@@ -15241,7 +15278,8 @@
         "aiSummaryFailed": "KI konnte diese Konversation nicht zusammenfassen. Der Posteingang ist weiterhin verfügbar.",
         "aiReplyFailed": "KI konnte keinen Antwortentwurf erstellen. Der Posteingang ist weiterhin verfügbar.",
         "noSenderEmail": "Diese Konversation hat keine Absender-E-Mail-Adresse.",
-        "senderInTrash": "Dieser Absender gehört zu einer Kandidat:in im Papierkorb. Stelle die Kandidat:in zuerst wieder her oder lösche sie endgültig."
+        "senderInTrash": "Dieser Absender gehört zu einer Kandidat:in im Papierkorb. Stelle die Kandidat:in zuerst wieder her oder lösche sie endgültig.",
+        "portalThreadLinked": "Eine Portal-Unterhaltung bleibt bei ihrem Kandidaten und seiner Bewerbung."
       },
       "compose": {
         "attachmentTooLarge": "Ein Anhang ist größer als das Limit von 10 MB.",
@@ -15261,6 +15299,11 @@
         "sampleRecipient": "Dies ist eine Beispieladresse und kann keine E-Mails empfangen.",
         "generic": "Senden fehlgeschlagen. Bitte versuche es erneut.",
         "suppressed": "Diese Adresse war zuvor nicht zustellbar oder hat sich abgemeldet, daher sendet Harly keine E-Mails dorthin. Ein Admin kann die Sperre unter Einstellungen, E-Mail aufheben."
+      },
+      "portalReply": {
+        "noAttachments": "Portal-Unterhaltungen unterstützen keine Anhänge. Senden Sie die Nachricht ohne sie oder fordern Sie Dokumente im Kandidatenprofil an.",
+        "notEmailed": "Im Portal veröffentlicht. Es wurde keine E-Mail gesendet, da es sich um eine Beispieladresse handelt.",
+        "emailFailed": "Der Kandidat kann Ihre Antwort im Portal lesen, aber die E-Mail konnte nicht gesendet werden. Senden Sie sie unverändert erneut, um nur die E-Mail zu wiederholen."
       }
     },
     "emailOutbox": {

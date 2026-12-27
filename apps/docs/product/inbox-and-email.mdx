@@ -82,6 +82,15 @@ compose: the composer uses a new idempotency key for each message, so sending
 two identical messages on purpose sends two, and a double click sends one. A
 send that fails is not recorded as sent.
 
+## Portal conversations
+
+When [portal messages](/product/candidate-portal#messages) are on, a candidate's
+question appears in the Inbox with a **Portal** mark. Reply as usual: the reply
+is saved for the portal first, then emailed if the workspace can send. If the
+email fails, send the same reply again to retry the email without posting it
+twice. A portal conversation takes no attachments and cannot be moved to another
+candidate or application.
+
 ## Email many candidates
 
 Select candidates on **Candidates** and choose **Email**. Write the subject and

@@ -71,6 +71,8 @@ export type Scorecard = {
 };
 
 export type CandidateMessage = {
+  /** The candidate reads this conversation in the portal. */
+  portal?: boolean;
   id: string;
   threadId: string | null;
   applicationId: string | null;

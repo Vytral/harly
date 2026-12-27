@@ -259,22 +259,30 @@ export async function disconnectPortalOAuthAction(
 export async function savePortalUiOptionsAction(input: {
   showApplicationStatus: boolean;
   showHiringTeam: boolean;
+  /** Left as it is when absent. */
+  candidateMessages?: boolean;
 }): Promise<PortalSettingsResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
 
+  const messages =
+    typeof input.candidateMessages === "boolean"
+      ? { candidateMessagesEnabled: input.candidateMessages }
+      : {};
   await db
     .insert(workspaceSettings)
     .values({
       organizationId: context.organization.id,
       portalShowApplicationStatus: input.showApplicationStatus,
       portalShowHiringTeam: input.showHiringTeam,
+      ...messages,
     })
     .onConflictDoUpdate({
       target: workspaceSettings.organizationId,
       set: {
         portalShowApplicationStatus: input.showApplicationStatus,
         portalShowHiringTeam: input.showHiringTeam,
+        ...messages,
         updatedAt: new Date(),
       },
     });

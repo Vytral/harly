@@ -146,7 +146,7 @@ export function InboxActionsPanel({
 
           <div className="space-y-1.5">
             <label htmlFor={`${idPrefix}-candidate`} className="text-[13px] font-medium text-foreground">{t("candidate")}</label>
-            <Select value={thread.candidateId ?? "none"} disabled={isPending} onValueChange={(value) => void onCandidateChange(value === "none" ? null : value)}>
+            <Select value={thread.candidateId ?? "none"} disabled={isPending || thread.portal} onValueChange={(value) => void onCandidateChange(value === "none" ? null : value)}>
               <SelectTrigger id={`${idPrefix}-candidate`} className="w-full bg-background" size="sm"><SelectValue placeholder={t("noCandidateLinked")} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t("noCandidateLinked")}</SelectItem>
@@ -157,7 +157,7 @@ export function InboxActionsPanel({
 
           <div className="space-y-1.5">
             <label htmlFor={`${idPrefix}-application`} className="text-[13px] font-medium text-foreground">{t("application")}</label>
-            <Select value={thread.applicationId ?? "none"} disabled={!thread.candidateId || isPending} onValueChange={(value) => void onApplicationChange(value === "none" ? null : value)}>
+            <Select value={thread.applicationId ?? "none"} disabled={!thread.candidateId || isPending || thread.portal} onValueChange={(value) => void onApplicationChange(value === "none" ? null : value)}>
               <SelectTrigger id={`${idPrefix}-application`} className="w-full bg-background" size="sm"><SelectValue placeholder={thread.candidateId ? t("noApplicationLinked") : t("linkCandidateFirst")} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t("noApplicationLinked")}</SelectItem>

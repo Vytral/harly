@@ -1,6 +1,7 @@
 import { detailsSection } from "./details";
 import { documentsSection } from "./documents";
 import { interviewsSection } from "./interviews";
+import { messagesSection } from "./messages";
 import { offerSection } from "./offer";
 import { questionsSection } from "./questions";
 import { statusSection } from "./status";
@@ -25,6 +26,7 @@ export const portalApplicationSections = [
   offerSection,
   documentsSection,
   interviewsSection,
+  messagesSection,
   detailsSection,
   updatesSection,
   questionsSection,

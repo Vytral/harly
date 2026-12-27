@@ -5307,7 +5307,8 @@
         "sendReply": "Antwoord versturen",
         "replySent": "Antwoord verstuurd",
         "sentCopyNotSaved": "Antwoord verstuurd, maar er kon geen kopie in de map Verzonden van de mailbox worden bewaard.",
-        "draftFailed": "Kon geen antwoord opstellen."
+        "draftFailed": "Kon geen antwoord opstellen.",
+        "portalNote": "Portaalgesprek: de kandidaat ziet uw antwoorden daar."
       },
       "interviewBriefSheet": {
         "title": "Gespreksbriefing",
@@ -7617,7 +7618,10 @@
         "openCandidateProfile": "Kandidaatprofiel openen",
         "sentCopyNotSaved": "Verzonden, maar de kopie kon niet worden opgeslagen in Verzonden.",
         "replyTo": "Antwoord aan {name}…",
-        "sendReply": "Antwoord versturen"
+        "sendReply": "Antwoord versturen",
+        "portalMark": "Portaal",
+        "portalOnly": "De kandidaat ziet uw antwoord in het portaal. Er wordt geen e-mail verstuurd omdat e-mailverzending niet is ingesteld.",
+        "portalAndEmail": "De kandidaat ziet uw antwoord in het portaal en per e-mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8675,6 +8679,22 @@
       },
       "PortalShellServer": {
         "orgFallback": "Vacatures"
+      },
+      "PortalMessages": {
+        "title": "Berichten",
+        "empty": "Nog geen berichten. Stel een vraag over de functie, het proces of de volgende stap.",
+        "you": "U",
+        "team": "Team van {company}",
+        "noText": "Dit bericht bevat geen tekst.",
+        "label": "Uw bericht",
+        "placeholder": "Typ uw vraag",
+        "hint": "Alleen tekst, geen bijlagen. {count} van {max} tekens.",
+        "send": "Versturen",
+        "sending": "Versturen…",
+        "retry": "Opnieuw proberen",
+        "sent": "Verstuurd. {company} antwoordt hier.",
+        "offline": "Uw bericht kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw. Uw tekst staat er nog.",
+        "closed": "Deze sollicitatie is gesloten. U kunt geen nieuwe berichten meer aan {company} sturen."
       }
     },
     "publicJob": {
@@ -9785,6 +9805,8 @@
         "showTeamTitle": "Wervingsteam tonen",
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
+        "messagesTitle": "Vragen aan het team",
+        "messagesDescription": "Kandidaten kunnen u vanuit hun sollicitatie schrijven en daar uw antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
@@ -13587,6 +13609,9 @@
         "title": "{candidateName} heeft gevraagd om te verzetten",
         "body": "Die kan niet naar het gesprek voor {job}."
       },
+      "candidateMessage": {
+        "title": "{candidateName} heeft een bericht via het portaal gestuurd"
+      },
       "candidateResponseOverdue": {
         "title": "Reactiedatum verstreken: {name}",
         "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
@@ -13712,6 +13737,10 @@
       "offerDeadlineExtended": {
         "title": "De termijn van je aanbod is verlengd",
         "body": "{offerTitle}"
+      },
+      "messageReceived": {
+        "title": "Nieuw bericht van {company}",
+        "body": "Open uw sollicitatie om het te lezen."
       }
     },
     "enums": {
@@ -14845,6 +14874,14 @@
         "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
         "notAvailable": "Dit gesprek kan niet meer worden gewijzigd.",
         "changed": "Dit gesprek is gewijzigd sinds je de pagina opende. Bekijk de huidige gegevens en reageer zo nodig opnieuw."
+      },
+      "messageActions": {
+        "invalid": "Schrijf een bericht van maximaal 2000 tekens.",
+        "sessionExpired": "Uw sessie is verlopen. Meld u opnieuw aan om uw bericht te versturen.",
+        "unavailable": "Berichten zijn niet beschikbaar voor deze sollicitatie.",
+        "closed": "Voor deze sollicitatie zijn geen nieuwe berichten meer mogelijk.",
+        "rateLimited": "U hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
+        "subject": "Vraag over {jobTitle}"
       }
     },
     "applications": {
@@ -15241,7 +15278,8 @@
         "aiSummaryFailed": "AI kon dit gesprek niet samenvatten. De Inbox is nog steeds beschikbaar.",
         "aiReplyFailed": "AI kon geen antwoord opstellen. De Inbox is nog steeds beschikbaar.",
         "noSenderEmail": "Dit gesprek heeft geen e-mailadres van de afzender.",
-        "senderInTrash": "Deze afzender hoort bij een kandidaat in de prullenbak. Herstel of verwijder die kandidaat eerst."
+        "senderInTrash": "Deze afzender hoort bij een kandidaat in de prullenbak. Herstel of verwijder die kandidaat eerst.",
+        "portalThreadLinked": "Een portaalgesprek blijft bij de kandidaat en de sollicitatie."
       },
       "compose": {
         "attachmentTooLarge": "Eén bijlage is groter dan de limiet van 10 MB.",
@@ -15261,6 +15299,11 @@
         "sampleRecipient": "Dit is een voorbeeldadres en kan geen e-mail ontvangen.",
         "generic": "Versturen mislukt. Probeer het opnieuw.",
         "suppressed": "Dit adres is eerder gebounced of afgemeld, dus Harly stuurt er geen e-mail naartoe. Een beheerder kan de blokkade opheffen in Instellingen, E-mail."
+      },
+      "portalReply": {
+        "noAttachments": "Portaalgesprekken ondersteunen geen bijlagen. Verstuur het bericht zonder bijlagen of vraag documenten op via het kandidaatprofiel.",
+        "notEmailed": "Geplaatst in het portaal. Er is geen e-mail verstuurd omdat dit een voorbeeldadres is.",
+        "emailFailed": "De kandidaat kan uw antwoord in het portaal lezen, maar de e-mail kon niet worden verstuurd. Verstuur het ongewijzigd opnieuw om alleen de e-mail nogmaals te proberen."
       }
     },
     "emailOutbox": {
