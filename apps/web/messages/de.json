@@ -13985,7 +13985,7 @@
         "auth": "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Verbinde neu oder gib einen neuen Schlüssel ein.",
         "refused": "Der Anbieter hat die Anfrage abgelehnt. Prüfe seine Einstellungen.",
         "unreachable": "Der Anbieter hat nicht geantwortet. Versuch es in ein paar Minuten erneut.",
-        "blocked": "Zu dieser Adresse verbindet sich Harly nicht. Sie muss öffentlich sein, oder der Betreiber des Servers muss private Adressen erlauben.",
+        "blocked": "Zu dieser Adresse verbindet sich Harly nicht. Die Adresse muss öffentlich sein, oder der Betreiber des Servers muss private Adressen erlauben.",
         "unreadable": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln. Gib sie neu ein.",
         "rate_limited": "Zu viele Tests. Warte zehn Minuten und versuch es erneut.",
         "failed": "Der Test konnte nicht ausgeführt werden."

@@ -76,7 +76,7 @@ describe("saveAiSettingsAction", () => {
       expect.objectContaining({ aiBaseUrl: "https://gateway.example.com/v1", aiProvider: "openai-compatible" }),
     );
     // Failures recorded against the previous configuration are dropped.
-    expect(mocks.clearIntegrationHealth).toHaveBeenCalledWith("org-1", "ai");
+    expect(mocks.clearIntegrationHealth).toHaveBeenCalledWith("org-1", "ai", { keepNotice: true });
   });
 
   it("returns the host error to the UI for a foreign host on a hosted provider", async () => {

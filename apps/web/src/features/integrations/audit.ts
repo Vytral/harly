@@ -17,15 +17,15 @@ export type IntegrationActivity =
  * ids only: never an address, key, URL or provider message.
  */
 export async function auditIntegration(
-  context: { organization: { id: string }; user: { id: string; email?: string | null } },
+  context: { organization: { id: string }; user?: { id: string; email?: string | null } },
   integration: IntegrationKey,
   activity: IntegrationActivity,
   metadata?: Record<string, string | boolean>,
 ): Promise<void> {
   await logAuditEvent({
     workspaceId: context.organization.id,
-    actorId: context.user.id,
-    actorEmail: context.user.email ?? undefined,
+    actorId: context.user?.id,
+    actorEmail: context.user?.email ?? undefined,
     action: `integration.${integration}.${activity}`,
     resourceType: "integration",
     resourceId: integration,
