@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Criar tarefa de triagem ao mudar de etapa",
-            "description": "Quando uma candidatura passa para Triagem por telefone, atribuir uma tarefa de triagem ao responsável."
+            "description": "Quando uma candidatura passa para uma etapa de triagem, criar uma tarefa de triagem."
           },
           "tagVipCandidates": {
             "name": "Marcar candidatos de alta aderência",

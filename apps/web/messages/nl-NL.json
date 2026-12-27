@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Screeningstaak maken bij faseverandering",
-            "description": "Wanneer een sollicitatie naar Telefonische screening gaat, wijs je een screeningstaak toe aan de eigenaar."
+            "description": "Wanneer een sollicitatie naar een screeningfase gaat, maak je een screeningstaak aan."
           },
           "tagVipCandidates": {
             "name": "Sterk passende kandidaten taggen",

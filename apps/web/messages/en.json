@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Create screening task on stage change",
-            "description": "When an application moves to Phone screen, assign a screening task to the owner."
+            "description": "When an application moves to a screening stage, create a screening task."
           },
           "tagVipCandidates": {
             "name": "Tag high-fit candidates",

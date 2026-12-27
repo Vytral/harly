@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Créer une tâche de présélection au changement d’étape",
-            "description": "Quand une candidature passe à l’étape de présélection téléphonique, assigner une tâche de présélection à son responsable."
+            "description": "Quand une candidature passe à une étape de présélection, créer une tâche de présélection."
           },
           "tagVipCandidates": {
             "name": "Taguer les candidats très adaptés",

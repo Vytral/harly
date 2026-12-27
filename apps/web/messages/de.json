@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
-            "description": "Wenn eine Bewerbung in die Phase Telefon-Screening verschoben wird, weise dem Verantwortlichen eine Screening-Aufgabe zu."
+            "description": "Wenn eine Bewerbung in eine Screening-Phase verschoben wird, erstelle eine Screening-Aufgabe."
           },
           "tagVipCandidates": {
             "name": "Passende Kandidaten taggen",

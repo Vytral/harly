@@ -11511,7 +11511,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Crear tarea de preselección al cambiar de etapa",
-            "description": "Cuando una postulación pasa a Preselección telefónica, asigna una tarea de preselección a su responsable."
+            "description": "Cuando una postulación pasa a una etapa de preselección, crea una tarea de preselección."
           },
           "tagVipCandidates": {
             "name": "Etiquetar candidatos con buen encaje",

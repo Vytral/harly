@@ -82,12 +82,10 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     category: "Pipeline",
     build: () => ({
       name: "Create screening task on stage change",
-      description: "Assigns a phone-screen task when an application reaches the Phone screen stage.",
+      description: "Assigns a phone-screen task when an application reaches a screening stage.",
       enabled: true,
-      trigger: { event: "application.stage_changed" },
-      conditions: [
-        { type: "leaf", field: { kind: "trigger", path: "toStageName" }, op: "eq", value: "Phone screen" },
-      ],
+      trigger: { event: "application.stage_changed", filter: { toStageKind: "screening" } },
+      conditions: [],
       actions: [
         {
           type: "create_task",

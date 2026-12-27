@@ -21,7 +21,7 @@ import {
   type PipelineFixture,
 } from "@/test-support/pipeline-fixture";
 
-import { evaluateConditions, loadConditionContext } from "./conditions";
+import { matchesTriggerFilter, evaluateConditions, loadConditionContext } from "./conditions";
 import { WORKFLOW_TEMPLATES } from "./builder/templates";
 import {
   approveDraft,
@@ -171,14 +171,17 @@ describe.skipIf(!runPipelineIntegration)("automation condition fields", { timeou
       "notify-slack-on-apply": true,
       // Needs a score under 40; this application has 85.
       "review-low-match-juniors": false,
-      // Waits for a stage the person names "Phone screen".
-      "screening-task-on-stage": false,
+      "screening-task-on-stage": true,
       "tag-vip-candidates": true,
       "note-on-reject": true,
       "interview-prep-task": true,
       "notify-hire": true,
       "tag-new-candidate": true,
     });
+    // The stage's kind decides, whatever the stage is called.
+    const { filter } = WORKFLOW_TEMPLATES.find((t) => t.id === "screening-task-on-stage")!.build().trigger;
+    expect(matchesTriggerFilter(filter, { toStageKind: "screening", toStageName: "Llamada" })).toBe(true);
+    expect(matchesTriggerFilter(filter, { toStageKind: "interview", toStageName: "Phone screen" })).toBe(false);
     await db.update(aiEvaluations).set({ score: 20 }).where(eq(aiEvaluations.applicationId, applicationId));
     const lowScore = WORKFLOW_TEMPLATES.find((t) => t.id === "review-low-match-juniors")!.build();
     expect(evaluateConditions(lowScore.conditions as ConditionNode[], await load()).matched).toBe(true);
