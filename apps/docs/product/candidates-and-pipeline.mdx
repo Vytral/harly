@@ -109,6 +109,23 @@ emailing candidates when they move here** on), Harly offers it:
 Stages without a suggested email, and moves backward, go straight through.
 Undoing or reopening an application doesn't email the candidate either.
 
+### Stage email rule
+
+A workspace can have one rule for stage update emails, and a job or a stage can
+use its own. The stage's rule wins over the job's, and the job's over the
+workspace's.
+
+| Rule | What a forward move does |
+| --- | --- |
+| None (workspaces created before 0.7.0) | As described above in the dashboard. Moves by the API, MCP and automations send the update. |
+| Ask | Nothing is sent unless the person or request asks for it. New workspaces start here. |
+| Automatic | The update is sent after a short wait, 2 minutes by default, unless the request says not to. Moving the application again before then cancels it. Moves by the built-in assistant stay quiet. |
+| Never | No stage update is sent. A request that asks to send one is refused and nothing changes. |
+
+Rejection emails are not part of the rule: rejecting has its own choice. The
+stage's own **Suggest emailing candidates** switch still applies, and off means
+that stage never sends an update.
+
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
 reject dialog (with a required reason) or asks you to confirm the hire or
