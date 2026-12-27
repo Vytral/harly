@@ -7011,7 +7011,7 @@
         "deleteEndpointDescription": "Harly stops sending events to <code>{url}</code> and its delivery history is removed. This can't be undone.",
         "deleteEndpoint": "Delete endpoint",
         "rotateSecretTitle": "Rotate the signing secret?",
-        "rotateSecretDescription": "The old secret stops working immediately. Update your server with the new one right away, or it will reject Harly's requests.",
+        "rotateSecretDescription": "You get a new secret, shown once. While both are valid, Harly keeps signing with the old one and adds a second header signed with the new one.",
         "rotateSecret": "Rotate secret",
         "newSigningSecret": "New signing secret",
         "endpointCreated": "Endpoint created",
@@ -7025,7 +7025,8 @@
           "active": "Active",
           "paused": "Paused",
           "failing": "Failing",
-          "new": "Waiting for first event"
+          "new": "Waiting for first event",
+          "off": "Off"
         },
         "noDeliveriesYet": "No deliveries yet",
         "lastDelivered": "Last delivered {at}",
@@ -7096,7 +7097,58 @@
         "statusFailed": "Failed",
         "attempts": "{count, plural, one {# attempt} other {# attempts}}",
         "nextAutomaticRetry": "Next automatic retry {when}",
-        "retry": "Retry"
+        "retry": "Retry",
+        "overlapLegend": "Keep the old secret for",
+        "overlap": {
+          "h24": "24 hours (recommended)",
+          "h1": "1 hour",
+          "h168": "7 days",
+          "h0": "Not at all: it stops working now (if it leaked)"
+        },
+        "rotationTitle": "The old secret stops signing {when}",
+        "rotationBody": "Until then, check the new secret against <code>X-Harly-Signature-256-New</code>. Afterwards it signs <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Retire the old secret now",
+        "oldSecretRetired": "Old secret retired",
+        "turnOff": "Turn off (events are not kept)",
+        "turnOn": "Turn on",
+        "endpointTurnedOff": "Endpoint turned off",
+        "endpointTurnedOn": "Endpoint turned on",
+        "pausedTitle": "Paused {when}",
+        "pausedBody": "{count, plural, =0 {Nothing is waiting. New events queue until you resume.} one {# delivery is waiting. New events queue until you resume.} other {# deliveries are waiting. New events queue until you resume.}}",
+        "resume": "Resume",
+        "resumeAndReplay": "Resume and replay failed",
+        "resumedAndReplayed": "{count, plural, =0 {Resumed} one {Resumed. # delivery queued again} other {Resumed. # deliveries queued again}}",
+        "onlyFor": "Only for: {list}",
+        "anotherJob": "A job you cannot see",
+        "filterTitle": "Only for some jobs (optional)",
+        "filterHelp": "Choose jobs or departments, or nothing for all. Events that are not about a job, such as a new candidate, are always sent.",
+        "filterJobs": "Only these jobs",
+        "filterDepartments": "Only these departments",
+        "filterNoJobs": "There are no jobs yet.",
+        "showExample": "Show example",
+        "hideExample": "Hide example",
+        "searchLabel": "Search deliveries",
+        "searchPlaceholder": "Record, event or delivery ID, status code or error",
+        "search": "Search",
+        "statusFilter": "Filter by status",
+        "eventFilter": "Filter by event",
+        "anyStatus": "Any status",
+        "anyEvent": "Any event",
+        "statusWaiting": "Waiting",
+        "noMatches": "No matching deliveries",
+        "noMatchesHint": "Change the search or the filters.",
+        "loadOlder": "Show older deliveries",
+        "replayMark": "Replay",
+        "replayFailedSince": "Replay what failed in the",
+        "replayFailed": "Replay failed",
+        "period": {
+          "h1": "last hour",
+          "h24": "last 24 hours",
+          "h168": "last 7 days",
+          "h720": "last 30 days"
+        },
+        "replayQueued": "{count, plural, =0 {Nothing to replay} one {# delivery queued again} other {# deliveries queued again}}{skipped, plural, =0 {} one {. # could no longer be sent} other {. # could no longer be sent}}",
+        "replayQueuedMore": "{count} deliveries queued again. There are more: replay again in a moment."
       }
     },
     "documentTemplates": {
@@ -15230,7 +15282,10 @@
           "scorecardSubmitted": "Someone submits or updates interview feedback.",
           "applicationOwnerChanged": "An application is assigned to another owner or unassigned.",
           "candidateTagAdded": "A tag is added to a candidate. The event carries ids only.",
-          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only."
+          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only.",
+          "criteriaPublished": "New scoring criteria are published for a job.",
+          "evaluationReviewed": "Someone confirms or changes a verdict.",
+          "evaluationRunCompleted": "A re-evaluation run finishes."
         }
       }
     },
@@ -15578,6 +15633,10 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} cancelled their interview",
         "body": "For {job}. The time is free again."
+      },
+      "webhookPaused": {
+        "title": "Webhook paused",
+        "body": "Deliveries to {host} kept failing, so Harly paused the endpoint. New events are waiting."
       }
     },
     "onboarding": {
@@ -17343,8 +17402,15 @@
         "rotateSecretFailed": "Could not rotate the secret.",
         "loadDeliveriesFailed": "Could not load deliveries.",
         "replayDeliveryFailed": "Could not replay the delivery.",
-        "endpointPaused": "This endpoint is paused. Resume it to send a test event.",
-        "sendTestFailed": "Could not send the test event."
+        "endpointPaused": "This endpoint is turned off. Turn it on to send a test event.",
+        "sendTestFailed": "Could not send the test event.",
+        "unknownJob": "A job in the filter no longer exists. Remove it and save again.",
+        "rotationInProgress": "A rotation is still in progress. Retire the old secret first.",
+        "notSubscribed": "This endpoint no longer asks for this event.",
+        "bodyRemoved": "The body of this delivery is no longer kept, so it cannot be sent again.",
+        "subjectErased": "The person this delivery is about has been erased, so it is not sent again.",
+        "endpointOff": "This endpoint is turned off. Turn it on first.",
+        "tooMany": "Too many replays at once. Wait a few minutes and try again."
       }
     },
     "security": {

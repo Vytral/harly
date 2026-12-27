@@ -6880,7 +6880,7 @@
         "deleteEndpointDescription": "Harly stopt met het sturen van gebeurtenissen naar <code>{url}</code> en de bezorggeschiedenis wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
         "deleteEndpoint": "Endpoint verwijderen",
         "rotateSecretTitle": "Het ondertekeningsgeheim vernieuwen?",
-        "rotateSecretDescription": "Het oude geheim werkt meteen niet meer. Werk je server direct bij met het nieuwe geheim, anders wijst hij de verzoeken van Harly af.",
+        "rotateSecretDescription": "Je krijgt een nieuw geheim, dat maar één keer wordt getoond. Zolang beide geldig zijn, blijft Harly met het oude ondertekenen en voegt het een tweede header toe die met het nieuwe is ondertekend.",
         "rotateSecret": "Geheim vernieuwen",
         "newSigningSecret": "Nieuw ondertekeningsgeheim",
         "endpointCreated": "Endpoint aangemaakt",
@@ -6894,7 +6894,8 @@
           "active": "Actief",
           "paused": "Gepauzeerd",
           "failing": "Mislukt",
-          "new": "Wachten op eerste gebeurtenis"
+          "new": "Wachten op eerste gebeurtenis",
+          "off": "Uitgeschakeld"
         },
         "noDeliveriesYet": "Nog geen bezorgingen",
         "lastDelivered": "Laatst bezorgd {at}",
@@ -6965,7 +6966,58 @@
         "statusFailed": "Mislukt",
         "attempts": "{count, plural, one {# poging} other {# pogingen}}",
         "nextAutomaticRetry": "Volgende automatische poging {when}",
-        "retry": "Opnieuw proberen"
+        "retry": "Opnieuw proberen",
+        "overlapLegend": "Het oude geheim bewaren voor",
+        "overlap": {
+          "h24": "24 uur (aanbevolen)",
+          "h1": "1 uur",
+          "h168": "7 dagen",
+          "h0": "Niet: het werkt meteen niet meer (als het is uitgelekt)"
+        },
+        "rotationTitle": "Het oude geheim stopt met ondertekenen {when}",
+        "rotationBody": "Controleer tot dan het nieuwe geheim met <code>X-Harly-Signature-256-New</code>. Daarna ondertekent het <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Oud geheim nu intrekken",
+        "oldSecretRetired": "Oud geheim ingetrokken",
+        "turnOff": "Uitschakelen (gebeurtenissen worden niet bewaard)",
+        "turnOn": "Inschakelen",
+        "endpointTurnedOff": "Endpoint uitgeschakeld",
+        "endpointTurnedOn": "Endpoint ingeschakeld",
+        "pausedTitle": "Gepauzeerd {when}",
+        "pausedBody": "{count, plural, =0 {Er wacht niets. Nieuwe gebeurtenissen blijven in de wachtrij tot je hervat.} one {# levering wacht. Nieuwe gebeurtenissen blijven in de wachtrij tot je hervat.} other {# leveringen wachten. Nieuwe gebeurtenissen blijven in de wachtrij tot je hervat.}}",
+        "resume": "Hervatten",
+        "resumeAndReplay": "Hervatten en mislukte opnieuw sturen",
+        "resumedAndReplayed": "{count, plural, =0 {Hervat} one {Hervat. # levering opnieuw in de wachtrij} other {Hervat. # leveringen opnieuw in de wachtrij}}",
+        "onlyFor": "Alleen voor: {list}",
+        "anotherJob": "Een vacature die je niet kunt zien",
+        "filterTitle": "Alleen voor bepaalde vacatures (optioneel)",
+        "filterHelp": "Kies vacatures of afdelingen, of niets voor alles. Gebeurtenissen die niet over een vacature gaan, zoals een nieuwe kandidaat, worden altijd verstuurd.",
+        "filterJobs": "Alleen deze vacatures",
+        "filterDepartments": "Alleen deze afdelingen",
+        "filterNoJobs": "Er zijn nog geen vacatures.",
+        "showExample": "Voorbeeld tonen",
+        "hideExample": "Voorbeeld verbergen",
+        "searchLabel": "Leveringen zoeken",
+        "searchPlaceholder": "Record-, gebeurtenis- of leverings-ID, statuscode of fout",
+        "search": "Zoeken",
+        "statusFilter": "Filteren op status",
+        "eventFilter": "Filteren op gebeurtenis",
+        "anyStatus": "Elke status",
+        "anyEvent": "Elke gebeurtenis",
+        "statusWaiting": "Wachtend",
+        "noMatches": "Geen overeenkomende leveringen",
+        "noMatchesHint": "Pas de zoekopdracht of filters aan.",
+        "loadOlder": "Oudere leveringen tonen",
+        "replayMark": "Opnieuw verstuurd",
+        "replayFailedSince": "Mislukte opnieuw sturen uit",
+        "replayFailed": "Mislukte sturen",
+        "period": {
+          "h1": "het afgelopen uur",
+          "h24": "de afgelopen 24 uur",
+          "h168": "de afgelopen 7 dagen",
+          "h720": "de afgelopen 30 dagen"
+        },
+        "replayQueued": "{count, plural, =0 {Niets opnieuw te sturen} one {# levering opnieuw in de wachtrij} other {# leveringen opnieuw in de wachtrij}}{skipped, plural, =0 {} one {. # kan niet meer worden verstuurd} other {. # kunnen niet meer worden verstuurd}}",
+        "replayQueuedMore": "{count} leveringen opnieuw in de wachtrij. Er zijn er meer: stuur zo nog eens."
       }
     },
     "documentTemplates": {
@@ -15230,7 +15282,10 @@
           "scorecardSubmitted": "Iemand dient gespreksfeedback in of werkt die bij.",
           "applicationOwnerChanged": "Een sollicitatie krijgt een andere eigenaar of geen eigenaar.",
           "candidateTagAdded": "Er wordt een label toegevoegd. De gebeurtenis bevat alleen id's.",
-          "candidateTagRemoved": "Er wordt een label verwijderd. De gebeurtenis bevat alleen id's."
+          "candidateTagRemoved": "Er wordt een label verwijderd. De gebeurtenis bevat alleen id's.",
+          "criteriaPublished": "Nieuwe beoordelingscriteria van een vacature worden gepubliceerd.",
+          "evaluationReviewed": "Iemand bevestigt of wijzigt een oordeel.",
+          "evaluationRunCompleted": "Een herbeoordeling is klaar."
         }
       }
     },
@@ -15578,6 +15633,10 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} heeft het gesprek geannuleerd",
         "body": "Voor {job}. De tijd is weer vrij."
+      },
+      "webhookPaused": {
+        "title": "Webhook gepauzeerd",
+        "body": "Leveringen aan {host} bleven mislukken, daarom heeft Harly het endpoint gepauzeerd. Nieuwe gebeurtenissen wachten."
       }
     },
     "onboarding": {
@@ -17343,8 +17402,15 @@
         "rotateSecretFailed": "Het geheim kon niet worden vernieuwd.",
         "loadDeliveriesFailed": "De leveringen konden niet worden geladen.",
         "replayDeliveryFailed": "De levering kon niet opnieuw worden afgespeeld.",
-        "endpointPaused": "Dit eindpunt is gepauzeerd. Hervat het om een testevent te versturen.",
-        "sendTestFailed": "Het testevent kon niet worden verstuurd."
+        "endpointPaused": "Dit endpoint is uitgeschakeld. Schakel het in om een testevent te versturen.",
+        "sendTestFailed": "Het testevent kon niet worden verstuurd.",
+        "unknownJob": "Een vacature in het filter bestaat niet meer. Verwijder die en sla opnieuw op.",
+        "rotationInProgress": "Er loopt nog een vernieuwing. Trek eerst het oude geheim in.",
+        "notSubscribed": "Dit endpoint vraagt niet meer om deze gebeurtenis.",
+        "bodyRemoved": "De inhoud van deze levering wordt niet meer bewaard en kan niet opnieuw worden verstuurd.",
+        "subjectErased": "De persoon over wie dit gaat is gewist, dus het wordt niet opnieuw verstuurd.",
+        "endpointOff": "Dit endpoint is uitgeschakeld. Schakel het eerst in.",
+        "tooMany": "Te veel keer opnieuw verstuurd. Wacht een paar minuten en probeer het opnieuw."
       }
     },
     "security": {
