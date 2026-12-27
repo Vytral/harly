@@ -355,18 +355,7 @@
       "giveFeedback": "Feedback geben",
       "waitingDays": "{count, plural, one {Wartet seit # Tag} other {Wartet seit # Tagen}}"
     },
-    "forYouToday": {
-      "title": "Heute für dich",
-      "empty": "Im Moment steht nichts für dich an."
-    },
     "homePage": {
-      "candidatesToReview": "Kandidaten zur Prüfung",
-      "review": "Prüfen",
-      "jobsToApprove": "Stellen zur Freigabe",
-      "open": "Öffnen",
-      "tasksDue": "Fällige Aufgaben",
-      "view": "Ansehen",
-      "interviewsToday": "Heutige Gespräche",
       "reviewCount": "{count, plural, one {# Kandidat zur Prüfung} other {# Kandidaten zur Prüfung}}",
       "waitingCount": "{count} warten seit über einer Woche",
       "interviewCount": "{count, plural, one {# Gespräch heute} other {# Gespräche heute}}",
@@ -1110,6 +1099,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "Captcha, Bot-Schutz, Spam"
+          },
+          "status": {
+            "title": "Status der Integrationen",
+            "keywords": "Zustand, Verbindung unterbrochen, Verbindung testen, neu verbinden"
           }
         },
         "agents": {
@@ -1255,6 +1248,47 @@
         "noMatches": "Keine Einstellung passt zu „{query}“. Versuch ein anderes Wort.",
         "current": "Einstellungen: {section}"
       }
+    },
+    "work": {
+      "title": "Heute für dich",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Im Moment steht nichts für dich an",
+      "emptyDescription": "Hier erscheinen Prüfungen, Antworten, Follow-ups und Freigaben, die bei dir liegen.",
+      "emptyAction": "Stellen ansehen",
+      "failed": "Nicht gezählt: {list}. Lade die Seite neu, um es erneut zu versuchen.",
+      "stalledList": "Anzeigen, wer nicht vorankommt",
+      "rows": {
+        "review": "{count, plural, one {zu prüfen} other {zu prüfen}}",
+        "replies": "{count, plural, one {Antwort eines Kandidaten offen} other {Antworten von Kandidaten offen}}",
+        "followUps": "{count, plural, one {Follow-up fällig} other {Follow-ups fällig}}",
+        "interviews": "{count, plural, one {Gespräch heute} other {Gespräche heute}}",
+        "feedbackOwed": "{count, plural, one {Feedback, das du noch geben musst} other {Feedbacks, die du noch geben musst}}",
+        "feedbackAsked": "{count, plural, one {angefragtes Feedback noch offen} other {angefragte Feedbacks noch offen}}",
+        "stalled": "{count, plural, one {Person ohne Fortschritt und ohne Follow-up} other {Personen ohne Fortschritt und ohne Follow-up}}",
+        "offerApprovals": "{count, plural, one {Angebot zur Freigabe} other {Angebote zur Freigabe}}",
+        "jobApprovals": "{count, plural, one {Stelle zur Freigabe} other {Stellen zur Freigabe}}",
+        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}"
+      },
+      "actions": {
+        "review": "Prüfen",
+        "replies": "Antworten",
+        "followUps": "Öffnen",
+        "interviews": "Ansehen",
+        "feedbackOwed": "Geben",
+        "feedbackAsked": "Nachhaken",
+        "stalled": "Öffnen",
+        "offerApprovals": "Freigeben",
+        "jobApprovals": "Freigeben",
+        "tasks": "Ansehen"
+      },
+      "today": {
+        "title": "Deine Gespräche heute",
+        "prepare": "Vorbereiten",
+        "calendar": "Ganzer Kalender",
+        "zone": "Zeiten in {zone}",
+        "emptyTitle": "Heute keine Gespräche",
+        "emptyDescription": "Hier erscheinen die heutigen Gespräche, an denen du teilnimmst."
+      }
     }
   },
   "accessLogin": {
@@ -1364,7 +1398,10 @@
       "signDocumentsBody": "{orgName} benötigt deine Unterschrift für {jobTitle}. Lies die Dokumente und unterschreibe sie.",
       "signDocuments": "Prüfen und unterschreiben",
       "alsoWaiting": "Außerdem offen",
-      "dueBy": "Fällig am {date}"
+      "dueBy": "Fällig am {date}",
+      "bookingTitle": "Wähle den Termin für dein Interview",
+      "bookingBody": "{orgName} hat dich zu einem Interview für {jobTitle} eingeladen ({interview}). Wähle die Zeit, die dir passt.",
+      "chooseTime": "Termin wählen"
     },
     "nav": {
       "home": "Startseite",
@@ -1997,7 +2034,10 @@
       "applications": "Bewerbungen",
       "all": "Alle Jobs",
       "views": "Job-Ansichten",
-      "allJobs": "Alle Stellen"
+      "allJobs": "Alle Stellen",
+      "toApprove": "Zur Freigabe",
+      "toApproveEmptyTitle": "Nichts freizugeben",
+      "toApproveEmptyDescription": "Hier erscheinen Stellen, die auf deine Freigabe warten."
     },
     "actions": {
       "publicLinkCopied": "Öffentlicher Link kopiert.",
@@ -8912,7 +8952,8 @@
           "expired": "Abgelaufen",
           "withdrawn": "Zurückgezogen",
           "all": "Alle",
-          "label": "Angebotsansichten"
+          "label": "Angebotsansichten",
+          "toApprove": "Wartet auf mich"
         },
         "job": "Stelle",
         "owner": "Verantwortlich",
@@ -10531,7 +10572,8 @@
           "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
           "webhooks_off": "Deaktivierte Webhooks",
           "retention_paused": "Angehaltene Datenaufbewahrung",
-          "import_credentials_erased": "Gelöschte Import-Zugangsdaten"
+          "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
+          "integration_health_held": "Zurückgehaltene Integrationsstatus"
         },
         "notices": {
           "automationPaused": "Die Automatisierung „{name}“ bleibt bis zum erneuten Aktualisieren angehalten, weil 0.6 Folgendes nicht unterstützt: {kind, select, trigger {ihren Auslöser ({detail})} reentryLimit {ihre Wiedereintrittsgrenze} step {einen ihrer Schritte ({detail})} action {eine ihrer Aktionen ({detail})} actionVersion {diese Version einer Aktion ({detail})} waitMode {ihren Wartemodus ({detail})} waitKind {ihre Warteart ({detail})} waitEvent {das Ereignis, auf das sie wartet ({detail})} operator {einen Bedingungsoperator ({detail})} field {ein Bedingungsfeld ({detail})} other {{detail}}}.",
@@ -11078,7 +11120,8 @@
         "enabled": "Foto aus dem Lebenslauf aktiviert",
         "disabled": "Foto aus dem Lebenslauf deaktiviert",
         "title": "Foto aus dem Lebenslauf verwenden",
-        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf deinem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
+        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf deinem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen.",
+        "unavailable": "Auf Cloudflare Workers nicht verfügbar, da diese Bilder dort nicht verarbeitet werden können: Kandidaten behalten ihre Initialen oder das Foto, das du hochlädst."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Einstellungen zur Angebotssignatur konnten nicht aktualisiert werden.",
@@ -11254,14 +11297,14 @@
         "dataRetention": "Datenaufbewahrung",
         "dataRetentionDescription": "Wie lange Kandidatendaten nach Abschluss des Einstellungsprozesses gespeichert bleiben.",
         "enforceTitle": "Automatisch durchsetzen",
-        "enforceDescription": "Wenn aktiviert, anonymisiert ein nächtlicher Hintergrundjob Kandidaten, deren Aufbewahrungsfrist abgelaufen ist. Dabei werden Name, Kontaktdaten und Lebenslaufdaten geschwärzt und Dokumente gelöscht. Eingestellte Kandidaten und Daten unter rechtlicher Sperre werden immer übersprungen. Der Pipeline-Verlauf bleibt für Kennzahlen erhalten. Die Funktion ist standardmäßig deaktiviert. Bis du sie einschaltest, sind die Monatsangaben unten nur Richtwerte.",
+        "enforceDescription": "Wenn aktiviert, anonymisiert ein Hintergrundjob Kandidaten, deren Aufbewahrungsfrist abgelaufen ist. Er löscht Profil, Lebenslaufdaten und nicht unterschriebene Dokumente. Dokumente, die jemand unterschrieben hat, und die angenommener Angebote bleiben erhalten. Kandidaten mit einer offenen oder eingestellten Bewerbung und alle, von denen ein Dokument je unter rechtlicher Sperre stand, werden übersprungen. Der Pipeline-Verlauf bleibt für Kennzahlen erhalten. Die Funktion ist standardmäßig deaktiviert. Bis du sie einschaltest, sind die Monatsangaben unten nur Richtwerte.",
         "applicantsMonths": "Bewerber (Monate)",
         "applicantsHelpEnforced": "Abgelehnte Kandidaten werden nach diesem Zeitraum anonymisiert.",
         "applicantsHelpPending": "Abgelehnte Kandidaten werden nach diesem Zeitraum anonymisiert, sobald die automatische Durchsetzung aktiviert ist.",
         "talentPoolMonths": "Talentpool (Monate)",
         "talentPoolHelp": "Kandidaten, die dem Talentpool zugestimmt haben. Erfordert eine erneute Zustimmung.",
         "auditRetentionMonths": "Aufbewahrung des Audit-Logs (Monate)",
-        "auditRetentionHelp": "Audit-Nachweise werden durch den geschützten nächtlichen Aufbewahrungsjob bereinigt. Mindestens 12 Monate.",
+        "auditRetentionHelp": "Audit-Nachweise werden durch den geschützten Aufbewahrungsjob bereinigt. Mindestens 12 Monate.",
         "consent": "Einwilligung",
         "consentDescription": "Text neben dem Einwilligungs-Kästchen im Bewerbungsformular.",
         "consentCheckboxText": "Text des Einwilligungs-Kästchens",
@@ -14335,6 +14378,87 @@
           "partly": "Nicht angefragt: {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "Status",
+      "description": "Was funktioniert, was nicht und was du dagegen tun kannst.",
+      "empty": "Noch ist keine Integration eingerichtet.",
+      "notSetUp": "Nicht eingerichtet:",
+      "webhooks": "Webhooks verwaltest du unter Entwickler.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "KI-Anbieter",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "E-Mail-Versand",
+        "mailbox": "Postfach (IMAP)",
+        "captcha": "Bot-Schutz"
+      },
+      "states": {
+        "connected": "Verbunden",
+        "degraded": "Antwortet nicht",
+        "needs_reconnect": "Neu verbinden",
+        "error": "Schlägt fehl",
+        "not_connected": "Nicht eingerichtet"
+      },
+      "runsAs": "Läuft als {account}",
+      "account": "Konto: {account}",
+      "lastSuccess": "Zuletzt erfolgreich: {time}",
+      "noSuccessYet": "Noch keine erfolgreiche Nutzung erfasst",
+      "lastProblem": "Letztes Problem: {time}.",
+      "problems": {
+        "auth": {
+          "what": "Der Anbieter akzeptiert die gespeicherte Anmeldung oder den Schlüssel nicht mehr.",
+          "todo": "Verbinde neu oder gib einen neuen Schlüssel ein und teste dann."
+        },
+        "unreachable": {
+          "what": "Der Anbieter antwortet nicht.",
+          "todo": "Das ist oft vorübergehend. Prüfe den Status des Anbieters und das Netzwerk deines Servers und teste dann."
+        },
+        "refused": {
+          "what": "Der Anbieter lehnt die Anfragen von Harly ab.",
+          "todo": "Prüfe beim Anbieter Berechtigungen, Tarif und Adresse und teste dann."
+        },
+        "unreadable": {
+          "what": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln.",
+          "todo": "Stelle den früheren Verschlüsselungsschlüssel dieses Servers wieder her oder gib die Zugangsdaten neu ein."
+        }
+      },
+      "configure": "Einrichten",
+      "configureNamed": "{name} einrichten",
+      "reconnect": "Neu verbinden",
+      "reconnectNamed": "{name} neu verbinden",
+      "test": "Testen",
+      "testNamed": "{name} testen",
+      "testing": "Wird getestet…",
+      "results": {
+        "ok": "Es funktioniert. Niemandem wurde etwas geschickt.",
+        "sending_only": "Der Schlüssel funktioniert. Er darf nur senden, mehr ließ sich nicht prüfen.",
+        "not_connected": "Nicht eingerichtet.",
+        "auth": "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Verbinde neu oder gib einen neuen Schlüssel ein.",
+        "refused": "Der Anbieter hat die Anfrage abgelehnt. Prüfe seine Einstellungen.",
+        "unreachable": "Der Anbieter hat nicht geantwortet. Versuch es in ein paar Minuten erneut.",
+        "blocked": "Zu dieser Adresse verbindet sich Harly nicht. Die Adresse muss öffentlich sein, oder der Betreiber des Servers muss private Adressen erlauben.",
+        "unreadable": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln. Gib sie neu ein.",
+        "rate_limited": "Zu viele Tests. Warte zehn Minuten und versuch es erneut.",
+        "failed": "Der Test konnte nicht ausgeführt werden."
+      },
+      "activity": {
+        "title": "Aktivität",
+        "by": "von {actor}",
+        "connected": "Verbunden",
+        "saved": "Einstellungen gespeichert",
+        "disconnected": "Getrennt",
+        "tested": "Getestet",
+        "attention": "Brauchte Aufmerksamkeit",
+        "recovered": "Funktioniert wieder"
+      }
     }
   },
   "labels": {
@@ -15979,7 +16103,8 @@
         "candidates": "Kandidaten",
         "assigned": "Zugewiesen",
         "assignedToMe": "Mir zugewiesen",
-        "archived": "Archiviert"
+        "archived": "Archiviert",
+        "waitingForMe": "Wartet auf mich"
       },
       "unknownSender": "Unbekannter Absender"
     },
@@ -16646,6 +16771,14 @@
       "calendarFeedUnreadable": {
         "title": "Harly kann deinen Kalender-Feed nicht lesen",
         "body": "Bis dahin gelten deine Zeiten als ungeprüft. Öffne dein Konto und teste die Adresse."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}}: neu verbinden",
+        "body": "Harly kann sich nicht mehr anmelden. Verbinde es in den Einstellungen neu."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}} schlägt fehl",
+        "body": "Die letzten Versuche von Harly haben nicht geklappt. In den Einstellungen siehst du, was zu tun ist."
       },
       "hiddenName": "[Name ausgeblendet]"
     },

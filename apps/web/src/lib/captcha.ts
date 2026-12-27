@@ -264,6 +264,28 @@ async function resolveActiveCaptchaSecret(
   return null;
 }
 
+/**
+ * Ask the active provider whether it accepts the secret, with a token no
+ * visitor produced. A good secret answers "invalid response", a bad one
+ * "invalid secret".
+ */
+export async function probeCaptchaSecret(workspaceId: string): Promise<"ok" | "refused" | "not_connected"> {
+  const resolved = await resolveActiveCaptchaSecret(workspaceId);
+  if (!resolved) return "not_connected";
+  const spec = PROVIDERS[resolved.provider];
+  const params = { secret: resolved.secret, response: "harly-connection-test" };
+  const res = await fetch(spec.verifyUrl, {
+    method: "POST",
+    headers: { "Content-Type": spec.encoding === "json" ? "application/json" : "application/x-www-form-urlencoded" },
+    body: spec.encoding === "json" ? JSON.stringify(params) : new URLSearchParams(params).toString(),
+    signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+  });
+  if (!res.ok) throw Object.assign(new Error("CAPTCHA provider error"), { status: res.status });
+  const data = (await res.json()) as { success?: unknown; "error-codes"?: unknown } | null;
+  const codes = Array.isArray(data?.["error-codes"]) ? (data["error-codes"] as unknown[]) : [];
+  return codes.some((code) => code === "invalid-input-secret" || code === "missing-input-secret") ? "refused" : "ok";
+}
+
 function warnUnconfiguredOnce() {
   if (warnedUnconfigured) return;
   warnedUnconfigured = true;

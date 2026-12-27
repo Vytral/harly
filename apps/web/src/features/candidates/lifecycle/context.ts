@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -63,17 +63,21 @@ export async function associatedDocumentIds(
   return [...new Set(rows.map((row) => row.documentId).filter((id): id is string => Boolean(id)))];
 }
 
-/** Records that were merged into this one. */
+/**
+ * Duplicates merged into the person, and those merged into them. Their records
+ * moved, but stored copies made before the merge still carry their ids.
+ */
 export async function mergedIdsOf(executor: Executor, ref: CandidateRef): Promise<string[]> {
-  const rows = await executor
-    .select({ id: candidates.id })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, ref.workspaceId),
-        eq(candidates.mergedIntoId, ref.candidateId),
-      ),
-    );
+  const rows = (await executor.execute(sql`
+    with recursive merged as (
+      select "id" from "candidates"
+      where "workspace_id" = ${ref.workspaceId} and "merged_into_id" = ${ref.candidateId}
+      union
+      select c."id" from "candidates" c inner join merged m on c."merged_into_id" = m."id"
+      where c."workspace_id" = ${ref.workspaceId}
+    )
+    select "id" from merged where "id" <> ${ref.candidateId}
+  `)) as unknown as Array<{ id: string }>;
   return rows.map((row) => row.id);
 }
 

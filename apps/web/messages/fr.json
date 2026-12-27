@@ -355,18 +355,7 @@
       "giveFeedback": "Donner un avis",
       "waitingDays": "{count, plural, one {En attente depuis # jour} other {En attente depuis # jours}}"
     },
-    "forYouToday": {
-      "title": "Pour vous aujourd’hui",
-      "empty": "Rien ne nécessite votre attention pour le moment."
-    },
     "homePage": {
-      "candidatesToReview": "Candidats à examiner",
-      "review": "Examiner",
-      "jobsToApprove": "Postes à approuver",
-      "open": "Ouvrir",
-      "tasksDue": "Tâches à échéance",
-      "view": "Voir",
-      "interviewsToday": "Entretiens du jour",
       "reviewCount": "{count, plural, one {# candidat à examiner} other {# candidats à examiner}}",
       "waitingCount": "{count} en attente depuis plus d’une semaine",
       "interviewCount": "{count, plural, one {# entretien aujourd’hui} other {# entretiens aujourd’hui}}",
@@ -1110,6 +1099,10 @@
           "hcaptcha": {
             "title": "hCaptcha",
             "keywords": "captcha, protection contre les robots, spam"
+          },
+          "status": {
+            "title": "État des intégrations",
+            "keywords": "santé, connexion rompue, tester la connexion, reconnecter"
           }
         },
         "agents": {
@@ -1255,6 +1248,47 @@
         "noMatches": "Aucun réglage ne correspond à « {query} ». Essayez un autre mot.",
         "current": "Paramètres : {section}"
       }
+    },
+    "work": {
+      "title": "Pour vous aujourd’hui",
+      "open": "{action} : {count} {label}",
+      "emptyTitle": "Rien ne nécessite votre attention",
+      "emptyDescription": "Les examens, réponses, relances et approbations qui vous reviennent apparaissent ici.",
+      "emptyAction": "Voir les postes",
+      "failed": "Impossible de compter : {list}. Rechargez pour réessayer.",
+      "stalledList": "Voir qui n’avance pas",
+      "rows": {
+        "review": "{count, plural, one {à examiner} other {à examiner}}",
+        "replies": "{count, plural, one {réponse d’un candidat à traiter} other {réponses de candidats à traiter}}",
+        "followUps": "{count, plural, one {relance à faire} other {relances à faire}}",
+        "interviews": "{count, plural, one {entretien aujourd’hui} other {entretiens aujourd’hui}}",
+        "feedbackOwed": "{count, plural, one {avis que vous devez donner} other {avis que vous devez donner}}",
+        "feedbackAsked": "{count, plural, one {avis demandé, toujours en attente} other {avis demandés, toujours en attente}}",
+        "stalled": "{count, plural, one {personne sans avancement, sans relance prévue} other {personnes sans avancement, sans relance prévue}}",
+        "offerApprovals": "{count, plural, one {offre à approuver} other {offres à approuver}}",
+        "jobApprovals": "{count, plural, one {poste à approuver} other {postes à approuver}}",
+        "tasks": "{count, plural, one {tâche à échéance} other {tâches à échéance}}"
+      },
+      "actions": {
+        "review": "Examiner",
+        "replies": "Répondre",
+        "followUps": "Ouvrir",
+        "interviews": "Voir",
+        "feedbackOwed": "Donner",
+        "feedbackAsked": "Relancer",
+        "stalled": "Ouvrir",
+        "offerApprovals": "Approuver",
+        "jobApprovals": "Approuver",
+        "tasks": "Voir"
+      },
+      "today": {
+        "title": "Vos entretiens du jour",
+        "prepare": "Préparer",
+        "calendar": "Calendrier complet",
+        "zone": "Heures en {zone}",
+        "emptyTitle": "Aucun entretien aujourd’hui",
+        "emptyDescription": "Les entretiens du jour auxquels vous participez apparaissent ici."
+      }
     }
   },
   "accessLogin": {
@@ -1364,7 +1398,10 @@
       "signDocumentsBody": "{orgName} a besoin de votre signature pour {jobTitle}. Lisez les documents et signez-les.",
       "signDocuments": "Consulter et signer",
       "alsoWaiting": "Également en attente",
-      "dueBy": "À faire avant le {date}"
+      "dueBy": "À faire avant le {date}",
+      "bookingTitle": "Choisissez l’heure de votre entretien",
+      "bookingBody": "{orgName} vous a invité à un entretien pour {jobTitle} ({interview}). Choisissez le créneau qui vous convient.",
+      "chooseTime": "Choisir un créneau"
     },
     "nav": {
       "home": "Accueil",
@@ -1997,7 +2034,10 @@
       "applications": "Candidatures",
       "all": "Tous les postes",
       "views": "Vues des postes",
-      "allJobs": "Tous les postes"
+      "allJobs": "Tous les postes",
+      "toApprove": "À approuver",
+      "toApproveEmptyTitle": "Rien à approuver",
+      "toApproveEmptyDescription": "Les postes qui attendent votre approbation apparaissent ici."
     },
     "actions": {
       "publicLinkCopied": "Lien public copié.",
@@ -8912,7 +8952,8 @@
           "expired": "Expirées",
           "withdrawn": "Retirées",
           "all": "Toutes",
-          "label": "Vues des offres"
+          "label": "Vues des offres",
+          "toApprove": "À mon approbation"
         },
         "job": "Poste",
         "owner": "Responsable",
@@ -10531,7 +10572,8 @@
           "syncs_held": "Synchronisations d'agenda retenues",
           "webhooks_off": "Webhooks désactivés",
           "retention_paused": "Conservation des données suspendue",
-          "import_credentials_erased": "Identifiants d'importation effacés"
+          "import_credentials_erased": "Identifiants d'importation effacés",
+          "integration_health_held": "États d’intégrations mis de côté"
         },
         "notices": {
           "automationPaused": "L’automatisation « {name} » est en pause jusqu’à la prochaine mise à niveau, car la version 0.6 ne prend pas en charge {kind, select, trigger {son déclencheur ({detail})} reentryLimit {sa limite de réentrée} step {l’une de ses étapes ({detail})} action {l’une de ses actions ({detail})} actionVersion {cette version d’une action ({detail})} waitMode {son mode d’attente ({detail})} waitKind {son type d’attente ({detail})} waitEvent {l’événement qu’elle attend ({detail})} operator {un opérateur de condition ({detail})} field {un champ de condition ({detail})} other {{detail}}}.",
@@ -11078,7 +11120,8 @@
         "enabled": "Photo du CV activée",
         "disabled": "Photo du CV désactivée",
         "title": "Utiliser la photo du CV",
-        "description": "Lorsqu’un candidat n’a pas importé de photo, utilise le portrait figurant dans son propre CV (PDF ou Word) comme image. L’image est lue sur votre serveur et rien n’est envoyé à des tiers. Les recruteurs peuvent supprimer ou remplacer la photo à tout moment."
+        "description": "Lorsqu’un candidat n’a pas importé de photo, utilise le portrait figurant dans son propre CV (PDF ou Word) comme image. L’image est lue sur votre serveur et rien n’est envoyé à des tiers. Les recruteurs peuvent supprimer ou remplacer la photo à tout moment.",
+        "unavailable": "Indisponible sur Cloudflare Workers, qui ne peut pas traiter ces images : les candidats gardent leurs initiales ou la photo que vous importez."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Impossible de mettre à jour les paramètres de signature des offres.",
@@ -11254,14 +11297,14 @@
         "dataRetention": "Conservation des données",
         "dataRetentionDescription": "Durée de conservation des données des candidats après la fin du processus de recrutement.",
         "enforceTitle": "Appliquer automatiquement",
-        "enforceDescription": "Lorsque cette option est activée, une tâche nocturne anonymise les candidats dont la durée de conservation est dépassée. Elle masque leur nom, leurs coordonnées et les données de leur CV, et supprime leurs documents. Les candidats embauchés et les données soumises à une conservation légale sont toujours exclus. L’historique du processus est conservé pour les statistiques. Cette option est désactivée par défaut : les durées ci-dessous restent donc indicatives tant que vous ne l’activez pas.",
+        "enforceDescription": "Lorsque cette option est activée, une tâche en arrière-plan anonymise les candidats dont la durée de conservation est dépassée. Elle efface leur profil, les données de leur CV et les documents non signés ; les documents que quelqu’un a signés et ceux des offres acceptées sont conservés. Les candidats avec une candidature en cours ou une embauche, et ceux dont un document a déjà fait l’objet d’une conservation légale, sont exclus. L’historique du processus est conservé pour les statistiques. Cette option est désactivée par défaut : les durées ci-dessous restent donc indicatives tant que vous ne l’activez pas.",
         "applicantsMonths": "Candidats (mois)",
         "applicantsHelpEnforced": "Les candidats non retenus sont anonymisés à l’issue de cette période.",
         "applicantsHelpPending": "Une fois l’application automatique activée, les candidats non retenus seront anonymisés à l’issue de cette période.",
         "talentPoolMonths": "Vivier de talents (mois)",
         "talentPoolHelp": "Candidats ayant accepté de rejoindre votre vivier de talents. Un nouveau consentement est requis.",
         "auditRetentionMonths": "Conservation du journal d’audit (mois)",
-        "auditRetentionHelp": "Les preuves d’audit sont purgées par la tâche nocturne de conservation protégée. Minimum 12 mois.",
+        "auditRetentionHelp": "Les preuves d’audit sont purgées par la tâche de conservation protégée. Minimum 12 mois.",
         "consent": "Consentement",
         "consentDescription": "Texte affiché à côté de la case de consentement du formulaire de candidature.",
         "consentCheckboxText": "Texte de la case de consentement",
@@ -14335,6 +14378,87 @@
           "partly": "Sans demande pour : {names}"
         }
       }
+    },
+    "integrationsHub": {
+      "title": "État",
+      "description": "Ce qui fonctionne, ce qui ne fonctionne pas et quoi faire.",
+      "empty": "Aucune intégration n’est encore configurée.",
+      "notSetUp": "Non configurées :",
+      "webhooks": "Les webhooks se gèrent dans Développeurs.",
+      "names": {
+        "zoom": "Zoom",
+        "gcal": "Google Calendar & Meet",
+        "outlook": "Microsoft 365",
+        "slack": "Slack",
+        "telegram": "Telegram",
+        "jitsi": "Jitsi Meet",
+        "docuseal": "DocuSeal",
+        "ai": "Fournisseur d’IA",
+        "cal": "Cal.com",
+        "discord": "Discord",
+        "email": "Envoi d’e-mails",
+        "mailbox": "Boîte mail (IMAP)",
+        "captcha": "Protection anti-robots"
+      },
+      "states": {
+        "connected": "Connectée",
+        "degraded": "Ne répond pas",
+        "needs_reconnect": "À reconnecter",
+        "error": "En échec",
+        "not_connected": "Non configurée"
+      },
+      "runsAs": "Agit en tant que {account}",
+      "account": "Compte : {account}",
+      "lastSuccess": "Dernier succès : {time}",
+      "noSuccessYet": "Aucune utilisation réussie enregistrée",
+      "lastProblem": "Dernier problème : {time}.",
+      "problems": {
+        "auth": {
+          "what": "Le fournisseur n’accepte plus la connexion ou la clé enregistrée.",
+          "todo": "Reconnectez-le ou saisissez une nouvelle clé, puis testez."
+        },
+        "unreachable": {
+          "what": "Le fournisseur ne répond pas.",
+          "todo": "C’est souvent temporaire. Vérifiez l’état du fournisseur et le réseau de votre serveur, puis testez."
+        },
+        "refused": {
+          "what": "Le fournisseur refuse les requêtes de Harly.",
+          "todo": "Vérifiez les autorisations, l’offre et l’adresse configurées chez le fournisseur, puis testez."
+        },
+        "unreadable": {
+          "what": "Les identifiants enregistrés ne peuvent pas être déchiffrés.",
+          "todo": "Restaurez la clé de chiffrement utilisée auparavant par ce serveur ou saisissez à nouveau les identifiants."
+        }
+      },
+      "configure": "Configurer",
+      "configureNamed": "Configurer {name}",
+      "reconnect": "Reconnecter",
+      "reconnectNamed": "Reconnecter {name}",
+      "test": "Tester",
+      "testNamed": "Tester {name}",
+      "testing": "Test en cours…",
+      "results": {
+        "ok": "Tout fonctionne. Rien n’a été envoyé à personne.",
+        "sending_only": "La clé fonctionne. Elle permet seulement d’envoyer, le reste n’a pas pu être vérifié.",
+        "not_connected": "Ce n’est pas configuré.",
+        "auth": "Le fournisseur a refusé les identifiants enregistrés. Reconnectez-le ou saisissez une nouvelle clé.",
+        "refused": "Le fournisseur a refusé la requête. Vérifiez ses réglages.",
+        "unreachable": "Le fournisseur n’a pas répondu. Réessayez dans quelques minutes.",
+        "blocked": "Harly ne se connecte pas à cette adresse. Elle doit être publique, ou l’opérateur du serveur doit autoriser les adresses privées.",
+        "unreadable": "Les identifiants enregistrés ne peuvent pas être déchiffrés. Saisissez-les à nouveau.",
+        "rate_limited": "Trop de tests. Attendez dix minutes et réessayez.",
+        "failed": "Le test n’a pas pu être lancé."
+      },
+      "activity": {
+        "title": "Activité",
+        "by": "par {actor}",
+        "connected": "Connectée",
+        "saved": "Réglages enregistrés",
+        "disconnected": "Déconnectée",
+        "tested": "Testée",
+        "attention": "Demandait votre attention",
+        "recovered": "Fonctionne à nouveau"
+      }
     }
   },
   "labels": {
@@ -15979,7 +16103,8 @@
         "candidates": "Candidats",
         "assigned": "Attribués",
         "assignedToMe": "Attribués à moi",
-        "archived": "Archivés"
+        "archived": "Archivés",
+        "waitingForMe": "En attente de moi"
       },
       "unknownSender": "Expéditeur inconnu"
     },
@@ -16646,6 +16771,14 @@
       "calendarFeedUnreadable": {
         "title": "Harly ne peut pas lire votre flux d'agenda",
         "body": "En attendant, vos horaires comptent comme non vérifiés. Ouvrez votre compte pour tester l'adresse."
+      },
+      "integrationNeedsReconnect": {
+        "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : à reconnecter",
+        "body": "Harly ne peut plus se connecter. Reconnectez-le dans les paramètres."
+      },
+      "integrationFailing": {
+        "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : en échec",
+        "body": "Les dernières tentatives de Harly ont échoué. Voyez quoi faire dans les paramètres."
       },
       "hiddenName": "[nom masqué]"
     },

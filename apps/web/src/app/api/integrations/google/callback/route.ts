@@ -9,6 +9,7 @@ import { createOAuth2Client } from "@/lib/gcal/config";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import {
   verifyAndConsumeOauthStateNonce,
@@ -126,6 +127,7 @@ export async function GET(req: NextRequest) {
     .values({ organizationId: wsId, ...set })
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
   await recordIntegrationSuccess(wsId, "gcal");
+  await auditIntegration({ organization: { id: wsId }, user: session.user }, "gcal", "connected");
 
   const appUrl = getAppUrl();
   return NextResponse.redirect(

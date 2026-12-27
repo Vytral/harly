@@ -47,6 +47,8 @@ export type BookResult =
   | { status: "booked" }
   /** With the times as they are now. */
   | { status: "taken"; slots: string[] }
+  /** Booked meanwhile, at another time. */
+  | { status: "changed" }
   | { status: "closed" }
   | { status: "expired" }
   | { status: "rate_limited" }
@@ -77,3 +79,11 @@ export type CancelResult = {
 };
 
 export type NoteResult = { status: "sent" | "closed" | "rate_limited" | "error" };
+
+/** The buttons of one invitation, behind whichever door the candidate came through. */
+export type BookingActions = {
+  book: (input: { startsAt: string; timeZone: string }) => Promise<BookResult>;
+  note: (note: string) => Promise<NoteResult>;
+  reschedule: (input: SeenBooking & { to: string; timeZone: string; reason: string }) => Promise<RescheduleResult>;
+  cancel: (input: SeenBooking & { reason: string }) => Promise<CancelResult>;
+};

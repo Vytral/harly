@@ -40,7 +40,6 @@ import {
   actorHasPermission,
   isUnrestrictedScope,
   jobScopeSql,
-  taskScopeSql,
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
@@ -49,7 +48,9 @@ import { getNeedsScheduling, getReviewQueue } from "@/features/review/queue";
 import { interviewIsMineSql } from "@/features/interviews/data";
 import { interviewTypeLabel } from "@/features/interviews/shared";
 import type { Permission } from "@/features/workspaces/permissions";
+import { countTasks, taskListWhere } from "@/features/tasks/paged";
 import { taskDueState } from "@/features/tasks/shared";
+import { personTimeZone } from "@/features/work/time-zone";
 import { daysSince } from "@/lib/date";
 
 const DAY_MS = 86_400_000;
@@ -254,12 +255,12 @@ export const getTodayInterviews = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
   if (!hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"])) {
-    return { total: 0, items: [], date: null, mine: false, unclosed: { total: 0, items: [] } };
+    return { total: 0, items: [], date: null, timeZone: undefined, mine: false, unclosed: { total: 0, items: [] } };
   }
   const tl = await getTranslations("labels.interviews");
   const mine = !actorHasPermission(actor, "interviews:manage");
-  // "Today" is the workspace's local day, not the server's.
-  const timeZone = await getWorkspaceTimeZone(workspace.id);
+  // "Today" is the viewer's local day, not the server's.
+  const timeZone = await personTimeZone(workspace.id, actor.userId);
   const now = new Date();
   const today = resolveWindow(1, timeZone, now);
   const start = today.from;
@@ -288,6 +289,7 @@ export const getTodayInterviews = cache(async () => {
           eq(candidates.workspaceId, workspace.id),
           eq(candidates.id, interviews.candidateId),
           isNull(candidates.deletedAt),
+          isNull(candidates.anonymizedAt),
         ),
       )
       .innerJoin(
@@ -338,6 +340,7 @@ export const getTodayInterviews = cache(async () => {
   return {
     total: rows.length,
     date: localDateKey(now, timeZone),
+    timeZone,
     mine,
     items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map(toItem),
     unclosed: {
@@ -626,7 +629,7 @@ export const getInbox = cache(async () => {
           )
           .innerJoin(
             candidates,
-            and(eq(candidates.id, offers.candidateId), eq(candidates.workspaceId, workspace.id), isNull(candidates.deletedAt)),
+            and(eq(candidates.id, offers.candidateId), eq(candidates.workspaceId, workspace.id), isNull(candidates.deletedAt), isNull(candidates.anonymizedAt)),
           )
           .innerJoin(
             jobs,
@@ -693,89 +696,81 @@ export type InboxItem = InboxEntry;
 const TASKS_SHOWN = 6;
 
 /**
- * My open tasks (pending or in progress). `total` counts them all and
- * `dueNow` the overdue-or-due-today subset: the exact set
- * `/dashboard/tasks?owner=me&due=overdue,today` lists. `items` is the first few
- * by priority, then due date.
+ * My open tasks (pending or in progress): the total, how many are overdue or
+ * due today, and the first few by priority, then due date. "Today" is the
+ * viewer's.
  */
 export const getMyDashboardTasks = cache(async () => {
   const actor = await widgetActor();
   if (!actorHasPermission(actor, "tasks:read")) return { total: 0, dueNow: 0, items: [] };
   const { organization: workspace, user: currentUser } = await getWorkspaceContext();
-  const now = new Date();
+  const today = localDateKey(new Date(), await personTimeZone(workspace.id, currentUser.id));
+  const mine = { q: "", owner: ["me"], priority: [], status: ["pending" as const, "in_progress" as const], due: [], kind: [] };
 
-  const rows = await db
-    .select({
-      id: tasks.id,
-      title: tasks.title,
-      priority: tasks.priority,
-      dueDate: tasks.dueDate,
-      status: tasks.status,
-      candidateFirst: candidates.firstName,
-      candidateLast: candidates.lastName,
-      candidateId: tasks.candidateId,
-      jobTitle: jobs.title,
-    })
-    .from(tasks)
-    .leftJoin(
-      candidates,
-      and(
-        eq(candidates.id, tasks.candidateId),
-        eq(candidates.workspaceId, tasks.workspaceId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .leftJoin(
-      jobs,
-      and(
-        eq(jobs.id, tasks.jobId),
-        eq(jobs.workspaceId, tasks.workspaceId),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .where(
-      and(
-        eq(tasks.workspaceId, workspace.id),
-        isNull(tasks.deletedAt),
-        eq(tasks.ownerId, currentUser.id),
-        or(eq(tasks.status, "pending"), eq(tasks.status, "in_progress")),
-        taskScopeSql(actor),
-      ),
-    )
-    .orderBy(
-      asc(
-        sql`CASE ${tasks.priority}
-          WHEN 'urgent' THEN 0
-          WHEN 'high' THEN 1
-          WHEN 'medium' THEN 2
-          WHEN 'low' THEN 3
-        END`,
-      ),
-      asc(tasks.dueDate),
-    );
+  const [total, dueNow, rows] = await Promise.all([
+    countTasks(actor, mine, today),
+    countTasks(actor, { ...mine, due: ["overdue" as const, "today" as const] }, today),
+    db
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        priority: tasks.priority,
+        dueDate: tasks.dueDate,
+        status: tasks.status,
+        candidateFirst: candidates.firstName,
+        candidateLast: candidates.lastName,
+        candidateId: tasks.candidateId,
+        jobTitle: jobs.title,
+      })
+      .from(tasks)
+      .leftJoin(
+        candidates,
+        and(
+          eq(candidates.id, tasks.candidateId),
+          eq(candidates.workspaceId, tasks.workspaceId),
+          isNull(candidates.deletedAt),
+          isNull(candidates.anonymizedAt),
+        ),
+      )
+      .leftJoin(
+        jobs,
+        and(
+          eq(jobs.id, tasks.jobId),
+          eq(jobs.workspaceId, tasks.workspaceId),
+          isNull(jobs.deletedAt),
+        ),
+      )
+      .where(taskListWhere(actor, mine, today))
+      .orderBy(
+        asc(
+          sql`CASE ${tasks.priority}
+            WHEN 'urgent' THEN 0
+            WHEN 'high' THEN 1
+            WHEN 'medium' THEN 2
+            WHEN 'low' THEN 3
+          END`,
+        ),
+        asc(tasks.dueDate),
+      )
+      .limit(TASKS_SHOWN),
+  ]);
 
-  const open = rows.map((r) => {
-    const dueState = taskDueState(r.dueDate?.toISOString() ?? null, now);
-
-    return {
+  return {
+    total,
+    dueNow,
+    items: rows.map((r) => ({
       id: r.id,
       title: r.title,
       priority: r.priority as "urgent" | "high" | "medium" | "low",
       status: r.status as "pending" | "in_progress",
       dueDate: r.dueDate?.toISOString() ?? null,
-      dueState,
+      dueState: taskDueState(r.dueDate?.toISOString() ?? null, today),
       context:
         r.candidateFirst && r.candidateLast
           ? `${r.candidateFirst} ${r.candidateLast}`
           : r.jobTitle ?? null,
       candidateId: r.candidateId,
-    };
-  });
-
-  return {
-    total: open.length,
-    dueNow: open.filter((t) => t.dueState === "overdue" || t.dueState === "today").length,
-    items: open.slice(0, TASKS_SHOWN),
+    })),
   };
 });
 

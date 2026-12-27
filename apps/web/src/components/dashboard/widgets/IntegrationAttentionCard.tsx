@@ -7,7 +7,6 @@ import { isDemoMode } from "@harly/config";
 
 import { StatusPill } from "@/components/ui/status-pill";
 import {
-  ATTENTION_TARGET,
   reconnectHref,
 } from "@/features/integrations/health/attention-view";
 import { getIntegrationAttention } from "@/features/integrations/health/repository";
@@ -23,6 +22,7 @@ import { Tile, TileHeader, TileLink } from "./primitives";
  */
 export async function IntegrationAttentionCard() {
   const t = await getTranslations("shell.integrationAttention");
+  const tName = await getTranslations("features.integrationsHub.names");
   if (isDemoMode()) return null;
   if (!(await can("integrations:manage"))) return null;
 
@@ -40,16 +40,14 @@ export async function IntegrationAttentionCard() {
           action={<TileLink href={"/settings/integrations" as Route}>{t("open")}</TileLink>}
         />
         <ul className="flex flex-col gap-0.5 px-2 pb-3 pt-3">
-          {items.map((item) => {
-            const target = ATTENTION_TARGET[item.integration];
-            return (
+          {items.map((item) => (
               <li
                 key={item.integration}
                 className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium">
-                    {target.name}
+                    {tName(item.integration)}
                     <StatusPill tone={item.reconnectRequired ? "danger" : "warning"} size="sm">
                       {item.reconnectRequired ? t("reconnectRequired") : t("needsAttention")}
                     </StatusPill>
@@ -65,8 +63,7 @@ export async function IntegrationAttentionCard() {
                   {t("reconnect")}
                 </Link>
               </li>
-            );
-          })}
+          ))}
         </ul>
       </Tile>
     </div>

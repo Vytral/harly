@@ -388,7 +388,8 @@
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
       "update": "Neuigkeit",
-      "automation_team_notice": "Mitteilung einer Automatisierung"
+      "automation_team_notice": "Mitteilung einer Automatisierung",
+      "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit"
     }
   },
   "interviewInvitationReminder": {
