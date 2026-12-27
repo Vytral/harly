@@ -14,6 +14,7 @@ import {
   workspaceSettings,
 } from "@harly/db";
 
+import { awaitingAnswerSql } from "@/features/applications/imported";
 import { notify } from "@/features/comms";
 import { resolveInterviewTimeZone } from "@/lib/email/interview-time";
 
@@ -61,6 +62,7 @@ export async function notifyOverdueResponses(now = new Date(), workspaceId?: str
       and(
         eq(applications.status, "active"),
         eq(jobs.status, "open"),
+        awaitingAnswerSql(),
         workspaceId ? eq(applications.workspaceId, workspaceId) : undefined,
         sql`${workspaceSettings.portalShowApplicationStatus} is distinct from false`,
         // Nothing configured, nothing to check: the whole job costs one query.
