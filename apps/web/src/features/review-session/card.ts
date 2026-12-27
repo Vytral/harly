@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -80,7 +80,14 @@ export async function loadReviewCard(
       db
         .select()
         .from(jobStages)
-        .where(and(eq(jobStages.workspaceId, workspaceId), eq(jobStages.jobId, application.jobId)))
+        .where(
+          and(
+            eq(jobStages.workspaceId, workspaceId),
+            eq(jobStages.jobId, application.jobId),
+            // The open stages, plus the one they are in even if it was archived.
+            or(isNull(jobStages.archivedAt), eq(jobStages.id, application.currentStageId)),
+          ),
+        )
         .orderBy(asc(jobStages.order)),
       db
         .select({
@@ -217,7 +224,6 @@ export async function loadReviewCard(
   });
   const moveTargets = stageRows.filter(
     (stage) =>
-      !stage.archivedAt &&
       stage.id !== current.id &&
       !isTerminalStageKind(effectiveStageKind(stage)),
   );

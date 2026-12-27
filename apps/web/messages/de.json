@@ -11005,7 +11005,7 @@
         "now": "Jetzt {name}, {current} von {total}."
       },
       "summary": {
-        "title": "{count} geprüft",
+        "title": "{count, plural, one {# geprüft} other {# geprüft}}",
         "advanced": "{count} weitergeleitet",
         "moved": "{count} verschoben",
         "rejected": "{count} abgelehnt",

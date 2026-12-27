@@ -11005,7 +11005,7 @@
         "now": "Nu {name}, {current} van {total}."
       },
       "summary": {
-        "title": "{count} beoordeeld",
+        "title": "{count, plural, one {# beoordeeld} other {# beoordeeld}}",
         "advanced": "{count} doorgezet",
         "moved": "{count} verplaatst",
         "rejected": "{count} afgewezen",

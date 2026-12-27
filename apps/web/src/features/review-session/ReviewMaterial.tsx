@@ -10,6 +10,7 @@ import { DocxViewer } from "@/features/candidates/DocxViewer";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import { formatShort } from "@/lib/date";
+import { enumLabels } from "@/lib/enum-labels";
 
 import type { ReviewCard } from "./shared";
 
@@ -117,6 +118,7 @@ export function ReviewApplication({
   const t = useTranslations("features.reviewSession.card");
   const tStatus = useTranslations("features.reviewSession.status");
   const tStages = useTranslations("labels.pipeline.stages");
+  const labels = enumLabels(useTranslations("labels.enums"));
   const locale = useLocale();
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
 
@@ -138,7 +140,7 @@ export function ReviewApplication({
           <p className="text-[13px] text-soft-ink">
             {card.job.title} · {stageLabel(card.stage.name, tStages)} ·{" "}
             {t("applied", { date: formatShort(new Date(card.appliedAt), locale) })}
-            {card.source ? ` · ${t("source", { source: card.source })}` : ""}
+            {card.source ? ` · ${t("source", { source: labels.applicationSource(card.source) })}` : ""}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {card.status !== "active" ? <StatusPill size="sm">{tStatus(card.status)}</StatusPill> : null}

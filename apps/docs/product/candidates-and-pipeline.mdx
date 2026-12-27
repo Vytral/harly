@@ -169,6 +169,58 @@ their due date (in the app only, not by email). You can withdraw an open request
 from the same dialog. Asking someone again refreshes their open request.
 Requesting feedback needs the `collab:write` permission.
 
+## Review sessions
+
+A review session is one full screen for clearing a list: the resume beside the
+answers and your scorecard, and one key per decision.
+
+Start one from:
+
+- **Start reviewing** on the Review queue (`g` then `r`, then Enter).
+- **Review this stage** in the menu of a pipeline column.
+- **Prepare** on the Home card with today's interviews.
+- A list of applications: `/dashboard/review?source=ids&ids=<id>,<id>`.
+
+The list is fixed when the session starts (up to 500 people), so deciding on
+someone does not reshuffle it. Reloading the page keeps your place.
+
+| Key | Action |
+| --- | --- |
+| `a` | Advance to the next stage |
+| `m` | Move to another open stage |
+| `r` | Reject: press the number of a reason, then Enter |
+| `u` | Undo the last decision |
+| `j` / `k` | Skip / go back |
+| `e`, then `1` `2` `3` | Scorecard rating |
+| `f`, `s`, `.` | Follow up, schedule, open the full profile |
+| `Esc` | Close a panel, or leave the session |
+
+The buttons you see follow your permissions. You only see your own scorecard
+here; other people's feedback stays on the profile. If someone else moved a
+person while you were reviewing, nothing is decided: you are told what changed
+and choose to keep it or decide again.
+
+### The rejection email and Undo
+
+Whether to email the candidate, and with which template, is chosen once for the
+session and stays visible. A rejection email is held for **10 minutes** before it
+leaves, and the screen shows the exact time. Until then the candidate portal does
+not change, and **Undo** cancels the email and puts the person back in their
+stage.
+
+Change the wait under **Settings → Hiring process → Undo time for rejections in
+review sessions**, from 0 to 1440 minutes (24 hours). With **0** the email leaves
+at once and Undo cannot recall it. A change applies to later rejections only.
+
+- Without an email, the rejection is immediate: the portal shows it right away,
+  if your workspace shows application status.
+- Undo is refused once the email is being sent or has been sent. Reactivate the
+  person from their profile if you need to.
+- Rejecting someone with a sent offer withdraws the offer and emails them at
+  once. You are asked to confirm, and Undo does not restore the offer.
+- Undo does not restore interviews that were already cancelled.
+- Emails for advancing or moving are off by default and leave immediately.
+
 ## Customize your pipeline
 
 Stages belong to each job. Select **Edit stages** on the pipeline to add,
