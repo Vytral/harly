@@ -285,6 +285,8 @@ export function AppHeader({
         onOpenChange={setCommandOpen}
         userPermissions={userPermissions}
         workspaceId={workspace.id}
+        isOwner={role === "owner"}
+        isDemo={demoMode}
       />
       {canInvite ? (
         <InviteTeammatesSheet

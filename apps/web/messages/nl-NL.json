@@ -137,10 +137,7 @@
       "updates": "Updates",
       "updatesHint": "Harly-versie en automatische updates of updates met één klik.",
       "allSettings": "Alle instellingen",
-      "searchSettings": "Instellingen zoeken",
-      "searchPlaceholder": "Instelling zoeken",
       "settings": "Instellingen",
-      "noMatches": "Geen instellingen gevonden voor ‘{query}’.",
       "hiring": "Werving",
       "hiringHint": "Blinde feedback, afwijzingsredenen en profielfoto's van kandidaten."
     },
@@ -209,7 +206,8 @@
       "accountSettings": "Accountinstellingen",
       "navigateAction": "navigeren",
       "select": "selecteren",
-      "close": "sluiten"
+      "close": "sluiten",
+      "settings": "Instellingen"
     },
     "shortcuts": {
       "title": "Sneltoetsen",
@@ -855,11 +853,363 @@
       "title": "Geen voortgang"
     },
     "settingsSearch": {
+      "ui": {
+        "label": "Instellingen doorzoeken",
+        "placeholder": "Instelling zoeken",
+        "results": "Gevonden instellingen",
+        "count": "{count, plural, one {# instelling gevonden} other {# instellingen gevonden}}",
+        "noMatches": "Geen instelling komt overeen met “{query}”. Probeer een ander woord.",
+        "current": "Instellingen: {section}"
+      },
       "items": {
+        "company": {
+          "identity": {
+            "title": "Bedrijfsnaam en logo",
+            "keywords": "naam van het bedrijf, naam van de werkruimte, organisatie, logo uploaden, hernoemen"
+          },
+          "timezone": {
+            "title": "Tijdzone voor rapportages",
+            "keywords": "tijdzone, lokale tijd, klok, rapportdatums, UTC"
+          },
+          "sidebarLogo": {
+            "title": "Logo in zijbalk",
+            "keywords": "navigatielogo, menulogo, logo voor donkere modus, breed logo, pictogram"
+          },
+          "brand": {
+            "title": "Merk en links",
+            "keywords": "merkkleur, hoofdkleur, website, slogan, omslagbanner, uiterlijk"
+          },
+          "harlyBranding": {
+            "title": "Harly-branding verwijderen",
+            "keywords": "mogelijk gemaakt door Harly, white label, Harly-logo verbergen, watermerk"
+          }
+        },
+        "members": {
+          "list": {
+            "title": "Leden",
+            "keywords": "team, gebruikers, collega’s, medewerkers, gebruiker verwijderen, rol wijzigen, wachtwoord resetten"
+          },
+          "invite": {
+            "title": "Teamleden uitnodigen",
+            "keywords": "gebruiker toevoegen, nieuw lid, account aanmaken, uitnodigingsmail"
+          },
+          "inviteLink": {
+            "title": "Uitnodigingslink",
+            "keywords": "link delen, deelnamelink, zelf registreren"
+          },
+          "roles": {
+            "title": "Rollen",
+            "keywords": "rechten, machtigingen, toegang, eigen rol, beheerder, recruiter"
+          }
+        },
         "hiring": {
+          "blindFeedback": {
+            "title": "Blinde feedback",
+            "keywords": "blind beoordelen, vooroordelen, scorecards van anderen verbergen, onafhankelijke feedback"
+          },
+          "rejectionReasons": {
+            "title": "Afwijzingsredenen",
+            "keywords": "afwijzen, afwijzing, redenen voor afwijzing, diskwalificeren"
+          },
+          "reviewHold": {
+            "title": "Bedenktijd voor afwijzingen in beoordelingssessies",
+            "keywords": "afwijzingsmail uitstellen, afwijzing ongedaan maken, wachttijd, beoordelingswachtrij"
+          },
+          "gravatar": {
+            "title": "Gravatar-profielfoto’s",
+            "keywords": "avatar, foto van de kandidaat, profielafbeelding"
+          },
+          "resumePhoto": {
+            "title": "De foto uit het cv gebruiken",
+            "keywords": "foto uit het cv, cv-foto, foto van de kandidaat"
+          },
           "defaultInterviewHours": {
             "title": "Standaard gesprekstijden",
-            "keywords": "beschikbaarheid, sollicitatiegesprek, werktijden, planning, agenda"
+            "keywords": "beschikbaarheid voor gesprekken, werktijden, inplannen, kantooruren"
+          },
+          "selfIdentification": {
+            "title": "Vrijwillige zelfidentificatie",
+            "keywords": "diversiteit, EEO, geslacht, afkomst, handicap, zelfidentificatie"
+          },
+          "notices": {
+            "title": "Mededelingen bij vacatures",
+            "keywords": "juridische vermeldingen, AI-melding, tekst bij vacatures, salaristransparantie, Canada"
+          }
+        },
+        "portal": {
+          "enable": {
+            "title": "Kandidatenportaal",
+            "keywords": "portaal inschakelen, inloggen kandidaten, zelfbediening, sollicitatie volgen"
+          },
+          "signIn": {
+            "title": "Inlogmethoden voor kandidaten",
+            "keywords": "magische link, code per e-mail, wachtwoord, passkey, portaalauthenticatie"
+          },
+          "oauth": {
+            "title": "OAuth-providergegevens",
+            "keywords": "inloggen met Google, GitHub, LinkedIn, sociaal inloggen, client-ID, clientgeheim"
+          },
+          "showStatus": {
+            "title": "Sollicitatiestatus tonen",
+            "keywords": "kandidaat ziet fase, voortgang, zichtbaarheid in portaal"
+          },
+          "showTeam": {
+            "title": "Wervingsteam tonen",
+            "keywords": "interviewers zichtbaar, namen van recruiters, wie werft"
+          }
+        },
+        "email": {
+          "delivery": {
+            "title": "E-mailbezorging",
+            "keywords": "uitgaande e-mail, SMTP, Resend, afzender, mailserver, e-mails versturen"
+          },
+          "replies": {
+            "title": "Antwoorden verwerken",
+            "keywords": "inkomende e-mail, antwoorddomein, IMAP, gedeelde mailbox, antwoorden, postvak"
+          },
+          "log": {
+            "title": "Verzendlogboek",
+            "keywords": "verzonden e-mails, mislukte e-mails, bounces, opnieuw proberen, uitbox"
+          },
+          "suppressions": {
+            "title": "Onderdrukte adressen",
+            "keywords": "bounces, geblokkeerde ontvangers, spamklacht, onderdrukkingslijst"
+          }
+        },
+        "signature": {
+          "settings": {
+            "title": "Harly Signature",
+            "keywords": "elektronische handtekening, documenten ondertekenen, aanbiedingen, bewijs"
+          },
+          "otp": {
+            "title": "E-mailcode (OTP) verplicht voor ondertekenen op afstand",
+            "keywords": "eenmalige code, ondertekenaar controleren, OTP"
+          },
+          "expiration": {
+            "title": "Geldigheid van de link (dagen)",
+            "keywords": "vervaldatum ondertekenlink, geldigheid, termijn om te tekenen"
+          },
+          "reminders": {
+            "title": "Herinneringen voor ondertekening",
+            "keywords": "opvolgen, ondertekenaars herinneren, frequentie, maximaal aantal herinneringen"
+          }
+        },
+        "ai": {
+          "provider": {
+            "title": "AI-provider en model",
+            "keywords": "OpenAI, Anthropic, Claude, Gemini, OpenRouter, Ollama, API-sleutel, kunstmatige intelligentie"
+          },
+          "features": {
+            "title": "AI-functies",
+            "keywords": "cv’s uitlezen, vacatureteksten schrijven, AI aan of uit"
+          },
+          "autoScore": {
+            "title": "Sollicitaties automatisch scoren",
+            "keywords": "scoren, kandidaten rangschikken, automatische beoordeling, matchscore"
+          },
+          "duplicates": {
+            "title": "Dubbele kandidaten herkennen",
+            "keywords": "dubbele kandidaten, duplicaten, samenvoegen"
+          },
+          "anonymization": {
+            "title": "Cv’s anonimiseren",
+            "keywords": "namen verbergen, anoniem cv, blinde screening, anonimiseren"
+          },
+          "providers": {
+            "title": "Werkt met je eigen provider",
+            "keywords": "ondersteunde providers, lokaal model, zelf gehost, eigen endpoint"
+          },
+          "assistant": {
+            "title": "Assistent",
+            "keywords": "naam van de assistent, chatbot-avatar, Harly AI, aanpassen"
+          }
+        },
+        "integrations": {
+          "catalog": {
+            "title": "Alle integraties",
+            "keywords": "apps, koppelingen, tools verbinden, marktplaats, uitbreidingen"
+          },
+          "calendar": {
+            "title": "Agenda- en video-integraties",
+            "keywords": "agenda’s, vergaderingen, videogesprekken, gesprekken boeken"
+          },
+          "communication": {
+            "title": "Chat- en mailintegraties",
+            "keywords": "meldingen, teamwaarschuwingen, berichten, kanalen"
+          },
+          "signing": {
+            "title": "Integraties voor e-handtekening",
+            "keywords": "ondertekendienst, aanbiedingsbrieven, contracten tekenen"
+          },
+          "security": {
+            "title": "Integraties tegen spam",
+            "keywords": "captcha, bots, sollicitatieformulier beschermen"
+          },
+          "automation": {
+            "title": "Automatiseringsintegraties",
+            "keywords": "Zapier, uitgaande webhooks, workflows koppelen"
+          },
+          "import": {
+            "title": "Importeren uit een ander systeem",
+            "keywords": "migratie, Greenhouse, Lever, CSV, gegevens overzetten, ander ATS"
+          },
+          "cal": {
+            "title": "Cal.com",
+            "keywords": "zelf inplannen, boekingslink, gesprekkenagenda"
+          },
+          "google-calendar": {
+            "title": "Google Calendar",
+            "keywords": "agenda synchroniseren, beschikbaarheid, Google Agenda"
+          },
+          "google-meet": {
+            "title": "Google Meet",
+            "keywords": "videolink, videogesprek, online gesprek"
+          },
+          "zoom": {
+            "title": "Zoom",
+            "keywords": "videolink, videogesprek, online gesprek"
+          },
+          "outlook-calendar": {
+            "title": "Outlook Calendar",
+            "keywords": "Microsoft 365, Office-agenda, beschikbaarheid"
+          },
+          "microsoft-teams": {
+            "title": "Microsoft Teams",
+            "keywords": "videolink, videogesprek, Office-vergaderingen"
+          },
+          "jitsi": {
+            "title": "Jitsi Meet",
+            "keywords": "open source video, zelf gehost videobellen, vergaderlink"
+          },
+          "slack": {
+            "title": "Slack",
+            "keywords": "teammeldingen, chatberichten, kanaalmeldingen"
+          },
+          "outlook": {
+            "title": "Microsoft Outlook",
+            "keywords": "e-mail aan kandidaten, Office-mail, inbox synchroniseren"
+          },
+          "discord": {
+            "title": "Discord",
+            "keywords": "teammeldingen, chatwebhook, kanaalmeldingen"
+          },
+          "telegram": {
+            "title": "Telegram",
+            "keywords": "teammeldingen, bot, chatmeldingen"
+          },
+          "harly-sign": {
+            "title": "Harly Sign",
+            "keywords": "ingebouwde e-handtekening, aanbiedingen tekenen"
+          },
+          "docuseal": {
+            "title": "DocuSeal",
+            "keywords": "externe e-handtekening, ondertekendienst, contracten"
+          },
+          "turnstile": {
+            "title": "Cloudflare Turnstile",
+            "keywords": "captcha, botbescherming, spam"
+          },
+          "recaptcha": {
+            "title": "Google reCAPTCHA",
+            "keywords": "captcha, botbescherming, spam"
+          },
+          "hcaptcha": {
+            "title": "hCaptcha",
+            "keywords": "captcha, botbescherming, spam"
+          }
+        },
+        "agents": {
+          "connect": {
+            "title": "Verbind een AI-agent",
+            "keywords": "MCP-server, Claude, ChatGPT, Cursor, server-URL, assistent koppelen"
+          },
+          "apps": {
+            "title": "Verbonden AI-apps",
+            "keywords": "toegang intrekken, geautoriseerde clients, agent ontkoppelen"
+          },
+          "controls": {
+            "title": "Werkruimtebeheer",
+            "keywords": "MCP uitschakelen, verbindingen toestaan, dynamische clientregistratie, DCR"
+          }
+        },
+        "developers": {
+          "apiKeys": {
+            "title": "API-sleutels",
+            "keywords": "token, REST-API, geheime sleutel, publieke sleutel, inloggegevens"
+          },
+          "webhooks": {
+            "title": "Webhooks",
+            "keywords": "gebeurtenissen, HTTP-callback, endpoint, ondertekeningsgeheim"
+          },
+          "embed": {
+            "title": "Embedwidget",
+            "keywords": "vacaturewidget, iframe, vacatures op je website, insluitcode"
+          },
+          "secrets": {
+            "title": "Geheimen voor automatiseringen",
+            "keywords": "inloggegevens voor automatiseringen, opgeslagen tokens, geheimen"
+          }
+        },
+        "security": {
+          "force2fa": {
+            "title": "2FA afdwingen voor alle leden",
+            "keywords": "tweestapsverificatie, MFA, 2FA verplichten, authenticator-app"
+          },
+          "access": {
+            "title": "Toegangsbeheer voor Enterprise",
+            "keywords": "passkey verplichten, verdachte sessies, inlogbeveiliging"
+          },
+          "sso": {
+            "title": "Eenmalige aanmelding",
+            "keywords": "SSO, eenmalig inloggen, SAML, OIDC, Okta, Entra ID"
+          },
+          "loginMethods": {
+            "title": "Inlogmethoden voor het team",
+            "keywords": "wachtwoord, passkey, sociaal inloggen, aanmelden medewerkers"
+          },
+          "scim": {
+            "title": "SCIM-provisioning",
+            "keywords": "gebruikersprovisioning, directorysynchronisatie, identiteitsprovider"
+          },
+          "auditLog": {
+            "title": "Auditlogboek",
+            "keywords": "activiteitengeschiedenis, wie deed wat, logboek, exporteren"
+          }
+        },
+        "legal": {
+          "entity": {
+            "title": "Rechtspersoon",
+            "keywords": "juridische naam, bedrijfsadres, functionaris gegevensbescherming, DPO"
+          },
+          "retention": {
+            "title": "Bewaartermijn gegevens",
+            "keywords": "AVG, oude kandidaten verwijderen, anonimiseren, bewaartermijn"
+          },
+          "consent": {
+            "title": "Toestemmingstekst",
+            "keywords": "selectievakje sollicitatie, AVG-toestemming, privacy accepteren"
+          },
+          "pages": {
+            "title": "Juridische pagina's",
+            "keywords": "privacybeleid, gebruiksvoorwaarden, cookiebeleid, juridische sjablonen"
+          },
+          "dsar": {
+            "title": "Gegevensverzoeken",
+            "keywords": "inzageverzoek, gegevens exporteren, verwijderverzoek, recht op vergetelheid"
+          }
+        },
+        "updates": {
+          "version": {
+            "title": "Harly-versie",
+            "keywords": "bijwerken, nieuwe versie, upgrade, releaseopmerkingen"
+          },
+          "rollback": {
+            "title": "Terug naar 0.6",
+            "keywords": "terugdraaien, downgraden, vorige versie, update ongedaan maken"
+          },
+          "auto": {
+            "title": "Updates buiten werkuren automatisch installeren",
+            "keywords": "automatisch bijwerken, onderhoudsvenster, geplande upgrades"
           }
         }
       }

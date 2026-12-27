@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import {
@@ -15,6 +15,7 @@ import {
   Mail,
   MoveRight,
   ScanSearch,
+  Settings,
   UserPlus,
   UserX,
   X,
@@ -77,6 +78,13 @@ import {
 import { openShortcutsHelp } from "@/components/dashboard/shortcuts/shortcut-ui-store";
 import { SHORTCUTS, displayKey } from "@/components/dashboard/shortcuts/catalog";
 import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
+import { useSettingsSearch } from "@/features/settings/SettingsSearch";
+import { goToSetting } from "@/features/settings/go-to-setting";
+import {
+  SETTINGS_ENTRIES,
+  settingsViewer,
+  visibleSettings,
+} from "@/features/settings/settings-index";
 
 /** Id of the header button that opens the palette; focus returns here on close. */
 export const COMMAND_MENU_TRIGGER_ID = "command-menu-trigger";
@@ -101,6 +109,8 @@ const GROUP_HEADINGS: Record<SearchGroupKey, string> = {
 };
 
 const SKELETON_ROWS = 4;
+/** The palette shows the best few; the settings search lists them all. */
+const SETTINGS_ROWS = 5;
 
 /** Actions on the open candidate page, in menu order, with what each needs. */
 const CANDIDATE_ACTIONS: Array<{
@@ -124,11 +134,15 @@ export function CommandMenu({
   onOpenChange,
   userPermissions,
   workspaceId,
+  isOwner,
+  isDemo,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userPermissions: Permission[];
   workspaceId: string;
+  isOwner: boolean;
+  isDemo: boolean;
 }) {
   // The rail only shows five destinations now, so the palette carries the full
   // index: it is the fast path to everything that moved behind More.
@@ -300,6 +314,22 @@ export function CommandMenu({
   );
   const can = (permission: Permission) => userPermissions.includes(permission);
 
+  // Local, so it answers as fast as one types, unlike the record search.
+  const settingsEntries = useMemo(
+    () => visibleSettings(SETTINGS_ENTRIES, settingsViewer(userPermissions, { isOwner, isDemo })),
+    [userPermissions, isOwner, isDemo],
+  );
+  const settingsHits = useSettingsSearch(settingsEntries, input).slice(0, SETTINGS_ROWS);
+  const hasSettings = settingsHits.length > 0;
+
+  function openSetting(href: Route) {
+    runAfterClose(() => {
+      void goToSetting(router.push, href).then((left) => {
+        if (!left) document.getElementById(COMMAND_MENU_TRIGGER_ID)?.focus();
+      });
+    });
+  }
+
   const hasQuery = state.query.length > 0;
   const { results, stale: isStale, busy: isLoading } = presentResults(state);
   const totalHits = results
@@ -311,7 +341,7 @@ export function CommandMenu({
   const hasResults = totalHits > 0;
   const showSkeleton = hasQuery && isLoading && !results;
   const showRecents = !hasQuery && recents.length > 0;
-  const showEmpty = hasQuery && state.status === "ready" && !hasResults;
+  const showEmpty = hasQuery && state.status === "ready" && !hasResults && !hasSettings;
 
   const announcement =
     state.status === "error"
@@ -319,7 +349,7 @@ export function CommandMenu({
       : state.status === "loading" && hasQuery
         ? t("searching")
         : hasQuery && state.status === "ready"
-          ? t("resultsCount", { count: totalHits })
+          ? t("resultsCount", { count: totalHits + settingsHits.length })
           : "";
 
   const seeAllHref =
@@ -477,6 +507,26 @@ export function CommandMenu({
               </div>
             ) : null}
 
+            {hasSettings ? (
+              <CommandGroup heading={t("settings")}>
+                {settingsHits.map((hit) => (
+                  <CommandItem
+                    key={hit.entry.id}
+                    value={`setting-${hit.entry.id}`}
+                    onSelect={() => openSetting(hit.entry.href)}
+                    className="gap-3 rounded-2xl"
+                  >
+                    <Settings className="size-4 shrink-0" strokeWidth={1.8} />
+                    {/* Wraps: a truncated setting name is not enough to pick by. */}
+                    <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
+                      <span className="font-medium">{hit.title}</span>
+                      <span className="text-xs text-muted-foreground">{hit.section}</span>
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+
             {showEmpty ? (
               <div className="spotlight-item-enter px-2 pt-3 pb-2 text-sm">
                 <p className="text-muted-foreground">
@@ -519,7 +569,7 @@ export function CommandMenu({
               </CommandGroup>
             ) : null}
 
-            {showRecents || hasResults || showEmpty ? (
+            {showRecents || hasResults || hasSettings || showEmpty ? (
               <CommandSeparator className="my-2" />
             ) : null}
 

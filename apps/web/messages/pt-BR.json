@@ -137,10 +137,7 @@
       "updates": "Atualizações",
       "updatesHint": "Versão do Harly e atualizações automáticas ou com um clique.",
       "allSettings": "Todas as configurações",
-      "searchSettings": "Buscar configurações",
-      "searchPlaceholder": "Buscar configuração",
       "settings": "Configurações",
-      "noMatches": "Nenhuma configuração corresponde a “{query}”.",
       "hiring": "Contratação",
       "hiringHint": "Feedback às cegas, motivos de rejeição e fotos de perfil dos candidatos."
     },
@@ -209,7 +206,8 @@
       "accountSettings": "Configurações da conta",
       "navigateAction": "navegar",
       "select": "selecionar",
-      "close": "fechar"
+      "close": "fechar",
+      "settings": "Configurações"
     },
     "shortcuts": {
       "title": "Atalhos de teclado",
@@ -855,11 +853,363 @@
       "title": "Sem movimentação"
     },
     "settingsSearch": {
+      "ui": {
+        "label": "Buscar nas configurações",
+        "placeholder": "Buscar configuração",
+        "results": "Resultados das configurações",
+        "count": "{count, plural, one {# configuração encontrada} other {# configurações encontradas}}",
+        "noMatches": "Nenhuma configuração corresponde a “{query}”. Tente outra palavra.",
+        "current": "Configurações: {section}"
+      },
       "items": {
+        "company": {
+          "identity": {
+            "title": "Nome e logotipo da empresa",
+            "keywords": "nome da empresa, nome do espaço de trabalho, organização, enviar logo, renomear"
+          },
+          "timezone": {
+            "title": "Fuso horário dos relatórios",
+            "keywords": "fuso horário, horário local, relógio, datas dos relatórios, UTC"
+          },
+          "sidebarLogo": {
+            "title": "Logo na barra lateral",
+            "keywords": "logo da navegação, logo do menu, logo para modo escuro, logo horizontal, ícone"
+          },
+          "brand": {
+            "title": "Marca e links",
+            "keywords": "cor da marca, cor principal, site, slogan, banner de capa, aparência"
+          },
+          "harlyBranding": {
+            "title": "Remover a marca Harly",
+            "keywords": "desenvolvido por Harly, marca branca, ocultar logo da Harly, marca d’água"
+          }
+        },
+        "members": {
+          "list": {
+            "title": "Membros",
+            "keywords": "equipe, usuários, colegas, funcionários, remover usuário, mudar função, redefinir senha"
+          },
+          "invite": {
+            "title": "Convidar colegas",
+            "keywords": "adicionar usuário, novo membro, criar conta, e-mail de convite"
+          },
+          "inviteLink": {
+            "title": "Link de convite",
+            "keywords": "compartilhar link, link para entrar, autocadastro"
+          },
+          "roles": {
+            "title": "Funções",
+            "keywords": "permissões, controle de acesso, função personalizada, administrador, recrutador, gestor da vaga"
+          }
+        },
         "hiring": {
+          "blindFeedback": {
+            "title": "Feedback às cegas",
+            "keywords": "avaliação às cegas, viés, ocultar avaliações dos outros, pareceres independentes"
+          },
+          "rejectionReasons": {
+            "title": "Motivos de rejeição",
+            "keywords": "reprovar, recusar, motivos de reprovação, desclassificar"
+          },
+          "reviewHold": {
+            "title": "Prazo para desfazer recusas em sessões de avaliação",
+            "keywords": "atrasar e-mail de reprovação, desfazer reprovação, período de espera, fila de triagem"
+          },
+          "gravatar": {
+            "title": "Fotos de perfil do Gravatar",
+            "keywords": "avatar, foto do candidato, imagem de perfil"
+          },
+          "resumePhoto": {
+            "title": "Usar a foto do currículo",
+            "keywords": "foto do currículo, imagem do CV, foto do candidato"
+          },
           "defaultInterviewHours": {
             "title": "Horário padrão de entrevistas",
-            "keywords": "disponibilidade, entrevista, horário de trabalho, agendamento, agenda"
+            "keywords": "disponibilidade para entrevistas, horário de trabalho, agendamento, expediente"
+          },
+          "selfIdentification": {
+            "title": "Autodeclaração voluntária",
+            "keywords": "diversidade, EEO, gênero, etnia, deficiência, autodeclaração"
+          },
+          "notices": {
+            "title": "Avisos nas vagas",
+            "keywords": "avisos legais, aviso de IA, texto nas vagas, transparência salarial, Canadá"
+          }
+        },
+        "portal": {
+          "enable": {
+            "title": "Portal do candidato",
+            "keywords": "ativar portal, login de candidatos, autoatendimento, acompanhar candidatura"
+          },
+          "signIn": {
+            "title": "Métodos de acesso dos candidatos",
+            "keywords": "link mágico, código por e-mail, senha, chave de acesso, autenticação do portal"
+          },
+          "oauth": {
+            "title": "Credenciais do provedor OAuth",
+            "keywords": "entrar com Google, GitHub, LinkedIn, login social, ID do cliente, segredo"
+          },
+          "showStatus": {
+            "title": "Mostrar status da candidatura",
+            "keywords": "candidato vê a etapa, andamento, visibilidade no portal"
+          },
+          "showTeam": {
+            "title": "Mostrar equipe de seleção",
+            "keywords": "entrevistadores visíveis, nomes dos recrutadores, quem contrata"
+          }
+        },
+        "email": {
+          "delivery": {
+            "title": "Envio de e-mail",
+            "keywords": "e-mail de saída, SMTP, Resend, remetente, servidor de e-mail, envio de mensagens"
+          },
+          "replies": {
+            "title": "Tratamento de respostas",
+            "keywords": "e-mail de entrada, domínio de resposta, IMAP, caixa compartilhada, respostas, caixa de entrada"
+          },
+          "log": {
+            "title": "Registro de envios",
+            "keywords": "e-mails enviados, falhas de envio, devoluções, tentar novamente, caixa de saída"
+          },
+          "suppressions": {
+            "title": "Endereços suprimidos",
+            "keywords": "devoluções, destinatários bloqueados, denúncia de spam, lista de supressão"
+          }
+        },
+        "signature": {
+          "settings": {
+            "title": "Harly Signature",
+            "keywords": "assinatura eletrônica, assinar documentos, propostas, assinatura integrada, evidências"
+          },
+          "otp": {
+            "title": "Exigir código OTP por e-mail para assinatura remota",
+            "keywords": "código de uso único, verificar signatário, OTP"
+          },
+          "expiration": {
+            "title": "Validade do link (dias)",
+            "keywords": "validade do link de assinatura, expiração, prazo para assinar"
+          },
+          "reminders": {
+            "title": "Lembretes de assinatura",
+            "keywords": "cobrança, lembrar signatários, frequência dos avisos, máximo de lembretes"
+          }
+        },
+        "ai": {
+          "provider": {
+            "title": "Provedor e modelo de IA",
+            "keywords": "OpenAI, Anthropic, Claude, Gemini, OpenRouter, Ollama, chave de API, inteligência artificial"
+          },
+          "features": {
+            "title": "Recursos de IA",
+            "keywords": "leitura de currículos, redigir descrição de vaga, ligar ou desligar IA"
+          },
+          "autoScore": {
+            "title": "Pontuar candidaturas automaticamente",
+            "keywords": "pontuação, classificar candidatos, avaliação automática, aderência"
+          },
+          "duplicates": {
+            "title": "Detecção de duplicidade",
+            "keywords": "candidatos duplicados, inscrições repetidas, mesclar"
+          },
+          "anonymization": {
+            "title": "Anonimização de currículos",
+            "keywords": "ocultar nomes, currículo anônimo, triagem às cegas, anonimizar"
+          },
+          "providers": {
+            "title": "Funciona com o seu provedor",
+            "keywords": "provedores compatíveis, modelo local, auto-hospedado, endpoint próprio"
+          },
+          "assistant": {
+            "title": "Assistente",
+            "keywords": "nome do assistente, avatar do chat, Harly AI, personalizar"
+          }
+        },
+        "integrations": {
+          "catalog": {
+            "title": "Todas as integrações",
+            "keywords": "aplicativos, conexões, conectar ferramentas, catálogo, extensões"
+          },
+          "calendar": {
+            "title": "Integrações de calendário e vídeo",
+            "keywords": "calendários, reuniões, chamadas de vídeo, marcar entrevistas"
+          },
+          "communication": {
+            "title": "Integrações de chat e e-mail",
+            "keywords": "notificações, alertas da equipe, mensagens, canais"
+          },
+          "signing": {
+            "title": "Integrações de assinatura eletrônica",
+            "keywords": "provedor de assinatura, cartas-proposta, assinar contratos"
+          },
+          "security": {
+            "title": "Integrações antispam",
+            "keywords": "captcha, robôs, proteção do formulário de candidatura"
+          },
+          "automation": {
+            "title": "Integrações de automação",
+            "keywords": "Zapier, webhooks de saída, conectar fluxos"
+          },
+          "import": {
+            "title": "Importar de outro sistema",
+            "keywords": "migração, Greenhouse, Lever, CSV, trazer dados, trocar de ATS"
+          },
+          "cal": {
+            "title": "Cal.com",
+            "keywords": "autoagendamento, link de reserva, agenda de entrevistas"
+          },
+          "google-calendar": {
+            "title": "Google Calendar",
+            "keywords": "sincronizar calendário, disponibilidade, Google Agenda"
+          },
+          "google-meet": {
+            "title": "Google Meet",
+            "keywords": "link de vídeo, chamada de vídeo, entrevista online"
+          },
+          "zoom": {
+            "title": "Zoom",
+            "keywords": "link de vídeo, chamada de vídeo, entrevista online"
+          },
+          "outlook-calendar": {
+            "title": "Outlook Calendar",
+            "keywords": "Microsoft 365, calendário do Office, disponibilidade"
+          },
+          "microsoft-teams": {
+            "title": "Microsoft Teams",
+            "keywords": "link de vídeo, chamada de vídeo, reuniões do Office"
+          },
+          "jitsi": {
+            "title": "Jitsi Meet",
+            "keywords": "vídeo de código aberto, chamada auto-hospedada, link de reunião"
+          },
+          "slack": {
+            "title": "Slack",
+            "keywords": "notificações da equipe, mensagens no chat, alertas no canal"
+          },
+          "outlook": {
+            "title": "Microsoft Outlook",
+            "keywords": "enviar e-mail a candidatos, e-mail do Office, sincronizar caixa"
+          },
+          "discord": {
+            "title": "Discord",
+            "keywords": "notificações da equipe, webhook de chat, alertas no canal"
+          },
+          "telegram": {
+            "title": "Telegram",
+            "keywords": "notificações da equipe, bot, alertas por chat"
+          },
+          "harly-sign": {
+            "title": "Harly Sign",
+            "keywords": "assinatura integrada, assinatura eletrônica, assinar propostas"
+          },
+          "docuseal": {
+            "title": "DocuSeal",
+            "keywords": "assinatura externa, provedor de assinatura, contratos"
+          },
+          "turnstile": {
+            "title": "Cloudflare Turnstile",
+            "keywords": "captcha, proteção contra robôs, spam"
+          },
+          "recaptcha": {
+            "title": "Google reCAPTCHA",
+            "keywords": "captcha, proteção contra robôs, spam"
+          },
+          "hcaptcha": {
+            "title": "hCaptcha",
+            "keywords": "captcha, proteção contra robôs, spam"
+          }
+        },
+        "agents": {
+          "connect": {
+            "title": "Conecte um agente de IA",
+            "keywords": "servidor MCP, Claude, ChatGPT, Cursor, URL do servidor, conectar assistente"
+          },
+          "apps": {
+            "title": "Aplicativos de IA conectados",
+            "keywords": "revogar acesso, clientes autorizados, desconectar agente"
+          },
+          "controls": {
+            "title": "Controles do espaço de trabalho",
+            "keywords": "desativar MCP, permitir conexões, registro dinâmico de clientes, DCR"
+          }
+        },
+        "developers": {
+          "apiKeys": {
+            "title": "Chaves de API",
+            "keywords": "token, API REST, chave secreta, chave pública, credenciais"
+          },
+          "webhooks": {
+            "title": "Webhooks",
+            "keywords": "eventos, chamada HTTP, endpoint, segredo de assinatura, entregas"
+          },
+          "embed": {
+            "title": "Widget de incorporação",
+            "keywords": "widget de vagas, iframe, mostrar vagas no seu site, código de incorporação"
+          },
+          "secrets": {
+            "title": "Segredos de automações",
+            "keywords": "credenciais para automações, tokens salvos, segredos"
+          }
+        },
+        "security": {
+          "force2fa": {
+            "title": "Exigir verificação em duas etapas de todos os membros",
+            "keywords": "autenticação em duas etapas, MFA, 2FA obrigatório, aplicativo autenticador"
+          },
+          "access": {
+            "title": "Controles de acesso corporativos",
+            "keywords": "exigir chave de acesso, sessões suspeitas, proteção de login"
+          },
+          "sso": {
+            "title": "Single Sign-On",
+            "keywords": "SSO, login único, SAML, OIDC, Okta, Entra ID"
+          },
+          "loginMethods": {
+            "title": "Métodos de acesso da equipe",
+            "keywords": "senha, chave de acesso, login social, autenticação dos funcionários"
+          },
+          "scim": {
+            "title": "Provisionamento SCIM",
+            "keywords": "provisionamento de usuários, sincronizar diretório, provedor de identidade"
+          },
+          "auditLog": {
+            "title": "Registro de auditoria",
+            "keywords": "histórico de atividade, quem fez o quê, registro de eventos, exportar"
+          }
+        },
+        "legal": {
+          "entity": {
+            "title": "Entidade jurídica",
+            "keywords": "razão social, endereço da empresa, encarregado de dados, DPO"
+          },
+          "retention": {
+            "title": "Retenção de dados",
+            "keywords": "LGPD, apagar candidatos antigos, anonimizar, por quanto tempo os dados são guardados"
+          },
+          "consent": {
+            "title": "Texto de consentimento",
+            "keywords": "caixa de seleção, consentimento LGPD, aceite de privacidade"
+          },
+          "pages": {
+            "title": "Páginas legais",
+            "keywords": "política de privacidade, termos de uso, política de cookies, modelos legais"
+          },
+          "dsar": {
+            "title": "Solicitações de dados",
+            "keywords": "direitos do titular, exportar dados, pedido de exclusão, direito ao esquecimento"
+          }
+        },
+        "updates": {
+          "version": {
+            "title": "Versão do Harly",
+            "keywords": "atualizar, nova versão, upgrade, notas da versão"
+          },
+          "rollback": {
+            "title": "Voltar para a 0.6",
+            "keywords": "reverter, voltar versão, versão anterior, desfazer atualização"
+          },
+          "auto": {
+            "title": "Instalar atualizações automaticamente fora do horário de trabalho",
+            "keywords": "atualização automática, janela de manutenção, horário de atualização"
           }
         }
       }

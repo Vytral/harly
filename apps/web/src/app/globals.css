@@ -1204,3 +1204,26 @@ html body[data-scroll-locked] {
     padding-bottom: calc(var(--cookie-banner-offset, 0px) + 1.5rem);
   }
 }
+
+/* A setting reached from search (features/settings/reveal-setting.ts). The
+   margin keeps it clear of the sticky header. */
+[data-setting-highlight] {
+  scroll-margin-top: 8rem;
+  animation: setting-highlight 2s ease-out;
+}
+
+@keyframes setting-highlight {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 3px var(--chartreuse-signal),
+      inset 0 0 0 100vmax color-mix(in srgb, var(--chartreuse-signal) 14%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-setting-highlight] {
+    animation: none;
+    outline: 3px solid var(--chartreuse-signal);
+  }
+}
