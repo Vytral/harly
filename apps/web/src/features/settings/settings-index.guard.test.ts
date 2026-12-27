@@ -21,6 +21,7 @@ const UNINDEXED_CARDS: Record<string, { count: number; why: string }> = {
   "features/workspaces/MembersSection.tsx": { count: 1, why: "pending invitations, only there when some are" },
   "features/workspaces/CandidatePortalCard.tsx": { count: 1, why: "one card per OAuth provider, under #portal-oauth" },
   "features/workspaces/RolesManager.tsx": { count: 1, why: "one card per role, under #roles" },
+  "features/ai-usage/UsageReport.tsx": { count: 6, why: "a report, not settings; reached through ai.usage" },
 };
 
 /** Read, not imported: the registry pulls in the whole server. */
