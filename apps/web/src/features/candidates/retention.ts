@@ -34,7 +34,7 @@ const log = createLogger("candidate-retention");
  * anonymized under an older version are cleaned again, once, by the next runs.
  * Entries without a version predate this and only covered the profile.
  */
-const REDACTION_VERSION = 3;
+const REDACTION_VERSION = 4;
 
 /** How long after anonymizing the second pass runs. */
 const SETTLE_MINUTES = 10;
@@ -77,6 +77,8 @@ export async function findDueCandidatesForRetention(
     where ws."data_retention_enabled" = true
       and c."deleted_at" is null
       and c."anonymized_at" is null
+      -- Never anonymized, so left in they would fill every run's batch for good.
+      and not ${underLegalHold(sql`c."id"`)}
       and not exists (
         select 1 from "applications" a2
         where a2."candidate_id" = c."id" and a2."status" in ('active', 'hired')
@@ -202,7 +204,7 @@ export async function anonymizeCandidateForRetention(
         documentIds: [...theirs.erase, ...theirs.keep.map((row) => row.id)],
         payloads,
       });
-      await applyDocumentRetention(tx, ref, theirs);
+      await applyDocumentRetention(tx, ref, theirs, owned.offerIds);
 
       // Derived artifacts can retain candidate data even after the raw resume
       // is removed. They are not needed for anonymized historical metrics.
@@ -321,7 +323,7 @@ export async function cleanAnonymizedCandidate(
         documentIds: [...theirs.erase, ...theirs.keep.map((row) => row.id)],
         payloads,
       });
-      await applyDocumentRetention(tx, ref, theirs);
+      await applyDocumentRetention(tx, ref, theirs, owned.offerIds);
 
       const summary = theirs.erase.length + theirs.keep.length > 0 ? retentionSummary(theirs) : {};
       const marker = { redactionVersion: REDACTION_VERSION, settled: true };
