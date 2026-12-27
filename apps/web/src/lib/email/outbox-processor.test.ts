@@ -117,7 +117,8 @@ import {
 import { interviewTypeTitle } from "@/features/interviews/shared";
 import { translatorFor } from "@/i18n/translator";
 
-import { processEmailOutbox, staleInterviewEmailReason } from "./outbox-processor";
+import { staleInterviewEmailReason } from "./kinds/shared-interview";
+import { processEmailOutbox } from "./outbox-processor";
 
 const PENDING = {
   id: "outbox-1",
