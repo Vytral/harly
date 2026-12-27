@@ -60,6 +60,41 @@ export function legacyAnswer(_prompt: string): string {
   });
 }
 
+export type FakeVerdict = {
+  status: "met" | "partial" | "not_met" | "insufficient_evidence" | "not_applicable";
+  quote?: string;
+  source?: "resume" | "application_answer" | "profile";
+};
+
+/** The criterion keys listed in a verdict prompt, in order. */
+export function promptKeys(prompt: string): string[] {
+  return [...prompt.matchAll(/^- key: (\S+)$/gm)].map((match) => match[1]!);
+}
+
+/** Answers every criterion in the prompt; unlisted keys have no evidence. */
+export function verdictAnswer(verdicts: Record<string, FakeVerdict>) {
+  return (prompt: string): string => {
+    const keys = promptKeys(prompt);
+    if (keys.length === 0) return legacyAnswer(prompt);
+    return JSON.stringify({
+      verdicts: keys.map((key) => {
+        const verdict = verdicts[key] ?? { status: "insufficient_evidence" };
+        return {
+          key,
+          status: verdict.status,
+          quote: verdict.quote ?? null,
+          source: verdict.source ?? null,
+          confidence: "high",
+          missing: verdict.quote ? null : "Nothing in the material covers this.",
+        };
+      }),
+      summary: "The candidate has backend experience.",
+      strengths: ["Python services"],
+      gaps: [],
+    });
+  };
+}
+
 export function fakeLanguageModel() {
   return new MockLanguageModelV4({
     doGenerate: async (options) => {
