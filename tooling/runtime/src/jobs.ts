@@ -70,6 +70,8 @@ export const baseJobs: Job[] = [
     name: "evaluation-jobs",
     path: "/api/cron/evaluation-jobs",
     intervalMs: 60_000,
+    // A tick claims run evaluations for 4 minutes, then lets them finish.
+    timeoutMs: 8 * 60_000,
   },
   { name: "mailbox-sync", path: "/api/cron/mailbox-sync", intervalMs: 120_000 },
   {

@@ -568,7 +568,6 @@
       "candidates": "Kandidat:innen",
       "applications90d": "Bewerbungen (90 Tage)",
       "scored": "bewertet",
-      "remaining": "übrig",
       "actionLabels": {
         "moveCandidateStage": "Kandidat:in verschoben",
         "rejectCandidate": "Kandidat:in abgelehnt",
@@ -807,7 +806,8 @@
       "detailCandidateEmail": "E-Mail des Kandidaten",
       "rejectionEmailSent": "Die Absage-E-Mail wird gesendet",
       "rejectionEmailNotSent": "Es wird keine E-Mail gesendet",
-      "recommendNeedsInformation": "Informationen fehlen"
+      "recommendNeedsInformation": "Informationen fehlen",
+      "queued": "in der Warteschlange"
     },
     "uiBlocks": {
       "today": "heute",
@@ -8515,10 +8515,6 @@
         "recommendationNo": "Nein",
         "rankFailed": "Bewerbungen konnten nicht bewertet werden.",
         "rankFailedRetry": "Bewerbungen konnten nicht bewertet werden. Versuche es gleich noch einmal.",
-        "evaluationUnavailable": "Die automatische Bewertung ist gerade nicht verfügbar.",
-        "fellBackWarning": "{fellBack} von {total} wurden mit Harlys eingebauten Regeln bewertet, weil der KI-Anbieter keine brauchbare Antwort geliefert hat. Versuche es gleich noch einmal.",
-        "scoredOnly": "{count, plural, one {# Kandidat bewertet} other {# Kandidaten bewertet}}",
-        "scoredWithFailures": "{count, plural, one {# Kandidat bewertet · {failed} fehlgeschlagen} other {# Kandidaten bewertet · {failed} fehlgeschlagen}}",
         "everyoneScored": "Alle sind bereits bewertet.",
         "heading": "Harly kann eine Reihenfolge vorschlagen",
         "allRated": "{count, plural, one {Alle # aktive Bewerbung bewertet. Die Entscheidung liegt bei dir.} other {Alle # aktiven Bewerbungen bewertet. Die Entscheidung liegt bei dir.}}",
@@ -8531,7 +8527,8 @@
         "notEvaluated": "Nicht bewertet",
         "basisNote": "Grundlage sind der Lebenslauf und die Antworten jedes Kandidaten zu dieser Stelle. Harly kann sich irren. Die Entscheidung liegt bei dir.",
         "dismiss": "Ausblenden, bis weitere Kandidat:innen eine Bewertung brauchen",
-        "recommendationNeedsInformation": "Informationen fehlen"
+        "recommendationNeedsInformation": "Informationen fehlen",
+        "queued": "{count, plural, one {# Bewerbung wird im Hintergrund bewertet. Den Fortschritt sehen Sie auf der Stellenseite.} other {# Bewerbungen werden im Hintergrund bewertet. Den Fortschritt sehen Sie auf der Stellenseite.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Stelle wechseln"
@@ -12272,6 +12269,89 @@
       },
       "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile."
     },
+    "evaluationRuns": {
+      "title": "Neubewertung",
+      "none": "Bewerten Sie die Bewerbungen dieser Stelle erneut, etwa nach dem Veröffentlichen neuer Kriterien. Das startet nie von selbst.",
+      "reevaluate": "Bewerbungen neu bewerten",
+      "history": "{count, plural, one {# früherer Durchlauf} other {# frühere Durchläufe}}",
+      "status": {
+        "queued": "Wartet auf den Start",
+        "running": "Läuft",
+        "paused": "Angehalten",
+        "completed": "Abgeschlossen",
+        "canceled": "Abgebrochen"
+      },
+      "pause": {
+        "user": "Von einem Teammitglied angehalten.",
+        "limit": "Am monatlichen KI-Token-Limit angehalten. Setzen Sie fort, sobald wieder Spielraum besteht.",
+        "forbidden": "Die Person, in deren Namen er lief, darf das nicht mehr. Jemand mit Zugriff kann ihn fortsetzen.",
+        "ai_unavailable": "Der KI-Anbieter ist nicht mehr verbunden. Verbinden Sie ihn wieder und setzen Sie dann fort.",
+        "ai_failing": "Der KI-Anbieter ist mehrmals hintereinander ausgefallen, daher wurde angehalten. Prüfen Sie den Anbieter und setzen Sie fort."
+      },
+      "superseded": "Es wurden neuere Kriterien veröffentlicht, daher wurde angehalten. Starten Sie einen neuen Durchlauf, um sie zu verwenden.",
+      "progress": "Bewertete Bewerbungen",
+      "counts": {
+        "done": "{count} aktualisiert",
+        "unchanged": "{count} unverändert",
+        "failed": "{count} fehlgeschlagen",
+        "skipped": "{count} übersprungen",
+        "removed": "{count} seither gelöscht oder anonymisiert",
+        "canceled": "{count} nicht bewertet"
+      },
+      "fellBack": "{count, plural, one {# wurde mit Harlys eingebauten Regeln bewertet, weil der KI-Aufruf fehlschlug} other {# wurden mit Harlys eingebauten Regeln bewertet, weil der KI-Aufruf fehlschlug}}",
+      "usedTokens": "{tokens} Tokens verbraucht",
+      "resume": "Fortsetzen",
+      "pauseAction": "Anhalten",
+      "cancel": "Durchlauf abbrechen",
+      "problems": "{count, plural, one {# nicht bewertet: Gründe ansehen} other {# nicht bewertet: Gründe ansehen}}",
+      "showMore": "Mehr anzeigen",
+      "hiddenCandidate": "Eine Bewerbung",
+      "reason": {
+        "gone": "Übersprungen: Die Person wurde gelöscht oder anonymisiert.",
+        "closed": "Übersprungen: Die Bewerbung wurde nach dem Start geschlossen.",
+        "error": "Fehlgeschlagen: Die Bewertung konnte nicht abgeschlossen werden.",
+        "interrupted": "Fehlgeschlagen: Der Server wurde während der Bewertung mehrmals beendet."
+      },
+      "withClosed": "inklusive geschlossener Bewerbungen",
+      "refused": {
+        "forbidden": "Sie haben dafür keine Berechtigung.",
+        "not_found": "Nicht gefunden. Laden Sie die Seite neu.",
+        "active": "Für diese Stelle läuft oder pausiert bereits ein Durchlauf.",
+        "nothing": "Es gibt keine Bewerbungen zu bewerten.",
+        "limit": "Das monatliche KI-Token-Limit ist ausgeschöpft.",
+        "superseded": "Es wurden neuere Kriterien veröffentlicht. Starten Sie einen neuen Durchlauf."
+      },
+      "failedRequest": "Die Anfrage kam nicht durch. Versuchen Sie es erneut.",
+      "dialogTitle": "Bewerbungen neu bewerten",
+      "dialogDescription": "Aktive Bewerbungen sind enthalten. Der Durchlauf läuft im Hintergrund und kann angehalten werden.",
+      "includeClosed": "Auch geschlossene Bewerbungen einbeziehen",
+      "estimating": "Wird geschätzt…",
+      "range": "{min} bis {max}",
+      "estimate": {
+        "people": "Bewerbungen",
+        "criteria": "Kriterien",
+        "implicit": "Aus den Stellenfeldern",
+        "version": "Version {version}",
+        "engine": "Engine",
+        "ai": "KI ({model})",
+        "rules": "Harly-Regeln",
+        "calls": "KI-Aufrufe",
+        "tokens": "Tokens (Schätzung)",
+        "limit": "Monatslimit",
+        "left": "{left} von {limit} übrig",
+        "noLimit": "Keines festgelegt",
+        "callsNote": "Die Aufrufe umfassen einen zweiten, der jedes zitierte Belegstück prüft. Wiederholungen sind nicht mitgezählt.",
+        "fromHistory": "Die Tokens werden aus den letzten Aufrufen dieses Modells geschätzt.",
+        "assumed": "Es gibt noch keine Aufrufe dieses Modells, die Token-Angabe ist daher eine grobe Annahme.",
+        "rulesNote": "Kein KI-Anbieter ist verbunden, daher bewerten Harlys eingebaute Regeln. Keine KI-Aufrufe und keine Tokens.",
+        "overLimit": "Das kann das Monatslimit überschreiten. Der Durchlauf hält dort an und kann später fortgesetzt werden."
+      },
+      "effects": "Prüfungen Ihres Teams bleiben erhalten und werden zur erneuten Kontrolle markiert. Niemand wird verschoben, abgelehnt oder benachrichtigt, und Automatisierungen laufen nicht für jede einzelne Bewerbung.",
+      "close": "Schließen",
+      "starting": "Wird gestartet…",
+      "start": "{count, plural, one {# Bewerbung neu bewerten} other {# Bewerbungen neu bewerten}}",
+      "started": "{count, plural, one {# Bewerbung wird im Hintergrund neu bewertet.} other {# Bewerbungen werden im Hintergrund neu bewertet.}}"
+    },
     "followUps": {
       "menu": "Wiedervorlage",
       "title": "Wiedervorlage für {name}",
@@ -13318,7 +13398,8 @@
         "applicationOwnerChanged": "Zuständigkeit geändert",
         "candidateTagAdded": "Tag hinzugefügt",
         "candidateTagRemoved": "Tag entfernt",
-        "evaluationReviewed": "Auswertung geprüft"
+        "evaluationReviewed": "Auswertung geprüft",
+        "evaluationRunCompleted": "Bewertungsdurchlauf abgeschlossen"
       }
     },
     "esign": {
@@ -15339,7 +15420,8 @@
         "noPermissionDuplicateDetection": "Du hast keine Berechtigung, die KI-Dublettenerkennung auszuführen.",
         "aiNotConfigured": "KI ist für diesen Arbeitsbereich nicht eingerichtet.",
         "duplicateDetectionFailed": "Die KI-Dublettenerkennung ist fehlgeschlagen. Versuche es später erneut.",
-        "invalidCandidate": "Ungültiger Kandidat."
+        "invalidCandidate": "Ungültiger Kandidat.",
+        "runAlreadyActive": "Für diese Stelle läuft oder pausiert bereits eine Neubewertung. Siehe die Stellenseite."
       },
       "data": {
         "candidateNotFound": "Kandidat nicht gefunden.",

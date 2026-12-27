@@ -7,6 +7,8 @@ import {
   activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
+  applications,
+  candidates,
   db,
   evaluationCriteria,
   evaluationCriterionResults,
@@ -323,6 +325,29 @@ export async function persistCandidateEvaluation(
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`candidate-evaluation:${input.workspaceId}:${input.applicationId}`}, 0))`,
     );
+    // Candidate first, as retention and merging lock them: neither may finish
+    // between the read of their material and this write. A merge moves the
+    // application, and an evaluation left on the duplicate would escape erasure.
+    const lockPerson = async (candidateId: string) => {
+      const [candidate] = await tx
+        .select({ anonymizedAt: candidates.anonymizedAt })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.id, candidateId)))
+        .for("share");
+      return Boolean(candidate && !candidate.anonymizedAt);
+    };
+    let available = await lockPerson(input.candidateId);
+    const [owner] = await tx
+      .select({ candidateId: applications.candidateId })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, input.workspaceId), eq(applications.id, input.applicationId)));
+    if (owner && owner.candidateId !== input.candidateId) {
+      values.candidateId = owner.candidateId;
+      available = await lockPerson(owner.candidateId);
+    }
+    if (!owner || !available) {
+      throw input.lease ? new EvaluationLeaseLostError() : new Error("The candidate can no longer be evaluated.");
+    }
     if (input.lease) {
       // Locks the row, so the job cannot be reclaimed before this commits.
       const [held] = await tx
@@ -684,13 +709,22 @@ export async function claimDueEvaluationJobs(input: {
         lastError: `Maximum attempts (${MAX_ATTEMPTS}) reached while recovering an interrupted evaluation.`,
         updatedAt: now,
       })
-      .where(and(abandonedSince(reclaimBefore), gte(evaluationJobs.attempts, MAX_ATTEMPTS)));
+      .where(
+        and(
+          isNull(evaluationJobs.runId),
+          abandonedSince(reclaimBefore),
+          gte(evaluationJobs.attempts, MAX_ATTEMPTS),
+        ),
+      );
 
     const rows = await tx
       .select()
       .from(evaluationJobs)
       .where(
-        or(
+        and(
+          // Jobs of a re-evaluation run are claimed by the run worker.
+          isNull(evaluationJobs.runId),
+          or(
           and(
             inArray(evaluationJobs.status, ["pending", "failed"]),
             or(
@@ -703,6 +737,7 @@ export async function claimDueEvaluationJobs(input: {
             ),
           ),
           and(abandonedSince(reclaimBefore), lt(evaluationJobs.attempts, MAX_ATTEMPTS)),
+          ),
         ),
       )
       .limit(input.limit ?? 25)

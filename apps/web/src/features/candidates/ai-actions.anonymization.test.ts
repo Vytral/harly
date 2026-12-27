@@ -80,6 +80,9 @@ vi.mock("@/features/candidates/duplicate-detection", () => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// Bulk scoring hands over to a run, covered in runs.integration.test.ts.
+vi.mock("@/features/evaluations/runs", () => ({ startRun: vi.fn() }));
+vi.mock("@/features/evaluations/run-kick", () => ({ kickEvaluationRuns: vi.fn() }));
 
 import { ANONYMIZATION_BLOCKED_MESSAGES } from "@/lib/ai/candidate-context";
 

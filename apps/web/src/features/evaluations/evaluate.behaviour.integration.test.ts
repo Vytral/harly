@@ -346,13 +346,16 @@ integration("evaluateApplication", () => {
   });
 
   it("does not rescore a published job's evaluations over and over", async () => {
-    const { fixture } = await setup();
+    const { fixture, run } = await setup();
     Object.assign(state, { workspaceId: fixture.workspaceId, userId: fixture.userId });
     fakeModel.respond = verdictAnswer({});
-    const bulk = () => bulkGenerateAiEvaluationsForJobAction({ jobId: fixture.jobId });
-    expect(await bulk()).toMatchObject({ success: true, succeeded: 1, remaining: 0 });
+    await run();
     // It has no score, and it is still done.
-    expect(await bulk()).toMatchObject({ success: true, succeeded: 0, remaining: 0 });
+    expect(await bulkGenerateAiEvaluationsForJobAction({ jobId: fixture.jobId })).toEqual({
+      success: true,
+      queued: 0,
+      runId: null,
+    });
   });
 
   it("reads an old `unknown` row without rewriting it", async () => {

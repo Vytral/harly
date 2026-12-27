@@ -568,7 +568,6 @@
       "candidates": "Candidatos",
       "applications90d": "Candidaturas (90 dias)",
       "scored": "avaliados",
-      "remaining": "restantes",
       "actionLabels": {
         "moveCandidateStage": "Candidato movido",
         "rejectCandidate": "Candidato rejeitado",
@@ -807,7 +806,8 @@
       "detailCandidateEmail": "E-mail do candidato",
       "rejectionEmailSent": "O e-mail de reprovação é enviado",
       "rejectionEmailNotSent": "Nenhum e-mail é enviado",
-      "recommendNeedsInformation": "Faltam informações"
+      "recommendNeedsInformation": "Faltam informações",
+      "queued": "na fila"
     },
     "uiBlocks": {
       "today": "hoje",
@@ -8515,10 +8515,6 @@
         "recommendationNo": "Não recomendado",
         "rankFailed": "Não foi possível ordenar os candidatos.",
         "rankFailedRetry": "Não foi possível ordenar os candidatos. Tente novamente em instantes.",
-        "evaluationUnavailable": "A avaliação automática não está disponível no momento.",
-        "fellBackWarning": "{fellBack} de {total} avaliados com as regras integradas da Harly, porque o provedor de IA não retornou uma resposta utilizável. Tente novamente em instantes.",
-        "scoredOnly": "{count, plural, one {# candidato avaliado} other {# candidatos avaliados}}",
-        "scoredWithFailures": "{count, plural, one {# candidato avaliado · {failed} com falha} other {# candidatos avaliados · {failed} com falha}}",
         "everyoneScored": "Todos já foram avaliados.",
         "heading": "A Harly pode sugerir uma ordem",
         "allRated": "{count, plural, one {Todo # candidato ativo foi avaliado. A decisão final é sua.} other {Todos os # candidatos ativos foram avaliados. A decisão final é sua.}}",
@@ -8531,7 +8527,8 @@
         "notEvaluated": "Não avaliado",
         "basisNote": "Com base no currículo de cada candidato e nas respostas dadas para esta vaga. A Harly pode errar. A decisão é sua.",
         "dismiss": "Ocultar até que mais candidatos precisem de avaliação",
-        "recommendationNeedsInformation": "Faltam informações"
+        "recommendationNeedsInformation": "Faltam informações",
+        "queued": "{count, plural, one {Avaliando # candidatura em segundo plano. O progresso está na página da vaga.} other {Avaliando # candidaturas em segundo plano. O progresso está na página da vaga.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Trocar de vaga"
@@ -12272,6 +12269,89 @@
       },
       "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
     },
+    "evaluationRuns": {
+      "title": "Reavaliação",
+      "none": "Avalie novamente as candidaturas desta vaga, por exemplo depois de publicar novos critérios. Nunca começa sozinha.",
+      "reevaluate": "Reavaliar candidaturas",
+      "history": "{count, plural, one {# execução anterior} other {# execuções anteriores}}",
+      "status": {
+        "queued": "Aguardando início",
+        "running": "Em andamento",
+        "paused": "Pausada",
+        "completed": "Concluída",
+        "canceled": "Cancelada"
+      },
+      "pause": {
+        "user": "Pausada por uma pessoa da sua equipe.",
+        "limit": "Parou no limite mensal de tokens de IA. Retome quando houver margem.",
+        "forbidden": "A pessoa em nome de quem ela rodava não tem mais permissão. Alguém com acesso pode retomá-la.",
+        "ai_unavailable": "O provedor de IA não está mais conectado. Conecte-o novamente e retome.",
+        "ai_failing": "O provedor de IA falhou várias vezes seguidas e a execução parou. Verifique o provedor e retome."
+      },
+      "superseded": "Critérios mais novos foram publicados e a execução parou. Inicie outra para usá-los.",
+      "progress": "Candidaturas avaliadas",
+      "counts": {
+        "done": "{count} atualizadas",
+        "unchanged": "{count} sem alteração",
+        "failed": "{count} com falha",
+        "skipped": "{count} ignoradas",
+        "removed": "{count} excluídas ou anonimizadas depois",
+        "canceled": "{count} não avaliadas"
+      },
+      "fellBack": "{count, plural, one {# usou as regras internas do Harly porque a chamada de IA falhou} other {# usaram as regras internas do Harly porque a chamada de IA falhou}}",
+      "usedTokens": "{tokens} tokens usados",
+      "resume": "Retomar",
+      "pauseAction": "Pausar",
+      "cancel": "Cancelar execução",
+      "problems": "{count, plural, one {# não avaliada: ver o motivo} other {# não avaliadas: ver o motivo}}",
+      "showMore": "Ver mais",
+      "hiddenCandidate": "Uma pessoa candidata",
+      "reason": {
+        "gone": "Ignorada: a pessoa candidata foi excluída ou anonimizada.",
+        "closed": "Ignorada: a candidatura foi encerrada depois do início.",
+        "error": "Falhou: não foi possível concluir a avaliação.",
+        "interrupted": "Falhou: o servidor parou várias vezes durante a avaliação."
+      },
+      "withClosed": "inclui candidaturas encerradas",
+      "refused": {
+        "forbidden": "Você não tem permissão para fazer isso.",
+        "not_found": "Não encontrado. Recarregue a página.",
+        "active": "Já há uma execução em andamento ou pausada para esta vaga.",
+        "nothing": "Não há candidaturas para avaliar.",
+        "limit": "Não há mais margem no limite mensal de tokens de IA.",
+        "superseded": "Critérios mais novos foram publicados. Inicie outra execução."
+      },
+      "failedRequest": "A solicitação não foi concluída. Tente novamente.",
+      "dialogTitle": "Reavaliar candidaturas",
+      "dialogDescription": "As candidaturas ativas são incluídas. Roda em segundo plano e pode ser pausada.",
+      "includeClosed": "Incluir também candidaturas encerradas",
+      "estimating": "Estimando…",
+      "range": "{min} a {max}",
+      "estimate": {
+        "people": "Candidaturas",
+        "criteria": "Critérios",
+        "implicit": "A partir dos campos da vaga",
+        "version": "Versão {version}",
+        "engine": "Motor",
+        "ai": "IA ({model})",
+        "rules": "Regras do Harly",
+        "calls": "Chamadas de IA",
+        "tokens": "Tokens (estimativa)",
+        "limit": "Limite mensal",
+        "left": "Restam {left} de {limit}",
+        "noLimit": "Sem limite",
+        "callsNote": "As chamadas incluem uma segunda que verifica cada evidência citada. Novas tentativas não são contadas.",
+        "fromHistory": "Os tokens são estimados a partir de chamadas recentes a este modelo.",
+        "assumed": "Não há chamadas anteriores a este modelo, então o número de tokens é uma suposição aproximada.",
+        "rulesNote": "Nenhum provedor de IA está conectado, então as regras internas do Harly avaliam. Sem chamadas de IA nem tokens.",
+        "overLimit": "Isso pode ultrapassar o limite mensal. A execução para nele e pode ser retomada depois."
+      },
+      "effects": "As revisões da sua equipe são mantidas e marcadas para nova conferência. Ninguém é movido, reprovado nem avisado, e as automações não rodam para cada candidatura.",
+      "close": "Fechar",
+      "starting": "Iniciando…",
+      "start": "{count, plural, one {Reavaliar # candidatura} other {Reavaliar # candidaturas}}",
+      "started": "{count, plural, one {Reavaliando # candidatura em segundo plano.} other {Reavaliando # candidaturas em segundo plano.}}"
+    },
     "followUps": {
       "menu": "Acompanhar",
       "title": "Acompanhar {name}",
@@ -13318,7 +13398,8 @@
         "applicationOwnerChanged": "Responsável pela candidatura alterado",
         "candidateTagAdded": "Tag adicionada ao candidato",
         "candidateTagRemoved": "Tag removida do candidato",
-        "evaluationReviewed": "Avaliação revisada"
+        "evaluationReviewed": "Avaliação revisada",
+        "evaluationRunCompleted": "Execução de avaliação concluída"
       }
     },
     "esign": {
@@ -15339,7 +15420,8 @@
         "noPermissionDuplicateDetection": "Você não tem permissão para executar a detecção de duplicatas com IA.",
         "aiNotConfigured": "A IA não está configurada neste espaço de trabalho.",
         "duplicateDetectionFailed": "A detecção de duplicatas com IA falhou. Tente novamente mais tarde.",
-        "invalidCandidate": "Candidato inválido."
+        "invalidCandidate": "Candidato inválido.",
+        "runAlreadyActive": "Já há uma reavaliação em andamento ou pausada para esta vaga. Veja a página da vaga."
       },
       "data": {
         "candidateNotFound": "Candidato não encontrado.",

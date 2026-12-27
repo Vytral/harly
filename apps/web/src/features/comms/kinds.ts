@@ -107,6 +107,7 @@ export const NOTIFICATION_KINDS = {
       "job.closed",
       "evaluation.completed",
       "evaluation.reviewed",
+      "evaluation_run.completed",
       "webhook.received",
       "criteria.published",
     ],

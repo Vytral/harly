@@ -47,7 +47,7 @@ work:
 | `esign-reminders` | 1 hour (at most one reminder per recipient per day) |
 | `interview-sync` | 1 minute; also cancels the interviews of a delayed rejection once the candidate has been told (gives up on a sync after 10 failed attempts, and on interviews that are canceled or already past) |
 | `interview-reminders` | 5 minutes (one reminder per interview about 24 hours ahead, feedback requests and overdue-feedback nudges) |
-| `evaluation-jobs` | 1 minute |
+| `evaluation-jobs` | 1 minute; retries interrupted automatic evaluations and works through re-evaluation runs, taking new applications for up to 4 minutes a call. A custom scheduler should allow the request 8 minutes; if it gives up sooner the server still finishes, and the next call is refused as already running |
 | `offer-deadlines` | 5 minutes (marks offers past their respond-by date as expired, warns the team 48 hours before, and reminds candidates) |
 | `document-expiry` | 1 minute |
 | `job-expiry` | 15 minutes (closes open jobs whose apply-until date has passed and notifies the hiring team) |

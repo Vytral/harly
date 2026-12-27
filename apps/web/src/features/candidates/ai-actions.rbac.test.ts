@@ -85,6 +85,9 @@ vi.mock("@/features/candidates/duplicate-detection", () => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// Bulk scoring hands over to a run, covered in runs.integration.test.ts.
+vi.mock("@/features/evaluations/runs", () => ({ startRun: vi.fn() }));
+vi.mock("@/features/evaluations/run-kick", () => ({ kickEvaluationRuns: vi.fn() }));
 
 import {
   bulkGenerateAiEvaluationsForJobAction,
@@ -265,40 +268,6 @@ describe("AI evaluation application authorization", () => {
       expect.objectContaining({
         inputSummary: expect.objectContaining({ skillsCount: 2 }),
       }),
-    );
-  });
-
-  it("rejects the whole bulk batch when one application is outside the assigned job scope", async () => {
-    let selectCall = 0;
-    mocks.getWorkspaceAiConfig.mockResolvedValue(null);
-    mocks.requireApplicationPermission.mockRejectedValue(
-      new Error("You are not assigned to this job."),
-    );
-    mocks.select.mockImplementation(() => {
-      selectCall += 1;
-      const rows =
-        selectCall === 1
-          ? [{ evaluationMode: "balanced" }]
-          : selectCall === 3
-            ? [{ applicationId: "blocked-application" }]
-            : [];
-      const builder: Record<string, unknown> = {
-        from: () => builder,
-        where: () => builder,
-        limit: () => builder,
-        then: (resolve: (value: unknown) => void) => resolve(rows),
-      };
-      return builder;
-    });
-
-    const result = await bulkGenerateAiEvaluationsForJobAction({
-      jobId: "22222222-2222-4222-8222-222222222222",
-    });
-
-    expect(result).toEqual({ success: false, error: "Permission denied." });
-    expect(mocks.requireApplicationPermission).toHaveBeenCalledWith(
-      "collab:write",
-      "blocked-application",
     );
   });
 });
