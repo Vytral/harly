@@ -12,7 +12,7 @@ import {
   offers,
 } from "@harly/db";
 import type { PortalApplicationStatus, PortalStage } from "./application-progress";
-import { asCandidateSees } from "./rejection-visibility";
+import { asCandidateSees, type CandidateVisible } from "./rejection-visibility";
 
 export type PortalApplicationSummary = {
   id: string;
@@ -23,10 +23,13 @@ export type PortalApplicationSummary = {
   jobTitle: string;
   jobDepartment: string | null;
   jobLocation: string | null;
+  jobStatus: string;
   currentStageId: string | null;
   stages: PortalStage[];
   /** An offer reached the candidate (sent, answered or expired). */
   offerShown: boolean;
+  /** An offer is waiting for the candidate's answer. */
+  offerPending: boolean;
 };
 
 /**
@@ -39,7 +42,7 @@ export async function listPortalApplications(input: {
   workspaceId: string;
   candidateId: string;
   withStages: boolean;
-}): Promise<PortalApplicationSummary[]> {
+}): Promise<CandidateVisible<PortalApplicationSummary>[]> {
   const rows = await db
     .select({
       id: applications.id,
@@ -50,12 +53,19 @@ export async function listPortalApplications(input: {
       jobTitle: jobs.title,
       jobDepartment: jobs.department,
       jobLocation: jobs.location,
+      jobStatus: jobs.status,
       currentStageId: applications.currentStageId,
       offerShown: sql<boolean>`exists (
         select 1 from ${offers}
         where ${offers.workspaceId} = ${input.workspaceId}
           and ${offers.applicationId} = ${applications.id}
           and ${offers.status} in ('sent', 'accepted', 'declined', 'expired')
+      )`,
+      offerPending: sql<boolean>`exists (
+        select 1 from ${offers}
+        where ${offers.workspaceId} = ${input.workspaceId}
+          and ${offers.applicationId} = ${applications.id}
+          and ${offers.status} = 'sent'
       )`,
     })
     .from(applications)
@@ -78,11 +88,14 @@ export async function listPortalApplications(input: {
     ? await listPortalJobStages([...new Set(rows.map((row) => row.jobId))])
     : new Map<string, PortalStage[]>();
 
-  return (await asCandidateSees(input.workspaceId, rows)).map((row) => ({
-    ...row,
-    status: row.status as PortalApplicationStatus,
-    stages: stagesByJob.get(row.jobId) ?? [],
-  }));
+  // Still marked as masked: only fields the mask does not touch are added.
+  return (await asCandidateSees(input.workspaceId, rows)).map(
+    (row) =>
+      Object.assign(row, {
+        status: row.status as PortalApplicationStatus,
+        stages: stagesByJob.get(row.jobId) ?? [],
+      }),
+  );
 }
 
 /**

@@ -5,6 +5,7 @@ const listDocumentRequestsForPortal = vi.hoisted(() => vi.fn(async () => [] as u
 const hasRecordedSignature = vi.hoisted(() => vi.fn(async () => false));
 vi.mock("@/features/documents/requests-data", () => ({ listDocumentRequestsForPortal }));
 vi.mock("@/lib/esign/offer-signature-state", () => ({ hasRecordedSignature }));
+vi.mock("@/features/portal/expectations-data", () => ({ loadCandidateExpectations: async () => new Map() }));
 vi.mock("@/features/portal/PortalDocumentRequestsCard", () => ({ PortalDocumentRequestsCard: () => <i data-part="documents" /> }));
 vi.mock("@/features/portal/PortalOfferSignCard", () => ({ PortalOfferSignCard: () => <i data-part="offer" /> }));
 vi.mock("@/features/portal/PortalInterviewItem", () => ({ PortalInterviewItem: () => <i data-part="interview" /> }));

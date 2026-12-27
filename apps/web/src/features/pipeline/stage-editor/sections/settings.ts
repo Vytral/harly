@@ -1,3 +1,5 @@
+import { candidateNextStepSetting } from "./candidate-next-step";
+import { candidateResponseDaysSetting } from "./candidate-response-days";
 import { emailSetting, type StageEmailConfig } from "./email";
 import { publicNameSetting } from "./public-name";
 import { slaSetting } from "./sla";
@@ -13,13 +15,21 @@ import { slaSetting } from "./sla";
  * fields to `./index.ts`, and the column to `features/pipeline/stage-copy.ts`.
  * The public API patch (`features/pipeline/service.ts`) is opt-in.
  */
-export const stageSettings = [emailSetting, publicNameSetting, slaSetting] as const;
+export const stageSettings = [
+  emailSetting,
+  publicNameSetting,
+  slaSetting,
+  candidateNextStepSetting,
+  candidateResponseDaysSetting,
+] as const;
 
 /** What the editor holds for each section. */
 export type StageSettingValues = {
   emailConfig: StageEmailConfig;
   publicName: string | null;
   slaDays: number | null;
+  candidateNextStep: string | null;
+  candidateResponseDays: number | null;
 };
 
 /** What one save may change. */
@@ -27,6 +37,8 @@ export type StageSettingPatch = {
   emailConfig?: StageEmailConfig;
   publicName?: string | null;
   slaDays?: number | null;
+  candidateNextStep?: string | null;
+  candidateResponseDays?: number | null;
 };
 
 type Key = keyof StageSettingValues;
@@ -46,6 +58,8 @@ export function stageSettingInputShape() {
     emailConfig: (typeof emailSetting)["input"];
     publicName: (typeof publicNameSetting)["input"];
     slaDays: (typeof slaSetting)["input"];
+    candidateNextStep: (typeof candidateNextStepSetting)["input"];
+    candidateResponseDays: (typeof candidateResponseDaysSetting)["input"];
   };
 }
 

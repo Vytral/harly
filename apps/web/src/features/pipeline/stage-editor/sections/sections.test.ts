@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { jobStageUpdateSchema } from "@harly/validators";
+
+// The preview reads the workspace through a server action.
+vi.mock("@/features/pipeline/candidate-preview-actions", () => ({ getCandidatePreviewContextAction: vi.fn() }));
 
 import { jobStageSections, visibleStageSections } from ".";
 import type { EditorStage } from "../model";
@@ -40,7 +43,13 @@ describe("stage settings shared save", () => {
     expect(schema.safeParse({ publicName: "x".repeat(121) }).success).toBe(false);
     expect(schema.safeParse({ slaDays: 366 }).success).toBe(false);
     const parsed = schema.parse({ publicName: " Call ", emailConfig: { candidateUpdatesEnabled: false, injected: 1 } });
-    expect(stageSettingPatch(parsed)).toEqual({ publicName: "Call", emailConfig: { candidateUpdatesEnabled: false }, slaDays: undefined });
+    expect(stageSettingPatch(parsed)).toEqual({
+      publicName: "Call",
+      emailConfig: { candidateUpdatesEnabled: false },
+      slaDays: undefined,
+      candidateNextStep: undefined,
+      candidateResponseDays: undefined,
+    });
   });
 
   it("reads a malformed email config as enabled and compares loads for conflicts", () => {
@@ -62,7 +71,7 @@ describe("stage settings shared save", () => {
 
   it("hides the time limit on outcome stages", () => {
     const ids = (kind: EditorStage["kind"]) => visibleStageSections("block", { kind } as EditorStage).map((section) => section.id);
-    expect(ids("screening")).toEqual(["public-name", "sla"]);
+    expect(ids("screening")).toEqual(["public-name", "sla", "candidate-next-step", "candidate-response-days"]);
     expect(ids("hired")).toEqual(["public-name"]);
   });
 });

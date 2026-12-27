@@ -132,6 +132,7 @@ export default async function ApplicationDetailPage({
     currentStageId: visibleStageId,
     status,
     showStages: showStatus,
+    jobClosed: appRow.jobStatus !== "open",
     orgName,
   }, tProgress);
   const details = [

@@ -41,6 +41,7 @@ export async function PortalApplicationRow({
     currentStageId: visibleStageId,
     status: application.status,
     showStages,
+    jobClosed: application.jobStatus !== "open",
     orgName,
   }, tProgress);
   const meta = [application.jobDepartment, application.jobLocation].filter(Boolean).join(" · ");

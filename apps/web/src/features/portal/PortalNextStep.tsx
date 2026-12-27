@@ -5,10 +5,19 @@ import { CalendarDays, FileSignature, Upload, Coffee } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { CandidateExpectation } from "./expectations-data";
+import { PortalExpectation } from "./PortalExpectation";
 import { PortalInterviewItem } from "./PortalInterviewItem";
 import type { PortalTask } from "./tasks";
 
-export type PortalNextStepData = PortalTask | { kind: "waiting"; headline: string; body: string };
+export type PortalNextStepData =
+  | PortalTask
+  | {
+      kind: "waiting";
+      headline: string;
+      body: string;
+      expectation?: (CandidateExpectation & { now: Date }) | null;
+    };
 
 function taskTitle(t: ReturnType<typeof useTranslations<"portal.nextStep">>, task: PortalTask): string {
   if (task.kind === "interview") return task.interview.title;
@@ -80,6 +89,9 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-near-ink">{step.headline}</p>
           <p className="mt-1 text-[13.5px] leading-5 text-soft-ink">{step.body}</p>
+          {step.expectation ? (
+            <PortalExpectation {...step.expectation} company={orgName} className="mt-4" />
+          ) : null}
         </div>
       </section>
     );

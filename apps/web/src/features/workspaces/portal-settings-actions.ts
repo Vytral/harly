@@ -282,3 +282,24 @@ export async function savePortalUiOptionsAction(input: {
   revalidatePath("/settings/portal");
   return { ok: true };
 }
+
+/** Response time told to candidates where a stage has none of its own. Null tells them nothing. */
+export async function saveCandidateResponseDaysAction(days: number | null): Promise<PortalSettingsResult> {
+  assertNotDemo();
+  const context = await requirePermission("settings:edit");
+  if (days !== null && !(Number.isInteger(days) && days >= 1 && days <= 365)) {
+    const t = await getTranslations("features.workspaces.candidatePortalCard");
+    return { ok: false, error: t("responseDaysInvalid") };
+  }
+
+  await db
+    .insert(workspaceSettings)
+    .values({ organizationId: context.organization.id, candidateResponseDays: days })
+    .onConflictDoUpdate({
+      target: workspaceSettings.organizationId,
+      set: { candidateResponseDays: days, updatedAt: new Date() },
+    });
+
+  revalidatePath("/settings/portal");
+  return { ok: true };
+}

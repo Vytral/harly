@@ -41,6 +41,10 @@ export type WorldOptions = {
   interviewInHours?: number;
   /** The candidate also has an open application for the other job. */
   secondApplication?: boolean;
+  /** Days since the application entered its stage; long enough to pass the response date. */
+  enteredDaysAgo?: number;
+  /** The job stopped taking applications. */
+  jobClosed?: boolean;
 };
 
 export type World = {
@@ -96,6 +100,7 @@ export async function buildWorld(input: {
     organizationId: workspaceId,
     portalShowApplicationStatus: options.showStatus ?? true,
     portalShowHiringTeam: true,
+    candidateResponseDays: 30,
   });
 
   async function addJob(label: string, title: string, jobSlug: string, publishedAt: Date) {
@@ -109,14 +114,25 @@ export async function buildWorld(input: {
       workplaceType: "remote",
       description: "Synthetic role",
       applicationConfig: { sections: { profile: { resume: { visibility: "disabled" } } } } as never,
-      status: "open",
+      status: options.jobClosed ? "closed" : "open",
       // Never the same moment: lists ordered by it would come out in any order.
       publishedAt,
       createdAt: at(-30),
       updatedAt: at(-30),
       createdById: userId,
     });
-    const rows = await db.insert(jobStages).values(defaultStageRows({ workspaceId, jobId })).returning();
+    // Every stage says something of its own, the outcome stages included, so that
+    // showing the wrong stage or counting from the wrong day cannot look alike.
+    const rows = await db
+      .insert(jobStages)
+      .values(
+        defaultStageRows({ workspaceId, jobId }).map((stage, index) => ({
+          ...stage,
+          candidateNextStep: `Next after ${stage.kind}`,
+          candidateResponseDays: 7 + index,
+        })),
+      )
+      .returning();
     for (const row of rows) id(`${label} stage ${row.kind ?? row.order}`, row.id);
     return { jobId, stages: Object.fromEntries(rows.map((row) => [row.kind, row.id])) as Record<string, string> };
   }
@@ -153,7 +169,8 @@ export async function buildWorld(input: {
     ]);
     return applicationId;
   }
-  const applicationId = await apply("application", main, "interview", at(-10), at(-3));
+  const entered = options.enteredDaysAgo ?? 3;
+  const applicationId = await apply("application", main, "interview", at(-entered - 7), at(-entered));
   if (options.secondApplication) await apply("other application", other, "screening", at(-8), at(-5));
 
   async function addInterview(label: string, scheduledAt: Date, status: "scheduled" | "completed" | "canceled") {

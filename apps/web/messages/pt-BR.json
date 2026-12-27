@@ -1109,6 +1109,12 @@
       "consent": "Confirmo que esta é minha assinatura e concordo em assinar esta proposta eletronicamente.",
       "signing": "Assinando…",
       "sign": "Assinar proposta"
+    },
+    "expectation": {
+      "nextHeading": "O que acontece agora",
+      "whenHeading": "Quando você terá notícias",
+      "expectBy": "{company} costuma responder em até {days, plural, one {# dia} other {# dias}}. Você deve ter notícias até {date}.",
+      "stillOpen": "Sua candidatura continua aberta. Qualquer novidade aparecerá nesta página."
     }
   },
   "accessTwoFactor": {
@@ -8335,6 +8341,17 @@
         "confirm": "Mover",
         "confirmAndEmail": "Mover e enviar e-mail",
         "moving": "Movendo…"
+      },
+      "CandidateStageFields": {
+        "nextStepLabel": "O que o candidato lê",
+        "nextStepHelp": "Aparece abaixo do progresso como o que acontece em seguida. Deixe em branco para não acrescentar nada.",
+        "daysLabel": "Responder em até",
+        "daysUnit": "dias",
+        "daysHelp": "Os candidatos são informados de que terão notícias esse número de dias após entrarem na etapa. Vazio usa o padrão do portal, se houver. Em etapas de oferta, aparece depois que a oferta é respondida.",
+        "useTimeLimit": "Usar o prazo interno ({days})",
+        "previewLabel": "Prévia do candidato",
+        "previewNothing": "Os candidatos não veem texto extra nem data.",
+        "previewStatusHidden": "O portal oculta o status das candidaturas, então os candidatos não veem nada disso."
       }
     },
     "pool": {
@@ -9721,7 +9738,11 @@
         "showStatusDescription": "Os candidatos veem em qual etapa do funil estão, como \"Triagem\" ou \"Entrevista\".",
         "showTeamTitle": "Mostrar equipe de seleção",
         "showTeamDescription": "Exibe aos candidatos o nome, o cargo e a foto de perfil dos membros do seu espaço de trabalho. Desativado por padrão, por privacidade.",
-        "noSignInMethods": "Nenhum"
+        "noSignInMethods": "Nenhum",
+        "responseDaysTitle": "Prazo de resposta padrão (dias)",
+        "responseDaysDescription": "Os candidatos são informados de que terão notícias nesse prazo, a menos que uma etapa defina outro. Deixe em branco para não prometer nada.",
+        "responseDaysSaved": "Prazo de resposta salvo",
+        "responseDaysInvalid": "Informe um número inteiro de dias entre 1 e 365."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12392,7 +12413,7 @@
         "hiredBody": "Parabéns. {org} entrará em contato sobre a data de início e a integração.",
         "rejectedLabel": "Não selecionado",
         "rejectedHeadline": "Não seguiremos com a candidatura",
-        "rejectedBody": "Obrigado pelo seu tempo. {org} decidiu não seguir com esta candidatura. Seu perfil fica arquivado para vagas futuras.",
+        "rejectedBody": "Agradecemos o seu tempo. A {org} decidiu não prosseguir com esta candidatura.",
         "withdrawnLabel": "Retirada",
         "withdrawnHeadline": "Candidatura retirada",
         "withdrawnBody": "Esta candidatura está encerrada. Você ainda pode se candidatar a outras vagas abertas.",
@@ -12409,7 +12430,8 @@
         "appliedBody": "A {org} recebeu sua candidatura e está analisando. Você receberá novidades aqui e por e-mail.",
         "screeningBody": "A {org} está analisando sua candidatura com mais atenção. Você receberá novidades aqui e por e-mail.",
         "interviewBody": "Você está na fase de entrevistas. A {org} entrará em contato para agendar a próxima conversa ou compartilhar novidades.",
-        "offerBody": "A {org} enviou uma proposta para você. Leia abaixo e responda quando estiver pronto(a)."
+        "offerBody": "A {org} enviou uma proposta para você. Leia abaixo e responda quando estiver pronto(a).",
+        "closedJobBody": "Esta vaga não aceita mais novas candidaturas. A sua na {org} continua aberta."
       }
     },
     "careerPage": {
@@ -13251,6 +13273,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} pediu para remarcar",
         "body": "A pessoa não pode comparecer à entrevista de {job}."
+      },
+      "candidateResponseOverdue": {
+        "title": "Prazo de resposta vencido: {name}",
+        "body": "A data informada ao candidato para {job} já passou."
       }
     },
     "onboarding": {

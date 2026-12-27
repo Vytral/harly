@@ -22,7 +22,29 @@ const params = (value: Record<string, string>, search: Record<string, string> = 
   searchParams: Promise.resolve(search),
 });
 
+/**
+ * The waiting card of the dashboard only shows with nothing left to do, which
+ * no twin world is in, so what it is built from is read the way the page does.
+ */
+const dashboardExpectation = defineSurface({
+  name: "where you stand (dashboard)",
+  covers: {},
+  reveals: "after",
+  observe: async (world) => {
+    const { listPortalApplications } = await import("@/features/portal/applications-data");
+    const { loadCandidateExpectations } = await import("@/features/portal/expectations-data");
+    const scope = { workspaceId: world.workspaceId, candidateId: world.ids.candidate };
+    const rows = await listPortalApplications({ ...scope, withStages: true });
+    const expectations = await loadCandidateExpectations(scope, rows, (row) => ({
+      shown: row.offerShown,
+      pending: row.offerPending,
+    }));
+    return expectations.get(world.ids.application) ?? null;
+  },
+});
+
 export const portalPageSurfaces: Surface[] = [
+  dashboardExpectation,
   page("portal dashboard", "(portal)/portal/dashboard/page.tsx", () => import("@/app/(portal)/portal/dashboard/page"), "after"),
   page("portal applications list", "(portal)/portal/applications/page.tsx", () => import("@/app/(portal)/portal/applications/page"), "after"),
   page(

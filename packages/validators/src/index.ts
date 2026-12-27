@@ -443,6 +443,10 @@ export const jobStageUpdateSchema = jobStageCreateSchema
   .extend({
     /** Days an active application may sit in the stage before it counts as over SLA. Null uses the default. */
     slaDays: z.number().int().min(1).max(365).nullish(),
+    /** What candidates read about what happens next while they are in the stage. Null or blank shows nothing. */
+    candidateNextStep: z.string().trim().max(500).nullish(),
+    /** Days after entering the stage by which candidates are told to expect news. Null uses the workspace value. */
+    candidateResponseDays: z.number().int().min(1).max(365).nullish(),
   })
   .partial();
 export const jobStageReorderSchema = z.object({

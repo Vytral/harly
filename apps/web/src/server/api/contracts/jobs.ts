@@ -59,6 +59,10 @@ const jobStageSchema = z.object({
   archivedAt: z.string().nullable(),
   emailConfig: z.object({ candidateUpdatesEnabled: z.boolean() }),
   slaDays: z.number().int().nullable(),
+  /** What candidates read about what happens next in this stage. */
+  candidateNextStep: z.string().nullable(),
+  /** Days by which candidates in this stage are told to expect news. */
+  candidateResponseDays: z.number().int().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

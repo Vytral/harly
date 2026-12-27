@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 
 import { AddStageForm } from "./AddStageForm";
 import { ArchiveStageDialog, DeleteStageDialog } from "./StageDialogs";
+import { CandidatePreviewProvider } from "./sections/candidate-preview";
 import { StageRow } from "./StageRow";
 import {
   activeStagesOf,
@@ -178,7 +179,7 @@ export function StageEditor({
           ) : null}
 
           {state.loaded ? (
-            <>
+            <CandidatePreviewProvider jobId={jobId}>
               {active.length === 0 ? (
                 <EmptyState
                   compact
@@ -278,7 +279,7 @@ export function StageEditor({
                   ) : null}
                 </section>
               ) : null}
-            </>
+            </CandidatePreviewProvider>
           ) : null}
         </div>
       </SheetContent>

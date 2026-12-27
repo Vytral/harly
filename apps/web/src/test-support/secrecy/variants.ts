@@ -167,6 +167,27 @@ export const variants: Variant[] = [
     rejected: (world) => reject(world),
     told: true,
     phases: TOLD,
+    later: { "where you stand (dashboard)": "never" },
+  },
+  {
+    name: "response date passed",
+    world: { enteredDaysAgo: 40 },
+    rejected: (world) => reject(world),
+    told: true,
+    phases: TOLD,
+  },
+  {
+    name: "job closed",
+    world: { jobClosed: true },
+    rejected: (world) => reject(world),
+    told: true,
+    phases: TOLD,
+    // Nothing is expected of a closed job, and it cannot be applied to again.
+    later: {
+      "where you stand (dashboard)": "never",
+      "portal job detail (apply again)": "never",
+      "apply again from the portal": "never",
+    },
   },
   {
     // Cancelled with the decision, so that nobody turns up. A recruiter
