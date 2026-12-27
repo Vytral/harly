@@ -59,6 +59,7 @@ import { ConflictDialog } from "./ConflictDialog";
 import { SaveStatus } from "./SaveStatus";
 import { graphToLegacy } from "../definition/legacy-adapter";
 import { translateIssueMessage } from "../definition/issues";
+import { deadLeaves, fieldId } from "../condition-fields";
 import {
   diffGraphSummaries,
   summarizeGraph,
@@ -90,7 +91,9 @@ export type BuilderDataProps = {
   toolManifests: SafeAutomationToolManifest[];
   members: { id: string; name: string; email?: string }[];
   stageNames: string[];
-  stages?: { id: string; name: string; jobId: string }[];
+  stages?: { id: string; name: string; jobId: string; jobTitle: string }[];
+  sources?: string[];
+  experienceLevels?: string[];
   jobs: { id: string; title: string }[];
   emailTemplates: { id: string; name: string; subject: string; type: string }[];
   documentTemplates: WorkflowDocumentTemplateSnapshot[];
@@ -115,6 +118,38 @@ export type BuilderDataProps = {
   /** The authenticated user's real display name, used by Harly AI greeting. */
   userName: string;
 };
+
+function DeadConditionsBanner({
+  graph,
+  onReview,
+}: {
+  graph: WorkflowGraphV2;
+  onReview: (nodeId: string) => void;
+}) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const affected = graph.nodes.flatMap((node) =>
+    node.type === "condition"
+      ? deadLeaves(node.tree).map((leaf) => ({ nodeId: node.id, leaf }))
+      : [],
+  );
+  const first = affected[0];
+  if (!first) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-danger-rust/25 bg-danger-rust/5 px-4 py-3 text-sm text-foreground"
+    >
+      <p>
+        {t("deadField.banner", {
+          fields: [...new Set(affected.map(({ leaf }) => fieldId(leaf.field)))].join(", "),
+        })}
+      </p>
+      <button type="button" onClick={() => onReview(first.nodeId)} className="font-medium underline">
+        {t("deadField.review")}
+      </button>
+    </div>
+  );
+}
 
 function newBuilderChatKey(): string {
   return `builder:new:${randomId()}`;
@@ -928,6 +963,12 @@ export function WorkflowBuilder({
               </ul>
             </div>
           ) : null}
+          <DeadConditionsBanner
+            graph={editorState.graph}
+            onReview={(nodeId) =>
+              editorDispatch({ type: "select", selection: { nodeIds: [nodeId], edgeIds: [] } })
+            }
+          />
           <EditorWorkspace
             state={editorState}
             dispatch={editorDispatch}

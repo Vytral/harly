@@ -65,11 +65,17 @@ Typical examples:
   <Step title="Add conditions">
     Narrow the trigger with conditions:
 
-    - **Job** — only fire for a specific job or department.
-    - **Stage** — only fire when entering a specific pipeline stage.
-    - **Status** — only fire when a field has a specific value.
-    - **AI score** — after an `ai_score` action, branch on `ai.score` such as
-      `ai.score < 50` or `ai.score >= 80`.
+    | Condition | Field | Notes |
+    | --- | --- | --- |
+    | **Current stage** | `application.stageKind` or `application.currentStageId` | A kind (such as Interview) applies to every job and survives renames; an id is one job's stage |
+    | **Candidate tag** | `candidate.tagLabels` | Use `includes`, `match_any`, `is_set` or `is_empty` |
+    | **Source** | `application.source` | Where the application came from |
+    | **Job** | `job.title`, `job.department`, `job.location` | |
+    | **Job level** | `job.experienceLevel` | The experience text set on the job |
+    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80` |
+
+    A field is only available when the event carries that record: `application.*`
+    conditions need an application trigger.
 
     Conditions prevent a notification workflow from firing on every job in the
     workspace when you only want it for one department.
@@ -122,6 +128,22 @@ email outbox. Intermediate PDF versions and evidence are retained; the
 document remains `pending` and an automation wait does not continue until the
 last required signer completes.
 
+## Conditions that can never match
+
+Before 0.6.5 the builder offered `application.stage`, `candidate.tags`,
+`candidate.source` and `job.seniority`, which no record holds. A condition on a
+missing field never matches (`is empty` always does), and published workflows
+keep behaving that way after the upgrade.
+
+The workflow list and the builder mark these conditions, the Test tab explains
+them, and **Use ... instead** replaces one in the draft. Check the value it
+leaves, since a stage must be chosen again, then request approval and publish.
+
+Publishing refuses a new condition on a missing field, or one without a chosen
+value. Clauses that are already live can be published again unchanged. Drafts,
+MCP and AI proposals are still saved, and report the problem as a validation
+issue; a proposal cannot be applied until it is fixed.
+
 ## Reliability and run history
 
 Each run records:
@@ -156,6 +178,27 @@ retries successfully once you correct it.
   affect its final status, so do not claim permanent deletion until the run
   reports it.
 </Warning>
+
+## Delayed rejection emails
+
+While a rejection email is [held back](/product/candidates-and-pipeline), steps
+that the candidate could notice wait until it has gone out, or until five
+minutes after it was due. This applies to every trigger, for the application the
+step acts on, or for any of the candidate's applications when the step names
+only the candidate. The run shows that it is waiting.
+
+| Waits | Runs at once |
+| --- | --- |
+| Move to stage, Set status, Request documents, Send document for signature, Schedule, Reschedule and Cancel interview, Send offer, Queue candidate data erasure, HTTP request | Notes, tags, tasks, AI scoring, Generate document, Create offer, in-app alerts, Slack, Discord and Telegram messages |
+| Send email and Send booking link to the candidate | Send email and Send booking link to a teammate |
+
+If you cancel the held email, the candidate is never told, so such a step does
+not run and the run ends as skipped. The same happens to runs started by the
+rejection when you reopen the application before the email goes out. Later
+steps of a skipped run do not run either.
+
+[Webhooks](/developers/webhooks) are not held back: they report
+`application.rejected` as soon as the rejection is recorded.
 
 ## HTTP action details
 

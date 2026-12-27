@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getTranslations } from "@/i18n/server";
-import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -13,6 +13,8 @@ import {
   interviews,
   jobs,
   jobStages,
+  effectiveStageKind,
+  type StageKind,
   member as authMembers,
   user as authUsers,
   workflowWebhookEndpoints,
@@ -62,6 +64,12 @@ import {
   type WorkflowNode,
 } from "./definition/schema-v2";
 import type { NodeOutcome } from "./runtime/advance";
+import {
+  APPLICATION_SOURCES,
+  deadLeafOutcome,
+  deadLeaves,
+  fieldId,
+} from "./condition-fields";
 
 const log = createLogger("automations");
 
@@ -70,6 +78,7 @@ function applyVirtualAutomationAction(
   node: Extract<WorkflowNode, { type: "action" }>,
   input: Record<string, JsonValue>,
   output: JsonValue,
+  stages: Array<{ id: string; name: string; kind: StageKind }>,
 ) {
   if (!state || typeof state !== "object") return;
   const context = state as ConditionContext;
@@ -78,19 +87,19 @@ function applyVirtualAutomationAction(
   if (node.actionType === "add_tag" && candidate) {
     const label = input.label;
     if (typeof label !== "string" || !label.trim()) return;
-    const tags = Array.isArray(candidate.tags)
-      ? candidate.tags.filter((tag): tag is string => typeof tag === "string")
+    const tags = Array.isArray(candidate.tagLabels)
+      ? candidate.tagLabels.filter((tag): tag is string => typeof tag === "string")
       : [];
-    if (!tags.includes(label)) candidate.tags = [...tags, label];
+    if (!tags.includes(label)) candidate.tagLabels = [...tags, label];
     return;
   }
   if (node.actionType === "remove_tag" && candidate) {
     const label = input.label;
     if (typeof label !== "string") return;
-    const tags = Array.isArray(candidate.tags)
-      ? candidate.tags.filter((tag): tag is string => typeof tag === "string")
+    const tags = Array.isArray(candidate.tagLabels)
+      ? candidate.tagLabels.filter((tag): tag is string => typeof tag === "string")
       : [];
-    candidate.tags = tags.filter((tag) => tag !== label);
+    candidate.tagLabels = tags.filter((tag) => tag !== label);
     return;
   }
   if (node.actionType === "set_status" && application) {
@@ -102,8 +111,16 @@ function applyVirtualAutomationAction(
     const value = output && typeof output === "object" && !Array.isArray(output)
       ? output as Record<string, JsonValue>
       : {};
-    const stageId = value.toStageId ?? input.toStageId;
+    const stage = stages.find((row) =>
+      input.toStageId
+        ? row.id === input.toStageId
+        : input.toStageKind
+          ? row.kind === input.toStageKind
+          : row.name === input.toStageName,
+    );
+    const stageId = stage?.id ?? value.toStageId ?? input.toStageId;
     if (typeof stageId === "string") application.currentStageId = stageId;
+    application.stageKind = stage?.kind ?? input.toStageKind ?? null;
     return;
   }
   if (node.actionType === "ai_score") {
@@ -155,6 +172,8 @@ export async function getBuilderData(workflowId?: string) {
     documentTemplateRows,
     interviewRows,
     tagRows,
+    sourceRows,
+    levelRows,
     webhookEndpointRows,
     actorProfile,
   ] = await Promise.all([
@@ -178,6 +197,7 @@ export async function getBuilderData(workflowId?: string) {
         id: jobStages.id,
         name: jobStages.name,
         jobId: jobStages.jobId,
+        jobTitle: jobs.title,
       })
       .from(jobStages)
       .innerJoin(jobs, eq(jobs.id, jobStages.jobId))
@@ -281,10 +301,37 @@ export async function getBuilderData(workflowId?: string) {
       .orderBy(asc(interviews.scheduledAt))
       .limit(40),
     db
-      .select({ label: candidateTags.label })
+      .selectDistinct({ label: candidateTags.label })
       .from(candidateTags)
       .where(eq(candidateTags.workspaceId, workspaceId))
-      .limit(80),
+      .orderBy(asc(candidateTags.label))
+      .limit(200),
+    db
+      .selectDistinct({ source: applications.source })
+      .from(applications)
+      .innerJoin(jobs, eq(jobs.id, applications.jobId))
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          isNotNull(applications.source),
+          jobScopeSql(actor),
+        ),
+      )
+      .orderBy(asc(applications.source))
+      .limit(50),
+    db
+      .selectDistinct({ level: jobs.experienceLevel })
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.workspaceId, workspaceId),
+          isNull(jobs.deletedAt),
+          isNotNull(jobs.experienceLevel),
+          jobScopeSql(actor),
+        ),
+      )
+      .orderBy(asc(jobs.experienceLevel))
+      .limit(50),
     workflowId
       ? db
           .select({
@@ -324,6 +371,7 @@ export async function getBuilderData(workflowId?: string) {
     id: row.id,
     name: row.name,
     jobId: row.jobId,
+    jobTitle: row.jobTitle,
   }));
 
   // Distinct candidate tags
@@ -331,7 +379,17 @@ export async function getBuilderData(workflowId?: string) {
     .filter(Boolean)
     .sort();
 
+  const sources = Array.from(
+    new Set([
+      ...sourceRows.map((row) => row.source!.trim()).filter(Boolean),
+      ...APPLICATION_SOURCES,
+    ]),
+  );
+  const experienceLevels = levelRows.map((row) => row.level!.trim()).filter(Boolean);
+
   return {
+    sources,
+    experienceLevels,
     toolManifests: listAutomationToolManifests(),
     members: members.map((m) => ({
       id: m.id,
@@ -897,6 +955,18 @@ function titleForNode(node: WorkflowNode, t: Translator): string {
   return t("titles.end");
 }
 
+/** Says why a clause on a missing field never (or always) matches. */
+function deadFieldNotes(
+  t: Translator,
+  tree: Parameters<typeof deadLeaves>[0],
+): string[] {
+  return deadLeaves(tree).map((leaf) =>
+    deadLeafOutcome(leaf) === "always"
+      ? t("details.deadFieldAlways", { field: fieldId(leaf.field) })
+      : t("details.deadFieldNever", { field: fieldId(leaf.field) }),
+  );
+}
+
 function stepsFromSimulation(
   t: Translator,
   graph: WorkflowGraphV2,
@@ -957,9 +1027,12 @@ function stepsFromSimulation(
         title: titleForNode(node, t),
         type: node.type,
         status: "matched",
-        detail: matched
-          ? t("details.conditionMatched")
-          : t("details.conditionNotMatched"),
+        detail: [
+          matched
+            ? t("details.conditionMatched")
+            : t("details.conditionNotMatched"),
+          ...deadFieldNotes(t, node.tree),
+        ].join(" "),
         virtualTime: trace?.virtualTime,
       };
     }
@@ -1242,6 +1315,22 @@ export async function dryRunWorkflow(input: {
             ]),
         );
     const virtualContext = structuredClone(ctx);
+    // A simulated move changes what later stage conditions read.
+    const sampleStages = sample?.jobId
+      ? (
+          await db
+            .select({ id: jobStages.id, name: jobStages.name, kind: jobStages.kind })
+            .from(jobStages)
+            .where(
+              and(
+                eq(jobStages.workspaceId, context.organization.id),
+                eq(jobStages.jobId, sample.jobId),
+                isNull(jobStages.archivedAt),
+              ),
+            )
+            .orderBy(asc(jobStages.order))
+        ).map((row) => ({ id: row.id, name: row.name, kind: effectiveStageKind(row) }))
+      : [];
     const simulation = simulate({
       graph,
       trigger: triggerPayload,
@@ -1292,6 +1381,7 @@ export async function dryRunWorkflow(input: {
           node,
           value,
           outcome.output,
+          sampleStages,
         ),
       startedAt: input.startedAt,
     });
