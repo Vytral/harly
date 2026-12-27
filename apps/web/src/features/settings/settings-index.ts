@@ -93,6 +93,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/hiring", "gravatar", "hiring.gravatar"),
   card("/settings/hiring", "resume-photo", "hiring.resumePhoto"),
   card("/settings/hiring", "scheduling-default-hours", "hiring.defaultInterviewHours"),
+  card("/settings/hiring", "interview-types", "hiring.interviewTypes", { permission: "interviews:manage" }),
   card("/settings/hiring", "self-identification", "hiring.selfIdentification"),
   card("/settings/hiring", "hiring-notices", "hiring.notices"),
 

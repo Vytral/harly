@@ -3,6 +3,7 @@ import { candidateNextStepSection } from "./candidate-next-step.fields";
 import { candidateResponseDaysSection } from "./candidate-response-days.fields";
 import { emailSection } from "./email.fields";
 import type { StageSection } from "./fields-types";
+import { interviewTypeSection } from "./interview-type.fields";
 import { publicNameSection } from "./public-name.fields";
 import { slaSection } from "./sla.fields";
 
@@ -19,6 +20,7 @@ export const jobStageSections: readonly StageSection[] = [
   slaSection,
   candidateNextStepSection,
   candidateResponseDaysSection,
+  interviewTypeSection,
 ];
 
 export function visibleStageSections(region: StageSection["region"], stage: Parameters<NonNullable<StageSection["isVisible"]>>[0]) {

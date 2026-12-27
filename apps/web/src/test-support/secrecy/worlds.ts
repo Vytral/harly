@@ -17,8 +17,10 @@ import {
   documentRequests,
   documents,
   emailOutbox,
+  interviewHolds,
   interviewInvitations,
   interviews,
+  interviewTemplates,
   jobStages,
   jobs,
   mailMessages,
@@ -60,6 +62,8 @@ export type World = {
   /** An open booking link and one already used. */
   bookingToken: string;
   bookedToken: string;
+  /** An open link that offers one held time, made from an interview type. */
+  offeredToken: string;
   ids: {
     candidate: string;
     job: string;
@@ -242,6 +246,40 @@ export async function buildWorld(input: {
   }
   const openInvitation = await invite("open", null);
   const usedInvitation = await invite("used", interviewId);
+
+  // An interview type, the default of the job and its stages, and a held offer.
+  const templateId = id("interview type");
+  await db.insert(interviewTemplates).values({ id: templateId, workspaceId, name: "Technical", rules });
+  await db.update(jobs).set({ interviewTemplateId: templateId }).where(eq(jobs.id, main.jobId));
+  await db.update(jobStages).set({ interviewTemplateId: templateId }).where(eq(jobStages.jobId, main.jobId));
+  // A weekday at 10:00 UTC inside the default hours, the same in both twins.
+  const offered = at(3);
+  offered.setUTCHours(10, 0, 0, 0);
+  while ([0, 6].includes(offered.getUTCDay())) offered.setUTCDate(offered.getUTCDate() + 1);
+  const offeredId = id("offered invitation");
+  const offeredEnd = new Date(offered.getTime() + 30 * 60_000);
+  await db.insert(interviewInvitations).values({
+    id: offeredId,
+    workspaceId,
+    applicationId,
+    candidateId,
+    jobId: main.jobId,
+    templateId,
+    rules,
+    offeredSlots: [{ start: offered.toISOString(), end: offeredEnd.toISOString() }],
+    expiresAt: at(10),
+    createdById: userId,
+    // Its own moment, so lists ordered by it agree in both twins.
+    createdAt: at(-2),
+    updatedAt: at(-2),
+  });
+  await db.insert(interviewHolds).values({
+    workspaceId,
+    invitationId: offeredId,
+    userId,
+    startsAt: offered,
+    endsAt: offeredEnd,
+  });
   // Sent before the rejection and still in the queue when it happens.
   await db.insert(emailOutbox).values({
     workspaceId,
@@ -426,6 +464,7 @@ export async function buildWorld(input: {
     signingToken,
     bookingToken: openInvitation.token,
     bookedToken: usedInvitation.token,
+    offeredToken: id("offered link", invitationToken(offeredId, 1)),
     labels,
     enter,
     ids: {

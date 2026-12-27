@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "Use the photo in the resume",
             "keywords": "CV picture, avatar from CV, candidate photo"
+          },
+          "interviewTypes": {
+            "title": "Interview types",
+            "keywords": "interview template, scheduling, duration, panel, self-scheduling"
           }
         },
         "portal": {
@@ -3019,7 +3023,8 @@
       "candidateMessageHint": "Shown in the invitation and the calendar event.",
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
-      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal."
+      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
+      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
     }
   },
   "candidateEmailPreference": {
@@ -11911,7 +11916,8 @@
           "revoked": "Revoked",
           "on_hold": "On hold (rejection pending)",
           "closed": "No longer open",
-          "canceled": "Cancelled by the candidate"
+          "canceled": "Cancelled by the candidate",
+          "booked_by_team": "Booked by the team"
         },
         "fields": {
           "application": "Application",
@@ -11945,9 +11951,87 @@
           "application_closed": "This application or job no longer takes interviews.",
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
-          "failed": "Something went wrong. Try again."
+          "failed": "Something went wrong. Try again.",
+          "slot_taken": "One of the chosen times is no longer free. Check the available times again."
         },
-        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}"
+        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
+        "bookForThem": "Book for them",
+        "offeredHeld": "{count, plural, one {# time offered and held} other {# times offered and held}}",
+        "offeredOnly": "{count, plural, one {# time offered} other {# times offered}}",
+        "peopleGone": "No longer on the team or suspended: {names}. Change or revoke the invitation.",
+        "onHoldNote": "A rejection has not been sent yet. The link keeps working until the candidate is told.",
+        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released."
+      },
+      "dialog": {
+        "tabsLabel": "How to schedule",
+        "menu": "Schedule interview",
+        "tabs": {
+          "manual": "Pick a time",
+          "choose": "Candidate chooses",
+          "offer": "Offer specific times"
+        },
+        "hint": {
+          "choose": "The candidate sees every free time and picks one. The interview is then created.",
+          "offer": "Choose up to ten times. The candidate picks one of these."
+        },
+        "freeTimes": "When everyone chosen is free",
+        "choosePeople": "Choose an interviewer to see free times. You can also type any time above.",
+        "loading": "Looking for free times…",
+        "loadFailed": "Free times could not be loaded. You can still type a time.",
+        "freeCount": "{count, plural, =0 {No free time in the next four weeks} one {# free time in the next four weeks} other {# free times in the next four weeks}}",
+        "day": "Day",
+        "timesOn": "Times on {date}",
+        "clockChange": "The clocks change on this day, so each time shows its offset.",
+        "held": "This time is reserved by an open invitation for: {names}. You can still schedule it.",
+        "timeZones": "The same moment in each time zone",
+        "you": "You",
+        "candidate": "Candidate",
+        "zoneUnknown": "Time zone not known",
+        "offeredCount": "Offered times ({count} of {max})",
+        "offeredNone": "Check the available times, then tick the ones to offer.",
+        "removeTime": "Remove {time}",
+        "hold": "Hold these times",
+        "holdHint": "The interviewers are not offered to anyone else at these times until the candidate books, or you change or revoke the invitation, or it expires. Scheduling by hand still works.",
+        "onBehalf": "Booking for the candidate. Scheduling closes their invitation."
+      },
+      "types": {
+        "title": "Interview types",
+        "description": "Reusable settings for invitations: who attends, how long, and when times are offered. Changing a type never changes invitations already sent.",
+        "add": "Add type",
+        "empty": "No interview types yet.",
+        "addStarters": "Add three starting types",
+        "startersHint": "Screening, technical and final. You are set as the interviewer; change it in each one.",
+        "starters": {
+          "screening": "Screening call",
+          "technical": "Technical interview",
+          "final": "Final interview"
+        },
+        "minutes": "{count} min",
+        "usedBy": "default for {jobs, plural, one {# job} other {# jobs}} and {stages, plural, one {# stage} other {# stages}}",
+        "peopleGone": "Someone in this type is no longer on the team or is suspended. Edit it.",
+        "edit": "Edit",
+        "editNamed": "Edit {name}",
+        "archive": "Archive",
+        "archiveNamed": "Archive {name}",
+        "archiveTitle": "Archive this interview type?",
+        "archiveDescription": "It can no longer be chosen and stops being a default. Invitations already sent stay as they are.",
+        "addTitle": "New interview type",
+        "editTitle": "Edit interview type",
+        "editorDescription": "Used to fill in new invitations. Invitations already sent keep their own copy.",
+        "name": "Internal name",
+        "save": "Save type",
+        "stepMins": "Offer a start every",
+        "provider": "Video link",
+        "candidateChanges": "What the candidate may change after booking",
+        "canReschedule": "May choose another time",
+        "canCancel": "May cancel",
+        "maxReschedules": "Times they may move it",
+        "cutoffHours": "No changes within (hours before)",
+        "stageLabel": "Interview type at this stage",
+        "followJob": "Same as the job",
+        "jobLabel": "Default interview type for this job",
+        "noDefault": "None",
+        "defaultFailed": "The default could not be saved. Try again."
       }
     },
     "candidateFilters": {
@@ -17447,7 +17531,9 @@
         "canceledBody": "Your interview has been canceled.",
         "candidateOverlap": "This candidate already has another interview at an overlapping time.",
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
-        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time."
+        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
+        "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
       },
       "apiSideEffects": {
         "notifications": {

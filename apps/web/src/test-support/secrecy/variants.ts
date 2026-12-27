@@ -305,6 +305,7 @@ export const variants: Variant[] = [
       "portal job detail (apply again)": "never",
       "apply again from the portal": "never",
       // A closed job takes no more bookings, whatever the application.
+      "a link that offers held times": "never",
       "booking invitation email": "never",
     },
     // Told, the open link is revoked: the page says "closed" either way.

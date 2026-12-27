@@ -10,6 +10,8 @@ export type InvitationStaffState =
   | "booked"
   | "expired"
   | "revoked"
+  /** The team scheduled the interview themselves. */
+  | "booked_by_team"
   /** The candidate cancelled and may not book again on this link. */
   | "canceled"
   /** A rejection is pending: the link still works for the candidate. */
@@ -33,18 +35,27 @@ export type InvitationView = {
   /** Booked time. */
   startsAt: string | null;
   note: string | null;
+  /** "Only offer specific times": the ISO starts, or null for every free one. */
+  offeredSlots: string[] | null;
+  /** The offered times are reserved in the panel's calendars. */
+  holdsTimes: boolean;
+  /** People of the invitation who can no longer attend (left or suspended). */
+  unavailablePeople: string[];
   /** Null once the link no longer does anything. Never store or log it. */
   bookingUrl: string | null;
 };
 
 export type SlotPreview = {
   count: number;
-  /** The first times, ISO, for the recruiter to check. */
+  /** The first times, ISO; every time of the window when asked for all. */
   slots: string[];
+  /** Null when the candidate's time zone is not known. */
+  candidateTimeZone: string | null;
   reason: AvailabilityExplanation["reason"];
   people: {
     userId: string;
     name: string;
+    timeZone: string | null;
     reason: AvailabilityExplanation["people"][number]["reason"];
     calendar: CalendarUse | null;
     usingDefaultHours: boolean;
@@ -58,6 +69,8 @@ export type SchedulingErrorCode =
   | "invalid_people"
   | "application_closed"
   | "not_open"
-  | "already_open";
+  | "already_open"
+  /** An offered time to be held is no longer free for the panel. */
+  | "slot_taken";
 
 export type SchedulingResult<T> = { ok: true; data: T } | { ok: false; error: SchedulingErrorCode };
