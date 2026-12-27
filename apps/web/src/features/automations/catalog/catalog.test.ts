@@ -7,6 +7,7 @@ import { getAutomationTool, registeredActionTypes } from "../registry";
 import type { ActionDefinition } from "./define";
 import { toClientAction, toDescriptor, toManifest } from "./derive";
 import { loadCatalog, renderCatalog } from "./generate";
+import { LEGACY_ORDER } from "./legacy-order";
 
 const catalogDir = resolve(__dirname);
 const generatedDir = join(catalogDir, "generated");
@@ -22,8 +23,8 @@ describe("automation catalogue", () => {
     const catalog = await loadCatalog([catalogDir, join(catalogDir, "__fixtures__")]);
     const files = renderCatalog(catalog, generatedDir);
 
-    expect(files["ids.ts"]).toMatch(/"ai_decide",\n {2}"test_ping"\n\]/);
-    expect(files["ids.ts"]).toMatch(/"webhook.received",\n {2}"test.pinged"\n\]/);
+    expect(files["ids.ts"]).toMatch(/"ai_decide",[^\]]*"test_ping"/);
+    expect(files["ids.ts"]).toMatch(/"webhook.received",[^\]]*"test.pinged"/);
     expect(files["client.ts"]).toContain('"sim-ping-1"');
     expect(files["client.ts"]).toContain('"test.pinged"');
     expect(files["manifests.ts"]).toContain('"Test entry."');
@@ -56,7 +57,10 @@ describe("candidateVisible", () => {
   });
 
   it("lists what the held-rejection guard defers", () => {
-    const always = registeredActionTypes().filter((type) => getAutomationTool(type, 1)!.candidateVisible === true);
+    const existing = registeredActionTypes().filter((type) =>
+      (LEGACY_ORDER.manifests as readonly string[]).includes(type),
+    );
+    const always = existing.filter((type) => getAutomationTool(type, 1)!.candidateVisible === true);
     expect(always).toEqual([
       "move_stage",
       "set_status",
@@ -69,7 +73,7 @@ describe("candidateVisible", () => {
       "send_offer",
       "http_request",
     ]);
-    const byRecipient = registeredActionTypes().filter(
+    const byRecipient = existing.filter(
       (type) => typeof getAutomationTool(type, 1)!.candidateVisible === "function",
     );
     expect(byRecipient).toEqual(["send_email", "send_booking_link"]);

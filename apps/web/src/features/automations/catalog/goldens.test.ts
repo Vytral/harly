@@ -3,6 +3,9 @@
  * contracts, permissions, fixtures, labels, builder metadata, publish rules and
  * compiled graph hashes. A changed file under `__goldens__` is a behaviour
  * change for published automations, API/MCP clients or the builder.
+ *
+ * It covers the entries of `legacy-order.ts` only, so that adding an entry does
+ * not touch these shared files.
  */
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -38,6 +41,7 @@ import {
 } from "../builder/catalog";
 import { describeWorkflow } from "../builder/preview";
 import { WORKFLOW_TEMPLATES } from "../builder/templates";
+import { LEGACY_ORDER } from "./legacy-order";
 
 // The MCP tool module reaches the auth and database clients at import time.
 vi.hoisted(() => {
@@ -53,7 +57,11 @@ const iconNames = new Map<unknown, string>(Object.entries(icons).map(([name, ico
 function golden(name: string, value: unknown) {
   const json = JSON.stringify(
     value,
-    (key, item) => (key === "icon" ? iconNames.get(item) ?? "unknown-icon" : item),
+    (key, item) => {
+      if (key === "icon") return iconNames.get(item) ?? "unknown-icon";
+      if (key === "enum") return (item as unknown[]).filter((entry) => !added.has(entry));
+      return item;
+    },
     2,
   );
   return expect(`${json}\n`).toMatchFileSnapshot(`./__goldens__/${name}.json`);
@@ -70,7 +78,19 @@ const literalValues = (input: Record<string, unknown>) =>
     ]),
   );
 
-const actionTypes = () => [...ACTION_TYPES] as ActionType[];
+const actionTypes = () => [...LEGACY_ORDER.actionTypes] as ActionType[];
+const triggers = [...LEGACY_ORDER.triggers] as (typeof WORKFLOW_EVENTS)[number][];
+
+/** Drops what was added after the split. */
+const recorded = <T,>(items: readonly T[], known: readonly string[], id: (item: T) => string) =>
+  items.filter((item) => known.includes(id(item)));
+const actions = <T extends { type: string }>(items: readonly T[]) =>
+  recorded(items, LEGACY_ORDER.actionTypes, (item) => item.type);
+const registered = () => recorded(registeredActionTypes(), LEGACY_ORDER.actionTypes, (type) => type);
+const added = new Set<unknown>([
+  ...ACTION_TYPES.filter((type) => !(LEGACY_ORDER.actionTypes as readonly string[]).includes(type)),
+  ...WORKFLOW_EVENTS.filter((event) => !(LEGACY_ORDER.triggers as readonly string[]).includes(event)),
+]);
 
 function actionNode(type: ActionType, toolVersion = 1): Extract<WorkflowNode, { type: "action" }> {
   const example = listAutomationToolManifestsV2().find((entry) => entry.type === type)?.examples[0];
@@ -122,16 +142,16 @@ function hashOf(input: unknown) {
 describe("automation catalogue goldens", () => {
   it("type lists, in order", async () => {
     await golden("types", {
-      actionTypes: ACTION_TYPES,
-      triggers: WORKFLOW_EVENTS,
-      registered: registeredActionTypes(),
+      actionTypes: ACTION_TYPES.filter((type) => !added.has(type)),
+      triggers: WORKFLOW_EVENTS.filter((event) => !added.has(event)),
+      registered: registered(),
       planSchema: jsonSchema(automationPlanV1Schema as z.ZodType<unknown>, "input"),
     });
   });
 
   it("manifests V1 and V2", async () => {
-    await golden("manifests-v1", listAutomationToolManifests());
-    await golden("manifests-v2", listAutomationToolManifestsV2());
+    await golden("manifests-v1", actions(listAutomationToolManifests()));
+    await golden("manifests-v2", actions(listAutomationToolManifestsV2()));
   });
 
   it("handler contracts", async () => {
@@ -182,13 +202,18 @@ describe("automation catalogue goldens", () => {
 
   it("builder metadata and labels", async () => {
     await golden("builder", {
-      triggers: triggerCatalog(t),
+      triggers: recorded(triggerCatalog(t), LEGACY_ORDER.triggers, (entry) => entry.event),
       unknownTrigger: triggerMeta("nope" as never, t),
-      fieldKinds: fieldKindCatalog(t),
+      fieldKinds: fieldKindCatalog(t).map((entry) => ({
+        ...entry,
+        paths: recorded(entry.paths, LEGACY_ORDER.fields, (path) => `${entry.kind}.${path}`),
+      })),
       operators: RECRUITER_OPERATORS.map((op) => operatorMeta(op, t)),
       actions: actionTypes().map((type) => actionMeta(type, t)),
-      pickableAll: pickableActions(undefined, t).map((a) => `${a.type}@${a.toolVersion}`),
-      pickableFromManifests: pickableActions(listAutomationToolManifests(), t).map((a) => `${a.type}@${a.toolVersion}`),
+      pickableAll: actions(pickableActions(undefined, t)).map((a) => `${a.type}@${a.toolVersion}`),
+      pickableFromManifests: actions(pickableActions(listAutomationToolManifests(), t)).map(
+        (a) => `${a.type}@${a.toolVersion}`,
+      ),
     });
   });
 
@@ -200,14 +225,21 @@ describe("automation catalogue goldens", () => {
       nodes: [{ id: "trigger", type: "trigger", event: "application.created" }, ...nodes, ...otherNodes],
       edges: [],
     } as WorkflowGraphV2;
-    await golden("bindings", bindingOptionsFor(graph, "a_add_note", t));
+    await golden(
+      "bindings",
+      bindingOptionsFor(graph, "a_add_note", t).filter(
+        (option) =>
+          option.group === "earlierStep" ||
+          (LEGACY_ORDER.fields as readonly string[]).includes(option.id.replace(":", ".")),
+      ),
+    );
   });
 
   it("publish rules and score rejection gate", async () => {
     const tools = (type: ActionType, version: number) => getAutomationTool(type, version);
     await golden(
       "publish-rules",
-      WORKFLOW_EVENTS.flatMap((event) =>
+      triggers.flatMap((event) =>
         actionTypes().flatMap((type) =>
           [false, true].map((bound) => {
             const node = actionNode(type);
@@ -253,7 +285,7 @@ describe("automation catalogue goldens", () => {
       // Some manifest examples are not valid bindings; this covers every type regardless.
       emptyInput: node.type === "action" ? hashOf(chain({ ...node, input: {} })) : undefined,
     }));
-    const everyTrigger = WORKFLOW_EVENTS.map((event) => ({
+    const everyTrigger = triggers.map((event) => ({
       event,
       compiled: hashOf(chain(actionNode("add_note"), event)),
     }));
@@ -280,7 +312,7 @@ describe("automation catalogue goldens", () => {
       legacyToGraph({
         trigger: { event: "application.stage_changed", filter: { toStageName: "Phone screen" } },
         conditions: [{ type: "leaf", field: { kind: "application", path: "stage" }, op: "eq", value: "x" }],
-        actions: registeredActionTypes().map((type) => ({ type, config: { label: "v1" } })),
+        actions: registered().map((type) => ({ type, config: { label: "v1" } })),
       }),
     );
     await golden("graph-hashes", { templates, everyNode, everyTrigger, older, legacy });
@@ -289,11 +321,20 @@ describe("automation catalogue goldens", () => {
   it("MCP catalogue output", async () => {
     const catalog = automationsTools.find((tool) => tool.name === "automations_catalog")!;
     const run = (input: Record<string, unknown>) => catalog.run(input as never, {} as never);
+    type Listing = { triggers: string[]; actions: { type: string }[] };
+    const list = async (input: Record<string, unknown>) => {
+      const result = (await run(input)) as Listing;
+      return {
+        ...result,
+        triggers: result.triggers.filter((event) => !added.has(event)),
+        actions: actions(result.actions),
+      };
+    };
     await golden("mcp-catalog", {
       description: catalog.description,
-      all: await run({}),
-      messaging: await run({ category: "messaging" }),
-      details: await Promise.all(registeredActionTypes().map((type) => run({ actionType: type }))),
+      all: await list({}),
+      messaging: await list({ category: "messaging" }),
+      details: await Promise.all(registered().map((type) => run({ actionType: type }))),
     });
   });
 });

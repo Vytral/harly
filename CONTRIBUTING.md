@@ -233,9 +233,9 @@ id, and the file default-exports its definition:
    it changes. CI runs `check:automation-capabilities`. If `catalog/generated/`
    or the capability matrix conflicts in a merge, do not edit it by hand: run the
    generator again.
-4. A new entry changes the golden record in `catalog/__goldens__/`. Update it
-   with `pnpm --filter web exec vitest run src/features/automations/catalog -u`
-   and review the diff: existing entries must not change.
+4. `catalog/__goldens__/` records the entries that predate the split
+   (`legacy-order.ts`). A new entry does not change it; if a golden test fails,
+   your change altered existing behaviour.
 
 Rules for actions:
 
