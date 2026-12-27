@@ -30,6 +30,18 @@ const timestamps = () => ({
     .notNull(),
 });
 
+/** Values of `jobs.stage_email_mode` and `job_stages.email_mode`. */
+export type StageEmailMode = "never" | "ask" | "automatic";
+export type NotificationCategoryPreferences = Record<
+  string,
+  { inApp?: boolean; email?: string }
+>;
+export type StageTeamNotice = {
+  owner?: boolean;
+  team?: boolean;
+  userIds?: string[];
+};
+
 // Enums
 export const employmentTypeEnum = pgEnum("employment_type", [
   "full_time",
@@ -1056,8 +1068,103 @@ export const workspaceSettings = pgTable("workspace_settings", {
   offersRequireApproval: boolean("offers_require_approval")
     .default(false)
     .notNull(),
+  // From here to the timestamps: nullable and without a default, so that NULL
+  // means "as before 0.7.0", also for settings rows created lazily. Values
+  // meant for new workspaces are written when the workspace is created.
+
+  // Candidate stage emails. NULL policy keeps the per-surface behaviour.
+  stageEmailPolicy: text("stage_email_policy").$type<StageEmailMode>(),
+  // Grace period of `automatic` emails. NULL = 2.
+  stageEmailDelayMinutes: integer("stage_email_delay_minutes"),
+  // NULL = the "application received" email is sent.
+  applicationReceivedEmail: boolean("application_received_email"),
+  // NULL = "member".
+  candidateSenderMode: text("candidate_sender_mode").$type<
+    "member" | "workspace"
+  >(),
+  candidateSenderName: text("candidate_sender_name"),
+  // NULL = built-in team notification defaults.
+  teamNotificationDefaults: jsonb(
+    "team_notification_defaults",
+  ).$type<NotificationCategoryPreferences>(),
+  // NULL = Monday to Friday, 09:00 to 17:00.
+  schedulingDefaultHours: jsonb(
+    "scheduling_default_hours",
+  ).$type<WeeklyAvailability>(),
+  // Hold before a rejection decided in a review session is sent. NULL = 10,
+  // 0 = at once.
+  reviewRejectionHoldMinutes: integer("review_rejection_hold_minutes"),
+  // Response time promised to candidates. NULL = none shown.
+  candidateResponseDays: integer("candidate_response_days"),
+  candidateWithdrawEnabled: boolean("candidate_withdraw_enabled"),
+  candidateMessagesEnabled: boolean("candidate_messages_enabled"),
+  candidateSurveyEnabled: boolean("candidate_survey_enabled"),
+  // Length of a talent pool consent. NULL = candidates are not asked.
+  talentConsentMonths: integer("talent_consent_months"),
+  careerPageDraft: jsonb("career_page_draft").$type<Record<string, unknown>>(),
+  // Where candidates ask for an accommodation: free text plus at most one
+  // channel. Harly stores no accommodation request.
+  accommodationContactText: text("accommodation_contact_text"),
+  accommodationContactChannel: text("accommodation_contact_channel").$type<
+    "email" | "phone" | "url"
+  >(),
+  accommodationContactValue: text("accommodation_contact_value"),
+  // NULL = onboarding has not had an answer to the candidate portal question;
+  // `candidate_portal_enabled` alone cannot tell "no" from "never asked".
+  candidatePortalPromptAnsweredAt: timestamp(
+    "candidate_portal_prompt_answered_at",
+    { withTimezone: true },
+  ),
+  // NULL = no monthly AI token limit.
+  aiMonthlyTokenLimit: bigint("ai_monthly_token_limit", { mode: "number" }),
+  // NULL = provider default.
+  aiConcurrency: integer("ai_concurrency"),
+  blindFeedbackStrict: boolean("blind_feedback_strict"),
+  // NULL = the public XML job feed is off.
+  jobFeedEnabled: boolean("job_feed_enabled"),
   ...timestamps(),
-});
+}, (table) => [
+  check(
+    "workspace_settings_stage_email_policy_check",
+    sql`${table.stageEmailPolicy} in ('never', 'ask', 'automatic')`,
+  ),
+  check(
+    "workspace_settings_stage_email_delay_check",
+    sql`${table.stageEmailDelayMinutes} between 0 and 1440`,
+  ),
+  check(
+    "workspace_settings_candidate_sender_mode_check",
+    sql`${table.candidateSenderMode} in ('member', 'workspace')`,
+  ),
+  check(
+    "workspace_settings_review_rejection_hold_check",
+    sql`${table.reviewRejectionHoldMinutes} between 0 and 1440`,
+  ),
+  check(
+    "workspace_settings_candidate_response_days_check",
+    sql`${table.candidateResponseDays} between 1 and 365`,
+  ),
+  check(
+    "workspace_settings_talent_consent_months_check",
+    sql`${table.talentConsentMonths} between 1 and 120`,
+  ),
+  check(
+    "workspace_settings_accommodation_channel_check",
+    sql`${table.accommodationContactChannel} in ('email', 'phone', 'url')`,
+  ),
+  check(
+    "workspace_settings_accommodation_value_check",
+    sql`(${table.accommodationContactChannel} is null) = (${table.accommodationContactValue} is null)`,
+  ),
+  check(
+    "workspace_settings_ai_monthly_token_limit_check",
+    sql`${table.aiMonthlyTokenLimit} > 0`,
+  ),
+  check(
+    "workspace_settings_ai_concurrency_check",
+    sql`${table.aiConcurrency} between 1 and 64`,
+  ),
+]);
 
 /**
  * Durable Slack notification queue. Slack is an external side effect, so the
@@ -1466,9 +1573,15 @@ export const jobs = pgTable(
     createdById: text("created_by_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
+    // Overrides the workspace stage email policy. NULL inherits.
+    stageEmailMode: text("stage_email_mode").$type<StageEmailMode>(),
     ...timestamps(),
   },
   (table) => [
+    check(
+      "jobs_stage_email_mode_check",
+      sql`${table.stageEmailMode} in ('never', 'ask', 'automatic')`,
+    ),
     // Trashed jobs do not hold their slug: a new job may reuse it, and a
     // restore that would collide is given a fresh slug (see restoreJob).
     uniqueIndex("jobs_workspace_slug_idx")
@@ -1558,12 +1671,28 @@ export const jobStages = pgTable(
     emailConfig: jsonb("email_config")
       .default(sql`'{"candidateUpdatesEnabled":true}'::jsonb`)
       .notNull(),
+    // Overrides the job and workspace stage email mode. A column rather than a
+    // key of `email_config`, whose parsers drop unknown keys.
+    emailMode: text("email_mode").$type<StageEmailMode>(),
+    // Who on the team is told when an application reaches this stage.
+    teamNotice: jsonb("team_notice").$type<StageTeamNotice>(),
+    // Candidate-facing "what happens next"; never derived from internal fields.
+    candidateNextStep: text("candidate_next_step"),
+    candidateResponseDays: integer("candidate_response_days"),
     ...timestamps(),
   },
   (table) => [
     check(
       "job_stages_sla_days_check",
       sql`${table.slaDays} is null or (${table.slaDays} >= 1 and ${table.slaDays} <= 365)`,
+    ),
+    check(
+      "job_stages_email_mode_check",
+      sql`${table.emailMode} in ('never', 'ask', 'automatic')`,
+    ),
+    check(
+      "job_stages_candidate_response_days_check",
+      sql`${table.candidateResponseDays} between 1 and 365`,
     ),
     uniqueIndex("job_stages_job_order_idx")
       .on(table.jobId, table.order)
