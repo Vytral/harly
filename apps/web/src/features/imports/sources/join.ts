@@ -1,20 +1,10 @@
 import "server-only";
 
-import type { GreenhouseCandidateImportRow } from "./greenhouse";
-import {
-  capExceededMessage,
-  createRequestLimiter,
-  IMPORT_MAX_CANDIDATES,
-  retryAfterMs,
-  type Sleep,
-  sleep,
-} from "./shared";
+import { ProviderError, readJson } from "./http";
+import type { ImportRow, SourceAdapter } from "./types";
 
 const API_ORIGIN = "https://api.join.com";
 const PAGE_SIZE = 50;
-const MAX_RETRIES = 3;
-
-export class JoinImportError extends Error {}
 
 type JoinCandidate = {
   id?: string | number | null;
@@ -189,7 +179,7 @@ function entries(
 export function joinApplicationToImportRow(
   application: JoinApplication,
   rowNumber: number,
-): GreenhouseCandidateImportRow | null {
+): ImportRow | null {
   const candidate =
     application.candidate ?? application.applicant ?? application;
   const [firstName, lastName] = splitName(candidate);
@@ -253,66 +243,29 @@ function applicationPage(body: unknown): JoinApplication[] | null {
   return null;
 }
 
-async function request(
-  url: string,
-  token: string,
-  fetchImpl: typeof fetch,
-  acquire: () => Promise<void>,
-  sleepImpl: Sleep,
-): Promise<Response> {
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    await acquire();
-    const response = await fetchImpl(url, {
-      headers: { Authorization: token, Accept: "application/json" },
-      cache: "no-store",
+export const joinSource: SourceAdapter = {
+  label: "JOIN",
+  rate: 9,
+  credentials(input) {
+    const apiToken = (input.apiToken ?? "").trim();
+    if (apiToken.length < 16 || apiToken.length > 1_024) throw new ProviderError("Enter a valid JOIN API token.", "auth");
+    return { apiToken };
+  },
+  async list({ apiToken = "" }, cursor, http) {
+    const page = Number(cursor ?? "1");
+    const response = await http(`${API_ORIGIN}/v2/applications?page=${page}&pageSize=${PAGE_SIZE}`, {
+      headers: { Authorization: apiToken, Accept: "application/json" },
     });
-    if (response.ok) return response;
-    if (
-      (response.status === 429 || response.status >= 500) &&
-      attempt < MAX_RETRIES
-    ) {
-      await sleepImpl(retryAfterMs(response) ?? 250 * 2 ** attempt);
-      continue;
-    }
-    if (response.status === 401 || response.status === 403) {
-      throw new JoinImportError(
-        "JOIN rejected the API token or it lacks application read access.",
-      );
-    }
-    throw new JoinImportError(`JOIN request failed (HTTP ${response.status}).`);
-  }
-  throw new JoinImportError("JOIN request failed.");
-}
-
-export async function fetchJoinCandidateImportRows(
-  tokenInput: string,
-  fetchImpl: typeof fetch = fetch,
-  sleepImpl: Sleep = sleep,
-): Promise<{ rows: GreenhouseCandidateImportRow[]; skipped: number }> {
-  const token = tokenInput.trim();
-  if (token.length < 16 || token.length > 1_024)
-    throw new JoinImportError("Enter a valid JOIN API token.");
-
-  const acquire = createRequestLimiter(sleepImpl);
-  const applications: JoinApplication[] = [];
-  for (let page = 1; ; page += 1) {
-    const url = `${API_ORIGIN}/v2/applications?page=${page}&pageSize=${PAGE_SIZE}`;
-    const response = await request(url, token, fetchImpl, acquire, sleepImpl);
-    const currentPage = applicationPage(await response.json());
-    if (!currentPage)
-      throw new JoinImportError("JOIN returned an invalid candidate response.");
-    if (currentPage.length === 0) break;
-    applications.push(...currentPage);
-    if (applications.length > IMPORT_MAX_CANDIDATES)
-      throw new JoinImportError(capExceededMessage());
-    if (currentPage.length < PAGE_SIZE) break;
-  }
-
-  let skipped = 0;
-  const rows = applications.flatMap((application, index) => {
-    const row = joinApplicationToImportRow(application, index + 2);
-    if (!row) skipped += 1;
-    return row ? [row] : [];
-  });
-  return { rows, skipped };
-}
+    if (response.status === 401 || response.status === 403) throw new ProviderError("JOIN rejected the API token or it lacks application read access.", "auth");
+    if (!response.ok) throw new ProviderError(`JOIN request failed (HTTP ${response.status}).`);
+    const applications = applicationPage(await readJson(response, "JOIN"));
+    if (!applications) throw new ProviderError("JOIN returned an invalid candidate response.");
+    const people = applications.map((application) => {
+      const values = joinApplicationToImportRow(application, 2)?.values ?? null;
+      const externalId = text(application.id) || `email:${(values?.email ?? "").toLowerCase()}`;
+      const candidate = application.candidate ?? application.applicant;
+      return { externalId, personId: text(candidate?.id) || externalId, values };
+    });
+    return { people, next: applications.length < PAGE_SIZE ? null : String(page + 1), unreadable: 0 };
+  },
+};

@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  fetchJoinCandidateImportRows,
-  joinApplicationToImportRow,
-} from "./join";
+import { createProviderHttp } from "./http";
+import { joinApplicationToImportRow, joinSource } from "./join";
+
+const TOKEN = { apiToken: "t".repeat(32) };
+const over = (fetchImpl: typeof fetch) => createProviderHttp("JOIN", { fetchImpl });
+const person = (id: number) => ({ id, firstName: "Candidate", lastName: String(id), email: `candidate-${id}@example.com` });
 
 describe("JOIN import", () => {
   it("maps nested candidate profiles and skips incomplete applications", () => {
@@ -41,41 +43,14 @@ describe("JOIN import", () => {
   });
 
   it("follows JOIN pagination and sends the token as an authorization header", async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            data: [
-              {
-                id: 1,
-                firstName: "Ada",
-                lastName: "Lovelace",
-                email: "ada@example.com",
-              },
-              ...Array.from({ length: 49 }, (_, index) => ({
-                id: index + 2,
-                firstName: "Candidate",
-                lastName: String(index + 2),
-                email: `candidate-${index + 2}@example.com`,
-              })),
-            ],
-          }),
-        ),
-      )
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: Array.from({ length: 50 }, (_, index) => person(index + 1)) })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: [] })));
-
-    const result = await fetchJoinCandidateImportRows("t".repeat(32), fetcher);
-    expect(result).toMatchObject({ skipped: 0 });
-    expect(result.rows).toHaveLength(50);
-    expect(result.rows[0]).toMatchObject({ rowNumber: 2 });
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "https://api.join.com/v2/applications?page=1&pageSize=50",
-    );
-    expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
-      headers: { Authorization: "t".repeat(32) },
-    });
+    const http = over(fetcher);
+    await expect(joinSource.list(TOKEN, null, http)).resolves.toMatchObject({ next: "2" });
+    await expect(joinSource.list(TOKEN, "2", http)).resolves.toMatchObject({ people: [], next: null });
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.join.com/v2/applications?page=1&pageSize=50");
+    expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ headers: { Authorization: "t".repeat(32) } });
   });
 
   // https://docs.join.com/changelog/v11590-updates (candidate.professionalLinks
@@ -108,9 +83,7 @@ describe("JOIN import", () => {
   });
 
   it("fails on a page it cannot read instead of importing nothing", async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ unexpected: {} })));
-    await expect(fetchJoinCandidateImportRows("t".repeat(32), fetcher)).rejects.toThrow(
-      "JOIN returned an invalid candidate response.",
-    );
+    const http = over(vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ unexpected: {} }))));
+    await expect(joinSource.list(TOKEN, null, http)).rejects.toThrow("JOIN returned an invalid candidate response.");
   });
 });

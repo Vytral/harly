@@ -2,25 +2,14 @@ import "server-only";
 
 import { htmlToPlainText } from "@/lib/mail/html-text";
 
-import type { GreenhouseCandidateImportRow } from "./greenhouse";
-import {
-  capExceededMessage,
-  createRequestLimiter,
-  IMPORT_MAX_CANDIDATES,
-  retryAfterMs,
-  type Sleep,
-  sleep,
-} from "./shared";
-
-const MAX_RETRIES = 3;
-const DETAIL_CONCURRENCY = 4;
-
-export class WorkableImportError extends Error {}
+import { ProviderError, readJson, type ProviderHttp } from "./http";
+import type { ImportRow, SourceAdapter, SourcePerson } from "./types";
 
 type WorkableCandidateListItem = { id?: string | null };
 // https://workable.readme.io/reference/job-candidates-show
 type WorkableCandidate = {
   id?: string | null;
+  resume_url?: string | null;
   firstname?: string | null;
   lastname?: string | null;
   name?: string | null;
@@ -63,7 +52,7 @@ function websiteUrl(candidate: WorkableCandidate): string {
   })?.url?.trim() ?? "";
 }
 
-export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNumber: number): GreenhouseCandidateImportRow | null {
+export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNumber: number): ImportRow | null {
   const [firstName, lastName] = splitName(candidate);
   const email = text(candidate.email);
   if (!firstName || !lastName || !email) return null;
@@ -96,30 +85,16 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
 }
 
 function baseUrl(subdomain: string): string {
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) throw new WorkableImportError("Enter the Workable subdomain from your account URL.");
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) throw new ProviderError("Enter the Workable subdomain from your account URL.", "auth");
   return `https://${subdomain}.workable.com/spi/v3`;
 }
 
-async function request(
-  url: string,
-  token: string,
-  fetchImpl: typeof fetch,
-  acquire: () => Promise<void>,
-  sleepImpl: Sleep,
-): Promise<Response> {
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    await acquire();
-    const response = await fetchImpl(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
-    if (response.ok) return response;
-    if ((response.status === 429 || response.status >= 500) && attempt < MAX_RETRIES) {
-      const retryDelay = retryAfterMs(response) ?? 10_000;
-      await sleepImpl(retryDelay + Math.min(250, attempt * 100));
-      continue;
-    }
-    if (response.status === 401 || response.status === 403) throw new WorkableImportError("Workable rejected the token or its r_candidates scope is missing.");
-    throw new WorkableImportError(`Workable request failed (HTTP ${response.status}).`);
-  }
-  throw new WorkableImportError("Workable request failed.");
+async function get(url: string, token: string, http: ProviderHttp): Promise<unknown> {
+  const response = await http(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+  if (response.status === 401 || response.status === 403) throw new ProviderError("Workable rejected the token or its r_candidates scope is missing.", "auth");
+  if (response.status === 404) throw new ProviderError("Workable request failed (HTTP 404).", "gone");
+  if (!response.ok) throw new ProviderError(`Workable request failed (HTTP ${response.status}).`);
+  return readJson(response, "Workable");
 }
 
 // The documented `paging.next` points at the account path on www.workable.com:
@@ -130,56 +105,55 @@ function safeNext(next: unknown, subdomain: string): string | null {
   const url = new URL(next, origin);
   const accountPage = url.origin === "https://www.workable.com" &&
     url.pathname.toLowerCase().startsWith(`/spi/v3/accounts/${subdomain.toLowerCase()}/`);
-  if (url.origin !== origin && !accountPage) throw new WorkableImportError("Workable returned an unsafe pagination URL.");
+  if (url.origin !== origin && !accountPage) throw new ProviderError("Workable returned an unsafe pagination URL.");
   return url.toString();
 }
 
+async function show(credentials: Record<string, string>, id: string, http: ProviderHttp): Promise<WorkableCandidate> {
+  const url = `${baseUrl(credentials.subdomain ?? "")}/candidates/${encodeURIComponent(id)}`;
+  const body = (await get(url, credentials.apiToken ?? "", http)) as ({ candidate?: WorkableCandidate | null } & WorkableCandidate) | null;
+  // The record comes wrapped in `candidate`; the documented field table does
+  // not mention the wrapper, so a bare record is accepted too.
+  const record = body?.candidate ?? body;
+  if (typeof record !== "object" || record === null || !text(record.id)) throw new ProviderError("Workable returned an invalid candidate response.");
+  return record;
+}
+
 /** Lists all candidates then reads each full profile, so sparse index responses never lose profile data. */
-export async function fetchWorkableCandidateImportRows(
-  input: { subdomain: string; apiToken: string },
-  fetchImpl: typeof fetch = fetch,
-  sleepImpl: Sleep = sleep,
-): Promise<{ rows: GreenhouseCandidateImportRow[]; skipped: number }> {
-  const token = input.apiToken.trim();
-  if (token.length < 16 || token.length > 1_024) throw new WorkableImportError("Enter a valid Workable API token.");
-  const subdomain = input.subdomain.trim();
-  const root = baseUrl(subdomain);
-  const acquire = createRequestLimiter(sleepImpl);
-  const requestWorkable = (url: string) =>
-    request(url, token, fetchImpl, acquire, sleepImpl);
-  let url: string | null = `${root}/candidates?limit=100`;
-  const candidateIds: string[] = [];
-  let unreadable = 0;
-  while (url && candidateIds.length < IMPORT_MAX_CANDIDATES) {
-    const response = await requestWorkable(url);
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null || !Array.isArray((body as { candidates?: unknown }).candidates)) throw new WorkableImportError("Workable returned an invalid candidate response.");
+export const workableSource: SourceAdapter = {
+  label: "Workable",
+  rate: 9,
+  credentials(input) {
+    const apiToken = (input.apiToken ?? "").trim();
+    if (apiToken.length < 16 || apiToken.length > 1_024) throw new ProviderError("Enter a valid Workable API token.", "auth");
+    const subdomain = (input.subdomain ?? "").trim();
+    baseUrl(subdomain);
+    return { subdomain, apiToken };
+  },
+  async list({ subdomain = "", apiToken = "" }, cursor, http) {
+    // The cursor is checked again: it came from the provider.
+    const url = cursor ? safeNext(cursor, subdomain)! : `${baseUrl(subdomain)}/candidates?limit=100`;
+    const body = await get(url, apiToken, http);
+    if (typeof body !== "object" || body === null || !Array.isArray((body as { candidates?: unknown }).candidates)) throw new ProviderError("Workable returned an invalid candidate response.");
     const page = (body as { candidates: WorkableCandidateListItem[] }).candidates;
-    const pageIds = page.map((candidate) => text(candidate.id)).filter(Boolean);
-    unreadable += page.length - pageIds.length;
-    candidateIds.push(...pageIds);
-    url = safeNext((body as { paging?: { next?: unknown } }).paging?.next, subdomain);
+    const ids = page.map((candidate) => text(candidate.id)).filter(Boolean);
+    return { ids, next: safeNext((body as { paging?: { next?: unknown } }).paging?.next, subdomain), unreadable: page.length - ids.length };
+  },
+  async detail(credentials, id, http): Promise<SourcePerson> {
+    const row = workableCandidateToImportRow(await show(credentials, id, http), 2);
+    return { externalId: id, personId: id, values: row?.values ?? null };
+  },
+  async resume(credentials, id, http) {
+    const url = text((await show(credentials, id, http)).resume_url);
+    return url ? { url, fileName: decodeFileName(url) } : null;
+  },
+};
+
+function decodeFileName(url: string): string {
+  try {
+    const name = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+    return /\.(pdf|docx?|txt)$/i.test(name) ? name : "resume.pdf";
+  } catch {
+    return "resume.pdf";
   }
-  if (url || candidateIds.length > IMPORT_MAX_CANDIDATES) throw new WorkableImportError(capExceededMessage());
-  const details: WorkableCandidate[] = [];
-  for (let start = 0; start < candidateIds.length; start += DETAIL_CONCURRENCY) {
-    const group = candidateIds.slice(start, start + DETAIL_CONCURRENCY);
-    const records = await Promise.all(group.map(async (id) => {
-      const response = await requestWorkable(`${root}/candidates/${encodeURIComponent(id)}`);
-      const body = await response.json() as ({ candidate?: WorkableCandidate | null } & WorkableCandidate) | null;
-      // The record comes wrapped in `candidate`; the documented field table does
-      // not mention the wrapper, so a bare record is accepted too.
-      const record = body?.candidate ?? body;
-      if (typeof record !== "object" || record === null || !text(record.id)) throw new WorkableImportError("Workable returned an invalid candidate response.");
-      return record;
-    }));
-    details.push(...records);
-  }
-  let skipped = unreadable;
-  const rows = details.flatMap((candidate, index) => {
-    const row = workableCandidateToImportRow(candidate, index + 2);
-    if (!row) skipped += 1;
-    return row ? [row] : [];
-  });
-  return { rows, skipped };
 }
