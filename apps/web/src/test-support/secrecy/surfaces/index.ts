@@ -1,4 +1,5 @@
 import { candidateLinkSurfaces } from "./candidate-links";
+import { offerRequestSurface } from "./offer-requests";
 import { applyAgainSurfaces, portalActionSurfaces } from "./portal-actions";
 import { portalMessageSurfaces } from "./portal-messages";
 import { portalPageSurfaces } from "./portal-pages";
@@ -21,5 +22,6 @@ export const surfaces = [
   // Booking adds an interview the surfaces above would count, and withdrawing
   // closes everything: these go last, in this order.
   ...schedulingSurfaces,
+  offerRequestSurface,
   withdrawSurface,
 ];

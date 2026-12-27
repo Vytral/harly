@@ -126,6 +126,9 @@ describe.skipIf(!runPipelineIntegration)("my work (database)", () => {
       case "offerApprovals":
         expect(query.get("view")).toBe("approve");
         return (await listOffersInbox({ toApprove: true })).items.length;
+      case "offerRequests":
+        expect(query.get("view")).toBe("requests");
+        return (await listOffersInbox({ withRequests: true })).items.length;
       case "jobApprovals":
         return (await listJobsToApprove(actor)).length;
     }
