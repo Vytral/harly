@@ -1,5 +1,5 @@
 import { APIError } from "better-auth/api";
-import { safeErrorText } from "@harly/config";
+import { safeErrorText } from "@harly/config/safe-error";
 import { resolveEmailLocale } from "@harly/config/email-locale";
 import {
   getResetPasswordSubject,

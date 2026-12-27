@@ -23,7 +23,8 @@ import {
   encryptionKeyStatus,
   isEncryptionConfigured,
 } from "./crypto-adapter";
-import { loadHarlyConfig, safeErrorText } from "@harly/config";
+import { loadHarlyConfig } from "@harly/config";
+import { safeErrorText } from "@harly/config/safe-error";
 import {
   INVITATION_ID_HEADER,
   INVITE_LINK_HEADER,
