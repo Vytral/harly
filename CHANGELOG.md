@@ -13,7 +13,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
-This patch protects signed documents and completes the anonymization of candidates by data retention. It also stops automations from revealing a rejection early and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**
+This patch protects signed documents and completes the anonymization of candidates by data retention. It also keeps internal mail out of the data candidates download, stops automations from revealing a rejection early, and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**
 
 ### Changed
 
@@ -24,6 +24,9 @@ This patch protects signed documents and completes the anonymization of candidat
 ### Fixed
 
 - While a rejection email is waiting to be sent, automations started by that rejection hold every action the candidate could notice until the email is out.
+- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, and files your team uploaded, were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. If someone asks for a full copy of their data, review what was left out by hand.
+- AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
+- **Privacy: a failed AI call no longer writes the request to the server log.** The request could contain a candidate's resume. If you keep old server logs, consider deleting them.
 - Automation conditions on the stage, tags, source and job level work. The builder's presets and one starter template used fields that no record had, so they never matched. **Published automations keep behaving as before:** open the ones the builder marks, accept the replacement and publish them again.
 - The screening starter template acts on the stage's type, so it also works with renamed stages.
 
