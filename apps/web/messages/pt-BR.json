@@ -3663,6 +3663,21 @@
         "expiredBody": "Os links funcionam por 7 dias. Você pode pedir outro para o mesmo endereço de e-mail.",
         "renew": "Enviar um novo link",
         "signInInstead": "Entrar de outra forma"
+      },
+      "resumeDraft": {
+        "validTitle": "Continue sua candidatura",
+        "validBody": "Seu rascunho para {job} na {company}, salvo em {date}.",
+        "validNote": "Este link funciona uma vez. Se não foi você, feche esta página.",
+        "submit": "Continuar",
+        "usedTitle": "Este link já foi usado",
+        "usedBody": "Cada link abre o rascunho uma vez. Você pode pedir outro no mesmo e-mail.",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Você pode pedir outro no mesmo e-mail.",
+        "renew": "Enviar um novo link",
+        "openForm": "Abrir o formulário de candidatura",
+        "closedTitle": "Esta vaga não aceita mais candidaturas",
+        "closedBody": "Seu rascunho para {job} na {company} nunca foi enviado. Ele será apagado em {date}.",
+        "closedSubmit": "Apagar o rascunho agora"
       }
     }
   },
@@ -4337,6 +4352,76 @@
           "cancel": "Cancelar",
           "hired": "{name} foi contratado(a).",
           "failed": "Não foi possível contratar o candidato."
+        }
+      },
+      "drafts": {
+        "offline": "Você está sem conexão. O que você digita fica neste aparelho; envie quando voltar a ter conexão.",
+        "offlineNotKept": "Você está sem conexão. Deixe esta página aberta e envie quando voltar a ter conexão.",
+        "sentElsewhere": "Você já enviou esta candidatura em outra aba. Não precisa enviar de novo.",
+        "linkFailed": "Não foi possível abrir aqui o rascunho salvo. Peça um novo link em “Salvar e terminar depois”.",
+        "restored": "Recuperamos o que você digitou em {date}. Revise antes de enviar.",
+        "restoredFromLink": "Este é o rascunho que você salvou em {date}. Revise antes de enviar.",
+        "resumeMissing": "O arquivo do seu currículo não está mais disponível. Escolha-o novamente.",
+        "changed": {
+          "title": "O formulário mudou desde então",
+          "questions": "Estas perguntas foram reescritas, então responda de novo: {questions}",
+          "removed": "{count, plural, one {# pergunta que você respondeu não é mais feita.} other {# perguntas que você respondeu não são mais feitas.}}",
+          "required": "Agora obrigatórios: {fields}",
+          "consent": "O texto de privacidade foi atualizado. Leia novamente antes de concordar."
+        },
+        "startOver": "Apagar e começar de novo",
+        "pending": {
+          "title": "Uma candidatura foi começada neste aparelho",
+          "body": "Foi alterada pela última vez em {date}. Se for sua, digite o e-mail que você usou. Se não, apague.",
+          "email": "E-mail que você usou",
+          "wrong": "Esse não é o e-mail deste rascunho.",
+          "continue": "Continuar"
+        },
+        "keptNotice": "Para não perder nada ao recarregar, suas respostas ficam neste navegador por até 7 dias.",
+        "notKeptNotice": "Nada fica salvo neste aparelho. Ao recarregar, o formulário é esvaziado.",
+        "dontKeep": "Computador compartilhado: não guardar nada neste aparelho",
+        "uploadLater": "O envio não terminou. O arquivo continua selecionado e vai junto com a candidatura.",
+        "uploading": "Enviando seu currículo: {percent} %",
+        "uploadLabel": "Envio do currículo",
+        "submitOffline": "Você está sem conexão, então nada foi enviado. Envie de novo quando voltar a ter conexão.",
+        "submitLost": "A conexão caiu. Envie de novo: não será criada uma segunda candidatura.",
+        "ai": {
+          "notice": "Um provedor de IA lê seu currículo para preencher este formulário.",
+          "without": "Ler sem IA"
+        },
+        "review": {
+          "title": "Confira o que foi lido do seu currículo",
+          "readByAi": "Um provedor de IA leu estes dados e pode ter errado. Nada é preenchido até você aceitar.",
+          "readByRules": "Estes dados foram lidos sem IA, com regras simples de texto. Nada é preenchido até você aceitar.",
+          "use": "Usar {field}",
+          "kept": "O que você digitou fica como está: {fields}.",
+          "alsoSent": "Também vai junto com a candidatura:",
+          "years": "{years}+ anos de experiência",
+          "remove": "Remover {value}",
+          "accept": "Usar estes dados",
+          "discard": "Não usar",
+          "announce": "Foram lidos dados do seu currículo. Confira antes de usar.",
+          "chip": "Do seu currículo",
+          "undo": "Desfazer preenchimento automático"
+        },
+        "later": {
+          "title": "Salvar e terminar depois",
+          "body": "Guardamos um rascunho por 14 dias e enviamos para {email} um link de uso único. Seu consentimento, respostas voluntárias de autoidentificação e foto não são salvos, e a empresa não vê rascunhos.",
+          "submit": "Enviar o link por e-mail",
+          "sending": "Salvando…",
+          "sent": "Se {email} puder receber, o link está a caminho. Pode levar alguns minutos. Se pediu várias vezes, use o e-mail mais recente.",
+          "offline": "Sem conexão. Nada foi salvo no servidor; tente de novo quando tiver conexão.",
+          "errors": {
+            "closed": "Esta vaga não aceita mais candidaturas.",
+            "invalid": "Não foi possível salvar o rascunho. Confira seu nome e e-mail.",
+            "captcha": "Conclua a verificação no fim do formulário e tente de novo.",
+            "busy": "Muitas solicitações. Tente de novo em uma hora.",
+            "unavailable": "Não é possível enviar links por e-mail agora."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Falta # item para preencher} other {Faltam # itens para preencher}}",
+          "ready": "Tudo o que é obrigatório está preenchido"
         }
       }
     },
@@ -14029,7 +14114,8 @@
         "offerReminder": "Lembrete de proposta",
         "candidateBulk": "Mensagem ao candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
-        "candidateFirstEntryLink": "Novo link de acesso"
+        "candidateFirstEntryLink": "Novo link de acesso",
+        "applicationDraftLink": "Link de rascunho de candidatura"
       },
       "summary": {
         "applicationFallback": "Candidatura",
@@ -15898,7 +15984,9 @@
         "selfId": {
           "consentRequired": "Marque a caixa para compartilhar suas respostas de autodeclaração ou deixe essas perguntas em branco.",
           "invalidAnswer": "Uma das respostas de autodeclaração não é uma opção válida."
-        }
+        },
+        "jobClosed": "Esta vaga não aceita mais candidaturas, então nada foi enviado.",
+        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado."
       },
       "validation": {
         "urlInvalid": "Informe uma URL válida.",

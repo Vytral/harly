@@ -20,6 +20,7 @@ import privacyRequestReceived from "./privacy.request.received";
 import applicationRepeatedCandidate from "./application.repeated.candidate";
 import candidateEntryLink from "./candidate.entry.link";
 import portalEmailChange from "./portal.email.change";
+import applicationDraftCandidate from "./application.draft.candidate";
 import type { OutboxKind } from "./define";
 
 /** Every email the outbox can deliver. A new kind is a new file and one line here. */
@@ -47,5 +48,6 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     applicationRepeatedCandidate,
     candidateEntryLink,
     portalEmailChange,
+    applicationDraftCandidate,
   ].map((definition) => [definition.kind, definition]),
 );

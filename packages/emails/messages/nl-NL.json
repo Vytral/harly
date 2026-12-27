@@ -276,6 +276,12 @@
       "subject": "Je nieuwe inloglink voor {company}",
       "heading": "Hier is je nieuwe link",
       "body": "Je hebt om een nieuwe link gevraagd om je sollicitatie bij {company} te bekijken. Heb je dat niet gedaan, dan kun je deze e-mail negeren."
+    },
+    "resumeDraft": {
+      "subject": "Ga verder met je sollicitatie voor {job}",
+      "heading": "Maak je sollicitatie af",
+      "body": "Iemand, waarschijnlijk jij, heeft een conceptsollicitatie voor {job} bij {company} opgeslagen. De link werkt één keer. We bewaren het concept tot {date} en verwijderen het dan. Er is niets naar het bedrijf gestuurd. Was jij dit niet, negeer dan deze e-mail.",
+      "button": "Verder met solliciteren"
     }
   }
 }

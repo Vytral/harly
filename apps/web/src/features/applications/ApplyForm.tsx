@@ -2,6 +2,7 @@
 
 import {
   useActionState,
+  useCallback,
   useEffect,
   useReducer,
   useRef,
@@ -26,6 +27,26 @@ import {
   RESUME_INPUT_ID,
 } from "@/features/applications/apply-form-issues";
 import { startResumeSelection } from "@/features/applications/resume-selection";
+import { resolveApplicationConsentText } from "@/features/applications/consent";
+import {
+  DRAFT_TEXT_FIELDS,
+  describeForm,
+  draftableAnswers,
+  formVersion,
+  type DraftContent,
+  type DraftTextField,
+} from "@/features/applications/drafts/content";
+import { DraftNotices } from "@/features/applications/drafts/DraftNotices";
+import { SaveForLater } from "@/features/applications/drafts/SaveForLater";
+import { useApplicationDraft } from "@/features/applications/drafts/useApplicationDraft";
+import { RequiredFooter } from "@/features/applications/RequiredFooter";
+import { SwitchRow } from "@/features/applications/SwitchRow";
+import { ResumeReview, type AcceptedResume } from "@/features/applications/ResumeReview";
+import {
+  hasSomethingToReview,
+  reviewResume,
+  type ResumeReviewData,
+} from "@/features/applications/resume-review";
 import { useTranslations } from "next-intl";
 
 import {
@@ -33,7 +54,6 @@ import {
   submitApplicationAction,
   type ApplyJobActionState,
 } from "@/features/applications/actions";
-import type { ResumeAutofillFields } from "@/features/applications/resume-autofill";
 import {
   hasAnyProfileLink,
   hasRequiredProfileLink,
@@ -72,6 +92,31 @@ import {
 import { SelfIdentificationFields } from "@/features/applications/SelfIdentificationFields";
 import { AttributionFields } from "@/features/applications/AttributionFields";
 
+/** The hidden inputs the CAPTCHA vendors add to the form. */
+const CAPTCHA_FIELDS = ["cf-turnstile-response", "g-recaptcha-response", "h-captcha-response"];
+
+class ConnectionLost extends Error {}
+
+/** `fetch` reports no upload progress, and ten megabytes on a phone take a while. */
+function putFile(
+  url: string,
+  contentType: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    request.setRequestHeader("Content-Type", contentType);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => resolve(request.status >= 200 && request.status < 300);
+    request.onerror = () => reject(new ConnectionLost());
+    request.send(file);
+  });
+}
+
 const initialState: ApplyJobActionState = {
   status: "idle",
 };
@@ -83,6 +128,10 @@ const initialState: ApplyJobActionState = {
 type ApplyFormVariant = "ashby" | "join" | "playful" | "default";
 
 type ApplyFormProps = {
+  /** An AI provider reads resumes to fill in the form, unless the person says not to. */
+  aiResumeReading?: boolean;
+  /** The workspace can email the link of a saved draft. */
+  draftEmailEnabled?: boolean;
   jobSlug: string;
   workspaceSlug?: string;
   showPortalOnSuccess?: boolean;
@@ -534,7 +583,9 @@ type FormAction =
       extracted: Partial<Record<TextField, string>>;
       educationEntries?: EducationEntry[];
       experienceEntries?: ExperienceEntry[];
-    };
+    }
+  | { type: "CLEAR_FIELDS"; fields: readonly TextField[] }
+  | { type: "RESTORE"; content: DraftContent };
 
 const initialFormState: FormState = {
   fields: initialFields,
@@ -709,26 +760,41 @@ function formReducer(state: FormState, action: FormAction): FormState {
     }
     case "APPLY_AUTOFILL": {
       const next = { ...state.fields };
+      const fieldErrors = { ...state.fieldErrors };
       for (const [k, v] of Object.entries(action.extracted)) {
         const key = k as TextField;
-        if (!next[key] && v) next[key] = v as string;
-      }
-      const fieldErrors = { ...state.fieldErrors };
-      for (const key of Object.keys(action.extracted) as TextField[]) {
+        if (!next[key] && v) next[key] = v;
         if (next[key]) delete fieldErrors[key];
       }
+      return { ...state, fields: next, fieldErrors };
+    }
+    case "CLEAR_FIELDS": {
+      const next = { ...state.fields };
+      for (const field of action.fields) next[field] = "";
+      return { ...state, fields: next };
+    }
+    // A draft never replaces what has been typed since the page opened.
+    case "RESTORE": {
+      const { content } = action;
+      const fields = { ...state.fields };
+      for (const field of DRAFT_TEXT_FIELDS) fields[field] ||= content.fields[field] ?? "";
+      const answers = { ...content.answers };
+      for (const [id, value] of Object.entries(state.answers)) if (value) answers[id] = value;
       return {
         ...state,
-        fields: next,
-        fieldErrors,
-        educationEntries:
-          action.educationEntries && action.educationEntries.length > 0
-            ? action.educationEntries
-            : state.educationEntries,
-        experienceEntries:
-          action.experienceEntries && action.experienceEntries.length > 0
-            ? action.experienceEntries
-            : state.experienceEntries,
+        fields,
+        answers,
+        educationEntries: state.educationEntries.length
+          ? state.educationEntries
+          : content.education.map((entry) => ({ ...entry, school: entry.school ?? "" })),
+        experienceEntries: state.experienceEntries.length
+          ? state.experienceEntries
+          : content.experience.map((entry) => ({
+              ...entry,
+              endDate: entry.endDate,
+              company: entry.company ?? "",
+              title: entry.title ?? "",
+            })),
       };
     }
   }
@@ -750,6 +816,8 @@ export function ApplyForm({
   companyName = "",
   selfIdForm = null,
   notices = [],
+  aiResumeReading = false,
+  draftEmailEnabled = false,
 }: ApplyFormProps) {
   const t = useTranslations("features.applications.applyForm");
   const tPortal = useTranslations("features.careerPage.careerEmpty");
@@ -777,7 +845,12 @@ export function ApplyForm({
   const rBtnLg = isPlayful ? "rounded-[var(--career-r-btn,10px)]" : "rounded-lg";
 
   const action = submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [actionState, formAction, isActionPending] = useActionState(action, initialState);
+  // With JavaScript the form calls the action itself, so that a lost connection
+  // is an error on the page rather than the loss of the page.
+  const [sendState, setSendState] = useState<ApplyJobActionState | null>(null);
+  const state = sendState ?? actionState;
+  const sending = useRef(false);
   // Each submission spends the CAPTCHA token, so the widget starts a new
   // challenge as soon as one is sent: a refused form can then be resubmitted.
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
@@ -815,8 +888,18 @@ export function ApplyForm({
   const [consentError, setConsentError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
-  const [, startTransition] = useTransition();
+  const [isSending, startTransition] = useTransition();
+  const isPending = isActionPending || isSending;
   const isSubmitting = isPending || isSubmittingForm || isUploadingResume;
+  const tDraft = useTranslations("features.applications.drafts");
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [withoutAi, setWithoutAi] = useState(false);
+  const [review, setReview] = useState<ResumeReviewData | null>(null);
+  const [fromResume, setFromResume] = useState<ReadonlySet<DraftTextField>>(new Set());
+  const resolvedConsentText = resolveApplicationConsentText({
+    legalConfigured,
+    consentCheckboxText,
+  });
 
   const showConsentCheckbox = legalConfigured;
   const privacyPolicyUrl = legalPages?.privacyPolicy
@@ -845,6 +928,59 @@ export function ApplyForm({
   );
 
   const questionIds = applicationConfig.questions.map((question) => question.id);
+
+  const draftContent: DraftContent = {
+    fields: Object.fromEntries(
+      DRAFT_TEXT_FIELDS.flatMap((field) => (fields[field] ? [[field, fields[field]]] : [])),
+    ),
+    answers: draftableAnswers(answers, applicationConfig.questions),
+    education: educationEntries,
+    experience: experienceEntries,
+    resume: uploadedResume
+      ? {
+          key: uploadedResume.key,
+          fileUrl: uploadedResume.fileUrl,
+          fileName: uploadedResume.fileName,
+          fileType: uploadedResume.fileType,
+          fileSize: uploadedResume.fileSize,
+        }
+      : undefined,
+    skills: detected?.skills.length ? detected.skills : undefined,
+    experienceYears: detected?.experienceYears,
+    fromResume: fromResume.size ? [...fromResume] : undefined,
+    form: describeForm(applicationConfig, resolvedConsentText),
+  };
+
+  const restoreDraft = useCallback((content: DraftContent) => {
+    dispatch({ type: "RESTORE", content });
+    const { resume } = content;
+    if (resume) {
+      // The file itself is on the server: a stand-in with what the form reads.
+      setResumeFile(
+        (current) =>
+          current ?? ({ name: resume.fileName, size: resume.fileSize, type: resume.fileType } as File),
+      );
+      setUploadedResume((current) => current ?? { ...resume, uploadUrl: "" });
+    }
+    if (content.skills || content.experienceYears !== undefined) {
+      setDetected(
+        (current) =>
+          current ?? { skills: content.skills ?? [], experienceYears: content.experienceYears },
+      );
+    }
+    setFromResume(new Set(content.fromResume));
+    const { linkedinUrl, githubUrl, websiteUrl } = content.fields;
+    if (linkedinUrl || githubUrl || websiteUrl) setShowLinks(true);
+  }, [setShowLinks]);
+
+  const draft = useApplicationDraft({
+    jobSlug,
+    workspaceSlug,
+    config: applicationConfig,
+    consentText: resolvedConsentText,
+    content: draftContent,
+    onRestore: restoreDraft,
+  });
   // Recomputed on every render, so an item leaves the list once it is fixed.
   const issues = collectApplyFormIssues({
     linksAfterProfile: flatVariant,
@@ -948,6 +1084,17 @@ export function ApplyForm({
 
   function updateField(field: TextField, value: string) {
     dispatch({ type: "SET_FIELD", field, value });
+    if (fromResume.has(field as DraftTextField)) {
+      setFromResume(new Set([...fromResume].filter((name) => name !== field)));
+    }
+  }
+
+  function fromResumeNote(field: DraftTextField) {
+    return fromResume.has(field) ? (
+      <span className="mt-1 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+        {tDraft("review.chip")}
+      </span>
+    ) : null;
   }
 
   function updateAnswer(id: string, value: string) {
@@ -1024,7 +1171,8 @@ export function ApplyForm({
     }
   }
 
-  function validateClientFields() {
+  /** What stops the form from being sent as it is now. No effects. */
+  function computeClientErrors() {
     const nextErrors: Partial<Record<keyof ApplicationFormValues, string[]>> =
       {};
     const nextQuestionErrors: Record<string, string[]> = {};
@@ -1155,10 +1303,32 @@ export function ApplyForm({
       }
     }
 
-    dispatch({ type: "SET_FIELD_ERRORS", errors: nextErrors });
-    dispatch({ type: "SET_QUESTION_ERRORS", errors: nextQuestionErrors });
-    dispatch({ type: "SET_EDUCATION_ERRORS", errors: nextEducationErrors });
-    dispatch({ type: "SET_EXPERIENCE_ERRORS", errors: nextExperienceErrors });
+    const nextResumeError = resumeFile
+      ? getResumeFileValidationError(resumeFile, tStorage)
+      : showResume && applicationConfig.resumeRequired
+        ? t("errors.resumeRequired")
+        : null;
+    const nextConsentError =
+      showConsentCheckbox && !consentGiven ? t("errors.consentRequired") : null;
+
+    return {
+      linksAfterProfile: flatVariant,
+      questionIds,
+      resumeError: nextResumeError,
+      fieldErrors: nextErrors,
+      educationErrors: nextEducationErrors,
+      experienceErrors: nextExperienceErrors,
+      questionErrors: nextQuestionErrors,
+      consentError: nextConsentError,
+    };
+  }
+
+  function validateClientFields() {
+    const errors = computeClientErrors();
+    dispatch({ type: "SET_FIELD_ERRORS", errors: errors.fieldErrors });
+    dispatch({ type: "SET_QUESTION_ERRORS", errors: errors.questionErrors });
+    dispatch({ type: "SET_EDUCATION_ERRORS", errors: errors.educationErrors });
+    dispatch({ type: "SET_EXPERIENCE_ERRORS", errors: errors.experienceErrors });
 
     // The optional self-identification, checked with the same rules the server applies.
     let nextSelfIdErrors: Record<string, string[]> = {};
@@ -1174,29 +1344,10 @@ export function ApplyForm({
       }
     }
     setSelfIdErrors(nextSelfIdErrors);
+    setResumeError(errors.resumeError);
+    setConsentError(errors.consentError);
 
-    const nextResumeError = resumeFile
-      ? getResumeFileValidationError(resumeFile, tStorage)
-      : showResume && applicationConfig.resumeRequired
-        ? t("errors.resumeRequired")
-        : null;
-    setResumeError(nextResumeError);
-
-    const nextConsentError =
-      showConsentCheckbox && !consentGiven ? t("errors.consentRequired") : null;
-    setConsentError(nextConsentError);
-
-    const [firstIssue] = collectApplyFormIssues({
-      linksAfterProfile: flatVariant,
-      questionIds,
-      resumeError: nextResumeError,
-      fieldErrors: nextErrors,
-      educationErrors: nextEducationErrors,
-      experienceErrors: nextExperienceErrors,
-      questionErrors: nextQuestionErrors,
-      selfIdErrors: nextSelfIdErrors,
-      consentError: nextConsentError,
-    });
+    const [firstIssue] = collectApplyFormIssues({ ...errors, selfIdErrors: nextSelfIdErrors });
     if (firstIssue) {
       focusField(firstIssue.target);
       return false;
@@ -1205,44 +1356,44 @@ export function ApplyForm({
     return true;
   }
 
-  function applyAutofill(extracted: ResumeAutofillFields) {
-    const contactKeys: TextField[] = [
-      "firstName",
-      "lastName",
-      "email",
-      "phone",
-      "address",
-      "headline",
-      "linkedinUrl",
-      "githubUrl",
-      "websiteUrl",
-    ];
+  function showsField(field: DraftTextField) {
+    switch (field) {
+      case "phone":
+        return showPhone;
+      case "address":
+        return showAddress;
+      case "headline":
+        return showHeadline;
+      case "linkedinUrl":
+        return applicationConfig.profileLinks.linkedin.enabled;
+      case "githubUrl":
+        return applicationConfig.profileLinks.github.enabled;
+      case "websiteUrl":
+        return applicationConfig.profileLinks.website.enabled;
+      default:
+        return true;
+    }
+  }
 
-    const nextExtracted: Partial<Record<TextField, string>> = {
-      ...extracted,
-      address: extracted.location,
-    };
-    const filledCount = contactKeys.filter(
-      (key) => !fields[key] && nextExtracted[key],
-    ).length;
-
-    dispatch({ type: "APPLY_AUTOFILL", extracted: nextExtracted });
-
-    if (extracted.linkedinUrl || extracted.githubUrl || extracted.websiteUrl) {
+  function acceptResume(accepted: AcceptedResume) {
+    const filled = DRAFT_TEXT_FIELDS.filter((field) => !fields[field] && accepted.fields[field]);
+    dispatch({ type: "APPLY_AUTOFILL", extracted: accepted.fields });
+    if (accepted.fields.linkedinUrl || accepted.fields.githubUrl || accepted.fields.websiteUrl) {
       setShowLinks(true);
     }
-
-    setDetected({
-      skills: extracted.skills ?? [],
-      experienceYears: extracted.experienceYears,
-      education: extracted.education,
-    });
-
+    setFromResume(new Set(filled));
+    setDetected({ skills: accepted.skills, experienceYears: accepted.experienceYears });
+    setReview(null);
     setAutofillMessage(
-      filledCount > 0
-        ? t("resume.autofilled", { count: filledCount })
-        : t("resume.attached"),
+      filled.length > 0 ? t("resume.autofilled", { count: filled.length }) : t("resume.attached"),
     );
+  }
+
+  function undoAutofill() {
+    dispatch({ type: "CLEAR_FIELDS", fields: [...fromResume] });
+    setFromResume(new Set());
+    setDetected(null);
+    setAutofillMessage(t("resume.attached"));
   }
 
   async function handleResumeChange(file: File | null) {
@@ -1253,6 +1404,8 @@ export function ApplyForm({
     setResumeError(null);
     setAutofillMessage(null);
     setDetected(null);
+    setReview(null);
+    setUploadProgress(null);
     setUploadedResume(null);
 
     if (!file) {
@@ -1277,7 +1430,9 @@ export function ApplyForm({
       // limit), then parse the stored file on the server. The browser's
       // file.text() returns binary garbage for PDF/DOCX, so parsing must be
       // server-side where the real extractors live.
-      const uploaded = await uploadResume(file);
+      const uploaded = await uploadResume(file, (percent) => {
+        if (isCurrent()) setUploadProgress(percent);
+      });
       if (!isCurrent()) return;
       setUploadedResume(uploaded);
 
@@ -1286,6 +1441,7 @@ export function ApplyForm({
         fileName: file.name,
         jobSlug,
         workspaceSlug,
+        withoutAi,
       });
 
       if (!isCurrent()) return;
@@ -1296,9 +1452,16 @@ export function ApplyForm({
         return;
       }
 
-      applyAutofill(parseResult.fields);
+      const read = reviewResume(parseResult.fields, parseResult.readBy, fields, showsField);
+      if (hasSomethingToReview(read)) setReview(read);
+      else setAutofillMessage(t("resume.attached"));
     } catch (error) {
       if (!isCurrent()) return;
+      // Without a connection the file stays chosen and is sent with the form.
+      if (error instanceof ConnectionLost || !navigator.onLine) {
+        setAutofillMessage(tDraft("uploadLater"));
+        return;
+      }
       setResumeFile(null);
       setUploadedResume(null);
       setResumeError(
@@ -1343,7 +1506,7 @@ export function ApplyForm({
       : path;
   }
 
-  async function uploadResume(file: File) {
+  async function uploadResume(file: File, onProgress?: (percent: number) => void) {
     const contentType = resolveResumeContentType(file) ?? file.type;
     const presignResponse = await fetch(
       presignUrl("/api/public/v1/resume/presign"),
@@ -1366,13 +1529,7 @@ export function ApplyForm({
       throw new Error(t("errors.resumePrepare"));
     }
 
-    const uploadResponse = await fetch(presignPayload.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": contentType },
-      body: file,
-    });
-
-    if (!uploadResponse.ok) {
+    if (!(await putFile(presignPayload.uploadUrl, contentType, file, onProgress))) {
       throw new Error(t("errors.resumeUpload"));
     }
 
@@ -1464,13 +1621,20 @@ export function ApplyForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (resumeBusy.current || isPending || isSubmittingForm) return;
+    if (resumeBusy.current || sending.current || isPending || isSubmittingForm) return;
     setPhotoError(null);
 
     if (!validateClientFields()) {
       return;
     }
 
+    if (!navigator.onLine) {
+      setSendState({ status: "error", message: tDraft("submitOffline") });
+      return;
+    }
+
+    sending.current = true;
+    setSendState(null);
     setIsSubmittingForm(true);
 
     try {
@@ -1526,11 +1690,19 @@ export function ApplyForm({
       }
 
       setIsSubmittingForm(false);
-      startTransition(() => {
-        formAction(formData);
+      startTransition(async () => {
+        try {
+          setSendState(await action(initialState, formData));
+        } catch {
+          // The server may or may not have it: sending again is safe.
+          setSendState({ status: "error", message: tDraft("submitLost") });
+        } finally {
+          sending.current = false;
+        }
       });
       setCaptchaResetKey((key) => key + 1);
     } catch (error) {
+      sending.current = false;
       setIsSubmittingForm(false);
       setResumeError(
         error instanceof Error
@@ -1576,6 +1748,15 @@ export function ApplyForm({
     }
   }, [state]);
 
+  const sentOk = state.status === "success";
+  const markDraftSent = draft.markSent;
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!sentOk || marked.current) return;
+    marked.current = true;
+    markDraftSent();
+  }, [sentOk, markDraftSent]);
+
   if (state.status === "success") {
     return (
       <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
@@ -1613,12 +1794,53 @@ export function ApplyForm({
     <>
       {isUploadingResume ? (
         <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
-          {t("resume.reading")}
+          {uploadProgress !== null && uploadProgress < 100
+            ? tDraft("uploading", { percent: uploadProgress })
+            : t("resume.reading")}
+          {uploadProgress !== null && uploadProgress < 100 ? (
+            <progress
+              className="mt-1 block h-1.5 w-full accent-[var(--board-primary)]"
+              max={100}
+              value={uploadProgress}
+              aria-label={tDraft("uploadLabel")}
+            />
+          ) : null}
         </p>
       ) : autofillMessage ? (
-        <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
+        <p role="status" className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
           {autofillMessage}
         </p>
+      ) : null}
+      {fromResume.size > 0 ? (
+        <button
+          type="button"
+          onClick={undoAutofill}
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+        >
+          {tDraft("review.undo")}
+        </button>
+      ) : null}
+      {aiResumeReading ? (
+        <div className="mt-2 text-left text-xs text-zinc-500 dark:text-zinc-400">
+          <p>{tDraft("ai.notice")}</p>
+          <SwitchRow checked={withoutAi} onChange={setWithoutAi}>
+            {tDraft("ai.without")}
+          </SwitchRow>
+        </div>
+      ) : null}
+      <p role="status" className="sr-only">
+        {review ? tDraft("review.announce") : ""}
+      </p>
+      {review ? (
+        <ResumeReview
+          review={review}
+          label={issueLabel}
+          onAccept={acceptResume}
+          onDiscard={() => {
+            setReview(null);
+            setAutofillMessage(t("resume.attached"));
+          }}
+        />
       ) : null}
       {detected &&
       (detected.skills.length > 0 ||
@@ -2053,6 +2275,30 @@ export function ApplyForm({
     );
   }
 
+  const missing = collectApplyFormIssues({ ...computeClientErrors(), selfIdErrors: {} });
+
+  const submitExtras = (
+    <>
+      {draftEmailEnabled ? (
+        <SaveForLater
+          jobSlug={jobSlug}
+          workspaceSlug={workspaceSlug}
+          content={draftContent}
+          handle={draft.handle}
+          online={draft.online}
+          captchaToken={() => {
+            const data = formRef.current ? new FormData(formRef.current) : null;
+            const value = CAPTCHA_FIELDS.map((name) => data?.get(name)).find(Boolean);
+            return typeof value === "string" ? value : null;
+          }}
+          onSaved={draft.setHandle}
+          onSpentCaptcha={() => setCaptchaResetKey((key) => key + 1)}
+        />
+      ) : null}
+      {submitErrors}
+    </>
+  );
+
   return (
     <form
       ref={formRef}
@@ -2064,12 +2310,17 @@ export function ApplyForm({
       // The file inputs are visually hidden, so their picker shows the focus.
       className={cn(
         flatVariant ? "space-y-8" : "space-y-6",
+        // What has the focus must not sit under the phone's footer.
+        "max-sm:[&_:is(input,textarea,select,button)]:scroll-mb-20",
         "[&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-offset-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-[color:var(--board-primary)]",
         "[&:has(#photoFile:focus)_label[for=photoFile]]:outline-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-offset-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-[color:var(--board-primary)]",
       )}
     >
       <HoneypotField />
       <AttributionFields />
+      <input type="hidden" name="formVersion" value={formVersion(applicationConfig, resolvedConsentText)} />
+      <input type="hidden" name="draftHandle" value={draft.handle ?? ""} />
+      <DraftNotices draft={draft} label={issueLabel} />
       <input
         id="resumeFile"
         type="file"
@@ -2310,6 +2561,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "firstName"), clientFieldErrors.firstName)} />
+                {fromResumeNote("firstName")}
               </label>
 
               <label className="block">
@@ -2328,6 +2580,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "lastName"), clientFieldErrors.lastName)} />
+                {fromResumeNote("lastName")}
               </label>
             </div>
 
@@ -2345,6 +2598,7 @@ export function ApplyForm({
                 className={`${input} mt-1.5`}
               />
               <FieldError errors={mergeErrors(fieldErrorsFor(state, "email"), clientFieldErrors.email)} />
+              {fromResumeNote("email")}
             </label>
 
             {showPhoto ? (
@@ -2385,6 +2639,7 @@ export function ApplyForm({
                   {t("common.phoneHint")}
                 </p>
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "phone"), clientFieldErrors.phone)} />
+                {fromResumeNote("phone")}
               </label>
             ) : null}
 
@@ -2418,6 +2673,7 @@ export function ApplyForm({
                   {t("common.addressHint")}
                 </p>
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "address"), clientFieldErrors.address)} />
+                {fromResumeNote("address")}
               </label>
             ) : null}
 
@@ -2442,6 +2698,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "headline"), clientFieldErrors.headline)} />
+                {fromResumeNote("headline")}
               </label>
             ) : null}
           </section>
@@ -2592,6 +2849,7 @@ export function ApplyForm({
                           clientFieldErrors.linkedinUrl,
                         )}
                       />
+                      {fromResumeNote("linkedinUrl")}
                     </label>
                   ) : null}
                   {applicationConfig.profileLinks.github.enabled ? (
@@ -2627,6 +2885,7 @@ export function ApplyForm({
                           clientFieldErrors.githubUrl,
                         )}
                       />
+                      {fromResumeNote("githubUrl")}
                     </label>
                   ) : null}
                   {applicationConfig.profileLinks.website.enabled ? (
@@ -2662,6 +2921,7 @@ export function ApplyForm({
                           clientFieldErrors.websiteUrl,
                         )}
                       />
+                      {fromResumeNote("websiteUrl")}
                     </label>
                   ) : null}
                 </div>
@@ -2893,7 +3153,7 @@ export function ApplyForm({
             </p>
           )}
 
-          {submitErrors}
+          {submitExtras}
 
           <button
             type="submit"
@@ -3054,6 +3314,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "firstName"), clientFieldErrors.firstName)} />
+                {fromResumeNote("firstName")}
               </label>
 
               <label className="block">
@@ -3069,6 +3330,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "lastName"), clientFieldErrors.lastName)} />
+                {fromResumeNote("lastName")}
               </label>
             </div>
 
@@ -3083,6 +3345,7 @@ export function ApplyForm({
                 className={`${input} mt-1.5`}
               />
               <FieldError errors={mergeErrors(fieldErrorsFor(state, "email"), clientFieldErrors.email)} />
+              {fromResumeNote("email")}
             </label>
 
             {showPhoto ? (
@@ -3122,6 +3385,7 @@ export function ApplyForm({
                   {t("common.phoneHint")}
                 </p>
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "phone"), clientFieldErrors.phone)} />
+                {fromResumeNote("phone")}
               </label>
             ) : null}
 
@@ -3149,6 +3413,7 @@ export function ApplyForm({
                   {t("common.addressHint")}
                 </p>
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "address"), clientFieldErrors.address)} />
+                {fromResumeNote("address")}
               </label>
             ) : null}
 
@@ -3172,6 +3437,7 @@ export function ApplyForm({
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={mergeErrors(fieldErrorsFor(state, "headline"), clientFieldErrors.headline)} />
+                {fromResumeNote("headline")}
               </label>
             ) : null}
 
@@ -3220,6 +3486,7 @@ export function ApplyForm({
                             clientFieldErrors.linkedinUrl,
                           )}
                         />
+                        {fromResumeNote("linkedinUrl")}
                       </label>
                     ) : null}
                     {applicationConfig.profileLinks.github.enabled ? (
@@ -3253,6 +3520,7 @@ export function ApplyForm({
                             clientFieldErrors.githubUrl,
                           )}
                         />
+                        {fromResumeNote("githubUrl")}
                       </label>
                     ) : null}
                     {applicationConfig.profileLinks.website.enabled ? (
@@ -3286,6 +3554,7 @@ export function ApplyForm({
                             clientFieldErrors.websiteUrl,
                           )}
                         />
+                        {fromResumeNote("websiteUrl")}
                       </label>
                     ) : null}
                   </div>
@@ -3570,7 +3839,7 @@ export function ApplyForm({
             </p>
           )}
 
-          {submitErrors}
+          {submitExtras}
 
           <Button
             type="submit"
@@ -3590,6 +3859,7 @@ export function ApplyForm({
           </Button>
         </>
       )}
+      <RequiredFooter count={missing.length} onNext={() => focusField(missing[0]!.target)} />
     </form>
   );
 }

@@ -13,6 +13,7 @@ import { translatorFor } from "@/i18n/translator";
  * by a teammate, who stays the sender. `staff`: not addressed to a candidate.
  */
 export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person" | "staff">> = {
+  "application.draft.candidate": "automated",
   "application.repeated.candidate": "automated",
   "application.received.candidate": "automated",
   "application.received.recruiter": "staff",

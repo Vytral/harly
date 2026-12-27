@@ -3663,6 +3663,21 @@
         "expiredBody": "Links work for 7 days. You can ask for a new one at the same email address.",
         "renew": "Send me a new link",
         "signInInstead": "Sign in another way"
+      },
+      "resumeDraft": {
+        "validTitle": "Continue your application",
+        "validBody": "Your draft for {job} at {company}, saved on {date}.",
+        "validNote": "This link works once. If this was not you, close this page.",
+        "submit": "Continue",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link opens the draft once. You can ask for a new one at the same email address.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "You can ask for a new one at the same email address.",
+        "renew": "Send me a new link",
+        "openForm": "Open the application form",
+        "closedTitle": "This job no longer accepts applications",
+        "closedBody": "Your draft for {job} at {company} was never sent. It will be deleted on {date}.",
+        "closedSubmit": "Delete the draft now"
       }
     }
   },
@@ -4337,6 +4352,76 @@
           "cancel": "Cancel",
           "hired": "{name} was hired.",
           "failed": "Could not hire the candidate."
+        }
+      },
+      "drafts": {
+        "offline": "You're offline. What you type stays on this device; send it when you're back online.",
+        "offlineNotKept": "You're offline. Keep this page open and send when you're back online.",
+        "sentElsewhere": "You already sent this application from another tab. There is no need to send it again.",
+        "linkFailed": "We could not open the saved draft here. Ask for a new link with “Save and finish later”.",
+        "restored": "We restored what you typed on {date}. Check it before you send.",
+        "restoredFromLink": "This is the draft you saved on {date}. Check it before you send.",
+        "resumeMissing": "Your resume file is no longer available. Choose it again.",
+        "changed": {
+          "title": "The form changed since then",
+          "questions": "These questions are worded differently now, so answer them again: {questions}",
+          "removed": "{count, plural, one {# question you answered is no longer asked.} other {# questions you answered are no longer asked.}}",
+          "required": "Now required: {fields}",
+          "consent": "The privacy text was updated. Read it again before you agree."
+        },
+        "startOver": "Delete it and start over",
+        "pending": {
+          "title": "An application was started on this device",
+          "body": "It was last changed on {date}. If it is yours, enter the email address you used. If it is not, delete it.",
+          "email": "Email address you used",
+          "wrong": "That is not the address in this draft.",
+          "continue": "Continue"
+        },
+        "keptNotice": "So that a reload does not lose your answers, they are kept in this browser for up to 7 days.",
+        "notKeptNotice": "Nothing is kept on this device. A reload empties the form.",
+        "dontKeep": "Shared computer: keep nothing on this device",
+        "uploadLater": "The upload did not finish. The file stays selected and is sent with your application.",
+        "uploading": "Uploading your resume: {percent} %",
+        "uploadLabel": "Resume upload",
+        "submitOffline": "You're offline, so nothing was sent. Send again when you're back online.",
+        "submitLost": "The connection was lost. Send again: it will not create a second application.",
+        "ai": {
+          "notice": "Your resume is read by an AI provider to fill in this form.",
+          "without": "Read it without AI"
+        },
+        "review": {
+          "title": "Check what was read from your resume",
+          "readByAi": "An AI provider read these details and may have made mistakes. Nothing is filled in until you accept.",
+          "readByRules": "These details were read without AI, with simple text rules. Nothing is filled in until you accept.",
+          "use": "Use {field}",
+          "kept": "What you typed stays as it is: {fields}.",
+          "alsoSent": "Also sent with your application:",
+          "years": "{years}+ years of experience",
+          "remove": "Remove {value}",
+          "accept": "Use these details",
+          "discard": "Don't use them",
+          "announce": "Details were read from your resume. Check them before using them.",
+          "chip": "From your resume",
+          "undo": "Undo autofill"
+        },
+        "later": {
+          "title": "Save and finish later",
+          "body": "We keep a draft for 14 days and email a link that works once to {email}. Your consent, voluntary self-identification answers and photo are not saved, and the company does not see drafts.",
+          "submit": "Email me a link",
+          "sending": "Saving…",
+          "sent": "If {email} can receive it, a link is on its way. It can take a few minutes. After several requests, use the newest email.",
+          "offline": "No connection. Nothing was saved on the server; try again when you're online.",
+          "errors": {
+            "closed": "This job no longer accepts applications.",
+            "invalid": "The draft could not be saved. Check your name and email.",
+            "captcha": "Complete the verification at the end of the form, then try again.",
+            "busy": "Too many requests. Try again in an hour.",
+            "unavailable": "Links cannot be emailed right now."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {# thing left to fill in} other {# things left to fill in}}",
+          "ready": "Everything required is filled in"
         }
       }
     },
@@ -14029,7 +14114,8 @@
         "offerReminder": "Offer reminder",
         "candidateBulk": "Message to candidate",
         "applicationAlreadyReceived": "Repeated application notice",
-        "candidateFirstEntryLink": "New sign-in link"
+        "candidateFirstEntryLink": "New sign-in link",
+        "applicationDraftLink": "Application draft link"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -15898,7 +15984,9 @@
         "selfId": {
           "consentRequired": "Tick the box to share your self-identification answers, or leave those questions blank.",
           "invalidAnswer": "One of the self-identification answers is not a valid option."
-        }
+        },
+        "jobClosed": "This job no longer accepts applications, so nothing was sent.",
+        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off."
       },
       "validation": {
         "urlInvalid": "Enter a valid URL.",

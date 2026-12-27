@@ -3663,6 +3663,21 @@
         "expiredBody": "Links sind 7 Tage gültig. Du kannst an dieselbe E-Mail-Adresse einen neuen anfordern.",
         "renew": "Neuen Link senden",
         "signInInstead": "Anders anmelden"
+      },
+      "resumeDraft": {
+        "validTitle": "Bewerbung fortsetzen",
+        "validBody": "Dein Entwurf für {job} bei {company}, gespeichert am {date}.",
+        "validNote": "Dieser Link funktioniert einmal. Wenn du das nicht warst, schließe diese Seite.",
+        "submit": "Weiter",
+        "usedTitle": "Dieser Link wurde bereits verwendet",
+        "usedBody": "Jeder Link öffnet den Entwurf einmal. Du kannst einen neuen an dieselbe E-Mail-Adresse anfordern.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Du kannst einen neuen an dieselbe E-Mail-Adresse anfordern.",
+        "renew": "Neuen Link senden",
+        "openForm": "Bewerbungsformular öffnen",
+        "closedTitle": "Für diese Stelle werden keine Bewerbungen mehr angenommen",
+        "closedBody": "Dein Entwurf für {job} bei {company} wurde nie gesendet. Er wird am {date} gelöscht.",
+        "closedSubmit": "Entwurf jetzt löschen"
       }
     }
   },
@@ -4337,6 +4352,76 @@
           "cancel": "Abbrechen",
           "hired": "{name} wurde eingestellt.",
           "failed": "Kandidat:in konnte nicht eingestellt werden."
+        }
+      },
+      "drafts": {
+        "offline": "Du bist offline. Deine Eingaben bleiben auf diesem Gerät; sende sie, sobald du wieder online bist.",
+        "offlineNotKept": "Du bist offline. Lass diese Seite geöffnet und sende, sobald du wieder online bist.",
+        "sentElsewhere": "Du hast diese Bewerbung bereits in einem anderen Tab abgeschickt. Du musst sie nicht noch einmal senden.",
+        "linkFailed": "Der gespeicherte Entwurf konnte hier nicht geöffnet werden. Fordere über „Speichern und später fertigstellen“ einen neuen Link an.",
+        "restored": "Wir haben deine Eingaben vom {date} wiederhergestellt. Prüfe sie vor dem Absenden.",
+        "restoredFromLink": "Das ist dein gespeicherter Entwurf vom {date}. Prüfe ihn vor dem Absenden.",
+        "resumeMissing": "Deine Lebenslaufdatei ist nicht mehr verfügbar. Wähle sie erneut aus.",
+        "changed": {
+          "title": "Das Formular hat sich seitdem geändert",
+          "questions": "Diese Fragen sind jetzt anders formuliert, beantworte sie deshalb neu: {questions}",
+          "removed": "{count, plural, one {# von dir beantwortete Frage wird nicht mehr gestellt.} other {# von dir beantwortete Fragen werden nicht mehr gestellt.}}",
+          "required": "Jetzt Pflichtangaben: {fields}",
+          "consent": "Der Datenschutztext wurde aktualisiert. Lies ihn erneut, bevor du zustimmst."
+        },
+        "startOver": "Löschen und neu beginnen",
+        "pending": {
+          "title": "Auf diesem Gerät wurde eine Bewerbung begonnen",
+          "body": "Sie wurde zuletzt am {date} geändert. Wenn es deine ist, gib die verwendete E-Mail-Adresse ein. Wenn nicht, lösche sie.",
+          "email": "Verwendete E-Mail-Adresse",
+          "wrong": "Das ist nicht die Adresse in diesem Entwurf.",
+          "continue": "Weiter"
+        },
+        "keptNotice": "Damit beim Neuladen nichts verloren geht, werden deine Angaben bis zu 7 Tage in diesem Browser gespeichert.",
+        "notKeptNotice": "Auf diesem Gerät wird nichts gespeichert. Beim Neuladen ist das Formular leer.",
+        "dontKeep": "Gemeinsam genutzter Computer: nichts auf diesem Gerät speichern",
+        "uploadLater": "Der Upload wurde nicht abgeschlossen. Die Datei bleibt ausgewählt und wird mit deiner Bewerbung gesendet.",
+        "uploading": "Dein Lebenslauf wird hochgeladen: {percent} %",
+        "uploadLabel": "Upload des Lebenslaufs",
+        "submitOffline": "Du bist offline, deshalb wurde nichts gesendet. Sende erneut, sobald du wieder online bist.",
+        "submitLost": "Die Verbindung wurde unterbrochen. Sende erneut: Es entsteht keine zweite Bewerbung.",
+        "ai": {
+          "notice": "Ein KI-Anbieter liest deinen Lebenslauf, um dieses Formular auszufüllen.",
+          "without": "Ohne KI auslesen"
+        },
+        "review": {
+          "title": "Prüfe, was aus deinem Lebenslauf gelesen wurde",
+          "readByAi": "Ein KI-Anbieter hat diese Angaben gelesen und kann sich geirrt haben. Erst wenn du sie übernimmst, wird etwas ausgefüllt.",
+          "readByRules": "Diese Angaben wurden ohne KI mit einfachen Textregeln gelesen. Erst wenn du sie übernimmst, wird etwas ausgefüllt.",
+          "use": "{field} übernehmen",
+          "kept": "Deine eigenen Eingaben bleiben unverändert: {fields}.",
+          "alsoSent": "Wird außerdem mit deiner Bewerbung gesendet:",
+          "years": "{years}+ Jahre Berufserfahrung",
+          "remove": "{value} entfernen",
+          "accept": "Diese Angaben übernehmen",
+          "discard": "Nicht übernehmen",
+          "announce": "Aus deinem Lebenslauf wurden Angaben gelesen. Prüfe sie, bevor du sie übernimmst.",
+          "chip": "Aus deinem Lebenslauf",
+          "undo": "Automatisches Ausfüllen rückgängig machen"
+        },
+        "later": {
+          "title": "Speichern und später fertigstellen",
+          "body": "Wir speichern einen Entwurf 14 Tage lang und senden einen einmal nutzbaren Link an {email}. Deine Einwilligung, freiwillige Angaben zur Selbstauskunft und dein Foto werden nicht gespeichert, und das Unternehmen sieht keine Entwürfe.",
+          "submit": "Link per E-Mail senden",
+          "sending": "Wird gespeichert …",
+          "sent": "Wenn {email} E-Mails empfangen kann, ist ein Link unterwegs. Das kann ein paar Minuten dauern. Nach mehreren Anfragen nutze die neueste E-Mail.",
+          "offline": "Keine Verbindung. Auf dem Server wurde nichts gespeichert; versuche es erneut, wenn du online bist.",
+          "errors": {
+            "closed": "Für diese Stelle werden keine Bewerbungen mehr angenommen.",
+            "invalid": "Der Entwurf konnte nicht gespeichert werden. Prüfe Name und E-Mail.",
+            "captcha": "Schließe die Überprüfung am Ende des Formulars ab und versuche es erneut.",
+            "busy": "Zu viele Anfragen. Versuche es in einer Stunde erneut.",
+            "unavailable": "Links können gerade nicht per E-Mail versendet werden."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Noch # Angabe offen} other {Noch # Angaben offen}}",
+          "ready": "Alle Pflichtangaben sind ausgefüllt"
         }
       }
     },
@@ -14029,7 +14114,8 @@
         "offerReminder": "Angebotserinnerung",
         "candidateBulk": "Nachricht an Kandidaten",
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
-        "candidateFirstEntryLink": "Neuer Anmeldelink"
+        "candidateFirstEntryLink": "Neuer Anmeldelink",
+        "applicationDraftLink": "Link zu einem Bewerbungsentwurf"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -15898,7 +15984,9 @@
         "selfId": {
           "consentRequired": "Setze das Häkchen, um deine Antworten zur Selbstauskunft zu teilen, oder lass diese Fragen leer.",
           "invalidAnswer": "Eine der Antworten zur Selbstauskunft ist keine gültige Option."
-        }
+        },
+        "jobClosed": "Für diese Stelle werden keine Bewerbungen mehr angenommen, deshalb wurde nichts gesendet.",
+        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast."
       },
       "validation": {
         "urlInvalid": "Gib eine gültige URL ein.",

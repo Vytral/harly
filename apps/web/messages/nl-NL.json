@@ -3663,6 +3663,21 @@
         "expiredBody": "Links werken 7 dagen. Je kunt op hetzelfde e-mailadres een nieuwe aanvragen.",
         "renew": "Stuur me een nieuwe link",
         "signInInstead": "Op een andere manier inloggen"
+      },
+      "resumeDraft": {
+        "validTitle": "Ga verder met je sollicitatie",
+        "validBody": "Je concept voor {job} bij {company}, opgeslagen op {date}.",
+        "validNote": "Deze link werkt één keer. Was jij dit niet, sluit dan deze pagina.",
+        "submit": "Doorgaan",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Elke link opent het concept één keer. Je kunt een nieuwe aanvragen op hetzelfde adres.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Je kunt een nieuwe aanvragen op hetzelfde adres.",
+        "renew": "Stuur me een nieuwe link",
+        "openForm": "Sollicitatieformulier openen",
+        "closedTitle": "Voor deze vacature kun je niet meer solliciteren",
+        "closedBody": "Je concept voor {job} bij {company} is nooit verstuurd. Het wordt op {date} verwijderd.",
+        "closedSubmit": "Concept nu verwijderen"
       }
     }
   },
@@ -4337,6 +4352,76 @@
           "cancel": "Annuleren",
           "hired": "{name} is aangenomen.",
           "failed": "De kandidaat kon niet worden aangenomen."
+        }
+      },
+      "drafts": {
+        "offline": "Je bent offline. Wat je typt blijft op dit apparaat; verstuur het zodra je weer online bent.",
+        "offlineNotKept": "Je bent offline. Houd deze pagina open en verstuur zodra je weer online bent.",
+        "sentElsewhere": "Je hebt deze sollicitatie al vanuit een ander tabblad verstuurd. Je hoeft haar niet opnieuw te sturen.",
+        "linkFailed": "We konden het opgeslagen concept hier niet openen. Vraag een nieuwe link aan met ‘Opslaan en later afmaken’.",
+        "restored": "We hebben hersteld wat je op {date} hebt ingevuld. Controleer het voor je verstuurt.",
+        "restoredFromLink": "Dit is het concept dat je op {date} hebt opgeslagen. Controleer het voor je verstuurt.",
+        "resumeMissing": "Je cv-bestand is niet meer beschikbaar. Kies het opnieuw.",
+        "changed": {
+          "title": "Het formulier is sindsdien gewijzigd",
+          "questions": "Deze vragen zijn nu anders verwoord, beantwoord ze opnieuw: {questions}",
+          "removed": "{count, plural, one {# vraag die je had beantwoord wordt niet meer gesteld.} other {# vragen die je had beantwoord worden niet meer gesteld.}}",
+          "required": "Nu verplicht: {fields}",
+          "consent": "De privacytekst is bijgewerkt. Lees hem opnieuw voor je akkoord gaat."
+        },
+        "startOver": "Verwijderen en opnieuw beginnen",
+        "pending": {
+          "title": "Op dit apparaat is een sollicitatie begonnen",
+          "body": "Laatst gewijzigd op {date}. Is ze van jou, vul dan het gebruikte e-mailadres in. Zo niet, verwijder ze.",
+          "email": "Gebruikt e-mailadres",
+          "wrong": "Dat is niet het adres in dit concept.",
+          "continue": "Doorgaan"
+        },
+        "keptNotice": "Zodat herladen niets wist, worden je antwoorden maximaal 7 dagen in deze browser bewaard.",
+        "notKeptNotice": "Er wordt niets op dit apparaat bewaard. Herladen maakt het formulier leeg.",
+        "dontKeep": "Gedeelde computer: niets op dit apparaat bewaren",
+        "uploadLater": "Het uploaden is niet voltooid. Het bestand blijft gekozen en gaat mee met je sollicitatie.",
+        "uploading": "Je cv wordt geüpload: {percent} %",
+        "uploadLabel": "Cv uploaden",
+        "submitOffline": "Je bent offline, dus er is niets verstuurd. Verstuur opnieuw zodra je online bent.",
+        "submitLost": "De verbinding viel weg. Verstuur opnieuw: er ontstaat geen tweede sollicitatie.",
+        "ai": {
+          "notice": "Een AI-aanbieder leest je cv om dit formulier in te vullen.",
+          "without": "Zonder AI uitlezen"
+        },
+        "review": {
+          "title": "Controleer wat uit je cv is gelezen",
+          "readByAi": "Een AI-aanbieder heeft deze gegevens gelezen en kan zich vergist hebben. Er wordt niets ingevuld tot je akkoord gaat.",
+          "readByRules": "Deze gegevens zijn zonder AI gelezen, met eenvoudige tekstregels. Er wordt niets ingevuld tot je akkoord gaat.",
+          "use": "{field} gebruiken",
+          "kept": "Wat je zelf typte blijft staan: {fields}.",
+          "alsoSent": "Gaat ook mee met je sollicitatie:",
+          "years": "{years}+ jaar ervaring",
+          "remove": "{value} verwijderen",
+          "accept": "Deze gegevens gebruiken",
+          "discard": "Niet gebruiken",
+          "announce": "Er zijn gegevens uit je cv gelezen. Controleer ze voor je ze gebruikt.",
+          "chip": "Uit je cv",
+          "undo": "Automatisch invullen ongedaan maken"
+        },
+        "later": {
+          "title": "Opslaan en later afmaken",
+          "body": "We bewaren een concept 14 dagen en mailen een eenmalige link naar {email}. Je toestemming, vrijwillige zelfidentificatie en foto worden niet opgeslagen, en het bedrijf ziet geen concepten.",
+          "submit": "Mail mij een link",
+          "sending": "Opslaan…",
+          "sent": "Als {email} e-mail kan ontvangen, is er een link onderweg. Dat kan een paar minuten duren. Gebruik na meerdere aanvragen de nieuwste e-mail.",
+          "offline": "Geen verbinding. Er is niets op de server opgeslagen; probeer het opnieuw als je online bent.",
+          "errors": {
+            "closed": "Voor deze vacature kun je niet meer solliciteren.",
+            "invalid": "Het concept kon niet worden opgeslagen. Controleer je naam en e-mail.",
+            "captcha": "Rond de verificatie onderaan het formulier af en probeer het opnieuw.",
+            "busy": "Te veel aanvragen. Probeer het over een uur opnieuw.",
+            "unavailable": "Links kunnen nu niet worden gemaild."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Nog # veld in te vullen} other {Nog # velden in te vullen}}",
+          "ready": "Alle verplichte velden zijn ingevuld"
         }
       }
     },
@@ -14029,7 +14114,8 @@
         "offerReminder": "Herinnering voor aanbod",
         "candidateBulk": "Bericht aan kandidaat",
         "applicationAlreadyReceived": "Melding van dubbele sollicitatie",
-        "candidateFirstEntryLink": "Nieuwe inloglink"
+        "candidateFirstEntryLink": "Nieuwe inloglink",
+        "applicationDraftLink": "Link naar een sollicitatieconcept"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -15898,7 +15984,9 @@
         "selfId": {
           "consentRequired": "Vink het vakje aan om je antwoorden op de zelfidentificatie te delen, of laat die vragen leeg.",
           "invalidAnswer": "Een van de antwoorden op de zelfidentificatie is geen geldige optie."
-        }
+        },
+        "jobClosed": "Voor deze vacature kun je niet meer solliciteren, dus er is niets verstuurd.",
+        "formChanged": "Het formulier is gewijzigd terwijl de pagina openstond, dus er is niets verstuurd. Herlaad de pagina: wat je typte blijft op dit apparaat, tenzij je dat hebt uitgezet."
       },
       "validation": {
         "urlInvalid": "Voer een geldige URL in.",

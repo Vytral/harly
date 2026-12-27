@@ -276,6 +276,12 @@
       "subject": "Seu novo link de acesso para {company}",
       "heading": "Aqui está seu novo link",
       "body": "Você pediu um novo link para ver sua candidatura na {company}. Se não pediu, ignore este e-mail."
+    },
+    "resumeDraft": {
+      "subject": "Continue sua candidatura para {job}",
+      "heading": "Termine sua candidatura",
+      "body": "Alguém, provavelmente você, salvou um rascunho de candidatura para {job} na {company}. O link funciona uma vez. Guardamos o rascunho até {date} e depois apagamos. Nada foi enviado à empresa. Se não foi você, ignore este e-mail.",
+      "button": "Continuar a candidatura"
     }
   }
 }
