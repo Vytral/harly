@@ -1436,32 +1436,14 @@ function ToolResultCard({
     );
   }
 
-  // Bulk score result → succeeded / remaining summary
+  // Bulk score result: how many were queued.
   if (toolName === "bulkScoreJob" && o.ok === true) {
     return (
       <Card className="flex-row flex-wrap gap-3 border-border/70 p-3 shadow-none">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-            {String(o.succeeded ?? 0)}
-          </span>
-          <span className="text-[11px] text-muted-foreground">{t("scored")}</span>
+          <span className="text-[15px] font-semibold tabular-nums">{String(o.queued ?? 0)}</span>
+          <span className="text-[11px] text-muted-foreground">{t("queued")}</span>
         </div>
-        {Number(o.failed ?? 0) > 0 && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              {String(o.failed)}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{t("failed")}</span>
-          </div>
-        )}
-        {Number(o.remaining ?? 0) > 0 && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tabular-nums">
-              {String(o.remaining)}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{t("remaining")}</span>
-          </div>
-        )}
       </Card>
     );
   }

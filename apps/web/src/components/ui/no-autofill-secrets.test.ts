@@ -18,6 +18,8 @@ const REAL_PASSWORD_FILES = new Set([
   "features/portal/PortalLoginForm.tsx",
   "features/portal/PortalSecurityCard.tsx",
   "features/security/TwoFactorCard.tsx",
+  // The candidate's own password, asked again to move their account.
+  "features/portal/PortalEmailChangeCard.tsx",
   "features/workspaces/MembersSection.tsx",
   "features/workspaces/InviteOnboard.tsx",
   "app/(public)/setup/SetupClaimForm.tsx",

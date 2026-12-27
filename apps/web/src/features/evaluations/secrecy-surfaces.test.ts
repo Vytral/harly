@@ -17,11 +17,11 @@ const DB_IMPORT = /import\s*(?:type\s*)?\{[^}]*\}\s*from\s*"@harly\/db"|\{[^}]*\
 const READERS: Record<string, string> = {
   "features/automations/conditions.ts": "blanks text for `outside`",
   "features/candidates/actions.ts": "email draft: blanks text for `outside`",
-  "features/candidates/ai-actions.ts": "reads application ids and versions only",
   "features/candidates/data.ts": "blanks text for members without jobs:view",
   "features/candidates/lifecycle/evaluations.ts": "moves rows; export text is blanked, labels and results kept (12a)",
   "features/candidates/retention.ts": "deletes rows, returns nothing",
   "features/evaluations/reviews.ts": "writes reviews; refuses a member who cannot read the criteria",
+  "features/evaluations/run-estimate.ts": "criterion text is only measured; returns counts",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
   "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",

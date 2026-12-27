@@ -36,6 +36,9 @@ import {
   LoaderCircleIcon,
   IdCardIcon,
 } from "lucide-react";
+import { Callout } from "@/components/ui/callout";
+import { PortalFacts } from "@/features/portal-setup/PortalFacts";
+import type { PortalOverview } from "@/features/portal-setup/overview-model";
 import { SaveError } from "@/components/ui/save-error";
 import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
@@ -139,7 +142,7 @@ function OAuthProviderSection({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3.5">
       <div className="flex items-center gap-3">
         <span className="flex size-8 items-center justify-center rounded-lg border bg-muted/50">
           <Logo className="size-4" />
@@ -149,7 +152,7 @@ function OAuthProviderSection({
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
       </div>
-          <SaveError failure={saveFailure} />
+      <SaveError failure={saveFailure} />
       <div className="flex items-center gap-2">
         {configured ? (
           <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
@@ -260,7 +263,7 @@ function OAuthProviderSection({
 }
 
 export function CandidatePortalCard({
-  enabled,
+  overview,
   canEdit,
   googleConfigured,
   googleClientId,
@@ -273,13 +276,13 @@ export function CandidatePortalCard({
   showHiringTeam,
   responseDays,
   candidateMessages,
+  candidateWithdraw,
   authConfig,
   authRequirements,
 }: {
   authConfig: PortalAuthConfig;
   authRequirements: PortalAuthRequirements;
-  enabled: boolean;
-  emailEnabled: boolean;
+  overview: PortalOverview;
   canEdit: boolean;
   googleConfigured: boolean;
   googleClientId: string;
@@ -292,6 +295,7 @@ export function CandidatePortalCard({
   showHiringTeam: boolean;
   responseDays: number | null;
   candidateMessages: boolean;
+  candidateWithdraw: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
   const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
@@ -300,6 +304,8 @@ export function CandidatePortalCard({
   const enabledMethodTitles = (Object.keys(authConfig) as (keyof PortalAuthConfig)[])
     .filter((key) => authConfig[key])
     .map((key) => tMethods(`methods.${key}.title`));
+  const tSetup = useTranslations("features.portalSetup");
+  const { enabled, takenByAnother } = overview;
   const [optimisticEnabled, setOptimisticEnabled] = useState(enabled);
   const [optimisticStatus, setOptimisticStatus] = useState(
     showApplicationStatus,
@@ -308,6 +314,7 @@ export function CandidatePortalCard({
     showHiringTeam,
   );
   const [optimisticMessages, setOptimisticMessages] = useState(candidateMessages);
+  const [optimisticWithdraw, setOptimisticWithdraw] = useState(candidateWithdraw);
   const [toggling, startToggle] = useSafeToggle();
   const [savingUi, startSaveUi] = useSafeToggle();
 
@@ -333,6 +340,7 @@ export function CandidatePortalCard({
     showApplicationStatus: boolean;
     showHiringTeam: boolean;
     candidateMessages?: boolean;
+    candidateWithdraw?: boolean;
   }) {
     startSaveUi(async () => {
       const result = await savePortalUiOptionsAction(next);
@@ -340,6 +348,7 @@ export function CandidatePortalCard({
         setOptimisticStatus(showApplicationStatus);
         setOptimisticHiringTeam(showHiringTeam);
         setOptimisticMessages(candidateMessages);
+        setOptimisticWithdraw(candidateWithdraw);
         toast.error(result.error ?? t("updateFailed"));
         return;
       }
@@ -348,6 +357,16 @@ export function CandidatePortalCard({
       setOptimisticStatus(showApplicationStatus);
       setOptimisticHiringTeam(showHiringTeam);
       setOptimisticMessages(candidateMessages);
+      setOptimisticWithdraw(candidateWithdraw);
+    });
+  }
+
+  function toggleWithdraw(next: boolean) {
+    setOptimisticWithdraw(next);
+    saveUiOptions({
+      showApplicationStatus: optimisticStatus,
+      showHiringTeam: optimisticHiringTeam,
+      candidateWithdraw: next,
     });
   }
 
@@ -391,9 +410,10 @@ export function CandidatePortalCard({
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
                   <Switch
                     checked={optimisticEnabled}
-                    disabled={toggling}
+                    disabled={toggling || (takenByAnother && !optimisticEnabled)}
                     onCheckedChange={toggleEnabled}
                     aria-label={t("enablePortalAria")}
+                    aria-describedby={takenByAnother ? "portal-taken" : undefined}
                   />
                   <span className="text-muted-foreground">
                     {optimisticEnabled ? t("on") : t("off")}
@@ -403,18 +423,39 @@ export function CandidatePortalCard({
             }
           />
 
-          {optimisticEnabled ? (
+          {takenByAnother ? (
+            <Callout id="portal-taken" tone={optimisticEnabled ? "warning" : "info"} className="mt-4">
+              {tSetup(optimisticEnabled ? "twoPortals" : "taken")}
+            </Callout>
+          ) : null}
+
+          {optimisticEnabled && !takenByAnother ? (
             <div className="mt-4 rounded-xl border bg-muted/30 px-4 py-3">
               <p className="text-xs text-muted-foreground">
                 {t("portalUrlLabel")}{" "}
                 <Link
                   href={"/portal/login" as Route}
                   target="_blank"
-                  className="font-mono text-xs text-primary underline-offset-2 hover:underline"
+                  className="break-all font-mono text-xs text-primary underline-offset-2 hover:underline"
                 >
                   {appUrl}/portal
                 </Link>
               </p>
+            </div>
+          ) : null}
+
+          {optimisticEnabled && !overview.emailReady ? (
+            <Callout tone="warning" className="mt-3" title={tSetup("noEmailTitle")}>
+              {tSetup("noEmailSettings")}{" "}
+              <Link href={"/settings/email" as Route} className="font-medium text-primary underline underline-offset-2">
+                {tSetup("setUpEmail")}
+              </Link>
+            </Callout>
+          ) : null}
+
+          {!optimisticEnabled && !takenByAnother ? (
+            <div className="mt-4 rounded-xl border bg-muted/30 p-4">
+              <PortalFacts overview={overview} inSettings />
             </div>
           ) : null}
 
@@ -491,6 +532,9 @@ export function CandidatePortalCard({
         <h2 className="mb-3 text-sm font-semibold tracking-tight text-near-ink">
           {t("portalOptionsHeading")}
         </h2>
+        {optimisticEnabled ? null : (
+          <p className="-mt-2 mb-3 text-xs text-muted-foreground">{t("optionsWhenOff")}</p>
+        )}
         <Card className="gap-0 p-0">
           <SettingRows>
             <SettingRow
@@ -508,6 +552,7 @@ export function CandidatePortalCard({
                 />
               }
             />
+            <ResponseDaysRow saved={responseDays} disabled={!canEdit || !optimisticStatus} />
             <SettingRow
               htmlFor="portal-show-team"
               descriptionId="portal-show-team-desc"
@@ -523,7 +568,6 @@ export function CandidatePortalCard({
                 />
               }
             />
-            <ResponseDaysRow saved={responseDays} disabled={!canEdit || !optimisticStatus} />
             <SettingRow
               htmlFor="portal-messages"
               descriptionId="portal-messages-desc"
@@ -535,6 +579,21 @@ export function CandidatePortalCard({
                   aria-describedby="portal-messages-desc"
                   checked={optimisticMessages}
                   onCheckedChange={toggleMessages}
+                  disabled={!canEdit || savingUi}
+                />
+              }
+            />
+            <SettingRow
+              htmlFor="portal-withdraw"
+              descriptionId="portal-withdraw-desc"
+              title={t("withdrawTitle")}
+              description={t("withdrawDescription")}
+              control={
+                <Switch
+                  id="portal-withdraw"
+                  aria-describedby="portal-withdraw-desc"
+                  checked={optimisticWithdraw}
+                  onCheckedChange={toggleWithdraw}
                   disabled={!canEdit || savingUi}
                 />
               }

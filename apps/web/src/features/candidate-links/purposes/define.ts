@@ -1,0 +1,46 @@
+import type { CandidateLink, CandidateLinkPurpose, db } from "@harly/db";
+
+import type { CandidateLinkState } from "../service";
+
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export type CandidateLinkView = {
+  title: string;
+  body: string;
+  note?: string;
+  /** Button label. On a valid link it redeems; otherwise it asks for a new one. */
+  submit?: string;
+  /** A way on that changes nothing. */
+  action?: { href: string; label: string };
+  /** Redeeming signs this candidate in: the page warns whoever is signed in as someone else. */
+  signsIn?: { candidateId: string };
+};
+
+export type CandidateLinkOutcome = {
+  /** The session is started once the link is spent. */
+  signIn?: { candidateId: string; workspaceId: string };
+  /** A path built here, never from the request. Default: the link's own page. */
+  redirectTo?: string;
+};
+
+export type CandidateLinkPurposeHandler<Prepared = unknown> = {
+  purpose: CandidateLinkPurpose;
+  /** Opening the link: no writes. Null shows the same page as an unknown link. */
+  describe(link: CandidateLink, state: CandidateLinkState): Promise<CandidateLinkView | null>;
+  /**
+   * What redeeming needs from outside the transaction (settings, providers),
+   * read before it opens. Null refuses.
+   */
+  prepare(link: CandidateLink): Promise<Prepared | null>;
+  /**
+   * Runs in the transaction that spent the link, and may only use `tx`: asking
+   * the pool for a second connection here deadlocks under load. Null refuses
+   * and keeps the link unspent.
+   */
+  redeem(tx: Tx, link: CandidateLink, prepared: Prepared): Promise<CandidateLinkOutcome | null>;
+  /** Sends a replacement for a used or expired link. Silent. */
+  renew?(link: CandidateLink): Promise<void>;
+};
+
+export const defineLinkPurpose = <Prepared>(handler: CandidateLinkPurposeHandler<Prepared>) =>
+  handler as CandidateLinkPurposeHandler;

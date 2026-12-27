@@ -10,6 +10,7 @@ import {
   mailThreads,
   type NewMailMessage,
 } from "@harly/db";
+import { redactCandidateLinks } from "@/lib/candidate-link-redaction";
 
 export type MailSource = "imap" | "legacy-webhook" | "provider" | "smtp";
 
@@ -234,8 +235,8 @@ export async function insertCanonicalMessage(input: CanonicalMessageInput) {
     fromEmail: input.fromEmail,
     toEmails: input.toEmails,
     subject: input.subject || "(No subject)",
-    textBody: input.textBody,
-    htmlBody: input.htmlBody ?? null,
+    textBody: redactCandidateLinks(input.textBody),
+    htmlBody: redactCandidateLinks(input.htmlBody ?? null),
     receivedAt: input.receivedAt,
     readAt: input.readAt ?? null,
   };

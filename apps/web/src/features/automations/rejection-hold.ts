@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { applications, candidates, db, workflowRuns } from "@harly/db";
 
@@ -32,6 +32,8 @@ type Run = {
   parentRunId: string | null;
   triggerEvent: string;
   triggerPayload: unknown;
+  sourceEventId?: string | null;
+  startedAt?: Date;
 };
 
 /**
@@ -85,7 +87,40 @@ async function candidateEmailOf(
 }
 
 /**
- * Whether a step must wait for, or give up because of, a delayed rejection.
+ * Whether the candidate withdrew this application after what started the run.
+ * Work queued before that must not write to them or move their application
+ * again; what happens afterwards, the withdrawal included, runs as usual.
+ */
+async function candidateWithdrewSince(
+  database: typeof db,
+  workspaceId: string,
+  applicationId: string,
+  run: Run,
+): Promise<boolean> {
+  // Compared in the database, to its own precision: the events of the
+  // withdrawal carry the same `now()` as its activity entry.
+  const startedAt = run.startedAt?.toISOString() ?? null;
+  const rows = (await database.execute(sql`
+    select 1 from "activity_events" a
+    where a."workspace_id" = ${workspaceId}
+      and a."entity_type" = 'application'
+      and a."entity_id" = ${applicationId}
+      and a."type" = 'application.withdrawn'
+      and a."metadata"->>'via' = 'candidate'
+      and a."created_at" > coalesce(
+        (select e."created_at" from "domain_event_outbox" e
+          where e."workspace_id" = ${workspaceId} and e."event_id"::text = ${run.sourceEventId ?? null}
+          limit 1),
+        ${startedAt}::timestamptz
+      )
+    limit 1
+  `)) as unknown as unknown[];
+  return rows.length > 0;
+}
+
+/**
+ * Whether a step must wait for, or give up because of, a delayed rejection or
+ * a withdrawal by the candidate.
  * Ask right before running the step.
  *
  * A rejection committed after this answer is not a leak: the step was due while
@@ -125,6 +160,13 @@ export async function rejectionHold(request: {
     })
   ) {
     return null;
+  }
+
+  if (
+    target.applicationId &&
+    (await candidateWithdrewSince(database, workspaceId, target.applicationId, request.run))
+  ) {
+    return { kind: "drop", code: REJECTION_HOLD_CODES.candidateWithdrew };
   }
 
   const behind = await rejectionsBehind(database, workspaceId, request.run);

@@ -44,6 +44,7 @@ import {
   type CandidateFilterKey,
 } from "@/features/filters/candidate-filter";
 import { loadCandidateRowsAction } from "@/features/filters/actions";
+import { UNAVAILABLE_ID } from "@/features/saved-views/shared";
 import { useFacets } from "@/features/filters/use-facets";
 import { useEnumLabels } from "@/lib/enum-labels";
 import { reviewSessionHref } from "@/features/review-session/shared";
@@ -385,7 +386,8 @@ export function CandidatesTable({
     // What is already chosen is listed even before its options arrive.
     for (const value of url.values[key]) {
       if (!options.some((option) => option.value === value)) {
-        options.push({ value, label: extra.find((option) => option.value === value)?.label ?? value });
+        const unavailable = value === UNAVAILABLE_ID ? tFilter("unavailable") : value;
+        options.push({ value, label: extra.find((option) => option.value === value)?.label ?? unavailable });
       }
     }
     return { options, loading: loaded === "loading" };

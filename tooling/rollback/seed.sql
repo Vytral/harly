@@ -99,7 +99,8 @@ insert into domain_event_outbox (id, event_id, workspace_id, event_name, event_v
 insert into email_outbox (id, workspace_id, kind, payload, dedupe_key, send_at, candidate_id, application_id) values
   ('70000000-0000-4000-8000-000000000701', 'rb-ws', 'pipeline.rejected', '{"candidateEmail":"held@rollback.invalid-mail.test","candidateName":"Held Person","applicationId":"70000000-0000-4000-8000-000000000203","jobTitle":"Field Engineer","stageId":"70000000-0000-4000-8000-000000000014","workspaceName":"Rollback Works","type":"rejected"}', 'rb-held', now() + interval '1 hour', '70000000-0000-4000-8000-000000000103', '70000000-0000-4000-8000-000000000203'),
   ('70000000-0000-4000-8000-000000000702', 'rb-ws', 'interview.invitation', '{"candidateEmail":"asked@rollback.invalid-mail.test","applicationId":"70000000-0000-4000-8000-000000000205"}', 'rb-newkind', null, '70000000-0000-4000-8000-000000000105', '70000000-0000-4000-8000-000000000205'),
-  ('70000000-0000-4000-8000-000000000703', 'rb-ws', 'team.digest', '{"to":"owner@rollback.invalid-mail.test"}', 'rb-digest', null, null, null);
+  ('70000000-0000-4000-8000-000000000703', 'rb-ws', 'team.digest', '{"to":"owner@rollback.invalid-mail.test"}', 'rb-digest', null, null, null),
+  ('70000000-0000-4000-8000-000000000704', 'rb-ws', 'candidate.entry.link', '{"candidateEmail":"asked@rollback.invalid-mail.test"}', 'rb-first-entry', null, '70000000-0000-4000-8000-000000000105', null);
 
 -- CAN: consent types, portal links, drafts, alerts, requests, surveys.
 insert into consent_records (workspace_id, candidate_id, consent_type, consent_text, granted)
@@ -136,6 +137,8 @@ insert into interview_syncs (id, workspace_id, interview_id, provider, status)
 -- INT: a finished import, one holding a source credential past its lifetime, new key scopes, webhook filters.
 insert into import_runs (id, workspace_id, source, status, credentials_ciphertext, credentials_iv, credentials_tag, credentials_expire_at)
   values ('70000000-0000-4000-8000-000000000901', 'rb-ws', 'greenhouse', 'needs_auth', 'CREDENTIAL-CANARY', 'iv', 'tag', now() - interval '1 hour');
+insert into import_items (workspace_id, run_id, entity, external_id, candidate_email, data)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000901', 'candidate', 'rb-1', 'staged@rollback.invalid-mail.test', '{"values":{}}');
 insert into api_keys (id, workspace_id, name, type, prefix, last4, hashed_key, scopes)
   values ('70000000-0000-4000-8000-000000000902', 'rb-ws', 'new scopes', 'secret', 'sk_rb', 'abcd', 'rb-hash', '["members:read","candidates:read"]');
 insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext, secret_iv, secret_tag, paused_at, filters)

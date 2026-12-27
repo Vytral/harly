@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { applyHiringTeamVisibility } from "@/features/portal/hiring-team-visibility";
+import { visibleInterviewerImage, visibleInterviewerName } from "@/features/scheduling/names";
 
 /**
  * Select shape for the interviews a candidate sees in their portal application
@@ -35,8 +36,8 @@ export const portalInterviewSelect = {
   candidateMessage: interviews.candidateMessage,
   candidateConfirmedAt: interviews.candidateConfirmedAt,
   rescheduleRequestedAt: interviews.rescheduleRequestedAt,
-  interviewerName: user.name,
-  interviewerImage: user.image,
+  interviewerName: visibleInterviewerName,
+  interviewerImage: visibleInterviewerImage,
 } as const;
 
 /**

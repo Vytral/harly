@@ -81,6 +81,19 @@ integration("deployment bootstrap concurrency", () => {
       .from(workspaceSettings)
       .innerJoin(organization, eq(organization.id, workspaceSettings.organizationId));
     expect(settings).toEqual([{ channel: "native" }]);
+
+    // The portal is only ever asked about: nothing at install turns it on.
+    const portal = await db
+      .select({
+        enabled: workspaceSettings.candidatePortalEnabled,
+        answeredAt: workspaceSettings.candidatePortalPromptAnsweredAt,
+        methods: workspaceSettings.portalAuthMethods,
+        messages: workspaceSettings.candidateMessagesEnabled,
+        withdraw: workspaceSettings.candidateWithdrawEnabled,
+      })
+      .from(workspaceSettings)
+      .innerJoin(organization, eq(organization.id, workspaceSettings.organizationId));
+    expect(portal).toEqual([{ enabled: false, answeredAt: null, methods: null, messages: true, withdraw: true }]);
   });
 });
 

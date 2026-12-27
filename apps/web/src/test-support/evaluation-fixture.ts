@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { and, asc, eq } from "drizzle-orm";
 import { MockLanguageModelV4 } from "ai/test";
+import { vi } from "vitest";
 
 import {
   activityEvents,
@@ -19,6 +20,8 @@ import {
   jobs,
   workspaceSettings,
 } from "@harly/db";
+
+import { claimDueEvaluationJobs } from "@/features/evaluations/service";
 
 import { createPipelineFixture } from "./pipeline-fixture";
 
@@ -60,12 +63,15 @@ export function checkItems(prompt: string): FakeCheckItem[] {
 export const fakeModel = {
   prompts: [] as string[],
   respond: legacyAnswer as (prompt: string) => string,
+  /** Awaited before each answer: what happens elsewhere while the model works. */
+  meanwhile: null as (() => Promise<unknown>) | null,
   /** Prompts of the second check, kept apart from the evaluation prompts. */
   checks: [] as string[],
   judge: agreeingJudge as (item: FakeCheckItem) => FakeFinding,
   reset() {
     this.prompts = [];
     this.respond = legacyAnswer;
+    this.meanwhile = null;
     this.checks = [];
     this.judge = agreeingJudge;
     claimed.clear();
@@ -132,6 +138,7 @@ export function fakeLanguageModel() {
             : message.content.map((part) => (part.type === "text" ? part.text : "")),
         )
         .join("\n");
+      await fakeModel.meanwhile?.();
       let text: string;
       if (prompt.includes("<<<ITEM ")) {
         fakeModel.checks.push(prompt);
@@ -279,6 +286,28 @@ export async function storedState(workspaceId: string, applicationId: string) {
     (event) => (event.payload as { application?: { id?: string } }).application?.id === applicationId,
   );
   return { row, results, rubrics, activity, events };
+}
+
+/**
+ * What the queue of automatic evaluations would claim now, without claiming it:
+ * other test files have jobs in the same database.
+ */
+export async function claimedByQueue() {
+  const rolledBack = new Error("rolled back");
+  let claimed: Awaited<ReturnType<typeof claimDueEvaluationJobs>> = [];
+  await db
+    .transaction(async (outer) => {
+      const spy = vi
+        .spyOn(db, "transaction")
+        .mockImplementationOnce((work) => outer.transaction(work));
+      claimed = await claimDueEvaluationJobs({ workerId: "queue-probe", limit: 500 });
+      spy.mockRestore();
+      throw rolledBack;
+    })
+    .catch((error) => {
+      if (error !== rolledBack) throw error;
+    });
+  return claimed;
 }
 
 /** Usage rows are written without being awaited. */

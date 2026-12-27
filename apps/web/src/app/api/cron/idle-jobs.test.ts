@@ -21,14 +21,14 @@ vi.mock("@/server/cron-runs", () => ({
   })),
 }));
 
+vi.mock("@/features/candidate-links/service", () => ({ purgeCandidateLinks: async () => 0 }));
+
 import { POST as bulkOperations } from "./bulk-operations/route";
 import { POST as candidateCare } from "./candidate-care/route";
-import { POST as imports } from "./imports/route";
 
 const routes = {
   "bulk-operations": bulkOperations,
   "candidate-care": candidateCare,
-  imports,
 };
 
 function call(job: keyof typeof routes, authorization?: string) {

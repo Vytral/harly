@@ -26,6 +26,8 @@ import {
   getPipelineOverview,
   getTodayInterviews,
 } from "@/features/dashboard/widgets";
+import { PortalInvitation } from "@/features/portal-setup/PortalInvitation";
+import { portalInvitationDue } from "@/features/portal-setup/invitation";
 import { getSetupChecklist } from "@/features/dashboard/setup-checklist";
 import { setupReadsFor, showFirstRunWelcome } from "@/features/onboarding/checklist-model";
 import { REVIEW_QUEUE_HREF } from "@/features/review/rules";
@@ -71,7 +73,7 @@ export default async function DashboardPage({
   // function also gates itself and returns nothing for a caller without access;
   // hiring performance is not requested at all, since it has no empty form.
   const access = await getDashboardWidgetAccess();
-  const [inbox, interviews, scheduling, pipeline, review, myTasks, performance, setup, sampleStatus] =
+  const [inbox, interviews, scheduling, pipeline, review, myTasks, performance, setup, sampleStatus, invitePortal] =
     await Promise.all([
       getInbox(),
       getTodayInterviews(),
@@ -82,6 +84,7 @@ export default async function DashboardPage({
       access.performance ? getHiringPerformance() : null,
       setupReads.checklist ? getSetupChecklist() : null,
       setupReads.sampleStatus ? getSampleDataStatus(organization.id) : null,
+      canManageSetup && !demo ? portalInvitationDue(organization.id) : false,
     ]);
   const sampleDataActive = setup?.sampleDataActive ?? sampleStatus?.active ?? false;
   const firstRun = !!setup && showFirstRunWelcome({
@@ -144,6 +147,12 @@ export default async function DashboardPage({
       {setup && setup.showCard ? (
         <div className="mt-5">
           <SetupChecklistCard checklist={setup} />
+        </div>
+      ) : null}
+
+      {invitePortal ? (
+        <div className="mt-5">
+          <PortalInvitation />
         </div>
       ) : null}
 

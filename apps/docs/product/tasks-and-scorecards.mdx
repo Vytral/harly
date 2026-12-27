@@ -1,6 +1,6 @@
 ---
 title: "Tasks and scorecards"
-description: "Assign follow-up tasks to hiring team members and collect structured, comparable interview feedback with scorecards that plug into every candidate record."
+description: "Assign follow-up tasks to hiring team members and collect interview feedback with scorecards on the job's criteria, with blind review."
 ---
 
 Tasks track the work a hire needs; scorecards turn interview impressions into
@@ -22,6 +22,13 @@ teammate with a due date.
 - Completing a task records who did it and when on the timeline.
 - An [automation](/developers/automations) can create a task on a stage change,
   so routine steps are never forgotten.
+
+The **Tasks** page shows tasks as a list grouped by how soon they are due, or as
+a board by status. Filter by text, assignee, priority, status, due date and type
+(tasks or follow-ups); several values of one filter are combined with "or". The
+filters are in the page address, so links keep working. Each group or column
+shows how many tasks it holds and loads more on request. You can keep a set of
+filters as a [saved view](/product/candidates-and-pipeline#saved-views).
 
 <Tip>
   Use a task for anything with an owner and a deadline. Use a note for a decision
@@ -80,29 +87,60 @@ API clients use `PUT` and `DELETE /api/v1/applications/{id}/follow-up` with the
 
 ## Scorecards
 
-A scorecard is a set of criteria an interviewer rates after an interview.
-Instead of free-form impressions, each interviewer submits scores and notes
-against the same criteria, so candidates are compared on the same basis.
+A scorecard is one person's feedback on an application or on one interview: an
+overall **Strong**, **Mixed** or **Weak** and a comment. Open it with **Add
+evaluation** on the candidate page, from an interview, or in a review session.
 
-<Steps>
-  <Step title="Assign the scorecard">
-    Attach a scorecard to an interview or interviewer. Choose the template that
-    matches the stage.
-  </Step>
-  <Step title="Submit feedback">
-    After the interview, the interviewer rates each criterion and adds notes.
-    Submit once — a completed scorecard is part of the record.
-  </Step>
-  <Step title="Compare">
-    Before a stage decision, review scorecards side by side. Look at the reasons,
-    not only the totals.
-  </Step>
-</Steps>
+When the job has [published scoring criteria](/product/scoring-criteria), the
+form also lists them. For each one choose **Missing**, **Below**, **Meets** or
+**Strong**, or leave **Did not assess**, and write the evidence in your own
+words. The number keys 1 to 4 rate the focused criterion and 0 clears it.
+
+- **Did not assess** counts neither for nor against.
+- Criteria assessed only from the application, and disqualifiers, are left out.
+- [Private criteria](/product/scoring-criteria) and all guidance are shown only
+  to members who may view jobs. Others fill the public criteria and are told
+  that some are not part of their form.
+- A scorecard stays on the criteria version it was filled against. Publishing a
+  new version changes no saved scorecard.
+- Ratings from people and the automatic score stay separate. Nothing averages
+  them.
+- Jobs without published criteria keep the free form scorecard, and scorecards
+  saved earlier are shown as they were.
+
+**Drafts.** What you have not submitted is kept only in your browser, for 30
+days, and nobody else can see it. It does not follow you to another device.
+
+**Submitting** is explicit. You can edit your own scorecard afterwards; it is
+then marked **Edited** and the change is recorded in the audit log. If the same
+scorecard was saved from another window in the meantime, Harly asks you to check
+and save again.
 
 <Warning>
   A scorecard is a decision aid, not a decision. A human owns every hire and
   reject. Do not auto-advance or auto-reject on a score alone.
 </Warning>
+
+## Blind feedback
+
+Set it in **Settings → Hiring process**. It covers other people's scorecards and
+the automatic score and verdicts.
+
+| Setting | Interviewers | Owners, admins and roles that edit jobs |
+| --- | --- | --- |
+| Off | See everything | See everything |
+| Interviewers | See scorecards after submitting their own, and the automatic score once they owe no feedback | See everything |
+| Strict | Also wait while they owe feedback from a later interview | Wait too while they owe feedback on that application |
+
+You owe feedback when you have an open feedback request, or a place on an
+interview panel you have not submitted for. Observers owe none.
+
+New workspaces start on **Strict**. Existing workspaces keep what they had.
+
+Blind feedback guards against anchoring; it is not an access control. Someone who
+may change the setting or the interview panel can lift it. API keys are issued by
+an admin and are not filtered, and webhooks carry submitted scorecards without
+private criteria.
 
 ## Next steps
 

@@ -7,6 +7,7 @@ import {
   applicationReceivedCandidateSubject,
 } from "@harly/emails";
 
+import { firstEntryUrl } from "@/features/candidate-links/first-entry";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 import { getPublicBoardLinks } from "@/lib/public-urls";
 
@@ -53,13 +54,23 @@ export default defineOutboxKind({
       ? (await getPublicBoardLinks(payload.workspaceSlug, appBaseUrl()))
           .boardUrl
       : `${appBaseUrl()}/`;
-    const portalUrl =
+    // Someone with no way into the portal yet gets a link that lets them in.
+    const entryUrl =
       payload.portalEnabled && payload.applicationId
+        ? await firstEntryUrl({
+            workspaceId: row.workspaceId,
+            applicationId: payload.applicationId,
+            email: payload.candidateEmail,
+          })
+        : null;
+    const portalUrl =
+      entryUrl ??
+      (payload.portalEnabled && payload.applicationId
         ? `${appBaseUrl()}/portal/applications/${payload.applicationId}`
-        : undefined;
-    const profileUrl = payload.portalEnabled
-      ? `${appBaseUrl()}/portal/profile`
-      : undefined;
+        : undefined);
+    // The profile would only meet them with a sign-in form.
+    const profileUrl =
+      payload.portalEnabled && !entryUrl ? `${appBaseUrl()}/portal/profile` : undefined;
     const candidateSubject = applicationReceivedCandidateSubject({
       jobTitle: payload.jobTitle ?? "",
       companyName: payload.workspaceName ?? "",
@@ -80,6 +91,7 @@ export default defineOutboxKind({
         jobBoardUrl,
         portalUrl,
         profileUrl,
+        signsIn: Boolean(entryUrl),
       }),
       ...(await candidateOptions({
         email: payload.candidateEmail,

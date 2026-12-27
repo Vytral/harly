@@ -25,6 +25,7 @@ import { createApplicationInTx } from "@/features/applications/create-applicatio
 import { transitionApplications, type ApplicationTransition } from "@/features/applications/transitions";
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { cancelDelivery } from "@/features/email-outbox/service";
+import { archiveStage, createStage, updateStage } from "@/features/pipeline/stage-lifecycle";
 import { buildCandidateDataExport } from "@/features/privacy/candidate-export";
 import { listPortalApplications } from "./applications-data";
 import { getCandidatePortalUnreadNotificationCount } from "./notification-data";
@@ -194,6 +195,29 @@ describe.skipIf(!runPipelineIntegration)("a held rejection in the candidate port
     expect(await again()).toMatchObject({ ok: false, code: "alreadyApplied" });
     await letTheDelayPass(target);
     expect(await again()).not.toMatchObject({ code: "alreadyApplied" });
+  });
+
+  it("counts somebody still shown a stage as in it, so archiving it moves what they see", async () => {
+    const extra = await createStage({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobId,
+      actorUserId: fx.userId,
+      name: "Case study",
+      kind: "custom",
+    });
+    const target = await fx.addApplication({ stageId: extra.id });
+    await transition(target.applicationId, {
+      kind: "reject",
+      rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours: 24 },
+    });
+    const scope = { workspaceId: fx.workspaceId, jobId: fx.jobId, actorUserId: fx.userId };
+
+    // Nobody is in the stage, yet the candidate is still shown it.
+    await expect(updateStage({ ...scope, stageId: extra.id, patch: { kind: "hired" } })).rejects.toThrow(/holds 1 application/);
+    await expect(archiveStage({ ...scope, stageId: extra.id })).rejects.toThrow(/holds 1 application/);
+    await archiveStage({ ...scope, stageId: extra.id, mergeIntoStageId: fx.stages.screening!.id });
+
+    expect((await portal(target)).stage).toBe(fx.stages.screening!.id);
   });
 
   it("goes back to the stage it was in, even without an entry for it", async () => {

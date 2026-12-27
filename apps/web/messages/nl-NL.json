@@ -568,7 +568,6 @@
       "candidates": "Kandidaten",
       "applications90d": "Sollicitaties (90 dagen)",
       "scored": "beoordeeld",
-      "remaining": "resterend",
       "actionLabels": {
         "moveCandidateStage": "Kandidaat verplaatst",
         "rejectCandidate": "Kandidaat afgewezen",
@@ -807,7 +806,8 @@
       "detailCandidateEmail": "E-mailadres van kandidaat",
       "rejectionEmailSent": "De afwijzingsmail wordt verstuurd",
       "rejectionEmailNotSent": "Er wordt geen e-mail verstuurd",
-      "recommendNeedsInformation": "Informatie ontbreekt"
+      "recommendNeedsInformation": "Informatie ontbreekt",
+      "queued": "in de wachtrij"
     },
     "uiBlocks": {
       "today": "vandaag",
@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blinde feedback",
-            "keywords": "blind beoordelen, vooroordelen, scorecards van anderen verbergen, onafhankelijke feedback"
+            "keywords": "andere beoordelingen verbergen, vooringenomenheid, anonieme beoordelingen, onafhankelijke beoordelingen, strenge blinde feedback, score verbergen"
           },
           "rejectionReasons": {
             "title": "Afwijzingsredenen",
@@ -3629,6 +3629,41 @@
       "emailSetup": "E-mailinstellingen",
       "replyRouting": "Antwoordroutering",
       "jobCriteria": "Beoordelingscriteria"
+    },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "E-mailadres bevestigen",
+        "title": "Bevestig je e-mailadres",
+        "invalid": "Deze link is niet meer geldig. Vraag een nieuwe aan in je profiel."
+      }
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Je link",
+        "invalidTitle": "Deze link is niet meer geldig",
+        "invalidBody": "Log in op het kandidatenportaal om je sollicitaties te zien.",
+        "busyTitle": "Te veel pogingen",
+        "busyBody": "Wacht een paar minuten en open de link opnieuw.",
+        "sentTitle": "Kijk in je e-mail",
+        "sentBody": "Als deze link vervangen kan worden, is er een nieuwe onderweg naar het adres waar de eerste heen ging. Dat kan een paar minuten duren.",
+        "doneTitle": "Al gebeurd",
+        "doneBody": "Je bent ingelogd.",
+        "signIn": "Inloggen",
+        "open": "Naar je sollicitaties",
+        "switchAccount": "Je bent ingelogd als {email}. Als je doorgaat, word je bij dat account uitgelogd."
+      },
+      "firstEntry": {
+        "validTitle": "Je sollicitatie bekijken",
+        "validBody": "Ga door om als {email} in te loggen op het kandidatenportaal van {company}.",
+        "validNote": "Deze link werkt één keer. Herken je het adres niet, sluit dan deze pagina.",
+        "submit": "Doorgaan",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Met elke link log je één keer in. Je kunt op hetzelfde e-mailadres een nieuwe aanvragen.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Links werken 7 dagen. Je kunt op hetzelfde e-mailadres een nieuwe aanvragen.",
+        "renew": "Stuur me een nieuwe link",
+        "signInInstead": "Op een andere manier inloggen"
+      }
     }
   },
   "ui": {
@@ -4606,7 +4641,8 @@
         "rejectionHold": {
           "waiting": "Wacht tot de kandidaat over de afwijzing is geïnformeerd.",
           "cancelled": "Niet uitgevoerd: de afwijzingsmail is geannuleerd, dus de kandidaat is niet geïnformeerd.",
-          "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd."
+          "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd.",
+          "candidateWithdrew": "Niet uitgevoerd: de kandidaat trok de sollicitatie in na de start."
         },
         "statusNames": {
           "running": "bezig",
@@ -5797,10 +5833,6 @@
         }
       },
       "importCandidatesDrawer": {
-        "partialImportProgress": "Dit overzicht toont de bevestigde voortgang van voltooide batches. De onderbroken batch is mogelijk niet volledig opgenomen.",
-        "importIncomplete": "Import onvolledig.",
-        "notProcessed": "{count, plural, one {# kandidaat is} other {# kandidaten zijn}} niet verwerkt. Voer dezelfde import opnieuw uit om af te ronden; al opgeslagen kandidaten worden niet dubbel toegevoegd.",
-        "importInterrupted": "De import is onderbroken en het resultaat is onbekend. Controleer de pipeline en voer de import opnieuw uit.",
         "importCandidates": "Kandidaten importeren",
         "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
         "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
@@ -5831,26 +5863,26 @@
         "importCount": "Importeer {count, plural, one {# kandidaat} other {# kandidaten}}",
         "greenhouseKeyLabel": "Greenhouse-API-sleutel",
         "greenhouseKeyPlaceholder": "Harvest-API-sleutel",
-        "greenhouseHelp": "Importeert in aanmerking komende kandidaten in de gekozen vacature. De sleutel wordt eenmalig gebruikt en nooit opgeslagen. Je hebt de machtiging Harvest Candidates nodig.",
+        "greenhouseHelp": "Importeert geschikte kandidaten in de gekozen vacature. Vereist de machtiging Harvest Candidates. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importGreenhouse": "Greenhouse-kandidaten importeren",
         "workableCredentials": "Workable-inloggegevens",
         "subdomain": "Subdomein",
         "subdomainPlaceholder": "bijv. acme",
         "workableTokenLabel": "API-toegangstoken",
         "workableTokenPlaceholder": "Door beheerder gegenereerd token",
-        "workableHelp": "Gebruik een door de beheerder gegenereerd token met alleen het bereik <code>r_candidates</code>. Harly leest volledige profielen en slaat het token nooit op.",
+        "workableHelp": "Gebruik een door een beheerder gemaakte token met alleen de scope <code>r_candidates</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importWorkable": "Workable-kandidaten importeren",
         "ashbyKeyLabel": "Ashby-API-sleutel",
         "ashbyKeyPlaceholder": "Ashby-API-sleutel",
-        "ashbyHelp": "Gebruik een door de beheerder gegenereerde sleutel met het bereik <code>candidatesRead</code>. Harly leest volledige profielen en slaat de sleutel nooit op.",
+        "ashbyHelp": "Gebruik een door een beheerder gemaakte sleutel met de scope <code>candidatesRead</code>. Harly leest volledige profielen. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importAshby": "Ashby-kandidaten importeren",
         "leverKeyLabel": "Lever-API-sleutel",
         "leverKeyPlaceholder": "Lever-API-sleutel",
-        "leverHelp": "Gebruik een sleutel met alleen-lezentoegang tot Opportunities. Harly importeert kandidaatgegevens en slaat de sleutel nooit op.",
+        "leverHelp": "Gebruik een alleen-lezensleutel met toegang tot Opportunities. Harly importeert de kandidaatgegevens. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importLever": "Lever-kandidaten importeren",
         "joinTokenLabel": "JOIN API-token",
         "joinTokenPlaceholder": "API-token van JOIN",
-        "joinHelp": "Maak het aan in JOIN onder User Settings → API Credentials. Gebruik een apart token met toegang tot sollicitaties. Harly gebruikt het eenmalig en slaat het nooit op. Kandidaatprofielen worden geïmporteerd, cv-bijlagen niet.",
+        "joinHelp": "Maak deze in JOIN onder User Settings → API Credentials. Gebruik een aparte token met toegang tot sollicitaties. Profielen worden geïmporteerd, cv-bijlagen niet. De sleutel wordt alleen versleuteld bewaard tot de import klaar is, maximaal 72 uur, en kan op elk moment worden gewist.",
         "importJoin": "JOIN-kandidaten importeren",
         "mapColumns": "Kolommen koppelen",
         "notMapped": "Niet gekoppeld",
@@ -5859,9 +5891,6 @@
         "notProvided": "Niet opgegeven",
         "previewSummary": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren.",
         "previewSummaryTruncated": "{total, plural, one {# rij} other {# rijen}} gevonden, {ready} klaar om te importeren. Eerste {shown} getoond.",
-        "importedCsv": "{count, plural, one {# kandidaat} other {# kandidaten}} geïmporteerd.",
-        "importedFromSource": "{count, plural, one {# {source}-kandidaat} other {# {source}-kandidaten}} geïmporteerd.",
-        "noneImported": "Er zijn geen kandidaten geïmporteerd.",
         "importedSummary": "<strong>{count}</strong> {count, plural, one {kandidaat} other {kandidaten}} geïmporteerd.",
         "alreadyInPipeline": "{count} al in de pipeline van deze vacature.",
         "skippedSummary": "{count} {count, plural, one {onvolledig {source}-profiel overgeslagen} other {onvolledige {source}-profielen overgeslagen}}.",
@@ -5877,7 +5906,25 @@
           "duplicateColumn": "Elke bronkolom kan maar één keer worden gekoppeld.",
           "nameRequired": "Koppel {fullName}, of {firstName} en {lastName}.",
           "emailRequired": "Koppel de kolom {email}."
-        }
+        },
+        "runsInBackground": "De import loopt op de achtergrond. Je kunt dit sluiten en later terugkomen.",
+        "reading": "{source} wordt gelezen: tot nu toe {count, plural, one {# record} other {# records}}…",
+        "progress": "Kandidaten toevoegen: {done} van {total}…",
+        "downloading": "Cv’s downloaden: nog {count, plural, one {#} other {#}}…",
+        "waiting": "{source} vroeg om rustiger aan te doen. De import gaat vanzelf verder.",
+        "paused": "Import gepauzeerd.",
+        "needsAuth": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "cancelImport": "Import annuleren",
+        "forgetCredentials": "Toegangsgegevens nu vergeten",
+        "cancelled": "Import geannuleerd. Al toegevoegde kandidaten blijven staan.",
+        "retryFailed": "Mislukte opnieuw proberen",
+        "requestFailed": "Het verzoek is mislukt. Controleer de import voordat je het opnieuw probeert.",
+        "includeResumes": "Ook cv’s importeren",
+        "triggerAutomations": "Automatiseringen en webhooks uitvoeren voor geïmporteerde sollicitaties",
+        "triggerAutomationsHelp": "Standaard uit: een import telt niet als nieuwe sollicitaties.",
+        "filesFailed": "{count, plural, one {# cv kon} other {# cv’s konden}} niet worden geïmporteerd."
       },
       "candidateReferrals": {
         "updateError": "Verwijzing kon niet worden bijgewerkt.",
@@ -6127,6 +6174,13 @@
           "educationEntries": "Opleiding",
           "experienceEntries": "Werkervaring"
         }
+      },
+      "availabilityCard": {
+        "title": "Beschikbaarheid",
+        "startDate": "Vroegste startdatum",
+        "noticePeriod": "Opzegtermijn",
+        "interviewTimes": "Beste momenten voor een gesprek",
+        "note": "Opgegeven door de kandidaat. Wordt niet gebruikt voor de beoordeling."
       }
     },
     "careerPage": {
@@ -8515,10 +8569,6 @@
         "recommendationNo": "Nee",
         "rankFailed": "Kandidaten konden niet worden gerangschikt.",
         "rankFailedRetry": "Kandidaten konden niet worden gerangschikt. Probeer het zo dadelijk opnieuw.",
-        "evaluationUnavailable": "Automatische beoordeling is nu niet beschikbaar.",
-        "fellBackWarning": "{fellBack} van {total} zijn beoordeeld met de ingebouwde regels van Harly, omdat de AI-provider geen bruikbaar antwoord gaf. Probeer het zo dadelijk opnieuw.",
-        "scoredOnly": "{count, plural, one {# kandidaat beoordeeld} other {# kandidaten beoordeeld}}",
-        "scoredWithFailures": "{count, plural, one {# kandidaat beoordeeld · {failed} mislukt} other {# kandidaten beoordeeld · {failed} mislukt}}",
         "everyoneScored": "Iedereen is al beoordeeld.",
         "heading": "Harly kan een volgorde voorstellen",
         "allRated": "{count, plural, one {Alle # actieve kandidaat beoordeeld. Jij beslist.} other {Alle # actieve kandidaten beoordeeld. Jij beslist.}}",
@@ -8531,7 +8581,8 @@
         "notEvaluated": "Niet beoordeeld",
         "basisNote": "Gebaseerd op het cv van elke kandidaat en de antwoorden op deze vacature. Harly kan zich vergissen. Jij beslist.",
         "dismiss": "Verbergen tot meer kandidaten een beoordeling nodig hebben",
-        "recommendationNeedsInformation": "Informatie ontbreekt"
+        "recommendationNeedsInformation": "Informatie ontbreekt",
+        "queued": "{count, plural, one {# sollicitatie wordt op de achtergrond beoordeeld. De voortgang staat op de vacaturepagina.} other {# sollicitaties worden op de achtergrond beoordeeld. De voortgang staat op de vacaturepagina.}}"
       },
       "PipelineJobSelect": {
         "switchJob": "Vacature wisselen"
@@ -8791,7 +8842,6 @@
         "searchPlaceholder": "Talentenpool doorzoeken",
         "searchLabel": "Doorzoek de talentenpool op naam, e-mail of vaardigheid",
         "sourceFilter": "Bron",
-        "clear": "Wissen",
         "noMatchTitle": "Geen kandidaten die aan deze filters voldoen",
         "noMatchDescription": "Probeer een andere naam, e-mail, vaardigheid of bron.",
         "clearFilters": "Filters wissen",
@@ -8809,7 +8859,12 @@
         "nounSingular": "kandidaat",
         "nounPlural": "kandidaten",
         "bulkCandidates": "{count, plural, one {# kandidaat} other {# kandidaten}}",
-        "browseCandidates": "Kandidaten bekijken"
+        "browseCandidates": "Kandidaten bekijken",
+        "tagFilter": "Label",
+        "skillFilter": "Vaardigheid",
+        "loadMore": "Meer laden",
+        "loading": "Laden…",
+        "couldNotLoad": "Kon niet meer kandidaten laden."
       }
     },
     "portal": {
@@ -8995,7 +9050,8 @@
         "onlineProfiles": "Online profielen",
         "profileUpdated": "Profiel bijgewerkt",
         "saving": "Opslaan…",
-        "saveProfile": "Profiel opslaan"
+        "saveProfile": "Profiel opslaan",
+        "emailChangeHint": "Wijzig het hieronder bij E-mailadres."
       },
       "portalSecurityCard": {
         "continueToPage": "Verder naar de pagina die je wilde openen",
@@ -9054,6 +9110,76 @@
         "sent": "Verstuurd. {company} antwoordt hier.",
         "offline": "Uw bericht kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw. Uw tekst staat er nog.",
         "closed": "Deze sollicitatie is gesloten. U kunt geen nieuwe berichten meer aan {company} sturen."
+      },
+      "PortalWithdraw": {
+        "title": "Je sollicitatie intrekken",
+        "intro": "Geen interesse meer? Je kunt deze sollicitatie zelf sluiten.",
+        "open": "Sollicitatie intrekken",
+        "dialogTitle": "Deze sollicitatie intrekken?",
+        "dialogDescription": "{job} bij {company}. Dit gebeurt er:",
+        "consequenceInterviews": "Geplande gesprekken worden geannuleerd.",
+        "consequenceOffer": "Het aanbod dat op je antwoord wacht, wordt gesloten.",
+        "consequenceFinal": "Je kunt dit niet ongedaan maken. Alleen {company} kan haar heropenen.",
+        "consequenceApplyAgain": "Je kunt later opnieuw solliciteren.",
+        "reasonLabel": "Reden (optioneel)",
+        "reasonNone": "Liever niet zeggen",
+        "noteLabel": "Wat je {company} wilt laten weten (optioneel)",
+        "keep": "Sollicitatie behouden",
+        "confirm": "Intrekken",
+        "withdrawing": "Bezig met intrekken…",
+        "done": "Je sollicitatie is ingetrokken. Je kunt later opnieuw solliciteren.",
+        "reasons": {
+          "accepted_other_offer": "Ik heb een ander aanbod geaccepteerd",
+          "not_right_role": "De functie past niet bij mij",
+          "salary": "Salaris",
+          "location": "Locatie",
+          "timing": "Timing",
+          "personal": "Persoonlijke redenen",
+          "other": "Anders"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Je cv",
+        "current": "{file}, verstuurd op {date}",
+        "none": "Je hebt nog geen cv gestuurd.",
+        "hint": "PDF, Word of tekst, maximaal 10 MB. Het team krijgt bericht en eerdere bestanden blijven bewaard.",
+        "replace": "Cv vervangen",
+        "add": "Cv uploaden",
+        "uploading": "Bezig met uploaden…",
+        "sent": "Je nieuwe cv is verstuurd.",
+        "wrongType": "Kies een PDF-, Word- of tekstbestand.",
+        "tooLarge": "Het bestand is groter dan 10 MB.",
+        "uploadFailed": "Het bestand kon niet worden geüpload. Probeer het opnieuw."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Beschikbaarheid",
+        "startDate": "Vroegste startdatum",
+        "noticePeriod": "Opzegtermijn",
+        "interviewTimes": "Beste momenten voor een gesprek",
+        "description": "Zichtbaar voor het wervingsteam. Wordt nooit gebruikt om je te beoordelen.",
+        "interviewTimesHint": "Bijvoorbeeld: doordeweeks 's ochtends.",
+        "save": "Beschikbaarheid opslaan",
+        "saving": "Bezig met opslaan…",
+        "saved": "Opgeslagen."
+      },
+      "PortalEmailChangeCard": {
+        "title": "E-mailadres",
+        "current": "Je logt in met {email}.",
+        "pending": "Wacht op bevestiging van {email}. Kijk in die inbox.",
+        "cancel": "Deze wijziging annuleren",
+        "newEmail": "Nieuw e-mailadres",
+        "hint": "We sturen daar een link heen. Er verandert niets tot je die bevestigt.",
+        "password": "Je huidige wachtwoord",
+        "send": "Bevestigingslink sturen",
+        "sending": "Bezig met sturen…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "{email} gebruiken om in te loggen bij {company}. Je wordt overal uitgelogd.",
+        "confirm": "Dit adres bevestigen",
+        "confirming": "Bezig met bevestigen…",
+        "done": "Je e-mailadres is nu {email}. Log daarmee in.",
+        "signIn": "Inloggen",
+        "used": "Al gedaan. Log bij {company} in met je nieuwe e-mailadres."
       }
     },
     "publicJob": {
@@ -9791,8 +9917,6 @@
         "priority": "Prioriteit",
         "status": "Status",
         "due": "Vervalt",
-        "all": "Alle",
-        "open": "Open",
         "priorities": {
           "low": "Laag",
           "medium": "Gemiddeld",
@@ -9805,11 +9929,6 @@
           "completed": "Voltooid",
           "canceled": "Geannuleerd"
         },
-        "dueOverdueOrToday": "Te laat of vandaag",
-        "dueOverdue": "Te laat",
-        "dueToday": "Vandaag verschuldigd",
-        "dueWithDate": "Met vervaldatum",
-        "dueNone": "Geen vervaldatum",
         "summaryOpen": "open",
         "summaryOverdue": "te laat",
         "summaryDone": "voltooid",
@@ -9820,7 +9939,24 @@
         "archiveDescription": "De taak verdwijnt uit de lijst met actieve taken.",
         "archiveConfirm": "Taak archiveren",
         "updateFailed": "Taak kon niet worden bijgewerkt.",
-        "deleteFailed": "Taak kon niet worden verwijderd."
+        "deleteFailed": "Taak kon niet worden verwijderd.",
+        "me": "Ik",
+        "unavailableMember": "Niet beschikbaar",
+        "kind": "Soort",
+        "kinds": {
+          "task": "Taken",
+          "follow_up": "Opvolgingen"
+        },
+        "dueValues": {
+          "overdue": "Te laat",
+          "today": "Vandaag",
+          "due": "Met einddatum",
+          "no_due": "Zonder einddatum"
+        },
+        "loadMore": "Meer laden",
+        "loadMoreIn": "Meer laden: {group}",
+        "loading": "Laden…",
+        "loadFailed": "Kon niet meer taken laden."
       },
       "TaskBoard": {
         "dropHere": "Hier neerzetten",
@@ -10163,11 +10299,14 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen u vanuit hun sollicitatie schrijven en daar uw antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
-        "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in."
+        "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
+        "withdrawTitle": "Een sollicitatie intrekken",
+        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11224,10 +11363,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blinde feedback",
-        "description": "Interviewers zien de beoordelingsformulieren van anderen over een kandidaat pas nadat ze hun eigen hebben ingediend, zodat de ene mening de volgende niet beïnvloedt. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alle feedback.",
-        "enabled": "Blinde feedback staat aan.",
-        "disabled": "Blinde feedback staat uit. Iedereen met toegang ziet alle beoordelingsformulieren.",
-        "updateFailed": "De instelling kon niet worden bijgewerkt."
+        "description": "Kies wie eerst eigen feedback moet geven voordat de beoordelingen van anderen en de automatische score zichtbaar worden.",
+        "saved": "Instelling voor blinde feedback opgeslagen.",
+        "updateFailed": "De instelling kon niet worden bijgewerkt.",
+        "modes": {
+          "off": {
+            "title": "Uit",
+            "description": "Iedereen met toegang ziet alle beoordelingen en scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers zien ze nadat ze hun eigen beoordeling hebben ingediend. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alles."
+          },
+          "strict": {
+            "title": "Streng",
+            "description": "Wie nog feedback over een kandidaat moet geven, ook beslissers, ziet ze pas na het indienen."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Zo schakel je het in",
@@ -11263,14 +11415,67 @@
       "saveCurrent": "De huidige filters als weergave opslaan",
       "namePlaceholder": "Bijvoorbeeld: Mijn open kandidaten",
       "save": "Opslaan",
-      "help": "Weergaven zijn alleen voor jou zichtbaar. Stuur de link om een lijst te delen.",
+      "help": "Alleen voor jou zichtbaar, tenzij je haar deelt.",
       "saved": "Weergave \"{name}\" opgeslagen",
       "deleted": "Weergave \"{name}\" verwijderd",
       "renameLabel": "Naam van de weergave",
       "confirmRename": "Naam opslaan",
       "cancel": "Annuleren",
       "renameView": "{name} hernoemen",
-      "deleteView": "{name} verwijderen"
+      "deleteView": "{name} verwijderen",
+      "sharedHelp": "Iedereen die deze lijst kan openen, ziet de naam en de filters en krijgt alleen wat de eigen rechten toestaan. De zoektekst wordt niet gedeeld. Zet geen namen van personen in de naam van de weergave.",
+      "mine": "Van mij",
+      "team": "Team",
+      "teamEmpty": "Nog geen weergaven gedeeld met het team.",
+      "shareWithTeam": "Delen met het team",
+      "share": "Delen met het team",
+      "unshare": "Niet meer delen",
+      "shared": "“{name}” is nu gedeeld met het team",
+      "unshared": "“{name}” is weer privé",
+      "setDefault": "Lijst met deze weergave openen",
+      "unsetDefault": "Niet meer met deze weergave openen",
+      "isDefault": "Je standaardweergave",
+      "rename": "Naam wijzigen",
+      "replaceFilters": "Filters vervangen door de huidige",
+      "updated": "“{name}” bijgewerkt",
+      "duplicate": "Dupliceren als eigen weergave",
+      "duplicated": "Kopie opgeslagen bij je weergaven",
+      "copyName": "{name} (kopie)",
+      "delete": "Verwijderen",
+      "deleteSharedTitle": "De gedeelde weergave “{name}” verwijderen?",
+      "deleteSharedDescription": "Ze verdwijnt voor het hele team. Er worden geen records verwijderd.",
+      "actionsFor": "Acties voor de weergave {name}",
+      "sharedByYou": "Door jou gedeeld",
+      "sharedBy": "Gedeeld door {name}",
+      "sharedByFormer": "Gedeeld door {name}, geen lid meer",
+      "restrictedName": "Gedeelde weergave",
+      "needsAttention": "Sommige filters komen met niets overeen dat jij kunt zien",
+      "appliedNotice": "“{name}”: {details}",
+      "missingNamed": "{kind} “{value}” bestaat niet meer.",
+      "missingUnnamed": "{count, plural, one {# filter verwijst} other {# filters verwijzen}} naar iets dat niet meer bestaat of dat je niet kunt zien.",
+      "kinds": {
+        "job": "Vacature",
+        "role": "Functie",
+        "dept": "Afdeling",
+        "stage": "Fase",
+        "tag": "Label",
+        "skill": "Vaardigheid",
+        "source": "Bron",
+        "owner": "Eigenaar",
+        "reason": "Afwijzingsreden"
+      },
+      "errors": {
+        "invalid": "Ongeldig verzoek.",
+        "name": "Geef de weergave een naam.",
+        "duplicate": "Je hebt al een weergave met die naam.",
+        "limit": "Je hebt 25 opgeslagen weergaven voor deze lijst. Verwijder er eerst een.",
+        "notFound": "Deze weergave bestaat niet meer.",
+        "notAllowed": "Je kunt deze weergave niet wijzigen.",
+        "changed": "Iemand anders heeft deze weergave gewijzigd. Controleer haar en probeer het opnieuw.",
+        "unavailableFilters": "Deze filters bevatten iets dat je niet kunt zien en kunnen daarom niet worden gedeeld.",
+        "authorGone": "De auteur heeft de werkruimte verlaten. Dupliceer of verwijder de weergave.",
+        "failed": "De weergave kon niet worden bijgewerkt."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11483,6 +11688,125 @@
           "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
           "noHours": "Kies minstens één dag."
         }
+      },
+      "public": {
+        "pageTitle": "Kies je gesprekstijd",
+        "closedTitle": "Deze uitnodiging is niet meer open",
+        "closedBody": "Verwacht je nog een gesprek, neem dan contact op met het team dat je uitnodigde.",
+        "limitedTitle": "Wacht even",
+        "limitedBody": "Te veel pogingen. Probeer het straks opnieuw.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Vraag het team om een nieuwe.",
+        "askNewLink": "Nieuwe link aanvragen",
+        "minutes": "{count} min",
+        "with": "Met {names}",
+        "timeZone": "Tijdzone",
+        "timesAvailable": "{count, plural, one {# tijdstip beschikbaar} other {# tijdstippen beschikbaar}}",
+        "day": "Dag",
+        "timesOn": "Tijden op {date}",
+        "clockChange": "Op deze dag verzet de klok. Elke tijd toont het verschil met UTC.",
+        "chooseTime": "Kies een tijd",
+        "confirm": "{date}, {time} bevestigen ({zone})",
+        "booking": "Bezig met boeken…",
+        "loading": "Tijden laden",
+        "needsJavascript": "Zet JavaScript aan om een tijd te kiezen.",
+        "taken": "Die tijd is net bezet geraakt. Dit zijn de huidige tijden.",
+        "failed": "Er ging iets mis. Er is niets geboekt. Probeer het opnieuw.",
+        "noTimes": "Er zijn nu geen tijden beschikbaar. Laat weten wanneer het jou uitkomt.",
+        "noneSuits": "Geen van deze tijden past mij",
+        "noteLabel": "Wanneer komt het jou uit?",
+        "noteOptional": "Bericht (optioneel)",
+        "sendNote": "Naar het team sturen",
+        "noteSent": "Verzonden. Het team neemt contact met je op.",
+        "noteFailed": "Je bericht is niet verzonden. Probeer het opnieuw.",
+        "bookedTitle": "Je gesprek is geboekt",
+        "bookedBody": "We hebben je de bevestiging gemaild. Wil je iets wijzigen, beantwoord dan die e-mail.",
+        "downloadCalendar": "Agendabestand downloaden",
+        "googleCalendar": "Toevoegen aan Google Agenda"
+      },
+      "invitations": {
+        "tabsLabel": "Agendaweergaven",
+        "calendarTab": "Agenda",
+        "tab": "Uitnodigingen ({count})",
+        "invite": "Kandidaat kiest de tijd",
+        "inviteTitle": "Uitnodigen om een gesprek te boeken",
+        "changeTitle": "Uitnodiging wijzigen",
+        "inviteDescription": "De kandidaat kiest een vrije tijd en het gesprek wordt aangemaakt.",
+        "everyone": "Al deze personen doen mee",
+        "oneOf": "Plus één van deze personen",
+        "noTemplate": "Geen gesprekstype",
+        "calendarUnknown": "Bezette tijd buiten Harly is niet bekend: er wordt geen externe agenda gelezen. De tijden komen uit de gesprekstijden en de gesprekken in Harly.",
+        "checkTimes": "Beschikbare tijden controleren",
+        "previewCount": "{count, plural, one {# tijdstip beschikbaar voor de kandidaat} other {# tijdstippen beschikbaar voor de kandidaat}}",
+        "previewNone": "Geen tijden beschikbaar. Verruim de periode, voeg interviewers toe of verkort de aankondigingstijd. Je kunt hem toch versturen.",
+        "viewTimes": "Tijden bekijken (jouw tijdzone)",
+        "defaultHours": "gebruikt de standaardtijden",
+        "copyOnly": "Aanmaken en link kopiëren",
+        "send": "Uitnodiging versturen",
+        "save": "Opslaan",
+        "saveAndSend": "Opslaan en opnieuw versturen",
+        "sent": "Uitnodiging verstuurd",
+        "saved": "Uitnodiging opgeslagen",
+        "savedEmailPending": "Opgeslagen, maar de e-mail is nog niet verstuurd. Controleer de e-mailbezorging of kopieer de link.",
+        "alreadyOpen": "Deze sollicitatie heeft al een open uitnodiging. Wijzig die in de lijst.",
+        "linkCopied": "Link gekopieerd",
+        "copyFailed": "De link kon niet worden gekopieerd",
+        "copyLink": "Link kopiëren",
+        "resend": "Opnieuw versturen",
+        "change": "Wijzigen of verlengen",
+        "revoke": "Intrekken",
+        "revokeTitle": "Deze uitnodiging intrekken?",
+        "revokeDescription": "De link werkt dan niet meer. De kandidaat krijgt geen e-mail.",
+        "bookedFor": "Geboekt voor {date}",
+        "sentExpires": "Verstuurd {sent} · verloopt {expires}",
+        "candidateNote": "De kandidaat schreef: {note}",
+        "emptyTitle": "Nog geen uitnodigingen",
+        "emptyBody": "Open het tabblad Gesprekken van een kandidaat om die een tijd te laten kiezen.",
+        "loadFailed": "Uitnodigingen konden niet worden geladen.",
+        "retry": "Opnieuw proberen",
+        "states": {
+          "waiting": "In afwachting",
+          "times_requested": "Vraagt andere tijden",
+          "booked": "Geboekt",
+          "expired": "Verlopen",
+          "revoked": "Ingetrokken",
+          "on_hold": "In de wacht (afwijzing volgt)",
+          "closed": "Niet meer open"
+        },
+        "fields": {
+          "application": "Sollicitatie",
+          "template": "Gesprekstype",
+          "type": "Soort gesprek",
+          "mode": "Vorm",
+          "durationMins": "Duur (minuten)",
+          "horizonDays": "Dagen vooruit",
+          "noticeHours": "Minimale aankondiging (uren)",
+          "bufferBeforeMins": "Buffer ervoor (minuten)",
+          "bufferAfterMins": "Buffer erna (minuten)",
+          "expiryDays": "Link verloopt na (dagen)",
+          "publicName": "Naam die de kandidaat ziet (optioneel)",
+          "location": "Locatie of vergaderlink (optioneel)",
+          "message": "Bericht aan de kandidaat (optioneel)",
+          "showNames": "Namen van interviewers aan de kandidaat tonen"
+        },
+        "reasons": {
+          "not_a_member": "geen actief lid",
+          "calendar_unreadable": "agenda kan niet worden gelezen",
+          "no_hours": "geen gesprekstijden in deze periode",
+          "busy": "al bezet",
+          "day_limit": "daglimiet bereikt",
+          "week_limit": "weeklimiet bereikt"
+        },
+        "errors": {
+          "forbidden": "Je mag geen gespreksuitnodigingen beheren.",
+          "not_found": "Uitnodiging of sollicitatie niet gevonden.",
+          "invalid": "Controleer de waarden en probeer opnieuw.",
+          "invalid_people": "Een gekozen persoon is geen actief lid meer.",
+          "application_closed": "Voor deze sollicitatie of vacature zijn geen gesprekken meer mogelijk.",
+          "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
+          "already_open": "Er staat al een andere open uitnodiging van dit type.",
+          "failed": "Er ging iets mis. Probeer het opnieuw."
+        }
       }
     },
     "candidateFilters": {
@@ -11522,7 +11846,8 @@
         "set": "Gepland",
         "none": "Geen"
       },
-      "referred": "Doorverwezen"
+      "referred": "Doorverwezen",
+      "unavailable": "Niet beschikbaar"
     },
     "reviewSession": {
       "title": "Beoordelingssessie",
@@ -12272,6 +12597,89 @@
       },
       "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel."
     },
+    "evaluationRuns": {
+      "title": "Herbeoordeling",
+      "none": "Beoordeel de sollicitaties van deze vacature opnieuw, bijvoorbeeld na het publiceren van nieuwe criteria. Dit start nooit vanzelf.",
+      "reevaluate": "Sollicitaties herbeoordelen",
+      "history": "{count, plural, one {# eerdere ronde} other {# eerdere rondes}}",
+      "status": {
+        "queued": "Wacht op de start",
+        "running": "Bezig",
+        "paused": "Gepauzeerd",
+        "completed": "Voltooid",
+        "canceled": "Geannuleerd"
+      },
+      "pause": {
+        "user": "Gepauzeerd door iemand van je team.",
+        "limit": "Gestopt bij de maandelijkse AI-tokenlimiet. Hervat zodra er ruimte is.",
+        "forbidden": "De persoon namens wie de ronde liep, mag dit niet meer. Iemand met toegang kan haar hervatten.",
+        "ai_unavailable": "De AI-provider is niet meer verbonden. Verbind hem opnieuw en hervat dan.",
+        "ai_failing": "De AI-provider faalde meerdere keren achter elkaar, dus is de ronde gestopt. Controleer de provider en hervat."
+      },
+      "superseded": "Er zijn nieuwere criteria gepubliceerd, dus is de ronde gestopt. Start een nieuwe ronde om ze te gebruiken.",
+      "progress": "Beoordeelde sollicitaties",
+      "counts": {
+        "done": "{count} bijgewerkt",
+        "unchanged": "{count} ongewijzigd",
+        "failed": "{count} mislukt",
+        "skipped": "{count} overgeslagen",
+        "removed": "{count} sindsdien verwijderd of geanonimiseerd",
+        "canceled": "{count} niet beoordeeld"
+      },
+      "fellBack": "{count, plural, one {# beoordeeld met de ingebouwde regels van Harly omdat de AI-aanroep mislukte} other {# beoordeeld met de ingebouwde regels van Harly omdat de AI-aanroep mislukte}}",
+      "usedTokens": "{tokens} tokens gebruikt",
+      "resume": "Hervatten",
+      "pauseAction": "Pauzeren",
+      "cancel": "Ronde annuleren",
+      "problems": "{count, plural, one {# niet beoordeeld: bekijk waarom} other {# niet beoordeeld: bekijk waarom}}",
+      "showMore": "Meer tonen",
+      "hiddenCandidate": "Een kandidaat",
+      "reason": {
+        "gone": "Overgeslagen: de kandidaat is verwijderd of geanonimiseerd.",
+        "closed": "Overgeslagen: de sollicitatie is na de start gesloten.",
+        "error": "Mislukt: de beoordeling kon niet worden voltooid.",
+        "interrupted": "Mislukt: de server stopte meerdere keren tijdens de beoordeling."
+      },
+      "withClosed": "inclusief gesloten sollicitaties",
+      "refused": {
+        "forbidden": "Je hebt hier geen toestemming voor.",
+        "not_found": "Niet gevonden. Laad de pagina opnieuw.",
+        "active": "Voor deze vacature loopt of pauzeert al een ronde.",
+        "nothing": "Er zijn geen sollicitaties om te beoordelen.",
+        "limit": "De maandelijkse AI-tokenlimiet is bereikt.",
+        "superseded": "Er zijn nieuwere criteria gepubliceerd. Start een nieuwe ronde."
+      },
+      "failedRequest": "Het verzoek is niet aangekomen. Probeer het opnieuw.",
+      "dialogTitle": "Sollicitaties herbeoordelen",
+      "dialogDescription": "Actieve sollicitaties worden meegenomen. Het draait op de achtergrond en kan worden gepauzeerd.",
+      "includeClosed": "Ook gesloten sollicitaties meenemen",
+      "estimating": "Schatten…",
+      "range": "{min} tot {max}",
+      "estimate": {
+        "people": "Sollicitaties",
+        "criteria": "Criteria",
+        "implicit": "Uit de vacaturevelden",
+        "version": "Versie {version}",
+        "engine": "Engine",
+        "ai": "AI ({model})",
+        "rules": "Harly-regels",
+        "calls": "AI-aanroepen",
+        "tokens": "Tokens (schatting)",
+        "limit": "Maandlimiet",
+        "left": "{left} van {limit} over",
+        "noLimit": "Niet ingesteld",
+        "callsNote": "De aanroepen omvatten een tweede die elk geciteerd bewijs controleert. Nieuwe pogingen zijn niet meegeteld.",
+        "fromHistory": "Tokens zijn geschat op basis van recente aanroepen van dit model.",
+        "assumed": "Er zijn geen eerdere aanroepen van dit model, dus het aantal tokens is een ruwe aanname.",
+        "rulesNote": "Er is geen AI-provider verbonden, dus de ingebouwde regels van Harly beoordelen. Geen AI-aanroepen en geen tokens.",
+        "overLimit": "Dit kan de maandlimiet overschrijden. De ronde stopt daar en kan later worden hervat."
+      },
+      "effects": "Controles van je team blijven bewaard en worden gemarkeerd om opnieuw te bekijken. Niemand wordt verplaatst, afgewezen of ergens over geïnformeerd, en automatiseringen draaien niet per sollicitatie.",
+      "close": "Sluiten",
+      "starting": "Starten…",
+      "start": "{count, plural, one {# sollicitatie herbeoordelen} other {# sollicitaties herbeoordelen}}",
+      "started": "{count, plural, one {# sollicitatie wordt op de achtergrond herbeoordeeld.} other {# sollicitaties worden op de achtergrond herbeoordeeld.}}"
+    },
     "followUps": {
       "menu": "Opvolgen",
       "title": "{name} opvolgen",
@@ -12310,6 +12718,95 @@
         "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
         "failed": "De opvolging kon niet worden opgeslagen."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria, versie {version}",
+      "help": "Beoordeel wat je in het gesprek hebt gezien. Wat je niet hebt beoordeeld, telt niet voor en niet tegen.",
+      "withheld": "Sommige criteria van deze vacature zijn privé en staan niet in je formulier. Je totaaloordeel en je opmerking tellen zoals altijd.",
+      "lookFor": "Waar je op let",
+      "ratings": {
+        "0": "Niet beoordeeld",
+        "1": "Ontbreekt",
+        "2": "Onder niveau",
+        "3": "Voldoet",
+        "4": "Sterk"
+      },
+      "evidencePlaceholder": "Onderbouwing in je eigen woorden",
+      "evidenceFor": "Onderbouwing voor {criterion}",
+      "editing": "Je hebt deze beoordeling al ingediend. Opslaan werkt haar bij.",
+      "restored": "Je niet-ingediende concept is hersteld. Alleen jij kunt het zien, in deze browser.",
+      "stale": "Deze beoordeling is ergens anders opgeslagen nadat je aan je concept begon. Opslaan vervangt haar door wat je hier ziet.",
+      "discard": "Mijn concept verwijderen",
+      "conflict": "Deze beoordeling is intussen ergens anders opgeslagen. Controleer je tekst en sla opnieuw op.",
+      "edited": "Bewerkt"
+    },
+    "portalSetup": {
+      "stepLabel": "Kandidatenportaal",
+      "stepDesc": "Ja, nee of later",
+      "heading": "Krijgen kandidaten een portaal?",
+      "intro": "Een privépagina waar kandidaten hun sollicitaties volgen. We raden het aan, en er wordt niets ingeschakeld tenzij je voor ja kiest.",
+      "loading": "We kijken wat je portaal zou bieden",
+      "loadFailed": "Deze stap kon niet worden geladen. Je kunt ook later beslissen via Instellingen → Kandidatenportaal.",
+      "retry": "Opnieuw proberen",
+      "candidatesTitle": "Wat kandidaten krijgen",
+      "getStatus": "De fase van elke sollicitatie, gesprekken, documenten en aanbiedingen",
+      "getApplications": "Hun sollicitaties, gesprekken, documenten en aanbiedingen",
+      "getSelfService": "Hun profiel, cv, beschikbaarheid en privacyverzoeken",
+      "getEmailLink": "Een knop in de bevestigingsmail waarmee ze meteen inloggen",
+      "getMessages": "Een plek om je team vragen te stellen over een sollicitatie",
+      "getWithdraw": "De mogelijkheid om zelf een sollicitatie in te trekken",
+      "teamTitle": "Wat het van je team vraagt",
+      "teamMessages": "Vragen van kandidaten beantwoorden",
+      "teamWithdraw": "Intrekkingen opvolgen: gesprekken worden geannuleerd en je team krijgt bericht",
+      "teamStages": "Pipelinefasen zo noemen dat kandidaten ze begrijpen",
+      "teamPrivacy": "Verzoeken om een kopie of verwijdering van persoonsgegevens afhandelen",
+      "needsTitle": "Wat ervoor nodig is",
+      "signIn": "Kandidaten loggen in met:",
+      "address": "Adres:",
+      "oneWorkspace": "Per installatie kan maar één werkruimte het portaal hebben.",
+      "emailReady": "E-mail verzenden is ingesteld.",
+      "noEmailTitle": "E-mail verzenden is niet ingesteld",
+      "noEmailLoses": "Kandidaten krijgen geen bevestigings- of inlogmail en kunnen hun e-mailadres niet wijzigen.",
+      "noEmailAccessCode": "Om iemand binnen te laten, maak je op het kandidaatprofiel een eenmalige link en stuur je die zelf.",
+      "noEmailProvider": "Nieuwe kandidaten kunnen alleen binnenkomen met de inlogprovider die je hebt gekoppeld.",
+      "noEmailNoWayIn": "Nieuwe kandidaten zouden niet kunnen binnenkomen. Zet toegangscodes aan bij de inlogmethoden.",
+      "noEmailReplies": "Je antwoorden op hun vragen staan alleen in het portaal.",
+      "noEmailSettings": "Kandidaten krijgen geen e-mail van deze werkruimte.",
+      "localAddress": "Dit adres werkt alleen op je eigen computer of netwerk. Kandidaten kunnen het pas openen als Harly een openbaar adres heeft (HARLY_URL).",
+      "offNote": "Voorlopig niet inbegrepen: {features}. Je kunt dit aanzetten via Instellingen → Kandidatenportaal.",
+      "offMessages": "vragen aan het team",
+      "offWithdraw": "een sollicitatie intrekken",
+      "choiceLegend": "Het kandidatenportaal aanzetten?",
+      "recommended": "Aanbevolen",
+      "choice": {
+        "yes": {
+          "title": "Ja, aanzetten",
+          "description": "Kandidaten kunnen vanaf nu inloggen zoals hierboven beschreven."
+        },
+        "no": {
+          "title": "Nee",
+          "description": "Het portaal blijft uit. Je kunt het aanzetten bij Instellingen."
+        },
+        "later": {
+          "title": "Later beslissen",
+          "description": "Er verandert niets. De startpagina herinnert eigenaren en beheerders eraan tot iemand antwoordt."
+        }
+      },
+      "onTitle": "Het kandidatenportaal staat aan",
+      "onBody": "Je kunt het wijzigen of uitzetten via Instellingen → Kandidatenportaal.",
+      "taken": "Een andere werkruimte in deze installatie heeft het kandidatenportaal al. Er kan er maar één tegelijk, dus hier blijft het uit.",
+      "twoPortals": "Het portaal staat ook in een andere werkruimte aan. Niet-ingelogde kandidaten bereiken geen enkele inlogpagina zolang meer dan één werkruimte het heeft.",
+      "alreadyOn": "Het kandidatenportaal is intussen aangezet. Zet het uit bij Instellingen als je het niet wilt.",
+      "saveFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+      "setUpEmail": "E-mail verzenden instellen",
+      "setUpEmailHelp": "Zodat kandidaten bevestigingen en inloglinks krijgen",
+      "invitation": {
+        "title": "Laat kandidaten hun sollicitaties volgen",
+        "body": "Het kandidatenportaal staat uit. Bekijk wat het biedt en nodig heeft voordat je beslist.",
+        "review": "Details bekijken",
+        "dismiss": "Nee, bedankt"
+      },
+      "offNoteSettings": "Voorlopig niet inbegrepen: {features}. Je kunt dit hieronder bij de portaalopties aanzetten."
     }
   },
   "labels": {
@@ -13318,7 +13815,8 @@
         "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
         "candidateTagAdded": "Label aan kandidaat toegevoegd",
         "candidateTagRemoved": "Label van kandidaat verwijderd",
-        "evaluationReviewed": "Evaluatie beoordeeld"
+        "evaluationReviewed": "Evaluatie beoordeeld",
+        "evaluationRunCompleted": "Beoordelingsronde voltooid"
       }
     },
     "esign": {
@@ -13446,7 +13944,19 @@
         "feedbackRequested": "Feedback gevraagd",
         "feedbackRequestedFrom": "Feedback gevraagd aan {names}",
         "mergedDuplicate": "Dubbel profiel {name} samengevoegd met deze kandidaat",
-        "mergedDuplicateUnnamed": "Een dubbel profiel samengevoegd met deze kandidaat"
+        "mergedDuplicateUnnamed": "Een dubbel profiel samengevoegd met deze kandidaat",
+        "withdrawReasons": {
+          "accepted_other_offer": "ander aanbod geaccepteerd",
+          "not_right_role": "functie past niet",
+          "salary": "salaris",
+          "location": "locatie",
+          "timing": "timing",
+          "personal": "persoonlijke redenen",
+          "other": "andere reden"
+        },
+        "withdrewInPortal": "Ingetrokken via het portaal",
+        "withdrewInPortalBecause": "Ingetrokken via het portaal ({reason})",
+        "emailChanged": "E-mailadres gewijzigd via het portaal"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -13819,6 +14329,8 @@
         "automationEmail": "E-mail uit automatisering",
         "offerReminder": "Herinnering voor aanbod",
         "candidateBulk": "Bericht aan kandidaat",
+        "applicationAlreadyReceived": "Melding van dubbele sollicitatie",
+        "candidateFirstEntryLink": "Nieuwe inloglink",
         "teamDigest": "Teamoverzicht"
       },
       "summary": {
@@ -14363,6 +14875,32 @@
       "candidateResponseOverdue": {
         "title": "Reactiedatum verstreken: {name}",
         "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
+      },
+      "interviewBooked": {
+        "title": "{candidateName} heeft een gesprek geboekt",
+        "body": "Voor {job}. Het staat in de agenda."
+      },
+      "interviewBookedRejectionPending": {
+        "title": "{candidateName} boekte een gesprek terwijl een afwijzing nog volgt",
+        "body": "Voor {job}. Het wordt geannuleerd zodra de afwijzing binnen is. Controleer het tijdstip."
+      },
+      "interviewTimesNeeded": {
+        "title": "{candidateName} heeft andere gesprekstijden nodig",
+        "body": "Voor {job}. Bekijk het bericht bij de uitnodiging."
+      },
+      "importFinished": {
+        "title": "Import voltooid",
+        "body": "{count, plural, one {# kandidaat} other {# kandidaten}} geïmporteerd, {failed} mislukt."
+      },
+      "candidateWithdrew": {
+        "title": "{name} heeft de sollicitatie voor {job} ingetrokken"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} trok zich terug bij {job} (er stond een afwijzing klaar)"
+      },
+      "candidateResumeUpdated": {
+        "title": "Nieuw cv van {name}",
+        "body": "Bestaande beoordelingen zijn niet opnieuw uitgevoerd."
       }
     },
     "onboarding": {
@@ -15340,7 +15878,8 @@
         "noPermissionDuplicateDetection": "Je hebt geen recht om AI-dubbeldetectie uit te voeren.",
         "aiNotConfigured": "AI is niet ingesteld voor deze werkruimte.",
         "duplicateDetectionFailed": "AI-dubbeldetectie is mislukt. Probeer het later opnieuw.",
-        "invalidCandidate": "Ongeldige kandidaat."
+        "invalidCandidate": "Ongeldige kandidaat.",
+        "runAlreadyActive": "Voor deze vacature loopt of pauzeert al een herbeoordeling. Zie de vacaturepagina."
       },
       "data": {
         "candidateNotFound": "Kandidaat niet gevonden.",
@@ -15352,27 +15891,6 @@
         "cancelSignatureFailed": "Niet alle externe ondertekenverzoeken konden worden geannuleerd. Probeer het opnieuw.",
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",
         "candidateHired": "Een aangenomen kandidaat kan niet naar de prullenbak worden verplaatst."
-      },
-      "import": {
-        "importDisabledInDemo": "Importeren van andere ATS-providers is uitgeschakeld in de demo.",
-        "invalidGreenhouseRequest": "Ongeldige Greenhouse-importaanvraag.",
-        "noPermissionToAddCandidates": "Je hebt geen recht om kandidaten toe te voegen.",
-        "importFailedGreenhouse": "Kandidaten konden niet uit Greenhouse worden geïmporteerd.",
-        "invalidWorkableRequest": "Ongeldige Workable-importaanvraag.",
-        "importFailedWorkable": "Kandidaten konden niet uit Workable worden geïmporteerd.",
-        "invalidAshbyRequest": "Ongeldige Ashby-importaanvraag.",
-        "importFailedAshby": "Kandidaten konden niet uit Ashby worden geïmporteerd.",
-        "invalidLeverRequest": "Ongeldige Lever-importaanvraag.",
-        "importFailedLever": "Kandidaten konden niet uit Lever worden geïmporteerd.",
-        "invalidJoinRequest": "Ongeldige JOIN-importaanvraag.",
-        "importFailedJoin": "Kandidaten konden niet uit JOIN worden geïmporteerd.",
-        "jobNotFound": "Vacature niet gevonden.",
-        "noOpenPipelineStage": "Deze vacature heeft geen open fase om sollicitaties te ontvangen.",
-        "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
-        "invalidRow": "Ongeldige rij.",
-        "jobNotOpen": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
-        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
-        "noRecordsRead": "Er is niets geïmporteerd: {count, plural, one {het enige record van {provider} kon niet worden gelezen. Er ontbreekt} other {geen van de # records van {provider} kon worden gelezen. Bij elk record ontbreekt}} een voornaam, achternaam of e-mailadres."
       },
       "referrals": {
         "workspaceAccessDenied": "Geen toegang tot de werkruimte.",
@@ -15426,9 +15944,7 @@
           "invalidToken": "Vul een geldig JOIN API-token in.",
           "invalidResponse": "JOIN gaf een ongeldig kandidatenantwoord terug.",
           "httpFailed": "Het verzoek aan JOIN is mislukt (HTTP {status})."
-        },
-        "capCandidates": "Deze import overschrijdt {limit, number} kandidaten. Neem contact op met support om een migratie in fases uit te voeren.",
-        "capOpportunities": "Deze import overschrijdt {limit, number} opportunities. Neem contact op met support om een migratie in fases uit te voeren."
+        }
       },
       "duplicates": {
         "invalidRequest": "Ongeldig verzoek.",
@@ -15631,6 +16147,30 @@
         "closed": "Voor deze sollicitatie zijn geen nieuwe berichten meer mogelijk.",
         "rateLimited": "U hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
         "subject": "Vraag over {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "invalid": "Controleer wat je hebt ingevuld.",
+        "withdraw_unavailable": "Deze sollicitatie kan hier niet worden ingetrokken.",
+        "withdraw_changed": "Er is iets veranderd sinds je de pagina opende. Controleer de huidige status.",
+        "withdraw_accepted_offer": "Je hebt voor deze sollicitatie een aanbod geaccepteerd. Neem contact op met het wervingsteam.",
+        "withdraw_signing": "Je handtekening wordt bevestigd, dus intrekken kan nu niet.",
+        "withdraw_try_again": "De ondertekendienst reageerde niet. Probeer het over een paar minuten opnieuw.",
+        "withdraw_rate_limited": "Te veel pogingen. Probeer het morgen opnieuw.",
+        "resume_unavailable": "Je kunt je cv vervangen zolang een sollicitatie openstaat.",
+        "resume_invalid": "Het bestand kon niet als cv worden gelezen. Gebruik PDF, Word of tekst tot 10 MB.",
+        "resume_rate_limited": "Je hebt je cv vandaag al een paar keer vervangen. Probeer het morgen opnieuw.",
+        "email_unavailable": "Je e-mailadres kan hier niet worden gewijzigd.",
+        "email_invalid": "Vul een geldig e-mailadres in.",
+        "email_same": "Dat is al je e-mailadres.",
+        "email_password": "Het wachtwoord klopt niet.",
+        "email_sign_in_again": "Log voor je veiligheid uit, log opnieuw in en wijzig dan je e-mailadres.",
+        "email_signature_pending": "Er wacht een document op je handtekening. Teken dat eerst of vraag het team.",
+        "email_rate_limited": "Te veel pogingen. Probeer het later opnieuw.",
+        "confirm_invalid": "Deze link is niet meer geldig.",
+        "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
+        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
       }
     },
     "applications": {
@@ -16241,6 +16781,67 @@
     },
     "comms": {
       "senderName": "Wervingsteam"
+    },
+    "imports": {
+      "errors": {
+        "demo": "Importeren is uitgeschakeld in de demo.",
+        "invalid_request": "Ongeldig importverzoek.",
+        "too_many_rows": "Verstuur maximaal 500 rijen per keer.",
+        "too_many_people": "Een import bevat maximaal 50.000 personen.",
+        "no_rows": "Er is nog niets om te importeren.",
+        "job_not_found": "Vacature niet gevonden.",
+        "job_not_open": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
+        "forbidden": "Je hebt geen toestemming om dit met deze import te doen.",
+        "not_found": "Import niet gevonden.",
+        "not_allowed": "De huidige status van de import staat dit niet meer toe.",
+        "active_run": "Er is nog een import uit deze bron actief. Rond die eerst af of annuleer haar.",
+        "credentials_required": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "nothing_to_retry": "Er valt niets meer opnieuw te proberen. Voorbereide gegevens worden een week na afloop gewist.",
+        "preview_required": "Bekijk eerst wat het ongedaan maken zou verwijderen.",
+        "undo_expired": "Deze import kan niet meer ongedaan worden gemaakt. Dat kan 30 dagen lang.",
+        "failed": "De import kon niet worden voltooid."
+      },
+      "reasons": {
+        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
+        "anonymized": "Deze persoon is geanonimiseerd en wordt niet teruggehaald.",
+        "already_in_pipeline": "Staat al in de pipeline van deze vacature of is eerder geïmporteerd.",
+        "noOpenPipelineStage": "Deze vacature heeft geen open fase om sollicitaties te ontvangen.",
+        "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
+        "unreadable": "Voornaam, achternaam of e-mail ontbreekt.",
+        "gone_at_source": "Het record bestaat niet meer in de bron.",
+        "source_invalid": "De bron gaf een record terug dat Harly niet kon lezen."
+      },
+      "runErrors": {
+        "credentials_required": "Voer de toegangsgegevens opnieuw in om verder te gaan.",
+        "permission_lost": "Gepauzeerd: de uitvoerder mag geen kandidaten meer aan deze vacature toevoegen.",
+        "job_not_open": "Gepauzeerd: de vacature neemt geen sollicitaties meer aan.",
+        "internal_error": "Harly kon niet verdergaan. Controleer de serverlogboeken en hervat daarna.",
+        "no_records_read": "Niets geïmporteerd: geen enkel record had een voornaam, achternaam en e-mail.",
+        "too_many_people": "Een import bevat maximaal 50.000 personen.",
+        "abandoned": "Geannuleerd: niemand is erop teruggekomen."
+      },
+      "undoReasons": {
+        "anonymized": "Geanonimiseerd na de import.",
+        "merged": "Samengevoegd met een ander profiel.",
+        "trashed": "Na de import naar de prullenbak verplaatst.",
+        "application_removed": "De sollicitatie was al verwijderd.",
+        "moved": "Naar een andere fase verplaatst.",
+        "status_changed": "De uitkomst van de sollicitatie is gewijzigd.",
+        "changed_since_preview": "Gewijzigd nadat je de lijst had bekeken.",
+        "other_applications": "Heeft sollicitaties die niet door de import zijn gemaakt.",
+        "messages": "Is benaderd of heeft berichten.",
+        "interviews": "Heeft gesprekken.",
+        "offers": "Heeft aanbiedingen of een aannamebesluit.",
+        "scorecards": "Heeft beoordelingen.",
+        "notes": "Heeft notities.",
+        "tasks": "Heeft taken.",
+        "documents": "Heeft later toegevoegde documenten of bestanden.",
+        "tags": "Heeft labels gekregen.",
+        "consent": "Heeft toestemmingsregistraties.",
+        "edited": "Na de import bewerkt.",
+        "activity": "Heeft activiteit na de import.",
+        "other_records": "Heeft andere gegevens die na de import zijn toegevoegd."
+      }
     }
   },
   "careerPagePresets": {

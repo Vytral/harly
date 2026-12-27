@@ -107,6 +107,7 @@ export const NOTIFICATION_KINDS = {
       "job.closed",
       "evaluation.completed",
       "evaluation.reviewed",
+      "evaluation_run.completed",
       "webhook.received",
       "criteria.published",
     ],
@@ -115,7 +116,8 @@ export const NOTIFICATION_KINDS = {
   "interview.invite": kind({
     category: "interviews",
     audience: "explicit",
-    planned: ["interview.booked", "interview.candidate_moved", "interview.candidate_canceled"],
+    types: ["interview.booked"],
+    planned: ["interview.candidate_moved", "interview.candidate_canceled"],
     emailModes: ["now"],
     defaultEmail: "now",
     emailLocked: true,
@@ -137,9 +139,9 @@ export const NOTIFICATION_KINDS = {
       "interview.completed",
       "interview.no_show",
       "interview.reschedule_requested",
+      "interview.times_needed",
     ],
     planned: [
-      "interview.times_needed",
       "interview.invitation_expired",
       "interview.calendar_unreadable",
     ],
@@ -153,11 +155,15 @@ export const NOTIFICATION_KINDS = {
   "candidate.reply": kind({
     category: "candidate_replies",
     audience: "job",
-    types: ["email.received", "candidate.message", "candidate.response_overdue"],
-    planned: [
-      "candidate.request",
+    types: [
+      "email.received",
+      "candidate.message",
+      "candidate.response_overdue",
       "candidate.withdrew",
       "candidate.resume_updated",
+    ],
+    planned: [
+      "candidate.request",
       "candidate_review_requested",
     ],
   }),
@@ -218,11 +224,11 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
+    types: ["import.finished"],
     planned: [
       "bulk.completed",
       "evaluation_run_finished",
       "import.ready_to_review",
-      "import.finished",
       "automation.needs_reconciliation",
     ],
   }),

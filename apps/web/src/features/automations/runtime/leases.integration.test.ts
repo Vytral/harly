@@ -794,7 +794,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .where(eq(workspaceAutomationPolicies.workspaceId, workspaceId));
   });
 
-  it("serializes workspace pause against effect start", async () => {
+  it("lets a pause return once an effect has started, and starts none after it", async () => {
     await client!.db
       .insert(workspaceAutomationPolicies)
       .values({ workspaceId, enabled: true })
@@ -835,16 +835,15 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .then(() => {
         pauseReturned = true;
       });
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    expect(pauseReturned).toBe(false);
+    // The effect holds no lock while it runs, so the pause does not wait for it.
+    await pause;
+    expect(pauseReturned).toBe(true);
 
     releaseEffect();
     await expect(effect).resolves.toEqual({
       started: true,
       value: "provider-call-finished",
     });
-    await pause;
-    expect(pauseReturned).toBe(true);
 
     let calledAfterPause = false;
     await expect(

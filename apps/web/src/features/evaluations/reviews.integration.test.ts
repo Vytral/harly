@@ -35,6 +35,7 @@ import { eq } from "drizzle-orm";
 import {
   aiEvaluations,
   applications,
+  candidates,
   customRoles,
   db,
   evaluationReviews,
@@ -143,6 +144,30 @@ integration("evaluation reviews", () => {
       });
     return { ...fixture, ...application, rubricId, recruiter, evaluate, row, review };
   }
+
+  it("follows a person merged, and stores nothing for one anonymized, while the model was answering", async () => {
+    const s = await setup();
+    const survivor = await s.addCandidate();
+    // One application per person and job: the survivor takes over the duplicate's.
+    await db.delete(applications).where(eq(applications.id, survivor.applicationId));
+    const evaluate = () =>
+      evaluateApplication({ workspaceId: s.workspaceId, applicationId: s.applicationId, actor: null, trigger: "manual" });
+
+    fakeModel.meanwhile = () =>
+      db.update(applications).set({ candidateId: survivor.candidateId }).where(eq(applications.id, s.applicationId));
+    fakeModel.respond = verdictAnswer({ python: { status: "partial", quote: QUOTE } });
+    await evaluate();
+    const merged = await s.row();
+    expect(merged.source).toBe("ai");
+    // Left on the duplicate, erasing the person would not reach it.
+    expect(merged.candidateId).toBe(survivor.candidateId);
+
+    fakeModel.meanwhile = () =>
+      db.update(candidates).set({ anonymizedAt: new Date() }).where(eq(candidates.id, survivor.candidateId));
+    fakeModel.respond = answer;
+    await expect(evaluate()).rejects.toThrow("can no longer be evaluated");
+    expect((await s.row()).outputHash).toBe(merged.outputHash);
+  });
 
   it("orders the suggestion by the score on screen, and never by a hidden one", async () => {
     const s = await setup();

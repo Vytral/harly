@@ -1,4 +1,6 @@
 {
+  "email_kind:application.repeated.candidate": "rule:emails_held",
+  "email_kind:candidate.entry.link": "rule:emails_held",
   "ai_evaluations.input_warnings": "ignored",
   "ai_evaluations.reviewed_at": "ignored",
   "ai_evaluations.reviewed_by_id": "ignored",
@@ -39,7 +41,7 @@
   "evaluation_runs": "ignored",
   "external_refs": "ignored",
   "hiring_decisions": "ignored",
-  "import_items": "ignored",
+  "import_items": "rule:import_staged_data_erased",
   "import_runs": "rule:import_credentials_erased",
   "integration_health.reminded_count": "ignored",
   "integration_health.state_changed_at": "ignored",

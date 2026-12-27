@@ -19,6 +19,7 @@ import {
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { getTranslations } from "@/i18n/server";
+import { setPortalEnabled } from "@/features/portal-setup/enablement";
 
 export type PortalSettingsResult = { ok: boolean; error?: string };
 
@@ -28,17 +29,13 @@ export async function savePortalSettingsAction(
   assertNotDemo();
   const context = await requirePermission("settings:edit");
 
-  await db
-    .insert(workspaceSettings)
-    .values({
-      organizationId: context.organization.id,
-      candidatePortalEnabled: enabled,
-    })
-    .onConflictDoUpdate({
-      target: workspaceSettings.organizationId,
-      set: { candidatePortalEnabled: enabled, updatedAt: new Date() },
-    });
+  const result = await setPortalEnabled(context.organization.id, enabled);
+  if (!result.ok) {
+    const t = await getTranslations("features.portalSetup");
+    return { ok: false, error: t("taken") };
+  }
 
+  revalidatePath("/dashboard");
   revalidatePath("/settings/portal");
   return { ok: true };
 }
@@ -261,14 +258,19 @@ export async function savePortalUiOptionsAction(input: {
   showHiringTeam: boolean;
   /** Left as it is when absent. */
   candidateMessages?: boolean;
+  candidateWithdraw?: boolean;
 }): Promise<PortalSettingsResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
 
-  const messages =
-    typeof input.candidateMessages === "boolean"
+  const messages = {
+    ...(typeof input.candidateMessages === "boolean"
       ? { candidateMessagesEnabled: input.candidateMessages }
-      : {};
+      : {}),
+    ...(typeof input.candidateWithdraw === "boolean"
+      ? { candidateWithdrawEnabled: input.candidateWithdraw }
+      : {}),
+  };
   await db
     .insert(workspaceSettings)
     .values({

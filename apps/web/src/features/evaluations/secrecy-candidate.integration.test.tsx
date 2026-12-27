@@ -108,6 +108,7 @@ import { toData } from "@/test-support/secrecy/compare";
 import { host } from "@/test-support/secrecy/host";
 import { defineSurface, type Surface } from "@/test-support/secrecy/surface";
 import { surfaces } from "@/test-support/secrecy/surfaces";
+import { withdrawSurface } from "@/test-support/secrecy/surfaces/portal-self-service";
 import { transition } from "@/test-support/secrecy/variants";
 import { buildWorld, moveNotice, settle, type World } from "@/test-support/secrecy/worlds";
 
@@ -245,7 +246,9 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       publicPage("application form", () => import("@/app/(public)/apply/[slug]/page"), { slug: world.jobSlug }),
     ];
     const found: Record<string, unknown> = {};
-    for (const surface of [...pages, ...surfaces.filter((s) => !s.acts), ...surfaces.filter((s) => s.acts)]) {
+    // Withdrawing ends the application the emails below are about: it runs last.
+    const acting = surfaces.filter((s) => s.acts && s !== withdrawSurface);
+    for (const surface of [...pages, ...surfaces.filter((s) => !s.acts), ...acting]) {
       found[surface.name] = (await observe(surface)) ?? "nothing";
     }
     for (const page of ["public job page", "application form", "portal application detail"]) {
@@ -358,6 +361,14 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
     await queue("native.signature.notice", { recipientEmail: world.email, event: "completed", documentName: "Agreement" });
     await queue("native.signature.otp", { code: encryptSecret("123456"), recipientEmail: world.email });
     await queue("privacy.request.received", context);
+    await queue("portal.email.change", {
+      ...context,
+      variant: "requested",
+      candidateName: "Casey Doe",
+      candidateId: world.ids.candidate,
+      linkId: randomUUID(),
+      newEmail: "casey.new@example.test",
+    });
 
     // Last: it closes the application.
     await transition(world, {
@@ -562,5 +573,9 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       success: false,
       error: PRIVATE_TEXT_REFUSAL,
     });
+  });
+
+  it("what withdrawing answers and sends", { timeout: 60_000 }, async () => {
+    search({ withdraw: await observe(withdrawSurface), mail: await mailFor() });
   });
 });

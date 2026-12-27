@@ -261,19 +261,29 @@ function buildScoringMaterial(
 }
 
 /** Who a scoring call is accounted to. */
-export type ScoreUsage = { workspaceId?: string; jobId?: string; surface?: string };
+export type ScoreUsage = {
+  workspaceId?: string;
+  jobId?: string;
+  surface?: string;
+  /** Told the tokens of each call, and when they are stored. */
+  onRecorded?: (tokens: number, stored: Promise<void>) => void;
+};
 
 function usageRecorder(config: AiModelConfig, usage: ScoreUsage) {
-  return (tokens: { inputTokens?: number; outputTokens?: number } | undefined) =>
-    recordAiUsage({
+  return (tokens: { inputTokens?: number; outputTokens?: number } | undefined) => {
+    const promptTokens = tokens?.inputTokens ?? 0;
+    const completionTokens = tokens?.outputTokens ?? 0;
+    const stored = recordAiUsage({
       surface: usage.surface ?? "score",
       workspaceId: usage.workspaceId ?? config.healthWorkspaceId,
       jobId: usage.jobId,
       provider: config.provider,
       modelId: config.modelId,
-      promptTokens: tokens?.inputTokens ?? 0,
-      completionTokens: tokens?.outputTokens ?? 0,
+      promptTokens,
+      completionTokens,
     });
+    usage.onRecorded?.(promptTokens + completionTokens, stored);
+  };
 }
 
 export async function scoreCandidateWithAI(
@@ -494,8 +504,8 @@ export type CandidateVerdicts = {
 
 /** Usage surface of the second check; previews add `_preview`. */
 export const SUPPORT_CHECK_SURFACE = "score_support";
-const SUPPORT_ITEMS_PER_CALL = 15;
-const SUPPORT_MAX_ITEMS = 30;
+export const SUPPORT_ITEMS_PER_CALL = 15;
+export const SUPPORT_MAX_ITEMS = 30;
 const SUPPORT_TIMEOUT_MS = 60_000;
 
 const SUPPORT_FINDINGS = ["shows_met", "shows_partly", "shows_not_met", "does_not_show"] as const;

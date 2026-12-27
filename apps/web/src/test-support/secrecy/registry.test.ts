@@ -44,6 +44,7 @@ describe("every candidate-facing surface is accounted for", () => {
       "app/api/portal",
       "app/api/public",
       "app/api/native-sign",
+      "app/schedule",
     ]
       .flatMap(files)
       .filter((file) => /\/(page\.tsx|route\.ts)$/.test(file))
@@ -52,12 +53,12 @@ describe("every candidate-facing surface is accounted for", () => {
   });
 
   it("server actions a candidate or visitor can call", () => {
-    const actions = [...files("features/portal"), "features/applications/actions.ts"]
+    const actions = [...files("features/portal"), "features/applications/actions.ts", ...files("app/schedule")]
       // `admin-actions` are the recruiter's, behind the dashboard session.
       .filter((file) => /actions\.ts$/.test(file) && !file.endsWith("admin-actions.ts"))
       .flatMap((file) =>
         [...read(file).matchAll(/^export async function (\w+)/gm)].map(
-          (match) => `${file.slice("features/".length, -".ts".length)}#${match[1]}`,
+          (match) => `${file.replace(/^features\//, "").slice(0, -".ts".length)}#${match[1]}`,
         ),
       );
     check(actions, "actions", EXEMPT_ACTIONS);

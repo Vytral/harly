@@ -27,6 +27,34 @@ export const schedulingLifecycle: CandidateLifecycle = {
       export: excluded("interviewers' reserved time"),
     },
   },
+  // The record that survives may carry another address: links sent for the
+  // duplicate stop working, and the team sends a new one if it is still wanted.
+  async merge({ tx, workspaceId, duplicateApplicationIds }) {
+    if (duplicateApplicationIds.length === 0) return;
+    const revoked = await tx
+      .update(interviewInvitations)
+      .set({
+        status: "revoked",
+        closeReason: "manual",
+        tokenVersion: sql`${interviewInvitations.tokenVersion} + 1`,
+        updatedAt: keep(interviewInvitations.updatedAt),
+      })
+      .where(
+        and(
+          eq(interviewInvitations.workspaceId, workspaceId),
+          inArray(interviewInvitations.applicationId, duplicateApplicationIds),
+          eq(interviewInvitations.status, "open"),
+        ),
+      )
+      .returning({ id: interviewInvitations.id });
+    if (revoked.length === 0) return;
+    await tx.delete(interviewHolds).where(
+      and(
+        eq(interviewHolds.workspaceId, workspaceId),
+        inArray(interviewHolds.invitationId, revoked.map((row) => row.id)),
+      ),
+    );
+  },
   async anonymize({ tx, workspaceId, candidateId }) {
     const mine = and(
       eq(interviewInvitations.workspaceId, workspaceId),
@@ -72,6 +100,7 @@ export const schedulingLifecycle: CandidateLifecycle = {
         offeredSlots: interviewInvitations.offeredSlots,
         timeZone: interviewInvitations.candidateTimeZone,
         note: interviewInvitations.candidateNote,
+        closeReason: interviewInvitations.closeReason,
         noteAt: interviewInvitations.noteAt,
       })
       .from(interviewInvitations)
@@ -83,9 +112,10 @@ export const schedulingLifecycle: CandidateLifecycle = {
       )
       .orderBy(asc(interviewInvitations.createdAt), asc(interviewInvitations.id));
     return {
-      interviewInvitations: rows.map((row) =>
-        // A held rejection may already have closed the invitation.
-        heldApplicationIds.has(row.applicationId) && row.status === "revoked"
+      interviewInvitations: rows.map(({ closeReason, ...row }) =>
+        // A held rejection may already have closed the invitation. One the team
+        // revoked by hand reads as revoked either way, like the link itself.
+        heldApplicationIds.has(row.applicationId) && closeReason === "application_closed"
           ? { ...row, status: "open" }
           : row,
       ),

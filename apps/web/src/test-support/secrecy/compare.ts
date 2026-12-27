@@ -59,6 +59,8 @@ export function normalise(data: unknown, { labels, run }: Normalisation): unknow
   const text = (input: string) => {
     let output = input;
     for (const [value, label] of known) output = output.replaceAll(value, `<${label}>`);
+    // A candidate link is a new secret every time: only that there is one, and where, is compared.
+    output = output.replace(/\/c\/[\w-]{43}/g, "/c/<token>");
     // Whether public links carry the board's name depends on which workspace is older.
     output = output.replace(/\/board\/<workspace slug>(\/?)/g, "/").replace(/(https?:\/\/[^/]+)\/$/, "$1");
     output = output.replace(INSTANT, (instant) => (inRun(Date.parse(instant)) ? "<now>" : instant));
