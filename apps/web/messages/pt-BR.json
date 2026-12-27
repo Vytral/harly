@@ -5261,7 +5261,7 @@
         "previewStale": "Você alterou o e-mail depois desta visualização. Visualize novamente para enviar.",
         "sendToCount": "{count, plural, =0 {Enviar} one {Enviar para #} other {Enviar para #}}",
         "skippedSample": "{count} candidatos de exemplo ignorados.",
-        "skippedSuppressed": "{count} ignorados porque o endereço devolveu a mensagem ou cancelou o recebimento.",
+        "skippedSuppressed": "{count} ignorados porque não podem receber e-mail agora.",
         "skippedMissingValue": "{count} ignorados porque uma variável não tem valor para eles."
       },
       "CandidateActionBar": {
@@ -13001,6 +13001,127 @@
         "keptReason": "Mantido: {reason}",
         "keptTitle": "O que foi mantido"
       }
+    },
+    "bulk": {
+      "actions": {
+        "move": "Mover de etapa",
+        "reject": "Reprovar",
+        "owner": "Definir responsável",
+        "tag": "Adicionar etiqueta",
+        "pool": "Adicionar ao banco de talentos",
+        "email": "Enviar e-mail"
+      },
+      "dialog": {
+        "chooseHint": "Nada muda antes da sua revisão.",
+        "reviewHint": "Isso roda em segundo plano. Você pode parar durante a execução.",
+        "review": "Revisar",
+        "back": "Voltar",
+        "cancel": "Cancelar",
+        "loading": "Carregando…",
+        "stage": "Etapa",
+        "chooseStage": "Escolha uma etapa",
+        "owner": "Responsável",
+        "chooseOwner": "Escolha uma pessoa",
+        "noOwner": "Sem responsável",
+        "tag": "Etiqueta",
+        "reason": "Motivo",
+        "chooseReason": "Escolha um motivo",
+        "note": "Nota interna (opcional)",
+        "sendEmail": "Avisar os candidatos por e-mail",
+        "template": "Modelo de e-mail",
+        "builtIn": "E-mail padrão do Harly",
+        "startFromTemplate": "Começar com um modelo",
+        "chooseTemplate": "Escolha um modelo",
+        "subject": "Assunto",
+        "message": "Mensagem",
+        "variablesHint": "Variáveis como {example} são preenchidas para cada pessoa.",
+        "eligible": "Vale para {eligible, number} de {total, number} selecionados",
+        "skipped": "{count, number} de fora: {reason}",
+        "show": "Ver nomes",
+        "andMore": "e mais {count, number}",
+        "includeSentOffers": "Reprovar também {count, plural, one {# pessoa} other {# pessoas}} com proposta enviada. A proposta é retirada.",
+        "emailCandidates": "Enviar e-mail a {count, plural, one {# candidato} other {# candidatos}}",
+        "emailSend": "{count, plural, one {# candidato recebe no máximo um e-mail.} other {# candidatos recebem no máximo um e-mail cada.}}",
+        "emailNone": "Ninguém recebe e-mail.",
+        "emailDelay": "Os e-mails saem em {hours, plural, one {# hora} other {# horas}}.",
+        "emailBlocked": "{count, plural, one {# endereço está bloqueado e não vai receber.} other {# endereços estão bloqueados e não vão receber.}}",
+        "interviews": "{count, plural, one {# entrevista futura é cancelada.} other {# entrevistas futuras são canceladas.}}",
+        "busy": "{count, plural, one {# pessoa está} other {# pessoas estão}} também em outra ação ainda em andamento.",
+        "sampleFor": "E-mail para {name}",
+        "title": {
+          "move": "Mover para outra etapa",
+          "reject": "Reprovar candidaturas",
+          "owner": "Definir responsável",
+          "tag": "Adicionar uma etiqueta",
+          "pool": "Adicionar ao banco de talentos",
+          "email": "Enviar e-mail aos candidatos"
+        },
+        "confirm": {
+          "move": "Mover {count, plural, one {# candidatura} other {# candidaturas}}",
+          "reject": "Reprovar {count, plural, one {# candidatura} other {# candidaturas}}",
+          "owner": "Definir responsável em {count, plural, one {# candidatura} other {# candidaturas}}",
+          "tag": "Etiquetar {count, plural, one {# pessoa} other {# pessoas}}",
+          "pool": "Adicionar {count, plural, one {# pessoa} other {# pessoas}}",
+          "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}"
+        }
+      },
+      "error": {
+        "notAllowed": "Você não tem permissão para fazer isso.",
+        "invalidInput": "Confira os dados e tente de novo.",
+        "tooMany": "No máximo 10.000 pessoas por vez. Refine o filtro.",
+        "nothingToDo": "Não há ninguém a quem isso se aplique.",
+        "noEmailSender": "O e-mail não está configurado neste espaço.",
+        "variableUnavailable": "A mensagem usa uma variável que um envio em massa não consegue preencher.",
+        "notFound": "Essa ação não está mais disponível.",
+        "emailSent": "Não dá para desfazer: um e-mail já foi enviado.",
+        "generic": "Algo deu errado. Tente de novo."
+      },
+      "reason": {
+        "notFound": "não está mais disponível para você",
+        "noApplication": "sem candidatura",
+        "anonymized": "dados apagados",
+        "merged": "mesclado com outro perfil",
+        "changed": "mudou desde a sua revisão",
+        "closed": "candidatura já encerrada",
+        "alreadyRejected": "já reprovada",
+        "alreadyThere": "já está nessa etapa",
+        "otherJob": "em outra vaga",
+        "sentOffer": "tem uma proposta enviada",
+        "sentOfferDelay": "tem uma proposta enviada, então o e-mail não pode ser adiado",
+        "signingOffer": "tem uma proposta aguardando assinatura: reprove uma por vez",
+        "alreadyOwner": "já é o responsável",
+        "ownerNoAccess": "o novo responsável não pode ver essa vaga",
+        "alreadyTagged": "já tem a etiqueta",
+        "alreadyInPool": "já está no banco de talentos",
+        "cannotEmail": "não pode receber e-mail agora",
+        "missingValue": "uma variável da mensagem está sem valor",
+        "sameCandidate": "outra candidatura da mesma pessoa está incluída",
+        "emailSent": "um e-mail já foi enviado",
+        "notAllowed": "você não tem mais permissão para isso",
+        "canceled": "interrompido antes desta pessoa",
+        "invalidStage": "essa etapa não está mais disponível",
+        "emailRule": "os e-mails de etapa estão desativados",
+        "conflict": "alterado ao mesmo tempo por outra pessoa",
+        "error": "não foi possível concluir"
+      },
+      "runs": {
+        "region": "Ações em segundo plano",
+        "label": {
+          "move": "Movendo candidaturas",
+          "reject": "Reprovando candidaturas",
+          "owner": "Definindo responsáveis",
+          "tag": "Adicionando etiqueta",
+          "pool": "Adicionando ao banco de talentos",
+          "email": "Enviando e-mails",
+          "undo": "Desfazendo"
+        },
+        "finished": "{done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
+        "stopped": "Interrompida. {done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
+        "view": "Ver resultados",
+        "dismiss": "Ocultar: {action}",
+        "undoHint": "Desfazer devolve as candidaturas. Não recupera propostas retiradas nem entrevistas canceladas.",
+        "undoEmailSent": "Não dá para desfazer porque um e-mail já foi enviado."
+      }
     }
   },
   "labels": {
@@ -15094,6 +15215,12 @@
       "candidateResumeUpdated": {
         "title": "Novo currículo de {name}",
         "body": "As avaliações existentes não foram refeitas."
+      },
+      "bulkFinished": {
+        "title": "Ação em massa concluída: {done} de {total}"
+      },
+      "bulkApplicationsUpdated": {
+        "title": "{actorName} atualizou várias candidaturas de {jobTitle}"
       }
     },
     "onboarding": {

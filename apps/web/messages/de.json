@@ -5261,7 +5261,7 @@
         "previewStale": "Du hast die E-Mail nach dieser Vorschau geändert. Rufe die Vorschau erneut auf, um zu senden.",
         "sendToCount": "{count, plural, =0 {Senden} one {An # senden} other {An # senden}}",
         "skippedSample": "{count} Beispielkandidaten übersprungen.",
-        "skippedSuppressed": "{count} übersprungen, weil ihre Adresse nicht zustellbar ist oder sie sich abgemeldet haben.",
+        "skippedSuppressed": "{count} übersprungen, weil sie gerade nicht angeschrieben werden können.",
         "skippedMissingValue": "{count} übersprungen, weil für sie eine Variable keinen Wert hat."
       },
       "CandidateActionBar": {
@@ -13001,6 +13001,127 @@
         "keptReason": "Behalten: {reason}",
         "keptTitle": "Was behalten wurde"
       }
+    },
+    "bulk": {
+      "actions": {
+        "move": "In Phase verschieben",
+        "reject": "Ablehnen",
+        "owner": "Zuständigkeit festlegen",
+        "tag": "Schlagwort hinzufügen",
+        "pool": "In den Talentpool",
+        "email": "E-Mail"
+      },
+      "dialog": {
+        "chooseHint": "Nichts ändert sich, bevor du es geprüft hast.",
+        "reviewHint": "Das läuft im Hintergrund. Du kannst es währenddessen anhalten.",
+        "review": "Prüfen",
+        "back": "Zurück",
+        "cancel": "Abbrechen",
+        "loading": "Wird geladen…",
+        "stage": "Phase",
+        "chooseStage": "Phase wählen",
+        "owner": "Zuständig",
+        "chooseOwner": "Person wählen",
+        "noOwner": "Niemand zuständig",
+        "tag": "Schlagwort",
+        "reason": "Grund",
+        "chooseReason": "Grund wählen",
+        "note": "Interne Notiz (optional)",
+        "sendEmail": "Bewerbende per E-Mail informieren",
+        "template": "E-Mail-Vorlage",
+        "builtIn": "In Harly enthaltene E-Mail",
+        "startFromTemplate": "Mit einer Vorlage beginnen",
+        "chooseTemplate": "Vorlage wählen",
+        "subject": "Betreff",
+        "message": "Nachricht",
+        "variablesHint": "Variablen wie {example} werden für jede Person ausgefüllt.",
+        "eligible": "Gilt für {eligible, number} von {total, number} ausgewählten",
+        "skipped": "{count, number} ausgenommen: {reason}",
+        "show": "Namen anzeigen",
+        "andMore": "und {count, number} weitere",
+        "includeSentOffers": "Auch {count, plural, one {# Person} other {# Personen}} mit versendetem Angebot ablehnen. Das Angebot wird zurückgezogen.",
+        "emailCandidates": "{count, plural, one {# Person} other {# Personen}} per E-Mail informieren",
+        "emailSend": "{count, plural, one {# Person erhält höchstens eine E-Mail.} other {# Personen erhalten jeweils höchstens eine E-Mail.}}",
+        "emailNone": "Niemand erhält eine E-Mail.",
+        "emailDelay": "Die E-Mails werden in {hours, plural, one {# Stunde} other {# Stunden}} versendet.",
+        "emailBlocked": "{count, plural, one {# Adresse ist gesperrt und erhält nichts.} other {# Adressen sind gesperrt und erhalten nichts.}}",
+        "interviews": "{count, plural, one {# bevorstehendes Gespräch wird abgesagt.} other {# bevorstehende Gespräche werden abgesagt.}}",
+        "busy": "{count, plural, one {# Person ist} other {# Personen sind}} auch in einer anderen noch laufenden Aktion.",
+        "sampleFor": "E-Mail für {name}",
+        "title": {
+          "move": "In eine andere Phase verschieben",
+          "reject": "Bewerbungen ablehnen",
+          "owner": "Zuständigkeit festlegen",
+          "tag": "Schlagwort hinzufügen",
+          "pool": "Zum Talentpool hinzufügen",
+          "email": "Bewerbende anschreiben"
+        },
+        "confirm": {
+          "move": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} verschieben",
+          "reject": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} ablehnen",
+          "owner": "Zuständigkeit für {count, plural, one {# Bewerbung} other {# Bewerbungen}} festlegen",
+          "tag": "{count, plural, one {# Person} other {# Personen}} markieren",
+          "pool": "{count, plural, one {# Person} other {# Personen}} hinzufügen",
+          "email": "{count, plural, one {# Person} other {# Personen}} anschreiben"
+        }
+      },
+      "error": {
+        "notAllowed": "Das darfst du nicht.",
+        "invalidInput": "Prüfe die Angaben und versuche es erneut.",
+        "tooMany": "Höchstens 10.000 Personen auf einmal. Grenze den Filter ein.",
+        "nothingToDo": "Es gibt niemanden, auf den das zutrifft.",
+        "noEmailSender": "Für diesen Arbeitsbereich ist kein E-Mail-Versand eingerichtet.",
+        "variableUnavailable": "Die Nachricht nutzt eine Variable, die eine Sammel-E-Mail nicht ausfüllen kann.",
+        "notFound": "Diese Aktion ist nicht mehr verfügbar.",
+        "emailSent": "Rückgängig machen ist nicht möglich: Eine E-Mail wurde bereits versendet.",
+        "generic": "Etwas ist schiefgelaufen. Versuche es erneut."
+      },
+      "reason": {
+        "notFound": "für dich nicht mehr verfügbar",
+        "noApplication": "keine Bewerbung",
+        "anonymized": "Daten gelöscht",
+        "merged": "mit einem anderen Profil zusammengeführt",
+        "changed": "seit deiner Prüfung geändert",
+        "closed": "Bewerbung bereits abgeschlossen",
+        "alreadyRejected": "bereits abgelehnt",
+        "alreadyThere": "bereits in dieser Phase",
+        "otherJob": "in einer anderen Stelle",
+        "sentOffer": "hat ein versendetes Angebot",
+        "sentOfferDelay": "hat ein versendetes Angebot, deshalb kann die E-Mail nicht verzögert werden",
+        "signingOffer": "hat ein Angebot zur Unterschrift: bitte einzeln ablehnen",
+        "alreadyOwner": "ist bereits zuständig",
+        "ownerNoAccess": "die neue zuständige Person kann diese Stelle nicht sehen",
+        "alreadyTagged": "hat das Schlagwort bereits",
+        "alreadyInPool": "bereits im Talentpool",
+        "cannotEmail": "kann gerade nicht angeschrieben werden",
+        "missingValue": "eine Variable in der Nachricht hat keinen Wert",
+        "sameCandidate": "eine andere Bewerbung dieser Person ist enthalten",
+        "emailSent": "eine E-Mail wurde bereits versendet",
+        "notAllowed": "du darfst das nicht mehr",
+        "canceled": "vorher angehalten",
+        "invalidStage": "diese Phase gibt es nicht mehr",
+        "emailRule": "Phasen-E-Mails sind ausgeschaltet",
+        "conflict": "gleichzeitig von jemand anderem geändert",
+        "error": "konnte nicht ausgeführt werden"
+      },
+      "runs": {
+        "region": "Aktionen im Hintergrund",
+        "label": {
+          "move": "Bewerbungen werden verschoben",
+          "reject": "Bewerbungen werden abgelehnt",
+          "owner": "Zuständigkeiten werden festgelegt",
+          "tag": "Schlagwort wird hinzugefügt",
+          "pool": "Wird zum Talentpool hinzugefügt",
+          "email": "Bewerbende werden angeschrieben",
+          "undo": "Wird rückgängig gemacht"
+        },
+        "finished": "{done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
+        "stopped": "Angehalten. {done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
+        "view": "Ergebnisse ansehen",
+        "dismiss": "Ausblenden: {action}",
+        "undoHint": "Rückgängig setzt die Bewerbungen zurück. Zurückgezogene Angebote und abgesagte Gespräche werden nicht wiederhergestellt.",
+        "undoEmailSent": "Rückgängig machen ist nicht möglich, weil bereits eine E-Mail versendet wurde."
+      }
     }
   },
   "labels": {
@@ -15094,6 +15215,12 @@
       "candidateResumeUpdated": {
         "title": "Neuer Lebenslauf von {name}",
         "body": "Vorhandene Bewertungen wurden nicht neu ausgeführt."
+      },
+      "bulkFinished": {
+        "title": "Sammelaktion beendet: {done} von {total} erledigt"
+      },
+      "bulkApplicationsUpdated": {
+        "title": "{actorName} hat mehrere Bewerbungen für {jobTitle} geändert"
       }
     },
     "onboarding": {
