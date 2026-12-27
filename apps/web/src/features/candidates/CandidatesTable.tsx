@@ -45,7 +45,7 @@ import {
 import { loadCandidateRowsAction } from "@/features/filters/actions";
 import { useFacets } from "@/features/filters/use-facets";
 import { reviewSessionHref } from "@/features/review-session/shared";
-import { FACET_KEYS, type FacetKey, type FacetOption } from "@/features/filters/facet-keys";
+import type { FacetKey, FacetOption } from "@/features/filters/facet-keys";
 import { mergeRows } from "@/features/filters/merge-rows";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { useApplicationStatusLabel, useStageLabel } from "@/features/pipeline/use-labels";
