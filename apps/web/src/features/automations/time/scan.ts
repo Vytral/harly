@@ -55,7 +55,7 @@ export async function scanTimeTriggers(
     }
     seen.add(id);
     try {
-      const full = await scanWorkflow(database, id, now, batchSize, deadline, result);
+      const full = await scanWorkflow(database, id, now, input.now, batchSize, deadline, result);
       if (full) await dueAgain(database, id, now);
       result.workflowsScanned += 1;
     } catch (error) {
@@ -96,6 +96,7 @@ async function scanWorkflow(
   database: typeof db,
   workflowId: string,
   now: Date,
+  clock: Date | undefined,
   batchSize: number,
   deadline: number,
   result: ScanResult,
@@ -163,7 +164,9 @@ async function scanWorkflow(
       applicationId: row.applicationId,
       candidateId: row.candidateId,
       admit: false,
-      now,
+      // Unset outside tests: the run is dated by the database, like the stage
+      // moves it is compared with.
+      now: clock,
     });
     if (created.kind === "created") result.runsCreated += 1;
     else result.skipped += 1;

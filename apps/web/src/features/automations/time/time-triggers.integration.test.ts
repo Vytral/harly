@@ -163,7 +163,7 @@ describe.skipIf(!runPipelineIntegration)("time triggers (database)", () => {
   const applicationsOf = async (workflowId: string) => (await runsOf(workflowId)).map((run) => run.applicationId).sort();
 
   /** Every due time workflow, whatever it was last scanned at. */
-  async function scan(now = new Date()) {
+  async function scan(now?: Date) {
     await db.execute(sql`update workflow_definitions set next_scan_at = ${ago(400 * DAY).toISOString()}::timestamptz where next_scan_at is not null`);
     return scanTimeTriggers({ now, budgetMs: 60_000 });
   }
