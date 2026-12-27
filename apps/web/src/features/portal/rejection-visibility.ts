@@ -145,6 +145,8 @@ export async function pendingRejectionNotices(
   const pending = new Map<string, Date>();
   for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds)) {
     const dueAt = new Date(notice.notice_at);
+    // Undone or withdrawn since: there is no rejection left to wait for.
+    if (notice.application_status !== "rejected") continue;
     if (notice.held && dueAt > now) pending.set(applicationId, dueAt);
   }
   return pending;
