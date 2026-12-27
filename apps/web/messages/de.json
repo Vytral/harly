@@ -888,6 +888,10 @@
           "resumePhoto": {
             "title": "Foto aus dem Lebenslauf verwenden",
             "keywords": "Lebenslauffoto, Bild aus dem CV, Bewerberfoto"
+          },
+          "interviewTypes": {
+            "title": "Gesprächsarten",
+            "keywords": "Gesprächsvorlage, Terminplanung, Dauer, Panel, Selbstbuchung"
           }
         },
         "portal": {
@@ -11758,7 +11762,8 @@
           "expired": "Abgelaufen",
           "revoked": "Widerrufen",
           "on_hold": "Zurückgestellt (Absage steht aus)",
-          "closed": "Nicht mehr offen"
+          "closed": "Nicht mehr offen",
+          "booked_by_team": "Vom Team gebucht"
         },
         "fields": {
           "application": "Bewerbung",
@@ -11792,8 +11797,86 @@
           "application_closed": "Für diese Bewerbung oder Stelle sind keine Interviews mehr möglich.",
           "not_open": "Die Einladung ist nicht mehr offen. Ein gebuchtes Interview wird als Interview abgesagt.",
           "already_open": "Es gibt bereits eine andere offene Einladung dieses Typs.",
-          "failed": "Etwas ist schiefgelaufen. Versuche es erneut."
-        }
+          "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
+          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut."
+        },
+        "bookForThem": "Für die Person buchen",
+        "offeredHeld": "{count, plural, one {# Zeit angeboten und blockiert} other {# Zeiten angeboten und blockiert}}",
+        "offeredOnly": "{count, plural, one {# Zeit angeboten} other {# Zeiten angeboten}}",
+        "peopleGone": "Nicht mehr im Team oder gesperrt: {names}. Ändere oder widerrufe die Einladung.",
+        "onHoldNote": "Eine Absage wurde noch nicht verschickt. Der Link funktioniert, bis die Person informiert ist.",
+        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben."
+      },
+      "dialog": {
+        "tabsLabel": "Art der Terminplanung",
+        "menu": "Gespräch planen",
+        "tabs": {
+          "manual": "Zeit selbst wählen",
+          "choose": "Bewerber:in wählt",
+          "offer": "Bestimmte Zeiten anbieten"
+        },
+        "hint": {
+          "choose": "Die Person sieht alle freien Zeiten und wählt eine aus. Dann wird das Gespräch angelegt.",
+          "offer": "Wähle bis zu zehn Zeiten aus. Die Person entscheidet sich für eine davon."
+        },
+        "freeTimes": "Wann alle Ausgewählten frei sind",
+        "choosePeople": "Wähle eine interviewende Person, um freie Zeiten zu sehen. Du kannst oben auch jede Zeit selbst eingeben.",
+        "loading": "Freie Zeiten werden gesucht …",
+        "loadFailed": "Die freien Zeiten konnten nicht geladen werden. Du kannst trotzdem eine Zeit eingeben.",
+        "freeCount": "{count, plural, =0 {Keine freie Zeit in den nächsten vier Wochen} one {# freie Zeit in den nächsten vier Wochen} other {# freie Zeiten in den nächsten vier Wochen}}",
+        "day": "Tag",
+        "timesOn": "Zeiten am {date}",
+        "clockChange": "An diesem Tag wird die Uhr umgestellt, daher steht bei jeder Zeit der Zeitunterschied.",
+        "held": "Diese Zeit ist durch eine offene Einladung reserviert für: {names}. Du kannst trotzdem planen.",
+        "timeZones": "Derselbe Zeitpunkt in jeder Zeitzone",
+        "you": "Du",
+        "candidate": "Bewerber:in",
+        "zoneUnknown": "Zeitzone nicht bekannt",
+        "offeredCount": "Angebotene Zeiten ({count} von {max})",
+        "offeredNone": "Prüfe die freien Zeiten und hake dann die an, die du anbieten möchtest.",
+        "removeTime": "{time} entfernen",
+        "hold": "Diese Zeiten blockieren",
+        "holdHint": "Die Interviewenden werden zu diesen Zeiten niemandem sonst angeboten, bis gebucht wird, du die Einladung änderst oder widerrufst oder sie abläuft. Manuelles Planen bleibt möglich.",
+        "onBehalf": "Du buchst für die Person. Mit dem Planen wird ihre Einladung geschlossen."
+      },
+      "types": {
+        "title": "Gesprächsarten",
+        "description": "Wiederverwendbare Vorgaben für Einladungen: wer teilnimmt, wie lange und wann Zeiten angeboten werden. Änderungen wirken sich nie auf verschickte Einladungen aus.",
+        "add": "Art hinzufügen",
+        "empty": "Noch keine Gesprächsarten.",
+        "addStarters": "Drei Startvorlagen anlegen",
+        "startersHint": "Erstgespräch, Fachgespräch und Abschlussgespräch. Du bist als interviewende Person eingetragen; passe jede Art an.",
+        "starters": {
+          "screening": "Erstgespräch",
+          "technical": "Fachgespräch",
+          "final": "Abschlussgespräch"
+        },
+        "minutes": "{count} Min.",
+        "usedBy": "Standard für {jobs, plural, one {# Stelle} other {# Stellen}} und {stages, plural, one {# Phase} other {# Phasen}}",
+        "peopleGone": "Jemand in dieser Art ist nicht mehr im Team oder gesperrt. Bitte bearbeiten.",
+        "edit": "Bearbeiten",
+        "editNamed": "{name} bearbeiten",
+        "archive": "Archivieren",
+        "archiveNamed": "{name} archivieren",
+        "archiveTitle": "Diese Gesprächsart archivieren?",
+        "archiveDescription": "Sie kann nicht mehr ausgewählt werden und ist kein Standard mehr. Verschickte Einladungen bleiben unverändert.",
+        "addTitle": "Neue Gesprächsart",
+        "editTitle": "Gesprächsart bearbeiten",
+        "editorDescription": "Füllt neue Einladungen vor. Verschickte Einladungen behalten ihre eigene Kopie.",
+        "name": "Interner Name",
+        "save": "Art speichern",
+        "stepMins": "Startzeiten im Abstand von",
+        "provider": "Videolink",
+        "candidateChanges": "Was nach der Buchung geändert werden darf",
+        "canReschedule": "Darf eine andere Zeit wählen",
+        "canCancel": "Darf absagen",
+        "maxReschedules": "Wie oft verschoben werden darf",
+        "cutoffHours": "Keine Änderungen ab (Stunden vorher)",
+        "stageLabel": "Gesprächsart in dieser Phase",
+        "followJob": "Wie bei der Stelle",
+        "jobLabel": "Standard-Gesprächsart für diese Stelle",
+        "noDefault": "Keine",
+        "defaultFailed": "Die Vorgabe konnte nicht gespeichert werden. Versuch es noch einmal."
       }
     },
     "candidateFilters": {
@@ -16260,7 +16343,8 @@
         "canceledBody": "Dein Interview wurde abgesagt.",
         "candidateOverlap": "Dieser Kandidat hat bereits ein anderes Interview zu einer sich überschneidenden Zeit.",
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
-        "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen."
+        "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
+        "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht."
       },
       "apiSideEffects": {
         "notifications": {

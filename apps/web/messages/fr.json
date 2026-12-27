@@ -888,6 +888,10 @@
           "resumePhoto": {
             "title": "Utiliser la photo du CV",
             "keywords": "photo du CV, image du curriculum, photo du candidat"
+          },
+          "interviewTypes": {
+            "title": "Types d’entretien",
+            "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
           }
         },
         "portal": {
@@ -11758,7 +11762,8 @@
           "expired": "Expirée",
           "revoked": "Révoquée",
           "on_hold": "En suspens (refus en attente)",
-          "closed": "N’est plus ouverte"
+          "closed": "N’est plus ouverte",
+          "booked_by_team": "Réservé par l’équipe"
         },
         "fields": {
           "application": "Candidature",
@@ -11792,8 +11797,86 @@
           "application_closed": "Cette candidature ou ce poste n’accepte plus d’entretiens.",
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
-          "failed": "Une erreur s’est produite. Réessayez."
-        }
+          "failed": "Une erreur s’est produite. Réessayez.",
+          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités."
+        },
+        "bookForThem": "Réserver à sa place",
+        "offeredHeld": "{count, plural, one {# créneau proposé et réservé} other {# créneaux proposés et réservés}}",
+        "offeredOnly": "{count, plural, one {# créneau proposé} other {# créneaux proposés}}",
+        "peopleGone": "Plus dans l’équipe ou suspendus : {names}. Modifiez ou révoquez l’invitation.",
+        "onHoldNote": "Un refus n’a pas encore été envoyé. Le lien reste actif tant que le candidat n’est pas informé.",
+        "revokeOnHold": "Le refus n’a pas encore été envoyé à ce candidat. Révoquer maintenant ferme le lien avant qu’il soit informé, ce qu’il peut remarquer. Les créneaux réservés sont libérés."
+      },
+      "dialog": {
+        "tabsLabel": "Mode de planification",
+        "menu": "Planifier un entretien",
+        "tabs": {
+          "manual": "Choisir l’horaire",
+          "choose": "Le candidat choisit",
+          "offer": "Proposer des créneaux"
+        },
+        "hint": {
+          "choose": "Le candidat voit tous les créneaux libres et en choisit un. L’entretien est alors créé.",
+          "offer": "Choisissez jusqu’à dix créneaux. Le candidat en retient un."
+        },
+        "freeTimes": "Quand toutes les personnes choisies sont libres",
+        "choosePeople": "Choisissez un interviewer pour voir les créneaux libres. Vous pouvez aussi saisir une heure ci-dessus.",
+        "loading": "Recherche des créneaux libres…",
+        "loadFailed": "Impossible de charger les créneaux libres. Vous pouvez tout de même saisir une heure.",
+        "freeCount": "{count, plural, =0 {Aucun créneau libre dans les quatre prochaines semaines} one {# créneau libre dans les quatre prochaines semaines} other {# créneaux libres dans les quatre prochaines semaines}}",
+        "day": "Jour",
+        "timesOn": "Horaires du {date}",
+        "clockChange": "L’heure change ce jour-là : chaque horaire indique son décalage.",
+        "held": "Ce créneau est réservé par une invitation en cours pour : {names}. Vous pouvez tout de même le planifier.",
+        "timeZones": "Le même moment dans chaque fuseau horaire",
+        "you": "Vous",
+        "candidate": "Candidat",
+        "zoneUnknown": "Fuseau horaire inconnu",
+        "offeredCount": "Créneaux proposés ({count} sur {max})",
+        "offeredNone": "Vérifiez les créneaux disponibles, puis cochez ceux à proposer.",
+        "removeTime": "Retirer {time}",
+        "hold": "Réserver ces créneaux",
+        "holdHint": "Les interviewers ne sont proposés à personne d’autre à ces horaires tant que le candidat n’a pas réservé, que l’invitation n’est pas modifiée ou révoquée, ou qu’elle n’a pas expiré. La planification manuelle reste possible.",
+        "onBehalf": "Vous réservez pour le candidat. La planification ferme son invitation."
+      },
+      "types": {
+        "title": "Types d’entretien",
+        "description": "Réglages réutilisables pour les invitations : qui participe, combien de temps et quand des créneaux sont proposés. Modifier un type ne change jamais les invitations déjà envoyées.",
+        "add": "Ajouter un type",
+        "empty": "Aucun type d’entretien pour l’instant.",
+        "addStarters": "Ajouter trois types de départ",
+        "startersHint": "Présélection, technique et final. Vous êtes désigné comme interviewer ; modifiez chaque type.",
+        "starters": {
+          "screening": "Appel de présélection",
+          "technical": "Entretien technique",
+          "final": "Entretien final"
+        },
+        "minutes": "{count} min",
+        "usedBy": "par défaut pour {jobs, plural, one {# offre} other {# offres}} et {stages, plural, one {# étape} other {# étapes}}",
+        "peopleGone": "Une personne de ce type n’est plus dans l’équipe ou est suspendue. Modifiez-le.",
+        "edit": "Modifier",
+        "editNamed": "Modifier {name}",
+        "archive": "Archiver",
+        "archiveNamed": "Archiver {name}",
+        "archiveTitle": "Archiver ce type d’entretien ?",
+        "archiveDescription": "Il ne pourra plus être choisi et n’est plus proposé par défaut. Les invitations envoyées restent inchangées.",
+        "addTitle": "Nouveau type d’entretien",
+        "editTitle": "Modifier le type d’entretien",
+        "editorDescription": "Sert à remplir les nouvelles invitations. Celles déjà envoyées gardent leur copie.",
+        "name": "Nom interne",
+        "save": "Enregistrer le type",
+        "stepMins": "Proposer un début toutes les",
+        "provider": "Lien vidéo",
+        "candidateChanges": "Ce que le candidat peut modifier après la réservation",
+        "canReschedule": "Peut choisir un autre horaire",
+        "canCancel": "Peut annuler",
+        "maxReschedules": "Nombre de reports possibles",
+        "cutoffHours": "Aucune modification dans les (heures avant)",
+        "stageLabel": "Type d’entretien à cette étape",
+        "followJob": "Comme l’offre",
+        "jobLabel": "Type d’entretien par défaut de l’offre",
+        "noDefault": "Aucun",
+        "defaultFailed": "Impossible d’enregistrer. Réessayez."
       }
     },
     "candidateFilters": {
@@ -16260,7 +16343,8 @@
         "canceledBody": "Votre entretien a été annulé.",
         "candidateOverlap": "Ce candidat a déjà un autre entretien à un horaire qui se chevauche.",
         "applicationClosed": "Cette candidature est refusée, embauchée ou retirée ; aucun entretien ne peut donc être planifié.",
-        "calSyncFailed": "La réservation Cal.com n’a pas pu être mise à jour. Vérifiez-la dans Cal.com afin que le créneau et le candidat voient le bon horaire."
+        "calSyncFailed": "La réservation Cal.com n’a pas pu être mise à jour. Vérifiez-la dans Cal.com afin que le créneau et le candidat voient le bon horaire.",
+        "invitationNotOpen": "Cette invitation n’est plus ouverte. Le candidat a peut-être déjà réservé."
       },
       "apiSideEffects": {
         "notifications": {

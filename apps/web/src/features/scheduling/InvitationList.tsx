@@ -16,6 +16,8 @@ import {
 } from "./invitation-actions";
 import type { InvitationStaffState, InvitationView } from "./invitation-shared";
 import { InviteToInterviewDialog, type InviteApplication } from "./InviteToInterviewDialog";
+import { panelOfRules } from "./panel";
+import { ScheduleLauncher } from "./ScheduleLauncher";
 
 const TONES: Record<InvitationStaffState, StatusPillTone> = {
   waiting: "info",
@@ -25,7 +27,24 @@ const TONES: Record<InvitationStaffState, StatusPillTone> = {
   revoked: "neutral",
   on_hold: "warning",
   closed: "neutral",
+  booked_by_team: "success",
 };
+
+/** The invitation's rules as a first draft of the interview. */
+function prefillOf(invitation: InvitationView) {
+  const { rules } = invitation;
+  const [interviewerId = "", ...panelIds] = panelOfRules(rules);
+  return {
+    invitationId: invitation.id,
+    type: rules.type,
+    mode: rules.mode,
+    durationMins: rules.durationMins,
+    interviewerId,
+    panelIds,
+    location: rules.location ?? "",
+    candidateMessage: rules.candidateMessage ?? "",
+  };
+}
 
 export function InvitationList({
   invitations,
@@ -40,6 +59,7 @@ export function InvitationList({
   const locale = useLocale();
   const [editing, setEditing] = useState<InvitationView>();
   const [revoking, setRevoking] = useState<InvitationView>();
+  const [booking, setBooking] = useState<InvitationView>();
   const [busy, setBusy] = useState<string>();
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
@@ -95,6 +115,21 @@ export function InvitationList({
                       {t("candidateNote", { note: invitation.note })}
                     </p>
                   ) : null}
+                  {invitation.offeredSlots ? (
+                    <p className="text-sm text-soft-ink">
+                      {t(invitation.holdsTimes ? "offeredHeld" : "offeredOnly", {
+                        count: invitation.offeredSlots.length,
+                      })}
+                    </p>
+                  ) : null}
+                  {invitation.unavailablePeople.length ? (
+                    <p className="text-sm text-danger-rust [overflow-wrap:anywhere]">
+                      {t("peopleGone", { names: invitation.unavailablePeople.join(", ") })}
+                    </p>
+                  ) : null}
+                  {invitation.state === "on_hold" ? (
+                    <p className="text-sm text-soft-ink">{t("onHoldNote")}</p>
+                  ) : null}
                 </div>
                 <StatusPill tone={TONES[invitation.state]}>{t(`states.${invitation.state}`)}</StatusPill>
               </div>
@@ -122,6 +157,11 @@ export function InvitationList({
                     </Button>
                   ) : null}
                   {editable ? (
+                    <Button size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal" onClick={() => setBooking(invitation)}>
+                      {t("bookForThem")}
+                    </Button>
+                  ) : null}
+                  {editable ? (
                     <Button size="sm" variant="outline" onClick={() => setEditing(invitation)}>
                       {t("change")}
                     </Button>
@@ -142,12 +182,20 @@ export function InvitationList({
         onOpenChange={(open) => !open && setEditing(undefined)}
         onDone={onChanged}
       />
+      {booking ? (
+        <ScheduleLauncher
+          applicationId={booking.applicationId}
+          prefill={prefillOf(booking)}
+          onClose={() => setBooking(undefined)}
+          onScheduled={onChanged}
+        />
+      ) : null}
       <ConfirmDialog
         open={Boolean(revoking)}
         onOpenChange={(open) => !open && setRevoking(undefined)}
         tone="destructive"
         title={t("revokeTitle")}
-        description={t("revokeDescription")}
+        description={t(revoking?.state === "on_hold" ? "revokeOnHold" : "revokeDescription")}
         confirmLabel={t("revoke")}
         onConfirm={async () => {
           const target = revoking!;

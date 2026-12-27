@@ -17,7 +17,7 @@ function stage(id: string, order: number, extra: Partial<EditorStage> = {}): Edi
     emailMode: null,
     slaDays: null,
     candidateNextStep: null,
-    candidateResponseDays: null,
+    candidateResponseDays: null, interviewTemplateId: null,
     color: null,
     kind: "custom",
     order,
