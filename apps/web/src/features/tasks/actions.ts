@@ -225,7 +225,18 @@ export async function createTask(input: CreateTaskInput): Promise<{
         actorId: user.id,
         aggregateType: "task",
         aggregateId: created.id,
-        payload: { task: { id: created.id, status: data.status } },
+        // The links let automations filter by job and act on the candidate.
+        payload: {
+          task: {
+            id: created.id,
+            status: data.status,
+            ownerId: data.ownerId,
+            candidateId: data.candidateId ?? null,
+            applicationId: data.applicationId ?? null,
+            jobId: data.jobId ?? null,
+            interviewId: data.interviewId ?? null,
+          },
+        },
       });
 
       return created;
