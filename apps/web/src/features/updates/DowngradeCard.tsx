@@ -60,10 +60,8 @@ export function DowngradeCard({ prepared }: { prepared: boolean }) {
           {Object.entries(report.changes).map(([rule, count]) => (
             <li key={rule}>{t("change", { rule: t(`rules.${rule}`), count })}</li>
           ))}
-          {[...report.warnings, ...report.skipped].map((line) => (
-            <li key={line} lang="en">
-              {line}
-            </li>
+          {report.notices.map(({ code, values }, index) => (
+            <li key={index}>{t(`notices.${code}`, values)}</li>
           ))}
         </ul>
       ) : null}

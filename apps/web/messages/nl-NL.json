@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistent",
             "keywords": "naam van de assistent, chatbot-avatar, Harly AI, aanpassen"
+          },
+          "usage": {
+            "title": "AI-verbruik en kosten",
+            "keywords": "tokens, uitgaven, verbruik, prijs, gebruik per vacature"
+          },
+          "monthlyLimit": {
+            "title": "Maandelijkse AI-tokenlimiet",
+            "keywords": "budget, plafond, quotum, waarschuwing"
+          },
+          "parallelRequests": {
+            "title": "Parallelle AI-verzoeken",
+            "keywords": "gelijktijdigheid, snelheid, lokaal model"
+          },
+          "testModel": {
+            "title": "Het AI-model testen",
+            "keywords": "verbinding, Ollama, lokaal, controleren"
           }
         },
         "integrations": {
@@ -1859,7 +1875,7 @@
         "body": "Voor deze werkruimte is een passkey vereist voordat je AI-apps kunt koppelen."
       },
       "must_change_password": {
-        "title": "Wijzig eerst uw wachtwoord",
+        "title": "Wijzig eerst je wachtwoord",
         "body": "Je moet je tijdelijke wachtwoord wijzigen voordat je AI-apps kunt koppelen."
       }
     },
@@ -2443,7 +2459,8 @@
       "commentRequired": "Geef aan wat er moet veranderen wanneer je een vacature afwijst.",
       "invalidInput": "Dat verzoek was ongeldig. Vernieuw de pagina en probeer het opnieuw.",
       "notPermitted": "Je hebt hiervoor geen toestemming.",
-      "lastRecruiter": "Een vacature heeft minstens één recruiter nodig. Voeg een andere recruiter toe voordat je deze verwijdert of wijzigt."
+      "lastRecruiter": "Een vacature heeft minstens één recruiter nodig. Voeg een andere recruiter toe voordat je deze verwijdert of wijzigt.",
+      "aiLimitReached": "De maandelijkse AI-tokenlimiet is bereikt. Een beheerder kan die verhogen onder Instellingen, AI, Verbruik."
     },
     "lifecycle": {
       "reasons": {
@@ -5393,7 +5410,9 @@
         "updated": "Bijgewerkt <time></time>",
         "criteriaWithEvidence": "{backed} van {total} criteria onderbouwd met bewijs",
         "evaluationUpToDate": "Al up-to-date: het profiel en de vacature zijn sinds de laatste beoordeling niet gewijzigd.",
-        "disqualifier": "Uitsluitingscriterium"
+        "disqualifier": "Uitsluitingscriterium",
+        "scoredAtLimit": "Maandelijkse AI-limiet bereikt: beoordeeld door de regels.",
+        "limitedByAiLimit": "Beoordeeld door de regels omdat de maandelijkse AI-limiet was bereikt. Controleer dit zelf voor je beslist."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-mail naar # kandidaat} other {E-mail naar # kandidaten}}",
@@ -5864,7 +5883,7 @@
         "replySent": "Antwoord verstuurd",
         "sentCopyNotSaved": "Antwoord verstuurd, maar er kon geen kopie in de map Verzonden van de mailbox worden bewaard.",
         "draftFailed": "Kon geen antwoord opstellen.",
-        "portalNote": "Portaalgesprek: de kandidaat ziet uw antwoorden daar."
+        "portalNote": "Portaalgesprek: de kandidaat ziet je antwoorden daar."
       },
       "interviewBriefSheet": {
         "title": "Gespreksbriefing",
@@ -8100,8 +8119,8 @@
         "replyTo": "Antwoord aan {name}…",
         "sendReply": "Antwoord versturen",
         "portalMark": "Portaal",
-        "portalOnly": "De kandidaat ziet uw antwoord in het portaal. Er wordt geen e-mail verstuurd omdat e-mailverzending niet is ingesteld.",
-        "portalAndEmail": "De kandidaat ziet uw antwoord in het portaal en per e-mail."
+        "portalOnly": "De kandidaat ziet je antwoord in het portaal. Er wordt geen e-mail verstuurd omdat e-mailverzending niet is ingesteld.",
+        "portalAndEmail": "De kandidaat ziet je antwoord in het portaal en per e-mail."
       },
       "mailComposer": {
         "sizeBytes": "{size} B",
@@ -8606,9 +8625,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Maximaal {max} sollicitaties tegelijk; er zijn er {count} geselecteerd.",
-        "limitNotice": "Er zijn {count} sollicitaties geselecteerd. Verplaatsen, aannemen, afwijzen en heractiveren kan met maximaal {max} tegelijk.",
-        "ownerLimitNotice": "Een eigenaar toewijzen kan bij maximaal {max}.",
-        "keepFirst": "Alleen de eerste {max} houden",
         "notShown": "{count, plural, one {# niet zichtbaar} other {# niet zichtbaar}}",
         "notReopenable": "Alleen afgewezen of ingetrokken sollicitaties kunnen worden geheractiveerd."
       },
@@ -8851,7 +8867,7 @@
         "couldNotLoad": "Meer kandidaten laden is mislukt. Probeer het opnieuw.",
         "selectAllMatching": "Alle {count} resultaten selecteren",
         "selectLimit": "{count} resultaten. Je kunt er maximaal {max} tegelijk selecteren.",
-        "selectedShown": "De {shown} getoonde zijn geselecteerd. Je kunt er maximaal {max} tegelijk selecteren.",
+        "selectedShown": "De {shown} getoonde zijn geselecteerd. Hier kunnen er hooguit {max} tegelijk; in de lijstweergave bereik je iedereen.",
         "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde. Een kaart die je onderaan neerzet, komt aan het einde van de kolom, of na de laatste getoonde als er nog meer te laden zijn.",
         "partialDragHint": "Kolommen zijn deels geladen: een kaart die je onderaan neerzet, komt direct na de laatste getoonde kaart."
       }
@@ -9146,18 +9162,18 @@
       "PortalMessages": {
         "title": "Berichten",
         "empty": "Nog geen berichten. Stel een vraag over de functie, het proces of de volgende stap.",
-        "you": "U",
+        "you": "Jij",
         "team": "Team van {company}",
         "noText": "Dit bericht bevat geen tekst.",
-        "label": "Uw bericht",
-        "placeholder": "Typ uw vraag",
+        "label": "Je bericht",
+        "placeholder": "Typ je vraag",
         "hint": "Alleen tekst, geen bijlagen. {count} van {max} tekens.",
         "send": "Versturen",
         "sending": "Versturen…",
         "retry": "Opnieuw proberen",
         "sent": "Verstuurd. {company} antwoordt hier.",
-        "offline": "Uw bericht kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw. Uw tekst staat er nog.",
-        "closed": "Deze sollicitatie is gesloten. U kunt geen nieuwe berichten meer aan {company} sturen."
+        "offline": "Je bericht kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw. Je tekst staat er nog.",
+        "closed": "Deze sollicitatie is gesloten. Je kunt geen nieuwe berichten meer aan {company} sturen."
       },
       "PortalWithdraw": {
         "title": "Je sollicitatie intrekken",
@@ -10115,6 +10131,21 @@
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import"
+        },
+        "notices": {
+          "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# onvoltooide import wordt geannuleerd. Voer die opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.} other {# onvoltooide imports worden geannuleerd. Voer ze opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.}}",
+          "receivedEmail": "0.6 kan de bevestigingsmail voor sollicitaties niet uitzetten: nieuwe sollicitanten ontvangen die weer.",
+          "teamSender": "0.6 verstuurt e-mail aan kandidaten onder de naam van het teamlid, niet onder de teamnaam.",
+          "preferences": "0.6 negeert persoonlijke meldingsvoorkeuren: teamleden kunnen e-mail ontvangen die ze hadden uitgezet.",
+          "bookingLinks": "{count, plural, one {# openstaande boekingslink werkt pas weer nadat je hebt bijgewerkt.} other {# openstaande boekingslinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "candidateLinks": "{count, plural, one {# gemailde kandidaatlink werkt pas weer nadat je hebt bijgewerkt.} other {# gemailde kandidaatlinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "bulkOperations": "{count, plural, one {# onvoltooide bulkactie staat stil tot je weer bijwerkt.} other {# onvoltooide bulkacties staan stil tot je weer bijwerkt.}}",
+          "recordsSetAside": "{count, plural, one {# record over kandidaten wordt apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten het niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; het wordt na {days} dagen verwijderd. Werk je niet meer bij, gooi het dan nu weg (harly downgrade discard).} other {# records over kandidaten worden apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten ze niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; ze worden na {days} dagen verwijderd. Werk je niet meer bij, gooi ze dan nu weg (harly downgrade discard).}}",
+          "skippedChanged": "{record}: gewijzigd of verwijderd tijdens 0.6",
+          "skippedErased": "{record}: de kandidaat is gewist of geanonimiseerd",
+          "skippedNewer": "{record}: een nieuwere rij is ervoor in de plaats gekomen",
+          "skippedParent": "{record}: het bovenliggende item is verwijderd"
         }
       }
     },
@@ -10205,7 +10236,11 @@
         "endpointProxyOnly": "Gebruik dit voor een gateway of proxy (LiteLLM, Azure API Management) of een modelserver zoals Ollama, LM Studio of vLLM.",
         "endpointProviderProxy": "Gebruik dit voor je eigen proxy of gateway vóór {provider}. Hosts buiten het eigen domein van {provider} worden geweigerd. Kies in dat geval OpenAI-compatibel.",
         "onWithModel": "Aan",
-        "onWithHeuristics": "Aan (heuristiek)"
+        "onWithHeuristics": "Aan (heuristiek)",
+        "autoScoreRulesDescription": "Beoordeelt elke nieuwe sollicitatie bij binnenkomst, met de ingebouwde regels zolang er geen model aanstaat.",
+        "usageTitle": "Verbruik en limieten",
+        "usageDescription": "Tokens per maand, vacature en model, de maandlimiet en een modeltest.",
+        "usageOpen": "Verbruik bekijken"
       },
       "assistantBrandingCard": {
         "saved": "Assistent opgeslagen",
@@ -10642,7 +10677,7 @@
         "enabled": "Foto uit cv ingeschakeld",
         "disabled": "Foto uit cv uitgeschakeld",
         "title": "De foto uit het cv gebruiken",
-        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op uw server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
+        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op je server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Kon de instellingen voor handtekeningen bij aanbiedingen niet bijwerken.",
@@ -12114,7 +12149,7 @@
       },
       "notCounted": "Citaat niet meegeteld: “{quote}”",
       "warnings": {
-        "title": "Controleer deze tekst voordat u op de beoordeling vertrouwt",
+        "title": "Controleer deze tekst voordat je op de beoordeling vertrouwt",
         "kinds": {
           "instruction": "Tekst gericht aan wie, of wat, hem leest",
           "template_token": "Besturingstokens van AI-modellen",
@@ -12271,7 +12306,8 @@
         "add": "Selectie toevoegen ({count})",
         "dismiss": "Sluiten",
         "not_configured": "Er is geen AI-aanbieder ingesteld. Deze voorstellen komen uit de vacaturetekst.",
-        "failed": "De AI-aanbieder heeft niet geantwoord. Deze voorstellen komen uit de vacaturetekst."
+        "failed": "De AI-aanbieder heeft niet geantwoord. Deze voorstellen komen uit de vacaturetekst.",
+        "limit": "De maandelijkse AI-limiet is bereikt. Deze suggesties komen alleen uit de vacaturetekst."
       },
       "copy": {
         "open": "Kopiëren van andere vacature",
@@ -12387,7 +12423,8 @@
           "application_answer": "Antwoord op sollicitatievraag",
           "profile": "Profiel"
         },
-        "notInMaterial": "De geciteerde tekst staat niet in de sollicitatie."
+        "notInMaterial": "De geciteerde tekst staat niet in de sollicitatie.",
+        "limitReached": "De maandelijkse AI-limiet is bereikt, dus dit voorbeeld gebruikt de regels."
       },
       "model": {
         "intro": "Vacature, criteria en sollicitatiemateriaal precies zoals een beoordeling ze verstuurt. Alleen lezen. De willekeurige markeringen rond de tekst verschillen per aanroep.",
@@ -12400,6 +12437,10 @@
         "twoCalls": "Er kan een tweede verzoek volgen, met enkele criteria, hun citaten en de omringende tekst, om te controleren of elk citaat het oordeel ondersteunt.",
         "instructions": "Instructies",
         "request": "Verzoek {number} van {total}"
+      },
+      "defaultNames": {
+        "experience": "Ervaring",
+        "education": "Opleiding"
       }
     },
     "comms": {
@@ -13282,6 +13323,128 @@
         "keptTitle": "Wat behouden is"
       }
     },
+    "aiUsage": {
+      "title": "AI-verbruik en limieten",
+      "back": "Terug naar AI-instellingen",
+      "intro": "Tokens die deze werkruimte heeft gebruikt. Maanden beginnen om middernacht in {timeZone}.",
+      "thisMonth": "Deze maand ten opzichte van de limiet",
+      "usedOfLimit": "{used} van {limit} tokens ({percent}%)",
+      "noLimit": "Er is geen maandlimiet ingesteld. Niets wordt geweigerd.",
+      "levelOk": "Nog {left} tokens. Eigenaren en beheerders krijgen bericht bij {percent}%.",
+      "levelClose": "Bijna bij de limiet: nog {left} tokens.",
+      "levelReached": "De limiet is bereikt. Nieuwe AI-aanroepen worden geweigerd tot volgende maand of tot je de limiet verhoogt.",
+      "byMonth": "Tokens in de afgelopen 12 maanden",
+      "month": "Maand",
+      "tokens": "Tokens",
+      "detailOf": "Details van {month}",
+      "calls": "{count, plural, one {# modelaanroep} other {# modelaanroepen}}",
+      "evaluations": "Uitgevoerde beoordelingen",
+      "evaluationsSplit": "{ai} door het model, {rules} door de regels",
+      "atLimitCount": "Door regels beoordeeld bij de limiet",
+      "atLimitCountHint": "Gemarkeerd bij de kandidaat, om door een mens te controleren",
+      "secondCheck": "Tweede controle van het bewijs",
+      "secondCheckHint": "{percent}% van de tokens van deze maand",
+      "estimatedNote": "{tokens} van deze tokens zijn geschat: de aanbieder meldde geen verbruik (gebruikelijk bij lokale modellen).",
+      "reservedNote": "{tokens} tokens zijn gereserveerd voor aanroepen zonder terugmelding (bezig, geannuleerd of onderbroken). Ze tellen mee voor de limiet.",
+      "noUsage": "Geen AI-aanroepen in deze maand.",
+      "bySurface": "Per functie",
+      "feature": "Functie",
+      "byModel": "Per model",
+      "model": "Model",
+      "listPrice": "Catalogusprijs",
+      "notPriced": "Geen prijs",
+      "priceNote": "Geschat op basis van de openbare catalogusprijs van gehoste modellen, niet je factuur. Kortingen, caching en belasting zijn niet meegerekend. Lokale modellen en eigen endpoints hebben geen prijs.",
+      "byJob": "Per vacature",
+      "job": "Vacature",
+      "otherJobs": "Andere vacatures (verwijderd, buiten je toegang of buiten de top 10)",
+      "noJob": "Niet aan een vacature gekoppeld",
+      "callsHead": "Aanroepen",
+      "atLimitTitle": "Wat er bij de limiet gebeurt",
+      "atLimitIntro": "Werk dat al loopt wordt afgemaakt, dus een maand kan iets boven de limiet eindigen.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Automatische beoordeling",
+          "effect": "Nieuwe sollicitaties worden door de regels beoordeeld, zo gemarkeerd en ter controle aangeboden. Een bestaande AI-beoordeling wordt niet vervangen."
+        },
+        "manualEvaluation": {
+          "name": "Knop Beoordelen",
+          "effect": "Hetzelfde, en wie klikte krijgt te horen waarom."
+        },
+        "runs": {
+          "name": "Herbeoordelingsronden",
+          "effect": "Worden gepauzeerd. Hervat ze na het verhogen van de limiet of volgende maand."
+        },
+        "automations": {
+          "name": "Beoordelingsstap in automatiseringen",
+          "effect": "De stap mislukt met de reden in de geschiedenis. Er wordt geen score opgeslagen."
+        },
+        "previews": {
+          "name": "Voorbeelden en suggesties voor criteria",
+          "effect": "Tonen het resultaat van de regels en melden dat de limiet is bereikt."
+        },
+        "chat": {
+          "name": "Chat met de assistent",
+          "effect": "Een nieuw bericht krijgt de melding dat de limiet is bereikt."
+        },
+        "writing": {
+          "name": "Concepten, samenvattingen, suggesties en matching",
+          "effect": "Doen niets en zeggen waarom. Je kunt het zelf schrijven."
+        },
+        "resumes": {
+          "name": "Cv’s uitlezen",
+          "effect": "De ingebouwde parser leest ze. Kandidaten merken niets."
+        },
+        "duplicates": {
+          "name": "Automatische controle op dubbelen",
+          "effect": "Wordt overgeslagen voor sollicitaties die intussen binnenkomen."
+        },
+        "test": {
+          "name": "Modeltest",
+          "effect": "Blijft werken en de tokens tellen mee."
+        }
+      },
+      "surfaces": {
+        "score": "Beoordelingen",
+        "score_preview": "Voorbeelden van criteria",
+        "score_support": "Tweede controle van het bewijs",
+        "score_support_preview": "Tweede controle in voorbeelden",
+        "chat": "Chat met de assistent",
+        "candidate_email_draft": "E-mailconcepten",
+        "mailbox_summary": "Samenvattingen van gesprekken",
+        "mailbox_reply": "Antwoordsuggesties",
+        "parse_resume": "Invullen vanuit het cv",
+        "parse_resume_profile": "Profiel uit het cv",
+        "refine_scorecard": "Formulering van feedback",
+        "suggest-criteria": "Suggesties voor criteria",
+        "suggest-questions": "Suggesties voor gespreksvragen",
+        "suggest_scorecard_attributes": "Suggesties voor de scorecard",
+        "summarize_notes": "Samenvattingen van gespreksnotities",
+        "detect_duplicates": "Dubbelen opsporen",
+        "interview_brief": "Gespreksvoorbereidingen",
+        "job_draft": "Vacatureconcepten",
+        "screening_questions": "Screeningvragen",
+        "pipeline_summary": "Samenvatting van de pipeline",
+        "matching_embedding": "Kandidaatmatching",
+        "connection_test": "Modeltests"
+      },
+      "settings": {
+        "limit": "Maandelijkse tokenlimiet",
+        "limitNone": "Geen limiet",
+        "limitHelp": "Invoer- en uitvoertokens samen. Leeg betekent geen limiet. Eigenaren en beheerders krijgen bericht bij {percent}% en bij de limiet. Een wijziging geldt vanaf de volgende aanroep.",
+        "parallel": "Parallelle verzoeken bij herbeoordelingsronden",
+        "parallelDefault": "Standaard van de aanbieder",
+        "parallelHelp": "Van 1 tot 64. Leeg gebruikt 1 voor lokale en eigen endpoints en anders 4. Geldt alleen voor herbeoordelingsronden.",
+        "save": "Opslaan",
+        "saving": "Opslaan…",
+        "saved": "Limieten opgeslagen",
+        "testHelp": "Test het opgeslagen model met een verzonnen persoon en twee verzonnen criteria. Er worden geen kandidaat- of vacaturegegevens verstuurd.",
+        "test": "Model testen",
+        "testing": "Testen…",
+        "testOk": "Werkt: {seconds} s per beoordeling.",
+        "testReports": "De aanbieder meldt het tokenverbruik.",
+        "testNoUsage": "De aanbieder meldt geen tokenverbruik; het wordt geschat."
+      }
+    },
     "bulk": {
       "actions": {
         "move": "Naar fase",
@@ -13343,7 +13506,8 @@
           "tag": "{count, plural, one {# persoon} other {# personen}} labelen",
           "pool": "{count, plural, one {# persoon} other {# personen}} toevoegen",
           "email": "{count, plural, one {# persoon} other {# personen}} e-mailen"
-        }
+        },
+        "moveNeedsOneJob": "Deze personen horen niet allemaal bij één vacature. Filter de lijst op vacature, of verplaats ze vanuit de pipeline van die vacature."
       },
       "error": {
         "notAllowed": "Je mag dit niet doen.",
@@ -13400,7 +13564,9 @@
         "view": "Resultaten bekijken",
         "dismiss": "Verbergen: {action}",
         "undoHint": "Ongedaan maken zet sollicitaties terug. Ingetrokken aanbiedingen en geannuleerde gesprekken komen niet terug.",
-        "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden."
+        "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden.",
+        "startedBy": "{action} (gestart door {name})",
+        "formerMember": "een voormalig lid"
       }
     }
   },
@@ -14635,7 +14801,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af."
+        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af.",
+        "noWayForNewCandidates": "Nieuwe kandidaten zouden niet kunnen inloggen: zonder uitgaande e-mail kunnen ze geen wachtwoord krijgen. Houd toegangscodes of een inlogprovider ingeschakeld, of stel e-mail in."
       },
       "applicationProgress": {
         "orgFallback": "Het team",
@@ -15564,11 +15731,20 @@
         "title": "Nieuw cv van {name}",
         "body": "Bestaande beoordelingen zijn niet opnieuw uitgevoerd."
       },
+      "aiLimitWarning": {
+        "title": "Het AI-verbruik is boven {percent}% van de maandlimiet"
+      },
+      "aiLimitReached": {
+        "title": "De maandelijkse AI-tokenlimiet is bereikt"
+      },
       "bulkFinished": {
         "title": "Bulkactie klaar: {done} van {total} voltooid"
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} heeft meerdere sollicitaties voor {jobTitle} bijgewerkt"
+      },
+      "bulkStopped": {
+        "title": "{actorName} heeft je bulkactie gestopt. Wat al gedaan is, blijft gedaan."
       },
       "interviewMovedByCandidate": {
         "title": "{candidateName} heeft het gesprek verplaatst",
@@ -15706,7 +15882,7 @@
       },
       "messageReceived": {
         "title": "Nieuw bericht van {company}",
-        "body": "Open uw sollicitatie om het te lezen."
+        "body": "Open je sollicitatie om het te lezen."
       }
     },
     "enums": {
@@ -16816,10 +16992,10 @@
       },
       "messageActions": {
         "invalid": "Schrijf een bericht van maximaal 2000 tekens.",
-        "sessionExpired": "Uw sessie is verlopen. Meld u opnieuw aan om uw bericht te versturen.",
+        "sessionExpired": "Je sessie is verlopen. Meld je opnieuw aan om je bericht te versturen.",
         "unavailable": "Berichten zijn niet beschikbaar voor deze sollicitatie.",
         "closed": "Voor deze sollicitatie zijn geen nieuwe berichten meer mogelijk.",
-        "rateLimited": "U hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
+        "rateLimited": "Je hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
         "subject": "Vraag over {jobTitle}"
       },
       "selfService": {
@@ -17268,7 +17444,7 @@
       "portalReply": {
         "noAttachments": "Portaalgesprekken ondersteunen geen bijlagen. Verstuur het bericht zonder bijlagen of vraag documenten op via het kandidaatprofiel.",
         "notEmailed": "Geplaatst in het portaal. Er is geen e-mail verstuurd omdat dit een voorbeeldadres is.",
-        "emailFailed": "De kandidaat kan uw antwoord in het portaal lezen, maar de e-mail kon niet worden verstuurd. Verstuur het ongewijzigd opnieuw om alleen de e-mail nogmaals te proberen."
+        "emailFailed": "De kandidaat kan je antwoord in het portaal lezen, maar de e-mail kon niet worden verstuurd. Verstuur het ongewijzigd opnieuw om alleen de e-mail nogmaals te proberen."
       }
     },
     "emailOutbox": {
@@ -17518,6 +17694,15 @@
         "activity": "Heeft activiteit na de import.",
         "other_records": "Heeft andere gegevens die na de import zijn toegevoegd."
       }
+    },
+    "aiUsage": {
+      "limitReached": "De maandelijkse AI-tokenlimiet is bereikt. Een beheerder kan die verhogen onder Instellingen, AI, Verbruik.",
+      "evaluationKept": "De maandelijkse AI-tokenlimiet is bereikt; de huidige AI-beoordeling is ongewijzigd gebleven.",
+      "invalidLimits": "Vul een geheel getal boven nul in en 1 tot 64 parallelle verzoeken.",
+      "testRateLimited": "Te veel tests. Probeer het over een paar minuten opnieuw.",
+      "testNotConfigured": "Zet eerst een AI-aanbieder aan.",
+      "testFailed": "Het model is niet geslaagd: {reason}",
+      "testNoReason": "geen bruikbaar antwoord"
     },
     "interviewKits": {
       "errors": {

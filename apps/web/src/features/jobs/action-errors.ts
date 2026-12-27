@@ -17,6 +17,7 @@ export const JOB_ACTION_ERROR_CODES = [
   "aiDraftNotConfigured",
   "aiQuestionsNotConfigured",
   "aiGenerationFailed",
+  "aiLimitReached",
   "descriptionRequired",
   "validThroughPast",
   "jobHasActiveWork",

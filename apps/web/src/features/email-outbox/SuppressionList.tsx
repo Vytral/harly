@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { useSafeRequest } from "@/components/ui/use-safe-transition";
 export function SuppressionList({ initial }: { initial: SuppressionListItem[] }) {
   const t = useTranslations("features.emailOutbox.suppressions");
   const locale = useLocale();
+  const timeZone = useViewerTimeZone();
   const [items, setItems] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useSafeRequest();
@@ -48,7 +50,7 @@ export function SuppressionList({ initial }: { initial: SuppressionListItem[] })
                 <div className="text-xs text-muted-foreground">
                   {t(`reasons.${item.reason}`)}
                   {" · "}
-                  {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.createdAt))}
+                  {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(item.createdAt))}
                   {item.detail ? ` · ${item.detail}` : ""}
                 </div>
               </div>

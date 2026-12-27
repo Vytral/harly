@@ -14,11 +14,12 @@ import {
 } from "@harly/db";
 
 import { actorCanAccess, actorHoldsPermission, resolveActorAccess } from "@/features/workspaces/actor-access";
+import { monthlyBudget } from "@/lib/ai/budget";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { createLogger } from "@/lib/logger";
 
 import { evaluateApplication } from "./evaluate";
-import { monthlyBudget } from "./run-estimate";
 import {
   ACTIVE_RUN,
   cancelRunJobs,
@@ -370,6 +371,12 @@ async function processClaim(claim: Claim, fallbacks: Map<string, number>): Promi
       // Either another worker holds the job, and this changes nothing, or the
       // candidate was anonymized while the model answered.
       await settle(claim, { status: "skipped", reason: "gone" }, tokens);
+      return "none";
+    }
+    // The claim is given back; the run resumes when a person says so.
+    if (isAiLimitError(error)) {
+      await settle(claim, null, tokens);
+      await pause(claim, "limit");
       return "none";
     }
     // The message can quote the candidate's material: log the kind only.

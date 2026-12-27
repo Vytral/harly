@@ -39,6 +39,7 @@ import {
   requirePermission,
 } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { generateJobDraftWithAI } from "@/lib/ai/surfaces/generate-job";
 import type { JobDraft } from "@/lib/ai/schemas";
@@ -423,8 +424,8 @@ export async function generateJobDraftAction(input: {
       },
     });
     return { ok: true, draft };
-  } catch {
-    return generateFailure("aiGenerationFailed");
+  } catch (error) {
+    return generateFailure(isAiLimitError(error) ? "aiLimitReached" : "aiGenerationFailed");
   }
 }
 
@@ -469,7 +470,7 @@ export async function generateScreeningQuestionsAction(input: {
       keywords: input.keywords,
     });
     return { ok: true, questions };
-  } catch {
-    return generateFailure("aiGenerationFailed");
+  } catch (error) {
+    return generateFailure(isAiLimitError(error) ? "aiLimitReached" : "aiGenerationFailed");
   }
 }

@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { RejectionEmailDelayField } from "@/features/email-outbox/RejectionEmailDelayField";
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
+import { stageLabel } from "@/features/pipeline/stage-label";
 import { getRejectDialogDataAction, type RejectDialogData } from "@/features/rejection-reasons/actions";
 import { BUILT_IN_REJECTION_TEMPLATE } from "@/features/rejection-reasons/shared";
 import type { RejectionEmailDelayHours } from "@/lib/email/rejection-delay";
@@ -77,7 +78,8 @@ function Body({
   onClose: () => void;
   onStarted: (operationId: string) => void;
 }) {
-  const { action, selection, stages = [] } = request;
+  const { action, selection } = request;
+  const tStages = useTranslations("labels.pipeline.stages");
   const t = useTranslations("features.bulk.dialog");
   const tError = useTranslations("features.bulk.error");
   const ids = useId();
@@ -109,15 +111,15 @@ function Body({
         setTemplateId(result.data.defaultTemplateId);
       });
     }
-    if (action === "owner" || action === "email") {
-      void getBulkOptionsAction(action).then((result) => {
+    if (action === "owner" || action === "email" || (action === "move" && !request.stages)) {
+      void getBulkOptionsAction(action, selection).then((result) => {
         if (!cancelled) setOptions(result);
       });
     }
     return () => {
       cancelled = true;
     };
-  }, [action]);
+  }, [action, selection, request.stages]);
 
   // Nothing to choose: go straight to the preview.
   const shown = useEffectEvent(show);
@@ -244,14 +246,19 @@ function Body({
             review();
           }}
         >
-          {action === "move" ? (
+          {action === "move" && !request.stages && options && options.stages.length === 0 ? (
+            <Callout tone="info">{t("moveNeedsOneJob")}</Callout>
+          ) : action === "move" ? (
             <Choice
               id={`${ids}-stage`}
               label={t("stage")}
-              placeholder={t("chooseStage")}
+              placeholder={request.stages || options ? t("chooseStage") : t("loading")}
               value={stageId}
               onChange={setStageId}
-              options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
+              options={(
+                request.stages ??
+                (options?.stages ?? []).map((stage) => ({ ...stage, name: stageLabel(stage.name, tStages) }))
+              ).map((stage) => ({ value: stage.id, label: stage.name }))}
             />
           ) : null}
           {action === "owner" ? (

@@ -95,6 +95,26 @@ test("a large selection is reviewed, moved in the background and undone", async 
     await expect
       .poll(async () => (await schedule(), inStage("screening")), { timeout: 180_000 })
       .toBe(120);
+
+    // The board and the candidates list reach the same dialog for a large move.
+    const offersStages = async () => {
+      await page.getByRole("button", { name: "Move to stage", exact: true }).click();
+      await page.getByRole("dialog").getByRole("combobox", { name: "Stage" }).click();
+      await expect(page.getByRole("option", { name: "Interview" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    };
+    await page.goto(`/dashboard/pipeline?jobId=${jobId}&view=board`);
+    await page.getByRole("button", { name: "Screening settings" }).click();
+    await page.getByRole("menuitem", { name: "Select all in this column" }).click();
+    await expect(page.getByText(/120 selected/).first()).toBeVisible();
+    await offersStages();
+
+    await page.goto(`/dashboard/candidates?job=${jobId}`);
+    await page.getByRole("checkbox", { name: "Select all rows shown" }).click();
+    await page.getByRole("button", { name: /Select all 120 that match/ }).click();
+    await offersStages();
   } finally {
     await db.delete(jobs).where(eq(jobs.id, jobId));
     await db.delete(candidates).where(inArray(candidates.id, people.map((person) => person.id)));

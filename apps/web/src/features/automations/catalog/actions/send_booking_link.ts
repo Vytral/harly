@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 import { escapeHtml, interpolateTemplate, interpolateTemplateHtml } from "@/features/email-templates/interpolate";
+import { buildCalBookingLink } from "@/lib/cal/link";
 
 import { defineAction } from "../define";
 import { emptyToUndef, reachesCandidate, id } from "../support/schemas";
@@ -95,7 +96,6 @@ export default defineAction<z.infer<typeof sendBookingLinkSchema>>({
     const { db } = await import("@harly/db");
     const { effectiveTarget, loadTemplateValues, resolveWorkflowRecipient } = await import("../support/runtime");
     const { getWorkspaceCalStatus } = await import("@/lib/cal/config");
-    const { buildCalBookingLink } = await import("@/lib/cal/link");
     const { enqueueEmailOutbox } = await import("@/lib/email/outbox-processor");
     const { sanitizeTemplateHtml } = await import("@/features/email-templates/template-html.server");
     const database = ctx.database ?? db;

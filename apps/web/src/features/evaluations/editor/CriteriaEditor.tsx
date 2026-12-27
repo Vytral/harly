@@ -24,6 +24,7 @@ import {
   saveCriteriaDraftAction,
   suggestCriteriaAction,
 } from "../rubric-actions";
+import { criterionName } from "../default-names";
 import { MAX_CRITERIA } from "../rubric-schema";
 import { loadCriteriaStateAction } from "./actions";
 import { CopyDialog } from "./CopyDialog";
@@ -61,6 +62,7 @@ export function CriteriaEditor({
   aiConfigured: boolean;
 }) {
   const t = useTranslations("features.criteriaEditor");
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
   const locale = useLocale();
   const confirm = useConfirm();
 
@@ -400,7 +402,7 @@ export function CriteriaEditor({
               {server.implicit.length > 0 ? (
                 <ul className="flex flex-wrap gap-1.5">
                   {server.implicit.map((item) => (
-                    <li key={item.key} className="rounded-full bg-card-inset px-2.5 py-1 text-[12.5px] text-near-ink">{item.label}</li>
+                    <li key={item.key} className="rounded-full bg-card-inset px-2.5 py-1 text-[12.5px] text-near-ink">{criterionName(item, tName)}</li>
                   ))}
                 </ul>
               ) : null}

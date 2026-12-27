@@ -12,6 +12,8 @@ import {
   mailUnificationMigrations,
 } from "@harly/db";
 
+import { isMailOfCandidate } from "@/features/portal/mail-visibility";
+
 import {
   cascade,
   excluded,
@@ -200,20 +202,34 @@ export const messagingLifecycle: CandidateLifecycle = {
         ),
       );
   },
-  async export({ workspaceId, candidateId }) {
+  async export({ workspaceId, candidateId, addresses }) {
+    const rows = await db
+      .select({
+        direction: mailMessages.direction,
+        messageId: mailMessages.messageId,
+        fromEmail: mailMessages.fromEmail,
+        toEmails: mailMessages.toEmails,
+        subject: mailMessages.subject,
+        textBody: mailMessages.textBody,
+        receivedAt: mailMessages.receivedAt,
+      })
+      .from(mailMessages)
+      .where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, candidateId)))
+      .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id));
+    const own = new Set(addresses.map((address) => address.toLowerCase()));
+    const theirs = rows.filter((row) => isMailOfCandidate(row, own));
     return {
-      messages: await db
-        .select({
-          direction: mailMessages.direction,
-          fromEmail: mailMessages.fromEmail,
-          toEmails: mailMessages.toEmails,
-          subject: mailMessages.subject,
-          textBody: mailMessages.textBody,
-          receivedAt: mailMessages.receivedAt,
-        })
-        .from(mailMessages)
-        .where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, candidateId)))
-        .orderBy(asc(mailMessages.receivedAt)),
+      messages: theirs.map(({ direction, fromEmail, toEmails, subject, textBody, receivedAt }) => ({
+        direction,
+        fromEmail,
+        toEmails,
+        subject,
+        textBody,
+        receivedAt,
+      })),
+      // Mail between teammates about them is not handed over by itself, but its
+      // existence is not hidden: a person can ask the team for it.
+      messagesNotIncluded: rows.length - theirs.length,
     };
   },
 };
