@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "@/i18n/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { db, jobStages } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -438,9 +438,10 @@ export async function updateStageEmailSettings(
     const [updatedStage] = await db
       .update(jobStages)
       .set({
-        emailConfig: {
+        // Merged in the database so keys this action does not know survive.
+        emailConfig: sql`coalesce(${jobStages.emailConfig}, '{}'::jsonb) || ${JSON.stringify({
           candidateUpdatesEnabled: input.candidateUpdatesEnabled,
-        },
+        })}::jsonb`,
         updatedAt: new Date(),
       })
       .where(

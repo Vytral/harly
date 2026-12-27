@@ -180,6 +180,26 @@ describe.skipIf(!runPipelineIntegration)("stage lifecycle", () => {
       expect(updated.kind).toBe("hired");
     });
 
+    it("keeps stored email settings it does not know about", async () => {
+      const job = await fx.addJob();
+      const stage = job.stages.screening!;
+      await db
+        .update(jobStages)
+        .set({ emailConfig: { candidateUpdatesEnabled: true, somethingNewer: "kept" } })
+        .where(eq(jobStages.id, stage.id));
+
+      await updateStage({
+        workspaceId: fx.workspaceId,
+        jobId: job.jobId,
+        actorUserId: fx.userId,
+        stageId: stage.id,
+        patch: { emailConfig: { candidateUpdatesEnabled: false } },
+      });
+
+      const [row] = await db.select().from(jobStages).where(eq(jobStages.id, stage.id));
+      expect(row?.emailConfig).toEqual({ candidateUpdatesEnabled: false, somethingNewer: "kept" });
+    });
+
     it("persists the effective kind of a legacy NULL-kind row when it is renamed", async () => {
       const job = await fx.addJob();
       const hired = job.stages.hired!;

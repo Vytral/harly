@@ -21,10 +21,14 @@ import {
   createStage,
   deleteStage,
   listJobStages,
-  parseStageEmailConfig,
   reorderStages,
   updateStage,
 } from "./stage-lifecycle";
+import {
+  stageSettingInputShape,
+  stageSettingPatch,
+  type StageSettingPatch,
+} from "./stage-editor/sections/settings";
 
 /**
  * Server actions behind the stage editor and pipeline board. They enforce
@@ -38,11 +42,11 @@ const log = createLogger("pipeline");
 const jobIdSchema = z.uuid();
 
 const createInputSchema = jobStageCreateSchema.extend({ jobId: jobIdSchema });
+// The stage editor's one save: name, colour and kind, plus each section's part.
 const updateInputSchema = jobStageUpdateSchema.extend({
   jobId: jobIdSchema,
   stageId: z.uuid(),
-  /** What candidates see instead of the stage name. Null or blank clears it. The public API does not expose it. */
-  publicName: z.string().trim().max(120).nullish(),
+  ...stageSettingInputShape(),
 });
 const reorderInputSchema = jobStageReorderSchema.extend({ jobId: jobIdSchema });
 const archiveInputSchema = jobStageArchiveSchema.extend({
@@ -210,12 +214,9 @@ export async function updateJobStageAction(input: {
   jobId: string;
   stageId: string;
   name?: string;
-  publicName?: string | null;
   color?: string | null;
-  slaDays?: number | null;
   kind?: z.infer<typeof jobStageUpdateSchema>["kind"];
-  emailConfig?: { candidateUpdatesEnabled: boolean };
-}) {
+} & StageSettingPatch) {
   const parsed = updateInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const values = parsed.data;
@@ -225,11 +226,9 @@ export async function updateJobStageAction(input: {
       stageId: values.stageId,
       patch: {
         name: values.name,
-        publicName: values.publicName,
-        slaDays: values.slaDays,
         color: values.color,
         kind: values.kind,
-        emailConfig: parseStageEmailConfig(values.emailConfig),
+        ...stageSettingPatch(values),
       },
     }),
   }));
