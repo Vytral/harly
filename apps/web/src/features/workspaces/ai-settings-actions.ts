@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 import { redactTestError } from "@/lib/ai/test-error";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";

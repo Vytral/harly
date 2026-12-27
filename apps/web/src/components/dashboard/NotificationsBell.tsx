@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { CheckCheck, Eye, EyeOff, MoreHorizontal, Trash2 } from "lucide-react";
@@ -153,7 +154,9 @@ export function NotificationsBell({
     setError(null);
     startTransition(async () => {
       try {
-        const result = await markAllNotificationsRead();
+        const result = await markAllNotificationsRead(
+          items[0] ? { until: items[0].id } : undefined,
+        );
         if (!result.success) {
           setError(t("markAllError"));
           return;
@@ -398,6 +401,15 @@ export function NotificationsBell({
             ))}
           </div>
         )}
+        <div className="border-t border-hairline px-4 py-2.5 text-center">
+          <Link
+            href={"/dashboard/notifications" as Route}
+            onClick={() => setOpen(false)}
+            className="rounded text-[13px] font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+          >
+            {t("seeAll")}
+          </Link>
+        </div>
       </PopoverContent>
     </Popover>
   );

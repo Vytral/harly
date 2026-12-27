@@ -1,20 +1,27 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull, inArray } from "drizzle-orm";
+import { and, eq, isNull, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db, notifications } from "@harly/db";
 
+import {
+  listNotificationsPage,
+  NOTIFICATION_FILTERS,
+  type NotificationFilter,
+} from "@/features/notifications/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
 const idSchema = z.object({ notificationId: z.uuid() });
+const untilSchema = z.object({ until: z.uuid().optional() });
+const pageSchema = z.object({ filter: z.enum(NOTIFICATION_FILTERS), cursor: z.string().max(80) });
 const idsSchema = z.object({
   notificationIds: z.array(z.uuid()).min(1).max(100),
 });
 
 function revalidateNotifications() {
-  revalidatePath("/dashboard/inbox");
+  revalidatePath("/dashboard/notifications");
   revalidatePath("/dashboard", "layout");
 }
 
@@ -66,20 +73,43 @@ export async function markNotificationUnread(input: {
   return { success: true };
 }
 
-/** Mark all unread notifications as read. */
-export async function markAllNotificationsRead(): Promise<{
-  success: boolean;
-}> {
-  const { organization: workspace, user } = await getWorkspaceContext();
+/** The next page of the signed-in member's own list. */
+export async function loadNotificationsPage(input: {
+  filter: NotificationFilter;
+  cursor: string;
+}) {
+  const parsed = pageSchema.parse(input);
+  return listNotificationsPage(parsed);
+}
 
+/**
+ * Mark unread notifications as read. With `until`, the newest one the person
+ * was looking at, whatever arrived after it stays unread.
+ */
+export async function markAllNotificationsRead(input?: {
+  until?: string;
+}): Promise<{ success: boolean }> {
+  const parsed = untilSchema.safeParse(input ?? {});
+  if (!parsed.success) return { success: false };
+
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const own = and(
+    eq(notifications.workspaceId, workspace.id),
+    eq(notifications.userId, user.id),
+  );
+
+  const { until } = parsed.data;
   await db
     .update(notifications)
     .set({ readAt: new Date() })
     .where(
       and(
-        eq(notifications.workspaceId, workspace.id),
-        eq(notifications.userId, user.id),
+        own,
         isNull(notifications.readAt),
+        // Gone, or someone else's: nothing is newer than nothing, so none match.
+        until
+          ? sql`(${notifications.createdAt}, ${notifications.id}) <= (select ${notifications.createdAt}, ${notifications.id} from ${notifications} where ${and(own, eq(notifications.id, until))})`
+          : undefined,
       ),
     );
 

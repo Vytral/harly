@@ -207,11 +207,19 @@ export async function buildWorld(input: {
   await addInterview("completed interview", at(-4), "completed");
   await addInterview("canceled interview", at(-6), "canceled");
 
+  // Start times lie on the half hour. The notice ends between two of them, so the
+  // first time offered neither disappears nor enters the 24 hour reminder while
+  // the twins are compared one after the other.
+  const minNoticeMins = 24 * 60 + ((45 - (base.getUTCMinutes() % 30)) % 30);
   const rules = {
+    minNoticeMins,
     v: 1 as const,
     type: "technical",
     mode: "video",
     durationMins: 30,
+    // With `expiresAt` ten days out, the first reminder is due at `base`.
+    expiryDays: 14,
+    reminderDays: [2, 5],
     groups: [{ mode: "all", userIds: [userId] }],
   };
   async function invite(label: string, booked: string | null) {
@@ -238,7 +246,8 @@ export async function buildWorld(input: {
   await db.insert(emailOutbox).values({
     workspaceId,
     kind: "interview.invitation",
-    dedupeKey: `invitation-${workspaceId}`,
+    // The key the product gives it: reminders look for it.
+    dedupeKey: `interview-invitation:${openInvitation.invitationId}:1:sent`,
     payload: {
       invitationId: openInvitation.invitationId,
       tokenVersion: 1,
@@ -372,7 +381,8 @@ export async function buildWorld(input: {
     [
       { direction: "inbound" as const, fromEmail: email, toEmails: [], textBody: "When will I hear from you?", receivedAt: at(-6) },
       { direction: "outbound" as const, fromEmail: "team@example.test", toEmails: [email], textBody: "Soon.", receivedAt: at(-5) },
-      { direction: "inbound" as const, fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "Internal remark", receivedAt: at(-5) },
+      // Not the same moment as the answer: the export orders by it alone.
+      { direction: "inbound" as const, fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "Internal remark", receivedAt: at(-4.9) },
     ].map((message) => ({
       ...message,
       workspaceId,

@@ -1,12 +1,61 @@
 ---
-title: "Team email: batches, digests and quiet hours"
-description: "What Harly emails your team, when it is held or grouped, who is left out, and what the scheduler needs for it to arrive."
+title: "Team notifications and email"
+description: "How members choose what reaches them, follow or mute records, read their notifications, and when team email is sent, held or grouped."
 ---
 
 Harly emails members about hiring work. Each member's preference for a category
 decides when that email leaves. A member who has chosen nothing, in a workspace
 with no team default, gets what they got before: new applications and interview
 mail at once, and nothing else.
+
+## Where members choose
+
+**Account → Notifications** (`/account#notifications`, the link at the foot of
+team emails) lists each category with its in-app notice and its email. Every
+value says where it comes from: the member's own choice, the workspace default or
+Harly's built-in rule, and choosing the default again removes the member's own.
+Opening the page saves nothing.
+
+Interview invitations and changes are always emailed, and notices about delivery
+problems, privacy requests, reports and finished operations cannot be turned off
+in the app.
+
+Batched and digest email are offered only once the `team-digests` job has run.
+The page warns when it has not succeeded for 30 minutes.
+
+## Team defaults
+
+People with the **Edit settings** permission set defaults in **Settings → Email →
+Team notification defaults**. A member's own choice always wins. A default email
+choice changes how people are emailed, not who: it applies to the job's hiring
+team, people named and followers. A member's own choice applies to everything
+they are notified about.
+
+## Follow and mute
+
+The **Notifications** button on a job or candidate page has three states:
+
+- **Follow**: get its notices even when you are not on the hiring team.
+- **Default**: the usual rules.
+- **Mute**: stop notices you would get as part of an audience.
+
+A choice about a candidate wins over one about their job. Muting does not silence
+mentions, assignments, feedback requests, approvals, interview invitations,
+delivery problems, privacy requests or notices addressed to you by name, such as
+a reply on an application you own.
+
+Following never grants access. Someone who loses access to a record stops
+getting its notices.
+
+## The notifications page
+
+The bell links to **Notifications** (`/dashboard/notifications`): everything sent
+to you in this workspace, with filters for unread items and mentions, loaded a
+page at a time. **Mark all as read** leaves unread whatever arrived after the
+list was loaded.
+
+A notice about a record you can no longer open, or one that was deleted or
+anonymized, stays in the list without its text or link.
 
 ## When email leaves
 

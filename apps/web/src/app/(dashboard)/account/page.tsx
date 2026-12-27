@@ -12,6 +12,8 @@ import { EmailLanguagePreference } from "@/features/account/EmailLanguagePrefere
 import { TwoFactorCard } from "@/features/security/TwoFactorCard";
 import { PasskeysCard } from "@/features/security/PasskeysCard";
 import { listMySessionsAction } from "@/features/security/session-actions";
+import { getMyNotificationScreen } from "@/features/comms/preference-screen";
+import { NotificationPreferencesPanel } from "@/features/comms/NotificationPreferencesPanel";
 import { InterviewAvailabilitySection } from "@/features/scheduling/InterviewAvailabilitySection";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
@@ -28,6 +30,7 @@ export default async function AccountPage() {
   const demoLocked = isDemoMode();
   const profile = await getOwnProfileAction();
   const sessions = await listMySessionsAction();
+  const notifications = await getMyNotificationScreen();
 
   let userPasskeys: Awaited<ReturnType<typeof getSecurityPasskeys>> = [];
   try {
@@ -83,6 +86,7 @@ export default async function AccountPage() {
             </>
           }
           sessions={sessions}
+          notificationsSlot={<NotificationPreferencesPanel screen={notifications} />}
           interviewSlot={<InterviewAvailabilitySection userId={user.id} />}
         />
       </div>

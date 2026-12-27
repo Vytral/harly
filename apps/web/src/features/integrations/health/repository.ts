@@ -36,6 +36,8 @@ type FailureOptions = {
   now?: Date;
   /** Sets the state immediately, see `HealthFailure.forceState`. */
   forceState?: "degraded" | "error";
+  /** Stored instead of the error's own text, when that text may repeat what was sent. */
+  message?: string;
 };
 
 type SuccessOptions = {
@@ -105,7 +107,7 @@ export async function recordIntegrationFailure(
   try {
     const now = options.now ?? new Date();
     const kind = options.kind ?? classifyIntegrationError(integration, error).kind;
-    const message = sanitizeIntegrationError(error);
+    const message = sanitizeIntegrationError(options.message ?? error);
     const insertState = nextHealthAfterFailure(null, {
       kind,
       message,

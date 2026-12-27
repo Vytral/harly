@@ -1,5 +1,6 @@
 "use server";
 
+import { createLogger } from "@/lib/logger";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
@@ -21,6 +22,8 @@ import {
   detectCandidateDuplicatesForWorkspace,
   type DuplicateMatch,
 } from "@/features/candidates/duplicate-detection";
+
+const log = createLogger("candidate-ai");
 
 const generateSchema = z.object({
   applicationId: z.uuid(),
@@ -95,7 +98,7 @@ export async function generateAiEvaluationAction(input: {
     if (isAiLimitError(error)) {
       return { success: false, error: (await getTranslations("server.aiUsage"))("evaluationKept") };
     }
-    console.error("Automatic evaluation failed", error);
+    log.error({ err: error }, "Automatic evaluation failed");
     return {
       success: false,
       error:
@@ -225,7 +228,7 @@ export async function detectCandidateDuplicatesAction(input: {
     return { ok: true, matches };
   } catch (error) {
     if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
-    console.error("Duplicate detection AI call failed", error);
+    log.error({ err: error }, "Duplicate detection AI call failed");
     return {
       ok: false,
       error: t("duplicateDetectionFailed"),

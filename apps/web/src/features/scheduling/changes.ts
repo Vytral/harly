@@ -368,6 +368,9 @@ export async function cancelBooking(
                 rescheduleCount: fresh.invitation.rescheduleCount + 1,
                 expiresAt: until,
                 noteAt: null,
+                // A new round of reminders for the reopened link.
+                reminderCount: 0,
+                lastRemindedAt: null,
                 updatedAt: new Date(),
               }
             : { closeReason: "manual", noteAt: null, updatedAt: new Date() },

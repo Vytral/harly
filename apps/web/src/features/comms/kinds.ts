@@ -138,17 +138,28 @@ export const NOTIFICATION_KINDS = {
       "interview.completed",
       "interview.no_show",
       "interview.reschedule_requested",
-      "interview.times_needed",
-    ],
-    planned: [
       "interview.invitation_expired",
-      "interview.calendar_unreadable",
+      "interview.effects_failed",
     ],
+    planned: ["interview.calendar_unreadable"],
+  }),
+  /** The candidate is waiting for other times: emailed unless turned off. */
+  "interview.times_needed": kind({
+    category: "interviews",
+    audience: "job",
+    admins: true,
+    types: ["interview.times_needed"],
+    defaultEmail: "now",
   }),
   "feedback.due": kind({
     category: "feedback",
     audience: "explicit",
-    types: ["feedback.requested", "interview.feedback_due"],
+    types: [
+      "feedback.requested",
+      "feedback.requested_many",
+      "feedback.reminder",
+      "interview.feedback_due",
+    ],
     defaultEmail: "now",
   }),
   "candidate.reply": kind({
@@ -250,6 +261,7 @@ export type NotificationKindKey = keyof typeof NOTIFICATION_KINDS;
 export const OWN_EMAIL_TYPES: ReadonlySet<string> = new Set([
   "application.created",
   "interview.feedback_due",
+  "interview.times_needed",
 ]);
 
 /** Interviewers already get these at once, with the calendar file. */

@@ -106,6 +106,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
 
   card("/settings/email", "email-delivery", "email.delivery"),
   card("/settings/email", "candidate-emails", "email.candidateEmails"),
+  card("/settings/email", "team-notifications", "email.teamNotifications"),
   card("/settings/email", "email-replies", "email.replies"),
   card("/settings/email", "email-log", "email.log"),
   card("/settings/email", "email-suppressions", "email.suppressions"),

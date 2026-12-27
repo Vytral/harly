@@ -1,6 +1,9 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
-import { NoObjectGeneratedError, Output, generateText } from "ai";
+import { NoObjectGeneratedError, Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
+import { answerOfAiError } from "@/lib/ai/scrub-error";
 import { z } from "zod";
 
 import { meteredModel, type AiUse } from "@/lib/ai/metered";
@@ -29,6 +32,8 @@ import {
   type SupportOutcome,
   type SupportReason,
 } from "@/lib/evaluation/support";
+
+const log = createLogger("ai-score");
 
 const SYSTEM_PROMPT =
   "You are a rigorous recruiting analyst. Score how well a candidate fits a " +
@@ -316,7 +321,7 @@ export async function scoreCandidateWithAI(
       return result.output;
     } catch (error) {
       if (!NoObjectGeneratedError.isInstance(error)) throw error;
-      const salvaged = salvageCandidateScore(error.text);
+      const salvaged = salvageCandidateScore(answerOfAiError(error));
       if (salvaged) return salvaged;
       throw error;
     }
@@ -585,7 +590,7 @@ async function secondCheck(
       } catch (error) {
         const malformed = NoObjectGeneratedError.isInstance(error) || error instanceof MalformedVerdictsError;
         if (!malformed || attempt === 1) {
-          console.warn("Evidence check unavailable", error instanceof Error ? error.name : "unknown error");
+          log.warn({ err: error }, "Evidence check unavailable");
           break;
         }
       }

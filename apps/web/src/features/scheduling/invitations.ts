@@ -408,6 +408,9 @@ export async function updateInvitation(
         offeredSlots,
         status: "open",
         expiresAt: new Date(Date.now() + rules.expiryDays * DAY_MS),
+        // The reminders count from this new window.
+        reminderCount: 0,
+        lastRemindedAt: null,
         // The team has acted on what the candidate wrote.
         noteAt: null,
         updatedAt: new Date(),
