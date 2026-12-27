@@ -290,7 +290,7 @@ test.describe("shell navigation", () => {
       );
       await owner(page);
       await page.getByRole("button", { name: /^Notifications/ }).click();
-      await expect(page.getByRole("dialog").getByText("[name hidden] applied", { exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog").getByText("[name hidden] applied", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("dialog")).not.toContainText(name);
       await page.goto("/dashboard/notifications");
       await expect(page.getByRole("main").getByText("[name hidden] applied", { exact: true }).first()).toBeVisible();
