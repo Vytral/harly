@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -11,6 +11,7 @@ import {
   organization,
 } from "@harly/db";
 
+import { rejectionsHeldFromCandidate } from "@/features/portal/rejection-visibility";
 import { getTranslations } from "@/i18n/server";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
@@ -53,19 +54,38 @@ export type ReminderCounters = {
 export async function sendInterviewReminders(
   now: Date = new Date(),
   limit = 100,
+  only?: { workspaceId: string },
 ): Promise<number> {
   const horizon = new Date(now.getTime() + REMINDER_LEAD_HOURS * 3_600_000);
   const earliest = new Date(now.getTime() + REMINDER_MIN_LEAD_MINUTES * 60_000);
-  const due = await db
+  const found = await db
     .select({
       id: interviews.id,
       workspaceId: interviews.workspaceId,
+      applicationId: interviews.applicationId,
+      applicationStatus: applications.status,
     })
     .from(interviews)
-    // A rejected, withdrawn or hired application has no interview to remind of.
+    // A rejected, withdrawn or hired application has no interview to remind of,
+    // except a rejection the candidate has not been told about (filtered below).
     .innerJoin(
       applications,
-      and(eq(applications.id, interviews.applicationId), eq(applications.status, "active")),
+      and(
+        eq(applications.id, interviews.applicationId),
+        or(
+          eq(applications.status, "active"),
+          and(
+            eq(applications.status, "rejected"),
+            sql`exists (
+              select 1 from "activity_events" e
+              where e."workspace_id" = ${applications.workspaceId}
+                and e."entity_id" = ${applications.id}
+                and e."type" = 'application.rejected'
+                and e."metadata"->>'candidateNoticeAt' is not null
+            )`,
+          ),
+        ),
+      ),
     )
     .innerJoin(
       candidates,
@@ -74,6 +94,7 @@ export async function sendInterviewReminders(
     .innerJoin(jobs, and(eq(jobs.id, interviews.jobId), isNull(jobs.deletedAt)))
     .where(
       and(
+        only ? eq(interviews.workspaceId, only.workspaceId) : undefined,
         eq(interviews.status, "scheduled"),
         isNull(interviews.reminderSentAt),
         gt(interviews.scheduledAt, earliest),
@@ -82,6 +103,15 @@ export async function sendInterviewReminders(
     )
     .orderBy(asc(interviews.scheduledAt))
     .limit(limit);
+
+  // The candidate who has not heard of a rejection is reminded as usual.
+  const held = new Set<string>();
+  for (const [workspaceId, rows] of Map.groupBy(found, (row) => row.workspaceId)) {
+    const rejected = rows.filter((row) => row.applicationStatus === "rejected");
+    const ids = await rejectionsHeldFromCandidate(workspaceId, rejected.map((row) => row.applicationId));
+    for (const id of ids) held.add(id);
+  }
+  const due = found.filter((row) => row.applicationStatus === "active" || held.has(row.applicationId));
 
   let reminded = 0;
   for (const { id, workspaceId } of due) {
