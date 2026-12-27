@@ -11,6 +11,8 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { getJobApprovalSummary, listEligibleApprovers } from "@/features/jobs/approval";
 import { getDashboardJob } from "@/features/jobs/data";
 import { listJobHiringTeam } from "@/features/jobs/hiring-team-data";
+import { FollowButton } from "@/features/comms/FollowButton";
+import { getFollowState } from "@/features/comms/follow";
 import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
 import { JobApprovalPanel } from "@/features/jobs/JobApprovalPanel";
 import {
@@ -115,6 +117,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
     can("jobs:approve"),
     can("hiring_team:manage"),
   ]);
+  const follow = await getFollowState({ jobId: job.id });
   const approvers =
     canEdit && job.status === "draft" ? await listEligibleApprovers(workspace.id, job, user.id) : [];
 
@@ -147,6 +150,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
             <p className="text-[13.5px] text-soft-ink">{subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <FollowButton target={{ jobId: job.id }} initial={follow} />
             {canSeeCandidates ? (
               <Button asChild variant="outline">
                 <Link href={`/dashboard/pipeline?jobId=${job.id}` as Route}>

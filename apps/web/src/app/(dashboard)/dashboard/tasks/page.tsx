@@ -1,3 +1,5 @@
+import { feedbackViews } from "@/features/feedback/shared";
+import { TaskSectionTabs } from "@/features/feedback/TaskSectionTabs";
 import { listMySavedViews } from "@/features/saved-views/data";
 import { getTask, listTaskContextOptions, listWorkspaceMembers } from "@/features/tasks/data";
 import { getTaskSummary, listTaskGroups } from "@/features/tasks/paged";
@@ -5,6 +7,7 @@ import { currentTaskDateKey } from "@/features/tasks/shared";
 import { TasksView } from "@/features/tasks/TasksView";
 import { parseTaskFilters } from "@/features/tasks/url-filters";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
@@ -37,8 +40,12 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
     can("candidates:edit"),
   ]);
 
+  const feedback = feedbackViews((await resolveSearchActor()).permissions).length > 0;
+
   return (
-    <TasksView
+    <div className="space-y-5">
+      {feedback ? <TaskSectionTabs current="tasks" /> : null}
+      <TasksView
       groups={groups}
       summary={summary}
       today={today}
@@ -50,5 +57,6 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       savedViews={savedViews}
       canShare={canShare}
     />
+    </div>
   );
 }

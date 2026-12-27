@@ -6,6 +6,7 @@ import { candidateNextStepSetting } from "./candidate-next-step";
 import { candidateResponseDaysSetting } from "./candidate-response-days";
 import { emailSetting, type StageEmailConfig } from "./email";
 import { emailRuleSetting, type StageEmailRuleChange } from "./email-rule";
+import { interviewTypeSetting } from "./interview-type";
 import { publicNameSetting } from "./public-name";
 import { slaSetting } from "./sla";
 
@@ -27,6 +28,7 @@ export const stageSettings = [
   slaSetting,
   candidateNextStepSetting,
   candidateResponseDaysSetting,
+  interviewTypeSetting,
 ] as const;
 
 /** What the editor holds for each section. */
@@ -37,6 +39,7 @@ export type StageSettingValues = {
   slaDays: number | null;
   candidateNextStep: string | null;
   candidateResponseDays: number | null;
+  interviewTemplateId: string | null;
 };
 
 /** What one save may change. */
@@ -47,6 +50,7 @@ export type StageSettingPatch = {
   slaDays?: number | null;
   candidateNextStep?: string | null;
   candidateResponseDays?: number | null;
+  interviewTemplateId?: string | null;
 };
 
 type Key = keyof StageSettingValues;
@@ -69,6 +73,7 @@ export function stageSettingInputShape() {
     slaDays: (typeof slaSetting)["input"];
     candidateNextStep: (typeof candidateNextStepSetting)["input"];
     candidateResponseDays: (typeof candidateResponseDaysSetting)["input"];
+    interviewTemplateId: (typeof interviewTypeSetting)["input"];
   };
 }
 

@@ -134,6 +134,16 @@ insert into interview_invitations (workspace_id, application_id, candidate_id, j
 insert into interview_syncs (id, workspace_id, interview_id, provider, status)
   values ('70000000-0000-4000-8000-000000000802', 'rb-ws', '70000000-0000-4000-8000-000000000801', 'outlook_calendar', 'pending');
 
+-- ENT-9: an interview type as a default, and an open invitation holding a time.
+insert into interview_templates (id, workspace_id, name, rules)
+  values ('70000000-0000-4000-8000-000000000811', 'rb-ws', 'Rollback type', '{"v":1}');
+update jobs set interview_template_id = '70000000-0000-4000-8000-000000000811' where id = '70000000-0000-4000-8000-000000000001';
+update job_stages set interview_template_id = '70000000-0000-4000-8000-000000000811' where id = '70000000-0000-4000-8000-000000000012';
+insert into interview_invitations (id, workspace_id, application_id, candidate_id, job_id, template_id, rules, status, offered_slots, expires_at)
+  values ('70000000-0000-4000-8000-000000000812', 'rb-ws', '70000000-0000-4000-8000-000000000202', '70000000-0000-4000-8000-000000000102', '70000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000811', '{"v":1}', 'open', '[{"start":"2027-01-11T10:00:00.000Z","end":"2027-01-11T10:30:00.000Z"}]', now() + interval '14 days');
+insert into interview_holds (workspace_id, invitation_id, user_id, starts_at, ends_at)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000812', 'rb-other', '2027-01-11T10:00:00Z', '2027-01-11T10:30:00Z');
+
 -- INT: a finished import, one holding a source credential past its lifetime, new key scopes, webhook filters.
 insert into import_runs (id, workspace_id, source, status, credentials_ciphertext, credentials_iv, credentials_tag, credentials_expire_at)
   values ('70000000-0000-4000-8000-000000000901', 'rb-ws', 'greenhouse', 'needs_auth', 'CREDENTIAL-CANARY', 'iv', 'tag', now() - interval '1 hour');

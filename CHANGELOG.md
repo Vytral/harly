@@ -28,6 +28,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- One dialog to schedule interviews: pick a time while seeing when everybody is free, let the candidate choose, or offer specific times. Offered times are held for that candidate until they book or the link ends. You can also book on a candidate's behalf from an open invitation, and schedule from the pipeline list and review sessions.
+- Interview types under Settings, Hiring: length, people and rules to reuse, with a default for each job or stage.
+- Each member decides what reaches them, in the app and by email, under Account, Notifications: by category, with digest, quiet hours and time zone. Workspaces can set defaults under Settings, Email; a member's own choice always wins.
+- Follow or mute jobs and candidates. Muting does not silence mentions, assignments, feedback requests or approvals.
+- A Notifications page with everything you were told, and filters for unread and mentions. Harly AI and MCP clients can read and change your own notification settings.
+- Feedback in Tasks: what you owe, what you asked for and what is overdue, with "Remind now" once a day per request and three times at most. Ask for feedback on up to 50 applications at once: each reviewer gets a single notice. Share a review of several people by link; everybody sees only what their role allows.
 - Booking links look after themselves: candidates who have not chosen a time are reminded on the days you set, links expire and tell whoever sent them, and links of closed applications stop working once the candidate knows. If a self-booked interview is left without its video link or emails, Harly completes it, and tells the team if it cannot. The team gets an email when a candidate needs other times and nobody has read the notice. No new scheduled job is needed.
 - AI usage and limits, under Settings, AI: tokens by month, feature, model and job, a test of the model with made-up data, and a monthly token limit for every AI feature. Owners and admins are told at 80% and at the limit. At the limit, evaluations use the rules and say so, and drafts, summaries and chat explain why they stopped. Without a limit nothing changes.
 - The application form no longer loses what a candidate typed: it stays in their browser through a reload or a lost connection, and they can turn that off. If your workspace can send email, candidates can also save an unfinished application and get a link that works once. Those drafts and their files are deleted after 14 days. This needs the `candidate-care` scheduled job.
@@ -82,6 +88,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- Times held for a candidate count toward the daily and weekly interview limits of the people involved.
+- "Mark all as read" leaves anything newer than what you were looking at unread.
+- Feedback reminders stop when an application is hired, rejected or withdrawn. If you get feedback notices by email or digest, you now also get the reminders for feedback asked from a profile.
 - Automatic evaluation can be switched on without an AI provider; it uses the rules.
 - German addresses people as "du" and Dutch as "je" everywhere.
 - Settings no longer accepts password as the only way into the portal when outgoing email is not set up: new candidates could not have entered.
@@ -109,6 +118,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The Cloudflare Worker build fits under the 64 MiB limit again.
 - Links into editors no longer download the editor before it is opened.
 - Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.
+- Editing an interview no longer turns observers into interviewers.
 - When a video meeting had to be replaced and the new link arrived later, the candidate now receives it.
 - Editing an interview no longer overwrites a change somebody else made at the same moment.
 - An event delivered twice no longer uses up an automation's runs per minute.
@@ -124,6 +134,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
 - Text that could repeat a private scoring criterion is withheld from emails, automations, exports and members without access to the job. Harly AI and MCP refuse to send it.
 - Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links.
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.

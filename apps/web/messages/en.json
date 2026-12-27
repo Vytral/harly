@@ -104,7 +104,8 @@
       "markUnread": "Mark as unread",
       "markRead": "Mark as read",
       "deleteNotification": "Delete notification",
-      "delete": "Delete"
+      "delete": "Delete",
+      "seeAll": "See all"
     },
     "settingsNav": {
       "organization": "Organization",
@@ -888,6 +889,10 @@
           "resumePhoto": {
             "title": "Use the photo in the resume",
             "keywords": "CV picture, avatar from CV, candidate photo"
+          },
+          "interviewTypes": {
+            "title": "Interview types",
+            "keywords": "interview template, scheduling, duration, panel, self-scheduling"
           }
         },
         "portal": {
@@ -940,6 +945,10 @@
           "suppressions": {
             "title": "Suppressed addresses",
             "keywords": "bounced, blocked recipients, spam complaint, unsubscribe list"
+          },
+          "teamNotifications": {
+            "title": "Team notification defaults",
+            "keywords": "notifications, digest, batched email, team, defaults"
           }
         },
         "signature": {
@@ -3037,7 +3046,8 @@
       "candidateMessageHint": "Shown in the invitation and the calendar event.",
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
-      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal."
+      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
+      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
     },
     "duplicates": {
       "tab": "Duplicates",
@@ -3738,6 +3748,11 @@
         "closedBody": "Your draft for {job} at {company} was never sent. It will be deleted on {date}.",
         "closedSubmit": "Delete the draft now"
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "settings": "Choose what reaches you",
+      "loading": "Loading notifications"
     }
   },
   "ui": {
@@ -4196,7 +4211,8 @@
         "uploadPrepareFailed": "Could not prepare the upload.",
         "uploadRetryFailed": "Upload failed. Try again.",
         "tabPreferences": "Preferences",
-        "availabilityOff": "Not available"
+        "availabilityOff": "Not available",
+        "tabNotifications": "Notifications"
       }
     },
     "applications": {
@@ -8510,18 +8526,33 @@
         "deleteAllTitle": "Delete all notifications?",
         "deleteAllDescription": "Your whole inbox is cleared. This cannot be undone.",
         "deleteAll": "Delete all",
-        "caughtUpTitle": "You're all caught up",
-        "caughtUpHelp": "Mentions and updates from your team will land here.",
         "filterLabel": "Filter notifications",
         "all": "All",
         "unread": "Unread",
         "markAllRead": "Mark all as read",
-        "actions": "Actions",
         "markUnread": "Mark as unread",
         "markRead": "Mark as read",
         "delete": "Delete",
-        "noUnreadTitle": "No unread notifications",
-        "noUnreadHelp": "Switch to “All” to see past notifications."
+        "mentions": "Mentions",
+        "loadMore": "Show older",
+        "loadFailed": "Could not load older notifications.",
+        "arrived": "New notifications have arrived.",
+        "showArrived": "Show them",
+        "actionsFor": "Actions for “{title}”",
+        "empty": {
+          "all": {
+            "title": "You’re all caught up",
+            "help": "Mentions and updates from your team will appear here."
+          },
+          "unread": {
+            "title": "No unread notifications",
+            "help": "Switch to “All” to see earlier ones."
+          },
+          "mentions": {
+            "title": "No mentions yet",
+            "help": "Notes that mention you will appear here."
+          }
+        }
       }
     },
     "offers": {
@@ -11947,7 +11978,8 @@
           "revoked": "Revoked",
           "on_hold": "On hold (rejection pending)",
           "closed": "No longer open",
-          "canceled": "Cancelled by the candidate"
+          "canceled": "Cancelled by the candidate",
+          "booked_by_team": "Booked by the team"
         },
         "fields": {
           "application": "Application",
@@ -11981,9 +12013,87 @@
           "application_closed": "This application or job no longer takes interviews.",
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
-          "failed": "Something went wrong. Try again."
+          "failed": "Something went wrong. Try again.",
+          "slot_taken": "One of the chosen times is no longer free. Check the available times again."
         },
-        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}"
+        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
+        "bookForThem": "Book for them",
+        "offeredHeld": "{count, plural, one {# time offered and held} other {# times offered and held}}",
+        "offeredOnly": "{count, plural, one {# time offered} other {# times offered}}",
+        "peopleGone": "No longer on the team or suspended: {names}. Change or revoke the invitation.",
+        "onHoldNote": "A rejection has not been sent yet. The link keeps working until the candidate is told.",
+        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released."
+      },
+      "dialog": {
+        "tabsLabel": "How to schedule",
+        "menu": "Schedule interview",
+        "tabs": {
+          "manual": "Pick a time",
+          "choose": "Candidate chooses",
+          "offer": "Offer specific times"
+        },
+        "hint": {
+          "choose": "The candidate sees every free time and picks one. The interview is then created.",
+          "offer": "Choose up to ten times. The candidate picks one of these."
+        },
+        "freeTimes": "When everyone chosen is free",
+        "choosePeople": "Choose an interviewer to see free times. You can also type any time above.",
+        "loading": "Looking for free times…",
+        "loadFailed": "Free times could not be loaded. You can still type a time.",
+        "freeCount": "{count, plural, =0 {No free time in the next four weeks} one {# free time in the next four weeks} other {# free times in the next four weeks}}",
+        "day": "Day",
+        "timesOn": "Times on {date}",
+        "clockChange": "The clocks change on this day, so each time shows its offset.",
+        "held": "This time is reserved by an open invitation for: {names}. You can still schedule it.",
+        "timeZones": "The same moment in each time zone",
+        "you": "You",
+        "candidate": "Candidate",
+        "zoneUnknown": "Time zone not known",
+        "offeredCount": "Offered times ({count} of {max})",
+        "offeredNone": "Check the available times, then tick the ones to offer.",
+        "removeTime": "Remove {time}",
+        "hold": "Hold these times",
+        "holdHint": "The interviewers are not offered to anyone else at these times until the candidate books, or you change or revoke the invitation, or it expires. Scheduling by hand still works.",
+        "onBehalf": "Booking for the candidate. Scheduling closes their invitation."
+      },
+      "types": {
+        "title": "Interview types",
+        "description": "Reusable settings for invitations: who attends, how long, and when times are offered. Changing a type never changes invitations already sent.",
+        "add": "Add type",
+        "empty": "No interview types yet.",
+        "addStarters": "Add three starting types",
+        "startersHint": "Screening, technical and final. You are set as the interviewer; change it in each one.",
+        "starters": {
+          "screening": "Screening call",
+          "technical": "Technical interview",
+          "final": "Final interview"
+        },
+        "minutes": "{count} min",
+        "usedBy": "default for {jobs, plural, one {# job} other {# jobs}} and {stages, plural, one {# stage} other {# stages}}",
+        "peopleGone": "Someone in this type is no longer on the team or is suspended. Edit it.",
+        "edit": "Edit",
+        "editNamed": "Edit {name}",
+        "archive": "Archive",
+        "archiveNamed": "Archive {name}",
+        "archiveTitle": "Archive this interview type?",
+        "archiveDescription": "It can no longer be chosen and stops being a default. Invitations already sent stay as they are.",
+        "addTitle": "New interview type",
+        "editTitle": "Edit interview type",
+        "editorDescription": "Used to fill in new invitations. Invitations already sent keep their own copy.",
+        "name": "Internal name",
+        "save": "Save type",
+        "stepMins": "Offer a start every",
+        "provider": "Video link",
+        "candidateChanges": "What the candidate may change after booking",
+        "canReschedule": "May choose another time",
+        "canCancel": "May cancel",
+        "maxReschedules": "Times they may move it",
+        "cutoffHours": "No changes within (hours before)",
+        "stageLabel": "Interview type at this stage",
+        "followJob": "Same as the job",
+        "jobLabel": "Default interview type for this job",
+        "noDefault": "None",
+        "defaultFailed": "The default could not be saved. Try again."
       }
     },
     "candidateFilters": {
@@ -12166,7 +12276,8 @@
         "skipped": "{count} skipped",
         "changed": "{count} changed by others",
         "reviewSkipped": "Review skipped",
-        "done": "Done"
+        "done": "Done",
+        "secondOpinion": "Ask for a second opinion"
       },
       "holdSetting": {
         "title": "Undo time for rejections in review sessions",
@@ -12685,6 +12796,146 @@
           "rejection_not_told": "their rejection email was cancelled",
           "status_hidden": "this workspace hides application status from candidates",
           "not_applicable": "nothing changes for them"
+        }
+      },
+      "preferences": {
+        "category": "What it is about",
+        "inApp": "In the app",
+        "email": "Email",
+        "on": "On",
+        "off": "Off",
+        "alwaysOn": "Always on",
+        "modes": {
+          "now": "Right away",
+          "batch": "Batched hourly",
+          "digest": "Daily digest",
+          "off": "No email",
+          "varies": "Varies"
+        },
+        "source": {
+          "workspace": "Workspace default: {value}",
+          "builtIn": "Built in: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Mentions",
+            "help": "Someone mentions you in a note, or an automation alerts you. A mention email waits 5 minutes and is not sent if you already read it."
+          },
+          "assigned": {
+            "name": "Assigned to me",
+            "help": "Applications and tasks that become yours, due tasks and hiring teams you join."
+          },
+          "new_applications": {
+            "name": "New applications",
+            "help": "Someone applies to a job you hear about."
+          },
+          "stage_outcome": {
+            "name": "Stage and outcome changes",
+            "help": "Moves, hires, rejections, scorecards and other changes to candidates and jobs."
+          },
+          "interviews": {
+            "name": "Interviews",
+            "help": "Interviews booked, moved or cancelled, reminders and reschedule requests."
+          },
+          "feedback": {
+            "name": "Feedback due",
+            "help": "Someone asks for your feedback or it is overdue."
+          },
+          "candidate_replies": {
+            "name": "Candidate replies",
+            "help": "Messages and replies from candidates, withdrawals and replies that are overdue."
+          },
+          "approvals": {
+            "name": "Approvals",
+            "help": "Jobs and offers waiting for your approval, and the answers to your requests."
+          },
+          "documents_offers": {
+            "name": "Documents and offers",
+            "help": "Offers sent and answered, document requests and signatures."
+          },
+          "delivery_privacy": {
+            "name": "Delivery problems and privacy",
+            "help": "Emails that did not arrive, privacy requests, failing reports and finished imports or bulk actions."
+          }
+        },
+        "locks": {
+          "interviews": "Interview invitations and changes are always emailed: they carry your calendar.",
+          "inApp": "These notices cannot be turned off in the app: missing one can cost a legal deadline or a candidate."
+        },
+        "title": "What reaches you",
+        "description": "Choose how you hear about each kind of thing. Anything you leave on default follows your workspace, or Harly’s own rule.",
+        "builtInNote": "A built-in or workspace email setting applies to the jobs you are on the hiring team of, what names you and what you follow. A choice of your own applies to everything you are notified about.",
+        "followNote": "To follow or mute one job or candidate, use the button on its page.",
+        "resetAll": "Put every category back to default",
+        "saved": "Notification settings saved.",
+        "scheduler": {
+          "neverTitle": "Batched and digest email is not set up",
+          "neverBody": "The scheduled job that sends them (team-digests) has never run, so they are not offered. Ask whoever runs your Harly installation.",
+          "stoppedTitle": "Batched and digest email is not going out",
+          "stoppedBody": "The scheduled job team-digests has not succeeded in the last 30 minutes. Held email may arrive late. Ask whoever runs your Harly installation."
+        },
+        "schedule": {
+          "title": "When email arrives",
+          "description": "Built in: digest at 08:00 every day, no quiet hours.",
+          "timeZone": "Time zone",
+          "zoneDefault": "Automatic ({zone})",
+          "zoneOwn": "Your choice: {zone}.",
+          "zoneFrom": {
+            "profile": "Using {zone}, from your profile.",
+            "workspace": "Using {zone}, the workspace time zone.",
+            "utc": "Using {zone}: neither your profile nor the workspace has a time zone."
+          },
+          "digest": "Digest",
+          "digestHelp": "One email with everything waiting for you. With nothing to say, nothing is sent.",
+          "digestTime": "Send at",
+          "digestDays": "On these days",
+          "nextDigest": "Next digest: {when} ({zone}), if there is something to tell.",
+          "quiet": "Quiet hours",
+          "quietHelp": "Email that would arrive in these hours waits until they end. Email about an interview less than 24 hours away is not held. Notices in the app are not affected. Holding email needs the scheduled job; without it, email is sent at once.",
+          "quietFrom": "From",
+          "quietTo": "Until",
+          "quietSame": "Quiet hours must start and end at different times.",
+          "reset": "Back to the built-in schedule"
+        }
+      },
+      "teamDefaults": {
+        "title": "Team notification defaults",
+        "description": "What members get for anything they have not chosen themselves.",
+        "note": "A member’s own choice always wins. Email defaults change how people are emailed, not who: they reach hiring team members, people named and followers.",
+        "reset": "Back to Harly’s rules",
+        "saved": "Team defaults saved.",
+        "conflict": "Someone else changed these defaults. They have been reloaded; make your change again."
+      },
+      "follow": {
+        "label": "Follow",
+        "followingLabel": "Following",
+        "mutedLabel": "Muted",
+        "follow": "Follow",
+        "default": "Default",
+        "mute": "Mute",
+        "mutedKeeps": "Muting does not silence mentions, assignments, feedback requests, approvals, interview invitations, delivery problems, privacy requests or notices addressed to you by name. Following never gives access.",
+        "failed": "That could not be saved.",
+        "jobMuted": "You muted a job this candidate applied to.",
+        "jobFollowed": "You follow a job this candidate applied to.",
+        "job": {
+          "following": "You follow this job: you are notified about it, and emailed as your notification settings say.",
+          "muted": "You muted this job.",
+          "default": "No choice made: you hear about it if it involves you."
+        },
+        "candidate": {
+          "following": "You follow this candidate: you are notified about them, and emailed as your notification settings say.",
+          "muted": "You muted this candidate.",
+          "default": "No choice made: you hear about them if it involves you."
+        },
+        "because": {
+          "job": {
+            "team": "You hear about this job because you are on its hiring team.",
+            "owner": "You hear about this job because you own an application on it."
+          },
+          "candidate": {
+            "owner": "You hear about them because you own their application.",
+            "team": "You hear about them because you are on the hiring team."
+          }
         }
       }
     },
@@ -13632,6 +13883,104 @@
         "undoEmailSent": "Undo is not possible because an email has already been sent.",
         "startedBy": "{action} (started by {name})",
         "formerMember": "a former member"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Tasks sections",
+        "tasks": "Tasks",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Whose requests",
+        "owed": "I owe",
+        "asked": "I asked for",
+        "all": "Everyone"
+      },
+      "filters": {
+        "due": "Due",
+        "overdue": "Overdue",
+        "job": "Job",
+        "reviewer": "Reviewer"
+      },
+      "summary": "{total, plural, one {# request} other {# requests}}, {overdue, plural, one {# overdue} other {# overdue}}",
+      "empty": {
+        "owed": "You owe no feedback.",
+        "asked": "Nothing you asked for is waiting.",
+        "all": "No feedback is waiting.",
+        "filtered": "No requests match these filters.",
+        "clear": "Clear filters",
+        "hint": "A request leaves this list when the scorecard is submitted or the application closes.",
+        "filteredHint": "Change or clear the filters to see more."
+      },
+      "reviewAll": "{count, plural, one {Review # application} other {Review # applications}}",
+      "loadMore": "Load more",
+      "loading": "Loading…",
+      "loadFailed": "Could not load more requests.",
+      "row": {
+        "overdue": "{days, plural, =0 {Overdue} one {# day overdue} other {# days overdue}}",
+        "interview": "Interview",
+        "request": "Application review",
+        "due": "due {date}",
+        "askedBy": "Asked by {name}",
+        "onPanel": "You were on the interview panel",
+        "waitingOn": "Waiting on {name}",
+        "waitingOnYou": "Waiting on you",
+        "reminders": "{count, plural, one {# reminder sent} other {# reminders sent}}",
+        "give": "Give feedback",
+        "openKit": "Open interview kit",
+        "giveFor": "Give feedback on {name}",
+        "remind": "Remind now",
+        "remindFor": "Remind {name} about {candidate}",
+        "reminded": "{name} was reminded.",
+        "remindedAt": "Reminded {when}",
+        "justReminded": "Reminded in the last 24 hours",
+        "spent": "No reminders left",
+        "failed": {
+          "recently": "{name} was already reminded in the last 24 hours.",
+          "spent": "{name} has had every reminder.",
+          "unreachable": "{name} can no longer see this candidate.",
+          "notFound": "This request is no longer open.",
+          "notAllowed": "You do not have permission to remind.",
+          "error": "The reminder could not be sent."
+        },
+        "cancel": "Cancel request",
+        "cancelFor": "Cancel the request to {name} about {candidate}",
+        "cancelTitle": "Cancel this request?",
+        "cancelDescription": "{name} will no longer owe feedback on {candidate}.",
+        "cancelConfirm": "Cancel request"
+      },
+      "selection": {
+        "ask": "Ask for feedback",
+        "copyLink": "Copy review link"
+      },
+      "share": {
+        "copyLink": "Copy review link",
+        "copied": "Review link copied.",
+        "accessHint": "The link gives no access: each person sees only what their role allows.",
+        "tooMany": "A review link holds at most {max} people.",
+        "copyFailed": "Could not copy the link."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Ask for feedback on # application} other {Ask for feedback on # applications}}",
+        "description": "Each person you choose gets one notice for all of them.",
+        "tooMany": "Choose at most {max} applications.",
+        "who": "Who should answer",
+        "loading": "Loading…",
+        "nobodyToAsk": "Nobody else can give feedback on these applications.",
+        "note": "Note (optional)",
+        "notePlaceholder": "Should we interview them?",
+        "due": "Due date",
+        "cancel": "Cancel",
+        "send": "Send request",
+        "resultTitle": "Asked about {done} of {requested}",
+        "reason": {
+          "notFound": "Not found or outside your access.",
+          "closed": "The application is closed.",
+          "nobody": "None of the people you chose can give feedback on it.",
+          "partly": "Not asked: {names}"
+        }
       }
     }
   },
@@ -15828,6 +16177,9 @@
         "title": "{candidateName} cancelled their interview",
         "body": "For {job}. The time is free again."
       },
+      "unavailable": {
+        "title": "A notice about a record you can no longer open"
+      },
       "interviewNoTimesLeft": {
         "title": "No times left for {candidateName}",
         "body": "For {job}. Widen the window or add interviewers."
@@ -15843,6 +16195,14 @@
       "interviewSyncFailed": {
         "title": "Meeting link or calendar failed for {candidateName}",
         "body": "For {job}. Harly stopped retrying. Check the interview."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} asked for your feedback on {count, plural, one {# candidate} other {# candidates}}",
+        "body": "Open them as one review."
+      },
+      "feedbackReminder": {
+        "title": "{actor} is waiting for your feedback on {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {
@@ -17239,7 +17599,9 @@
         "canceledBody": "Your interview has been canceled.",
         "candidateOverlap": "This candidate already has another interview at an overlapping time.",
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
-        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time."
+        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
+        "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
       },
       "apiSideEffects": {
         "notifications": {

@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { db, interviewTemplates } from "@harly/db";
+import { db, interviewTemplates, jobs, jobStages } from "@harly/db";
 
 import { isUuid } from "@/lib/is-uuid";
 
@@ -67,14 +67,89 @@ export async function saveTemplate(ctx: SchedulingContext, input: z.input<typeof
   return updated;
 }
 
+/** Archived types stop being anyone's default; invitations already sent keep their copy. */
 export async function archiveTemplate(ctx: SchedulingContext, id: string): Promise<void> {
   await authorizeScheduling(ctx);
-  const [archived] = isUuid(id)
-    ? await db
-        .update(interviewTemplates)
-        .set({ archivedAt: new Date() })
-        .where(and(eq(interviewTemplates.workspaceId, ctx.workspaceId), eq(interviewTemplates.id, id)))
-        .returning({ id: interviewTemplates.id })
-    : [];
-  if (!archived) throw new SchedulingError("not_found");
+  if (!isUuid(id)) throw new SchedulingError("not_found");
+  await db.transaction(async (tx) => {
+    const [archived] = await tx
+      .update(interviewTemplates)
+      .set({ archivedAt: new Date() })
+      .where(and(eq(interviewTemplates.workspaceId, ctx.workspaceId), eq(interviewTemplates.id, id)))
+      .returning({ id: interviewTemplates.id });
+    if (!archived) throw new SchedulingError("not_found");
+    await tx
+      .update(jobs)
+      .set({ interviewTemplateId: null })
+      .where(and(eq(jobs.workspaceId, ctx.workspaceId), eq(jobs.interviewTemplateId, id)));
+    await tx
+      .update(jobStages)
+      .set({ interviewTemplateId: null })
+      .where(and(eq(jobStages.workspaceId, ctx.workspaceId), eq(jobStages.interviewTemplateId, id)));
+  });
+}
+
+/** How many jobs and stages offer each type by default. */
+export async function templateUsage(ctx: SchedulingContext): Promise<Record<string, { jobs: number; stages: number }>> {
+  await authorizeScheduling(ctx);
+  const [byJob, byStage] = await Promise.all([
+    db
+      .select({ id: jobs.interviewTemplateId, total: count() })
+      .from(jobs)
+      .where(and(eq(jobs.workspaceId, ctx.workspaceId), isNull(jobs.deletedAt)))
+      .groupBy(jobs.interviewTemplateId),
+    db
+      .select({ id: jobStages.interviewTemplateId, total: count() })
+      .from(jobStages)
+      .where(and(eq(jobStages.workspaceId, ctx.workspaceId), isNull(jobStages.archivedAt)))
+      .groupBy(jobStages.interviewTemplateId),
+  ]);
+  const usage: Record<string, { jobs: number; stages: number }> = {};
+  for (const row of byJob) if (row.id) (usage[row.id] ??= { jobs: 0, stages: 0 }).jobs = row.total;
+  for (const row of byStage) if (row.id) (usage[row.id] ??= { jobs: 0, stages: 0 }).stages = row.total;
+  return usage;
+}
+
+export type StarterTemplate = {
+  name: string;
+  type: "screening" | "technical" | "final";
+  durationMins: number;
+};
+
+/**
+ * A few types to start from, made only when somebody asks and only while the
+ * workspace has none. The person asking is set as the interviewer to edit.
+ * Returns how many were made.
+ */
+export async function createStarterTemplates(
+  ctx: SchedulingContext,
+  starters: readonly StarterTemplate[],
+): Promise<number> {
+  await authorizeScheduling(ctx);
+  const values = await Promise.all(
+    starters.map(async (starter) => ({
+      workspaceId: ctx.workspaceId,
+      name: starter.name,
+      createdById: ctx.actorUserId,
+      rules: await checkedRules(ctx.workspaceId, {
+        v: 1,
+        type: starter.type,
+        mode: "video",
+        durationMins: starter.durationMins,
+        groups: [{ mode: "all", userIds: [ctx.actorUserId] }],
+      }),
+    })),
+  );
+  return db.transaction(async (tx) => {
+    const key = `interview-templates:${ctx.workspaceId}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+    const [existing] = await tx
+      .select({ id: interviewTemplates.id })
+      .from(interviewTemplates)
+      .where(and(eq(interviewTemplates.workspaceId, ctx.workspaceId), isNull(interviewTemplates.archivedAt)))
+      .limit(1);
+    if (existing || values.length === 0) return 0;
+    await tx.insert(interviewTemplates).values(values);
+    return values.length;
+  });
 }

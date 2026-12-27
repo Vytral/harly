@@ -108,6 +108,7 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
     canFollowUp,
     savedViews,
     canMove,
+    canAskFeedback,
   ] = await Promise.all([
     isQueue
       ? Promise.resolve({ rows: [], moved: [], nextCursor: null, total: { value: 0, capped: false } })
@@ -129,6 +130,7 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
     can("tasks:write"),
     listMySavedViews("candidates"),
     can("candidates:move"),
+    can("collab:write"),
   ]);
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspaceContext.organization.id);
 
@@ -296,7 +298,7 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
           total={directory.total}
           search={search}
           emailTemplates={emailTemplates}
-          access={{ canMove, canReject, canDelete, canExport, canAssignOwner: canEditCandidates, canReadTasks, canFollowUp }}
+          access={{ canMove, canReject, canDelete, canExport, canAssignOwner: canEditCandidates, canReadTasks, canFollowUp, canAskFeedback }}
         />
       )}
     </div>

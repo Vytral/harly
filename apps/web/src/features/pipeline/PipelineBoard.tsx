@@ -68,6 +68,8 @@ import {
 } from "@/features/pipeline/bulk-actions";
 import { useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
 import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
+import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
 import { BulkRuns } from "@/features/bulk/BulkRuns";
 import type { BulkActionKind } from "@/features/bulk/types";
 import { WithGateReason } from "@/features/applications/gate-ui";
@@ -120,6 +122,7 @@ type PipelineBoardProps = {
   page: PipelinePage;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
+  canAskFeedback?: boolean;
 };
 
 function newOperationId() {
@@ -176,6 +179,7 @@ export function PipelineBoard({
   stages: initialStages,
   page,
   canAssignOwner,
+  canAskFeedback = false,
 }: PipelineBoardProps) {
   const [ownerOpen, setOwnerOpen] = useState(false);
   const tOwner = useTranslations("features.candidates.ownership");
@@ -239,6 +243,9 @@ export function PipelineBoard({
   const [bulkRequest, setBulkRequest] = useState<BulkRequest | null>(null);
   const [bulkStarted, setBulkStarted] = useState<string | null>(null);
   const tBackground = useTranslations("features.bulk.actions");
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const tFeedback = useTranslations("features.feedback.selection");
+  const copyReviewLink = useCopyReviewLink();
   const setSelectedIds = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
     setSelection((current) => ({
       ...current,
@@ -724,6 +731,14 @@ export function PipelineBoard({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
+        {canAskFeedback ? (
+          <Button size="sm" variant="outline" onClick={() => setAsking(selectedApplications.map((application) => application.id))}>
+            {tFeedback("ask")}
+          </Button>
+        ) : null}
+        <Button size="sm" variant="outline" onClick={() => void copyReviewLink(selectedApplications.map((application) => application.id))}>
+          {tFeedback("copyLink")}
+        </Button>
         {selectedApplications.length > MAX_BULK_APPLICATIONS ? (
           // Past what one request takes, the actions run in the background.
           (["move", "reject", ...(canAssignOwner ? (["owner", "tag", "pool"] as const) : []), "email"] as const).map(
@@ -838,6 +853,7 @@ export function PipelineBoard({
       {filterBar}
       <BulkRuns startedId={bulkStarted} />
       {bulkBar}
+      <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
       <BulkDialog
         request={bulkRequest}
         onClose={() => setBulkRequest(null)}
