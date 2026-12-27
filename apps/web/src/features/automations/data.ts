@@ -55,6 +55,7 @@ import { effectiveApprovalPolicy } from "./runtime/approval-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { assertAutomationsManage } from "./activity/access";
+import { errorText } from "./activity/error-text";
 import { checkRunAgain, isFailed, lockRun, replayWouldRepeat, retryEventId, retryRefused } from "./activity/retry";
 import { resolveRunSubjects } from "./activity/subjects";
 import type { CompiledPlan } from "./definition/compile";
@@ -136,8 +137,25 @@ export function serializeRun(run: WorkflowRun) {
     startedAt: run.startedAt.toISOString(),
     finishedAt: run.finishedAt?.toISOString() ?? null,
     parentRunId: run.parentRunId,
-    error: run.error,
+    error: run.error === null ? null : errorText(run.error),
     createdAt: run.createdAt.toISOString(),
+  };
+}
+
+/** A failed step's result carries its error, and its diagnostics a message. */
+function cleanResult(result: unknown): unknown {
+  if (!result || typeof result !== "object") return result;
+  const { error, errorDetails, ...rest } = result as { error?: unknown; errorDetails?: object };
+  return {
+    ...rest,
+    ...(error == null ? {} : { error: errorText(error) }),
+    ...(errorDetails
+      ? {
+          errorDetails: Object.fromEntries(
+            Object.entries(errorDetails).map(([key, value]) => [key, typeof value === "string" ? errorText(value) : value]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -149,11 +167,11 @@ export function serializeRunStep(step: WorkflowRunStep & { nodeId?: string }) {
     stepIndex: step.stepIndex,
     actionType: step.actionType,
     actionInput: step.actionInput,
-    result: step.result,
+    result: cleanResult(step.result),
     status: step.status,
     retryable: step.retryable,
     attemptCount: step.attemptCount,
-    errorCode: step.errorCode,
+    errorCode: step.errorCode == null ? step.errorCode : errorText(step.errorCode),
     startedAt: step.startedAt.toISOString(),
     finishedAt: step.finishedAt?.toISOString() ?? null,
   };

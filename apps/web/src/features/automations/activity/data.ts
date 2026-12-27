@@ -32,6 +32,7 @@ import { getTranslations } from "@/i18n/server";
 import { parseGraph, type WorkflowGraphV2 } from "../definition/schema-v2";
 import { effectiveApprovalPolicy } from "../runtime/approval-policy";
 import { assertAutomationsManage } from "./access";
+import { errorCode } from "./error-text";
 import { checkRetry, hasBeenRetried, isFailed } from "./retry";
 import { resolveRunSubjects } from "./subjects";
 import {
@@ -280,8 +281,8 @@ async function present(
             ? node.actionType
             : node.type
           : (legacy.get(row.id) ?? null),
-      errorCode: row.error,
-      errorCategory: details?.category ?? null,
+      errorCode: errorCode(row.error),
+      errorCategory: errorCode(details?.category ?? null),
       acknowledged: acknowledgement(row, names),
     };
   });
@@ -496,7 +497,7 @@ export async function getRunDetail(
     finishedAt: run.finishedAt?.toISOString() ?? null,
     durationMs: run.finishedAt ? run.finishedAt.getTime() - run.startedAt.getTime() : null,
     subject: subjects.get(run.id)!.subject,
-    errorCode: run.cancelledAt && !isFailed(run) ? null : run.error,
+    errorCode: run.cancelledAt && !isFailed(run) ? null : errorCode(run.error),
     acknowledged: acknowledgement(run, names),
     retryOfRunId: run.replayOfRunId,
     retriedAsRunId,
@@ -604,11 +605,11 @@ async function graphSteps(database: typeof db, run: WorkflowRun): Promise<{ step
           .map((attempt) => ({
             number: attempt.attemptNo,
             status: attempt.status,
-            errorCode: attempt.errorCode,
+            errorCode: errorCode(attempt.errorCode),
             startedAt: attempt.startedAt.toISOString(),
           })),
         error: failed
-          ? { code: execution.errorCode ?? "NODE_FAILED", category: details?.category ?? null }
+          ? { code: errorCode(execution.errorCode ?? "NODE_FAILED"), category: errorCode(details?.category ?? null) }
           : null,
         condition:
           node?.type === "condition"

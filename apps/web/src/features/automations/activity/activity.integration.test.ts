@@ -14,6 +14,7 @@ import {
   member,
   workflowDefinitions,
   workflowDefinitionVersions,
+  workflowNodeAttempts,
   workflowNodeExecutions,
   workflowRuns,
 } from "@harly/db";
@@ -28,12 +29,18 @@ vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: () => {},
 }));
-vi.mock("@/features/workspaces/permissions-server", () => ({ requirePermission: async () => ({}) }));
+vi.mock("@/features/workspaces/permissions-server", () => ({
+  requirePermission: async () => {
+    const actor = session.actor as { workspaceId: string; userId: string };
+    return { organization: { id: actor.workspaceId }, user: { id: actor.userId } };
+  },
+}));
 vi.mock("@/features/search/workspace-search", () => ({ resolveSearchActor: async () => session.actor }));
 
 import { anonymizeCandidateForRetention } from "@/features/candidates/retention";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
 
+import { getRunAction, listRunsAction } from "../actions";
 import { listPendingWorkflowApprovals, replayRunFromStep } from "../data";
 import { semanticGraphHash } from "../definition/hash";
 import type { WorkflowGraphV2, WorkflowNode } from "../definition/schema-v2";
@@ -504,6 +511,31 @@ describe.skipIf(!runPipelineIntegration)("automation activity (database)", () =>
     const entries = await db.select().from(auditLogs).where(eq(auditLogs.workspaceId, fx.workspaceId));
     expect(entries.filter((entry) => entry.action.startsWith("automation."))).toHaveLength(1);
     await expect(bulkRetry(actorFor(fx), { runIds: Array.from({ length: 101 }, () => randomUUID()), mode: "same" })).rejects.toThrow("bulkLimit");
+  });
+
+  it("never shows what a stored error message carried", async () => {
+    const fx = await workspace();
+    const { runId } = await failedRun(fx);
+    // As a failed query or an AI answer left it in rows written earlier.
+    const raw = 'Failed query: update "candidates"\nparams: canary-person@example.test,Canary Surname';
+    await db.update(workflowRuns).set({ error: raw }).where(eq(workflowRuns.id, runId));
+    await db
+      .update(workflowNodeExecutions)
+      .set({ errorCode: raw, errorDetails: { message: raw, category: raw } })
+      .where(eq(workflowNodeExecutions.runId, runId));
+    await db.update(workflowNodeAttempts).set({ errorCode: raw }).where(eq(workflowNodeAttempts.workspaceId, fx.workspaceId));
+    session.actor = actorFor(fx);
+
+    const detail = await getRunDetail(actorFor(fx), runId);
+    const api = await getRunAction(runId);
+    const shown = [await listRuns(actorFor(fx)), await listAttention(actorFor(fx)), detail, api, await listRunsAction({})];
+    expect(api.ok).toBe(true);
+    expect(JSON.stringify(shown)).not.toMatch(/canary|params:/i);
+    expect(detail.steps.at(-1)!.error).toEqual({ code: "ACTION_FAILED", category: "ACTION_FAILED" });
+
+    const retry = await retryRunWithCurrentVersion(actorFor(fx), { runId });
+    const copied = await db.select().from(workflowNodeExecutions).where(eq(workflowNodeExecutions.runId, retry.id));
+    expect(JSON.stringify(copied)).not.toMatch(/canary/i);
   });
 
   it("takes failures off the list once, with who and when", async () => {

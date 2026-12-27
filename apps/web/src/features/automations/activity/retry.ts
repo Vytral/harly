@@ -22,6 +22,7 @@ import { getTranslations } from "@/i18n/server";
 import { compileGraph, type CompiledPlan } from "../definition/compile";
 import { occurrenceStillHolds } from "../time/occurrence";
 import { assertAutomationsManage } from "./access";
+import { errorCode } from "./error-text";
 import { planRetry, type PastStep } from "./retry-plan";
 import { resolveRunSubjects, type ResolvedSubject } from "./subjects";
 import { BULK_RETRY_LIMIT, type RetryMode, type RetryRefusal } from "./types";
@@ -315,7 +316,7 @@ export async function retryRunWithCurrentVersion(
           inputSnapshot: retarget(step.inputSnapshot, subject.merged),
           output: retarget(step.output, subject.merged),
           resolvedPort: step.resolvedPort,
-          errorCode: step.errorCode,
+          errorCode: errorCode(step.errorCode),
           effectKey: `workflow:${run.id}:node:${step.nodeId}`,
           startedAt: step.startedAt,
           finishedAt: step.finishedAt,
@@ -328,7 +329,7 @@ export async function retryRunWithCurrentVersion(
         attemptNo: 1,
         fenceToken: 1,
         status: step.status === "failed" ? "failed" : "succeeded",
-        errorCode: step.errorCode,
+        errorCode: errorCode(step.errorCode),
         startedAt: step.startedAt ?? step.createdAt,
         finishedAt: step.finishedAt ?? step.createdAt,
       });

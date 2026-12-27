@@ -14,6 +14,7 @@ import { getTranslations } from "@/i18n/server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
 
+import { AUTOMATIONS_ENABLED } from "../status";
 import { acknowledgeRuns, getRunDetail, listAttention, listRuns, type RunPageInput } from "./data";
 import { bulkRetry, retryRun, retryRunWithCurrentVersion } from "./retry";
 import { resolveRunSubjects } from "./subjects";
@@ -25,6 +26,10 @@ const AUTOMATIONS_PATH = "/dashboard/automations";
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 async function actor() {
+  if (!AUTOMATIONS_ENABLED) {
+    const t = await getTranslations("server.automations.actions");
+    throw ApiError.conflict(t("automationsDisabled"));
+  }
   await requirePermission("automations:manage");
   return resolveSearchActor();
 }
