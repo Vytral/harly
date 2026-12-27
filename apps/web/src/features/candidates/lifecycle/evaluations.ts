@@ -169,7 +169,6 @@ export const evaluationsLifecycle: CandidateLifecycle = {
         : db
             .select({
               applicationId: evaluationReviews.applicationId,
-              criterionKey: evaluationReviews.criterionKey,
               label: evaluationCriterionResults.label,
               // A review outlives its evaluation; its version still names the criterion.
               rubricLabel: evaluationCriteria.label,
@@ -237,7 +236,7 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       // The criterion and its result: no notes, guidance or reviewer names.
       criterionReviews: reviews.map(({ label, rubricLabel, ...review }) => ({
         ...review,
-        // The key is internal, so a criterion without a stored name has none here.
+        // Never its key, which is internal: without a stored name there is none.
         criterion: label ?? rubricLabel ?? null,
         reviewer: "team member",
       })),
