@@ -2592,7 +2592,8 @@
       "allOffers": "All offers",
       "offersTitle": "Open offers",
       "viewPublic": "View public page",
-      "criteria": "Scoring criteria"
+      "criteria": "Scoring criteria",
+      "interviewKits": "Interview kits"
     },
     "applicationsTab": {
       "groupsLabel": "Applications by stage",
@@ -3629,7 +3630,9 @@
       "aiProvider": "AI provider",
       "emailSetup": "Email setup",
       "replyRouting": "Reply routing",
-      "jobCriteria": "Scoring criteria"
+      "jobCriteria": "Scoring criteria",
+      "jobInterviewKits": "Interview kits",
+      "interviewKit": "Interview kit"
     },
     "portalEmailChange": {
       "page": {
@@ -12715,6 +12718,110 @@
       },
       "offNoteSettings": "Not included for now: {features}. You can turn these on under Portal options below."
     },
+    "interviewKits": {
+      "link": "Interview kit",
+      "warnings": {
+        "advice": "May touch a sensitive topic ({topics}). Ask only what the job requires. This is advice from a word list, not a legal check.",
+        "topics": {
+          "age": "age",
+          "graduation_year": "graduation year",
+          "gender": "gender",
+          "nationality": "origin or nationality",
+          "native_speaker": "native language",
+          "family": "family",
+          "health": "health",
+          "religion": "religion",
+          "appearance": "appearance"
+        }
+      },
+      "view": {
+        "title": "Interview kit",
+        "print": "Print",
+        "tabs": {
+          "kit": "Kit",
+          "resume": "Resume"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min planned",
+        "gap": "The application shows no evidence yet",
+        "otherCriteria": "Not part of this interview",
+        "noKit": "No kit is written for this interview. You can still take notes on each criterion.",
+        "notesPrivate": "Your notes stay in this browser, visible only to you, until you submit them as your evaluation.",
+        "submit": "Submit evaluation",
+        "saving": "Saving…",
+        "blocked": {
+          "afterInterviewEnds": "You can submit after the interview ends.",
+          "interviewNotHeld": "This interview did not take place."
+        },
+        "download": "Download {file}",
+        "noResume": "There is no resume on file."
+      },
+      "editor": {
+        "title": "Interview kits",
+        "subtitle": "What each interview covers, what to ask, and what no interview covers yet.",
+        "noCriteria": "Publish scoring criteria first. Kits are built on them.",
+        "toCriteria": "Go to scoring criteria",
+        "coverage": {
+          "title": "Coverage",
+          "none": "No interview covers this"
+        },
+        "defaultKit": "All stages (default)",
+        "removedStage": "Removed stage",
+        "kitFor": "Kit for",
+        "written": "written",
+        "askAi": "Suggest questions with AI",
+        "asking": "Thinking…",
+        "versionHelp": "Saving a kit ties it to criteria version {version}. Publishing a newer version does not change a saved kit.",
+        "outdated": "This kit uses criteria version {pinned}. Version {current} is published; saving moves the kit to it.",
+        "intro": "Note for interviewers",
+        "private": "Private criterion",
+        "questionLabel": "Question {number} for {criterion}",
+        "removeQuestion": "Remove question {number} for {criterion}",
+        "addQuestion": "Add question",
+        "suggestions": "Suggestions ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Your team",
+          "ai": "AI"
+        },
+        "templates": {
+          "skill": {
+            "first": "Tell me about a recent task where you used {label}. What was your part?",
+            "second": "What was difficult about {label} there, and how did you solve it?"
+          },
+          "experience_years": {
+            "first": "Walk me through your experience with {label}. Where did you carry the most responsibility?",
+            "second": "Which decision about {label} would you make differently today?"
+          },
+          "education": {
+            "first": "How have you used what you learned in {label} at work?",
+            "second": "What did you have to learn on the job beyond {label}?"
+          },
+          "language": {
+            "first": "Which situations at work have you handled in {label}?",
+            "second": "Explain a recent piece of work to me in {label}."
+          },
+          "certification": {
+            "first": "Where have you applied {label} in practice?",
+            "second": "How do you keep your knowledge for {label} current?"
+          },
+          "other": {
+            "first": "Give me a concrete example that shows {label}.",
+            "second": "What would the people you worked with say about {label}?"
+          }
+        },
+        "minutes": "Minutes",
+        "types": "Interview types",
+        "typesHelp": "None selected: every interview.",
+        "revealing": "This repeats wording from a private criterion or from private guidance. Interviewers who cannot read the criteria will not see it.",
+        "save": "Save kit",
+        "saving": "Saving…",
+        "saved": "Kit saved",
+        "delete": "Delete kit",
+        "deleteTitle": "Delete this kit?",
+        "deleteDescription": "Its note and questions are removed. Submitted evaluations are not affected."
+      }
+    },
     "importRuns": {
       "title": "Imports",
       "backToCandidates": "Candidates",
@@ -17162,6 +17269,16 @@
         "edited": "Edited since the import.",
         "activity": "Has activity since the import.",
         "other_records": "Has other records added since the import."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "That stage no longer exists. Reload the page.",
+        "invalid": "The criteria or interview types have changed. Reload the page and check the kit.",
+        "conflict": "Somebody else saved this kit in the meantime. Reload the page to see their version.",
+        "no_criteria": "There are no published criteria to ask about.",
+        "not_configured": "No AI provider is set up.",
+        "rate_limited": "Too many requests. Wait a few minutes and try again."
       }
     }
   },

@@ -2592,7 +2592,8 @@
       "allOffers": "Alle aanbiedingen",
       "offersTitle": "Openstaande aanbiedingen",
       "viewPublic": "Openbare pagina bekijken",
-      "criteria": "Beoordelingscriteria"
+      "criteria": "Beoordelingscriteria",
+      "interviewKits": "Interviewgidsen"
     },
     "applicationsTab": {
       "groupsLabel": "Sollicitaties per fase",
@@ -3629,7 +3630,9 @@
       "aiProvider": "AI-provider",
       "emailSetup": "E-mailinstellingen",
       "replyRouting": "Antwoordroutering",
-      "jobCriteria": "Beoordelingscriteria"
+      "jobCriteria": "Beoordelingscriteria",
+      "jobInterviewKits": "Interviewgidsen",
+      "interviewKit": "Interviewgids"
     },
     "portalEmailChange": {
       "page": {
@@ -12715,6 +12718,110 @@
       },
       "offNoteSettings": "Voorlopig niet inbegrepen: {features}. Je kunt dit hieronder bij de portaalopties aanzetten."
     },
+    "interviewKits": {
+      "link": "Interviewgids",
+      "warnings": {
+        "advice": "Kan een gevoelig onderwerp raken ({topics}). Vraag alleen wat de functie vereist. Dit is advies op basis van een woordenlijst, geen juridische controle.",
+        "topics": {
+          "age": "leeftijd",
+          "graduation_year": "afstudeerjaar",
+          "gender": "geslacht",
+          "nationality": "afkomst of nationaliteit",
+          "native_speaker": "moedertaal",
+          "family": "gezin",
+          "health": "gezondheid",
+          "religion": "religie",
+          "appearance": "uiterlijk"
+        }
+      },
+      "view": {
+        "title": "Interviewgids",
+        "print": "Afdrukken",
+        "tabs": {
+          "kit": "Gids",
+          "resume": "Cv"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min gepland",
+        "gap": "De sollicitatie laat nog geen bewijs zien",
+        "otherCriteria": "Geen onderdeel van dit gesprek",
+        "noKit": "Voor dit gesprek is geen gids geschreven. Je kunt toch bij elk criterium notities maken.",
+        "notesPrivate": "Je notities blijven in deze browser en zijn alleen voor jou zichtbaar tot je ze als beoordeling verstuurt.",
+        "submit": "Beoordeling versturen",
+        "saving": "Opslaan…",
+        "blocked": {
+          "afterInterviewEnds": "Versturen kan na afloop van het gesprek.",
+          "interviewNotHeld": "Dit gesprek heeft niet plaatsgevonden."
+        },
+        "download": "{file} downloaden",
+        "noResume": "Er is geen cv opgeslagen."
+      },
+      "editor": {
+        "title": "Interviewgidsen",
+        "subtitle": "Wat elk gesprek behandelt, wat je vraagt en wat nog geen gesprek behandelt.",
+        "noCriteria": "Publiceer eerst beoordelingscriteria. Gidsen bouwen daarop voort.",
+        "toCriteria": "Naar de beoordelingscriteria",
+        "coverage": {
+          "title": "Dekking",
+          "none": "Geen gesprek behandelt dit"
+        },
+        "defaultKit": "Alle fasen (standaard)",
+        "removedStage": "Verwijderde fase",
+        "kitFor": "Gids voor",
+        "written": "geschreven",
+        "askAi": "Vragen voorstellen met AI",
+        "asking": "Bezig…",
+        "versionHelp": "Bij het opslaan wordt de gids gekoppeld aan criteriaversie {version}. Een nieuwere versie verandert een opgeslagen gids niet.",
+        "outdated": "Deze gids gebruikt versie {pinned}. Versie {current} is gepubliceerd; bij opslaan gaat de gids daarop over.",
+        "intro": "Toelichting voor interviewers",
+        "private": "Privécriterium",
+        "questionLabel": "Vraag {number} bij {criterion}",
+        "removeQuestion": "Vraag {number} bij {criterion} verwijderen",
+        "addQuestion": "Vraag toevoegen",
+        "suggestions": "Suggesties ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Je team",
+          "ai": "AI"
+        },
+        "templates": {
+          "skill": {
+            "first": "Vertel over een recente taak waarbij je {label} gebruikte. Wat was jouw aandeel?",
+            "second": "Wat was daarbij lastig aan {label}, en hoe loste je dat op?"
+          },
+          "experience_years": {
+            "first": "Neem me mee door je ervaring met {label}. Waar had je de meeste verantwoordelijkheid?",
+            "second": "Welke beslissing over {label} zou je nu anders nemen?"
+          },
+          "education": {
+            "first": "Hoe heb je wat je bij {label} leerde in je werk gebruikt?",
+            "second": "Wat moest je naast {label} op het werk leren?"
+          },
+          "language": {
+            "first": "Welke werksituaties heb je in het {label} aangepakt?",
+            "second": "Leg me in het {label} een recent stuk werk uit."
+          },
+          "certification": {
+            "first": "Waar heb je {label} in de praktijk toegepast?",
+            "second": "Hoe houd je je kennis voor {label} actueel?"
+          },
+          "other": {
+            "first": "Geef een concreet voorbeeld dat {label} laat zien.",
+            "second": "Wat zouden collega's zeggen over {label}?"
+          }
+        },
+        "minutes": "Minuten",
+        "types": "Gesprekstypen",
+        "typesHelp": "Niets gekozen: elk gesprek.",
+        "revealing": "Dit herhaalt tekst uit een privécriterium of uit privérichtlijnen. Interviewers zonder toegang tot de criteria zien dit niet.",
+        "save": "Gids opslaan",
+        "saving": "Opslaan…",
+        "saved": "Gids opgeslagen",
+        "delete": "Gids verwijderen",
+        "deleteTitle": "Deze gids verwijderen?",
+        "deleteDescription": "De toelichting en vragen worden verwijderd. Verstuurde beoordelingen blijven zoals ze zijn."
+      }
+    },
     "importRuns": {
       "title": "Imports",
       "backToCandidates": "Kandidaten",
@@ -17162,6 +17269,16 @@
         "edited": "Na de import bewerkt.",
         "activity": "Heeft activiteit na de import.",
         "other_records": "Heeft andere gegevens die na de import zijn toegevoegd."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Die fase bestaat niet meer. Laad de pagina opnieuw.",
+        "invalid": "De criteria of gesprekstypen zijn gewijzigd. Laad opnieuw en controleer de gids.",
+        "conflict": "Iemand anders heeft deze gids intussen opgeslagen. Laad opnieuw om die versie te zien.",
+        "no_criteria": "Er zijn geen gepubliceerde criteria om naar te vragen.",
+        "not_configured": "Er is geen AI-aanbieder ingesteld.",
+        "rate_limited": "Te veel verzoeken. Wacht een paar minuten."
       }
     }
   },
