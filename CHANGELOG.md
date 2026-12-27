@@ -94,6 +94,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
 - "Today" on Home and in Tasks follows your own time zone.
 - Anonymized people no longer appear in the review queue, stalled lists or offer approvals.
 - Email sending, mailbox and Discord problems now appear with the other integration problems on the dashboard, in the health API and in MCP.
@@ -137,6 +138,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
+- Export shows how many people it takes when everyone who matches is selected.
 - The "Jobs to approve" count no longer includes offers, and Home loads faster in large workspaces.
 - Data retention keeps a signed document through every pass when its request was voided on 0.2.x, and archives the open DocuSeal requests of an anonymized candidate, offers included. A copy signed just before is saved. Requests for documents that 0.6.4 or earlier deleted must be archived by hand; the [privacy guide](https://docs.harly.dev/security/privacy) explains how to list them.
 - Anonymizing a candidate also clears copies that carry the id of a duplicate merged into them, for people already anonymized too.
