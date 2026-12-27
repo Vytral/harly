@@ -52,6 +52,21 @@ const TYPES = new Set([
   "email_received",
   "evaluation_completed",
   "evaluation_run_completed",
+  "application_owner_changed",
+  "candidate_tag_added",
+  "candidate_tag_removed",
+  "candidate_updated",
+  "candidate_referred",
+  "candidate_referral_deleted",
+  "task_created",
+  "task_updated",
+  "task_deleted",
+  "job_updated",
+  "evaluation_reviewed",
+  "webhook_received",
+  "criteria_published",
+  "interview_booked",
+  "bulk_completed",
   "import_finished",
   "feedback_requested",
   "interview_feedback_due",
@@ -86,15 +101,19 @@ const GROUPS: [RegExp, string][] = [
   [/^email_/, "email_problem"],
 ];
 
+/** The copy of a notification type; "update" says nothing about what happened. */
+export function teamDigestLabel(type: string): string {
+  const key = type.replaceAll(".", "_");
+  return TYPES.has(key) ? key : (GROUPS.find(([pattern]) => pattern.test(key))?.[1] ?? "update");
+}
+
 function what(t: Copy, line: TeamDigestLine): string {
   if (line.type === "note.mentioned") {
     return line.actor
       ? t("teamDigest.mentionedBy", { actor: line.actor })
       : t("teamDigest.mentioned");
   }
-  const key = line.type.replaceAll(".", "_");
-  const known = TYPES.has(key) ? key : GROUPS.find(([pattern]) => pattern.test(key))?.[1];
-  return t(`teamDigest.types.${known ?? "update"}`);
+  return t(`teamDigest.types.${teamDigestLabel(line.type)}`);
 }
 
 const nameOf = (t: Copy, line: TeamDigestLine) =>
