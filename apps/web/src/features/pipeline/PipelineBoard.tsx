@@ -735,91 +735,91 @@ export function PipelineBoard({
           )
         ) : (
           <>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              {t("moveToStage")}
-              <CaretDownIcon className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {stages.map((stage) => {
-              const state = bulkDestinationState(
-                policy,
-                terminalOutcomeOfStage(stage),
-                selectedApplications.length,
-              );
-              return (
-                <DropdownMenuItem
-                  key={stage.id}
-                  disabled={state.state !== "allowed"}
-                  onSelect={() => handleBulkMove(stage.id)}
-                >
-                  <span>
-                    {localizeStageName(stage.name, stageNames)}
-                    {state.state === "disabled" ? (
-                      <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
-                    ) : null}
-                  </span>
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <WithGateReason {...blocked.gate(policy.hire)}>
-          <Button
-            size="sm"
-            disabled={policy.hire.state !== "allowed"}
-            onClick={() => handleStatusChange(selectedApplicationIds, "hired")}
-          >
-            <CheckIcon className="size-4" />
-            {t("hire")}
-          </Button>
-        </WithGateReason>
-        <WithGateReason {...blocked.gate(policy.reject)}>
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={policy.reject.state !== "allowed"}
-            onClick={() => handleStatusChange(selectedApplicationIds, "rejected")}
-          >
-            <XIcon className="size-4" />
-            {t("reject")}
-          </Button>
-        </WithGateReason>
-        {policy.reactivate.state !== "hidden" ? (
-          <WithGateReason {...blocked.gate(policy.reactivate)}>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={policy.reactivate.state !== "allowed"}
-              onClick={() => handleStatusChange(selectedApplicationIds, "active")}
-            >
-              <RotateCcw className="size-4" />
-              {t("reactivate")}
-            </Button>
-          </WithGateReason>
-        ) : null}
-        {policy.assignOwner.state !== "hidden" ? (
-          <WithGateReason {...blocked.gate(policy.assignOwner)}>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={policy.assignOwner.state !== "allowed"}
-              onClick={() => setOwnerOpen(true)}
-            >
-              <UserPlus className="size-4" />
-              {tOwner("bulkAction")}
-            </Button>
-          </WithGateReason>
-        ) : null}
-        {canAssignOwner
-          ? (["tag", "pool"] as const).map((action) => (
-              <Button key={action} size="sm" variant="outline" onClick={() => openBulk(action)}>
-                {tBackground(action)}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  {t("moveToStage")}
+                  <CaretDownIcon className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {stages.map((stage) => {
+                  const state = bulkDestinationState(
+                    policy,
+                    terminalOutcomeOfStage(stage),
+                    selectedApplications.length,
+                  );
+                  return (
+                    <DropdownMenuItem
+                      key={stage.id}
+                      disabled={state.state !== "allowed"}
+                      onSelect={() => handleBulkMove(stage.id)}
+                    >
+                      <span>
+                        {localizeStageName(stage.name, stageNames)}
+                        {state.state === "disabled" ? (
+                          <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <WithGateReason {...blocked.gate(policy.hire)}>
+              <Button
+                size="sm"
+                disabled={policy.hire.state !== "allowed"}
+                onClick={() => handleStatusChange(selectedApplicationIds, "hired")}
+              >
+                <CheckIcon className="size-4" />
+                {t("hire")}
               </Button>
-            ))
-          : null}
+            </WithGateReason>
+            <WithGateReason {...blocked.gate(policy.reject)}>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={policy.reject.state !== "allowed"}
+                onClick={() => handleStatusChange(selectedApplicationIds, "rejected")}
+              >
+                <XIcon className="size-4" />
+                {t("reject")}
+              </Button>
+            </WithGateReason>
+            {policy.reactivate.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.reactivate)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={policy.reactivate.state !== "allowed"}
+                  onClick={() => handleStatusChange(selectedApplicationIds, "active")}
+                >
+                  <RotateCcw className="size-4" />
+                  {t("reactivate")}
+                </Button>
+              </WithGateReason>
+            ) : null}
+            {policy.assignOwner.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.assignOwner)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={policy.assignOwner.state !== "allowed"}
+                  onClick={() => setOwnerOpen(true)}
+                >
+                  <UserPlus className="size-4" />
+                  {tOwner("bulkAction")}
+                </Button>
+              </WithGateReason>
+            ) : null}
+            {canAssignOwner
+              ? (["tag", "pool"] as const).map((action) => (
+                  <Button key={action} size="sm" variant="outline" onClick={() => openBulk(action)}>
+                    {tBackground(action)}
+                  </Button>
+                ))
+              : null}
           </>
         )}
         <Button
