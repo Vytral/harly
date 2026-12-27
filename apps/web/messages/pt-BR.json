@@ -8790,7 +8790,6 @@
         "searchPlaceholder": "Buscar no banco de talentos",
         "searchLabel": "Buscar no banco de talentos por nome, e-mail ou habilidade",
         "sourceFilter": "Origem",
-        "clear": "Limpar",
         "noMatchTitle": "Nenhum candidato corresponde a estes filtros",
         "noMatchDescription": "Tente outro nome, e-mail, habilidade ou origem.",
         "clearFilters": "Limpar filtros",
@@ -8808,7 +8807,12 @@
         "nounSingular": "candidato",
         "nounPlural": "candidatos",
         "bulkCandidates": "{count, plural, one {# candidato} other {# candidatos}}",
-        "browseCandidates": "Explorar candidatos"
+        "browseCandidates": "Explorar candidatos",
+        "tagFilter": "Etiqueta",
+        "skillFilter": "Habilidade",
+        "loadMore": "Carregar mais",
+        "loading": "Carregando…",
+        "couldNotLoad": "Não foi possível carregar mais candidatos."
       }
     },
     "portal": {
@@ -9790,8 +9794,6 @@
         "priority": "Prioridade",
         "status": "Status",
         "due": "Prazo",
-        "all": "Todas",
-        "open": "Abertas",
         "priorities": {
           "low": "Baixa",
           "medium": "Média",
@@ -9804,11 +9806,6 @@
           "completed": "Concluída",
           "canceled": "Cancelada"
         },
-        "dueOverdueOrToday": "Atrasadas ou para hoje",
-        "dueOverdue": "Atrasadas",
-        "dueToday": "Vence hoje",
-        "dueWithDate": "Com prazo",
-        "dueNone": "Sem prazo",
         "summaryOpen": "abertas",
         "summaryOverdue": "atrasadas",
         "summaryDone": "concluídas",
@@ -9819,7 +9816,24 @@
         "archiveDescription": "Ela sairá da lista de tarefas ativas.",
         "archiveConfirm": "Arquivar tarefa",
         "updateFailed": "Não foi possível atualizar a tarefa.",
-        "deleteFailed": "Não foi possível excluir a tarefa."
+        "deleteFailed": "Não foi possível excluir a tarefa.",
+        "me": "Eu",
+        "unavailableMember": "Indisponível",
+        "kind": "Tipo",
+        "kinds": {
+          "task": "Tarefas",
+          "follow_up": "Acompanhamentos"
+        },
+        "dueValues": {
+          "overdue": "Atrasadas",
+          "today": "Para hoje",
+          "due": "Com prazo",
+          "no_due": "Sem prazo"
+        },
+        "loadMore": "Carregar mais",
+        "loadMoreIn": "Carregar mais: {group}",
+        "loading": "Carregando…",
+        "loadFailed": "Não foi possível carregar mais tarefas."
       },
       "TaskBoard": {
         "dropHere": "Solte aqui",
@@ -11264,14 +11278,67 @@
       "saveCurrent": "Salvar os filtros atuais como uma visualização",
       "namePlaceholder": "Por exemplo: Meus candidatos abertos",
       "save": "Salvar",
-      "help": "As visualizações são privadas para você. Para compartilhar uma lista, envie o link dela.",
+      "help": "Visível só para você, a menos que você a compartilhe.",
       "saved": "Visualização \"{name}\" salva",
       "deleted": "Visualização \"{name}\" excluída",
       "renameLabel": "Nome da visualização",
       "confirmRename": "Salvar nome",
       "cancel": "Cancelar",
       "renameView": "Renomear {name}",
-      "deleteView": "Excluir {name}"
+      "deleteView": "Excluir {name}",
+      "sharedHelp": "Todos que podem abrir esta lista veem o nome e os filtros e recebem apenas o que o próprio acesso permite. O texto da busca não é compartilhado. Não use nomes de pessoas no nome da visualização.",
+      "mine": "Minhas",
+      "team": "Equipe",
+      "teamEmpty": "Ainda não há visualizações compartilhadas com a equipe.",
+      "shareWithTeam": "Compartilhar com a equipe",
+      "share": "Compartilhar com a equipe",
+      "unshare": "Parar de compartilhar",
+      "shared": "\"{name}\" agora é compartilhada com a equipe",
+      "unshared": "\"{name}\" voltou a ser privada",
+      "setDefault": "Abrir a lista com esta visualização",
+      "unsetDefault": "Não abrir mais com esta visualização",
+      "isDefault": "Sua visualização padrão",
+      "rename": "Renomear",
+      "replaceFilters": "Substituir os filtros pelos atuais",
+      "updated": "\"{name}\" atualizada",
+      "duplicate": "Duplicar como minha",
+      "duplicated": "Cópia salva nas suas visualizações",
+      "copyName": "{name} (cópia)",
+      "delete": "Excluir",
+      "deleteSharedTitle": "Excluir a visualização compartilhada \"{name}\"?",
+      "deleteSharedDescription": "Ela desaparece para toda a equipe. Nenhum registro é excluído.",
+      "actionsFor": "Ações da visualização {name}",
+      "sharedByYou": "Compartilhada por você",
+      "sharedBy": "Compartilhada por {name}",
+      "sharedByFormer": "Compartilhada por {name}, que não é mais membro",
+      "restrictedName": "Visualização compartilhada",
+      "needsAttention": "Alguns filtros não correspondem a nada que você possa ver",
+      "appliedNotice": "\"{name}\": {details}",
+      "missingNamed": "{kind} \"{value}\": não existe mais.",
+      "missingUnnamed": "{count, plural, one {# filtro aponta} other {# filtros apontam}} para algo que não existe mais ou que você não pode ver.",
+      "kinds": {
+        "job": "Vaga",
+        "role": "Cargo",
+        "dept": "Departamento",
+        "stage": "Etapa",
+        "tag": "Etiqueta",
+        "skill": "Habilidade",
+        "source": "Origem",
+        "owner": "Responsável",
+        "reason": "Motivo de rejeição"
+      },
+      "errors": {
+        "invalid": "Solicitação inválida.",
+        "name": "Dê um nome à visualização.",
+        "duplicate": "Você já tem uma visualização com esse nome.",
+        "limit": "Você atingiu 25 visualizações salvas nesta lista. Exclua uma primeiro.",
+        "notFound": "Esta visualização não existe mais.",
+        "notAllowed": "Você não pode alterar esta visualização.",
+        "changed": "Outra pessoa alterou esta visualização. Confira e tente de novo.",
+        "unavailableFilters": "Estes filtros incluem algo que você não pode ver e, por isso, não podem ser compartilhados.",
+        "authorGone": "O autor saiu do espaço de trabalho. Duplique ou exclua a visualização.",
+        "failed": "Não foi possível atualizar a visualização."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11523,7 +11590,8 @@
         "set": "Agendado",
         "none": "Nenhum"
       },
-      "referred": "Indicado"
+      "referred": "Indicado",
+      "unavailable": "Indisponível"
     },
     "reviewSession": {
       "title": "Sessão de avaliação",

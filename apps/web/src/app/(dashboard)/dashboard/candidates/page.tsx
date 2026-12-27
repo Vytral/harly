@@ -148,7 +148,7 @@ const initialImportSource: ImportSource | undefined =
             </Link>
           </Button>
         ) : null}
-        {isQueue || isTrash ? null : <SavedViewsMenu surface="candidates" views={savedViews} />}
+        {isQueue || isTrash ? null : <SavedViewsMenu surface="candidates" views={savedViews} canShare={canEditCandidates} />}
         {isQueue ? null : (
           <ImportCandidatesDrawer jobs={importJobsProp} initialSource={initialImportSource} />
         )}

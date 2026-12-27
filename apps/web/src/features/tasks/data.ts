@@ -19,7 +19,7 @@ import { candidateScopeSql, jobScopeSql, taskScopeSql } from "@/features/search/
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import type { TaskItem, TaskStatus } from "./shared";
 
-function toItem(row: {
+export function toItem(row: {
   id: string;
   title: string;
   description: string | null;
@@ -93,7 +93,7 @@ const baseSelect = () => ({
   updatedAt: tasks.updatedAt,
 });
 
-function baseQuery() {
+export function baseQuery() {
   return db
     .select(baseSelect())
     .from(tasks)

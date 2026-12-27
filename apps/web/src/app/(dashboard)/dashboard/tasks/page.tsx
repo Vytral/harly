@@ -1,38 +1,54 @@
-import {
-  getTaskCounts,
-  listTaskContextOptions,
-  listTasks,
-  listWorkspaceMembers,
-} from "@/features/tasks/data";
+import { listMySavedViews } from "@/features/saved-views/data";
+import { getTask, listTaskContextOptions, listWorkspaceMembers } from "@/features/tasks/data";
+import { getTaskSummary, listTaskGroups } from "@/features/tasks/paged";
+import { currentTaskDateKey } from "@/features/tasks/shared";
 import { TasksView } from "@/features/tasks/TasksView";
+import { parseTaskFilters } from "@/features/tasks/url-filters";
 import { getWorkspaceContext } from "@/features/workspaces/context";
-import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
+type TasksPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
 export function generateMetadata(): Promise<Metadata> {
   return pageTitle("shell.nav.tasks");
 }
 
-export default async function TasksPage() {
+export default async function TasksPage({ searchParams }: TasksPageProps) {
   await requirePagePermission("tasks:read");
+  const params = await searchParams;
+  const one = (key: string) => [params[key]].flat()[0];
+  const layout = one("view") === "board" ? "board" : "list";
+  const taskId = one("task");
+  const today = currentTaskDateKey();
   const { user } = await getWorkspaceContext();
-  const [tasks, counts, members, contextOptions] = await Promise.all([
-    listTasks(),
-    getTaskCounts(),
+  const [groups, summary, members, contextOptions, openTask, savedViews, canShare] = await Promise.all([
+    listTaskGroups(parseTaskFilters(params), { layout, today }),
+    getTaskSummary(today),
     listWorkspaceMembers(),
     listTaskContextOptions(),
+    taskId && /^[0-9a-f-]{36}$/i.test(taskId) ? getTask(taskId) : null,
+    listMySavedViews("tasks"),
+    can("candidates:edit"),
   ]);
 
   return (
     <TasksView
-      tasks={tasks}
+      groups={groups}
+      summary={summary}
+      today={today}
+      layout={layout}
+      openTask={openTask}
       members={members}
-      counts={counts}
       contextOptions={contextOptions}
       currentUserId={user.id}
+      savedViews={savedViews}
+      canShare={canShare}
     />
   );
 }

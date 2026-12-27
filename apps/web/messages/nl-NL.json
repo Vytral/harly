@@ -8790,7 +8790,6 @@
         "searchPlaceholder": "Talentenpool doorzoeken",
         "searchLabel": "Doorzoek de talentenpool op naam, e-mail of vaardigheid",
         "sourceFilter": "Bron",
-        "clear": "Wissen",
         "noMatchTitle": "Geen kandidaten die aan deze filters voldoen",
         "noMatchDescription": "Probeer een andere naam, e-mail, vaardigheid of bron.",
         "clearFilters": "Filters wissen",
@@ -8808,7 +8807,12 @@
         "nounSingular": "kandidaat",
         "nounPlural": "kandidaten",
         "bulkCandidates": "{count, plural, one {# kandidaat} other {# kandidaten}}",
-        "browseCandidates": "Kandidaten bekijken"
+        "browseCandidates": "Kandidaten bekijken",
+        "tagFilter": "Label",
+        "skillFilter": "Vaardigheid",
+        "loadMore": "Meer laden",
+        "loading": "Laden…",
+        "couldNotLoad": "Kon niet meer kandidaten laden."
       }
     },
     "portal": {
@@ -9790,8 +9794,6 @@
         "priority": "Prioriteit",
         "status": "Status",
         "due": "Vervalt",
-        "all": "Alle",
-        "open": "Open",
         "priorities": {
           "low": "Laag",
           "medium": "Gemiddeld",
@@ -9804,11 +9806,6 @@
           "completed": "Voltooid",
           "canceled": "Geannuleerd"
         },
-        "dueOverdueOrToday": "Te laat of vandaag",
-        "dueOverdue": "Te laat",
-        "dueToday": "Vandaag verschuldigd",
-        "dueWithDate": "Met vervaldatum",
-        "dueNone": "Geen vervaldatum",
         "summaryOpen": "open",
         "summaryOverdue": "te laat",
         "summaryDone": "voltooid",
@@ -9819,7 +9816,24 @@
         "archiveDescription": "De taak verdwijnt uit de lijst met actieve taken.",
         "archiveConfirm": "Taak archiveren",
         "updateFailed": "Taak kon niet worden bijgewerkt.",
-        "deleteFailed": "Taak kon niet worden verwijderd."
+        "deleteFailed": "Taak kon niet worden verwijderd.",
+        "me": "Ik",
+        "unavailableMember": "Niet beschikbaar",
+        "kind": "Soort",
+        "kinds": {
+          "task": "Taken",
+          "follow_up": "Opvolgingen"
+        },
+        "dueValues": {
+          "overdue": "Te laat",
+          "today": "Vandaag",
+          "due": "Met einddatum",
+          "no_due": "Zonder einddatum"
+        },
+        "loadMore": "Meer laden",
+        "loadMoreIn": "Meer laden: {group}",
+        "loading": "Laden…",
+        "loadFailed": "Kon niet meer taken laden."
       },
       "TaskBoard": {
         "dropHere": "Hier neerzetten",
@@ -11264,14 +11278,67 @@
       "saveCurrent": "De huidige filters als weergave opslaan",
       "namePlaceholder": "Bijvoorbeeld: Mijn open kandidaten",
       "save": "Opslaan",
-      "help": "Weergaven zijn alleen voor jou zichtbaar. Stuur de link om een lijst te delen.",
+      "help": "Alleen voor jou zichtbaar, tenzij je haar deelt.",
       "saved": "Weergave \"{name}\" opgeslagen",
       "deleted": "Weergave \"{name}\" verwijderd",
       "renameLabel": "Naam van de weergave",
       "confirmRename": "Naam opslaan",
       "cancel": "Annuleren",
       "renameView": "{name} hernoemen",
-      "deleteView": "{name} verwijderen"
+      "deleteView": "{name} verwijderen",
+      "sharedHelp": "Iedereen die deze lijst kan openen, ziet de naam en de filters en krijgt alleen wat de eigen rechten toestaan. De zoektekst wordt niet gedeeld. Zet geen namen van personen in de naam van de weergave.",
+      "mine": "Van mij",
+      "team": "Team",
+      "teamEmpty": "Nog geen weergaven gedeeld met het team.",
+      "shareWithTeam": "Delen met het team",
+      "share": "Delen met het team",
+      "unshare": "Niet meer delen",
+      "shared": "“{name}” is nu gedeeld met het team",
+      "unshared": "“{name}” is weer privé",
+      "setDefault": "Lijst met deze weergave openen",
+      "unsetDefault": "Niet meer met deze weergave openen",
+      "isDefault": "Je standaardweergave",
+      "rename": "Naam wijzigen",
+      "replaceFilters": "Filters vervangen door de huidige",
+      "updated": "“{name}” bijgewerkt",
+      "duplicate": "Dupliceren als eigen weergave",
+      "duplicated": "Kopie opgeslagen bij je weergaven",
+      "copyName": "{name} (kopie)",
+      "delete": "Verwijderen",
+      "deleteSharedTitle": "De gedeelde weergave “{name}” verwijderen?",
+      "deleteSharedDescription": "Ze verdwijnt voor het hele team. Er worden geen records verwijderd.",
+      "actionsFor": "Acties voor de weergave {name}",
+      "sharedByYou": "Door jou gedeeld",
+      "sharedBy": "Gedeeld door {name}",
+      "sharedByFormer": "Gedeeld door {name}, geen lid meer",
+      "restrictedName": "Gedeelde weergave",
+      "needsAttention": "Sommige filters komen met niets overeen dat jij kunt zien",
+      "appliedNotice": "“{name}”: {details}",
+      "missingNamed": "{kind} “{value}” bestaat niet meer.",
+      "missingUnnamed": "{count, plural, one {# filter verwijst} other {# filters verwijzen}} naar iets dat niet meer bestaat of dat je niet kunt zien.",
+      "kinds": {
+        "job": "Vacature",
+        "role": "Functie",
+        "dept": "Afdeling",
+        "stage": "Fase",
+        "tag": "Label",
+        "skill": "Vaardigheid",
+        "source": "Bron",
+        "owner": "Eigenaar",
+        "reason": "Afwijzingsreden"
+      },
+      "errors": {
+        "invalid": "Ongeldig verzoek.",
+        "name": "Geef de weergave een naam.",
+        "duplicate": "Je hebt al een weergave met die naam.",
+        "limit": "Je hebt 25 opgeslagen weergaven voor deze lijst. Verwijder er eerst een.",
+        "notFound": "Deze weergave bestaat niet meer.",
+        "notAllowed": "Je kunt deze weergave niet wijzigen.",
+        "changed": "Iemand anders heeft deze weergave gewijzigd. Controleer haar en probeer het opnieuw.",
+        "unavailableFilters": "Deze filters bevatten iets dat je niet kunt zien en kunnen daarom niet worden gedeeld.",
+        "authorGone": "De auteur heeft de werkruimte verlaten. Dupliceer of verwijder de weergave.",
+        "failed": "De weergave kon niet worden bijgewerkt."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11523,7 +11590,8 @@
         "set": "Gepland",
         "none": "Geen"
       },
-      "referred": "Doorverwezen"
+      "referred": "Doorverwezen",
+      "unavailable": "Niet beschikbaar"
     },
     "reviewSession": {
       "title": "Beoordelingssessie",

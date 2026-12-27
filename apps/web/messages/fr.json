@@ -8790,7 +8790,6 @@
         "searchPlaceholder": "Rechercher dans le vivier",
         "searchLabel": "Rechercher dans le vivier par nom, e-mail ou compétence",
         "sourceFilter": "Source",
-        "clear": "Effacer",
         "noMatchTitle": "Aucun candidat ne correspond à ces filtres",
         "noMatchDescription": "Essayez un autre nom, un autre e-mail, une autre compétence ou une autre source.",
         "clearFilters": "Effacer les filtres",
@@ -8808,7 +8807,12 @@
         "nounSingular": "candidat",
         "nounPlural": "candidats",
         "bulkCandidates": "{count, plural, one {# candidat} other {# candidats}}",
-        "browseCandidates": "Parcourir les candidats"
+        "browseCandidates": "Parcourir les candidats",
+        "tagFilter": "Étiquette",
+        "skillFilter": "Compétence",
+        "loadMore": "Charger plus",
+        "loading": "Chargement…",
+        "couldNotLoad": "Impossible de charger d’autres candidats."
       }
     },
     "portal": {
@@ -9790,8 +9794,6 @@
         "priority": "Priorité",
         "status": "Statut",
         "due": "Échéance",
-        "all": "Toutes",
-        "open": "Ouvertes",
         "priorities": {
           "low": "Basse",
           "medium": "Moyenne",
@@ -9804,11 +9806,6 @@
           "completed": "Terminée",
           "canceled": "Annulée"
         },
-        "dueOverdueOrToday": "En retard ou aujourd’hui",
-        "dueOverdue": "En retard",
-        "dueToday": "À échéance aujourd’hui",
-        "dueWithDate": "Avec échéance",
-        "dueNone": "Sans échéance",
         "summaryOpen": "ouvertes",
         "summaryOverdue": "en retard",
         "summaryDone": "terminées",
@@ -9819,7 +9816,24 @@
         "archiveDescription": "Elle quittera la liste des tâches actives.",
         "archiveConfirm": "Archiver la tâche",
         "updateFailed": "Impossible de mettre à jour la tâche.",
-        "deleteFailed": "Impossible de supprimer la tâche."
+        "deleteFailed": "Impossible de supprimer la tâche.",
+        "me": "Moi",
+        "unavailableMember": "Indisponible",
+        "kind": "Type",
+        "kinds": {
+          "task": "Tâches",
+          "follow_up": "Relances"
+        },
+        "dueValues": {
+          "overdue": "En retard",
+          "today": "Pour aujourd’hui",
+          "due": "Avec échéance",
+          "no_due": "Sans échéance"
+        },
+        "loadMore": "Charger plus",
+        "loadMoreIn": "Charger plus : {group}",
+        "loading": "Chargement…",
+        "loadFailed": "Impossible de charger d’autres tâches."
       },
       "TaskBoard": {
         "dropHere": "Déposer ici",
@@ -11264,14 +11278,67 @@
       "saveCurrent": "Enregistrer les filtres actuels comme vue",
       "namePlaceholder": "Par exemple : Mes candidats ouverts",
       "save": "Enregistrer",
-      "help": "Les vues sont privées. Pour partager une liste, envoyez son lien.",
+      "help": "Visible par vous seul tant que vous ne la partagez pas.",
       "saved": "Vue « {name} » enregistrée",
       "deleted": "Vue « {name} » supprimée",
       "renameLabel": "Nom de la vue",
       "confirmRename": "Enregistrer le nom",
       "cancel": "Annuler",
       "renameView": "Renommer {name}",
-      "deleteView": "Supprimer {name}"
+      "deleteView": "Supprimer {name}",
+      "sharedHelp": "Toute personne pouvant ouvrir cette liste voit le nom et les filtres, et n’obtient que ce que ses propres droits permettent. Le texte recherché n’est pas partagé. N’indiquez pas de noms de personnes dans le nom de la vue.",
+      "mine": "Les miennes",
+      "team": "Équipe",
+      "teamEmpty": "Aucune vue partagée avec l’équipe pour le moment.",
+      "shareWithTeam": "Partager avec l’équipe",
+      "share": "Partager avec l’équipe",
+      "unshare": "Ne plus partager",
+      "shared": "« {name} » est désormais partagée avec l’équipe",
+      "unshared": "« {name} » est de nouveau privée",
+      "setDefault": "Ouvrir la liste avec cette vue",
+      "unsetDefault": "Ne plus ouvrir avec cette vue",
+      "isDefault": "Votre vue par défaut",
+      "rename": "Renommer",
+      "replaceFilters": "Remplacer les filtres par les filtres actuels",
+      "updated": "« {name} » mise à jour",
+      "duplicate": "Dupliquer dans mes vues",
+      "duplicated": "Copie enregistrée dans vos vues",
+      "copyName": "{name} (copie)",
+      "delete": "Supprimer",
+      "deleteSharedTitle": "Supprimer la vue partagée « {name} » ?",
+      "deleteSharedDescription": "Elle disparaît pour toute l’équipe. Aucun enregistrement n’est supprimé.",
+      "actionsFor": "Actions pour la vue {name}",
+      "sharedByYou": "Partagée par vous",
+      "sharedBy": "Partagée par {name}",
+      "sharedByFormer": "Partagée par {name}, qui n’est plus membre",
+      "restrictedName": "Vue partagée",
+      "needsAttention": "Certains filtres ne correspondent à rien de visible pour vous",
+      "appliedNotice": "« {name} » : {details}",
+      "missingNamed": "{kind} « {value} » : n’existe plus.",
+      "missingUnnamed": "{count, plural, one {# filtre renvoie} other {# filtres renvoient}} à un élément qui n’existe plus ou que vous ne pouvez pas voir.",
+      "kinds": {
+        "job": "Offre",
+        "role": "Poste",
+        "dept": "Service",
+        "stage": "Étape",
+        "tag": "Étiquette",
+        "skill": "Compétence",
+        "source": "Source",
+        "owner": "Responsable",
+        "reason": "Motif de refus"
+      },
+      "errors": {
+        "invalid": "Requête non valide.",
+        "name": "Donnez un nom à la vue.",
+        "duplicate": "Vous avez déjà une vue portant ce nom.",
+        "limit": "Vous avez atteint 25 vues enregistrées pour cette liste. Supprimez-en une d’abord.",
+        "notFound": "Cette vue n’existe plus.",
+        "notAllowed": "Vous ne pouvez pas modifier cette vue.",
+        "changed": "Quelqu’un d’autre a modifié cette vue. Vérifiez-la puis réessayez.",
+        "unavailableFilters": "Ces filtres contiennent un élément que vous ne pouvez pas voir et ne peuvent donc pas être partagés.",
+        "authorGone": "Son auteur a quitté l’espace de travail. Dupliquez-la ou supprimez-la.",
+        "failed": "Impossible de mettre à jour la vue."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11523,7 +11590,8 @@
         "set": "Prévue",
         "none": "Aucune"
       },
-      "referred": "Recommandé"
+      "referred": "Recommandé",
+      "unavailable": "Indisponible"
     },
     "reviewSession": {
       "title": "Session d’examen",

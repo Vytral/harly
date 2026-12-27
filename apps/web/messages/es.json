@@ -8790,7 +8790,6 @@
         "searchPlaceholder": "Buscar en el banco",
         "searchLabel": "Buscar en el banco por nombre, correo o habilidad",
         "sourceFilter": "Origen",
-        "clear": "Limpiar",
         "noMatchTitle": "Ningún candidato coincide con estos filtros",
         "noMatchDescription": "Prueba con otro nombre, correo, habilidad u origen.",
         "clearFilters": "Quitar filtros",
@@ -8808,7 +8807,12 @@
         "nounSingular": "candidato",
         "nounPlural": "candidatos",
         "bulkCandidates": "{count, plural, one {# candidato} other {# candidatos}}",
-        "browseCandidates": "Explorar candidatos"
+        "browseCandidates": "Explorar candidatos",
+        "tagFilter": "Etiqueta",
+        "skillFilter": "Habilidad",
+        "loadMore": "Cargar más",
+        "loading": "Cargando…",
+        "couldNotLoad": "No se pudieron cargar más candidatos."
       }
     },
     "portal": {
@@ -9790,8 +9794,6 @@
         "priority": "Prioridad",
         "status": "Estado",
         "due": "Vencimiento",
-        "all": "Todas",
-        "open": "Abiertas",
         "priorities": {
           "low": "Baja",
           "medium": "Media",
@@ -9804,11 +9806,6 @@
           "completed": "Completada",
           "canceled": "Cancelada"
         },
-        "dueOverdueOrToday": "Vencidas o de hoy",
-        "dueOverdue": "Vencidas",
-        "dueToday": "Vencen hoy",
-        "dueWithDate": "Con fecha de vencimiento",
-        "dueNone": "Sin fecha de vencimiento",
         "summaryOpen": "abiertas",
         "summaryOverdue": "vencidas",
         "summaryDone": "completadas",
@@ -9819,7 +9816,24 @@
         "archiveDescription": "Saldrá de la lista de tareas activas.",
         "archiveConfirm": "Archivar tarea",
         "updateFailed": "No se pudo actualizar la tarea.",
-        "deleteFailed": "No se pudo eliminar la tarea."
+        "deleteFailed": "No se pudo eliminar la tarea.",
+        "me": "Yo",
+        "unavailableMember": "No disponible",
+        "kind": "Tipo",
+        "kinds": {
+          "task": "Tareas",
+          "follow_up": "Seguimientos"
+        },
+        "dueValues": {
+          "overdue": "Vencidas",
+          "today": "Vencen hoy",
+          "due": "Con fecha límite",
+          "no_due": "Sin fecha límite"
+        },
+        "loadMore": "Cargar más",
+        "loadMoreIn": "Cargar más: {group}",
+        "loading": "Cargando…",
+        "loadFailed": "No se pudieron cargar más tareas."
       },
       "TaskBoard": {
         "dropHere": "Suelta aquí",
@@ -11264,14 +11278,67 @@
       "saveCurrent": "Guardar los filtros actuales como vista",
       "namePlaceholder": "Por ejemplo: Mis candidatos abiertos",
       "save": "Guardar",
-      "help": "Las vistas son privadas. Para compartir una lista, envía su enlace.",
+      "help": "Solo la ves tú, a menos que la compartas.",
       "saved": "Vista «{name}» guardada",
       "deleted": "Vista «{name}» eliminada",
       "renameLabel": "Nombre de la vista",
       "confirmRename": "Guardar nombre",
       "cancel": "Cancelar",
       "renameView": "Renombrar {name}",
-      "deleteView": "Eliminar {name}"
+      "deleteView": "Eliminar {name}",
+      "sharedHelp": "Todos los que pueden abrir esta lista ven el nombre y los filtros, y solo obtienen lo que su propio acceso permite. El texto de búsqueda no se comparte. No pongas nombres de personas en el nombre de la vista.",
+      "mine": "Mías",
+      "team": "Equipo",
+      "teamEmpty": "Todavía no hay vistas compartidas con el equipo.",
+      "shareWithTeam": "Compartir con el equipo",
+      "share": "Compartir con el equipo",
+      "unshare": "Dejar de compartir",
+      "shared": "«{name}» ahora se comparte con el equipo",
+      "unshared": "«{name}» vuelve a ser privada",
+      "setDefault": "Abrir la lista con esta vista",
+      "unsetDefault": "No abrir más con esta vista",
+      "isDefault": "Tu vista predeterminada",
+      "rename": "Cambiar nombre",
+      "replaceFilters": "Sustituir los filtros por los actuales",
+      "updated": "«{name}» actualizada",
+      "duplicate": "Duplicar como mía",
+      "duplicated": "Copia guardada en tus vistas",
+      "copyName": "{name} (copia)",
+      "delete": "Eliminar",
+      "deleteSharedTitle": "¿Eliminar la vista compartida «{name}»?",
+      "deleteSharedDescription": "Desaparece para todo el equipo. No se elimina ningún registro.",
+      "actionsFor": "Acciones de la vista {name}",
+      "sharedByYou": "Compartida por ti",
+      "sharedBy": "Compartida por {name}",
+      "sharedByFormer": "Compartida por {name}, que ya no es miembro",
+      "restrictedName": "Vista compartida",
+      "needsAttention": "Algunos filtros no coinciden con nada que puedas ver",
+      "appliedNotice": "«{name}»: {details}",
+      "missingNamed": "{kind} «{value}»: ya no existe.",
+      "missingUnnamed": "{count, plural, one {# filtro apunta} other {# filtros apuntan}} a algo que ya no existe o que no puedes ver.",
+      "kinds": {
+        "job": "Oferta",
+        "role": "Puesto",
+        "dept": "Departamento",
+        "stage": "Etapa",
+        "tag": "Etiqueta",
+        "skill": "Habilidad",
+        "source": "Origen",
+        "owner": "Responsable",
+        "reason": "Motivo de rechazo"
+      },
+      "errors": {
+        "invalid": "Solicitud no válida.",
+        "name": "Ponle un nombre a la vista.",
+        "duplicate": "Ya tienes una vista con ese nombre.",
+        "limit": "Has llegado a 25 vistas guardadas en esta lista. Elimina una primero.",
+        "notFound": "Esta vista ya no existe.",
+        "notAllowed": "No puedes cambiar esta vista.",
+        "changed": "Otra persona cambió esta vista. Revísala e inténtalo de nuevo.",
+        "unavailableFilters": "Estos filtros incluyen algo que no puedes ver, así que no se pueden compartir.",
+        "authorGone": "Su autor ya no está en el espacio de trabajo. Duplícala o elimínala.",
+        "failed": "No se pudo actualizar la vista."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11523,7 +11590,8 @@
         "set": "Programado",
         "none": "Ninguno"
       },
-      "referred": "Recomendado"
+      "referred": "Recomendado",
+      "unavailable": "No disponible"
     },
     "reviewSession": {
       "title": "Sesión de revisión",
