@@ -2,6 +2,7 @@ import { BlindFeedbackSettingsCard } from "@/features/workspaces/BlindFeedbackSe
 import { blindFeedbackMode } from "@/features/scorecards/blind-mode";
 import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard";
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
+import { resumePhotosSupported } from "@/lib/resume/photo-support";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
 import { getReviewHoldSetting } from "@/features/review-session/hold";
@@ -54,7 +55,7 @@ export default async function HiringSettingsPage() {
       <RejectionReasonsCard reasons={rejectionReasons} />
       <ReviewHoldSettingsCard minutes={reviewHoldMinutes} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
-      <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />
+      <ResumePhotoSettingsCard enabled={branding.useResumePhoto} available={resumePhotosSupported()} />
       <DefaultHoursCard initial={defaultHours} />
       {mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null}
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
