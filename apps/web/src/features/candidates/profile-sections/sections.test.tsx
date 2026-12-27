@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/features/candidates/actions", () => ({}));
+vi.mock("@/features/comms/follow", () => ({ getFollowState: vi.fn(async () => ({})) }));
+vi.mock("@/features/comms/FollowButton", () => ({ FollowButton: () => <i data-part="follow" /> }));
 vi.mock("@/features/portal/availability", () => ({ readAvailability: async () => null }));
 vi.mock("@/features/candidates/data", () => ({
   findSuspectDuplicates: vi.fn(async () => []),
@@ -85,12 +87,12 @@ describe("candidate page sections", () => {
 
   it("offers referrals, merging and dismissing only with the permission", async () => {
     const all = await render({ canCollaborate: true, canEditCandidates: true, canDeleteCandidates: true });
-    expect(all.header).toBe('<i data-part="tags"></i><i data-part="refer"></i>');
+    expect(all.header).toBe('<i data-part="tags"></i><i data-part="refer"></i><i data-part="follow"></i>');
     expect(all.main).toBe('<i data-merge="true" data-dismiss="true"></i>');
     expect(all.side).toBe('<i data-part="summary"></i><i data-part="rail"></i>');
 
     const none = await render({ canCollaborate: false, canEditCandidates: false, canDeleteCandidates: false });
-    expect(none.header).toBe('<i data-part="tags"></i>');
+    expect(none.header).toBe('<i data-part="tags"></i><i data-part="follow"></i>');
     expect(none.main).toBe('<i data-merge="false" data-dismiss="false"></i>');
   });
 });

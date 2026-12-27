@@ -2,6 +2,7 @@
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,8 +20,13 @@ import {
   markNotificationUnread,
   deleteNotification,
   deleteAllNotifications,
+  loadNotificationsPage,
 } from "@/features/notifications/actions";
-import type { NotificationItem } from "@/features/notifications/data";
+import type {
+  NotificationFilter,
+  NotificationItem,
+  NotificationPage,
+} from "@/features/notifications/data";
 import { NotificationTypeIcon } from "@/features/notifications/notification-icons";
 import { ActorAvatar } from "@/features/notifications/actor-avatar";
 import { Button } from "@/components/ui/button";
@@ -30,21 +36,64 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useRealtimeEvent } from "@/components/dashboard/RealtimeProvider";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
-type Filter = "all" | "unread";
+const FILTERS = ["all", "unread", "mentions"] as const;
 
-export function InboxList({ items }: { items: NotificationItem[] }) {
+/**
+ * The full list, newest first, read a page at a time. The server renders the
+ * first page; older ones are appended. Remounted when the first page changes.
+ */
+export function InboxList({
+  filter,
+  page,
+  unread,
+}: {
+  filter: NotificationFilter;
+  page: NotificationPage;
+  unread: number;
+}) {
   const router = useRouter();
   const t = useTranslations("features.notifications.inboxList");
   const confirm = useConfirm();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
-  const unread = items.filter((item) => !item.read).length;
+  const [older, setOlder] = useState<NotificationPage[]>([]);
+  const [arrived, setArrived] = useState(false);
+  const pages = [page, ...older];
+  const items = pages.flatMap((part) => part.items);
+  const nextCursor = pages.at(-1)!.nextCursor;
 
-  const visible = filter === "unread" ? items.filter((i) => !i.read) : items;
+  // Not reloaded under the reader: they ask for what arrived.
+  useRealtimeEvent("notifications.invalidate", () => setArrived(true));
+
+  /** Change something, then read again what is on screen. */
+  async function reread() {
+    const next: NotificationPage[] = [];
+    let cursor = page.nextCursor;
+    for (let i = 0; i < older.length && cursor; i += 1) {
+      const part = await loadNotificationsPage({ filter, cursor });
+      next.push(part);
+      cursor = part.nextCursor;
+    }
+    setOlder(next);
+    router.refresh();
+  }
+
+  function loadMore() {
+    if (!nextCursor) return;
+    setError(null);
+    startTransition(async () => {
+      try {
+        const part = await loadNotificationsPage({ filter, cursor: nextCursor });
+        setOlder((current) => [...current, part]);
+      } catch {
+        setError(t("loadFailed"));
+      }
+    });
+  }
 
   function open(item: NotificationItem) {
     setError(null);
@@ -63,7 +112,7 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
       if (item.href) {
         router.push(item.href as Route);
       } else {
-        router.refresh();
+        await reread();
       }
     });
   }
@@ -83,7 +132,7 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
         setError(t("updateFailed"));
         return;
       }
-      router.refresh();
+      await reread();
     });
   }
 
@@ -100,7 +149,7 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
         setError(t("deleteFailed"));
         return;
       }
-      router.refresh();
+      await reread();
     });
   }
 
@@ -108,7 +157,9 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await markAllNotificationsRead();
+        const result = await markAllNotificationsRead(
+          items[0] ? { until: items[0].id } : undefined,
+        );
         if (!result.success) {
           setError(t("markAllFailed"));
           return;
@@ -117,7 +168,7 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
         setError(t("markAllFailed"));
         return;
       }
-      router.refresh();
+      await reread();
     });
   }
 
@@ -143,53 +194,23 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
         setError(t("deleteAllFailed"));
         return;
       }
-      router.refresh();
+      await reread();
     });
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card px-6 py-16 text-center shadow-[var(--shadow-card)]">
-        <span className="flex size-10 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-          </svg>
-        </span>
-        <p className="text-sm font-medium">{t("caughtUpTitle")}</p>
-        <p className="max-w-sm text-sm text-soft-ink">
-          {t("caughtUpHelp")}
-        </p>
-      </div>
-    );
   }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div role="tablist" aria-label={t("filterLabel")} className="flex items-center gap-1.5">
-          {(
-            [
-              ["all", t("all"), items.length],
-              ["unread", t("unread"), unread],
-            ] as const
-          ).map(([value, label, count]) => (
-            <button
+        <nav aria-label={t("filterLabel")} className="flex flex-wrap items-center gap-1.5">
+          {FILTERS.map((value) => (
+            <Link
               key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
+              href={
+                (value === "all"
+                  ? "/dashboard/notifications"
+                  : `/dashboard/notifications?filter=${value}`) as Route
+              }
+              aria-current={filter === value ? "page" : undefined}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
                 filter === value
@@ -197,11 +218,13 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
                   : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
               )}
             >
-              {label}
-              {count > 0 ? <span className="tabular-nums opacity-70">{count}</span> : null}
-            </button>
+              {t(value)}
+              {value === "unread" && unread > 0 ? (
+                <span className="tabular-nums opacity-70">{unread}</span>
+              ) : null}
+            </Link>
           ))}
-        </div>
+        </nav>
 
         <div className="flex items-center gap-2">
           {unread > 0 ? (
@@ -215,15 +238,12 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
               {t("markAllRead")}
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={removeAll}
-            disabled={isPending}
-          >
-            <Trash2 className="size-4" />
-            {t("deleteAll")}
-          </Button>
+          {items.length > 0 ? (
+            <Button size="sm" variant="ghost" onClick={removeAll} disabled={isPending}>
+              <Trash2 className="size-4" />
+              {t("deleteAll")}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -233,17 +253,32 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
         </p>
       ) : null}
 
-      {visible.length === 0 ? (
+      {arrived ? (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-soft-ink">
+          <span>{t("arrived")}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setArrived(false);
+              setOlder([]);
+              router.refresh();
+            }}
+          >
+            {t("showArrived")}
+          </Button>
+        </div>
+      ) : null}
+
+      {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card px-6 py-12 text-center shadow-[var(--shadow-card)]">
-          <p className="text-sm font-medium">{t("noUnreadTitle")}</p>
-          <p className="text-sm text-soft-ink">
-            {t("noUnreadHelp")}
-          </p>
+          <p className="text-sm font-medium">{t(`empty.${filter}.title`)}</p>
+          <p className="max-w-sm text-sm text-soft-ink">{t(`empty.${filter}.help`)}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[var(--radius-card)] bg-card p-2 shadow-[var(--shadow-card)]">
-          {visible.map((item) => (
-            <div
+        <ul className="overflow-hidden rounded-[var(--radius-card)] bg-card p-2 shadow-[var(--shadow-card)]">
+          {items.map((item) => (
+            <li
               key={item.id}
               className={cn(
                 "group flex w-full items-start gap-3 rounded-[var(--radius-inner)] px-3 py-3 transition-colors hover:bg-row-wash/60",
@@ -279,7 +314,11 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
                       {item.title}
                     </span>
                     {!item.read ? (
-                      <span aria-label={t("unread")}className="size-2 shrink-0 rounded-full bg-chartreuse-signal ring-1 ring-success-olive/30" />
+                      <span
+                        role="img"
+                        aria-label={t("unread")}
+                        className="size-2 shrink-0 rounded-full bg-chartreuse-signal ring-1 ring-success-olive/30"
+                      />
                     ) : null}
                   </span>
                   {item.body ? (
@@ -307,7 +346,7 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
                     className="size-8 shrink-0 max-md:opacity-100 opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100"
                   >
                     <EllipsisVertical className="size-4" />
-                    <span className="sr-only">{t("actions")}</span>
+                    <span className="sr-only">{t("actionsFor", { title: item.title })}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -337,10 +376,18 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+
+      {nextCursor ? (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isPending}>
+            {t("loadMore")}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

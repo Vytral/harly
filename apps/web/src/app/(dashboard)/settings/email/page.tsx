@@ -4,6 +4,8 @@ import {
   isApplicationStatusHidden,
   listStageEmailOverrides,
 } from "@/features/comms/email-rules";
+import { TeamDefaultsCard } from "@/features/comms/TeamDefaultsCard";
+import { getTeamNotificationDefaults } from "@/features/comms/team-defaults";
 import { getReviewHoldMinutes } from "@/features/review-session/hold";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { EmailSettingsCard } from "@/features/workspaces/EmailSettingsCard";
@@ -44,6 +46,7 @@ export default async function EmailSettingsPage() {
     listDeliveryLog({ workspaceId: organization.id, filter: "all", page: 1 }),
     listSuppressions(organization.id),
   ]);
+  const teamDefaults = await getTeamNotificationDefaults();
   const canEdit = role === "owner" || role === "admin";
 
   return (
@@ -56,6 +59,7 @@ export default async function EmailSettingsPage() {
         emailReady={status.enabled || status.usingPlatformDefault}
         statusHidden={statusHidden}
       />
+      <TeamDefaultsCard initial={teamDefaults} />
       <ReplyHandlingSettingsCard
         mailboxStatus={mailboxStatus}
         inboundStatus={inboundStatus}

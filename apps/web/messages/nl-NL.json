@@ -104,7 +104,8 @@
       "markUnread": "Markeren als ongelezen",
       "markRead": "Markeren als gelezen",
       "deleteNotification": "Melding verwijderen",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "seeAll": "Alles bekijken"
     },
     "settingsNav": {
       "organization": "Organisatie",
@@ -940,6 +941,10 @@
           "suppressions": {
             "title": "Onderdrukte adressen",
             "keywords": "bounces, geblokkeerde ontvangers, spamklacht, onderdrukkingslijst"
+          },
+          "teamNotifications": {
+            "title": "Standaardmeldingen voor het team",
+            "keywords": "meldingen, overzicht, gebundelde e-mail, team, standaard"
           }
         },
         "signature": {
@@ -3700,6 +3705,11 @@
         "closedBody": "Je concept voor {job} bij {company} is nooit verstuurd. Het wordt op {date} verwijderd.",
         "closedSubmit": "Concept nu verwijderen"
       }
+    },
+    "notifications": {
+      "title": "Meldingen",
+      "settings": "Kies wat je ontvangt",
+      "loading": "Meldingen laden"
     }
   },
   "ui": {
@@ -4158,7 +4168,8 @@
         "uploadPrepareFailed": "Het uploaden kon niet worden voorbereid.",
         "uploadRetryFailed": "Uploaden mislukt. Probeer het opnieuw.",
         "tabPreferences": "Voorkeuren",
-        "availabilityOff": "Niet beschikbaar"
+        "availabilityOff": "Niet beschikbaar",
+        "tabNotifications": "Meldingen"
       }
     },
     "applications": {
@@ -8317,18 +8328,33 @@
         "deleteAllTitle": "Alle meldingen verwijderen?",
         "deleteAllDescription": "Je hele inbox wordt leeggemaakt. Dit kan niet ongedaan worden gemaakt.",
         "deleteAll": "Alles verwijderen",
-        "caughtUpTitle": "Je bent helemaal bij",
-        "caughtUpHelp": "Vermeldingen en updates van je team komen hier terecht.",
         "filterLabel": "Meldingen filteren",
         "all": "Alles",
         "unread": "Ongelezen",
         "markAllRead": "Alles als gelezen markeren",
-        "actions": "Acties",
         "markUnread": "Markeren als ongelezen",
         "markRead": "Markeren als gelezen",
         "delete": "Verwijderen",
-        "noUnreadTitle": "Geen ongelezen meldingen",
-        "noUnreadHelp": "Kies “Alles” om eerdere meldingen te zien."
+        "mentions": "Vermeldingen",
+        "loadMore": "Oudere tonen",
+        "loadFailed": "Oudere meldingen konden niet worden geladen.",
+        "arrived": "Er zijn nieuwe meldingen binnen.",
+        "showArrived": "Tonen",
+        "actionsFor": "Acties voor “{title}”",
+        "empty": {
+          "all": {
+            "title": "Je bent helemaal bij",
+            "help": "Vermeldingen en updates van je team verschijnen hier."
+          },
+          "unread": {
+            "title": "Geen ongelezen meldingen",
+            "help": "Ga naar “Alle” om eerdere te zien."
+          },
+          "mentions": {
+            "title": "Nog geen vermeldingen",
+            "help": "Notities waarin je wordt vermeld, verschijnen hier."
+          }
+        }
       }
     },
     "offers": {
@@ -12624,6 +12650,146 @@
           "status_hidden": "deze werkruimte verbergt de status voor kandidaten",
           "not_applicable": "voor deze persoon verandert niets"
         }
+      },
+      "preferences": {
+        "category": "Waar het over gaat",
+        "inApp": "In de app",
+        "email": "E-mail",
+        "on": "Aan",
+        "off": "Uit",
+        "alwaysOn": "Altijd aan",
+        "modes": {
+          "now": "Direct",
+          "batch": "Elk uur gebundeld",
+          "digest": "Dagelijks overzicht",
+          "off": "Geen e-mail",
+          "varies": "Verschilt"
+        },
+        "source": {
+          "workspace": "Standaard van de werkruimte: {value}",
+          "builtIn": "Standaard van Harly: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Vermeldingen",
+            "help": "Iemand vermeldt je in een notitie of een automatisering waarschuwt je. De e-mail over een vermelding wacht 5 minuten en vervalt als je die al hebt gelezen."
+          },
+          "assigned": {
+            "name": "Aan mij toegewezen",
+            "help": "Sollicitaties en taken die van jou worden, taken die vervallen en hiringteams waar je bij komt."
+          },
+          "new_applications": {
+            "name": "Nieuwe sollicitaties",
+            "help": "Iemand solliciteert op een vacature waarover je bericht krijgt."
+          },
+          "stage_outcome": {
+            "name": "Wijzigingen in fase en uitkomst",
+            "help": "Verplaatsingen, aanstellingen, afwijzingen, scorecards en andere wijzigingen bij kandidaten en vacatures."
+          },
+          "interviews": {
+            "name": "Sollicitatiegesprekken",
+            "help": "Geboekte, verplaatste of geannuleerde gesprekken, herinneringen en verzoeken om te verzetten."
+          },
+          "feedback": {
+            "name": "Feedback gevraagd",
+            "help": "Iemand vraagt om je feedback of die is te laat."
+          },
+          "candidate_replies": {
+            "name": "Reacties van kandidaten",
+            "help": "Berichten en reacties van kandidaten, intrekkingen en reacties die te laat zijn."
+          },
+          "approvals": {
+            "name": "Goedkeuringen",
+            "help": "Vacatures en aanbiedingen die op je goedkeuring wachten, en de antwoorden op je verzoeken."
+          },
+          "documents_offers": {
+            "name": "Documenten en aanbiedingen",
+            "help": "Verstuurde en beantwoorde aanbiedingen, documentverzoeken en handtekeningen."
+          },
+          "delivery_privacy": {
+            "name": "Bezorgproblemen en privacy",
+            "help": "Niet aangekomen e-mails, privacyverzoeken, mislukkende rapporten en afgeronde imports of bulkacties."
+          }
+        },
+        "locks": {
+          "interviews": "Uitnodigingen en wijzigingen voor gesprekken worden altijd gemaild: ze bevatten je agenda-item.",
+          "inApp": "Deze meldingen kun je in de app niet uitzetten: er een missen kan een wettelijke termijn of een kandidaat kosten."
+        },
+        "title": "Wat je ontvangt",
+        "description": "Kies hoe je over elk soort gebeurtenis hoort. Wat op standaard blijft, volgt je werkruimte of de regel van Harly.",
+        "builtInNote": "Een standaardinstelling voor e-mail geldt voor vacatures waarvan je in het hiringteam zit, voor wat jou noemt en voor wat je volgt. Je eigen keuze geldt voor alles waarover je een melding krijgt.",
+        "followNote": "Volg of demp een vacature of kandidaat met de knop op de eigen pagina.",
+        "resetAll": "Alles terug naar standaard",
+        "saved": "Meldingsinstellingen opgeslagen.",
+        "scheduler": {
+          "neverTitle": "Gebundelde e-mail en overzichten zijn niet ingesteld",
+          "neverBody": "De geplande taak die ze verstuurt (team-digests) is nog nooit uitgevoerd, dus ze worden niet aangeboden. Vraag het aan wie je Harly-installatie beheert.",
+          "stoppedTitle": "Gebundelde e-mail en overzichten worden niet verstuurd",
+          "stoppedBody": "De geplande taak team-digests is de afgelopen 30 minuten niet gelukt. Vastgehouden e-mail kan laat aankomen. Vraag het aan wie je Harly-installatie beheert."
+        },
+        "schedule": {
+          "title": "Wanneer e-mail aankomt",
+          "description": "Standaard van Harly: elke dag om 08:00 een overzicht, geen stille uren.",
+          "timeZone": "Tijdzone",
+          "zoneDefault": "Automatisch ({zone})",
+          "zoneOwn": "Jouw keuze: {zone}.",
+          "zoneFrom": {
+            "profile": "{zone} wordt gebruikt, uit je profiel.",
+            "workspace": "{zone} wordt gebruikt, de tijdzone van de werkruimte.",
+            "utc": "{zone} wordt gebruikt: je profiel en de werkruimte hebben geen tijdzone."
+          },
+          "digest": "Overzicht",
+          "digestHelp": "Eén e-mail met alles wat op je wacht. Is er niets te melden, dan wordt er niets verstuurd.",
+          "digestTime": "Versturen om",
+          "digestDays": "Op deze dagen",
+          "nextDigest": "Volgend overzicht: {when} ({zone}), als er iets te melden is.",
+          "quiet": "Stille uren",
+          "quietHelp": "E-mail die in deze uren zou aankomen, wacht tot ze voorbij zijn. E-mail over een gesprek binnen 24 uur wordt niet vastgehouden. Meldingen in de app veranderen niet. Vasthouden vereist de geplande taak; zonder die taak gaat e-mail direct de deur uit.",
+          "quietFrom": "Van",
+          "quietTo": "Tot",
+          "quietSame": "Stille uren moeten op verschillende tijden beginnen en eindigen.",
+          "reset": "Terug naar het schema van Harly"
+        }
+      },
+      "teamDefaults": {
+        "title": "Standaardmeldingen voor het team",
+        "description": "Wat leden krijgen voor alles wat ze niet zelf hebben gekozen.",
+        "note": "De eigen keuze van een lid gaat altijd voor. E-mailstandaarden veranderen hoe mensen e-mail krijgen, niet wie: ze gelden voor hiringteams, genoemde personen en volgers.",
+        "reset": "Terug naar de regels van Harly",
+        "saved": "Teamstandaarden opgeslagen.",
+        "conflict": "Iemand anders heeft deze standaarden gewijzigd. Ze zijn opnieuw geladen; voer je wijziging opnieuw door."
+      },
+      "follow": {
+        "label": "Volgen",
+        "followingLabel": "Gevolgd",
+        "mutedLabel": "Gedempt",
+        "follow": "Volgen",
+        "default": "Standaard",
+        "mute": "Dempen",
+        "mutedKeeps": "Dempen geldt niet voor vermeldingen, toewijzingen, feedbackverzoeken, goedkeuringen, uitnodigingen voor gesprekken, bezorgproblemen, privacyverzoeken of meldingen die aan jou gericht zijn. Volgen geeft nooit toegang.",
+        "failed": "Dit kon niet worden opgeslagen.",
+        "jobMuted": "Je hebt een vacature gedempt waarop deze kandidaat solliciteerde.",
+        "jobFollowed": "Je volgt een vacature waarop deze kandidaat solliciteerde.",
+        "job": {
+          "following": "Je volgt deze vacature: je krijgt meldingen en e-mail volgens je instellingen.",
+          "muted": "Je hebt deze vacature gedempt.",
+          "default": "Geen keuze gemaakt: je hoort ervan als het jou aangaat."
+        },
+        "candidate": {
+          "following": "Je volgt deze kandidaat: je krijgt meldingen en e-mail volgens je instellingen.",
+          "muted": "Je hebt deze kandidaat gedempt.",
+          "default": "Geen keuze gemaakt: je hoort ervan als het jou aangaat."
+        },
+        "because": {
+          "job": {
+            "team": "Je krijgt meldingen omdat je in het hiringteam van deze vacature zit.",
+            "owner": "Je krijgt meldingen omdat je eigenaar bent van een sollicitatie op deze vacature."
+          },
+          "candidate": {
+            "owner": "Je krijgt meldingen omdat je eigenaar bent van de sollicitatie.",
+            "team": "Je krijgt meldingen omdat je in het hiringteam zit."
+          }
+        }
       }
     },
     "evaluationView": {
@@ -15759,6 +15925,9 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} heeft het gesprek geannuleerd",
         "body": "Voor {job}. De tijd is weer vrij."
+      },
+      "unavailable": {
+        "title": "Een melding over een item dat je niet meer kunt openen"
       },
       "interviewNoTimesLeft": {
         "title": "Geen tijden meer voor {candidateName}",
