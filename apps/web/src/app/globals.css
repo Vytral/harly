@@ -1,7 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *):not(:is(.light *)));
+/* Screen only: a dark page prints in the light palette. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *):not(:is(.light *)) {
+      @slot;
+    }
+  }
+}
 
 /*
  * Harly admin theme. DESIGN.md is a light reference, not a rulebook: this
