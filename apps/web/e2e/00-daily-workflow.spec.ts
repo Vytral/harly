@@ -65,10 +65,13 @@ test("calendar, candidate navigation, empty reports and filtered selection stay 
     await page.goto(`/dashboard/pipeline?jobId=${FIXTURE.jobId}&view=list`);
     const search = page.getByPlaceholder("Search candidates…");
     await search.fill(names[0]);
+    await expect(page.locator("tbody tr")).toHaveCount(1);
     await page.getByRole("checkbox", { name: "Select all rows shown", exact: true }).check();
     await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
+    // Another search is another set of people: nothing stays selected.
     await search.fill(suffix);
-    await expect(page.getByRole("checkbox", { name: `Select ${names[0]} Test`, exact: true })).toBeChecked();
+    await expect(page.locator("tbody tr")).toHaveCount(2);
+    await expect(page.getByRole("checkbox", { name: `Select ${names[0]} Test`, exact: true })).not.toBeChecked();
     await expect(page.getByRole("checkbox", { name: `Select ${names[1]} Test`, exact: true })).not.toBeChecked();
   } finally {
     await db.delete(applications).where(inArray(applications.id, applicationIds));

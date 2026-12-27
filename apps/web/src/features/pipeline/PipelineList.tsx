@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -166,7 +166,6 @@ export function PipelineList({
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
   const [emailMove, setEmailMove] = useState<{ ids: string[]; stage: PipelineStage } | null>(null);
   const t = useTranslations("features.pipeline.PipelineList");
-  const labels = useEnumLabels();
   const tGate = useTranslations("features.applications.gating");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const tStages = useTranslations("labels.pipeline.stages");
@@ -454,55 +453,10 @@ export function PipelineList({
     if (canFollowUp && a.status === "active") onFollowUpKey(event, () => setFollowUp(a));
   };
 
-  const identity = (a: PipelineApplication) => (
-    <Link
-      href={profileHref(a) as Route}
-      className="group/name flex min-w-0 max-w-[360px] items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-    >
-      <UserAvatar
-        name={nameOf(a)}
-        src={a.candidateAvatarUrl}
-        fallbackSrcs={a.candidateAvatarFallbackSrcs}
-        size="sm"
-      />
-      <div className="min-w-0">
-        <p className="truncate font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
-          {nameOf(a)}
-        </p>
-        <p className="truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
-          {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
-        </p>
-      </div>
-    </Link>
+  const identity = (a: PipelineApplication) => <Identity application={a} href={profileHref(a)} />;
+  const stageCell = (a: PipelineApplication) => (
+    <StageCell application={a} stage={stageById.get(a.currentStageId)} spineStages={orderedSpineStages} />
   );
-
-  const stageCell = (a: PipelineApplication) => {
-    const currentStage = stageById.get(a.currentStageId);
-    const stageName = currentStage?.name ?? t("unknownStage");
-    return (
-      <div className="min-w-0 py-2">
-        <p className="text-xs font-medium text-near-ink">{stageLabel(stageName, tStages)}</p>
-        <PipelineSpine
-          current={stageName}
-          currentId={a.currentStageId}
-          currentKind={currentStage?.kind ?? null}
-          stages={orderedSpineStages}
-          className="mt-1.5 max-w-40"
-        />
-        <p className="mt-1 text-xs text-soft-ink">
-          {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
-          {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
-        </p>
-        {isOverSla({
-          status: a.status,
-          enteredAt: a.lastStageMovedAt ?? a.createdAt,
-          slaDays: a.slaDays,
-        }) ? (
-          <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
-        ) : null}
-      </div>
-    );
-  };
 
   const rowActions = (a: PipelineApplication) => (
     // Also from the open menu, which is outside the row in the document.
@@ -845,6 +799,66 @@ export function PipelineList({
     </>
   );
 }
+
+/*
+ * The two heavy cells are memoized: the shared table draws every row twice (table
+ * and phone list), and ticking a box renders all of them again.
+ */
+const Identity = memo(function Identity({ application: a, href }: { application: PipelineApplication; href: string }) {
+  const t = useTranslations("features.pipeline.PipelineList");
+  const labels = useEnumLabels();
+  const name = `${a.candidateFirstName} ${a.candidateLastName}`;
+  return (
+    <Link
+      href={href as Route}
+      className="group/name flex min-w-0 max-w-[360px] items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+    >
+      <UserAvatar name={name} src={a.candidateAvatarUrl} fallbackSrcs={a.candidateAvatarFallbackSrcs} size="sm" />
+      <div className="min-w-0">
+        <p className="truncate font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {name}
+        </p>
+        <p className="truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
+        </p>
+      </div>
+    </Link>
+  );
+});
+
+const StageCell = memo(function StageCell({
+  application: a,
+  stage,
+  spineStages,
+}: {
+  application: PipelineApplication;
+  stage: PipelineStage | undefined;
+  spineStages: Array<{ id: string; name: string; kind: PipelineStage["kind"] }>;
+}) {
+  const t = useTranslations("features.pipeline.PipelineList");
+  const tOwner = useTranslations("features.candidates.ownership");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const stageName = stage?.name ?? t("unknownStage");
+  return (
+    <div className="min-w-0 py-2">
+      <p className="text-xs font-medium text-near-ink">{stageLabel(stageName, tStages)}</p>
+      <PipelineSpine
+        current={stageName}
+        currentId={a.currentStageId}
+        currentKind={stage?.kind ?? null}
+        stages={spineStages}
+        className="mt-1.5 max-w-40"
+      />
+      <p className="mt-1 text-xs text-soft-ink">
+        {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
+        {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
+      </p>
+      {isOverSla({ status: a.status, enteredAt: a.lastStageMovedAt ?? a.createdAt, slaDays: a.slaDays }) ? (
+        <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
+      ) : null}
+    </div>
+  );
+});
 
 function RowActions({
   name,
