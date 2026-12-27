@@ -861,6 +861,12 @@
             "title": "Horário padrão de entrevistas",
             "keywords": "disponibilidade, entrevista, horário de trabalho, agendamento, agenda"
           }
+        },
+        "email": {
+          "candidateEmails": {
+            "title": "E-mails para candidatos",
+            "keywords": "e-mail de etapa, avisar candidatos, nunca enviar, remetente, equipe de recrutamento, prévia"
+          }
         }
       }
     }
@@ -4118,28 +4124,11 @@
         "conditionField": "Campo da condição",
         "conditionOperator": "Operador da condição",
         "removeCondition": "Remover condição",
-        "presets": {
-          "source": "Origem do candidato",
-          "job": "Vaga em que se candidatou",
-          "stage": "Etapa atual",
-          "tag": "Marcação do candidato",
-          "aiScore": "Pontuação de compatibilidade com IA",
-          "location": "Localização",
-          "custom": "Campo personalizado…"
-        },
         "customFieldLabel": "Campo:",
         "customFieldSource": "Origem do campo personalizado",
         "propertyPlaceholder": "propriedade (ex.: título profissional)",
-        "noValueRequired": "Nenhum valor necessário",
-        "selectJob": "Selecione uma vaga…",
-        "jobValue": "Valor da condição de vaga",
         "selectStage": "Selecione uma etapa…",
         "stageValue": "Valor da condição de etapa",
-        "tagPlaceholder": "Nome da marcação (ex.: vip)",
-        "candidateTag": "Marcação do candidato",
-        "sourcePlaceholder": "Origem (ex.: LinkedIn, indicação)",
-        "candidateSource": "Origem do candidato",
-        "scorePlaceholder": "Pontuação (0-100)",
         "listPlaceholder": "um, dois, três",
         "valuePlaceholder": "Valor",
         "stageKinds": {
@@ -4163,6 +4152,47 @@
           "remove": "Nenhum campo guarda essa informação. Remova a condição ou escolha outro campo.",
           "banner": "Algumas condições usam campos que não existem: {fields}.",
           "review": "Revisar"
+        },
+        "customField": "Campo personalizado…",
+        "notWithTrigger": "Indisponíveis com este gatilho",
+        "selectValue": "Selecione um valor…",
+        "yes": "Sim",
+        "no": "Não",
+        "days": "dias",
+        "hours": "horas",
+        "durationAmount": "Quantidade de tempo",
+        "durationUnit": "Unidade de tempo",
+        "statuses": {
+          "active": "Ativa",
+          "hired": "Contratada",
+          "rejected": "Rejeitada",
+          "withdrawn": "Retirada"
+        },
+        "recommendations": {
+          "strong_yes": "Sim, com certeza",
+          "yes": "Sim",
+          "maybe": "Talvez",
+          "no": "Não",
+          "needs_information": "Faltam informações"
+        },
+        "scoreStatuses": {
+          "scored": "Tem pontuação",
+          "insufficient_evidence": "Sem pontuação: evidências insuficientes",
+          "not_evaluated": "Não avaliado"
+        },
+        "unsupplied": {
+          "record": "Esta condição não pode ser atendida: “{trigger}” não tem {record, select, application {candidatura} candidate {candidato} job {vaga} interview {entrevista} other {registro}}.",
+          "payload": "Esta condição não pode ser atendida: “{trigger}” não envia “{field}”.",
+          "never": "Ela nunca é atendida.",
+          "always": "O valor está sempre vazio, então ela é sempre atendida.",
+          "choose": "Escolha outro campo ou outro gatilho.",
+          "banner": "{count, plural, one {# condição não pode ser atendida com este gatilho.} other {# condições não podem ser atendidas com este gatilho.}}"
+        },
+        "missing": {
+          "plain": "Sem valor, ela não é atendida e a execução segue o caminho “Não”.",
+          "excluded": "Dentro de “Excluir”, quem não tem valor atende à condição.",
+          "score": "Sem pontuação não é zero: candidatos não avaliados ou sem evidências suficientes não atendem. Use “Situação da pontuação” para tratá-los.",
+          "scoreEmpty": "Aqui “não avaliado” e “evidências insuficientes” contam igual. “Situação da pontuação” os diferencia."
         }
       },
       "documentItemsEditor": {
@@ -8272,7 +8302,7 @@
         "slaPlaceholder": "14",
         "slaUnit": "dias",
         "slaHelp": "Um candidato ativo que fica aqui por esse tempo é sinalizado como sem movimentação. Deixe em branco para usar o padrão de 14 dias.",
-        "emailCandidatesHelp": "Mover nunca envia e-mails sozinho. Quando alguém chega aqui, quem fez a movimentação pode optar por enviar esta atualização de etapa."
+        "emailCandidatesHelp": "Desligado: esta etapa nunca envia atualização. Ligado: a regra de e-mail de etapa decide quando enviar."
       },
       "PipelineSummaryCard": {
         "active": "ativos",
@@ -11284,6 +11314,143 @@
         }
       }
     },
+    "comms": {
+      "rules": {
+        "legacy": "Como antes",
+        "ask": "Perguntar sempre",
+        "automatic": "Enviar automaticamente",
+        "never": "Nunca enviar"
+      },
+      "candidateEmails": {
+        "title": "E-mails para candidatos",
+        "description": "Quando um candidato avança no pipeline, o Harly pode enviar um e-mail curto sobre a candidatura. Esta regra decide quando.",
+        "noProvider": "Nenhum provedor de e-mail está configurado, então nada é enviado ainda. Você pode escolher a regra mesmo assim.",
+        "statusHidden": "Este espaço de trabalho oculta dos candidatos o status da candidatura (Configurações, Portal do candidato), então as atualizações de etapa não são enviadas, seja qual for a regra.",
+        "ruleLegend": "E-mails de atualização de etapa",
+        "summary": {
+          "legacy": "Depende de onde a movimentação é feita. É assim que seu espaço de trabalho funciona hoje.",
+          "ask": "Uma atualização só é enviada quando alguém escolhe enviar.",
+          "automatic": "As movimentações enviam a atualização após uma breve espera.",
+          "never": "Nenhuma atualização de etapa é enviada."
+        },
+        "legacyNotice": "Nenhuma regra foi escolhida para este espaço de trabalho. Nada muda até você escolher uma e salvar. Depois não será possível voltar para “Como antes”.",
+        "delayLabel": "Esperar antes de enviar",
+        "delayOption": "{minutes, plural, =0 {Imediatamente} one {# minuto} other {# minutos}}",
+        "delayHelp": "Se o candidato for movido de novo durante a espera, a atualização pendente não é enviada.",
+        "meaningTitle": "O que significa “{rule}”",
+        "meaning": {
+          "single": "Mover um candidato",
+          "bulk": "Movimentações em massa",
+          "automations": "Automações",
+          "api": "API e MCP"
+        },
+        "legacy": {
+          "single": "Na página do candidato, na lista do pipeline e no quadro, o Harly oferece o e-mail e só envia se você aceitar.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início.",
+          "automations": "Uma etapa que move um candidato envia a atualização.",
+          "api": "Uma movimentação envia a atualização de etapa."
+        },
+        "ask": {
+          "single": "Na página do candidato, na lista do pipeline e no quadro, o Harly oferece o e-mail e só envia se você aceitar.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início.",
+          "automations": "As movimentações não enviam nada.",
+          "api": "As movimentações não enviam nada."
+        },
+        "automatic": {
+          "single": "Arrastar um cartão no quadro envia a atualização após a espera. Onde uma confirmação oferece o e-mail (página do candidato, lista do pipeline), ele começa desligado e vale a sua escolha.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início: vale a sua escolha.",
+          "automations": "Uma etapa que move um candidato envia a atualização após a espera.",
+          "api": "Uma movimentação envia a atualização após a espera."
+        },
+        "never": {
+          "single": "Nada é enviado. Se uma tela ainda oferecer o e-mail, essa escolha é recusada.",
+          "bulk": "Nada é enviado. Um pedido de envio é recusado e nenhum candidato é movido.",
+          "automations": "As movimentações não enviam nada, e uma etapa de movimentação não pode contornar a regra.",
+          "api": "As movimentações não enviam nada. Um pedido para enviar a atualização é recusado."
+        },
+        "always": {
+          "forwardOnly": "Voltar um candidato para uma etapa anterior não envia nada.",
+          "offer": "Mover para uma etapa de proposta não envia nada sozinho até que uma proposta tenha sido enviada.",
+          "stageSwitch": "Uma etapa com “Sugerir e-mail aos candidatos” desligado nunca envia atualização.",
+          "reopen": "Reabrir uma candidatura não envia nada, a menos que alguém escolha.",
+          "assistant": "Movimentações feitas pelo assistente integrado não enviam nada sozinhas.",
+          "sendStep": "Uma etapa “Enviar e-mail” de um fluxo é uma mensagem separada: esta regra não a impede.",
+          "scheduled": "Uma atualização que já aguarda envio sai mesmo que você mude a regra."
+        },
+        "rejections": {
+          "title": "Reprovações",
+          "separate": "E-mails de reprovação não fazem parte desta regra. O envio é decidido em cada reprovação, e “Nunca enviar” não o impede.",
+          "hold": "Um e-mail de reprovação pode ser adiado. Até o prazo, o portal do candidato mostra a candidatura como antes e os e-mails de fluxos sobre ela também esperam. Reabrir a candidatura nesse período cancela o e-mail de reprovação.",
+          "review": "{minutes, plural, =0 {E-mails de reprovação de uma sessão de avaliação são enviados na hora.} one {E-mails de reprovação de uma sessão de avaliação são retidos por # minuto.} other {E-mails de reprovação de uma sessão de avaliação são retidos por # minutos.}}",
+          "notHeld": "Mensagens escritas por uma pessoa e e-mails de entrevista, proposta e assinatura não são retidos. Webhooks e notificações de chat para sua equipe não são adiados.",
+          "reviewLink": "Alterar a espera das sessões de avaliação"
+        },
+        "overrides": {
+          "title": "Vagas e etapas com regra própria",
+          "summary": "Usam regra própria: {stages, plural, =0 {nenhuma etapa} one {# etapa} other {# etapas}} e {jobs, plural, =0 {nenhuma vaga} one {# vaga} other {# vagas}}.",
+          "precedence": "A regra de uma etapa prevalece sobre a da vaga, e a da vaga sobre esta, inclusive quando esta é “Nunca enviar”. Elas são definidas nas etapas do pipeline da vaga.",
+          "job": "Vaga inteira: {rule}",
+          "stage": "Etapa {stage}: {rule}"
+        },
+        "sender": {
+          "title": "Remetente dos e-mails para candidatos",
+          "description": "Vale para e-mails automáticos. Mensagens escritas por uma pessoa, inclusive em massa, mantêm essa pessoa como remetente.",
+          "member": "A pessoa que agiu",
+          "memberHelp": "O nome aparece quando seu espaço de trabalho tem domínio de envio próprio. Caso contrário, usa-se o endereço do espaço de trabalho.",
+          "workspace": "Um nome de equipe",
+          "workspaceHelp": "Um nome neutro com o endereço do espaço de trabalho, seja quem for que agiu.",
+          "nameLabel": "Nome da equipe",
+          "namePlaceholder": "Equipe de recrutamento",
+          "nameHelp": "Deixe vazio para usar “Equipe de recrutamento” no idioma de cada candidato. Um modelo próprio que use a variável sender_name continua mostrando a pessoa."
+        },
+        "preview": {
+          "title": "O que o candidato recebe",
+          "description": "A atualização de etapa no idioma escolhido, com candidato e vaga inventados. Nada é enviado.",
+          "notSent": "Com esta configuração o espaço de trabalho não o envia.",
+          "language": "Idioma do candidato",
+          "show": "Ver prévia",
+          "loading": "Carregando…",
+          "failed": "Não foi possível carregar a prévia. Tente de novo.",
+          "from": "De",
+          "fromPerson": "A pessoa que agiu, ou o endereço do espaço de trabalho",
+          "subject": "Assunto",
+          "customTemplate": "Escrito com seu modelo ativo de “mudança de etapa”.",
+          "frameTitle": "Prévia do e-mail"
+        },
+        "sample": {
+          "jobTitle": "Design de produto"
+        },
+        "leaveLegacy": {
+          "title": "Usar “{rule}” daqui em diante?",
+          "ask": "Movimentações por API, MCP e automações deixarão de enviar e-mail aos candidatos. Não será possível voltar para “Como antes”.",
+          "automatic": "Arrastar no quadro passará a enviar e-mails sem perguntar. Movimentações por API, MCP e automações enviarão após a espera. Não será possível voltar para “Como antes”.",
+          "never": "Nenhuma atualização de etapa será enviada de lugar algum, a menos que uma vaga ou etapa tenha regra própria. Não será possível voltar para “Como antes”.",
+          "confirm": "Mudar a regra"
+        },
+        "saved": "Configurações de e-mail para candidatos salvas.",
+        "conflict": "Outra pessoa alterou estas configurações. Os valores atuais são mostrados; faça sua alteração novamente.",
+        "invalid": "Confira os valores e tente de novo."
+      },
+      "stageRule": {
+        "jobLabel": "E-mails de etapa nesta vaga",
+        "stageLabel": "Regra de e-mail da etapa",
+        "inheritWorkspace": "Configuração do espaço de trabalho ({rule})",
+        "inheritJob": "Configuração da vaga ({rule})",
+        "inForce": "Em vigor: {rule}, definida por {source}.",
+        "switchedOff": "Em vigor: nunca é enviado, porque a chave acima está desligada.",
+        "offerNote": "Nada é enviado sozinho até que uma proposta tenha sido enviada.",
+        "source": {
+          "stage": "a etapa",
+          "job": "a vaga",
+          "workspace": "o espaço de trabalho"
+        },
+        "errors": {
+          "load": "Não foi possível carregar as regras de e-mail das etapas.",
+          "save": "Não foi possível salvar a regra. Tente de novo.",
+          "conflict": "Outra pessoa alterou esta regra. A atual é mostrada."
+        }
+      }
+    },
     "evaluationView": {
       "score": "Pontuação {score} de 100",
       "noScore": "Sem pontuação",
@@ -11578,7 +11745,9 @@
           "isSet": "está preenchido",
           "isEmpty": "está vazio",
           "matchAny": "corresponde a algum de",
-          "regex": "corresponde ao regex"
+          "regex": "corresponde ao regex",
+          "beforeNowBy": "foi há mais de",
+          "withinLast": "está dentro dos últimos"
         },
         "fieldKinds": {
           "candidate": {
@@ -11952,6 +12121,41 @@
             "label": "IA: decidir",
             "blurb": "Indisponível. Decisões de contratação exigem uma decisão humana explícita."
           }
+        },
+        "fields": {
+          "candidateFirstName": "Nome",
+          "candidateLastName": "Sobrenome",
+          "candidateEmail": "E-mail",
+          "candidateLocation": "Localização do candidato",
+          "candidateHeadline": "Título do perfil",
+          "candidateTagLabels": "Tags do candidato",
+          "candidatePreferredEmailLocale": "Idioma preferido de e-mail",
+          "applicationStatus": "Status da candidatura",
+          "applicationStageKind": "Etapa atual",
+          "applicationCurrentStageId": "Etapa atual (de uma vaga)",
+          "applicationJobId": "Vaga da candidatura",
+          "applicationSource": "Origem da candidatura",
+          "applicationOwnerId": "Responsável pela candidatura",
+          "applicationAppliedAt": "Data da candidatura",
+          "applicationDaysInStage": "Dias na etapa atual",
+          "applicationHasUpcomingInterview": "Tem uma entrevista agendada",
+          "jobTitle": "Título da vaga",
+          "jobDepartment": "Departamento",
+          "jobLocation": "Localização da vaga",
+          "jobEmploymentType": "Tipo de contratação",
+          "jobWorkplaceType": "Modelo de trabalho",
+          "jobExperienceLevel": "Nível de experiência",
+          "aiScore": "Pontuação de aderência da IA",
+          "aiRecommendation": "Recomendação da IA",
+          "aiSummary": "Resumo da IA",
+          "aiScoreStatus": "Situação da pontuação",
+          "aiEvidenceCoverage": "Cobertura de evidências (%)",
+          "triggerJobId": "Vaga informada pelo evento",
+          "triggerCandidateId": "Id do candidato do evento",
+          "triggerApplicationId": "Id da candidatura do evento",
+          "triggerToStageId": "Etapa de destino",
+          "triggerToStageKind": "Tipo da etapa de destino",
+          "triggerToStageName": "Nome da etapa de destino"
         }
       },
       "preview": {
@@ -12001,7 +12205,8 @@
         "delayStep": "uma espera",
         "approvalStep": "uma aprovação",
         "eventWaitStep": "uma espera por evento",
-        "noConfiguredSteps": "nenhum passo configurado"
+        "noConfiguredSteps": "nenhum passo configurado",
+        "chosen": "o selecionado"
       },
       "nodes": {
         "kind": {
@@ -12245,7 +12450,7 @@
         "conditionFieldReplaced": "O campo de condição {field} não existe. Use {replacement}.",
         "conditionFieldUnknown": "O campo de condição {field} não existe. Remova a condição.",
         "conditionValueMissing": "Escolha um valor para a condição em {field}.",
-        "conditionOperatorUnsupported": "{field} é uma lista. Use um operador como “inclui” ou “está definido”."
+        "conditionOperatorUnsupported": "{field} não pode ser comparado assim. Escolha outro operador."
       },
       "lifecycle": {
         "stages": {
@@ -14982,7 +15187,8 @@
         "archiveReferenced": "Esta etapa ainda é referenciada. Arquive-a.",
         "kindChangeHistory": "As candidaturas já passaram por esta etapa, e os relatórios usam esse histórico para registrar contratações e rejeições. Mudar o tipo para um resultado final, ou dele, reescreveria esse histórico. Crie uma nova etapa do tipo desejado e arquive esta.",
         "shapeNoActiveStage": "O pipeline precisa de pelo menos uma etapa ativa que não seja contratação, rejeição ou desistência, para que novos candidatos tenham onde entrar.",
-        "shapeEmptyName": "Nomes de etapa não podem ficar vazios."
+        "shapeEmptyName": "Nomes de etapa não podem ficar vazios.",
+        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo."
       }
     },
     "mailbox": {

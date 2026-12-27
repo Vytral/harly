@@ -356,6 +356,8 @@ function mapTransitionError(error: unknown): never {
         throw ApiError.forbidden(error.message);
       case "offerSigningRevocationFailed":
         throw ApiError.conflict(error.message);
+      case "stage_emails_disabled":
+        throw ApiError.unprocessable(error.message, { code: "stage_emails_disabled" });
       case "offerRequired":
         throw ApiError.unprocessable(error.message, { code: "offer_required" });
       default:

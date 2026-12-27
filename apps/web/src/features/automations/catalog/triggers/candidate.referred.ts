@@ -5,6 +5,7 @@ export default defineTrigger({
   id: "candidate.referred",
   tone: "candidate",
   provides: ["candidate"],
+  mayProvide: ["job"],
   noSelfTrigger: true,
   // The payload names its records inside `referral` only.
   async context({ payload }) {

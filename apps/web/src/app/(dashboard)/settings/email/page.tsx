@@ -1,3 +1,11 @@
+import { CandidateEmailsCard } from "@/features/comms/CandidateEmailsCard";
+import {
+  getCandidateEmailSettings,
+  isApplicationStatusHidden,
+  listStageEmailOverrides,
+} from "@/features/comms/email-rules";
+import { getReviewHoldMinutes } from "@/features/review-session/hold";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { EmailSettingsCard } from "@/features/workspaces/EmailSettingsCard";
 import { ReplyHandlingSettingsCard } from "@/features/workspaces/ReplyHandlingSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -22,6 +30,13 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function EmailSettingsPage() {
   await requirePagePermission("settings:edit");
   const { organization, role } = await getWorkspaceContext();
+  const searchActor = await resolveSearchActor();
+  const [candidateEmails, overrides, statusHidden, holdMinutes] = await Promise.all([
+    getCandidateEmailSettings(organization.id),
+    listStageEmailOverrides(searchActor),
+    isApplicationStatusHidden(organization.id),
+    getReviewHoldMinutes(organization.id),
+  ]);
   const [status, inboundStatus, mailboxStatus, deliveryLog, suppressions] = await Promise.all([
     getWorkspaceEmailStatus(organization.id),
     getWorkspaceInboundEmailStatus(organization.id),
@@ -34,6 +49,13 @@ export default async function EmailSettingsPage() {
   return (
     <div className="space-y-6">
       <EmailSettingsCard status={status} canEdit={canEdit} />
+      <CandidateEmailsCard
+        initial={candidateEmails}
+        overrides={overrides}
+        holdMinutes={holdMinutes}
+        emailReady={status.enabled || status.usingPlatformDefault}
+        statusHidden={statusHidden}
+      />
       <ReplyHandlingSettingsCard
         mailboxStatus={mailboxStatus}
         inboundStatus={inboundStatus}

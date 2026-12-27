@@ -13,6 +13,7 @@ import {
   jobStageUpdateSchema,
 } from "@harly/validators";
 
+import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 
@@ -95,6 +96,7 @@ const STAGE_API_MESSAGE_KEYS = new Map<string, string>([
     "shapeNoActiveStage",
   ],
   ["Stage names cannot be empty.", "shapeEmptyName"],
+  ["The stage email rule changed while you were editing. Review it and try again.", "emailRuleChanged"],
 ]);
 
 async function translatedApiMessage(message: string): Promise<string> {
@@ -220,18 +222,27 @@ export async function updateJobStageAction(input: {
   const parsed = updateInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const values = parsed.data;
-  return runStageAction("updateJobStage", values.jobId, "jobs:edit", async (scope) => ({
-    stage: await updateStage({
+  return runStageAction("updateJobStage", values.jobId, "jobs:edit", async (scope) => {
+    const settings = stageSettingPatch(values);
+    const stage = await updateStage({
       ...scope,
       stageId: values.stageId,
-      patch: {
-        name: values.name,
-        color: values.color,
-        kind: values.kind,
-        ...stageSettingPatch(values),
-      },
-    }),
-  }));
+      patch: { name: values.name, color: values.color, kind: values.kind, ...settings },
+    });
+    const rule = settings.emailMode;
+    if (rule && rule.from !== rule.to) {
+      await logAuditEvent({
+        workspaceId: scope.workspaceId,
+        actorId: scope.actorUserId,
+        action: "job.stage_email_rule_updated",
+        resourceType: "job_stage",
+        resourceId: values.stageId,
+        severity: "info",
+        metadata: { jobId: scope.jobId, from: rule.from ?? "inherit", to: rule.to ?? "inherit" },
+      });
+    }
+    return { stage };
+  });
 }
 
 export async function reorderJobStagesAction(input: {

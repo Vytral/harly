@@ -59,7 +59,12 @@ import { ConflictDialog } from "./ConflictDialog";
 import { SaveStatus } from "./SaveStatus";
 import { graphToLegacy } from "../definition/legacy-adapter";
 import { translateIssueMessage } from "../definition/issues";
-import { deadLeaves, fieldId } from "../condition-fields";
+import {
+  conditionLeaves,
+  deadLeaves,
+  fieldId,
+  unsuppliedReason,
+} from "../condition-fields";
 import {
   diffGraphSummaries,
   summarizeGraph,
@@ -119,6 +124,19 @@ export type BuilderDataProps = {
   userName: string;
 };
 
+/** Conditions on something the trigger can never give a value. */
+function unsuppliedConditions(graph: WorkflowGraphV2) {
+  const trigger = graph.nodes.find((node) => node.type === "trigger")?.event;
+  if (!trigger) return [];
+  return graph.nodes.flatMap((node) =>
+    node.type === "condition"
+      ? conditionLeaves(node.tree)
+          .filter((leaf) => unsuppliedReason(leaf.field, trigger))
+          .map((leaf) => ({ nodeId: node.id, leaf }))
+      : [],
+  );
+}
+
 function DeadConditionsBanner({
   graph,
   onReview,
@@ -132,22 +150,29 @@ function DeadConditionsBanner({
       ? deadLeaves(node.tree).map((leaf) => ({ nodeId: node.id, leaf }))
       : [],
   );
-  const first = affected[0];
-  if (!first) return null;
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-danger-rust/25 bg-danger-rust/5 px-4 py-3 text-sm text-foreground"
-    >
-      <p>
-        {t("deadField.banner", {
-          fields: [...new Set(affected.map(({ leaf }) => fieldId(leaf.field)))].join(", "),
-        })}
-      </p>
-      <button type="button" onClick={() => onReview(first.nodeId)} className="font-medium underline">
-        {t("deadField.review")}
-      </button>
-    </div>
+  const unsupplied = unsuppliedConditions(graph);
+  const banners = [
+    {
+      first: affected[0],
+      text: t("deadField.banner", {
+        fields: [...new Set(affected.map(({ leaf }) => fieldId(leaf.field)))].join(", "),
+      }),
+    },
+    { first: unsupplied[0], text: t("unsupplied.banner", { count: unsupplied.length }) },
+  ];
+  return banners.map(({ first, text }) =>
+    first ? (
+      <div
+        key={text}
+        role="status"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-danger-rust/25 bg-danger-rust/5 px-4 py-3 text-sm text-foreground"
+      >
+        <p>{text}</p>
+        <button type="button" onClick={() => onReview(first.nodeId)} className="font-medium underline">
+          {t("deadField.review")}
+        </button>
+      </div>
+    ) : null,
   );
 }
 
@@ -186,6 +211,7 @@ export function WorkflowBuilder({
 }) {
   const t = useTranslations("features.automations.workflowBuilder");
   const tl = useTranslations("labels.automations");
+  const tConditions = useTranslations("features.automations.ConditionPanel");
   const [draft, setDraft] = useState<WorkflowDraft>(() =>
     initial
       ? toDraft(initial)
@@ -619,6 +645,11 @@ export function WorkflowBuilder({
       }
       setPublishIssues([]);
       toast.success(success);
+      // Not an error: the workflow is valid, but part of it can never match.
+      const unmatched = unsuppliedConditions(canvasRef.current.graph).length;
+      if (unmatched > 0 && (nextApprovalRequested || markPublished)) {
+        toast.warning(tConditions("unsupplied.banner", { count: unmatched }));
+      }
       setStatus(nextStatus);
       setApproved(nextApproved);
       setApprovalRequested(nextApprovalRequested);

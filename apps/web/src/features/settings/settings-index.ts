@@ -30,6 +30,13 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     keywordsKey: "items.hiring.defaultInterviewHours.keywords",
     section: "/settings/hiring",
   },
+  {
+    id: "email.candidateEmails",
+    href: "/settings/email#candidate-emails" as Route,
+    titleKey: "items.email.candidateEmails.title",
+    keywordsKey: "items.email.candidateEmails.keywords",
+    section: "/settings/email",
+  },
 ];
 
 /** The entries this viewer may open. `canOpen` answers for one section. */
