@@ -8,10 +8,12 @@ import { getReviewHoldSetting } from "@/features/review-session/hold";
 import { ReviewHoldSettingsCard } from "@/features/review-session/ReviewHoldSettingsCard";
 import { getDefaultHours } from "@/features/scheduling/availability";
 import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
+import { InterviewTypesSettings } from "@/features/scheduling/InterviewTypesSettings";
 import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
 import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
 import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
@@ -36,6 +38,11 @@ export default async function HiringSettingsPage() {
     getDefaultHours({ workspaceId: context.organization.id, actorUserId: context.user.id }),
   ]);
 
+  const viewer = { workspaceId: context.organization.id, actorUserId: context.user.id };
+  const mayManageInterviews = (
+    await getMemberPermissions(viewer.workspaceId, viewer.actorUserId)
+  ).includes("interviews:manage");
+
   return (
     <div className="space-y-6">
       <BlindFeedbackSettingsCard
@@ -49,6 +56,7 @@ export default async function HiringSettingsPage() {
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />
       <DefaultHoursCard initial={defaultHours} />
+      {mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null}
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
       <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
     </div>

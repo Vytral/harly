@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "Usar a foto do currículo",
             "keywords": "foto do currículo, imagem do CV, foto do candidato"
+          },
+          "interviewTypes": {
+            "title": "Tipos de entrevista",
+            "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
           }
         },
         "portal": {
@@ -3022,7 +3026,8 @@
       "candidateMessageHint": "Exibida no convite e no evento da agenda.",
       "notesHint": "Somente sua equipe vê estas notas. Elas nunca são enviadas ao candidato.",
       "notifyCandidate": "Avisar o candidato sobre as alterações",
-      "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas."
+      "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas.",
+      "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente."
     }
   },
   "candidateEmailPreference": {
@@ -11914,7 +11919,8 @@
           "revoked": "Revogado",
           "on_hold": "Em espera (recusa pendente)",
           "closed": "Não está mais aberto",
-          "canceled": "Cancelada pela pessoa candidata"
+          "canceled": "Cancelada pela pessoa candidata",
+          "booked_by_team": "Reservado pela equipe"
         },
         "fields": {
           "application": "Candidatura",
@@ -11948,9 +11954,87 @@
           "application_closed": "Esta candidatura ou vaga não aceita mais entrevistas.",
           "not_open": "O convite não está mais aberto. Uma entrevista marcada é cancelada como entrevista.",
           "already_open": "Já existe outro convite aberto deste tipo.",
-          "failed": "Algo deu errado. Tente novamente."
+          "failed": "Algo deu errado. Tente novamente.",
+          "slot_taken": "Um dos horários escolhidos não está mais livre. Verifique novamente os horários."
         },
-        "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}"
+        "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}",
+        "bookForThem": "Reservar pelo candidato",
+        "offeredHeld": "{count, plural, one {# horário oferecido e reservado} other {# horários oferecidos e reservados}}",
+        "offeredOnly": "{count, plural, one {# horário oferecido} other {# horários oferecidos}}",
+        "peopleGone": "Não estão mais na equipe ou estão suspensos: {names}. Altere ou revogue o convite.",
+        "onHoldNote": "Uma recusa ainda não foi enviada. O link continua funcionando até o candidato ser avisado.",
+        "revokeOnHold": "A recusa ainda não foi enviada a este candidato. Revogar agora fecha o link antes do aviso, o que pode ser percebido. Os horários reservados são liberados."
+      },
+      "dialog": {
+        "tabsLabel": "Como agendar",
+        "menu": "Agendar entrevista",
+        "tabs": {
+          "manual": "Escolher o horário",
+          "choose": "Candidato escolhe",
+          "offer": "Oferecer horários"
+        },
+        "hint": {
+          "choose": "O candidato vê todos os horários livres e escolhe um. A entrevista é então criada.",
+          "offer": "Escolha até dez horários. O candidato escolhe um deles."
+        },
+        "freeTimes": "Quando todas as pessoas escolhidas estão livres",
+        "choosePeople": "Escolha quem entrevista para ver os horários livres. Você também pode digitar qualquer horário acima.",
+        "loading": "Procurando horários livres…",
+        "loadFailed": "Não foi possível carregar os horários livres. Ainda é possível digitar um horário.",
+        "freeCount": "{count, plural, =0 {Nenhum horário livre nas próximas quatro semanas} one {# horário livre nas próximas quatro semanas} other {# horários livres nas próximas quatro semanas}}",
+        "day": "Dia",
+        "timesOn": "Horários de {date}",
+        "clockChange": "O relógio muda neste dia, por isso cada horário mostra o fuso.",
+        "held": "Este horário está reservado por um convite aberto para: {names}. Ainda é possível agendar.",
+        "timeZones": "O mesmo momento em cada fuso horário",
+        "you": "Você",
+        "candidate": "Candidato",
+        "zoneUnknown": "Fuso horário desconhecido",
+        "offeredCount": "Horários oferecidos ({count} de {max})",
+        "offeredNone": "Verifique os horários disponíveis e marque os que deseja oferecer.",
+        "removeTime": "Remover {time}",
+        "hold": "Reservar estes horários",
+        "holdHint": "Os entrevistadores não são oferecidos a mais ninguém nesses horários até o candidato reservar, o convite ser alterado ou revogado, ou expirar. O agendamento manual continua possível.",
+        "onBehalf": "Você está reservando pelo candidato. Ao agendar, o convite é encerrado."
+      },
+      "types": {
+        "title": "Tipos de entrevista",
+        "description": "Configurações reutilizáveis para convites: quem participa, quanto dura e quando há horários. Alterar um tipo nunca muda convites já enviados.",
+        "add": "Adicionar tipo",
+        "empty": "Ainda não há tipos de entrevista.",
+        "addStarters": "Adicionar três tipos iniciais",
+        "startersHint": "Triagem, técnica e final. Você fica como entrevistador; altere em cada um.",
+        "starters": {
+          "screening": "Conversa de triagem",
+          "technical": "Entrevista técnica",
+          "final": "Entrevista final"
+        },
+        "minutes": "{count} min",
+        "usedBy": "padrão em {jobs, plural, one {# vaga} other {# vagas}} e {stages, plural, one {# etapa} other {# etapas}}",
+        "peopleGone": "Alguém deste tipo não está mais na equipe ou está suspenso. Edite-o.",
+        "edit": "Editar",
+        "editNamed": "Editar {name}",
+        "archive": "Arquivar",
+        "archiveNamed": "Arquivar {name}",
+        "archiveTitle": "Arquivar este tipo de entrevista?",
+        "archiveDescription": "Não poderá mais ser escolhido e deixa de ser padrão. Os convites enviados permanecem como estão.",
+        "addTitle": "Novo tipo de entrevista",
+        "editTitle": "Editar tipo de entrevista",
+        "editorDescription": "Preenche novos convites. Os já enviados mantêm a própria cópia.",
+        "name": "Nome interno",
+        "save": "Salvar tipo",
+        "stepMins": "Oferecer um início a cada",
+        "provider": "Link de vídeo",
+        "candidateChanges": "O que o candidato pode mudar após reservar",
+        "canReschedule": "Pode escolher outro horário",
+        "canCancel": "Pode cancelar",
+        "maxReschedules": "Quantas vezes pode remarcar",
+        "cutoffHours": "Sem mudanças nas horas anteriores",
+        "stageLabel": "Tipo de entrevista nesta etapa",
+        "followJob": "Igual à vaga",
+        "jobLabel": "Tipo de entrevista padrão da vaga",
+        "noDefault": "Nenhum",
+        "defaultFailed": "Não foi possível salvar. Tente novamente."
       }
     },
     "candidateFilters": {
@@ -17450,7 +17534,9 @@
         "canceledBody": "Sua entrevista foi cancelada.",
         "candidateOverlap": "Este candidato já tem outra entrevista em um horário sobreposto.",
         "applicationClosed": "Esta candidatura está rejeitada, contratada ou encerrada por desistência, então não é possível agendar uma entrevista.",
-        "calSyncFailed": "Não foi possível atualizar a reserva no Cal.com. Verifique-a no Cal.com para que o horário e o candidato vejam o horário correto."
+        "calSyncFailed": "Não foi possível atualizar a reserva no Cal.com. Verifique-a no Cal.com para que o horário e o candidato vejam o horário correto.",
+        "invitationNotOpen": "Esse convite não está mais aberto. Talvez o candidato já tenha reservado.",
+        "changedMeanwhile": "Outra pessoa alterou esta entrevista nesse meio-tempo, por isso nada foi salvo."
       },
       "apiSideEffects": {
         "notifications": {

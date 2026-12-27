@@ -128,6 +128,11 @@ export type CloseGuard = {
 
 export type CreateInterviewOptions = {
   slotGuard?: SlotGuard;
+  /** Something the new interview settles, in the same transaction. Either step may throw to refuse. */
+  closing?: {
+    claim(tx: Tx): Promise<void>;
+    commit(tx: Tx, interview: Interview): Promise<PersistedDomainEvent[]>;
+  };
   source?: InterviewSource;
   meetingProvider?: MeetingProvider;
   /** Default true. */
@@ -372,6 +377,7 @@ export async function createInterview(
   const pending: PendingEvents = { events: [] };
   const { created, existing, candidateOverlap } = await database.transaction(async (tx) => {
     const claim = await guard?.claim(tx);
+    await options.closing?.claim(tx);
     if (claim?.existing) {
       return { created: claim.existing, existing: true, candidateOverlap: false };
     }
@@ -494,6 +500,7 @@ export async function createInterview(
       }),
     );
     if (guard) pending.events.push(...(await guard.commit(tx, interview)));
+    if (options.closing) pending.events.push(...(await options.closing.commit(tx, interview)));
     return { created: interview, existing: false, candidateOverlap };
   });
 
@@ -668,8 +675,13 @@ export async function updateInterview(
   const previousPanelIds = previousPeople
     .filter((p) => p.role !== "lead")
     .map((p) => p.userId);
+  const previousObserverIds = previousPeople
+    .filter((p) => p.role === "observer")
+    .map((p) => p.userId);
 
-  const plan = (leadId: string | null, panel: readonly string[]) => {
+  // `panel` lists everyone beside the lead, observers included: whoever was an
+  // observer and is still listed stays one.
+  const plan = (leadId: string | null, panel: readonly string[], observers = previousObserverIds) => {
     const panelIds = [...new Set(panel)].filter((id) => id !== leadId);
     const next = {
       ...current,
@@ -692,7 +704,10 @@ export async function updateInterview(
       next,
       change,
       panelIds,
+      observerIds: observers.filter((id) => panelIds.includes(id)),
       everyone: [...(leadId ? [leadId] : []), ...panelIds],
+      /** Those whose time the interview takes. */
+      attending: [...(leadId ? [leadId] : []), ...panelIds.filter((id) => !observers.includes(id))],
     };
   };
   let planned = plan(
@@ -710,20 +725,18 @@ export async function updateInterview(
   const updated = await database.transaction(async (tx) => {
     const claim = await guard?.claim(tx);
     if (claim?.existing) return null;
-    await lockInterviewers(tx, ctx.workspaceId, guard?.lockUserIds ?? planned.everyone);
-    let observerIds: string[] | undefined;
+    await lockInterviewers(tx, ctx.workspaceId, guard?.lockUserIds ?? planned.attending);
     if (guard) {
       const chosen = await guard.resolve(tx);
-      observerIds = chosen.observerIds;
-      planned = plan(chosen.interviewerId, [...chosen.panelIds, ...chosen.observerIds]);
+      planned = plan(chosen.interviewerId, [...chosen.panelIds, ...chosen.observerIds], chosen.observerIds);
       assertFuture(planned.next.scheduledAt);
     }
-    const { next, change, panelIds, everyone } = planned;
+    const { next, change, panelIds, observerIds, attending } = planned;
     const candidateVisible = changesWhatCandidateSees(change);
     if (change.time || change.people) {
       await assertNoInterviewerConflicts(tx, {
         workspaceId: ctx.workspaceId,
-        interviewerIds: observerIds ? everyone.filter((id) => !observerIds.includes(id)) : everyone,
+        interviewerIds: attending,
         when: next.scheduledAt,
         durationMins: next.durationMins,
         excludeInterviewId: interviewId,
@@ -775,7 +788,7 @@ export async function updateInterview(
         workspaceId: ctx.workspaceId,
         interviewId,
         leadId: next.interviewerId,
-        panelIds: observerIds ? panelIds.filter((id) => !observerIds.includes(id)) : panelIds,
+        panelIds: panelIds.filter((id) => !observerIds.includes(id)),
         observerIds,
       });
     }

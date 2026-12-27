@@ -207,6 +207,17 @@ export const schedulingSurfaces: Surface[] = [
     },
   }),
   defineSurface({
+    // The open link above must also lose the held time, rejected or not.
+    name: "a link that offers held times",
+    covers: {},
+    reveals: "after",
+    observe: async (world) => {
+      await forgetRateLimits();
+      const { loadPublicInvitation } = await import("@/features/scheduling/public");
+      return [await loadPublicInvitation(world.offeredToken), await loadPublicInvitation(world.bookingToken)];
+    },
+  }),
+  defineSurface({
     name: "asking for other times",
     covers: { actions: ["app/schedule/[token]/actions#sendNoTimesNoteAction"] },
     reveals: "after",

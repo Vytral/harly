@@ -2,13 +2,12 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, asc, eq, gt, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import {
   db,
   interviewerAvailability,
   interviewerAvailabilityExceptions,
-  interviewHolds,
   interviewParticipants,
   interviews,
   member,
@@ -36,6 +35,7 @@ import {
   type StoredException,
   type TimeZoneSource,
 } from "./availability-shared";
+import { liveHolds, type LiveHold } from "./holds";
 import { bookingRulesSchema, bookingWindow, MAX_PEOPLE } from "./rules";
 import { computeSlots, type BusyInterval, type CalendarState, type SlotPerson } from "./slots";
 import { countBookings, loadRange, shiftDateKey } from "./time";
@@ -70,6 +70,28 @@ export type LoadedSlotPeople = {
   /** For staff only: "using default hours". */
   sources: Map<string, { hours: HoursSource; timeZone: TimeZoneSource }>;
 };
+
+/**
+ * Held times count toward the daily and weekly limits, or two invitations
+ * could each hold a time that only one of them could ever book. One invitation
+ * books once, so it counts once per day and per week.
+ */
+function withHeld(
+  counts: ReturnType<typeof countBookings>,
+  holds: readonly LiveHold[],
+  timeZone: string,
+) {
+  const perInvitation = new Map<string, Date[]>();
+  for (const hold of holds) {
+    perInvitation.set(hold.invitationId, [...(perInvitation.get(hold.invitationId) ?? []), hold.start]);
+  }
+  for (const starts of perInvitation.values()) {
+    const own = countBookings(starts, timeZone);
+    for (const day of own.perDay.keys()) counts.perDay.set(day, (counts.perDay.get(day) ?? 0) + 1);
+    for (const week of own.perWeek.keys()) counts.perWeek.set(week, (counts.perWeek.get(week) ?? 0) + 1);
+  }
+  return counts;
+}
 
 /**
  * The `people` input of `computeSlots` for up to 20 members, in a fixed number
@@ -190,24 +212,14 @@ export async function loadSlotPeople(input: {
           input.excludeInterviewId ? ne(interviews.id, input.excludeInterviewId) : undefined,
         ),
       ),
-    database
-      .select({
-        userId: interviewHolds.userId,
-        start: interviewHolds.startsAt,
-        end: interviewHolds.endsAt,
-      })
-      .from(interviewHolds)
-      .where(
-        and(
-          eq(interviewHolds.workspaceId, workspaceId),
-          inArray(interviewHolds.userId, ids),
-          lt(interviewHolds.startsAt, to),
-          gt(interviewHolds.endsAt, from),
-          input.excludeInvitationId
-            ? ne(interviewHolds.invitationId, input.excludeInvitationId)
-            : undefined,
-        ),
-      ),
+    liveHolds({
+      workspaceId,
+      userIds: ids,
+      from,
+      to,
+      excludeInvitationId: input.excludeInvitationId,
+      database,
+    }),
     external({
       workspaceId,
       userIds: members.filter((row) => row.checkExternal !== false).map((row) => row.userId),
@@ -251,7 +263,11 @@ export async function loadSlotPeople(input: {
       exceptions: exceptions.filter((exception) => exception.userId === row.userId),
       busy,
       calendar: calendars.get(row.userId) ?? { status: "not_connected" },
-      ...countBookings(own.map((interview) => interview.startsAt), zone.timeZone),
+      ...withHeld(
+        countBookings(own.map((interview) => interview.startsAt), zone.timeZone),
+        holds.filter((hold) => hold.userId === row.userId),
+        zone.timeZone,
+      ),
       maxPerDay: row.maxPerDay ?? DEFAULT_MAX_PER_DAY,
       maxPerWeek: row.maxPerWeek,
     });

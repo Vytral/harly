@@ -41,6 +41,8 @@ import {
 } from "./lifecycle";
 import { InterviewServiceError, type InterviewErrorCode } from "./errors";
 import type { DeliveryResult } from "./delivery";
+import { SchedulingError } from "@/features/scheduling/access";
+import { closingInvitation } from "@/features/scheduling/on-behalf";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const log = createLogger("interviews");
@@ -63,7 +65,7 @@ const ERROR_KEYS: Record<InterviewErrorCode, string> = {
   time_in_past: "timeInPast",
   interviewer_conflict: "interviewerConflict",
   not_scheduled: "noLongerScheduled",
-  stale: "noLongerScheduled",
+  stale: "changedMeanwhile",
 };
 
 /** The recruiter-facing message for a refused change, or null for an unexpected error. */
@@ -166,6 +168,8 @@ function buildScheduleSchema(t: Translate) {
     candidateMessage: optionalText(2000),
     meetingProvider: z.enum(meetingProviders).default("auto"),
     sendEmail: z.boolean().default(true),
+    /** An open booking invitation this interview replaces. */
+    invitationId: z.uuid().optional(),
   });
 }
 
@@ -191,6 +195,7 @@ export type ScheduleInterviewInput = {
   meetingProvider?: MeetingProvider | null;
   timeZone?: string | null;
   sendEmail?: boolean;
+  invitationId?: string;
 };
 
 type ActionResult = {
@@ -198,6 +203,8 @@ type ActionResult = {
   error?: string;
   warning?: string;
   emailStatus?: InterviewEmailStatus;
+  /** Nothing was saved because somebody else changed the interview meanwhile. */
+  stale?: boolean;
   /** Accurate, non-blocking email copy; `warning` also carries it for older callers. */
   emailWarning?: string;
 };
@@ -268,6 +275,15 @@ export async function scheduleInterview(
         meetingProvider: data.meetingProvider,
         notifyCandidate: data.sendEmail,
         timeZone: data.timeZone,
+        ...(data.invitationId
+          ? {
+              closing: await closingInvitation(
+                { workspaceId: workspace.id, actorUserId: user.id },
+                data.invitationId,
+                data.applicationId,
+              ),
+            }
+          : {}),
       },
     );
 
@@ -283,6 +299,9 @@ export async function scheduleInterview(
   } catch (error) {
     const refused = refusalMessage(t, error);
     if (refused) return { success: false, error: refused };
+    if (error instanceof SchedulingError && error.code === "not_open") {
+      return { success: false, error: t("invitationNotOpen") };
+    }
     log.error(error, "scheduleInterview failed");
     return { success: false, error: t("unableToSchedule") };
   }
@@ -439,7 +458,10 @@ export async function updateInterview(
     return { success: true, ...deliveryFields(result.delivery) };
   } catch (error) {
     const refused = refusalMessage(t, error);
-    if (refused) return { success: false, error: refused };
+    if (refused) {
+      const stale = error instanceof InterviewServiceError && error.code === "stale";
+      return { success: false, error: refused, ...(stale ? { stale } : {}) };
+    }
     log.error(error, "updateInterview failed");
     return { success: false, error: t("unableToUpdate") };
   }
