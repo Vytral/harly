@@ -19,6 +19,7 @@ import {
   mailMessages,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
+import { isMailOfCandidate } from "@/features/portal/mail-visibility";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
 export type CandidateExportFormat = "json" | "csv";
@@ -28,6 +29,10 @@ type JsonRecord = Record<string, unknown>;
 function valueOrNull(value: unknown) {
   return value === undefined ? null : value;
 }
+
+/** Columns read to decide what is theirs, which are not part of the copy. */
+const without = (row: JsonRecord, keys: string[]) =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
 
 /**
  * Builds a portable, machine-readable copy of data relating to one candidate.
@@ -128,6 +133,8 @@ export async function buildCandidateDataExport(input: {
         parsedExperience: candidateFiles.parsedExperience,
         parsedEducationItems: candidateFiles.parsedEducationItems,
         createdAt: candidateFiles.createdAt,
+        fileUrl: candidateFiles.fileUrl,
+        uploadedById: candidateFiles.uploadedById,
       })
       .from(candidateFiles)
       .where(
@@ -242,6 +249,7 @@ export async function buildCandidateDataExport(input: {
     db
       .select({
         direction: mailMessages.direction,
+        messageId: mailMessages.messageId,
         fromEmail: mailMessages.fromEmail,
         toEmails: mailMessages.toEmails,
         subject: mailMessages.subject,
@@ -255,8 +263,20 @@ export async function buildCandidateDataExport(input: {
           eq(mailMessages.candidateId, input.candidateId),
         ),
       )
-      .orderBy(asc(mailMessages.receivedAt)),
+      .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id)),
   ]);
+
+  // Only what the person wrote, sent or received. What teammates wrote to each
+  // other or attached is left out and counted, so its existence is not hidden.
+  const snapshots = storedApplications.map((row) => (row.snapshot ?? {}) as Record<string, unknown>);
+  const addresses = new Set(
+    [candidate.email, ...snapshots.map((snapshot) => snapshot.email)].flatMap((email) =>
+      typeof email === "string" ? [email.trim().toLowerCase()] : [],
+    ),
+  );
+  const ownMessages = messages.filter((message) => isMailOfCandidate(message, addresses));
+  const resumeUrls = new Set(snapshots.map((snapshot) => snapshot.resumeUrl));
+  const ownFiles = files.filter((file) => file.uploadedById === null || resumeUrls.has(file.fileUrl));
 
   return {
     schemaVersion: "1.0",
@@ -286,13 +306,15 @@ export async function buildCandidateDataExport(input: {
       currentStageId: undefined,
       answers: answersByApplication.get(application.id) ?? [],
     })),
-    files,
+    files: ownFiles.map((file) => without(file, ["fileUrl", "uploadedById"])),
+    filesNotIncluded: files.length - ownFiles.length,
     tags,
     consents,
     aiEvaluations: evaluations,
     aiEvaluationRevisions: evaluationRevisions,
     evaluationEvidence,
-    messages,
+    messages: ownMessages.map((message) => without(message, ["messageId"])),
+    messagesNotIncluded: messages.length - ownMessages.length,
   };
 }
 
