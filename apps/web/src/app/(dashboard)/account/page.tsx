@@ -11,6 +11,7 @@ import { EmailLanguagePreference } from "@/features/account/EmailLanguagePrefere
 import { TwoFactorCard } from "@/features/security/TwoFactorCard";
 import { PasskeysCard } from "@/features/security/PasskeysCard";
 import { listMySessionsAction } from "@/features/security/session-actions";
+import { InterviewAvailabilitySection } from "@/features/scheduling/InterviewAvailabilitySection";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export default async function AccountPage() {
           </>
         }
         sessions={sessions}
+        interviewSlot={<InterviewAvailabilitySection userId={user.id} />}
       />
     </div>
   );

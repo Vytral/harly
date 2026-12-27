@@ -852,6 +852,16 @@
       "days": "{days}d in stage (SLA {sla}d)",
       "empty": "Nothing is stuck. Your candidates are moving.",
       "title": "No movement"
+    },
+    "settingsSearch": {
+      "items": {
+        "hiring": {
+          "defaultInterviewHours": {
+            "title": "Default interview hours",
+            "keywords": "interview availability, working hours, scheduling, schedule"
+          }
+        }
+      }
     }
   },
   "accessLogin": {
@@ -3616,7 +3626,7 @@
         "languagesPlaceholder": "e.g. English, Spanish",
         "commaSeparated": "Comma-separated.",
         "availabilityTitle": "Weekly availability",
-        "availabilityDescription": "Ranges in HH:mm-HH:mm. Separate several ranges on the same day with commas.",
+        "availabilityDescription": "Shown on your team profile, and used for interviews until you save separate interview hours. Ranges in HH:mm-HH:mm; separate several ranges with commas.",
         "days": {
           "monday": "Mon",
           "tuesday": "Tue",
@@ -10921,6 +10931,88 @@
       "cancel": "Cancel",
       "renameView": "Rename {name}",
       "deleteView": "Delete {name}"
+    },
+    "scheduling": {
+      "availability": {
+        "title": "Interview availability",
+        "description": "When Harly may offer candidates a time with you. This does not change your public profile.",
+        "descriptionColleague": "When Harly may offer candidates a time with {name}. This does not change their public profile.",
+        "timeZone": "Time zone",
+        "inheritZone": "Not set: {zone}",
+        "zoneSource": {
+          "own": "own setting",
+          "profile": "from the profile",
+          "workspace": "workspace time zone",
+          "utc": "no time zone set"
+        },
+        "weeklyTitle": "Weekly hours",
+        "hoursSource": {
+          "own": "Separate interview hours.",
+          "profile": "Following the weekly availability on the profile.",
+          "workspace": "Using default hours set for the workspace.",
+          "default": "Using default hours: Monday to Friday, 9 to 5."
+        },
+        "zoneInUse": "Times are in {zone}.",
+        "useInherited": "Stop using separate interview hours",
+        "maxPerDay": "Most interviews per day",
+        "maxPerWeek": "Most interviews per week",
+        "noLimit": "No limit",
+        "exceptionsTitle": "Time off and extra hours",
+        "exceptionsHint": "Dates are in the time zone above. Notes are visible only to this person and to people who manage interviews, never to candidates. Past dates are removed when you save.",
+        "noExceptions": "Nothing planned.",
+        "kind": {
+          "off": "Time off",
+          "extra": "Extra hours"
+        },
+        "add": {
+          "off": "Add time off",
+          "extra": "Add extra hours"
+        },
+        "removeException": "Remove entry {number}",
+        "from": "First day, entry {number}",
+        "to": "Last day, entry {number}",
+        "allDay": "All day",
+        "startTime": "Start time, entry {number}",
+        "endTime": "End time, entry {number}",
+        "note": "Note, entry {number}",
+        "notePlaceholder": "Note (optional)",
+        "exceptionInvalid": "The last day cannot be before the first, the range is at most a year, and the end time must be after the start time.",
+        "previewTitle": "Next bookable times",
+        "previewHint": "For a {minutes}-minute interview, at least 24 hours ahead, in the next 14 days. Times in {zone}.",
+        "previewStale": "Save to update this list.",
+        "previewEmpty": "No bookable time in the next 14 days.",
+        "calendarNotConnected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
+        "existingUnchanged": "Interviews already scheduled stay as they are.",
+        "reload": "Load the latest version",
+        "saved": "Availability saved.",
+        "errors": {
+          "forbidden": "You cannot change this.",
+          "not_found": "This person is no longer a member of the workspace.",
+          "conflict": "Someone saved a newer version. Load it before saving again.",
+          "invalid": "Check the hours, limits and dates."
+        },
+        "weekly": {
+          "off": "Not available",
+          "start": "{day}: from",
+          "end": "{day}: to",
+          "nextDay": "next day",
+          "remove": "Remove this range on {day}",
+          "add": "Add a range on {day}",
+          "copy": "Copy the hours of {day} to other days",
+          "copyWeekdays": "Copy to Monday–Friday",
+          "copyAll": "Copy to every day",
+          "overlap": "These ranges overlap.",
+          "empty_range": "Start and end cannot be the same."
+        },
+        "defaults": {
+          "title": "Default interview hours",
+          "description": "Used for interviewers who have no hours of their own, neither for interviews nor on their profile. Each person reads them in their own time zone. Interviews already scheduled stay as they are.",
+          "custom": "Hours set for this workspace.",
+          "builtIn": "Using the built-in default: Monday to Friday, 9 to 5.",
+          "reset": "Restore Monday to Friday, 9 to 5",
+          "noHours": "Choose at least one day."
+        }
+      }
     },
     "candidateFilters": {
       "total": "{count, plural, one {# candidate} other {# candidates}}",
