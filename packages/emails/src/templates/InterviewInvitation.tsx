@@ -22,6 +22,8 @@ export type InterviewInvitationProps = {
   /** The last day the link works, already formatted. */
   until: string;
   candidateMessage?: string;
+  /** The same link, to someone who has not booked yet. */
+  reminder?: boolean;
 };
 
 /** A new template reads its copy loosely: see InterviewReminder. */
@@ -37,8 +39,10 @@ export function interviewInvitationSubject({
   companyName,
   jobTitle,
   locale,
-}: Pick<InterviewInvitationProps, "companyName" | "jobTitle" | "locale">) {
-  return (emailTranslator(locale) as unknown as Copy)("interviewInvitation.subject", {
+  reminder,
+}: Pick<InterviewInvitationProps, "companyName" | "jobTitle" | "locale" | "reminder">) {
+  const copy = reminder ? "interviewInvitationReminder" : "interviewInvitation";
+  return (emailTranslator(locale) as unknown as Copy)(`${copy}.subject`, {
     company: companyName,
     job: jobTitle,
   });
@@ -59,11 +63,13 @@ export function InterviewInvitation({
   bookingUrl,
   until,
   candidateMessage,
+  reminder,
 }: InterviewInvitationProps) {
   const t = emailTranslator(locale) as unknown as Copy;
+  const intro = reminder ? "interviewInvitationReminder" : "interviewInvitation";
   return (
     <WorkspaceLayout
-      preview={t("interviewInvitation.preview", { job: jobTitle })}
+      preview={t(`${intro}.preview`, { job: jobTitle })}
       locale={locale}
       companyName={companyName}
       companyLogoUrl={companyLogoUrl}
@@ -72,10 +78,10 @@ export function InterviewInvitation({
       hideBranding={hideBranding}
     >
       <Text className="text-[40px] leading-[1.05] tracking-[-1px] font-inter text-fg m-0 mb-3.5 font-medium">
-        {t("interviewInvitation.heading")}
+        {t(`${intro}.heading`)}
       </Text>
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t.rich("interviewInvitation.body", {
+        {t.rich(`${intro}.body`, {
           name: candidateName,
           job: jobTitle,
           company: companyName,

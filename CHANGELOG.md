@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- Booking links look after themselves: candidates who have not chosen a time are reminded on the days you set, links expire and tell whoever sent them, and links of closed applications stop working once the candidate knows. If a self-booked interview is left without its video link or emails, Harly completes it, and tells the team if it cannot. The team gets an email when a candidate needs other times and nobody has read the notice. No new scheduled job is needed.
 - AI usage and limits, under Settings, AI: tokens by month, feature, model and job, a test of the model with made-up data, and a monthly token limit for every AI feature. Owners and admins are told at 80% and at the limit. At the limit, evaluations use the rules and say so, and drafts, summaries and chat explain why they stopped. Without a limit nothing changes.
 - The application form no longer loses what a candidate typed: it stays in their browser through a reload or a lost connection, and they can turn that off. If your workspace can send email, candidates can also save an unfinished application and get a link that works once. Those drafts and their files are deleted after 14 days. This needs the `candidate-care` scheduled job.
 - The application form shows upload progress, says when the connection is gone and, on phones, counts what is still missing.
@@ -101,11 +102,13 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
-- Privacy: a candidate's own data download no longer includes mail between teammates kept in the same conversation. It says how many messages were left out.
-- AI provider problems with OpenAI, Anthropic and Google are recorded again, so Settings and the dashboard show a rejected key or an unknown model.
+- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, and files your team uploaded, were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. If someone asks for a full copy of their data, review what was left out by hand.
+- AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
+- **Privacy: a failed AI call no longer writes the request to the server log.** The request could contain a candidate's resume. If you keep old server logs, consider deleting them.
 - The Cloudflare Worker build fits under the 64 MiB limit again.
 - Links into editors no longer download the editor before it is opened.
 - Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.
+- When a video meeting had to be replaced and the new link arrived later, the candidate now receives it.
 - Editing an interview no longer overwrites a change somebody else made at the same moment.
 - An event delivered twice no longer uses up an automation's runs per minute.
 - Harly could stop responding until restarted when many automation runs started at once, for example after a bulk stage change. This affected installations from 0.2.0 on that use automations.

@@ -381,7 +381,31 @@
       "bulk_completed": "Ação em lote concluída",
       "import_finished": "Importação concluída",
       "interview_times_needed": "Faltam horários para a entrevista",
+      "interview_invitation_expired": "O link de reserva expirou sem uso",
+      "interview_effects_failed": "Falha ao preparar a entrevista",
       "update": "Novidade"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Lembrete: escolha um horário para sua entrevista na {company}",
+    "preview": "Escolha um horário para sua entrevista de {job}.",
+    "heading": "Escolha um horário",
+    "body": "Olá {name}, você ainda não escolheu um horário para sua entrevista para a vaga de <strong>{job}</strong> na {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "O link da sua entrevista na {company}",
+    "preview": "O link da sua {type} em {when}.",
+    "heading": "Seu link está pronto",
+    "body": "Olá {name}, este é o link da sua {type} para a vaga de <strong>{job}</strong> na {company}.",
+    "outro": "Guarde este e-mail para entrar na chamada. O arquivo anexo atualiza seu calendário."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} precisa de outros horários de entrevista",
+    "preview": "{name} está esperando novos horários para {job}.",
+    "heading": "Novos horários necessários",
+    "greeting": "Olá {name},",
+    "note": "{name} informou que nenhum dos horários oferecidos para {job} funciona. A observação está no convite.",
+    "noSlots": "Não há mais horários para oferecer a {name} para {job}. Amplie o período ou adicione entrevistadores.",
+    "action": "Abrir no Harly"
   }
 }

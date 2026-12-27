@@ -1742,6 +1742,7 @@ export async function getCandidateProfile(candidateId: string) {
         "interview.no_show": tl("interviewNoShow"),
         "interview.confirmed": tl("interviewConfirmed"),
         "interview.reschedule_requested": tl("interviewRescheduleRequested"),
+        "interview.effects_failed": tl("interviewEffectsFailed"),
       };
       const meta = isRecord(event.metadata) ? event.metadata : null;
       const interviewType =

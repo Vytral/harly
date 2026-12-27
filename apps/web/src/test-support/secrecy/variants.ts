@@ -117,6 +117,8 @@ async function revokeInvitations(world: World) {
     .where(eq(interviewInvitations.workspaceId, world.workspaceId));
 }
 
+const REVOKED_STATUS = /\.(stored|invitations)\[\d+\]\.status$/;
+
 export const variants: Variant[] = [
   { name: "held by hours", rejected: (world) => reject(world), told: true, phases: TOLD },
   {
@@ -177,6 +179,25 @@ export const variants: Variant[] = [
         reason: "applying again is accepted then, so there is no repeated application to be told about",
       },
       { surface: "withdraw the application", phases: ["swept"], path: /^\$\.mail/, reason: "the mailbox holds the second application's confirmation" },
+      {
+        surface: "invitation reminders, expiry and unfinished bookings",
+        phases: ["swept"],
+        path: /^\$\.(reminded|expired|mail|told|seen)/,
+        reason: "the open link is revoked when the notice was due, so it is neither reminded nor expired",
+      },
+      // The same revocation, read back beside what pressing a button did.
+      ...[
+        "asking for other times",
+        "booking a time",
+        "moving a booked interview",
+        "asking the team for a change",
+        "cancelling and booking again",
+      ].map((surface) => ({
+        surface,
+        phases: ["swept" as const],
+        path: REVOKED_STATUS,
+        reason: "the open link is revoked when the notice was due",
+      })),
     ],
   },
   { name: "held, rejected by a background run", rejected: async (world) => void (await bulkReject(world)), told: true, phases: TOLD },
@@ -284,10 +305,18 @@ export const variants: Variant[] = [
       "portal job detail (apply again)": "never",
       "apply again from the portal": "never",
       // A closed job takes no more bookings, whatever the application.
-      "asking for other times": "never",
       "a link that offers held times": "never",
       "booking invitation email": "never",
     },
+    // Told, the open link is revoked: the page says "closed" either way.
+    known: [
+      {
+        surface: "asking for other times",
+        phases: ["after", "swept"],
+        path: REVOKED_STATUS,
+        reason: "the open link is revoked once the notice is due",
+      },
+    ],
   },
   {
     // Cancelled with the decision, so that nobody turns up. A recruiter

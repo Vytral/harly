@@ -127,8 +127,8 @@ insert into notification_preferences (workspace_id, user_id, categories)
   values ('rb-ws', 'rb-owner', '{"applications":{"email":"off"}}');
 
 -- ENT: a self-booked interview with its invitation and an Outlook sync waiting.
-insert into interviews (id, workspace_id, application_id, job_id, candidate_id, scheduled_at, buffer_before_mins)
-  values ('70000000-0000-4000-8000-000000000801', 'rb-ws', '70000000-0000-4000-8000-000000000202', '70000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000102', now() + interval '2 days', 15);
+insert into interviews (id, workspace_id, application_id, job_id, candidate_id, scheduled_at, buffer_before_mins, source)
+  values ('70000000-0000-4000-8000-000000000801', 'rb-ws', '70000000-0000-4000-8000-000000000202', '70000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000102', now() + interval '2 days', 15, 'self_booked');
 insert into interview_invitations (workspace_id, application_id, candidate_id, job_id, rules, status, expires_at, interview_id)
   values ('rb-ws', '70000000-0000-4000-8000-000000000202', '70000000-0000-4000-8000-000000000102', '70000000-0000-4000-8000-000000000001', '{"v":1}', 'booked', now() + interval '2 days', '70000000-0000-4000-8000-000000000801');
 insert into interview_syncs (id, workspace_id, interview_id, provider, status)

@@ -116,7 +116,13 @@ import { getCriteria, publishDraft, saveDraft } from "./criteria";
 import { evaluateApplication } from "./evaluate";
 
 /** Kinds that only ever go to the team. */
-const TEAM_KINDS = ["application.received.recruiter", "interview.interviewer", "report.scheduled", "team.digest"];
+const TEAM_KINDS = [
+  "application.received.recruiter",
+  "interview.interviewer",
+  "interview.times.needed",
+  "report.scheduled",
+  "team.digest",
+];
 
 const publicPage = (name: string, load: () => Promise<{ default: unknown }>, params: Record<string, string>) =>
   defineSurface({
@@ -332,6 +338,15 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       await queue(kind, { ...context, interviewId: interview!.id, scheduledAt: interview!.scheduledAt.toISOString() });
     }
 
+    const link = "https://meet.example.test/late";
+    await db.update(interviews).set({ meetLink: link }).where(eq(interviews.id, upcoming!.id));
+    await queue("interview.link.ready", {
+      ...context,
+      interviewId: upcoming!.id,
+      scheduledAt: upcoming!.scheduledAt.toISOString(),
+      location: link,
+    });
+
     await queue("pipeline.stage", {
       ...context,
       candidateName: "Casey Doe",
@@ -346,6 +361,18 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       applicationId: world.ids.application,
       workspaceName: "Northwind",
     });
+    const { storeDraft } = await import("@/features/applications/drafts/server");
+    const draftId = randomUUID();
+    await storeDraft({
+      workspaceId: world.workspaceId,
+      jobId: world.ids.job,
+      draftId,
+      email: world.email,
+      content: { form: "x", savedAt: new Date().toISOString(), fields: {}, answers: {} } as never,
+      locale: "en",
+      create: true,
+    });
+    await queue("application.draft.candidate", { ...context, draftId, workspaceName: "Northwind" });
     await queue(
       "native.signature.invitation",
       buildInvitationPayload({

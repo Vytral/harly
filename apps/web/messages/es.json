@@ -14864,7 +14864,8 @@
         "emailChanged": "Cambió su correo desde el portal",
         "interviewMovedByCandidate": "El candidato cambió la entrevista",
         "interviewCanceledByCandidate": "El candidato canceló la entrevista",
-        "interviewMovedFromTo": "De {from} a {to}"
+        "interviewMovedFromTo": "De {from} a {to}",
+        "interviewEffectsFailed": "No se pudo completar la reserva"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -15241,7 +15242,11 @@
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Nuevo enlace de acceso",
         "teamDigest": "Resumen para el equipo",
-        "applicationDraftLink": "Enlace a un borrador de candidatura"
+        "applicationDraftLink": "Enlace a un borrador de candidatura",
+        "interviewInvitation": "Invitación para reservar",
+        "interviewReminder": "Recordatorio de entrevista",
+        "interviewLinkReady": "Enlace de entrevista listo",
+        "interviewTimesNeeded": "Faltan horarios"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -15838,6 +15843,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} ha cancelado su entrevista",
         "body": "Para {job}. La hora vuelve a estar libre."
+      },
+      "interviewNoTimesLeft": {
+        "title": "No quedan horarios para {candidateName}",
+        "body": "Para {job}. Amplía el plazo o añade entrevistadores."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} no reservó a tiempo",
+        "body": "La invitación para {job} ha caducado."
+      },
+      "interviewEffectsFailed": {
+        "title": "La reserva de {candidateName} está incompleta",
+        "body": "Para {job}. No se pudo crear la confirmación o el enlace de la reunión. Revisa la entrevista."
+      },
+      "interviewSyncFailed": {
+        "title": "Falló el enlace o el calendario de {candidateName}",
+        "body": "Para {job}. Harly ha dejado de reintentarlo. Revisa la entrevista."
       }
     },
     "onboarding": {

@@ -14864,7 +14864,8 @@
         "emailChanged": "E-Mail-Adresse im Portal geändert",
         "interviewMovedByCandidate": "Von der Bewerbungsperson verschoben",
         "interviewCanceledByCandidate": "Von der Bewerbungsperson abgesagt",
-        "interviewMovedFromTo": "{from} auf {to}"
+        "interviewMovedFromTo": "{from} auf {to}",
+        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -15241,7 +15242,11 @@
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
         "candidateFirstEntryLink": "Neuer Anmeldelink",
         "teamDigest": "Team-Zusammenfassung",
-        "applicationDraftLink": "Link zu einem Bewerbungsentwurf"
+        "applicationDraftLink": "Link zu einem Bewerbungsentwurf",
+        "interviewInvitation": "Buchungseinladung",
+        "interviewReminder": "Gesprächserinnerung",
+        "interviewLinkReady": "Gesprächslink verfügbar",
+        "interviewTimesNeeded": "Neue Termine nötig"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -15838,6 +15843,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} hat das Interview abgesagt",
         "body": "Für {job}. Der Termin ist wieder frei."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Keine Termine mehr für {candidateName}",
+        "body": "Für {job}. Erweitere den Zeitraum oder füge Interviewer hinzu."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} hat nicht rechtzeitig gebucht",
+        "body": "Die Einladung für {job} ist abgelaufen."
+      },
+      "interviewEffectsFailed": {
+        "title": "Die Buchung von {candidateName} ist unvollständig",
+        "body": "Für {job}. Die Bestätigung oder der Meeting-Link konnte nicht erstellt werden. Prüfe das Gespräch."
+      },
+      "interviewSyncFailed": {
+        "title": "Link oder Kalender für {candidateName} fehlgeschlagen",
+        "body": "Für {job}. Harly versucht es nicht mehr. Prüfe das Gespräch."
       }
     },
     "onboarding": {
