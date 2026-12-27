@@ -1529,8 +1529,13 @@ export async function getCandidateProfile(candidateId: string) {
   // When an interview the candidate moved was and is, on the workspace's clock.
   const interviewClock = visibleEvents.some((event) => event.type.startsWith("interview."))
     ? new Intl.DateTimeFormat(await getLocale(), {
-        dateStyle: "medium",
-        timeStyle: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        // Named, so nobody reads the workspace's clock as their own.
+        timeZoneName: "short",
         timeZone: normalizeTimeZone(
           (
             await db

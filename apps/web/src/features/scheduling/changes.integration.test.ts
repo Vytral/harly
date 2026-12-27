@@ -388,9 +388,9 @@ describe.skipIf(!runPipelineIntegration)("candidate reschedules and cancels (dat
     });
 
     it.each([
-      ["changes are switched off", { candidateCanReschedule: false }, "not_allowed", 0],
-      ["the limit is zero", { maxReschedules: 0 }, "limit", 0],
-      ["it is too late", { changeCutoffMins: 14 * 24 * 60 }, "too_late", 0],
+      ["changes are switched off", { candidateCanReschedule: false }, "not_allowed"],
+      ["the limit is zero", { maxReschedules: 0 }, "limit"],
+      ["it is too late", { changeCutoffMins: 14 * 24 * 60 }, "too_late"],
     ] as const)("refuses when %s", async (_, over, status) => {
       const booking = await booked(over, 0);
       expect(booking.change.reschedule).toBe(status);

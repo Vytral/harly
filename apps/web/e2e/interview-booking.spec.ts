@@ -50,6 +50,8 @@ test.describe("interview self-booking", () => {
     await withDatabase((db) => db.delete(candidates).where(eq(candidates.id, candidate.id)));
   });
 
+  let bookingLink = "";
+
   test("an invitation becomes a booked interview, chosen on a phone by the candidate", async ({
     page,
     context,
@@ -70,6 +72,7 @@ test.describe("interview self-booking", () => {
     await expect(dialog).toBeHidden();
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toContain("/schedule/");
+    bookingLink = link;
     await expect(page.getByText("Waiting", { exact: true })).toBeVisible();
 
     const phone = await browser.newContext({
@@ -119,5 +122,53 @@ test.describe("interview self-booking", () => {
     await page.goto("/dashboard/calendars?tab=invitations");
     const row = page.getByRole("listitem").filter({ hasText: `${candidate.firstName} ${candidate.lastName}` });
     await expect(row.getByText("Booked", { exact: true })).toBeVisible();
+  });
+
+  test("the candidate moves it, cancels it and books again on the same link", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB", timezoneId: "Europe/Madrid" });
+    const made = () =>
+      withDatabase((db) => db.select().from(interviews).where(eq(interviews.candidateId, candidate.id)));
+    try {
+      const page = await phone.newPage();
+      await page.goto(bookingLink);
+      const [before] = await made();
+
+      // Move it, by keyboard: the panel takes the focus, Escape gives it back.
+      const choose = page.getByRole("button", { name: "Choose another time" });
+      await choose.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { name: "Choose another time" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(choose).toBeFocused();
+      await page.keyboard.press("Enter");
+      const days = page.getByRole("group", { name: "Day" }).getByRole("radio");
+      await days.last().check({ force: true });
+      await page.getByRole("group", { name: /^Times on/ }).getByRole("radio").first().check({ force: true });
+      await page.getByRole("button", { name: /^Confirm / }).click();
+      await expect(page.getByText("Your interview was moved.")).toBeFocused({ timeout: 90_000 });
+      const [moved] = await made();
+      expect(moved!.id).toBe(before!.id);
+      expect(moved!.scheduledAt.getTime()).not.toBe(before!.scheduledAt.getTime());
+
+      await page.getByRole("button", { name: "Cancel interview" }).click();
+      await page.getByLabel(/^Reason/).fill("I started somewhere else");
+      await page.getByRole("button", { name: "Yes, cancel the interview" }).click();
+      await expect(page.getByText("Your interview was cancelled. You can choose a new time below.")).toBeVisible({
+        timeout: 90_000,
+      });
+      expect((await made()).map((row) => row.status)).toEqual(["canceled"]);
+
+      await page.getByRole("group", { name: /^Times on/ }).getByRole("radio").first().check({ force: true });
+      await page.getByRole("button", { name: /^Confirm / }).click();
+      await expect(page.getByRole("heading", { name: "Your interview is booked" })).toBeVisible({ timeout: 90_000 });
+      expect((await made()).map((row) => row.status).sort()).toEqual(["canceled", "scheduled"]);
+      // Two moves are allowed and both are used now.
+      await expect(page.getByText("This link does not allow moving the interview again.")).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    } finally {
+      await phone.close();
+    }
   });
 });
