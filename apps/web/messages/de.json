@@ -3047,7 +3047,8 @@
       "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
-      "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor."
+      "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor.",
+      "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
     },
     "duplicates": {
       "tab": "Dubletten",
@@ -4888,11 +4889,11 @@
             "already_requested": "Nichts Neues: Das Feedback wurde bereits angefragt.",
             "no_recipient": "Niemand benachrichtigt: Die Gruppe hat keine aktiven Mitglieder.",
             "no_access": "Niemand benachrichtigt: Keine dieser Personen darf diesen Datensatz öffnen.",
-            "private_text": "Niemand benachrichtigt: Der Text wiederholt private Kriterien, die diese Personen nicht lesen dürfen.",
+            "private_text": "Niemand benachrichtigt: Der Text wiederholt private Kriterien oder nennt Angebotskonditionen, die diese Personen nicht sehen dürfen.",
             "already_invited": "Nichts gesendet: Eine Einladung dieses Typs ist bereits offen."
           },
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
-          "withheld": "{count, plural, one {# Person hat nichts erhalten: Der Text wiederholt private Kriterien.} other {# Personen haben nichts erhalten: Der Text wiederholt private Kriterien.}}"
+          "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
         }
       },
       "dryRunPanel": {
@@ -6080,7 +6081,8 @@
         "sectionWhen": "Wann",
         "sectionPeople": "Interviewer:innen",
         "sectionWhere": "Wo",
-        "sectionMessages": "Nachrichten"
+        "sectionMessages": "Nachrichten",
+        "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12137,7 +12139,6 @@
         "previewHint": "Für ein Interview von {minutes} Minuten, mit mindestens 24 Stunden Vorlauf, in den nächsten 14 Tagen. Zeiten in {zone}.",
         "previewStale": "Speichern, um diese Liste zu aktualisieren.",
         "previewEmpty": "Keine buchbare Zeit in den nächsten 14 Tagen.",
-        "calendarNotConnected": "Es wird kein Kalender geprüft. Harly verwendet diese Zeiten und die in Harly erfassten Interviews.",
         "existingUnchanged": "Bereits geplante Interviews bleiben unverändert.",
         "reload": "Neueste Version laden",
         "saved": "Verfügbarkeit gespeichert.",
@@ -12167,6 +12168,11 @@
           "builtIn": "Es gilt die Vorgabe: Montag bis Freitag, 9 bis 17 Uhr.",
           "reset": "Montag bis Freitag, 9 bis 17 Uhr wiederherstellen",
           "noHours": "Wähle mindestens einen Tag."
+        },
+        "calendar": {
+          "not_connected": "Es wird kein Kalender geprüft. Harly verwendet diese Zeiten und die in Harly erfassten Interviews.",
+          "feed": "Zeiten, die im verbundenen Kalender-Feed belegt sind, werden nicht angeboten.",
+          "feed_unreadable": "Der verbundene Kalender-Feed konnte nicht gelesen werden und gilt als ungeprüft."
         }
       },
       "public": {
@@ -12401,6 +12407,44 @@
         "jobLabel": "Standard-Gesprächsart für diese Stelle",
         "noDefault": "Keine",
         "defaultFailed": "Die Vorgabe konnte nicht gespeichert werden. Versuch es noch einmal."
+      },
+      "calendarFeed": {
+        "title": "Kalender-Feed",
+        "description": "Füge die private ICS-Adresse deines Kalenders ein, damit Harly sieht, wann du belegt bist. Harly liest und speichert nur Beginn und Ende, nie Titel, Personen oder Orte.",
+        "connected": "Ein Kalender-Feed ist verbunden.",
+        "lastRead": "Zuletzt gelesen: {when}.",
+        "neverRead": "Noch nicht gelesen.",
+        "problem": "Die letzte Prüfung ist fehlgeschlagen: {reason}",
+        "notChecked": "Solange der Feed nicht gelesen werden kann, gelten deine Zeiten als ungeprüft, nicht als frei: Nach sechs Stunden werden Bewerbern keine Termine mit dir mehr angeboten, außer eine Interviewart erlaubt es.",
+        "urlLabel": "Private ICS-Adresse",
+        "replaceLabel": "Neue Adresse",
+        "urlHint": "Die Adresse beginnt mit https oder webcal. Wer sie kennt, kann deinen Kalender lesen. Deshalb speichert Harly sie verschlüsselt und zeigt sie nie wieder an.",
+        "add": "Feed hinzufügen",
+        "replace": "Adresse ersetzen",
+        "test": "Adresse testen",
+        "check": "Jetzt lesen",
+        "remove": "Feed entfernen",
+        "confirmRemove": "Entfernen? Erneut wählen",
+        "working": "Kalender wird gelesen…",
+        "found": "{count, plural, =0 {Der Kalender wurde gelesen. In den nächsten 2 Wochen ist nichts belegt.} one {# belegte Zeit in den nächsten 2 Wochen.} other {# belegte Zeiten in den nächsten 2 Wochen.}}",
+        "saved": "Feed gespeichert.",
+        "removed": "Feed entfernt.",
+        "unsupported": "Kalender-Feeds sind in dieser Installation nicht verfügbar.",
+        "errors": {
+          "invalid_url": "das ist keine private Kalenderadresse (https oder webcal, ohne Benutzernamen).",
+          "blocked_address": "die Adresse zeigt auf ein privates oder gesperrtes Netzwerk.",
+          "unreachable": "der Server hat nicht geantwortet.",
+          "rejected": "der Server hat die Anfrage abgelehnt. Vielleicht hat sich die Adresse geändert.",
+          "too_large": "der Kalender ist größer als 5 MB.",
+          "not_calendar": "die Adresse liefert keinen Kalender.",
+          "malformed": "die Kalenderdatei ist beschädigt oder unvollständig.",
+          "unsupported": "der Kalender nutzt eine Wiederholung oder Zeitzone, die Harly nicht lesen kann.",
+          "too_complex": "der Kalender hat zu viele Termine oder Wiederholungen.",
+          "forbidden": "du kannst das nicht ändern.",
+          "rate_limited": "zu viele Versuche. Warte eine Minute.",
+          "not_found": "es gibt keinen Feed zu lesen.",
+          "failed": "etwas ist schiefgegangen. Versuche es erneut."
+        }
       }
     },
     "candidateFilters": {
@@ -16742,6 +16786,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Dein Feedback zu {candidateName} wird erbeten",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly kann deinen Kalender-Feed nicht lesen",
+        "body": "Bis dahin gelten deine Zeiten als ungeprüft. Öffne dein Konto und teste die Adresse."
       }
     },
     "onboarding": {

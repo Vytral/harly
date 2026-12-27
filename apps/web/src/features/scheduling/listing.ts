@@ -46,7 +46,7 @@ export async function slotInputFor(input: {
       window,
       excludeInterviewId: input.excludeInterviewId,
       excludeInvitationId: input.invitationId,
-      database,
+      database: input.database,
     }),
     database
       .select({ startsAt: interviews.scheduledAt, durationMins: interviews.durationMins })

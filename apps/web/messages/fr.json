@@ -3047,7 +3047,8 @@
       "notesHint": "Seule votre équipe les voit. Elles ne sont jamais envoyées au candidat.",
       "notifyCandidate": "Informer le candidat des modifications",
       "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes.",
-      "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification."
+      "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification.",
+      "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
     },
     "duplicates": {
       "tab": "Doublons",
@@ -4888,11 +4889,11 @@
             "already_requested": "Rien de nouveau : l’avis avait déjà été demandé.",
             "no_recipient": "Personne prévenu : le groupe n’a aucun membre actif.",
             "no_access": "Personne prévenu : aucune de ces personnes ne peut ouvrir ce dossier.",
-            "private_text": "Personne prévenu : le texte reprend des critères privés que ces personnes ne peuvent pas lire.",
+            "private_text": "Personne n’a été prévenu : le texte reprend des critères privés ou cite les conditions d’une offre que ces personnes ne peuvent pas voir.",
             "already_invited": "Rien envoyé : une invitation de ce type est déjà ouverte."
           },
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
-          "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte reprend des critères privés.} other {# personnes ne l’ont pas reçu : le texte reprend des critères privés.}}"
+          "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
         }
       },
       "dryRunPanel": {
@@ -6080,7 +6081,8 @@
         "sectionWhen": "Quand",
         "sectionPeople": "Intervieweurs",
         "sectionWhere": "Où",
-        "sectionMessages": "Messages"
+        "sectionMessages": "Messages",
+        "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12137,7 +12139,6 @@
         "previewHint": "Pour un entretien de {minutes} minutes, au moins 24 heures à l’avance, dans les 14 prochains jours. Heures du fuseau {zone}.",
         "previewStale": "Enregistrez pour actualiser cette liste.",
         "previewEmpty": "Aucun créneau réservable dans les 14 prochains jours.",
-        "calendarNotConnected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
         "existingUnchanged": "Les entretiens déjà planifiés ne changent pas.",
         "reload": "Charger la dernière version",
         "saved": "Disponibilité enregistrée.",
@@ -12167,6 +12168,11 @@
           "builtIn": "Valeur d’origine : du lundi au vendredi, de 9 h à 17 h.",
           "reset": "Rétablir du lundi au vendredi, de 9 h à 17 h",
           "noHours": "Choisissez au moins un jour."
+        },
+        "calendar": {
+          "not_connected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
+          "feed": "Les horaires occupés dans le flux d'agenda connecté ne sont pas proposés.",
+          "feed_unreadable": "Le flux d'agenda connecté n'a pas pu être lu : il compte comme non vérifié."
         }
       },
       "public": {
@@ -12401,6 +12407,44 @@
         "jobLabel": "Type d’entretien par défaut de l’offre",
         "noDefault": "Aucun",
         "defaultFailed": "Impossible d’enregistrer. Réessayez."
+      },
+      "calendarFeed": {
+        "title": "Flux d'agenda",
+        "description": "Collez l'adresse ICS privée de votre agenda pour que Harly voie quand vous êtes occupé. Harly ne lit et ne conserve que les heures de début et de fin, jamais les titres, les personnes ni les lieux.",
+        "connected": "Un flux d'agenda est connecté.",
+        "lastRead": "Dernière lecture : {when}.",
+        "neverRead": "Pas encore lu.",
+        "problem": "La dernière vérification a échoué : {reason}",
+        "notChecked": "Tant que le flux est illisible, vos horaires comptent comme non vérifiés, pas comme libres : après six heures, aucun créneau avec vous n'est proposé aux candidats, sauf si un type d'entretien l'autorise.",
+        "urlLabel": "Adresse ICS privée",
+        "replaceLabel": "Nouvelle adresse",
+        "urlHint": "Elle commence par https ou webcal. Toute personne qui la possède peut lire votre agenda : Harly la stocke donc chiffrée et ne l'affiche plus jamais.",
+        "add": "Ajouter le flux",
+        "replace": "Remplacer l'adresse",
+        "test": "Tester l'adresse",
+        "check": "Lire maintenant",
+        "remove": "Retirer le flux",
+        "confirmRemove": "Retirer ? Sélectionnez à nouveau",
+        "working": "Lecture de l'agenda…",
+        "found": "{count, plural, =0 {L'agenda a été lu. Aucun créneau occupé dans les 2 prochaines semaines.} one {# créneau occupé dans les 2 prochaines semaines.} other {# créneaux occupés dans les 2 prochaines semaines.}}",
+        "saved": "Flux enregistré.",
+        "removed": "Flux retiré.",
+        "unsupported": "Les flux d'agenda ne sont pas disponibles sur ce déploiement.",
+        "errors": {
+          "invalid_url": "ce n'est pas une adresse d'agenda privée (https ou webcal, sans nom d'utilisateur).",
+          "blocked_address": "l'adresse pointe vers un réseau privé ou bloqué.",
+          "unreachable": "le serveur n'a pas répondu.",
+          "rejected": "le serveur a refusé la requête. L'adresse a peut-être changé.",
+          "too_large": "l'agenda dépasse 5 Mo.",
+          "not_calendar": "l'adresse ne renvoie pas d'agenda.",
+          "malformed": "le fichier d'agenda est endommagé ou incomplet.",
+          "unsupported": "l'agenda utilise une répétition ou un fuseau horaire que Harly ne sait pas lire.",
+          "too_complex": "l'agenda contient trop d'événements ou de répétitions.",
+          "forbidden": "vous ne pouvez pas modifier ceci.",
+          "rate_limited": "trop de tentatives. Patientez une minute.",
+          "not_found": "il n'y a aucun flux à lire.",
+          "failed": "une erreur s'est produite. Réessayez."
+        }
       }
     },
     "candidateFilters": {
@@ -16742,6 +16786,10 @@
       "feedbackRequestedByAutomation": {
         "title": "Votre avis est demandé sur {candidateName}",
         "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly ne peut pas lire votre flux d'agenda",
+        "body": "En attendant, vos horaires comptent comme non vérifiés. Ouvrez votre compte pour tester l'adresse."
       }
     },
     "onboarding": {

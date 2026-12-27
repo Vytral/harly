@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 
 import type { db } from "./client";
 import {
+  calendarBusyCache,
+  calendarFeeds,
   interviewerAvailability,
   interviewerAvailabilityExceptions,
 } from "./schema";
@@ -31,4 +33,11 @@ export async function deleteMemberAvailability(
         eq(interviewerAvailability.userId, userId),
       ),
     );
+  // The private calendar address and the busy times read from it.
+  await database
+    .delete(calendarFeeds)
+    .where(and(eq(calendarFeeds.workspaceId, workspaceId), eq(calendarFeeds.userId, userId)));
+  await database
+    .delete(calendarBusyCache)
+    .where(and(eq(calendarBusyCache.workspaceId, workspaceId), eq(calendarBusyCache.userId, userId)));
 }

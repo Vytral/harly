@@ -57,22 +57,32 @@ export async function activeMembersAmong(database: typeof db, workspaceId: strin
   return userIds.filter((id) => active.has(id));
 }
 
+const quotesOfferTerms = (templates: string[]) =>
+  templates.some((text) => /\{\{\s*offer_/.test(text));
+
 /**
  * Who of `userIds` must not be sent `texts`: they repeat a private criterion or
- * its guidance, and the person may not read the criteria themselves (`jobs:view`).
+ * its guidance, and the person may not read the criteria themselves (`jobs:view`),
+ * or they quote the terms of an offer to someone who does not manage offers.
+ * `templates` is the wording as written, before its variables are filled.
  */
 export async function withheldFrom(
   database: typeof db,
-  input: { workspaceId: string; jobId: string | null; userIds: readonly string[]; texts: string[] },
+  input: { workspaceId: string; jobId: string | null; userIds: readonly string[]; texts: string[]; templates: string[] },
 ): Promise<Set<string>> {
   const { privateTextMatcher } = await import("@/features/evaluations/private-text");
   const { actorHasPermission } = await import("../../runtime/workflow-permissions");
   const repeats = await privateTextMatcher(input.workspaceId, input.jobId ? [input.jobId] : null);
-  if (!repeats(...input.texts)) return new Set();
+  const needed = [
+    ...(repeats(...input.texts) ? (["jobs:view"] as const) : []),
+    ...(quotesOfferTerms(input.templates) ? (["offers:manage"] as const) : []),
+  ];
   const withheld = new Set<string>();
   for (const userId of input.userIds) {
-    const allowed = await actorHasPermission(database, input.workspaceId, userId, "jobs:view");
-    if (!allowed.ok) withheld.add(userId);
+    for (const permission of needed) {
+      const allowed = await actorHasPermission(database, input.workspaceId, userId, permission);
+      if (!allowed.ok) withheld.add(userId);
+    }
   }
   return withheld;
 }

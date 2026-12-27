@@ -193,7 +193,7 @@ export function ScheduleDialog({
     if (availability.status !== "checked") return null;
     const { result } = availability;
     const calendarUnchecked = result.gcalAvailability === "unknown";
-    const calendarCount = result.gcalBusy.length;
+    const calendarCount = result.gcalBusy.length + result.feedBusy.length;
     const interviewCount = result.internalConflicts.length;
     const unchecked = String(calendarUnchecked);
     let warning: string | null = null;
@@ -212,6 +212,10 @@ export function ScheduleDialog({
         count: result.candidateConflicts.length,
       });
       warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
+    }
+    if (result.feedUnchecked.length > 0) {
+      const feedWarning = t("feedUnchecked", { count: result.feedUnchecked.length });
+      warning = warning ? `${warning} ${feedWarning}` : feedWarning;
     }
     return warning;
   }

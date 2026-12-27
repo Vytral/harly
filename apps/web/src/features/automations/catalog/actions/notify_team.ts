@@ -68,7 +68,7 @@ export default defineAction<z.infer<typeof notifyTeamSchema>>({
     outputs: [
       { path: "notified", type: "number", nullable: false, description: "People who got the notice" },
       { path: "noAccess", type: "number", nullable: false, description: "People left out because they cannot open the record" },
-      { path: "withheld", type: "number", nullable: false, description: "People left out because the text repeats private scoring criteria" },
+      { path: "withheld", type: "number", nullable: false, description: "People left out because the text repeats private scoring criteria, or quotes an offer they may not see" },
       { path: "skipped", type: "string", nullable: true, description: "Why nobody was notified" },
     ],
     examples: [
@@ -131,6 +131,7 @@ export default defineAction<z.infer<typeof notifyTeamSchema>>({
       jobId,
       userIds: recipients,
       texts: [title, body ?? ""],
+      templates: [input.title, input.body ?? ""],
     });
     const allowed = recipients.filter((userId) => !withheld.has(userId));
     if (allowed.length === 0) return nobody("private_text", 0, withheld.size);

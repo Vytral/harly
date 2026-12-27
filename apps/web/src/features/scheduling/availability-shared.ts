@@ -199,7 +199,8 @@ export type AvailabilityView = {
   /** What applies without their own hours and time zone. */
   inheritedHours: { weekly: WeeklyAvailability; source: HoursSource };
   inheritedZone: { timeZone: string; source: TimeZoneSource };
-  calendar: "not_connected";
+  /** The member's own calendar, as far as the last read of it says. */
+  calendar: "not_connected" | "feed" | "feed_unreadable";
   /** Bookable spans for the preview interview, from what is saved. ISO instants. */
   preview: { startsAt: string; endsAt: string }[];
 };

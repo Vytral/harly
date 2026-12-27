@@ -17,12 +17,15 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 **Candidates**
 
+- Members can add their calendar's private ICS address in their account, so Harly does not offer times when they are busy, without connecting Google or Microsoft. Only the start and end of events are read, and the address is stored encrypted. Not available on Cloudflare Workers. `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows calendar servers on a private network.
 - Candidates can choose their interview time from a link, in their own time zone, with no account or calendar provider needed. Invitations can be resent, changed, extended and revoked. No external calendar is read yet: only interviews in Harly and each person's availability block a time.
 - Candidates can ask the team questions from their application and read the answers in the portal, in the same conversation as email. On for new workspaces; existing ones turn it on in Settings > Candidate portal.
 - The portal can say what happens next and by when the candidate will hear. Set it per stage, with a default for the workspace. Nothing is shown until you do.
 - Candidates can withdraw an application from the portal (on for new workspaces only), replace their resume, state their availability and change their email with confirmation at the new address.
 - New applicants can open their application from the confirmation email with a single-use link, without creating a password first.
 - Someone who applies again to the same job gets an email saying that their first application is already there. It is also sent when the portal is off.
+- Automations can assign an application owner (in turns or to whoever has the fewest open applications), request feedback, notify the team and send a scheduling link. Each person is told only about records they can open, and offer terms or private criteria are kept from people who may not see them.
+- A Delay step can wait until a date from the event or a fixed date, before or after it, for up to 180 days. A date taken from the event does not move if the interview is moved later.
 
 **Reviewing and deciding**
 
@@ -86,6 +89,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Scheduling an interview by hand warns when an interviewer's calendar address shows them busy or cannot be read.
 - **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
 - **Existing candidate portals change after the upgrade:** the confirmation email has a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
 - Interviewers who still owe feedback no longer see the automatic score of that application while blind feedback is on. People who can edit the job are exempt.
@@ -143,6 +147,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Deleting a candidate also removes the copies in automations, AI chats, the API and queued email.
 - Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
 - An evaluation that finishes after two candidate records were merged stays with the person who was kept.
+- An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
 
 ### Security
 
@@ -152,6 +157,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links.
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
+- Failed automation steps no longer store query values or email addresses in their error text.
 
 ## [0.6.4] - 2026-12-26
 
