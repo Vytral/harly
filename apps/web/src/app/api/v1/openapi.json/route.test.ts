@@ -115,7 +115,12 @@ describe("GET /api/v1/openapi.json", () => {
         if (entry.isFile() && entry.name === "route.ts") {
           const route = normalizeRoute(`/${segments.join("/")}`);
           // The Automations HTTP API is withdrawn (410) and deliberately not in the spec.
-          if (route !== "/openapi.json" && !route.startsWith("/automations")) {
+          // `/file-downloads` is only the signed target of a redirect.
+          if (
+            route !== "/openapi.json" &&
+            route !== "/file-downloads" &&
+            !route.startsWith("/automations")
+          ) {
             implementedRoutes.push(route);
           }
         }

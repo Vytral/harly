@@ -76,10 +76,34 @@ curl 'https://hiring.example.com/api/v1/candidates?limit=50'
 curl 'https://hiring.example.com/api/v1/candidates?limit=50&cursor=cursor_01j1abc'
 ```
 
-- Do not assume a stable sort order or page number.
+- Do not assume a stable sort order or page number (except with
+  `updatedSince`, below).
 - `meta.nextCursor` is absent when you have reached the last page.
 - `limit` defaults to `25` and caps at `100`. It must be a positive whole
   number. Values such as `10abc` or `1.5` return `400`.
+
+## Syncing changes
+
+`GET /api/v1/candidates`, `/applications` and `/jobs` accept `updatedSince`, an
+ISO 8601 time with a time zone (encode `+` as `%2B`). The list then holds the
+records changed at or after that time, ordered by last change, oldest first.
+Follow `meta.pagination.nextCursor` with the same parameters until `hasMore` is
+false. A cursor from a list without `updatedSince` is refused with `400`.
+
+```bash
+curl 'https://hiring.example.com/api/v1/applications?updatedSince=2026-07-01T00:00:00Z&limit=100' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY'
+```
+
+- Store records by `id`. A record that changes while you page can appear twice,
+  the second time with its new values. None is skipped because of the change.
+- Start the next run a few minutes before the newest `updatedAt` you received,
+  so a write that was still being saved is not missed.
+- `updatedAt` belongs to the record itself. Adding a tag, note or file does not
+  change a candidate's `updatedAt`.
+- Deleted and trashed records do not appear. Use
+  [webhooks](/developers/webhooks) to hear about them.
+- Publishable keys ignore `updatedSince`.
 
 ## Idempotency
 

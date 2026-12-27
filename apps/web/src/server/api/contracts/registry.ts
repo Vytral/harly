@@ -10,6 +10,9 @@ import { tasksContracts } from "./tasks";
 import { activityEventsContracts } from "./activity-events";
 import { poolEntriesContracts } from "./pool-entries";
 import { meContracts } from "./me";
+import { membersContracts } from "./members";
+import { hiringTeamContracts } from "./hiring-team";
+import { rejectionReasonsContracts } from "./rejection-reasons";
 import type { RouteDefinition } from "./types";
 
 export const apiContracts: RouteDefinition[] = [
@@ -25,4 +28,7 @@ export const apiContracts: RouteDefinition[] = [
   ...activityEventsContracts,
   ...poolEntriesContracts,
   ...meContracts,
+  ...membersContracts,
+  ...hiringTeamContracts,
+  ...rejectionReasonsContracts,
 ];

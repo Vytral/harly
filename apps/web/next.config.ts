@@ -68,8 +68,11 @@ const nextConfig: NextConfig = {
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping
   // them out of development avoids reserving build workers on small machines.
-  experimental:
-    process.env.NODE_ENV === "production"
+  experimental: {
+    // The proxy buffers request bodies and truncates them past 10 MB. A 10 MB
+    // resume sent as base64 (`POST /api/v1/candidates/{id}/files`) is 13.4 MB.
+    proxyClientMaxBodySize: "15mb",
+    ...(process.env.NODE_ENV === "production"
       ? {
           cpus: 2,
           memoryBasedWorkersCount: false,
@@ -86,7 +89,8 @@ const nextConfig: NextConfig = {
           // Keep development predictable across machines. Turbopack's
           // persistent cache can otherwise grow to several GB under .next/dev.
           turbopackFileSystemCacheForDev: false,
-        },
+        }),
+  },
   // Dev only: lets another device on the LAN load dev assets and HMR
   // (hosts from `HARLY_DEV_ORIGINS`, the same list the auth origin check uses).
   allowedDevOrigins: (process.env.HARLY_DEV_ORIGINS ?? "")

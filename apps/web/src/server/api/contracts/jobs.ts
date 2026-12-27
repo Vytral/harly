@@ -79,6 +79,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().optional(),
   status: z.enum(["draft", "open", "closed"]).optional(),
+  updatedSince: z.iso.datetime({ offset: true }).optional(),
 });
 
 export const listJobsContract = defineContract({
@@ -87,7 +88,7 @@ export const listJobsContract = defineContract({
   operationId: "listJobs",
   summary: "List jobs",
   description:
-    "Retrieve a cursor-paginated list of jobs for the workspace. Publishable keys only see jobs that are public on the career page, with public fields only.",
+    "Retrieve a cursor-paginated list of jobs for the workspace. Publishable keys only see jobs that are public on the career page, with public fields only. With `updatedSince` (ignored for publishable keys) the list is ordered by last change, oldest first, instead of newest first.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:read"] },
   access: { records: "scoped" },

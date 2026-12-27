@@ -104,6 +104,52 @@ function extractKey(
 }
 
 /**
+ * What a stored key may do right now: not revoked or expired, its creator still
+ * an active member, and (optionally) both holding `requiredScope`.
+ */
+export async function resolveStoredKey(
+  row: typeof apiKeys.$inferSelect,
+  requiredScope?: ApiScope,
+): Promise<{ type: ApiKeyType; scopes: ApiScope[]; access: ActorAccess }> {
+  if (row.revokedAt) {
+    throw ApiError.unauthorized("This API key has been revoked.");
+  }
+  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
+    throw ApiError.unauthorized("This API key has expired.");
+  }
+
+  // A key acts for the member who created it. Once that person is removed or
+  // deactivated the key stops working, like a SCIM-deprovisioned account. A key
+  // whose creator account no longer exists (created_by_id set to null) is
+  // treated the same way. Their role is read on every request, so a demotion or
+  // a narrower role scope applies to existing keys immediately.
+  const creatorAccess = row.createdById
+    ? await resolveActorAccess(row.workspaceId, row.createdById)
+    : null;
+  if (!creatorAccess) {
+    throw ApiError.unauthorized(
+      "This API key's creator is no longer an active member of the workspace.",
+    );
+  }
+  const keyType = row.type as ApiKeyType;
+  const access: ActorAccess =
+    keyType === "publishable"
+      ? { ...creatorAccess, scope: unrestrictedRoleScope() }
+      : creatorAccess;
+
+  const scopes = (Array.isArray(row.scopes) ? row.scopes : []).filter(
+    (value): value is ApiScope =>
+      typeof value === "string" && isApiScope(value),
+  );
+
+  if (requiredScope) {
+    assertKeyScope({ type: keyType, scopes, access }, requiredScope);
+  }
+
+  return { type: keyType, scopes, access };
+}
+
+/**
  * Authenticate an API key and (optionally) assert a required scope.
  *
  * Secret keys (sk_) must be sent in a header , never accepted from the query
@@ -139,40 +185,7 @@ export async function authenticateApiKey(
   if (!row) {
     throw ApiError.unauthorized("Invalid API key.");
   }
-  if (row.revokedAt) {
-    throw ApiError.unauthorized("This API key has been revoked.");
-  }
-  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
-    throw ApiError.unauthorized("This API key has expired.");
-  }
-
-  // A key acts for the member who created it. Once that person is removed or
-  // deactivated the key stops working, like a SCIM-deprovisioned account. A key
-  // whose creator account no longer exists (created_by_id set to null) is
-  // treated the same way. Their role is read on every request, so a demotion or
-  // a narrower role scope applies to existing keys immediately.
-  const creatorAccess = row.createdById
-    ? await resolveActorAccess(row.workspaceId, row.createdById)
-    : null;
-  if (!creatorAccess) {
-    throw ApiError.unauthorized(
-      "This API key's creator is no longer an active member of the workspace.",
-    );
-  }
-  const keyType = row.type as ApiKeyType;
-  const access: ActorAccess =
-    keyType === "publishable"
-      ? { ...creatorAccess, scope: unrestrictedRoleScope() }
-      : creatorAccess;
-
-  const scopes = (Array.isArray(row.scopes) ? row.scopes : []).filter(
-    (value): value is ApiScope =>
-      typeof value === "string" && isApiScope(value),
-  );
-
-  if (requiredScope) {
-    assertKeyScope({ type: keyType, scopes, access }, requiredScope);
-  }
+  const { type: keyType, scopes, access } = await resolveStoredKey(row, requiredScope);
 
   // Per-key rate limit (F2-07): each key gets its own budget, enforced before
   // any work is done. This is what the in-memory limiter on public routes
