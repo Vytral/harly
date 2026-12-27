@@ -4691,6 +4691,47 @@
       "WorkflowNode": {
         "inputFor": "Invoer voor {kind}",
         "outputFor": "Uitvoer van {kind}: {port}"
+      },
+      "secrets": {
+        "title": "Geheimen voor automatiseringen",
+        "description": "Tokens en wachtwoorden die HTTP-verzoekstappen versturen zonder ze in de automatisering te tonen.",
+        "add": "Nieuw geheim",
+        "addFirst": "Eerste geheim toevoegen",
+        "emptyTitle": "Nog geen geheimen",
+        "emptyDescription": "Bewaar hier een API-token en schrijf {example} in de headers of de body van een HTTP-verzoekstap. De waarde wordt versleuteld opgeslagen en nooit meer getoond.",
+        "encryptionUnavailable": "Versleuteling is niet geconfigureerd, dus geheimen kunnen niet worden opgeslagen. Herstel AI_ENCRYPTION_KEY of stel BETTER_AUTH_SECRET in en herstart Harly.",
+        "meta": "Gemaakt door {name} · bijgewerkt op {date}",
+        "formerMember": "een voormalig lid",
+        "unused": "Geen enkele automatisering gebruikt dit.",
+        "usedInPublished": "(gepubliceerde versie)",
+        "usedInDraft": "(concept)",
+        "usedInBoth": "(gepubliceerde versie en concept)",
+        "replace": "Waarde vervangen",
+        "replaceLabel": "Waarde van {name} vervangen",
+        "edit": "Bewerken",
+        "editLabel": "{name} bewerken",
+        "delete": "Verwijderen",
+        "deleteLabel": "{name} verwijderen",
+        "deleteTitle": "{name} verwijderen?",
+        "deleteInUse": "{count, plural, one {Deze automatisering gebruikt het. Het HTTP-verzoek mislukt totdat het geheim weer bestaat.} other {Deze # automatiseringen gebruiken het. Hun HTTP-verzoeken mislukken totdat het geheim weer bestaat.}}",
+        "deleteUnused": "De waarde wordt verwijderd en kan niet worden hersteld.",
+        "deleteConfirm": "Geheim verwijderen",
+        "deleted": "Geheim verwijderd",
+        "saved": "Geheim opgeslagen",
+        "failed": "Het geheim kon niet worden gewijzigd.",
+        "createTitle": "Nieuw geheim",
+        "replaceTitle": "Waarde van {name} vervangen",
+        "editTitle": "{name} bewerken",
+        "formDescription": "Iedereen die integraties beheert, kan dit geheim in een HTTP-verzoekstap gebruiken.",
+        "replaceDescription": "Volgende verzoeken versturen de nieuwe waarde. De oude kan niet worden hersteld.",
+        "nameLabel": "Naam",
+        "nameHelp": "Begint met een letter; letters, cijfers, koppeltekens en underscores, maximaal 128.",
+        "nameLocked": "Automatiseringen verwijzen naar deze naam, dus die kan niet worden gewijzigd.",
+        "descriptionLabel": "Beschrijving (optioneel)",
+        "valueLabel": "Waarde",
+        "valueHelp": "Minimaal {min} tekens, op één regel. Je kunt de waarde later niet meer lezen.",
+        "cancel": "Annuleren",
+        "save": "Opslaan"
       }
     },
     "candidates": {
@@ -13096,6 +13137,21 @@
           "email": "Duurzame uitgaande wachtrij voor e-mails aan kandidaten",
           "meetingProvider": "Minstens één verbonden provider voor sollicitatiegesprekken of video"
         }
+      },
+      "secrets": {
+        "forbidden": "Je hebt toestemming nodig om integraties te beheren.",
+        "aimForbidden": "Alleen iemand die integraties beheert, kan een HTTP-verzoek dat een geheim verstuurt toevoegen of wijzigen.",
+        "invalidName": "Gebruik een naam die met een letter begint en alleen letters, cijfers, koppeltekens of underscores bevat (maximaal 128).",
+        "descriptionTooLong": "De beschrijving mag maximaal {max} tekens bevatten.",
+        "invalidValueLength": "De waarde moet tussen {min} en {max} tekens lang zijn.",
+        "invalidValueCharacters": "De waarde moet één regel met ASCII-tekens zijn, zonder spaties aan het begin of einde.",
+        "encryptionUnavailable": "Versleuteling is niet geconfigureerd, dus geheimen kunnen niet worden opgeslagen. Herstel AI_ENCRYPTION_KEY of stel BETTER_AUTH_SECRET in en herstart Harly.",
+        "nameTaken": "Er bestaat al een geheim met deze naam.",
+        "notFound": "Dit geheim bestaat niet meer.",
+        "changedElsewhere": "Het is gewijzigd terwijl je ermee bezig was. Controleer het en probeer opnieuw.",
+        "renameInUse": "De naam kan niet worden gewijzigd omdat deze automatiseringen ernaar verwijzen: {names}.",
+        "rateLimited": "Te veel wijzigingen in korte tijd. Wacht een minuut en probeer opnieuw.",
+        "failed": "Het geheim kon niet worden gewijzigd."
       }
     },
     "workspaces": {

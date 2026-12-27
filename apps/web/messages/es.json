@@ -4691,6 +4691,47 @@
       "WorkflowNode": {
         "inputFor": "Entrada de {kind}",
         "outputFor": "Salida de {kind}: {port}"
+      },
+      "secrets": {
+        "title": "Secretos de automatizaciones",
+        "description": "Tokens y contraseñas que los pasos de solicitud HTTP envían sin mostrarlos en la automatización.",
+        "add": "Nuevo secreto",
+        "addFirst": "Añade tu primer secreto",
+        "emptyTitle": "Todavía no hay secretos",
+        "emptyDescription": "Guarda aquí un token de API y escribe {example} en los encabezados o el cuerpo de un paso de solicitud HTTP. El valor se guarda cifrado y no vuelve a mostrarse.",
+        "encryptionUnavailable": "El cifrado no está configurado, así que no se pueden guardar secretos. Corrige AI_ENCRYPTION_KEY o define BETTER_AUTH_SECRET y reinicia Harly.",
+        "meta": "Creado por {name} · actualizado el {date}",
+        "formerMember": "un antiguo miembro",
+        "unused": "Ninguna automatización lo usa.",
+        "usedInPublished": "(versión publicada)",
+        "usedInDraft": "(borrador)",
+        "usedInBoth": "(versión publicada y borrador)",
+        "replace": "Reemplazar valor",
+        "replaceLabel": "Reemplazar el valor de {name}",
+        "edit": "Editar",
+        "editLabel": "Editar {name}",
+        "delete": "Eliminar",
+        "deleteLabel": "Eliminar {name}",
+        "deleteTitle": "¿Eliminar {name}?",
+        "deleteInUse": "{count, plural, one {Esta automatización lo usa y su solicitud HTTP fallará hasta que el secreto vuelva a existir.} other {Estas # automatizaciones lo usan y sus solicitudes HTTP fallarán hasta que el secreto vuelva a existir.}}",
+        "deleteUnused": "El valor se borra y no se puede recuperar.",
+        "deleteConfirm": "Eliminar secreto",
+        "deleted": "Secreto eliminado",
+        "saved": "Secreto guardado",
+        "failed": "No se pudo modificar el secreto.",
+        "createTitle": "Nuevo secreto",
+        "replaceTitle": "Reemplazar el valor de {name}",
+        "editTitle": "Editar {name}",
+        "formDescription": "Quien gestione las integraciones puede usar este secreto en un paso de solicitud HTTP.",
+        "replaceDescription": "Las siguientes solicitudes envían el valor nuevo. El anterior no se puede recuperar.",
+        "nameLabel": "Nombre",
+        "nameHelp": "Empieza por una letra; letras, números, guiones y guiones bajos, hasta 128.",
+        "nameLocked": "Hay automatizaciones que usan este nombre, así que no se puede cambiar.",
+        "descriptionLabel": "Descripción (opcional)",
+        "valueLabel": "Valor",
+        "valueHelp": "Al menos {min} caracteres, en una sola línea. No podrás volver a leerlo.",
+        "cancel": "Cancelar",
+        "save": "Guardar"
       }
     },
     "candidates": {
@@ -13096,6 +13137,21 @@
           "email": "Bandeja de salida duradera de correos a candidatos",
           "meetingProvider": "Al menos un proveedor de entrevistas o vídeo conectado"
         }
+      },
+      "secrets": {
+        "forbidden": "Necesitas permiso para gestionar integraciones.",
+        "aimForbidden": "Solo alguien que gestione las integraciones puede añadir o cambiar una solicitud HTTP que envía un secreto.",
+        "invalidName": "Usa un nombre que empiece por una letra y solo tenga letras, números, guiones o guiones bajos (máximo 128).",
+        "descriptionTooLong": "La descripción puede tener como máximo {max} caracteres.",
+        "invalidValueLength": "El valor debe tener entre {min} y {max} caracteres.",
+        "invalidValueCharacters": "El valor debe ser una sola línea de caracteres ASCII, sin espacios al principio ni al final.",
+        "encryptionUnavailable": "El cifrado no está configurado, así que no se pueden guardar secretos. Corrige AI_ENCRYPTION_KEY o define BETTER_AUTH_SECRET y reinicia Harly.",
+        "nameTaken": "Ya existe un secreto con este nombre.",
+        "notFound": "Este secreto ya no existe.",
+        "changedElsewhere": "Cambió mientras lo estabas editando. Revísalo y vuelve a intentarlo.",
+        "renameInUse": "El nombre no se puede cambiar porque estas automatizaciones lo usan: {names}.",
+        "rateLimited": "Demasiados cambios en poco tiempo. Espera un minuto y vuelve a intentarlo.",
+        "failed": "No se pudo modificar el secreto."
       }
     },
     "workspaces": {
