@@ -2592,7 +2592,8 @@
       "allOffers": "Toutes les offres",
       "offersTitle": "Offres ouvertes",
       "viewPublic": "Voir la page publique",
-      "criteria": "Critères d’évaluation"
+      "criteria": "Critères d’évaluation",
+      "interviewKits": "Guides d'entretien"
     },
     "applicationsTab": {
       "groupsLabel": "Candidatures par étape",
@@ -3628,7 +3629,9 @@
       "aiProvider": "Fournisseur d’IA",
       "emailSetup": "Configuration des e-mails",
       "replyRouting": "Routage des réponses",
-      "jobCriteria": "Critères d’évaluation"
+      "jobCriteria": "Critères d’évaluation",
+      "jobInterviewKits": "Guides d'entretien",
+      "interviewKit": "Guide d'entretien"
     },
     "portalEmailChange": {
       "page": {
@@ -12807,6 +12810,110 @@
         "dismiss": "Non, merci"
       },
       "offNoteSettings": "Non inclus pour l’instant : {features}. Vous pouvez l’activer plus bas, dans les options du portail."
+    },
+    "interviewKits": {
+      "link": "Guide d'entretien",
+      "warnings": {
+        "advice": "Peut toucher un sujet sensible ({topics}). Demandez seulement ce que le poste exige. C'est un conseil fondé sur une liste de mots, pas une vérification juridique.",
+        "topics": {
+          "age": "âge",
+          "graduation_year": "année de diplôme",
+          "gender": "genre",
+          "nationality": "origine ou nationalité",
+          "native_speaker": "langue maternelle",
+          "family": "famille",
+          "health": "santé",
+          "religion": "religion",
+          "appearance": "apparence"
+        }
+      },
+      "view": {
+        "title": "Guide d'entretien",
+        "print": "Imprimer",
+        "tabs": {
+          "kit": "Guide",
+          "resume": "CV"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min prévues",
+        "gap": "La candidature ne montre pas encore d'éléments",
+        "otherCriteria": "Hors de cet entretien",
+        "noKit": "Aucun guide n'est rédigé pour cet entretien. Vous pouvez quand même prendre des notes sur chaque critère.",
+        "notesPrivate": "Vos notes restent dans ce navigateur, visibles par vous seul, jusqu'à leur envoi comme évaluation.",
+        "submit": "Envoyer l'évaluation",
+        "saving": "Enregistrement…",
+        "blocked": {
+          "afterInterviewEnds": "Vous pourrez envoyer après la fin de l'entretien.",
+          "interviewNotHeld": "Cet entretien n'a pas eu lieu."
+        },
+        "download": "Télécharger {file}",
+        "noResume": "Aucun CV n'est enregistré."
+      },
+      "editor": {
+        "title": "Guides d'entretien",
+        "subtitle": "Ce que couvre chaque entretien, les questions à poser et ce qu'aucun entretien ne couvre encore.",
+        "noCriteria": "Publiez d'abord les critères d'évaluation. Les guides s'appuient sur eux.",
+        "toCriteria": "Voir les critères d'évaluation",
+        "coverage": {
+          "title": "Couverture",
+          "none": "Aucun entretien ne le couvre"
+        },
+        "defaultKit": "Toutes les étapes (par défaut)",
+        "removedStage": "Étape supprimée",
+        "kitFor": "Guide pour",
+        "written": "rédigé",
+        "askAi": "Suggérer des questions avec l'IA",
+        "asking": "Réflexion…",
+        "versionHelp": "En enregistrant, le guide est lié à la version {version} des critères. Publier une version plus récente ne modifie pas un guide enregistré.",
+        "outdated": "Ce guide utilise la version {pinned}. La version {current} est publiée ; enregistrer y fait passer le guide.",
+        "intro": "Note aux recruteurs",
+        "private": "Critère privé",
+        "questionLabel": "Question {number} pour {criterion}",
+        "removeQuestion": "Supprimer la question {number} de {criterion}",
+        "addQuestion": "Ajouter une question",
+        "suggestions": "Suggestions ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Votre équipe",
+          "ai": "IA"
+        },
+        "templates": {
+          "skill": {
+            "first": "Parlez-moi d'une tâche récente où vous avez utilisé {label}. Quel était votre rôle ?",
+            "second": "Qu'est-ce qui était difficile avec {label}, et comment l'avez-vous résolu ?"
+          },
+          "experience_years": {
+            "first": "Retracez votre expérience en {label}. Où aviez-vous le plus de responsabilités ?",
+            "second": "Quelle décision concernant {label} prendriez-vous autrement aujourd'hui ?"
+          },
+          "education": {
+            "first": "Comment avez-vous appliqué au travail ce que vous avez appris en {label} ?",
+            "second": "Qu'avez-vous dû apprendre sur le terrain au-delà de {label} ?"
+          },
+          "language": {
+            "first": "Quelles situations professionnelles avez-vous gérées en {label} ?",
+            "second": "Expliquez-moi en {label} un travail récent."
+          },
+          "certification": {
+            "first": "Où avez-vous mis en pratique {label} ?",
+            "second": "Comment entretenez-vous vos connaissances pour {label} ?"
+          },
+          "other": {
+            "first": "Donnez-moi un exemple concret qui illustre {label}.",
+            "second": "Que diraient vos collègues à propos de {label} ?"
+          }
+        },
+        "minutes": "Minutes",
+        "types": "Types d'entretien",
+        "typesHelp": "Aucune sélection : tous les entretiens.",
+        "revealing": "Ce texte reprend un critère privé ou des consignes privées. Les personnes sans accès aux critères ne le verront pas.",
+        "save": "Enregistrer le guide",
+        "saving": "Enregistrement…",
+        "saved": "Guide enregistré",
+        "delete": "Supprimer le guide",
+        "deleteTitle": "Supprimer ce guide ?",
+        "deleteDescription": "Sa note et ses questions sont supprimées. Les évaluations envoyées ne changent pas."
+      }
     }
   },
   "labels": {
@@ -16840,6 +16947,16 @@
         "edited": "Modifiée depuis l’importation.",
         "activity": "A de l’activité depuis l’importation.",
         "other_records": "A d’autres éléments ajoutés depuis l’importation."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Cette étape n'existe plus. Rechargez la page.",
+        "invalid": "Les critères ou les types d'entretien ont changé. Rechargez et vérifiez le guide.",
+        "conflict": "Quelqu'un d'autre a enregistré ce guide entre-temps. Rechargez pour voir sa version.",
+        "no_criteria": "Aucun critère publié sur lequel poser des questions.",
+        "not_configured": "Aucun fournisseur d'IA n'est configuré.",
+        "rate_limited": "Trop de demandes. Patientez quelques minutes."
       }
     }
   },

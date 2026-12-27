@@ -2592,7 +2592,8 @@
       "allOffers": "Todas as propostas",
       "offersTitle": "Propostas abertas",
       "viewPublic": "Ver página pública",
-      "criteria": "Critérios de avaliação"
+      "criteria": "Critérios de avaliação",
+      "interviewKits": "Roteiros de entrevista"
     },
     "applicationsTab": {
       "groupsLabel": "Candidaturas por etapa",
@@ -3628,7 +3629,9 @@
       "aiProvider": "Provedor de IA",
       "emailSetup": "Configuração de e-mail",
       "replyRouting": "Roteamento de respostas",
-      "jobCriteria": "Critérios de avaliação"
+      "jobCriteria": "Critérios de avaliação",
+      "jobInterviewKits": "Roteiros de entrevista",
+      "interviewKit": "Roteiro de entrevista"
     },
     "portalEmailChange": {
       "page": {
@@ -12807,6 +12810,110 @@
         "dismiss": "Não, obrigado"
       },
       "offNoteSettings": "Por enquanto não inclui: {features}. Você pode ativar abaixo, nas opções do portal."
+    },
+    "interviewKits": {
+      "link": "Roteiro de entrevista",
+      "warnings": {
+        "advice": "Pode tocar em um tema sensível ({topics}). Pergunte só o que a vaga exige. É um aconselhamento baseado em uma lista de palavras, não uma verificação jurídica.",
+        "topics": {
+          "age": "idade",
+          "graduation_year": "ano de formatura",
+          "gender": "gênero",
+          "nationality": "origem ou nacionalidade",
+          "native_speaker": "língua materna",
+          "family": "família",
+          "health": "saúde",
+          "religion": "religião",
+          "appearance": "aparência"
+        }
+      },
+      "view": {
+        "title": "Roteiro de entrevista",
+        "print": "Imprimir",
+        "tabs": {
+          "kit": "Roteiro",
+          "resume": "Currículo"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min previstos",
+        "gap": "A candidatura ainda não mostra evidências",
+        "otherCriteria": "Fora desta entrevista",
+        "noKit": "Não há roteiro para esta entrevista. Você ainda pode anotar em cada critério.",
+        "notesPrivate": "Suas notas ficam neste navegador, visíveis só para você, até você enviá-las como avaliação.",
+        "submit": "Enviar avaliação",
+        "saving": "Salvando…",
+        "blocked": {
+          "afterInterviewEnds": "Você poderá enviar depois que a entrevista terminar.",
+          "interviewNotHeld": "Esta entrevista não aconteceu."
+        },
+        "download": "Baixar {file}",
+        "noResume": "Não há currículo no cadastro."
+      },
+      "editor": {
+        "title": "Roteiros de entrevista",
+        "subtitle": "O que cada entrevista cobre, o que perguntar e o que nenhuma cobre ainda.",
+        "noCriteria": "Publique primeiro os critérios de avaliação. Os roteiros se baseiam neles.",
+        "toCriteria": "Ir para os critérios",
+        "coverage": {
+          "title": "Cobertura",
+          "none": "Nenhuma entrevista cobre isto"
+        },
+        "defaultKit": "Todas as etapas (padrão)",
+        "removedStage": "Etapa removida",
+        "kitFor": "Roteiro para",
+        "written": "criado",
+        "askAi": "Sugerir perguntas com IA",
+        "asking": "Pensando…",
+        "versionHelp": "Ao salvar, o roteiro fica ligado à versão {version} dos critérios. Publicar outra versão não altera um roteiro salvo.",
+        "outdated": "Este roteiro usa a versão {pinned}. A versão {current} está publicada; ao salvar, o roteiro passa para ela.",
+        "intro": "Nota para entrevistadores",
+        "private": "Critério privado",
+        "questionLabel": "Pergunta {number} sobre {criterion}",
+        "removeQuestion": "Remover a pergunta {number} de {criterion}",
+        "addQuestion": "Adicionar pergunta",
+        "suggestions": "Sugestões ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Sua equipe",
+          "ai": "IA"
+        },
+        "templates": {
+          "skill": {
+            "first": "Conte sobre uma tarefa recente em que você usou {label}. Qual foi a sua parte?",
+            "second": "O que foi difícil com {label} e como você resolveu?"
+          },
+          "experience_years": {
+            "first": "Percorra sua experiência com {label}. Onde você teve mais responsabilidade?",
+            "second": "Que decisão sobre {label} você tomaria de outra forma hoje?"
+          },
+          "education": {
+            "first": "Como você aplicou no trabalho o que aprendeu em {label}?",
+            "second": "O que você precisou aprender na prática além de {label}?"
+          },
+          "language": {
+            "first": "Que situações de trabalho você resolveu em {label}?",
+            "second": "Explique em {label} um trabalho recente."
+          },
+          "certification": {
+            "first": "Onde você aplicou {label} na prática?",
+            "second": "Como você mantém atualizado o conhecimento de {label}?"
+          },
+          "other": {
+            "first": "Dê um exemplo concreto que mostre {label}.",
+            "second": "O que quem trabalhou com você diria sobre {label}?"
+          }
+        },
+        "minutes": "Minutos",
+        "types": "Tipos de entrevista",
+        "typesHelp": "Nenhum selecionado: todas as entrevistas.",
+        "revealing": "Isto repete o texto de um critério privado ou de uma orientação privada. Quem não pode ler os critérios não verá.",
+        "save": "Salvar roteiro",
+        "saving": "Salvando…",
+        "saved": "Roteiro salvo",
+        "delete": "Excluir roteiro",
+        "deleteTitle": "Excluir este roteiro?",
+        "deleteDescription": "A nota e as perguntas são removidas. As avaliações enviadas não mudam."
+      }
     }
   },
   "labels": {
@@ -16840,6 +16947,16 @@
         "edited": "Editada após a importação.",
         "activity": "Tem atividade após a importação.",
         "other_records": "Tem outros registros adicionados após a importação."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Essa etapa não existe mais. Recarregue a página.",
+        "invalid": "Os critérios ou tipos de entrevista mudaram. Recarregue e confira o roteiro.",
+        "conflict": "Outra pessoa salvou este roteiro nesse meio-tempo. Recarregue para ver a versão dela.",
+        "no_criteria": "Não há critérios publicados sobre os quais perguntar.",
+        "not_configured": "Nenhum provedor de IA está configurado.",
+        "rate_limited": "Muitas solicitações. Aguarde alguns minutos."
       }
     }
   },
