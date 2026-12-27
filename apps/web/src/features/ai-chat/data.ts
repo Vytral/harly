@@ -139,6 +139,11 @@ type PersistInput = {
    */
   mentionedCandidateIds?: string[];
   messages: Array<{ role: string; parts: unknown[] }>;
+  /**
+   * The request ended with a message from the user (new, edited or retried),
+   * rather than continuing an answer.
+   */
+  newQuestion?: boolean;
 };
 
 /** Derive a short conversation title from the first user message's text. */
@@ -328,12 +333,11 @@ export async function persistConversation(input: PersistInput): Promise<void> {
           .where(eq(aiMessages.conversationId, conversationId))
           .orderBy(asc(aiMessages.createdAt), sql`ctid`)
       : [];
-    // The last question and what follows are the turn just made: new text, also
-    // where it replaces a removed message (edit, retry). Only the history before
-    // it can be a stale copy.
-    const turn = messages.map((message) => message.role).lastIndexOf("user");
+    // A new question and its answer are new text, also where they replace a
+    // removed message. Only what comes before them can be a stale copy.
+    const asked = input.newQuestion ? messages.map((message) => message.role).lastIndexOf("user") : -1;
     let kept = messages.map((message, index) => {
-      const before = turn < 0 || index < turn ? stored[index] : undefined;
+      const before = asked < 0 || index < asked ? stored[index] : undefined;
       return before && before.role === message.role && isRemoved(before)
         ? { ...message, parts: before.parts as unknown[] }
         : message;

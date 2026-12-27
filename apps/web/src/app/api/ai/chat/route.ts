@@ -765,6 +765,7 @@ export async function POST(req: Request) {
           userId,
           candidateId,
           mentionedCandidateIds,
+          newQuestion: messages.at(-1)?.role === "user",
           messages: finalMessages.map((m) => ({
             role: m.role,
             parts: m.parts as unknown[],
