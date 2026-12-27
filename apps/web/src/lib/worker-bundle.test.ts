@@ -111,6 +111,14 @@ describe("shortenPaths", () => {
     expect(short).toContain('"/app/settings"');
   });
 
+  it("shortens the folder in configuration written with or without spaces", () => {
+    const config = (folder: string) =>
+      `{"outputFileTracingRoot": "${folder}",repoRoot:"${folder}"};JSON.parse("{\\"root\\":\\"${folder}\\"}")`;
+    const [short] = shortenPaths([config("/home/runner/work")], "/home/runner/work");
+    expect(short).toBe(shortenPaths([config("/app")], "/app")[0]);
+    expect(short).not.toContain("runner");
+  });
+
   it("refuses a bundle that already uses a short path", () => {
     expect(() => shortenPaths([`x("/h/apps/web/a.js","/srv/apps/web/a.js")`], "/srv")).toThrow("already contains");
   });

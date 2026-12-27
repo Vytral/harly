@@ -288,7 +288,7 @@ export function shareManifestEntries(server) {
 
 const directories = ["apps", "node_modules", "packages"];
 // The configuration also records the folder itself.
-const rootSetting = "((?:outputFileTracingRoot|repoRoot|root)\\\\?\"?:\\\\?\")";
+const rootSetting = "((?:outputFileTracingRoot|repoRoot|root)\\\\?\"?:\\s*\\\\?\")";
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
