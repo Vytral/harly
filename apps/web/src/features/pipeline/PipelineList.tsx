@@ -349,9 +349,12 @@ export function PipelineList({
   return (
     <Card className="gap-0 py-0">
       {/* Toolbar: filters, then pill stage tabs */}
-      <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
-        <PipelineFilters />
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-1 pb-4 pt-1">
+        {/* The bar brings its own side padding. */}
+        <div className="sm:px-1">
+          <PipelineFilters />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5">
           <div
             role="tablist"
             aria-label={t("filterByStage")}

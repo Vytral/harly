@@ -8301,7 +8301,7 @@
         "selectAllMatching": "Alle {count} Treffer auswählen",
         "selectLimit": "{count} Treffer. Bis zu {max} können gleichzeitig ausgewählt werden.",
         "selectedShown": "Die {shown} angezeigten wurden ausgewählt. Bis zu {max} können gleichzeitig ausgewählt werden.",
-        "filteredDragHint": "Gefilterte Ansicht: Eine Karte, die du auf eine andere ziehst, landet direkt bei ihr. Ausgeblendete Kandidaten behalten ihre Reihenfolge.",
+        "filteredDragHint": "Gefilterte Ansicht: Eine Karte, die du auf eine andere ziehst, landet direkt bei ihr. Ausgeblendete Kandidaten behalten ihre Reihenfolge. Eine unten abgelegte Karte landet am Ende der Spalte oder, wenn noch nicht alle geladen sind, nach der letzten angezeigten.",
         "partialDragHint": "Spalten sind nur teilweise geladen: Eine unten abgelegte Karte landet direkt hinter der letzten angezeigten."
       }
     },

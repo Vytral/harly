@@ -8301,7 +8301,7 @@
         "selectAllMatching": "Sélectionner les {count} résultats",
         "selectLimit": "{count} résultats. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
         "selectedShown": "Les {shown} affichés sont sélectionnés. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
-        "filteredDragHint": "Vue filtrée : une carte déposée sur une autre se place à côté d’elle, et les candidats masqués gardent leur ordre.",
+        "filteredDragHint": "Vue filtrée : une carte déposée sur une autre se place à côté d’elle, et les candidats masqués gardent leur ordre. Une carte déposée en bas va à la fin de la colonne, ou après la dernière affichée s’il en reste à charger.",
         "partialDragHint": "Des colonnes sont chargées en partie : une carte déposée en bas se place juste après la dernière affichée."
       }
     },

@@ -44,6 +44,7 @@ import {
 } from "@/features/filters/candidate-filter";
 import { loadCandidateRowsAction } from "@/features/filters/actions";
 import { useFacets } from "@/features/filters/use-facets";
+import { useEnumLabels } from "@/lib/enum-labels";
 import { reviewSessionHref } from "@/features/review-session/shared";
 import type { FacetKey, FacetOption } from "@/features/filters/facet-keys";
 import { mergeRows } from "@/features/filters/merge-rows";
@@ -317,6 +318,7 @@ export function CandidatesTable({
   const tChoice = useTranslations("features.candidates.applicationFocus");
   const stageLabel = useStageLabel();
   const statusLabel = useApplicationStatusLabel();
+  const labels = useEnumLabels();
   const router = useRouter();
   const locale = useLocale();
   const canReject = access?.canReject !== false;
@@ -390,7 +392,10 @@ export function CandidatesTable({
         t(value as "active" | "hired" | "rejected" | "withdrawn"),
       ),
     }),
-    select("source", t("source"), fromFacet("source")),
+    select("source", t("source"), {
+      ...fromFacet("source"),
+      options: fromFacet("source").options.map(({ value }) => ({ value, label: labels.applicationSource(value) })),
+    }),
     select("tag", t("tag"), fromFacet("tag")),
     { key: "mine", label: tOwnership("mine"), kind: "toggle" },
     { key: "stalled", label: tOwnership("overSla"), kind: "toggle" },

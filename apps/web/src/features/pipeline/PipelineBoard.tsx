@@ -661,8 +661,9 @@ export function PipelineBoard({
     }
   }
 
+  // The bar brings its own padding, so it cancels the card's.
   const filterBar = (
-    <div className="flex flex-col gap-2">
+    <div className="-mx-4 -mt-3 flex flex-col">
       <PipelineFilters
         end={
           <label className="hidden h-9 items-center gap-2 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
@@ -675,7 +676,7 @@ export function PipelineBoard({
         }
       />
       {search || partial.size > 0 ? (
-        <p className="hidden text-xs text-soft-ink sm:block">
+        <p className="hidden px-4 text-xs text-soft-ink sm:block">
           {search ? tPaging("filteredDragHint") : tPaging("partialDragHint")}
         </p>
       ) : null}

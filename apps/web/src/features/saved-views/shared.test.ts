@@ -20,6 +20,12 @@ describe("saved view query", () => {
   it("normalises names and builds links", () => {
     expect(normalizeViewName("  My   hot \n leads ")).toBe("My hot leads");
     expect(savedViewHref("candidates", "")).toBe("/dashboard/candidates");
-    expect(savedViewHref("pipeline", "job=j1")).toBe("/dashboard/pipeline?job=j1");
+    expect(savedViewHref("pipeline", sanitizeViewQuery("pipeline", "job=j1"))).toBe("/dashboard/pipeline?job=j1");
+  });
+
+  it("keeps the pipeline's shared filters, several values included", () => {
+    expect(sanitizeViewQuery("pipeline", "view=board&tag=a&tag=b&source=referral&stage=s1&sort=name")).toBe(
+      "view=board&stage=s1&source=referral&tag=a&tag=b",
+    );
   });
 });

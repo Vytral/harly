@@ -140,6 +140,26 @@ describe.skipIf(!runPipelineIntegration)("paged pipeline (database)", () => {
     expect(await walk(jobId, ALL_STAGES, "", 7)).toEqual(expected);
   });
 
+  it("keeps each window's cards apart when tabs overlap", async () => {
+    const { jobId, stageId, stages } = await column(4);
+    const other = await fx.addApplication({ stageId: stages.applied!.id, jobId });
+
+    const page = await loadPipelinePageAction({
+      jobId,
+      search: "",
+      windows: [
+        { key: ALL_STAGES, limit: 50 },
+        { key: stageId, limit: 2 },
+        { key: stages.applied!.id, limit: 50 },
+      ],
+    });
+
+    expect(page.windows[ALL_STAGES]).toHaveLength(5);
+    expect(page.windows[stageId]).toEqual((await order(stageId)).slice(0, 2));
+    expect(page.windows[stages.applied!.id]).toEqual([other.applicationId]);
+    expect(page.applications).toHaveLength(5);
+  });
+
   it("filters on the server, several values included, and counts what matches", async () => {
     const { jobId, stageId, stages, ids } = await column(8);
     const rejected = await fx.addApplication({ stageId: stages.rejected!.id, status: "rejected", jobId });

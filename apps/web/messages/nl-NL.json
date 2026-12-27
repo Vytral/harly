@@ -8301,7 +8301,7 @@
         "selectAllMatching": "Alle {count} resultaten selecteren",
         "selectLimit": "{count} resultaten. Je kunt er maximaal {max} tegelijk selecteren.",
         "selectedShown": "De {shown} getoonde zijn geselecteerd. Je kunt er maximaal {max} tegelijk selecteren.",
-        "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde.",
+        "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde. Een kaart die je onderaan neerzet, komt aan het einde van de kolom, of na de laatste getoonde als er nog meer te laden zijn.",
         "partialDragHint": "Kolommen zijn deels geladen: een kaart die je onderaan neerzet, komt direct na de laatste getoonde kaart."
       }
     },

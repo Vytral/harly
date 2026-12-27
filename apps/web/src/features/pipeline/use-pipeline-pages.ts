@@ -24,13 +24,15 @@ type State = {
   epoch: number;
 };
 
-const cardsOf = (page: PipelinePage, key: string) =>
-  key === ALL_STAGES ? page.applications : page.applications.filter((card) => card.currentStageId === key);
-
-const slicesOf = (page: PipelinePage) =>
-  Object.fromEntries(
-    Object.entries(page.cursors).map(([key, cursor]) => [key, { cards: cardsOf(page, key), cursor }]),
+function slicesOf(page: PipelinePage): Record<string, PipelineSlice> {
+  const byId = new Map(page.applications.map((card) => [card.id, card]));
+  return Object.fromEntries(
+    Object.entries(page.windows).map(([key, ids]) => [
+      key,
+      { cards: ids.flatMap((id) => byId.get(id) ?? []), cursor: page.cursors[key] ?? null },
+    ]),
   );
+}
 
 const fresh = (page: PipelinePage, search: string, epoch: number): State => ({
   source: page,
@@ -76,7 +78,7 @@ export function usePipelinePages(jobId: string, search: string, page: PipelinePa
     }));
     // The render already holds everything when nothing was loaded on top of it.
     const covered = windows.every(
-      (window) => window.limit === PIPELINE_PAGE_SIZE && window.key in source.cursors,
+      (window) => window.limit === PIPELINE_PAGE_SIZE && window.key in source.windows,
     );
     try {
       const next = await (covered ? source : loadPipelinePageAction({ jobId, search, windows }));
@@ -125,7 +127,7 @@ export function usePipelinePages(jobId: string, search: string, page: PipelinePa
       // The filter changed or the window was read again while this was on its way.
       if (current.search !== search || (append && slice?.cursor !== asked)) return current;
       const have = new Set(append ? slice!.cards.map((card) => card.id) : []);
-      const added = result.applications.filter((card) => !have.has(card.id));
+      const added = (slicesOf(result)[key]?.cards ?? []).filter((card) => !have.has(card.id));
       const slices = { ...current.slices };
       // A card is in one column only: the newest answer says which.
       if (key !== ALL_STAGES) {

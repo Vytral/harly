@@ -8,6 +8,7 @@ import { Filters, type FilterDef } from "@/components/ui/filters";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
 import type { FacetKey, FacetOption } from "@/features/filters/facet-keys";
 import { useFacets } from "@/features/filters/use-facets";
+import { useEnumLabels } from "@/lib/enum-labels";
 import { PIPELINE_FILTER_KEYS, pipelineSearch } from "@/features/pipeline/filter";
 
 type Key = (typeof PIPELINE_FILTER_KEYS)[number];
@@ -25,6 +26,7 @@ export function PipelineFilters({ end }: { end?: ReactNode }) {
   const tFilter = useTranslations("features.candidateFilters");
   const tOwner = useTranslations("features.candidates.ownership");
   const tOwnership = useTranslations("features.pipeline.ownershipFilters");
+  const labels = useEnumLabels();
   const url = useUrlFilters<Key>(PIPELINE_FILTER_KEYS);
   const { facets, load } = useFacets(
     [...new Set(url.active.map((item) => item.key))].filter(
@@ -43,6 +45,10 @@ export function PipelineFilters({ end }: { end?: ReactNode }) {
     }
     return { options, loading: loaded === "loading" };
   };
+  const named = ({ options, loading }: ReturnType<typeof fromFacet>) => ({
+    options: options.map((option) => ({ ...option, label: labels.applicationSource(option.value) })),
+    loading,
+  });
   const select = (
     key: Key,
     label: string,
@@ -58,7 +64,7 @@ export function PipelineFilters({ end }: { end?: ReactNode }) {
     }),
     { key: "mine", label: tOwnership("mine"), kind: "toggle" },
     { key: "stalled", label: tOwnership("overSla"), kind: "toggle" },
-    select("source", tTable("source"), fromFacet("source"), { optional: true }),
+    select("source", tTable("source"), named(fromFacet("source")), { optional: true }),
     select("tag", tTable("tag"), fromFacet("tag"), { optional: true }),
     select(
       "tagMode",

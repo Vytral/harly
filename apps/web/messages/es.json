@@ -8301,7 +8301,7 @@
         "selectAllMatching": "Seleccionar las {count} coincidencias",
         "selectLimit": "Hay {count} coincidencias. Se pueden seleccionar hasta {max} a la vez.",
         "selectedShown": "Se seleccionaron las {shown} a la vista. Se pueden seleccionar hasta {max} a la vez.",
-        "filteredDragHint": "Vista filtrada: la tarjeta que sueltes sobre otra queda junto a ella y los candidatos ocultos conservan su orden.",
+        "filteredDragHint": "Vista filtrada: la tarjeta que sueltes sobre otra queda junto a ella y los candidatos ocultos conservan su orden. Una tarjeta soltada al final va al final de la columna, o después de la última a la vista si quedan más por cargar.",
         "partialDragHint": "Hay columnas cargadas en parte: una tarjeta soltada al final queda justo después de la última a la vista."
       }
     },

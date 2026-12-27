@@ -106,6 +106,8 @@ export type PipelineData =
       stages: PipelineStage[];
       /** The first cards of each column (board) or of the list's tab. */
       applications: PipelineApplication[];
+      /** Per stage (board) or tab (list): the ids of its cards, in order. */
+      windows: Record<string, string[]>;
       /** Matching applications per stage id, and in all. */
       counts: Record<string, number>;
       total: number;

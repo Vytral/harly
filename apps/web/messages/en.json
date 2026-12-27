@@ -8432,7 +8432,7 @@
         "selectAllMatching": "Select all {count} matching",
         "selectLimit": "{count} match. Up to {max} can be selected at a time.",
         "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time.",
-        "filteredDragHint": "Filtered view: a card you drop onto another goes next to it, and hidden candidates keep their order.",
+        "filteredDragHint": "Filtered view: a card you drop onto another goes next to it, and hidden candidates keep their order. A card dropped at the bottom goes to the end of the column, or after the last one shown if more are not loaded.",
         "partialDragHint": "Columns are partly loaded: a card dropped at the bottom goes right after the last one shown."
       }
     },

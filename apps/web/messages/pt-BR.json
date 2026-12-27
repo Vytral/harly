@@ -8301,7 +8301,7 @@
         "selectAllMatching": "Selecionar todos os {count} resultados",
         "selectLimit": "{count} resultados. É possível selecionar até {max} por vez.",
         "selectedShown": "Os {shown} exibidos foram selecionados. É possível selecionar até {max} por vez.",
-        "filteredDragHint": "Visão filtrada: um cartão solto sobre outro fica ao lado dele, e os candidatos ocultos mantêm a ordem.",
+        "filteredDragHint": "Visão filtrada: um cartão solto sobre outro fica ao lado dele, e os candidatos ocultos mantêm a ordem. Um cartão solto no fim vai para o fim da coluna, ou para depois do último exibido se houver mais a carregar.",
         "partialDragHint": "Há colunas carregadas em parte: um cartão solto no fim fica logo depois do último exibido."
       }
     },

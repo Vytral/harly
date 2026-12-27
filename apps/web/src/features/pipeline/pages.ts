@@ -31,8 +31,10 @@ import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 export type PipelineWindow = { key: string; limit: number; cursor?: string | null };
 
 export type PipelinePage = {
-  /** The cards of every window, each window in column order. */
+  /** The cards of every window, once each, in window then column order. */
   applications: PipelineApplication[];
+  /** Per window key: its card ids, in column order. */
+  windows: Record<string, string[]>;
   /** Matching applications per stage id. */
   counts: Record<string, number>;
   total: number;
@@ -40,7 +42,7 @@ export type PipelinePage = {
   cursors: Record<string, string | null>;
 };
 
-const EMPTY_PAGE: PipelinePage = { applications: [], counts: {}, total: 0, cursors: {} };
+const EMPTY_PAGE: PipelinePage = { applications: [], windows: {}, counts: {}, total: 0, cursors: {} };
 
 /** Column order: pipeline order, newest application first, id. */
 export const pipelineColumnOrder = [
@@ -277,7 +279,8 @@ export async function loadPipelinePage(
   const cards = await readCards(actor, [...new Set(slices.flatMap((slice) => slice.ids))]);
   const counts = Object.fromEntries(countRows.map((row) => [row.stageId, row.value]));
   return {
-    applications: slices.flatMap((slice) => slice.ids.flatMap((id) => cards.get(id) ?? [])),
+    applications: [...new Set(slices.flatMap((slice) => slice.ids))].flatMap((id) => cards.get(id) ?? []),
+    windows: Object.fromEntries(slices.map((slice) => [slice.key, slice.ids])),
     counts,
     total: countRows.reduce((sum, row) => sum + row.value, 0),
     cursors: Object.fromEntries(slices.map((slice) => [slice.key, slice.nextCursor])),
