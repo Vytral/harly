@@ -139,11 +139,11 @@ describe("going back to 0.6", () => {
     });
 
   it.each(NEW_ACTIONS)("sets aside a workflow that uses %s", (type) => {
-    expect(problem(step(type))).toBe(`action ${type}`);
+    expect(problem(step(type))).toEqual({ kind: "action", detail: type });
   });
 
   it("sets aside a wait until a date, and keeps the older waits", () => {
-    expect(problem({ id: "step", type: "delay", mode: "until", until: literal("2027-01-01") })).toBe("wait mode until");
+    expect(problem({ id: "step", type: "delay", mode: "until", until: literal("2027-01-01") })).toEqual({ kind: "waitMode", detail: "until" });
     expect(problem({ id: "step", type: "delay", mode: "duration", durationMs: 1000 })).toBeNull();
   });
 });
