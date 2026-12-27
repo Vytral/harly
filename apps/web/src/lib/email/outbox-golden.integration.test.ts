@@ -397,7 +397,7 @@ const CASES: Case[] = [
     },
   }),
   c("times needed invitation revoked", "interview.times.needed", timesNeeded, { setup: invitationRow({ status: "revoked" }) }),
-  c("unknown kind", "team.digest", { to: "owner@example.test" }),
+  c("unknown kind", "newsletter.weekly", { to: "owner@example.test" }),
 ];
 
 async function html(react: React.ReactElement) {

@@ -37,6 +37,7 @@ export const EXEMPT_EMAILS: Record<string, string> = {
   "interview.interviewer": "Goes to the team.",
   "interview.times.needed": "Goes to the team.",
   "report.scheduled": "Goes to the team.",
+  "team.digest": "Goes to the team.",
   "offer.extended": "A rejection with a delayed email is refused while an offer is out (`delayWithSentOffer`).",
   "offer.reminder": "Only for sent offers, which a held rejection cannot have.",
   "offer.withdrawn": "Only a recruiter withdrawing a sent offer queues it, and a held rejection has none.",

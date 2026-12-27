@@ -102,10 +102,18 @@ export async function notifyTimesNeeded(
       .from(user)
       .where(inArray(user.id, emailed.map((row) => row.userId)));
     for (const to of addresses) {
+      const mode = emailed.find((row) => row.userId === to.userId)!.email.mode;
+      if (mode === "off") continue;
       await enqueueTeamEmail({
         workspaceId: subject.workspaceId,
         userId: to.userId,
-        mode: "now",
+        mode,
+        about: {
+          type: "interview.times_needed",
+          applicationId: subject.applicationId,
+          candidateId: subject.candidateId,
+        },
+        now: subject.noteAt,
         kind: "interview.times.needed",
         payload: {
           recipientUserId: to.userId,
@@ -120,7 +128,7 @@ export async function notifyTimesNeeded(
           candidateUrl: `${getHarlyPublicOrigin()}${href(subject.candidateId)}`,
         },
         dedupeKey: `${dedupeKey}:${to.userId}`,
-        sendAt: new Date(subject.noteAt.getTime() + TIMES_NEEDED_EMAIL_DELAY_MS),
+        notBefore: new Date(subject.noteAt.getTime() + TIMES_NEEDED_EMAIL_DELAY_MS),
       });
     }
   } catch (error) {

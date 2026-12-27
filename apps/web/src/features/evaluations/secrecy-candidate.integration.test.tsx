@@ -121,6 +121,7 @@ const TEAM_KINDS = [
   "interview.interviewer",
   "interview.times.needed",
   "report.scheduled",
+  "team.digest",
 ];
 
 const publicPage = (name: string, load: () => Promise<{ default: unknown }>, params: Record<string, string>) =>

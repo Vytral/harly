@@ -144,17 +144,15 @@ async function proposalTexts(workspaceId: string, proposalId: unknown): Promise<
 }
 
 /**
- * Whether any of `texts` repeats a private criterion (label, synonym, key,
+ * A test for whether text repeats a private criterion (label, synonym, key,
  * anchor) or any criterion's private guidance. With `jobIds` null the whole
  * workspace is searched, and single words are left alone: one job's private
  * skill is another job's ordinary vocabulary.
  */
-async function repeatsPrivateText(
+export async function privateTextMatcher(
   workspaceId: string,
   jobIds: string[] | null,
-  texts: string[],
-): Promise<boolean> {
-  if (texts.length === 0) return false;
+): Promise<(...texts: string[]) => boolean> {
   const rows = await db
     .select({
       isPrivate: evaluationCriteria.isPrivate,
@@ -176,8 +174,7 @@ async function repeatsPrivateText(
         jobIds ? inArray(evaluationRubrics.jobId, jobIds) : isNull(jobs.deletedAt),
       ),
     );
-  const haystack = texts.map(plain).join("|");
-  return rows.some((row) => {
+  const secrets = rows.flatMap((row) => {
     // What the posting already says is not a secret.
     const posting = plain([row.jobTitle, row.jobDescription, row.jobRequirements ?? ""].join("\n"));
     const named = row.isPrivate
@@ -193,16 +190,27 @@ async function repeatsPrivateText(
       ...named.map((term) => ({ term: plain(term), words: 1 })),
       ...guidance.map((term) => ({ term: plain(term), words: 4 })),
     ];
-    return terms.some(({ term, words }) => {
-      const count = term.trim().split(" ").length;
-      return (
-        term.trim().length >= 3 &&
-        count >= Math.max(words, jobIds ? 1 : 2) &&
-        !posting.includes(term) &&
-        haystack.includes(term)
-      );
-    });
+    return terms
+      .filter(({ term, words }) => {
+        const count = term.trim().split(" ").length;
+        return (
+          term.trim().length >= 3 && count >= Math.max(words, jobIds ? 1 : 2) && !posting.includes(term)
+        );
+      })
+      .map(({ term }) => term);
   });
+  return (...texts) => {
+    const haystack = texts.map(plain).join("|");
+    return secrets.some((term) => haystack.includes(term));
+  };
+}
+
+async function repeatsPrivateText(
+  workspaceId: string,
+  jobIds: string[] | null,
+  texts: string[],
+): Promise<boolean> {
+  return texts.length > 0 && (await privateTextMatcher(workspaceId, jobIds))(...texts);
 }
 
 /** False for tools a candidate never reads. */

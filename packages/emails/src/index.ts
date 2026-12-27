@@ -33,6 +33,7 @@ export * from "./templates/ResetPassword";
 export * from "./templates/SignatureInvitation";
 export * from "./templates/SignatureNotice";
 export * from "./templates/StaffMagicLink";
+export * from "./templates/TeamDigest";
 export * from "./templates/VerifyEmail";
 export * from "./templates/WelcomeEmail";
 export * from "./templates/WorkspaceInvitation";

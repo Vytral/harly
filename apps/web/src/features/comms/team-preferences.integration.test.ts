@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import {
   applications,
   candidates,
+  cronRuns,
   customRoles,
   db,
   emailOutbox,
@@ -14,6 +15,7 @@ import {
   notifications,
   subscriptions,
   tasks,
+  teamEmailQueue,
   user,
   workspaceSettings,
 } from "@harly/db";
@@ -332,7 +334,7 @@ describe.skipIf(!runPipelineIntegration)("team preferences and delivery (databas
     expect(row).toMatchObject({ status: "cancelled", sentAt: null });
   });
 
-  it("sends batch and digest choices at once until there is a queue, once per member", async () => {
+  it("queues batch and digest choices, once per member", async () => {
     const { applicationId } = await add();
     as(ids.teammate);
     await updateMyNotificationPreferences({ categories: { new_applications: { email: "digest" } } });
@@ -348,15 +350,26 @@ describe.skipIf(!runPipelineIntegration)("team preferences and delivery (databas
       dedupeKey,
       href: "/dashboard",
       teamEmail: { kind: "application.received.recruiter", payload: (to) => ({ ownerEmail: to.email }) },
+      // A time of this test's own, with a scheduler seen just then.
+      now: new Date(Date.now() + 20 * 86_400_000),
     };
+    const runId = randomUUID();
+    await db
+      .insert(cronRuns)
+      .values({ job: "team-digests", runId, status: "succeeded", durationMs: 1, counters: {}, createdAt: input.now });
     await Promise.all(Array.from({ length: 5 }, () => notify(input)));
     const queued = await db
-      .select({ key: emailOutbox.dedupeKey, sendAt: emailOutbox.sendAt })
-      .from(emailOutbox)
-      .where(eq(emailOutbox.workspaceId, fx.workspaceId));
-    expect(queued.filter((row) => row.key.startsWith(dedupeKey)).sort((a, b) => a.key.localeCompare(b.key))).toEqual(
-      [ids.admin, ids.teammate].map((id) => ({ key: `${dedupeKey}:${id}`, sendAt: null })).sort((a, b) => a.key.localeCompare(b.key)),
+      .select({ userId: teamEmailQueue.userId, mode: teamEmailQueue.mode, outboxId: teamEmailQueue.outboxId })
+      .from(teamEmailQueue)
+      .where(eq(teamEmailQueue.workspaceId, fx.workspaceId));
+    await db.delete(cronRuns).where(eq(cronRuns.runId, runId));
+    expect(queued.sort((a, b) => a.userId.localeCompare(b.userId))).toEqual(
+      [
+        { userId: ids.admin, mode: "batch", outboxId: null },
+        { userId: ids.teammate, mode: "digest", outboxId: null },
+      ].sort((a, b) => a.userId.localeCompare(b.userId)),
     );
+    expect(await db.$count(emailOutbox, sql`${emailOutbox.dedupeKey} like ${`${dedupeKey}%`}`)).toBe(0);
   });
 
   it("tells each member once about a bulk operation that names one key", async () => {

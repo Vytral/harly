@@ -21,7 +21,7 @@ export function addUtcMonths(from: Date, months: number): Date {
 type Wall = { year: number; month: number; day: number; hour: number; minute: number; second: number };
 
 /** The instant at which a zone's wall clock reads `wall` (the later one when the hour repeats). */
-function instantAtWallClock(wall: Wall, timeZone: string): Date {
+export function instantAtWallClock(wall: Wall, timeZone: string): Date {
   const guess = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
   const first = zoneOffsetMs(new Date(guess), timeZone);
   let result = guess - first;

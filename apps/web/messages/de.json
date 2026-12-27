@@ -2592,7 +2592,8 @@
       "allOffers": "Alle Angebote",
       "offersTitle": "Offene Angebote",
       "viewPublic": "Öffentliche Seite ansehen",
-      "criteria": "Bewertungskriterien"
+      "criteria": "Bewertungskriterien",
+      "interviewKits": "Interviewleitfäden"
     },
     "applicationsTab": {
       "groupsLabel": "Bewerbungen nach Phase",
@@ -3629,7 +3630,9 @@
       "aiProvider": "KI-Anbieter",
       "emailSetup": "E-Mail-Einrichtung",
       "replyRouting": "Antwort-Routing",
-      "jobCriteria": "Bewertungskriterien"
+      "jobCriteria": "Bewertungskriterien",
+      "jobInterviewKits": "Interviewleitfäden",
+      "interviewKit": "Interviewleitfaden"
     },
     "portalEmailChange": {
       "page": {
@@ -12715,6 +12718,110 @@
       },
       "offNoteSettings": "Vorerst nicht enthalten: {features}. Du kannst das unten bei den Portal-Optionen einschalten."
     },
+    "interviewKits": {
+      "link": "Interviewleitfaden",
+      "warnings": {
+        "advice": "Das könnte ein heikles Thema berühren ({topics}). Frag nur, was die Stelle verlangt. Das ist ein Hinweis anhand einer Wortliste, keine rechtliche Prüfung.",
+        "topics": {
+          "age": "Alter",
+          "graduation_year": "Abschlussjahr",
+          "gender": "Geschlecht",
+          "nationality": "Herkunft oder Nationalität",
+          "native_speaker": "Muttersprache",
+          "family": "Familie",
+          "health": "Gesundheit",
+          "religion": "Religion",
+          "appearance": "Aussehen"
+        }
+      },
+      "view": {
+        "title": "Interviewleitfaden",
+        "print": "Drucken",
+        "tabs": {
+          "kit": "Leitfaden",
+          "resume": "Lebenslauf"
+        },
+        "minutes": "{count} Min.",
+        "planned": "{count} Min. eingeplant",
+        "gap": "Die Bewerbung zeigt dafür noch keine Belege",
+        "otherCriteria": "Nicht Teil dieses Gesprächs",
+        "noKit": "Für dieses Gespräch gibt es noch keinen Leitfaden. Du kannst trotzdem Notizen zu jedem Kriterium machen.",
+        "notesPrivate": "Deine Notizen bleiben nur für dich in diesem Browser, bis du sie als Bewertung abschickst.",
+        "submit": "Bewertung abschicken",
+        "saving": "Wird gespeichert…",
+        "blocked": {
+          "afterInterviewEnds": "Abschicken kannst du nach dem Gespräch.",
+          "interviewNotHeld": "Dieses Gespräch hat nicht stattgefunden."
+        },
+        "download": "{file} herunterladen",
+        "noResume": "Es ist kein Lebenslauf hinterlegt."
+      },
+      "editor": {
+        "title": "Interviewleitfäden",
+        "subtitle": "Was jedes Gespräch abdeckt, was du fragst und was noch kein Gespräch abdeckt.",
+        "noCriteria": "Veröffentliche zuerst Bewertungskriterien. Die Leitfäden bauen darauf auf.",
+        "toCriteria": "Zu den Bewertungskriterien",
+        "coverage": {
+          "title": "Abdeckung",
+          "none": "Kein Gespräch deckt das ab"
+        },
+        "defaultKit": "Alle Phasen (Standard)",
+        "removedStage": "Entfernte Phase",
+        "kitFor": "Leitfaden für",
+        "written": "angelegt",
+        "askAi": "Fragen mit KI vorschlagen",
+        "asking": "Einen Moment…",
+        "versionHelp": "Beim Speichern wird der Leitfaden an Version {version} der Kriterien gebunden. Eine neuere Version ändert gespeicherte Leitfäden nicht.",
+        "outdated": "Dieser Leitfaden nutzt Kriterienversion {pinned}. Veröffentlicht ist Version {current}; beim Speichern wechselt er dorthin.",
+        "intro": "Hinweis für Interviewer",
+        "private": "Privates Kriterium",
+        "questionLabel": "Frage {number} zu {criterion}",
+        "removeQuestion": "Frage {number} zu {criterion} entfernen",
+        "addQuestion": "Frage hinzufügen",
+        "suggestions": "Vorschläge ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Dein Team",
+          "ai": "KI"
+        },
+        "templates": {
+          "skill": {
+            "first": "Erzähl mir von einer aktuellen Aufgabe, bei der du {label} eingesetzt hast. Was war dein Anteil?",
+            "second": "Was war dabei an {label} schwierig, und wie hast du es gelöst?"
+          },
+          "experience_years": {
+            "first": "Führ mich durch deine Erfahrung mit {label}. Wo hattest du die meiste Verantwortung?",
+            "second": "Welche Entscheidung zu {label} würdest du heute anders treffen?"
+          },
+          "education": {
+            "first": "Wie hast du das Gelernte aus {label} in der Arbeit angewendet?",
+            "second": "Was musstest du über {label} hinaus im Job lernen?"
+          },
+          "language": {
+            "first": "Welche Situationen in der Arbeit hast du auf {label} gemeistert?",
+            "second": "Erklär mir eine aktuelle Arbeit auf {label}."
+          },
+          "certification": {
+            "first": "Wo hast du {label} in der Praxis angewendet?",
+            "second": "Wie hältst du dein Wissen für {label} aktuell?"
+          },
+          "other": {
+            "first": "Gib mir ein konkretes Beispiel, das {label} zeigt.",
+            "second": "Was würden Kolleginnen und Kollegen zu {label} sagen?"
+          }
+        },
+        "minutes": "Minuten",
+        "types": "Gesprächsarten",
+        "typesHelp": "Keine Auswahl: jedes Gespräch.",
+        "revealing": "Das wiederholt den Wortlaut eines privaten Kriteriums oder privater Hinweise. Interviewer ohne Zugriff auf die Kriterien sehen es nicht.",
+        "save": "Leitfaden speichern",
+        "saving": "Wird gespeichert…",
+        "saved": "Leitfaden gespeichert",
+        "delete": "Leitfaden löschen",
+        "deleteTitle": "Diesen Leitfaden löschen?",
+        "deleteDescription": "Hinweis und Fragen werden entfernt. Abgeschickte Bewertungen bleiben unverändert."
+      }
+    },
     "importRuns": {
       "title": "Importe",
       "backToCandidates": "Kandidaten",
@@ -14647,6 +14754,7 @@
         "candidateBulk": "Nachricht an Kandidaten",
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
         "candidateFirstEntryLink": "Neuer Anmeldelink",
+        "teamDigest": "Team-Zusammenfassung",
         "interviewInvitation": "Buchungseinladung",
         "interviewReminder": "Gesprächserinnerung",
         "interviewLinkReady": "Gesprächslink verfügbar",
@@ -17182,6 +17290,16 @@
         "edited": "Seit dem Import bearbeitet.",
         "activity": "Hat seit dem Import Aktivität.",
         "other_records": "Hat seit dem Import weitere Einträge."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Diese Phase gibt es nicht mehr. Lade die Seite neu.",
+        "invalid": "Kriterien oder Gesprächsarten haben sich geändert. Lade neu und prüf den Leitfaden.",
+        "conflict": "Jemand anderes hat den Leitfaden inzwischen gespeichert. Lade neu, um diese Version zu sehen.",
+        "no_criteria": "Es gibt keine veröffentlichten Kriterien, zu denen gefragt werden kann.",
+        "not_configured": "Es ist kein KI-Anbieter eingerichtet.",
+        "rate_limited": "Zu viele Anfragen. Warte ein paar Minuten."
       }
     }
   },

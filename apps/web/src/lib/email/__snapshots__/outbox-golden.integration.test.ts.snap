@@ -1145,6 +1145,35 @@ exports[`outbox golden record > enqueue native.signature.otp: stored payload and
 ]
 `;
 
+exports[`outbox golden record > enqueue newsletter.weekly: stored payload and default dedupe key 1`] = `
+[
+  {
+    "dedupeKey": "beacabeca1f4751f6356d9278549928cb26fb66ea44e3dae3f398b9bd43b8789",
+    "payload": {
+      "candidateEmail": "GOLDEN.CANDIDATE@EXAMPLE.TEST",
+    },
+  },
+  {
+    "dedupeKey": "c55938cee24b2efca71781f1ef0a69d2dc8e8cde0b2b7e80bfad569fb6273822",
+    "payload": {
+      "to": "golden.candidate@example.test",
+    },
+  },
+  {
+    "dedupeKey": "8d42bf6dc3e0c0942e2cf05faf8ba39d6e09be3ad181de04752be0d224541f42",
+    "payload": {
+      "offerId": "0a0a0a0a-0000-4000-8000-000000000004",
+    },
+  },
+  {
+    "dedupeKey": "5b5a9f2bae1996c952e3ea623c12c6cbe0d7cccd7f658db9e9f671dcfd18754f",
+    "payload": {
+      "recipientEmail": "golden.candidate@example.test",
+    },
+  },
+]
+`;
+
 exports[`outbox golden record > enqueue offer.extended: stored payload and default dedupe key 1`] = `
 [
   {
@@ -9631,7 +9660,7 @@ exports[`outbox golden record > unknown kind 1`] = `
   },
   "row": {
     "attempts": 1,
-    "lastError": "Unknown kind: team.digest",
+    "lastError": "Unknown kind: newsletter.weekly",
     "locked": false,
     "providerMessageId": null,
     "retryScheduled": false,

@@ -2592,7 +2592,8 @@
       "allOffers": "Todas las ofertas",
       "offersTitle": "Ofertas abiertas",
       "viewPublic": "Ver página pública",
-      "criteria": "Criterios de puntuación"
+      "criteria": "Criterios de puntuación",
+      "interviewKits": "Guías de entrevista"
     },
     "applicationsTab": {
       "groupsLabel": "Postulaciones por etapa",
@@ -3629,7 +3630,9 @@
       "aiProvider": "Proveedor de IA",
       "emailSetup": "Configuración de correo",
       "replyRouting": "Enrutamiento de respuestas",
-      "jobCriteria": "Criterios de puntuación"
+      "jobCriteria": "Criterios de puntuación",
+      "jobInterviewKits": "Guías de entrevista",
+      "interviewKit": "Guía de entrevista"
     },
     "portalEmailChange": {
       "page": {
@@ -12715,6 +12718,110 @@
       },
       "offNoteSettings": "Por ahora no incluye: {features}. Puedes activarlo abajo, en las opciones del portal."
     },
+    "interviewKits": {
+      "link": "Guía de entrevista",
+      "warnings": {
+        "advice": "Puede tocar un tema delicado ({topics}). Pregunta solo lo que exige el puesto. Es un consejo basado en una lista de palabras, no una revisión legal.",
+        "topics": {
+          "age": "edad",
+          "graduation_year": "año de graduación",
+          "gender": "género",
+          "nationality": "origen o nacionalidad",
+          "native_speaker": "lengua materna",
+          "family": "familia",
+          "health": "salud",
+          "religion": "religión",
+          "appearance": "apariencia"
+        }
+      },
+      "view": {
+        "title": "Guía de entrevista",
+        "print": "Imprimir",
+        "tabs": {
+          "kit": "Guía",
+          "resume": "Currículum"
+        },
+        "minutes": "{count} min",
+        "planned": "{count} min previstos",
+        "gap": "La candidatura aún no muestra evidencias",
+        "otherCriteria": "No forman parte de esta entrevista",
+        "noKit": "No hay guía para esta entrevista. Puedes tomar notas en cada criterio.",
+        "notesPrivate": "Tus notas se guardan en este navegador y solo las ves tú hasta que las envíes como evaluación.",
+        "submit": "Enviar evaluación",
+        "saving": "Guardando…",
+        "blocked": {
+          "afterInterviewEnds": "Podrás enviar cuando termine la entrevista.",
+          "interviewNotHeld": "Esta entrevista no se realizó."
+        },
+        "download": "Descargar {file}",
+        "noResume": "No hay currículum."
+      },
+      "editor": {
+        "title": "Guías de entrevista",
+        "subtitle": "Qué cubre cada entrevista, qué preguntar y qué no cubre ninguna todavía.",
+        "noCriteria": "Publica primero los criterios de puntuación. Las guías se basan en ellos.",
+        "toCriteria": "Ir a los criterios",
+        "coverage": {
+          "title": "Cobertura",
+          "none": "Ninguna entrevista lo cubre"
+        },
+        "defaultKit": "Todas las etapas (por defecto)",
+        "removedStage": "Etapa eliminada",
+        "kitFor": "Guía para",
+        "written": "escrita",
+        "askAi": "Sugerir preguntas con IA",
+        "asking": "Pensando…",
+        "versionHelp": "Al guardar, la guía queda ligada a la versión {version} de los criterios. Publicar otra versión no cambia una guía guardada.",
+        "outdated": "Esta guía usa la versión {pinned}. La publicada es la {current}; al guardar, la guía pasa a ella.",
+        "intro": "Nota para entrevistadores",
+        "private": "Criterio privado",
+        "questionLabel": "Pregunta {number} sobre {criterion}",
+        "removeQuestion": "Quitar la pregunta {number} de {criterion}",
+        "addQuestion": "Añadir pregunta",
+        "suggestions": "Sugerencias ({count})",
+        "sources": {
+          "harly": "Harly",
+          "library": "Tu equipo",
+          "ai": "IA"
+        },
+        "templates": {
+          "skill": {
+            "first": "Cuéntame una tarea reciente en la que usaste {label}. ¿Cuál fue tu parte?",
+            "second": "¿Qué fue difícil con {label} y cómo lo resolviste?"
+          },
+          "experience_years": {
+            "first": "Recorre tu experiencia en {label}. ¿Dónde tuviste más responsabilidad?",
+            "second": "¿Qué decisión sobre {label} tomarías hoy de otra forma?"
+          },
+          "education": {
+            "first": "¿Cómo has aplicado en el trabajo lo aprendido en {label}?",
+            "second": "¿Qué tuviste que aprender en el trabajo más allá de {label}?"
+          },
+          "language": {
+            "first": "¿Qué situaciones de trabajo has resuelto en {label}?",
+            "second": "Explícame en {label} un trabajo reciente."
+          },
+          "certification": {
+            "first": "¿Dónde has aplicado {label} en la práctica?",
+            "second": "¿Cómo mantienes al día tus conocimientos de {label}?"
+          },
+          "other": {
+            "first": "Dame un ejemplo concreto que muestre {label}.",
+            "second": "¿Qué dirían sobre {label} quienes trabajaron contigo?"
+          }
+        },
+        "minutes": "Minutos",
+        "types": "Tipos de entrevista",
+        "typesHelp": "Sin selección: todas las entrevistas.",
+        "revealing": "Repite el texto de un criterio privado o de una orientación privada. Quien no puede leer los criterios no lo verá.",
+        "save": "Guardar guía",
+        "saving": "Guardando…",
+        "saved": "Guía guardada",
+        "delete": "Eliminar guía",
+        "deleteTitle": "¿Eliminar esta guía?",
+        "deleteDescription": "Se borran su nota y sus preguntas. Las evaluaciones enviadas no cambian."
+      }
+    },
     "importRuns": {
       "title": "Importaciones",
       "backToCandidates": "Candidatos",
@@ -14647,6 +14754,7 @@
         "candidateBulk": "Mensaje al candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
         "candidateFirstEntryLink": "Nuevo enlace de acceso",
+        "teamDigest": "Resumen para el equipo",
         "interviewInvitation": "Invitación para reservar",
         "interviewReminder": "Recordatorio de entrevista",
         "interviewLinkReady": "Enlace de entrevista listo",
@@ -17182,6 +17290,16 @@
         "edited": "Editada después de la importación.",
         "activity": "Tiene actividad después de la importación.",
         "other_records": "Tiene otros registros añadidos después de la importación."
+      }
+    },
+    "interviewKits": {
+      "errors": {
+        "not_found": "Esa etapa ya no existe. Recarga la página.",
+        "invalid": "Los criterios o los tipos de entrevista han cambiado. Recarga y revisa la guía.",
+        "conflict": "Otra persona guardó esta guía entretanto. Recarga para ver su versión.",
+        "no_criteria": "No hay criterios publicados sobre los que preguntar.",
+        "not_configured": "No hay ningún proveedor de IA configurado.",
+        "rate_limited": "Demasiadas solicitudes. Espera unos minutos."
       }
     }
   },

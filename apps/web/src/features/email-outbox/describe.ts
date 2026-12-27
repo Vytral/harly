@@ -34,6 +34,7 @@ const KIND_KEYS: Record<string, string> = {
   "candidate.bulk": "candidateBulk",
   "application.repeated.candidate": "applicationAlreadyReceived",
   "candidate.entry.link": "candidateFirstEntryLink",
+  "team.digest": "teamDigest",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {

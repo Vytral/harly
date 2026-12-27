@@ -5,7 +5,14 @@ const mocks = vi.hoisted(() => ({
   authorizeCron: vi.fn(),
   finish: vi.fn(),
   release: vi.fn(),
+  scheduled: vi.fn(),
+  flush: vi.fn(),
 }));
+
+vi.mock("@/features/comms/delivery-status", () => ({
+  teamEmailDeliveryStatus: async () => ({ scheduled: mocks.scheduled() }),
+}));
+vi.mock("@/features/comms/digest", () => ({ flushTeamEmails: mocks.flush }));
 
 vi.mock("next/server", () => ({
   NextResponse: { json: (body: unknown, init?: { status?: number }) => ({ status: init?.status ?? 200, json: async () => body }) },
@@ -30,6 +37,8 @@ describe("POST /api/cron/email-outbox", () => {
     mocks.processEmailOutbox.mockReset();
     mocks.finish.mockReset();
     mocks.release.mockReset();
+    mocks.flush.mockReset();
+    mocks.scheduled.mockReturnValue(true);
     mocks.authorizeCron.mockResolvedValue({ ok: true, release: mocks.release });
     mocks.processEmailOutbox.mockResolvedValue({ processed: 0, sent: 0, failed: 0, skipped: 0 });
   });
@@ -43,5 +52,14 @@ describe("POST /api/cron/email-outbox", () => {
     expect(options.deadlineAt).toBeGreaterThanOrEqual(before + CRON_BUDGET_MS - 1_000);
     expect(options.deadlineAt).toBeLessThanOrEqual(before + CRON_BUDGET_MS + 1_000);
     expect(mocks.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the queued team email itself only when the team-digests job is not running", async () => {
+    await POST({ headers: new Headers() } as never);
+    expect(mocks.flush).not.toHaveBeenCalled();
+
+    mocks.scheduled.mockReturnValue(false);
+    await POST({ headers: new Headers() } as never);
+    expect(mocks.flush).toHaveBeenCalledTimes(1);
   });
 });

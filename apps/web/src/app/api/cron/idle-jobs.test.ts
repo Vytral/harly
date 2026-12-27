@@ -24,11 +24,9 @@ vi.mock("@/server/cron-runs", () => ({
 vi.mock("@/features/candidate-links/service", () => ({ purgeCandidateLinks: async () => 0 }));
 
 import { POST as candidateCare } from "./candidate-care/route";
-import { POST as teamDigests } from "./team-digests/route";
 
 const routes = {
   "candidate-care": candidateCare,
-  "team-digests": teamDigests,
 };
 
 function call(job: keyof typeof routes, authorization?: string) {
