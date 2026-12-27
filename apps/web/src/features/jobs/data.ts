@@ -55,6 +55,7 @@ import {
 import { normalizeValidThrough } from "./valid-through";
 import { normalizeTimeZone } from "@/features/reports/window";
 import { generateUniqueJobSlug } from "./slug";
+import { isUuid } from "@/lib/is-uuid";
 export { generateUniqueJobSlug };
 
 // Branding is sourced from the Better Auth `organization` (name/slug/logo) plus
@@ -342,6 +343,7 @@ export async function listOpenJobsForWorkspaceSlug(workspaceSlug: string) {
 }
 
 export async function getDashboardJob(jobId: string) {
+  if (!isUuid(jobId)) return null;
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
   const [job] = await db

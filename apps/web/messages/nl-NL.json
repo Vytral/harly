@@ -2710,10 +2710,7 @@
     "dashboardReports": {
       "error": {
         "title": "Rapporten konden niet worden geladen",
-        "description": "Er is op deze pagina niets gewijzigd. De cijfers zijn misschien tijdelijk niet beschikbaar, dus probeer het zo dadelijk opnieuw.",
-        "reference": "Referentie: {digest}",
-        "tryAgain": "Opnieuw proberen",
-        "backToDashboard": "Terug naar dashboard"
+        "description": "Er is op deze pagina niets gewijzigd. De cijfers zijn misschien tijdelijk niet beschikbaar, dus probeer het zo dadelijk opnieuw."
       },
       "loading": {
         "label": "Laden…"
@@ -2744,12 +2741,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Er ging iets mis",
-        "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
-        "retry": "Opnieuw proberen",
-        "backToDashboard": "Terug naar dashboard"
+        "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
       },
       "layout": {
         "skipToContent": "Naar inhoud springen"
+      },
+      "notFound": {
+        "title": "We konden dat niet vinden",
+        "description": "Het is mogelijk verwijderd of naar de prullenbak verplaatst, of je hebt geen toegang.",
+        "backToDashboard": "Terug naar het dashboard",
+        "search": "Zoeken"
       }
     },
     "people": {
@@ -3237,6 +3238,25 @@
       "page": {
         "metadataTitle": "Juridisch en privacy · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Pagina niet gevonden",
+      "candidate": "Kandidaat",
+      "job": "Vacature",
+      "newJob": "Nieuwe vacature",
+      "editJob": "Vacature bewerken",
+      "document": "Document",
+      "signDocument": "Document ondertekenen",
+      "person": "Persoon",
+      "template": "E-mailsjabloon",
+      "newTemplate": "Nieuw e-mailsjabloon",
+      "documentTemplate": "Documentsjabloon",
+      "newDocumentTemplate": "Nieuw documentsjabloon",
+      "automation": "Automatisering",
+      "newAutomation": "Nieuwe automatisering",
+      "aiProvider": "AI-provider",
+      "emailSetup": "E-mailinstellingen",
+      "replyRouting": "Antwoordroutering"
     }
   },
   "ui": {
@@ -3569,7 +3589,9 @@
     "safeAction": {
       "offline": "Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
       "failed": "Opslaan is niet gelukt. Probeer het opnieuw.",
-      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw."
+      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw.",
+      "toggleFailed": "Deze instelling kon niet worden gewijzigd.",
+      "requestFailed": "De server is niet bereikbaar. Probeer het opnieuw."
     },
     "timeline": {
       "loading": "Activiteit laden…",

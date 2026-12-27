@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -10,31 +10,27 @@ import { EyeOffIcon } from "lucide-react";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { saveBlindFeedbackEnabledAction } from "@/features/workspaces/blind-feedback-settings-actions";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 /** Workspace switch for blind feedback: others' scorecards stay hidden until you submit yours. */
 export function BlindFeedbackSettingsCard({ enabled }: { enabled: boolean }) {
   const t = useTranslations("features.workspaces.blindFeedbackSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(enabled);
 
   function toggle(next: boolean) {
     setOptimistic(next);
     startToggle(async () => {
-      try {
-        const result = await saveBlindFeedbackEnabledAction(next);
-        if (!result.ok) {
-          setOptimistic(!next);
-          toast.error(result.error ?? t("updateFailed"));
-          return;
-        }
-        toast.success(next ? t("enabled") : t("disabled"));
-        router.refresh();
-      } catch {
+      const result = await saveBlindFeedbackEnabledAction(next);
+      if (!result.ok) {
         setOptimistic(!next);
-        toast.error(t("updateFailed"));
+        toast.error(result.error ?? t("updateFailed"));
+        return;
       }
-    });
+      toast.success(next ? t("enabled") : t("disabled"));
+      router.refresh();
+    }, () => setOptimistic(!next));
   }
 
   return (

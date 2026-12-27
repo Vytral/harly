@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -10,6 +10,7 @@ import { ScanFaceIcon } from "lucide-react";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { saveResumePhotoEnabledAction } from "@/features/workspaces/resume-photo-settings-actions";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 /**
  * Workspace setting, on by default: use the portrait inside a candidate's own
@@ -19,26 +20,21 @@ import { saveResumePhotoEnabledAction } from "@/features/workspaces/resume-photo
 export function ResumePhotoSettingsCard({ enabled }: { enabled: boolean }) {
   const t = useTranslations("features.workspaces.resumePhotoSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(enabled);
 
   function toggle(next: boolean) {
     setOptimistic(next);
     startToggle(async () => {
-      try {
-        const result = await saveResumePhotoEnabledAction(next);
-        if (!result.ok) {
-          setOptimistic(!next);
-          toast.error(result.error ?? t("updateFailed"));
-          return;
-        }
-        toast.success(next ? t("enabled") : t("disabled"));
-        router.refresh();
-      } catch {
+      const result = await saveResumePhotoEnabledAction(next);
+      if (!result.ok) {
         setOptimistic(!next);
-        toast.error(t("updateFailed"));
+        toast.error(result.error ?? t("updateFailed"));
+        return;
       }
-    });
+      toast.success(next ? t("enabled") : t("disabled"));
+      router.refresh();
+    }, () => setOptimistic(!next));
   }
 
   return (

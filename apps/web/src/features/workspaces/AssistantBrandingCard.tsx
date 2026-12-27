@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -12,9 +12,9 @@ import {
   type AssistantBranding,
 } from "@/lib/ai/assistant-branding-shared";
 import { AssistantAvatar } from "@/components/dashboard/HarlyAIContext";
-import { Card } from "@/components/ui/card";
 import { FileDropzone } from "@/components/ui/FileDropzone";
-import { FormFooter } from "@/components/ui/form-footer";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import { Input } from "@/components/ui/input";
 import { SettingRow, SettingRows, SettingSection } from "@/components/ui/setting-row";
@@ -87,7 +87,7 @@ export function AssistantBrandingCard({
   const router = useRouter();
   const nameId = useId();
   const nameHintId = useId();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
 
   const initialUrl =
     branding.assistantAvatar.kind === "upload" ? branding.assistantAvatar.url : "";
@@ -135,11 +135,20 @@ export function AssistantBrandingCard({
   const disabled = !canEdit || saving;
 
   return (
-    <Card className="gap-0 overflow-hidden p-0">
-      <SettingSection
-        title={t("title")}
-        description={t("description")}
-      />
+    <FormSection
+      id="assistant-branding"
+      title={t("title")}
+      header={<SettingSection title={t("title")} description={t("description")} />}
+      action={save}
+      dirty={dirty}
+      saving={saving}
+      onDiscard={discard}
+      error={saveFailure?.message}
+      readOnly={!canEdit}
+      className="gap-0 overflow-hidden p-0"
+      errorClassName="px-5 py-2"
+      footer={{ disabled: invalid, hint: missingUpload ? t("missingUpload") : undefined }}
+    >
       <SettingRows>
         <SettingRow
           title={t("name")}
@@ -242,20 +251,6 @@ export function AssistantBrandingCard({
           />
         </div>
       </SettingRows>
-      {canEdit ? (
-        <FormFooter
-          dirty={dirty}
-          saving={saving}
-          disabled={invalid}
-          onDiscard={discard}
-          onSave={save}
-          hint={
-            missingUpload
-              ? t("missingUpload")
-              : undefined
-          }
-        />
-      ) : null}
-    </Card>
+    </FormSection>
   );
 }

@@ -11,8 +11,14 @@ import { requirePagePermission } from "@/features/workspaces/permissions-server"
 import { getWorkspaceInboundEmailStatus } from "@/lib/email/config";
 import { getMailboxStatus } from "@/lib/mailbox/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.titles.replyRouting");
+}
 
 export default async function ConfigureReplyHandlingPage() {
   await requirePagePermission("settings:edit");

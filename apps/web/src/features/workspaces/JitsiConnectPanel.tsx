@@ -3,7 +3,7 @@
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -34,6 +34,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 function JitsiLogo({ className }: { className?: string }) {
   return <TheSvgLogo slug="jitsi" alt="Jitsi" className={className} />;
@@ -61,7 +63,7 @@ export function JitsiConnectPanel({
   const router = useRouter();
   const isConfigured = Boolean(status.baseUrl);
   const [open, setOpen] = useState(isConfigured);
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const statusTone = providerStatusTone(health, isConfigured
     ? status.enabled
@@ -177,9 +179,11 @@ function JitsiConnectForm({
   const [baseUrl, setBaseUrl] = useState(status.baseUrl ?? "");
   const [enabled, setEnabled] = useState(status.enabled || !status.baseUrl);
   const [test, setTest] = useState<TestState>({ kind: "idle" });
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+
+  const markSaved = useDirtyValues([baseUrl, enabled]);
 
   const isPublicInstance = baseUrl.trim().replace(/\/+$/, "") === "https://meet.jit.si";
 
@@ -208,6 +212,7 @@ function JitsiConnectForm({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
@@ -290,6 +295,8 @@ function JitsiConnectForm({
           </div>
         ) : null}
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         {status.baseUrl ? (

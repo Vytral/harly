@@ -24,8 +24,14 @@ import { summarizeDeliveries } from "@/features/developers/webhook-ui";
 import { isEncryptionConfigured } from "@/lib/crypto";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.developers");
+}
 
 export default async function DevelopersSettingsPage() {
   const tWebhookEvents = await getTranslations("labels.webhooks.events");

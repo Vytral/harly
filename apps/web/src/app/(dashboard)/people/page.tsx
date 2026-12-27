@@ -6,8 +6,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { listPeopleAction } from "@/features/people/actions";
 import { PeopleTable, type PersonListRow } from "@/features/people/PeopleTable";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.people.page.title");
+}
 
 export default async function PeoplePage() {
   await requirePagePermission("members:read");

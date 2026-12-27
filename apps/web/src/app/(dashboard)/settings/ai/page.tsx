@@ -8,8 +8,14 @@ import { AssistantBrandingCard } from "@/features/workspaces/AssistantBrandingCa
 import { buildIntegrationHealthView } from "@/features/integrations/health/model";
 import { getIntegrationHealth } from "@/features/integrations/health/repository";
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.ai");
+}
 
 export default async function AiSettingsPage() {
   await requirePagePermission("settings:edit");

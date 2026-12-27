@@ -4,8 +4,14 @@ import { db, workspaceSettings } from "@harly/db";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { SignatureSettingsCard } from "@/features/workspaces/SignatureSettingsCard";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.signature");
+}
 
 export default async function SignatureSettingsPage() {
   await requirePagePermission("settings:edit");

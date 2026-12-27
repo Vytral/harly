@@ -10,8 +10,14 @@ import {
 } from "@/lib/portal-auth-methods";
 import { getWorkspaceEmailStatus } from "@/lib/email/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.portal");
+}
 
 export default async function PortalSettingsPage() {
   await requirePagePermission("settings:edit");

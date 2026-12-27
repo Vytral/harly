@@ -10,8 +10,14 @@ import { getMailboxStatus } from "@/lib/mailbox/config";
 import { DeliveryLog } from "@/features/email-outbox/DeliveryLog";
 import { SuppressionList } from "@/features/email-outbox/SuppressionList";
 import { listDeliveryLog, listSuppressions } from "@/features/email-outbox/service";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.email");
+}
 
 export default async function EmailSettingsPage() {
   await requirePagePermission("settings:edit");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 /** Share-link icon (streamline:share-link via better-icons). */
 function ShareLinkIcon({ className }: { className?: string }) {
@@ -69,7 +70,7 @@ export function InviteLinkButton({
 }) {
   const t = useTranslations("features.workspaces.inviteLinkButton");
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeToggle();
   const [copied, setCopied] = useState(false);
   // Sacred rule: a shareable link never grants Owner. Promotion is a
   // deliberate act from the members list.

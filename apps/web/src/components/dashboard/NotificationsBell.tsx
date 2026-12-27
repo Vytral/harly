@@ -37,6 +37,7 @@ import {
   headerRoundButton,
 } from "@/components/dashboard/header-styles";
 import { useRealtimeEvent } from "@/components/dashboard/RealtimeProvider";
+import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
 
 type Filter = "all" | "unread";
 
@@ -105,7 +106,7 @@ export function NotificationsBell({
           setError(t("markReadError"));
         }
       }
-      if (item.href) {
+      if (item.href && (await confirmLeave())) {
         router.push(item.href as Route);
       }
       await reloadNotifications();

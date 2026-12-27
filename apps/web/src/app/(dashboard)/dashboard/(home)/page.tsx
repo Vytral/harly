@@ -32,8 +32,14 @@ import { REVIEW_QUEUE_HREF } from "@/features/review/rules";
 import { SampleDataBanner } from "@/features/sample-data/SampleDataBanner";
 import { getSampleDataStatus } from "@/features/sample-data/service";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.home");
+}
 
 /**
  * Home: the recruiter's cockpit, answering "what needs me today".

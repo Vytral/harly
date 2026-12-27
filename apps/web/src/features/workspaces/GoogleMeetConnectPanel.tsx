@@ -4,7 +4,7 @@ import { IntegrationHealthNotice } from "@/features/integrations/health/ui/Integ
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 /**
  * Google Meet shares the Google Calendar OAuth connection (same token, same
@@ -55,8 +56,8 @@ export function GoogleMeetConnectPanel({
   const router = useRouter();
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
-  const [disconnecting, startDisconnect] = useTransition();
-  const [testing, startTest] = useTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const [testing, startTest] = useSafeRequest();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
