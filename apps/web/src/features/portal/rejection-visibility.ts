@@ -117,6 +117,22 @@ export async function asCandidateSees<T extends PortalApplicationState>(
 }
 
 /**
+ * The rejected applications the candidate still sees as before. Anything sent to
+ * them must treat these as still active.
+ */
+export async function rejectionsHeldFromCandidate(
+  workspaceId: string,
+  applicationIds: readonly string[],
+): Promise<Set<string>> {
+  const notices = await rejectionNotices(workspaceId, applicationIds);
+  return new Set(
+    [...notices.values()]
+      .filter((notice) => notice.held && notice.application_status === "rejected")
+      .map((notice) => notice.application_id),
+  );
+}
+
+/**
  * For rejections the candidate has not heard about yet, when they will. Unlike
  * the portal, which never shows a rejection whose email was cancelled, this ends
  * at the due time either way: what waits for the notice must not wait forever.

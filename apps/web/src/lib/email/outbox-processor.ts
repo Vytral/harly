@@ -1,4 +1,5 @@
 import { translatorFor } from "@/i18n/translator";
+import { asCandidateSees, rejectionsHeldFromCandidate } from "@/features/portal/rejection-visibility";
 import { interviewModeTitle, interviewTypeTitle } from "@/features/interviews/shared";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
@@ -2011,7 +2012,24 @@ async function deliverPipelineEmail(
   // The email is queued when the change happens and may be sent minutes or
   // hours later (retries, a deferred rejection). Only send it while it is still
   // true, and describe the stage as it is named for candidates now.
-  const application = await loadApplicationEmailState(row.workspaceId, p.applicationId);
+  let application = await loadApplicationEmailState(row.workspaceId, p.applicationId);
+  // A stage update queued before a rejection the candidate has not heard about
+  // still goes out: keeping it back would tell them something happened.
+  if (isStage && application?.status === "rejected") {
+    const [seen] = await asCandidateSees(row.workspaceId, [
+      { id: p.applicationId, status: application.status, currentStageId: application.stageId, updatedAt: new Date() },
+    ]);
+    if (seen?.status === "active") {
+      application = {
+        ...application,
+        status: "active",
+        stageId: seen.currentStageId ?? application.stageId,
+        // The stored stage is the rejected one: name it as it was queued.
+        stageName: p.stageName ?? "",
+        candidateStageName: p.stageName ?? "",
+      };
+    }
+  }
   const verdict = judgePipelineEmail({
     type: isStage ? "stage" : "rejected",
     application,
@@ -2237,6 +2255,7 @@ async function currentInterviewState(
   if (!interviewId) return null;
   const [state] = await database
     .select({
+      applicationId: interviews.applicationId,
       status: interviews.status,
       scheduledAt: interviews.scheduledAt,
       updatedAt: interviews.updatedAt,
@@ -2246,7 +2265,12 @@ async function currentInterviewState(
     .innerJoin(applications, eq(applications.id, interviews.applicationId))
     .where(and(eq(interviews.id, interviewId), eq(interviews.workspaceId, workspaceId)))
     .limit(1);
-  return state ?? null;
+  if (!state) return null;
+  // Reminders and cancellations read as usual while a rejection is held.
+  const held =
+    state.applicationStatus === "rejected" &&
+    (await rejectionsHeldFromCandidate(workspaceId, [state.applicationId])).has(state.applicationId);
+  return held ? { ...state, applicationStatus: "active" as const } : state;
 }
 
 async function cancelStaleInterviewEmail(
