@@ -65,11 +65,17 @@ Typical examples:
   <Step title="Add conditions">
     Narrow the trigger with conditions:
 
-    - **Job** — only fire for a specific job or department.
-    - **Stage** — only fire when entering a specific pipeline stage.
-    - **Status** — only fire when a field has a specific value.
-    - **AI score** — after an `ai_score` action, branch on `ai.score` such as
-      `ai.score < 50` or `ai.score >= 80`.
+    | Condition | Field | Notes |
+    | --- | --- | --- |
+    | **Current stage** | `application.stageKind` or `application.currentStageId` | A kind (such as Interview) applies to every job and survives renames; an id is one job's stage |
+    | **Candidate tag** | `candidate.tagLabels` | Use `includes`, `match_any`, `is_set` or `is_empty` |
+    | **Source** | `application.source` | Where the application came from |
+    | **Job** | `job.title`, `job.department`, `job.location` | |
+    | **Job level** | `job.experienceLevel` | The experience text set on the job |
+    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80` |
+
+    A field is only available when the event carries that record: `application.*`
+    conditions need an application trigger.
 
     Conditions prevent a notification workflow from firing on every job in the
     workspace when you only want it for one department.
@@ -121,6 +127,22 @@ activated transactionally and receives a new capability through the durable
 email outbox. Intermediate PDF versions and evidence are retained; the
 document remains `pending` and an automation wait does not continue until the
 last required signer completes.
+
+## Conditions that can never match
+
+Before 0.6.5 the builder offered `application.stage`, `candidate.tags`,
+`candidate.source` and `job.seniority`, which no record holds. A condition on a
+missing field never matches (`is empty` always does), and published workflows
+keep behaving that way after the upgrade.
+
+The workflow list and the builder mark these conditions, the Test tab explains
+them, and **Use ... instead** replaces one in the draft. Check the value it
+leaves, since a stage must be chosen again, then request approval and publish.
+
+Publishing refuses a new condition on a missing field, or one without a chosen
+value. Clauses that are already live can be published again unchanged. Drafts,
+MCP and AI proposals are still saved, and report the problem as a validation
+issue; a proposal cannot be applied until it is fixed.
 
 ## Reliability and run history
 

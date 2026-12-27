@@ -14,6 +14,7 @@ import {
   listAutomationToolManifestsV2,
 } from "./registry";
 import {
+  validateConditionFields,
   validateGraphForPublish,
   deduplicateValidationIssues,
 } from "./publish-validation";
@@ -317,12 +318,13 @@ export async function getAutomationAiContext(input: {
     graph: workflow.graph,
     layout: workflow.layout,
     ...(subgraph ? { subgraph } : {}),
-    validationIssues: deduplicateValidationIssues(
-      validateGraphForPublish(
+    validationIssues: deduplicateValidationIssues([
+      ...validateGraphForPublish(
         { name: workflow.name, graph: workflow.graph },
         getAutomationTool,
       ),
-    ),
+      ...validateConditionFields(workflow.graph),
+    ]),
     tools: listAutomationToolManifests(),
     toolsV2: listAutomationToolManifestsV2(),
   };
@@ -400,10 +402,6 @@ export async function prepareAutomationProposal(input: {
   }
   // validateGraphForPublish already performs validateGraph(graph) internally;
   // deduplicateValidationIssues guarantees stable unique issues (AI08).
-  const issues = deduplicateValidationIssues(
-    validateGraphForPublish({ name: input.name, graph }, getAutomationTool),
-  );
-
   let baseRevision: number | null = null;
   let baseContentHash: string | null = null;
   let baseGraph: WorkflowGraphV2 | null = null;
@@ -438,6 +436,10 @@ export async function prepareAutomationProposal(input: {
     baseDescription = workflow.description;
     baseOperationalPolicy = workflowOperationalPolicy(workflow);
   }
+  const issues = deduplicateValidationIssues([
+    ...validateGraphForPublish({ name: input.name, graph }, getAutomationTool),
+    ...validateConditionFields(graph, baseGraph),
+  ]);
   const name = input.name.trim().slice(0, 120) || "Untitled automation";
   const description = input.description?.slice(0, 2000) ?? null;
   const diff = diffAutomationProposal({

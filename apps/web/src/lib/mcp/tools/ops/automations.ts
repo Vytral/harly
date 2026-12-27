@@ -23,6 +23,7 @@ import {
   setWorkspaceAutomationEnabledAction,
   toggleWorkflowAction,
 } from "@/features/automations/actions";
+import { CONDITION_FIELD_GUIDE } from "@/features/automations/condition-fields";
 import { getWorkspaceAutomationPolicy } from "@/features/automations/data";
 import {
   applyAutomationProposal,
@@ -188,7 +189,7 @@ async function currentContext(workflowId: string, userId: string, workspaceId: s
 }
 
 const PLAN_GUIDE =
-  "plan = { version: 1, name, description?, trigger: { event, filter: { field: value } }, steps?: [{ id, actionType, input: { ... }, name?, failurePolicy?: 'stop'|'route_error'|'continue' }], flow?: ordered items of { kind:'action', step } | { kind:'branch', id, conditions, trueFlow, falseFlow } | { kind:'delay', id, mode:'duration'|'next_local', durationMs } | { kind:'approval', id, eligibleActorIds, rule:'any'|'all', approvedFlow, rejectedFlow, expiredFlow } | { kind:'wait', id, waitKind:'event'|'document_package', eventName, matchedFlow, expiredFlow }, operationalPolicy? }. Prefer `flow` when order matters. Ids are alphanumeric. Valid trigger events and actionTypes with their inputs come from automations_catalog; stage, member, template and document ids come from automations_resolve_resources. Never invent ids.";
+  "plan = { version: 1, name, description?, trigger: { event, filter: { field: value } }, steps?: [{ id, actionType, input: { ... }, name?, failurePolicy?: 'stop'|'route_error'|'continue' }], flow?: ordered items of { kind:'action', step } | { kind:'branch', id, conditions, trueFlow, falseFlow } | { kind:'delay', id, mode:'duration'|'next_local', durationMs } | { kind:'approval', id, eligibleActorIds, rule:'any'|'all', approvedFlow, rejectedFlow, expiredFlow } | { kind:'wait', id, waitKind:'event'|'document_package', eventName, matchedFlow, expiredFlow }, operationalPolicy? }. Prefer `flow` when order matters. Ids are alphanumeric. Valid trigger events, condition fields, and actionTypes with their inputs come from automations_catalog; stage, member, template and document ids come from automations_resolve_resources. Never invent ids.";
 
 export const automationsTools: McpToolDefinition[] = [
   // ----- Reads ---------------------------------------------------------------
@@ -283,6 +284,7 @@ export const automationsTools: McpToolDefinition[] = [
       }
       return {
         triggers: [...WORKFLOW_EVENTS],
+        conditionFields: [...CONDITION_FIELD_GUIDE],
         actions: manifests
           .filter((manifest) => !input.category || manifest.category === input.category)
           .map((manifest) => ({

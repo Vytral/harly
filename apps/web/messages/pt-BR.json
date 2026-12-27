@@ -3869,7 +3869,8 @@
         "close": "Fechar",
         "recipeCount": "{count, plural, one {# automação} other {# automações}}",
         "noRecipesTitle": "Nenhuma automação ainda",
-        "browseTemplates": "Ver modelos"
+        "browseTemplates": "Ver modelos",
+        "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Precisa da sua aprovação",
@@ -4013,7 +4014,29 @@
         "candidateSource": "Origem do candidato",
         "scorePlaceholder": "Pontuação (0-100)",
         "listPlaceholder": "um, dois, três",
-        "valuePlaceholder": "Valor"
+        "valuePlaceholder": "Valor",
+        "stageKinds": {
+          "applied": "Inscrito",
+          "screening": "Triagem",
+          "interview": "Entrevista",
+          "offer": "Proposta",
+          "hired": "Contratado",
+          "rejected": "Rejeitado",
+          "withdrawn": "Retirado",
+          "custom": "Personalizada"
+        },
+        "anyStageOfKind": "Qualquer etapa deste tipo",
+        "specificStage": "Etapa de uma vaga específica",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} não existe, por isso esta condição nunca pode ser atendida.",
+          "always": "{field} não existe, então está sempre vazio e esta condição é sempre atendida.",
+          "draftOnly": "A substituição altera apenas o rascunho. Confira o valor e depois publique.",
+          "replace": "Usar {field}",
+          "remove": "Nenhum campo guarda essa informação. Remova a condição ou escolha outro campo.",
+          "banner": "Algumas condições usam campos que não existem: {fields}.",
+          "review": "Revisar"
+        }
       },
       "documentItemsEditor": {
         "hint": "Cada item vira uma solicitação no portal.",
@@ -11547,7 +11570,11 @@
         "scoreRejectionApprovalRequired": "Uma automação não pode reprovar um candidato nem apagar os dados dele com base em uma pontuação ou recomendação de avaliação sem a aprovação de uma pessoa. Adicione uma etapa de aprovação entre a pontuação e esta ação.",
         "actionUnavailable": "{action} não está disponível para execução.",
         "actionIssue": "Ação {index}: {message}",
-        "graphInvalid": "O grafo do fluxo não é válido: {detail}"
+        "graphInvalid": "O grafo do fluxo não é válido: {detail}",
+        "conditionFieldReplaced": "O campo de condição {field} não existe. Use {replacement}.",
+        "conditionFieldUnknown": "O campo de condição {field} não existe. Remova a condição.",
+        "conditionValueMissing": "Escolha um valor para a condição em {field}.",
+        "conditionOperatorUnsupported": "{field} é uma lista. Use um operador como “inclui” ou “está definido”."
       },
       "lifecycle": {
         "stages": {
@@ -12927,7 +12954,9 @@
           "wouldRunClock": "Seria executado aqui. O relógio virtual avançou {minutes} min. Nenhum efeito externo foi realizado.",
           "wouldRun": "Seria executado aqui. Nenhum efeito externo foi realizado.",
           "actionUnavailable": "O grafo contém uma ação que não está disponível neste ambiente de execução.",
-          "sampleFilterMismatch": "O evento de exemplo não passou no filtro do gatilho."
+          "sampleFilterMismatch": "O evento de exemplo não passou no filtro do gatilho.",
+          "deadFieldNever": "{field} não existe, por isso essa condição nunca é atendida.",
+          "deadFieldAlways": "{field} não existe, por isso essa condição é sempre atendida."
         },
         "noCandidateToPreview": "Nenhum candidato encontrado para visualizar.",
         "candidateNotFound": "Candidato não encontrado.",

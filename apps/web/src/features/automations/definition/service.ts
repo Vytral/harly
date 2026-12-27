@@ -33,7 +33,10 @@ import { graphToLegacy, legacyToGraph } from "./legacy-adapter";
 import type { EditorLayout, LegacyRecipe, WorkflowGraphV2 } from "./schema-v2";
 import { emptyCanvasGraph, emptyLayout, parseGraph } from "./schema-v2";
 import { validateGraph } from "./validate";
-import { validateGraphForPublish } from "../publish-validation";
+import {
+  validateConditionFields,
+  validateGraphForPublish,
+} from "../publish-validation";
 import { listAutomaticEraseNodeIds } from "../erase-policy";
 
 export type HydratedWorkflow = WorkflowDefinition & {
@@ -88,12 +91,34 @@ function hasDraftChanges(
   return draft.contentHash !== liveHash;
 }
 
+/** The graph that is live now, or null for a workflow never published. */
+async function loadLiveGraph(
+  tx: DbTx | typeof db,
+  def: WorkflowDefinition,
+): Promise<WorkflowGraphV2 | null> {
+  if (!def.publishedAt) return null;
+  if (def.publishedVersionId) {
+    const [row] = await tx
+      .select({ graph: workflowDefinitionVersions.graph })
+      .from(workflowDefinitionVersions)
+      .where(
+        and(
+          eq(workflowDefinitionVersions.id, def.publishedVersionId),
+          eq(workflowDefinitionVersions.workspaceId, def.workspaceId),
+        ),
+      )
+      .limit(1);
+    if (row?.graph) return parseStoredGraph(row.graph);
+  }
+  return legacyToGraph(recipeFromDefinition(def));
+}
+
 async function publishIssues(
-  name: string,
+  def: WorkflowDefinition,
   graph: WorkflowGraphV2,
-  workspaceId: string,
   database: DbTx | typeof db = db,
 ) {
+  const { name, workspaceId } = def;
   const t = await getTranslations("server.automations.definitionService");
   const { getAutomationTool } = await import("../registry");
   const { rejectingMoveNodeIds } = await import("../score-rejection-guard");
@@ -101,6 +126,9 @@ async function publishIssues(
     { name, graph },
     getAutomationTool,
     await rejectingMoveNodeIds(graph, workspaceId, database),
+  );
+  issues.push(
+    ...validateConditionFields(graph, await loadLiveGraph(database, def)),
   );
   const automaticEraseIds = listAutomaticEraseNodeIds(graph);
   if (automaticEraseIds.length === 0) return issues;
@@ -573,7 +601,7 @@ export async function requestDraftApproval(input: {
       );
     }
     const graph = parseStoredGraph(draft.graph);
-    const issues = await publishIssues(def.name, graph, def.workspaceId, tx);
+    const issues = await publishIssues(def, graph, tx);
     if (issues.length > 0) {
       throw ApiError.unprocessable(
         t("notReadyToPublish"),
@@ -751,7 +779,7 @@ export async function publishDraft(input: {
       );
     }
     const graph = parseStoredGraph(draft.graph);
-    const issues = await publishIssues(def.name, graph, def.workspaceId, tx);
+    const issues = await publishIssues(def, graph, tx);
     if (issues.length > 0) {
       throw ApiError.unprocessable(
         t("notReadyToPublish"),

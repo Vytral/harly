@@ -58,7 +58,7 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
         {
           type: "and",
           children: [
-            { type: "leaf", field: { kind: "job", path: "seniority" }, op: "eq", value: "junior" },
+            { type: "leaf", field: { kind: "job", path: "experienceLevel" }, op: "contains", value: "junior" },
             { type: "leaf", field: { kind: "ai", path: "score" }, op: "lt", value: 40 },
           ],
         },
