@@ -23,7 +23,7 @@ export const ADDED_WEBHOOK_EVENTS = {
   "criteria.published": { status: "planned", label: "Evaluation criteria published" },
   "document_request.completed": { status: "planned", label: "Document request completed" },
   "email.delivery_failed": { status: "planned", label: "Email delivery failed" },
-  "evaluation.reviewed": { status: "planned", label: "Evaluation reviewed" },
+  "evaluation.reviewed": { status: "live", label: "Evaluation reviewed" },
   "evaluation_run.completed": { status: "planned", label: "Evaluation run completed" },
   "feedback.requested": { status: "planned", label: "Feedback requested" },
   "import.completed": { status: "planned", label: "Import completed" },

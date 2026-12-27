@@ -117,6 +117,9 @@ const payloadSchemas = {
           id: z.string(),
           // Null when there is not enough information to score.
           score: z.number().nullable(),
+          // A metric separate from the score; its meaning is the basis.
+          evidenceCoverage: z.number().nullable().optional(),
+          evidenceCoverageBasis: z.string().nullable().optional(),
           recommendation: z.string(),
           source: z.string().optional(),
         })

@@ -414,6 +414,8 @@ export async function notifyInboxEvent(
 ): Promise<void> {
   // Editing a job is not news for the team; publishing and closing are.
   if (event === "job.updated") return;
+  // Nor is a verdict review; it is for integrations.
+  if (event === "evaluation.reviewed") return;
   try {
     const { candidateName, jobTitle } = extractIds(data);
     const body = buildDetail(candidateName, jobTitle);
