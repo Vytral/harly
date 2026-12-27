@@ -28,6 +28,7 @@ const KIND_KEYS: Record<string, string> = {
   "report.scheduled": "reportScheduled",
   "automation.email": "automationEmail",
   "candidate.bulk": "candidateBulk",
+  "team.digest": "teamDigest",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {

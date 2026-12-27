@@ -13818,7 +13818,8 @@
         "reportScheduled": "Ingepland rapport",
         "automationEmail": "E-mail uit automatisering",
         "offerReminder": "Herinnering voor aanbod",
-        "candidateBulk": "Bericht aan kandidaat"
+        "candidateBulk": "Bericht aan kandidaat",
+        "teamDigest": "Teamoverzicht"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",

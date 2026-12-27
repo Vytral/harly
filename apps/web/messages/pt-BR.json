@@ -13818,7 +13818,8 @@
         "reportScheduled": "Relatório agendado",
         "automationEmail": "E-mail de automação",
         "offerReminder": "Lembrete de proposta",
-        "candidateBulk": "Mensagem ao candidato"
+        "candidateBulk": "Mensagem ao candidato",
+        "teamDigest": "Resumo para a equipe"
       },
       "summary": {
         "applicationFallback": "Candidatura",

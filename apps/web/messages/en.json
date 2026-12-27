@@ -13818,7 +13818,8 @@
         "reportScheduled": "Scheduled report",
         "automationEmail": "Automation email",
         "offerReminder": "Offer reminder",
-        "candidateBulk": "Message to candidate"
+        "candidateBulk": "Message to candidate",
+        "teamDigest": "Team digest"
       },
       "summary": {
         "applicationFallback": "Application",
