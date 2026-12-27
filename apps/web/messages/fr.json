@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Au moins une méthode de connexion doit rester activée et utilisable. Activez le mot de passe ou les codes d’accès, ou terminez d’abord la configuration de l’e-mail ou d’OAuth."
+        "noUsableMethod": "Au moins une méthode de connexion doit rester activée et utilisable. Activez le mot de passe ou les codes d’accès, ou terminez d’abord la configuration de l’e-mail ou d’OAuth.",
+        "noWayForNewCandidates": "Les nouveaux candidats ne pourraient pas entrer : sans e-mail sortant, ils ne peuvent pas obtenir de mot de passe. Gardez les codes d’accès ou un fournisseur de connexion activé, ou configurez l’e-mail."
       },
       "applicationProgress": {
         "orgFallback": "L’équipe",

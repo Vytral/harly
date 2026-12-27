@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af."
+        "noUsableMethod": "Er moet minstens één aanmeldmethode ingeschakeld en bruikbaar blijven. Schakel wachtwoord of toegangscodes in, of rond eerst de configuratie van e-mail of OAuth af.",
+        "noWayForNewCandidates": "Nieuwe kandidaten zouden niet kunnen inloggen: zonder uitgaande e-mail kunnen ze geen wachtwoord krijgen. Houd toegangscodes of een inlogprovider ingeschakeld, of stel e-mail in."
       },
       "applicationProgress": {
         "orgFallback": "Het team",

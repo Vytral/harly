@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth."
+        "noUsableMethod": "Pelo menos um método de login deve continuar ativo e utilizável. Ative senha ou códigos de acesso, ou conclua primeiro a configuração de e-mail ou OAuth.",
+        "noWayForNewCandidates": "Novos candidatos não teriam como entrar: sem e-mail de saída, eles não conseguem obter uma senha. Mantenha os códigos de acesso ou um provedor de login ativado, ou configure o e-mail."
       },
       "applicationProgress": {
         "orgFallback": "A equipe",

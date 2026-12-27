@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Mindestens eine Anmeldemethode muss aktiv und nutzbar bleiben. Aktiviere zuerst Passwort oder Zugangscodes, oder schließe die Einrichtung von E-Mail oder OAuth ab."
+        "noUsableMethod": "Mindestens eine Anmeldemethode muss aktiv und nutzbar bleiben. Aktiviere zuerst Passwort oder Zugangscodes, oder schließe die Einrichtung von E-Mail oder OAuth ab.",
+        "noWayForNewCandidates": "Neue Bewerbende kämen nicht hinein: Ohne ausgehende E-Mail erhalten sie kein Passwort. Lass Zugangscodes oder einen Anmeldeanbieter aktiviert oder richte E-Mail ein."
       },
       "applicationProgress": {
         "orgFallback": "Das Team",

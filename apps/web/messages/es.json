@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Debe quedar activado al menos un método de inicio de sesión que funcione. Activa la contraseña o los códigos de acceso, o termina antes de configurar el correo o OAuth."
+        "noUsableMethod": "Debe quedar activado al menos un método de inicio de sesión que funcione. Activa la contraseña o los códigos de acceso, o termina antes de configurar el correo o OAuth.",
+        "noWayForNewCandidates": "Las nuevas personas candidatas no podrían entrar: sin correo saliente no pueden obtener una contraseña. Mantén los códigos de acceso o un proveedor de inicio de sesión, o configura el correo."
       },
       "applicationProgress": {
         "orgFallback": "El equipo",

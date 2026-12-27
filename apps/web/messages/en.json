@@ -13959,7 +13959,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first."
+        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first.",
+        "noWayForNewCandidates": "New candidates would have no way in: without outgoing email they cannot get a password. Keep access codes or a sign-in provider enabled, or set up email."
       },
       "applicationProgress": {
         "orgFallback": "The team",
