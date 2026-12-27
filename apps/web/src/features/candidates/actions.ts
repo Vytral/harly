@@ -13,7 +13,6 @@ import {
   activityEvents,
   applications,
   candidates,
-  candidateFiles,
   candidateNotes,
   candidateTags,
   jobStages,
@@ -97,10 +96,8 @@ import {
   allowedResumeContentTypes,
   maxResumeFileSize,
 } from "@/lib/storage-validation";
-import {
-  hasParsedResumeDetails,
-  parseCandidateFileDetails,
-} from "./resume-details";
+import { findCandidateFileByHash, recordCandidateFile } from "./record-file";
+import { parseCandidateFileDetails } from "./resume-details";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isCandidateEmailConflict } from "./create-candidate-errors";
 import { createApplicationInTx } from "@/features/applications/create-application";
@@ -1200,43 +1197,6 @@ export async function updateCandidateAvatarAction(input: {
   }
 }
 
-const candidateFileHashColumns = {
-  id: candidateFiles.id,
-  fileName: candidateFiles.fileName,
-  fileUrl: candidateFiles.fileUrl,
-  fileType: candidateFiles.fileType,
-  fileSize: candidateFiles.fileSize,
-  contentHash: candidateFiles.contentHash,
-  parsedSummary: candidateFiles.parsedSummary,
-  parsedSkills: candidateFiles.parsedSkills,
-  parsedEducation: candidateFiles.parsedEducation,
-  parsedExperienceYears: candidateFiles.parsedExperienceYears,
-  parsedAt: candidateFiles.parsedAt,
-  createdAt: candidateFiles.createdAt,
-};
-
-/** Newest file of this candidate with the same content hash, if any. */
-async function findCandidateFileByHash(
-  executor: Pick<typeof db, "select">,
-  workspaceId: string,
-  candidateId: string,
-  contentHash: string,
-) {
-  const [existing] = await executor
-    .select(candidateFileHashColumns)
-    .from(candidateFiles)
-    .where(
-      and(
-        eq(candidateFiles.workspaceId, workspaceId),
-        eq(candidateFiles.candidateId, candidateId),
-        eq(candidateFiles.contentHash, contentHash.toLowerCase()),
-      ),
-    )
-    .orderBy(desc(candidateFiles.createdAt))
-    .limit(1);
-  return existing ?? null;
-}
-
 function toAttachedFile(
   row: {
     id: string;
@@ -1365,99 +1325,16 @@ export async function attachCandidateFile(input: {
         lastName: candidateName?.lastName ?? null,
       },
     });
-    const parsedAt = hasParsedResumeDetails(parsedDetails) ? new Date() : null;
-
-    const result = await db.transaction(async (tx) => {
-      const [candidate] = await tx
-        .select({ id: candidates.id })
-        .from(candidates)
-        .where(
-          and(
-            eq(candidates.id, input.candidateId),
-            eq(candidates.workspaceId, input.workspaceId),
-          ),
-        )
-        .limit(1);
-
-      if (!candidate) {
-        return { success: false, error: t("candidateNotFound") };
-      }
-
-      if (parsed.data.contentHash) {
-        const existing = await findCandidateFileByHash(
-          tx,
-          input.workspaceId,
-          input.candidateId,
-          parsed.data.contentHash,
-        );
-        if (existing) {
-          return { success: true, file: toAttachedFile(existing, user.name) };
-        }
-      }
-
-      const [file] = await tx
-        .insert(candidateFiles)
-        .values({
-          workspaceId: input.workspaceId,
-          candidateId: input.candidateId,
-          fileName: parsed.data.fileName,
-          fileUrl: parsed.data.fileUrl,
-          fileType: parsed.data.fileType,
-          fileSize: parsed.data.fileSize,
-          contentHash: parsed.data.contentHash?.toLowerCase() ?? null,
-          parsedSummary: parsedDetails.summary,
-          parsedSkills: parsedDetails.skills,
-          parsedEducation: parsedDetails.education,
-          parsedExperienceYears: parsedDetails.experienceYears,
-          parsedExperience: parsedDetails.experience,
-          parsedEducationItems: parsedDetails.educationItems,
-          parsedAt,
-          uploadedById: user.id,
-        })
-        .returning({
-          id: candidateFiles.id,
-          fileName: candidateFiles.fileName,
-          fileUrl: candidateFiles.fileUrl,
-          fileType: candidateFiles.fileType,
-          fileSize: candidateFiles.fileSize,
-          contentHash: candidateFiles.contentHash,
-          parsedSummary: candidateFiles.parsedSummary,
-          parsedSkills: candidateFiles.parsedSkills,
-          parsedEducation: candidateFiles.parsedEducation,
-          parsedExperienceYears: candidateFiles.parsedExperienceYears,
-          parsedAt: candidateFiles.parsedAt,
-          createdAt: candidateFiles.createdAt,
-        });
-
-      if (!file) {
-        throw new Error("File could not be saved.");
-      }
-
-      await tx.insert(activityEvents).values({
-        workspaceId: input.workspaceId,
-        actorId: user.id,
-        entityType: "candidate",
-        entityId: input.candidateId,
-        type: "file.uploaded",
-        metadata: {
-          fileName: parsed.data.fileName,
-          fileUrl: parsed.data.fileUrl,
-        },
-      });
-
-      return {
-        success: true,
-        file: {
-          ...file,
-          parsedSkills: Array.isArray(file.parsedSkills)
-            ? file.parsedSkills
-            : [],
-          parsedAt: file.parsedAt?.toISOString() ?? null,
-          createdAt: file.createdAt.toISOString(),
-          uploadedByName: user.name,
-        },
-      };
+    const recorded = await recordCandidateFile({
+      workspaceId: input.workspaceId,
+      candidateId: input.candidateId,
+      actorId: user.id,
+      file: parsed.data,
+      details: parsedDetails,
     });
+    const result = recorded
+      ? { success: true, file: toAttachedFile(recorded.file, user.name) }
+      : { success: false, error: t("candidateNotFound") };
 
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);
