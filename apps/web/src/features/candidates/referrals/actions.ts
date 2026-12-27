@@ -21,6 +21,9 @@ import {
   deleteReferralRecord,
   serializeReferral,
 } from "./service";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("referrals");
 
 const referCandidateSchema = z.object({
   candidateId: z.string().trim().min(1),
@@ -152,7 +155,7 @@ export async function referCandidate(
     revalidatePath("/dashboard/candidates");
     return { success: true };
   } catch (error) {
-    console.error("Failed to refer candidate", error);
+    log.error({ error }, "failed to refer candidate");
     return { success: false, error: t("unableToReferCandidate") };
   }
 }
@@ -228,7 +231,7 @@ export async function toggleReferralFeatured(
     revalidatePath("/dashboard/candidates");
     return { success: true };
   } catch (error) {
-    console.error("Failed to toggle referral featured", error);
+    log.error({ error }, "failed to toggle referral featured");
     return { success: false, error: t("unableToUpdateReferral") };
   }
 }
@@ -313,7 +316,7 @@ export async function deleteReferral(
     revalidatePath("/dashboard/candidates");
     return { success: true };
   } catch (error) {
-    console.error("Failed to delete referral", error);
+    log.error({ error }, "failed to delete referral");
     return { success: false, error: t("unableToDeleteReferral") };
   }
 }
