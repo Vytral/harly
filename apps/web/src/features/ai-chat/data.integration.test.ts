@@ -297,8 +297,8 @@ describe.skipIf(!url)("AI chat conversation candidate linkage (AI15)", () => {
       role,
       parts: [{ type: "text", text: "removed", providerMetadata: { harly: { removed: true } } }],
     });
-    const save = (messages: Array<{ role: string; parts: unknown[] }>) =>
-      persistConversation({ conversationId, workspaceId, userId, messages });
+    const save = (messages: Array<{ role: string; parts: unknown[] }>, newQuestion = true) =>
+      persistConversation({ conversationId, workspaceId, userId, messages, newQuestion });
     const stored = async () =>
       (
         await client!.db
@@ -314,7 +314,10 @@ describe.skipIf(!url)("AI chat conversation candidate linkage (AI15)", () => {
     expect(await stored()).toEqual(["one", "two", "edited", "answer"]);
 
     // A tab left open: its history must not bring back what was removed.
-    await save([removed("user"), removed("assistant")]);
+    await save([removed("user"), removed("assistant")], false);
+    // Continuing an answer, such as approving an action, asks nothing new.
+    await save([text("user", "old words"), text("assistant", "old answer")], false);
+    expect(await stored()).toEqual(["removed", "removed"]);
     await save([text("user", "old words"), text("assistant", "old answer"), text("user", "next"), text("assistant", "reply")]);
     expect(await stored()).toEqual(["removed", "removed", "next", "reply"]);
   });
