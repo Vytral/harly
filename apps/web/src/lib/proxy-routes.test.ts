@@ -60,6 +60,7 @@ const TOP_LEVEL: Record<string, "staff" | "auth" | "public" | "api"> = {
   oauth: "auth",
   "setup-2fa": "auth",
   sign: "auth",
+  schedule: "auth",
   "(public)": "public",
   embed: "public",
   docs: "public",
@@ -69,8 +70,8 @@ const TOP_LEVEL: Record<string, "staff" | "auth" | "public" | "api"> = {
   uploads: "api",
 };
 
-/** Pages inside `(public)` that are sign-in screens, not career pages. */
-const PUBLIC_GROUP_AUTH = new Set(["setup", "enter"]);
+/** Pages inside `(public)` that are sign-in or private-link screens, not career pages. */
+const PUBLIC_GROUP_AUTH = new Set(["setup", "enter", "c"]);
 
 function kindOf(route: AppRoute) {
   const top = route.segments[0];

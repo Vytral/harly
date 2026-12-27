@@ -12,36 +12,6 @@ export type SuppressionReason = EmailSuppression["reason"];
  */
 export type SuppressionScope = "transactional" | "bulk";
 
-/** Outbox kinds that are bulk or automated and therefore honor an unsubscribe. */
-export const BULK_OUTBOX_KINDS: ReadonlySet<string> = new Set([
-  "candidate.bulk",
-  "automation.email",
-]);
-
-/**
- * Outbox kinds addressed to a candidate (or an external contact) and so subject
- * to the suppression list. Staff mail (reports, recruiter notices) and signing
- * codes are never suppressed. Offers and offer reminders resolve their
- * recipient at delivery and check there.
- */
-export const SUPPRESSIBLE_OUTBOX_KINDS: ReadonlySet<string> = new Set([
-  "pipeline.stage",
-  "pipeline.rejected",
-  "interview.scheduled",
-  "interview.rescheduled",
-  "interview.canceled",
-  "interview.reminder",
-  "offer.withdrawn",
-  "application.received.candidate",
-  "automation.email",
-  "candidate.bulk",
-  "privacy.request.received",
-]);
-
-export function suppressionScopeForKind(kind: string): SuppressionScope {
-  return BULK_OUTBOX_KINDS.has(kind) ? "bulk" : "transactional";
-}
-
 /** Which reasons stop a send of this scope. A bounce or complaint stops everything. */
 function blockingReasons(scope: SuppressionScope): SuppressionReason[] {
   return scope === "bulk"

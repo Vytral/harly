@@ -66,6 +66,9 @@ export const PUBLIC_PATHS = [
   // by AI clients without a session; /oauth/consent checks the session itself.
   "/.well-known",
   "/oauth",
+  // Candidate links that carry their own token; the page checks it.
+  "/schedule",
+  "/c",
 ];
 
 /**
@@ -116,7 +119,19 @@ export const NOINDEX_PATH_PREFIXES = [
   "/oauth",
   "/portal",
   "/sign",
+  "/schedule",
+  "/c",
 ] as const;
+
+/**
+ * Pages whose address is the credential: the URL must not leave in a Referer
+ * header, and the response must not be kept by any cache.
+ */
+export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c"] as const;
+
+export function isTokenLinkPath(pathname: string): boolean {
+  return TOKEN_LINK_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
+}
 
 export const NOINDEX_HEADER = "noindex, nofollow";
 

@@ -60,6 +60,10 @@ work:
 | `mailbox-sync` | 2 minutes |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
+Each job is a `POST` to `/api/cron/<job>` (`webhooks-dispatch` is
+`/api/cron/webhooks/dispatch`) with `Authorization: Bearer $CRON_SECRET`. The
+bundled scheduler calls them all.
+
 Queue rows left `processing` by a crash become eligible again after five minutes.
 Mail deliveries left `sending` beyond the reconciliation lease become
 `unknown`; they are never resent automatically because SMTP/IMAP may have
