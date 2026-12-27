@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Search, SlidersHorizontal } from "lucide-react";
 
+import { isOverlayOpen } from "@/components/dashboard/shortcuts/useShortcut";
+import { useListShortcuts } from "@/components/dashboard/shortcuts/useListShortcuts";
+import { isTypingTarget } from "@/components/dashboard/shortcuts/matcher";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +18,8 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import { EMPTY_SELECTION, selectionReducer, type SelectionAction } from "@/components/ui/selection";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -135,7 +143,7 @@ export function SearchPill({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") onSubmit?.();
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) onSubmit?.();
         }}
         placeholder={placeholder}
         aria-label={label}
@@ -339,16 +347,31 @@ export function DataTableRow({
  * Sticky bottom toolbar, an ink pill that floats over the page while rows are
  * selected. Children are its actions; use `BulkAction` for consistent styling.
  */
+export type SelectAllMatching = {
+  /** Records matching the filter, loaded or not. */
+  total: number;
+  /** The count stopped at `total`: shown as "1,000+". */
+  capped?: boolean;
+  active: boolean;
+  onSelect: () => void;
+};
+
 export function BulkActionBar({
   count,
   onClear,
+  selectAll,
   children,
 }: {
   count: number;
   onClear: () => void;
+  selectAll?: SelectAllMatching;
   children: ReactNode;
 }) {
   const t = useTranslations("ui.dataTable");
+  const locale = useLocale();
+  const totalLabel = selectAll
+    ? `${new Intl.NumberFormat(locale).format(selectAll.total)}${selectAll.capped ? "+" : ""}`
+    : "";
   // Keep the bar mounted for the 140ms exit, showing the last real count.
   const [mounted, setMounted] = useState(count > 0);
   const [shownCount, setShownCount] = useState(count);
@@ -375,8 +398,15 @@ export function BulkActionBar({
         )}
       >
         <span className="mr-1 text-small font-medium tabular-nums" aria-live="polite">
-          {t("selectedCount", { count: shownCount })}
+          {selectAll?.active
+            ? t("allMatchingSelected", { total: totalLabel })
+            : t("selectedCount", { count: shownCount })}
         </span>
+        {selectAll && !selectAll.active && selectAll.total > shownCount ? (
+          <BulkAction onClick={selectAll.onSelect} className="underline underline-offset-4">
+            {t("selectAllMatching", { total: totalLabel })}
+          </BulkAction>
+        ) : null}
         {children}
         <BulkAction onClick={onClear} aria-label={t("clearSelection")}>
           {t("clear")}
@@ -402,5 +432,398 @@ export function BulkAction({
       )}
       {...props}
     />
+  );
+}
+
+/* ── Selection ───────────────────────────────────────────────────────────── */
+
+export type Selection = {
+  selected: ReadonlySet<string>;
+  /** Loaded rows selected, or `total` once "select all matching" is on. */
+  count: number;
+  isSelected(id: string): boolean;
+  /** `range` extends from the last toggled row (shift-click). */
+  toggle(id: string, opts?: { range?: boolean }): void;
+  /** Visible rows only. */
+  toggleAll(): void;
+  clear(): void;
+  /** Send the filter instead of ids to the server while this is true. */
+  allMatching: boolean;
+  selectAllMatching(): void;
+  /** Ready for `BulkActionBar`; undefined unless `total` was given. */
+  selectAll: SelectAllMatching | undefined;
+};
+
+/**
+ * Selection over the loaded rows. Appending rows ("load more") keeps it, rows
+ * that leave are forgotten, and a new `resetKey` (the serialized filter)
+ * empties it.
+ */
+export function useSelection(
+  ids: readonly string[],
+  { total, totalCapped, resetKey = "" }: { total?: number; totalCapped?: boolean; resetKey?: string } = {},
+): Selection {
+  const [state, setState] = useState(EMPTY_SELECTION);
+  const signature = JSON.stringify(ids);
+  const [seen, setSeen] = useState({ signature, resetKey });
+  if (seen.signature !== signature || seen.resetKey !== resetKey) {
+    setSeen({ signature, resetKey });
+    setState(seen.resetKey !== resetKey ? EMPTY_SELECTION : selectionReducer(state, { type: "sync" }, ids));
+  }
+
+  const dispatch = (action: SelectionAction) => setState((current) => selectionReducer(current, action, ids));
+  const selected: ReadonlySet<string> = state.allMatching ? new Set(ids) : state.selected;
+  const selectAllMatching = () => dispatch({ type: "allMatching" });
+
+  return {
+    selected,
+    count: state.allMatching ? (total ?? selected.size) : selected.size,
+    isSelected: (id) => selected.has(id),
+    toggle: (id, opts) => dispatch({ type: "toggle", id, range: opts?.range }),
+    toggleAll: () => dispatch({ type: "toggleAll" }),
+    clear: () => dispatch({ type: "clear" }),
+    allMatching: state.allMatching,
+    selectAllMatching,
+    selectAll:
+      total === undefined
+        ? undefined
+        : { total, capped: totalCapped, active: state.allMatching, onSelect: selectAllMatching },
+  };
+}
+
+/* ── Declarative table ───────────────────────────────────────────────────── */
+
+export type Column<Row> = {
+  id: string;
+  header: ReactNode;
+  cell(row: Row): ReactNode;
+  /** Hidden below that breakpoint. */
+  priority?: keyof typeof columnPriority;
+  sortKey?: string;
+  align?: "start" | "end";
+};
+
+export type Sort = { key: string; dir: "asc" | "desc" };
+
+export type DataTableProps<Row> = {
+  /** Accessible table name. */
+  label: string;
+  rows: readonly Row[];
+  rowId(row: Row): string;
+  /** Names the row in its checkbox: "Select Amara Okafor". */
+  rowLabel(row: Row): string;
+  /** A real link around the first column. */
+  rowHref?(row: Row): Route;
+  columns: Column<Row>[];
+  selection?: Selection;
+  sort?: Sort;
+  onSortChange?(next: Sort): void;
+  /** An `EmptyState`. */
+  empty: ReactNode;
+  loading?: boolean;
+  pagination?: ReactNode;
+  /** Keyset paging: appends rows, with "Back to top". */
+  loadMore?: { hasMore: boolean; loading?: boolean; onLoadMore(): void };
+  /** List layout under 640 px instead of a sideways-scrolling table. */
+  renderMobileRow?(row: Row): ReactNode;
+  /** j, k, o, x and Escape. Turn off for a second table on the same page. */
+  keyboard?: boolean;
+};
+
+export function DataTable<Row>({
+  label,
+  rows,
+  rowId,
+  rowLabel,
+  rowHref,
+  columns,
+  selection,
+  sort,
+  onSortChange,
+  empty,
+  loading = false,
+  pagination,
+  loadMore,
+  renderMobileRow,
+  keyboard = true,
+}: DataTableProps<Row>) {
+  const t = useTranslations("ui.dataTable");
+  const root = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(-1);
+
+  /** The row as laid out at this width: the table or the mobile list. */
+  const rowElement = useCallback((position: number) => {
+    const candidates = root.current?.querySelectorAll<HTMLElement>(`[data-row-index="${position}"]`);
+    return Array.from(candidates ?? []).find((element) => element.getClientRects().length > 0);
+  }, []);
+
+  useListShortcuts({
+    enabled: keyboard && !loading,
+    count: rows.length,
+    index: Math.min(index, rows.length - 1),
+    setIndex: (position) => {
+      setIndex(position);
+      const row = rowElement(position);
+      (row?.querySelector<HTMLElement>("a[href]") ?? row?.querySelector<HTMLElement>("input, button") ?? row)?.focus();
+    },
+    onOpen: (position) => rowElement(position)?.querySelector<HTMLElement>("a[href]")?.click(),
+    onToggle: selection
+      ? (position) => {
+          const row = rows[position];
+          if (row) selection.toggle(rowId(row));
+        }
+      : undefined,
+  });
+
+  const hasSelection = keyboard && (selection?.selected.size ?? 0) > 0;
+  const clear = useRef(selection?.clear);
+  useEffect(() => {
+    clear.current = selection?.clear;
+  });
+  useEffect(() => {
+    if (!hasSelection) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (isOverlayOpen() || isTypingTarget(event.target)) return;
+      clear.current?.();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hasSelection]);
+
+  if (!loading && rows.length === 0) return <>{empty}</>;
+
+  const allSelected = selection ? rows.every((row) => selection.isSelected(rowId(row))) : false;
+  const someSelected = selection ? rows.some((row) => selection.isSelected(rowId(row))) : false;
+
+  return (
+    <div
+      ref={root}
+      aria-busy={loading || undefined}
+      // x and o act on the row you are on, never on one you left.
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIndex(-1);
+      }}
+    >
+      {loading && rows.length === 0 ? (
+        <div role="status" className="space-y-2 px-4 py-3">
+          <span className="sr-only">{t("loading", { label })}</span>
+          {Array.from({ length: 5 }, (_, position) => (
+            <Skeleton key={position} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className={cn("overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
+            <table aria-label={label} className={dataTable}>
+              <thead>
+                <tr>
+                  {selection ? (
+                    <th scope="col" className={cn(dataTh, "w-12")}>
+                      <SelectionCheckbox
+                        label={t("selectAllRows")}
+                        checked={allSelected}
+                        indeterminate={someSelected && !allSelected}
+                        onToggle={() => selection.toggleAll()}
+                      />
+                    </th>
+                  ) : null}
+                  {columns.map((column) => {
+                    const key = column.sortKey;
+                    const active = key !== undefined && sort?.key === key;
+                    const Arrow = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+                    return (
+                      <th
+                        key={column.id}
+                        scope="col"
+                        aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        className={cn(
+                          dataTh,
+                          column.align === "end" && "text-end",
+                          column.priority && columnPriority[column.priority],
+                        )}
+                      >
+                        {key !== undefined && onSortChange ? (
+                          <button
+                            type="button"
+                            onClick={() => onSortChange({ key, dir: active && sort.dir === "asc" ? "desc" : "asc" })}
+                            className="-mx-1 inline-flex min-h-6 items-center gap-1 rounded px-1 outline-none hover:text-near-ink focus-visible:ring-2 focus-visible:ring-near-ink"
+                          >
+                            {column.header}
+                            <Arrow aria-hidden className="size-3.5" />
+                          </button>
+                        ) : (
+                          column.header
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, position) => {
+                  const id = rowId(row);
+                  const href = rowHref?.(row);
+                  const selected = selection?.isSelected(id) ?? false;
+                  return (
+                    <tr
+                      key={id}
+                      data-row-index={position}
+                      data-state={selected ? "selected" : undefined}
+                      tabIndex={-1}
+                      onFocus={() => setIndex(position)}
+                      className={cn(dataTr, "outline-none focus-visible:bg-row-wash")}
+                    >
+                      {selection ? (
+                        <td className={cn(dataTd, "w-12")}>
+                          <SelectionCheckbox
+                            label={t("selectRow", { name: rowLabel(row) })}
+                            checked={selected}
+                            onToggle={(range) => selection.toggle(id, { range })}
+                          />
+                        </td>
+                      ) : null}
+                      {columns.map((column, columnIndex) => (
+                        <td
+                          key={column.id}
+                          className={cn(
+                            dataTd,
+                            column.align === "end" && "text-end",
+                            column.priority && columnPriority[column.priority],
+                          )}
+                        >
+                          {columnIndex === 0 && href ? (
+                            <Link
+                              href={href}
+                              className="inline-flex min-h-6 items-center rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-near-ink"
+                            >
+                              {column.cell(row)}
+                            </Link>
+                          ) : (
+                            column.cell(row)
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {renderMobileRow && selection ? (
+            <label className="flex min-h-10 items-center gap-3 border-b border-hairline px-4 text-small text-soft-ink sm:hidden">
+              <SelectionCheckbox
+                label={t("selectAllRows")}
+                checked={allSelected}
+                indeterminate={someSelected && !allSelected}
+                onToggle={() => selection.toggleAll()}
+                bare
+              />
+              {t("selectAllRows")}
+            </label>
+          ) : null}
+          {renderMobileRow ? (
+            <ul aria-label={label} className="divide-y divide-hairline sm:hidden">
+              {rows.map((row, position) => {
+                const id = rowId(row);
+                const href = rowHref?.(row);
+                return (
+                  <li
+                    key={id}
+                    data-row-index={position}
+                    tabIndex={-1}
+                    onFocus={() => setIndex(position)}
+                    className={cn("flex items-start gap-3 px-4 py-3", selection?.isSelected(id) && "bg-lime-wash")}
+                  >
+                    {selection ? (
+                      <SelectionCheckbox
+                        label={t("selectRow", { name: rowLabel(row) })}
+                        checked={selection.isSelected(id)}
+                        onToggle={(range) => selection.toggle(id, { range })}
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1 break-words">
+                      {href ? (
+                        <Link href={href} className="block rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
+                          {renderMobileRow(row)}
+                        </Link>
+                      ) : (
+                        renderMobileRow(row)
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </>
+      )}
+      {loadMore && rows.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-hairline px-4 py-3">
+          <p role="status" className="sr-only">
+            {t("rowsShown", { count: rows.length })}
+          </p>
+          {loadMore.hasMore ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              // Stays focusable while loading so keyboard users keep their place.
+              aria-disabled={loadMore.loading || undefined}
+              onClick={() => {
+                if (!loadMore.loading) loadMore.onLoadMore();
+              }}
+            >
+              {loadMore.loading ? t("loadingMore") : t("loadMore")}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => root.current?.scrollIntoView({ block: "start" })}
+          >
+            {t("backToTop")}
+          </Button>
+        </div>
+      ) : null}
+      {pagination}
+    </div>
+  );
+}
+
+/** 16 px box inside a 24 px hit area. */
+function SelectionCheckbox({
+  label,
+  checked,
+  indeterminate = false,
+  onToggle,
+  bare = false,
+}: {
+  label: string;
+  checked: boolean;
+  indeterminate?: boolean;
+  onToggle: (range: boolean) => void;
+  /** Inside a caller's own <label>. */
+  bare?: boolean;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  const Target = bare ? "span" : "label";
+  return (
+    <Target className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        ref={ref}
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        // The click carries the shift key; change events do not.
+        onClick={(event) => onToggle(event.shiftKey)}
+        onChange={() => {}}
+        className="size-4 cursor-pointer accent-[var(--near-ink)]"
+      />
+    </Target>
   );
 }
