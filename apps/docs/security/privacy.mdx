@@ -166,8 +166,11 @@ record ends an earlier grant on the other.
 
 ### How runs work
 
-A run stops starting new candidates after about 20 seconds and leaves the rest
-for the next one, so a large backlog takes several runs. About ten minutes after
+A run works through the candidates in groups of ten and stops starting work
+after about 20 seconds, leaving the rest for the next one, so a large backlog
+takes several runs. Finding the copies of a group reads whole tables; on a very
+large installation a run takes one group, or longer than 20 seconds, and the
+scheduler waits up to two minutes for it. About ten minutes after
 anonymizing a candidate, a later run goes over them once more to catch anything
 that was still being written. By then their address is erased, so that pass, and
 the clean-up of earlier versions below, finds copies by record ids only.
