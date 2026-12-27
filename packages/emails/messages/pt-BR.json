@@ -237,6 +237,15 @@
       "body": "Olá, {name}, compartilhe como foi a <strong>{type}</strong> com <strong>{candidate}</strong> para <strong>{job}</strong>. A equipe está aguardando."
     }
   },
+  "interviewInvitation": {
+    "subject": "Escolha o horário da sua entrevista: {job} na {company}",
+    "preview": "Escolha o horário de entrevista para {job} que for melhor para você.",
+    "heading": "Escolha o horário da sua entrevista",
+    "body": "Olá, {name}. Queremos conhecer você para a vaga de <strong>{job}</strong> na {company}. Escolha o melhor horário.",
+    "interview": "Entrevista",
+    "action": "Escolher horário",
+    "until": "Este link funciona até {date}. Se nenhum horário servir, avise-nos na mesma página."
+  },
   "emailChange": {
     "confirm": {
       "subject": "Confirme seu novo e-mail para {company}",

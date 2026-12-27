@@ -47,7 +47,9 @@ export function ReviewScorecard({
     },
   });
   const dirty =
-    draft.rating !== (saved?.rating ?? null) || draft.comment.trim() !== (saved?.comment ?? "").trim();
+    draft.criteriaDirty ||
+    draft.rating !== (saved?.rating ?? null) ||
+    draft.comment.trim() !== (saved?.comment ?? "").trim();
   const form = useRef<ScorecardFormHandle>(null);
 
   useImperativeHandle(ref, () => ({

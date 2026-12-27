@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blind feedback",
-            "keywords": "hide other scorecards, bias, anonymous evaluations, independent reviews"
+            "keywords": "hide other scorecards, bias, anonymous evaluations, independent reviews, strict blind review, hide score"
           },
           "rejectionReasons": {
             "title": "Rejection reasons",
@@ -10303,7 +10303,7 @@
         "on": "On",
         "off": "Off",
         "enablePortalAria": "Enable portal",
-        "portalTitle": "Candidate Portal",
+        "portalTitle": "Candidate portal",
         "portalDescription": "A self-service portal where candidates can sign in, track their applications, and update their profile.",
         "portalUrlLabel": "Portal URL:",
         "authenticationLabel": "Authentication",
@@ -10343,7 +10343,8 @@
         "responseDaysSaved": "Response time saved",
         "responseDaysInvalid": "Enter a whole number of days from 1 to 365.",
         "withdrawTitle": "Withdraw an application",
-        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and you are told."
+        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and your team is told.",
+        "optionsWhenOff": "These options apply once the portal is on."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11400,10 +11401,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blind feedback",
-        "description": "Interviewers see other people's scorecards on a candidate only after they submit their own, so one opinion does not sway the next. Owners, admins and roles that edit jobs always see all feedback.",
-        "enabled": "Blind feedback is on.",
-        "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
-        "updateFailed": "Could not update the setting."
+        "description": "Choose who has to give their own feedback before seeing other people’s scorecards and the automatic score.",
+        "saved": "Blind feedback setting saved.",
+        "updateFailed": "Could not update the setting.",
+        "modes": {
+          "off": {
+            "title": "Off",
+            "description": "Everyone with access sees all scorecards and scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers see them after submitting their own. Owners, admins and roles that edit jobs always see everything."
+          },
+          "strict": {
+            "title": "Strict",
+            "description": "Anyone who owes feedback on a candidate, decision makers included, sees them only after submitting."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "How to enable",
@@ -11580,6 +11594,125 @@
           "builtIn": "Using the built-in default: Monday to Friday, 9 to 5.",
           "reset": "Restore Monday to Friday, 9 to 5",
           "noHours": "Choose at least one day."
+        }
+      },
+      "public": {
+        "pageTitle": "Choose your interview time",
+        "closedTitle": "This invitation is no longer open",
+        "closedBody": "If you still expect an interview, contact the team that invited you.",
+        "limitedTitle": "Please wait a moment",
+        "limitedBody": "Too many attempts. Try again in a little while.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Ask the team for a new one.",
+        "askNewLink": "Ask for a new link",
+        "minutes": "{count} min",
+        "with": "With {names}",
+        "timeZone": "Time zone",
+        "timesAvailable": "{count, plural, one {# time available} other {# times available}}",
+        "day": "Day",
+        "timesOn": "Times on {date}",
+        "clockChange": "The clocks change on this day. Each time shows its offset.",
+        "chooseTime": "Choose a time",
+        "confirm": "Confirm {date}, {time} ({zone})",
+        "booking": "Booking…",
+        "loading": "Loading times",
+        "needsJavascript": "Turn on JavaScript to choose a time.",
+        "taken": "That time was just taken. Here are the current times.",
+        "failed": "Something went wrong. Nothing was booked. Try again.",
+        "noTimes": "There are no times available right now. You can tell us when suits you.",
+        "noneSuits": "None of these times suit me",
+        "noteLabel": "When would suit you?",
+        "noteOptional": "Message (optional)",
+        "sendNote": "Send to the team",
+        "noteSent": "Sent. The team will get back to you.",
+        "noteFailed": "Your message was not sent. Try again.",
+        "bookedTitle": "Your interview is booked",
+        "bookedBody": "We have emailed you the confirmation. To change it, reply to that email.",
+        "downloadCalendar": "Download calendar file",
+        "googleCalendar": "Add to Google Calendar"
+      },
+      "invitations": {
+        "tabsLabel": "Calendar views",
+        "calendarTab": "Calendar",
+        "tab": "Invitations ({count})",
+        "invite": "Let the candidate choose a time",
+        "inviteTitle": "Invite to book an interview",
+        "changeTitle": "Change the invitation",
+        "inviteDescription": "The candidate picks one of the free times and the interview is created.",
+        "everyone": "Everyone of these attends",
+        "oneOf": "Plus one of these",
+        "noTemplate": "No interview type",
+        "calendarUnknown": "Busy time outside Harly is not known: no external calendar is read. Times come from interview hours and Harly interviews.",
+        "checkTimes": "Check available times",
+        "previewCount": "{count, plural, one {# time available for the candidate} other {# times available for the candidate}}",
+        "previewNone": "No times available. Widen the window, add interviewers or reduce the notice. You can still send it.",
+        "viewTimes": "View times (your time zone)",
+        "defaultHours": "using default hours",
+        "copyOnly": "Create and copy link",
+        "send": "Send invitation",
+        "save": "Save",
+        "saveAndSend": "Save and send again",
+        "sent": "Invitation sent",
+        "saved": "Invitation saved",
+        "savedEmailPending": "Saved, but the email has not been sent yet. Check email delivery or copy the link.",
+        "alreadyOpen": "This application already has an open invitation. Change it from the list.",
+        "linkCopied": "Link copied",
+        "copyFailed": "The link could not be copied",
+        "copyLink": "Copy link",
+        "resend": "Resend",
+        "change": "Change or extend",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke this invitation?",
+        "revokeDescription": "The link stops working. The candidate is not emailed.",
+        "bookedFor": "Booked for {date}",
+        "sentExpires": "Sent {sent} · expires {expires}",
+        "candidateNote": "Candidate wrote: {note}",
+        "emptyTitle": "No invitations yet",
+        "emptyBody": "Open a candidate’s Interviews tab to invite them to choose a time.",
+        "loadFailed": "Invitations could not be loaded.",
+        "retry": "Retry",
+        "states": {
+          "waiting": "Waiting",
+          "times_requested": "Asked for other times",
+          "booked": "Booked",
+          "expired": "Expired",
+          "revoked": "Revoked",
+          "on_hold": "On hold (rejection pending)",
+          "closed": "No longer open"
+        },
+        "fields": {
+          "application": "Application",
+          "template": "Interview type",
+          "type": "Kind of interview",
+          "mode": "Format",
+          "durationMins": "Duration (minutes)",
+          "horizonDays": "Days ahead",
+          "noticeHours": "Minimum notice (hours)",
+          "bufferBeforeMins": "Buffer before (minutes)",
+          "bufferAfterMins": "Buffer after (minutes)",
+          "expiryDays": "Link expires after (days)",
+          "publicName": "Name the candidate sees (optional)",
+          "location": "Location or meeting link (optional)",
+          "message": "Message to the candidate (optional)",
+          "showNames": "Show interviewer names to the candidate"
+        },
+        "reasons": {
+          "not_a_member": "not an active member",
+          "calendar_unreadable": "calendar cannot be read",
+          "no_hours": "no interview hours in this window",
+          "busy": "already busy",
+          "day_limit": "daily limit reached",
+          "week_limit": "weekly limit reached"
+        },
+        "errors": {
+          "forbidden": "You cannot manage interview invitations.",
+          "not_found": "The invitation or application was not found.",
+          "invalid": "Check the values and try again.",
+          "invalid_people": "Someone chosen is no longer an active member.",
+          "application_closed": "This application or job no longer takes interviews.",
+          "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
+          "already_open": "There is already another open invitation of this type.",
+          "failed": "Something went wrong. Try again."
         }
       }
     },
@@ -12492,6 +12625,95 @@
         "pastDate": "That date is already past for the owner.",
         "failed": "Could not save the follow-up."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria version {version}",
+      "help": "Rate what you saw in the interview. Anything you did not assess counts neither for nor against.",
+      "withheld": "Some criteria for this job are private and are not part of your form. Your overall rating and comment count as usual.",
+      "lookFor": "What to look for",
+      "ratings": {
+        "0": "Did not assess",
+        "1": "Missing",
+        "2": "Below",
+        "3": "Meets",
+        "4": "Strong"
+      },
+      "evidencePlaceholder": "Evidence in your own words",
+      "evidenceFor": "Evidence for {criterion}",
+      "editing": "You already submitted this evaluation. Saving updates it.",
+      "restored": "Restored your unsubmitted draft. Only you can see it, in this browser.",
+      "stale": "This evaluation was saved somewhere else after you started your draft. Saving replaces it with what you see here.",
+      "discard": "Discard my draft",
+      "conflict": "This evaluation was saved somewhere else in the meantime. Check your text and save again.",
+      "edited": "Edited"
+    },
+    "portalSetup": {
+      "stepLabel": "Candidate portal",
+      "stepDesc": "Yes, no or later",
+      "heading": "Should candidates have a portal?",
+      "intro": "A private page where candidates follow their applications. We recommend it, and nothing is turned on unless you choose yes.",
+      "loading": "Checking what your portal would offer",
+      "loadFailed": "This step could not be loaded. You can also decide later in Settings → Candidate portal.",
+      "retry": "Try again",
+      "candidatesTitle": "What candidates get",
+      "getStatus": "The stage each application is in, interviews, documents and offers",
+      "getApplications": "Their applications, interviews, documents and offers",
+      "getSelfService": "Their own profile, resume, availability and privacy requests",
+      "getEmailLink": "A button in the confirmation email that signs them in",
+      "getMessages": "A place to ask your team questions about an application",
+      "getWithdraw": "A way to withdraw an application themselves",
+      "teamTitle": "What it asks of your team",
+      "teamMessages": "Answer candidates' questions",
+      "teamWithdraw": "Follow up when a candidate withdraws: interviews are cancelled and your team is told",
+      "teamStages": "Name pipeline stages so candidates can read them",
+      "teamPrivacy": "Handle requests for a copy or deletion of personal data",
+      "needsTitle": "What it needs",
+      "signIn": "Candidates sign in with:",
+      "address": "Address:",
+      "oneWorkspace": "Only one workspace per installation can have the portal.",
+      "emailReady": "Email sending is set up.",
+      "noEmailTitle": "Email sending is not set up",
+      "noEmailLoses": "Candidates get no confirmation or sign-in email and cannot change their email address.",
+      "noEmailAccessCode": "To let someone in, create a one-time link on their candidate record and send it to them yourself.",
+      "noEmailProvider": "New candidates can get in only with the sign-in provider you connected.",
+      "noEmailNoWayIn": "New candidates would have no way in. Turn on access codes under sign-in methods.",
+      "noEmailReplies": "Your replies to their questions appear only in the portal.",
+      "noEmailSettings": "Candidates get no email from this workspace.",
+      "localAddress": "This address only works on your own machine or network. Candidates cannot open it until Harly has a public address (HARLY_URL).",
+      "offNote": "Not included for now: {features}. You can turn this on in Settings → Candidate portal.",
+      "offMessages": "questions to the team",
+      "offWithdraw": "withdrawing an application",
+      "choiceLegend": "Turn on the candidate portal?",
+      "recommended": "Recommended",
+      "choice": {
+        "yes": {
+          "title": "Yes, turn it on",
+          "description": "Candidates can sign in as described above, starting now."
+        },
+        "no": {
+          "title": "No",
+          "description": "The portal stays off. You can turn it on in Settings."
+        },
+        "later": {
+          "title": "Decide later",
+          "description": "Nothing changes. Home reminds owners and administrators until one of them answers."
+        }
+      },
+      "onTitle": "The candidate portal is on",
+      "onBody": "You can change or turn it off in Settings → Candidate portal.",
+      "taken": "Another workspace on this installation already has the candidate portal. Only one can have it at a time, so it stays off here.",
+      "twoPortals": "The portal is on in another workspace too. Candidates who are not signed in cannot reach either sign-in page until only one workspace has it.",
+      "alreadyOn": "The candidate portal was turned on in the meantime. Turn it off in Settings if you do not want it.",
+      "saveFailed": "Your answer could not be saved. Try again.",
+      "setUpEmail": "Set up email sending",
+      "setUpEmailHelp": "So candidates get confirmations and sign-in links",
+      "invitation": {
+        "title": "Let candidates follow their applications",
+        "body": "The candidate portal is off. See what it offers and what it needs before you decide.",
+        "review": "See the details",
+        "dismiss": "No, thanks"
+      },
+      "offNoteSettings": "Not included for now: {features}. You can turn these on under Portal options below."
     },
     "importRuns": {
       "title": "Imports",
@@ -14846,6 +15068,18 @@
       "candidateResponseOverdue": {
         "title": "Response date passed: {name}",
         "body": "The date given to the candidate for {job} has passed."
+      },
+      "interviewBooked": {
+        "title": "{candidateName} booked an interview",
+        "body": "For {job}. It is on the calendar."
+      },
+      "interviewBookedRejectionPending": {
+        "title": "{candidateName} booked an interview while a rejection is pending",
+        "body": "For {job}. It is cancelled once they hear of the rejection. Check the time."
+      },
+      "interviewTimesNeeded": {
+        "title": "{candidateName} needs other interview times",
+        "body": "For {job}. See their note on the invitation."
       },
       "importFinished": {
         "title": "Import finished",

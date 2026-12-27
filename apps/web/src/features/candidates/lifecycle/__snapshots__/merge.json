@@ -292,12 +292,12 @@
    "other: kept"
   ],
   "interview_holds": [
-   "gone: kept",
+   "gone: deleted",
    "keep: kept",
    "other: kept"
   ],
   "interview_invitations": [
-   "gone: updated candidate_id=\"keep.candidate\"",
+   "gone: updated candidate_id=\"keep.candidate\" close_reason=\"manual\" status=\"revoked\" token_version=2",
    "keep: kept",
    "other: kept"
   ],

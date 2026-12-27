@@ -116,7 +116,8 @@ export const NOTIFICATION_KINDS = {
   "interview.invite": kind({
     category: "interviews",
     audience: "explicit",
-    planned: ["interview.booked", "interview.candidate_moved", "interview.candidate_canceled"],
+    types: ["interview.booked"],
+    planned: ["interview.candidate_moved", "interview.candidate_canceled"],
     emailModes: ["now"],
     defaultEmail: "now",
     emailLocked: true,
@@ -138,9 +139,9 @@ export const NOTIFICATION_KINDS = {
       "interview.completed",
       "interview.no_show",
       "interview.reschedule_requested",
+      "interview.times_needed",
     ],
     planned: [
-      "interview.times_needed",
       "interview.invitation_expired",
       "interview.calendar_unreadable",
     ],

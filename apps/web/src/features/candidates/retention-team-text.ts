@@ -285,7 +285,7 @@ export async function clearAssessmentText(
             when 'object' then (
               select coalesce(jsonb_object_agg(field.key, field.value), '{}'::jsonb)
               from jsonb_each(entry.value) field
-              where field.key = 'label' or jsonb_typeof(field.value) in ('number', 'boolean', 'null')
+              where field.key in ('label', 'key') or jsonb_typeof(field.value) in ('number', 'boolean', 'null')
             )
             when 'number' then entry.value
             else '{}'::jsonb

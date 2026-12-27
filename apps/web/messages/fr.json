@@ -870,8 +870,8 @@
             "keywords": "mentions légales, information IA, avertissement sur les offres, transparence salariale, Canada"
           },
           "blindFeedback": {
-            "title": "Avis à l’aveugle",
-            "keywords": "évaluations à l’aveugle, biais, masquer les avis des autres, avis indépendants"
+            "title": "Évaluation à l’aveugle",
+            "keywords": "masquer les autres évaluations, biais, évaluations anonymes, avis indépendants, évaluation à l’aveugle stricte, masquer le score"
           },
           "rejectionReasons": {
             "title": "Motifs de rejet",
@@ -10212,7 +10212,8 @@
         "responseDaysSaved": "Délai de réponse enregistré",
         "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365.",
         "withdrawTitle": "Retirer une candidature",
-        "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l'offre en cours est close et vous êtes prévenu."
+        "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l’offre en cours est close et votre équipe est prévenue.",
+        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11268,11 +11269,24 @@
         "connectZoom": "Connecter Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Avis à l’aveugle",
-        "description": "Les intervieweurs ne voient les grilles d’évaluation des autres sur un candidat qu’après avoir soumis la leur, afin qu’un avis n’influence pas le suivant. Les propriétaires, les administrateurs et les rôles qui modifient les postes voient toujours tous les avis.",
-        "enabled": "Les avis à l’aveugle sont activés.",
-        "disabled": "Les avis à l’aveugle sont désactivés. Toutes les personnes ayant accès voient toutes les grilles d’évaluation.",
-        "updateFailed": "Impossible de mettre à jour le paramètre."
+        "title": "Évaluation à l’aveugle",
+        "description": "Choisissez qui doit donner son propre avis avant de voir les fiches des autres et le score automatique.",
+        "saved": "Réglage de l’évaluation à l’aveugle enregistré.",
+        "updateFailed": "Impossible de mettre à jour le réglage.",
+        "modes": {
+          "off": {
+            "title": "Désactivée",
+            "description": "Toutes les personnes ayant accès voient toutes les fiches et tous les scores."
+          },
+          "standard": {
+            "title": "Intervieweurs",
+            "description": "Les intervieweurs les voient après avoir envoyé la leur. Les propriétaires, les administrateurs et les rôles qui modifient les offres voient toujours tout."
+          },
+          "strict": {
+            "title": "Stricte",
+            "description": "Toute personne qui doit encore un avis sur une candidature, y compris les décideurs, ne les voit qu’après l’envoi."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Comment l’activer",
@@ -11580,6 +11594,125 @@
           "builtIn": "Valeur d’origine : du lundi au vendredi, de 9 h à 17 h.",
           "reset": "Rétablir du lundi au vendredi, de 9 h à 17 h",
           "noHours": "Choisissez au moins un jour."
+        }
+      },
+      "public": {
+        "pageTitle": "Choisissez l’horaire de votre entretien",
+        "closedTitle": "Cette invitation n’est plus ouverte",
+        "closedBody": "Si vous attendez toujours un entretien, contactez l’équipe qui vous a invité.",
+        "limitedTitle": "Veuillez patienter un instant",
+        "limitedBody": "Trop de tentatives. Réessayez dans quelques instants.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Demandez-en un nouveau à l’équipe.",
+        "askNewLink": "Demander un nouveau lien",
+        "minutes": "{count} min",
+        "with": "Avec {names}",
+        "timeZone": "Fuseau horaire",
+        "timesAvailable": "{count, plural, one {# horaire disponible} other {# horaires disponibles}}",
+        "day": "Jour",
+        "timesOn": "Horaires du {date}",
+        "clockChange": "Le changement d’heure a lieu ce jour-là. Chaque horaire indique son décalage.",
+        "chooseTime": "Choisissez un horaire",
+        "confirm": "Confirmer {date}, {time} ({zone})",
+        "booking": "Réservation…",
+        "loading": "Chargement des horaires",
+        "needsJavascript": "Activez JavaScript pour choisir un horaire.",
+        "taken": "Cet horaire vient d’être pris. Voici les horaires à jour.",
+        "failed": "Une erreur s’est produite. Rien n’a été réservé. Réessayez.",
+        "noTimes": "Aucun horaire n’est disponible pour le moment. Indiquez-nous vos disponibilités.",
+        "noneSuits": "Aucun de ces horaires ne me convient",
+        "noteLabel": "Quand seriez-vous disponible ?",
+        "noteOptional": "Message (facultatif)",
+        "sendNote": "Envoyer à l’équipe",
+        "noteSent": "Envoyé. L’équipe vous recontactera.",
+        "noteFailed": "Votre message n’a pas été envoyé. Réessayez.",
+        "bookedTitle": "Votre entretien est réservé",
+        "bookedBody": "Nous vous avons envoyé la confirmation par e-mail. Pour la modifier, répondez à cet e-mail.",
+        "downloadCalendar": "Télécharger le fichier d’agenda",
+        "googleCalendar": "Ajouter à Google Agenda"
+      },
+      "invitations": {
+        "tabsLabel": "Vues de l’agenda",
+        "calendarTab": "Agenda",
+        "tab": "Invitations ({count})",
+        "invite": "Laisser le candidat choisir l’horaire",
+        "inviteTitle": "Inviter à réserver un entretien",
+        "changeTitle": "Modifier l’invitation",
+        "inviteDescription": "Le candidat choisit un horaire libre et l’entretien est créé.",
+        "everyone": "Toutes ces personnes participent",
+        "oneOf": "Plus une de ces personnes",
+        "noTemplate": "Aucun type d’entretien",
+        "calendarUnknown": "Les créneaux occupés hors de Harly ne sont pas connus : aucun agenda externe n’est lu. Les horaires viennent des heures d’entretien et des entretiens dans Harly.",
+        "checkTimes": "Vérifier les horaires disponibles",
+        "previewCount": "{count, plural, one {# horaire disponible pour le candidat} other {# horaires disponibles pour le candidat}}",
+        "previewNone": "Aucun horaire disponible. Élargissez la période, ajoutez des intervieweurs ou réduisez le préavis. Vous pouvez tout de même l’envoyer.",
+        "viewTimes": "Voir les horaires (votre fuseau)",
+        "defaultHours": "utilise les horaires par défaut",
+        "copyOnly": "Créer et copier le lien",
+        "send": "Envoyer l’invitation",
+        "save": "Enregistrer",
+        "saveAndSend": "Enregistrer et renvoyer",
+        "sent": "Invitation envoyée",
+        "saved": "Invitation enregistrée",
+        "savedEmailPending": "Enregistrée, mais l’e-mail n’est pas encore parti. Vérifiez l’envoi des e-mails ou copiez le lien.",
+        "alreadyOpen": "Cette candidature a déjà une invitation ouverte. Modifiez-la depuis la liste.",
+        "linkCopied": "Lien copié",
+        "copyFailed": "Impossible de copier le lien",
+        "copyLink": "Copier le lien",
+        "resend": "Renvoyer",
+        "change": "Modifier ou prolonger",
+        "revoke": "Révoquer",
+        "revokeTitle": "Révoquer cette invitation ?",
+        "revokeDescription": "Le lien cesse de fonctionner. Aucun e-mail n’est envoyé au candidat.",
+        "bookedFor": "Réservé pour le {date}",
+        "sentExpires": "Envoyée le {sent} · expire le {expires}",
+        "candidateNote": "Message du candidat : {note}",
+        "emptyTitle": "Aucune invitation pour le moment",
+        "emptyBody": "Ouvrez l’onglet Entretiens d’un candidat pour l’inviter à choisir un horaire.",
+        "loadFailed": "Impossible de charger les invitations.",
+        "retry": "Réessayer",
+        "states": {
+          "waiting": "En attente",
+          "times_requested": "Autres horaires demandés",
+          "booked": "Réservé",
+          "expired": "Expirée",
+          "revoked": "Révoquée",
+          "on_hold": "En suspens (refus en attente)",
+          "closed": "N’est plus ouverte"
+        },
+        "fields": {
+          "application": "Candidature",
+          "template": "Type d’entretien",
+          "type": "Nature de l’entretien",
+          "mode": "Format",
+          "durationMins": "Durée (minutes)",
+          "horizonDays": "Jours à l’avance",
+          "noticeHours": "Préavis minimum (heures)",
+          "bufferBeforeMins": "Battement avant (minutes)",
+          "bufferAfterMins": "Battement après (minutes)",
+          "expiryDays": "Le lien expire après (jours)",
+          "publicName": "Nom vu par le candidat (facultatif)",
+          "location": "Lieu ou lien de réunion (facultatif)",
+          "message": "Message au candidat (facultatif)",
+          "showNames": "Montrer les noms des intervieweurs au candidat"
+        },
+        "reasons": {
+          "not_a_member": "n’est pas un membre actif",
+          "calendar_unreadable": "agenda illisible",
+          "no_hours": "aucun horaire d’entretien sur la période",
+          "busy": "déjà pris",
+          "day_limit": "limite quotidienne atteinte",
+          "week_limit": "limite hebdomadaire atteinte"
+        },
+        "errors": {
+          "forbidden": "Vous ne pouvez pas gérer les invitations d’entretien.",
+          "not_found": "Invitation ou candidature introuvable.",
+          "invalid": "Vérifiez les valeurs et réessayez.",
+          "invalid_people": "Une personne choisie n’est plus un membre actif.",
+          "application_closed": "Cette candidature ou ce poste n’accepte plus d’entretiens.",
+          "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
+          "already_open": "Une autre invitation de ce type est déjà ouverte.",
+          "failed": "Une erreur s’est produite. Réessayez."
         }
       }
     },
@@ -12492,6 +12625,95 @@
         "pastDate": "Cette date est déjà passée pour la personne responsable.",
         "failed": "Impossible d'enregistrer la relance."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Critères, version {version}",
+      "help": "Notez ce que vous avez observé pendant l’entretien. Ce que vous n’avez pas évalué ne compte ni pour ni contre.",
+      "withheld": "Certains critères de ce poste sont privés et ne figurent pas dans votre formulaire. Votre note globale et votre commentaire comptent comme d’habitude.",
+      "lookFor": "Ce qu’il faut observer",
+      "ratings": {
+        "0": "Non évalué",
+        "1": "Absent",
+        "2": "En dessous",
+        "3": "Conforme",
+        "4": "Solide"
+      },
+      "evidencePlaceholder": "Éléments observés, avec vos mots",
+      "evidenceFor": "Éléments pour {criterion}",
+      "editing": "Vous avez déjà envoyé cette évaluation. L’enregistrement la met à jour.",
+      "restored": "Votre brouillon non envoyé a été restauré. Vous seul pouvez le voir, dans ce navigateur.",
+      "stale": "Cette évaluation a été enregistrée ailleurs après le début de votre brouillon. L’enregistrement la remplace par ce que vous voyez ici.",
+      "discard": "Supprimer mon brouillon",
+      "conflict": "Cette évaluation a été enregistrée ailleurs entre-temps. Vérifiez votre texte et enregistrez de nouveau.",
+      "edited": "Modifié"
+    },
+    "portalSetup": {
+      "stepLabel": "Portail candidat",
+      "stepDesc": "Oui, non ou plus tard",
+      "heading": "Les candidats doivent-ils avoir un portail ?",
+      "intro": "Une page privée où les candidats suivent leurs candidatures. Nous le recommandons, et rien n’est activé tant que vous ne choisissez pas oui.",
+      "loading": "Vérification de ce que proposerait votre portail",
+      "loadFailed": "Impossible de charger cette étape. Vous pouvez aussi décider plus tard dans Paramètres → Portail candidat.",
+      "retry": "Réessayer",
+      "candidatesTitle": "Ce qu’obtiennent les candidats",
+      "getStatus": "L’étape de chaque candidature, les entretiens, les documents et les offres",
+      "getApplications": "Leurs candidatures, entretiens, documents et offres",
+      "getSelfService": "Leur profil, CV, disponibilités et demandes de confidentialité",
+      "getEmailLink": "Un bouton dans l’e-mail de confirmation qui les connecte",
+      "getMessages": "Un espace pour poser des questions à votre équipe sur une candidature",
+      "getWithdraw": "La possibilité de retirer eux-mêmes une candidature",
+      "teamTitle": "Ce que cela demande à votre équipe",
+      "teamMessages": "Répondre aux questions des candidats",
+      "teamWithdraw": "Suivre les retraits : les entretiens sont annulés et votre équipe est prévenue",
+      "teamStages": "Nommer les étapes de façon compréhensible pour les candidats",
+      "teamPrivacy": "Traiter les demandes de copie ou de suppression de données personnelles",
+      "needsTitle": "Ce qu’il faut",
+      "signIn": "Les candidats se connectent avec :",
+      "address": "Adresse :",
+      "oneWorkspace": "Un seul espace de travail par installation peut avoir le portail.",
+      "emailReady": "L’envoi d’e-mails est configuré.",
+      "noEmailTitle": "L’envoi d’e-mails n’est pas configuré",
+      "noEmailLoses": "Les candidats ne reçoivent ni e-mail de confirmation ni e-mail de connexion, et ne peuvent pas changer d’adresse e-mail.",
+      "noEmailAccessCode": "Pour donner accès à quelqu’un, créez un lien à usage unique sur sa fiche candidat et envoyez-le vous-même.",
+      "noEmailProvider": "Les nouveaux candidats ne peuvent entrer qu’avec le fournisseur de connexion que vous avez relié.",
+      "noEmailNoWayIn": "Les nouveaux candidats n’auraient aucun moyen d’entrer. Activez les codes d’accès dans les méthodes de connexion.",
+      "noEmailReplies": "Vos réponses à leurs questions n’apparaissent que dans le portail.",
+      "noEmailSettings": "Les candidats ne reçoivent aucun e-mail de cet espace de travail.",
+      "localAddress": "Cette adresse ne fonctionne que sur votre machine ou votre réseau. Les candidats ne pourront pas l’ouvrir tant que Harly n’a pas d’adresse publique (HARLY_URL).",
+      "offNote": "Non inclus pour l’instant : {features}. Vous pouvez l’activer dans Paramètres → Portail candidat.",
+      "offMessages": "questions à l’équipe",
+      "offWithdraw": "retrait d’une candidature",
+      "choiceLegend": "Activer le portail candidat ?",
+      "recommended": "Recommandé",
+      "choice": {
+        "yes": {
+          "title": "Oui, l’activer",
+          "description": "Les candidats pourront se connecter comme décrit ci-dessus, dès maintenant."
+        },
+        "no": {
+          "title": "Non",
+          "description": "Le portail reste désactivé. Vous pourrez l’activer dans les Paramètres."
+        },
+        "later": {
+          "title": "Décider plus tard",
+          "description": "Rien ne change. L’accueil le rappelle aux propriétaires et administrateurs jusqu’à ce que l’un d’eux réponde."
+        }
+      },
+      "onTitle": "Le portail candidat est activé",
+      "onBody": "Vous pouvez le modifier ou le désactiver dans Paramètres → Portail candidat.",
+      "taken": "Un autre espace de travail de cette installation a déjà le portail candidat. Un seul peut l’avoir à la fois, il reste donc désactivé ici.",
+      "twoPortals": "Le portail est aussi activé dans un autre espace de travail. Les candidats non connectés ne peuvent atteindre aucune page de connexion tant que plusieurs espaces l’ont.",
+      "alreadyOn": "Le portail candidat a été activé entre-temps. Désactivez-le dans les Paramètres si vous n’en voulez pas.",
+      "saveFailed": "Votre réponse n’a pas pu être enregistrée. Réessayez.",
+      "setUpEmail": "Configurer l’envoi d’e-mails",
+      "setUpEmailHelp": "Pour que les candidats reçoivent les confirmations et les liens de connexion",
+      "invitation": {
+        "title": "Laissez les candidats suivre leurs candidatures",
+        "body": "Le portail candidat est désactivé. Voyez ce qu’il propose et ce qu’il demande avant de décider.",
+        "review": "Voir les détails",
+        "dismiss": "Non, merci"
+      },
+      "offNoteSettings": "Non inclus pour l’instant : {features}. Vous pouvez l’activer plus bas, dans les options du portail."
     },
     "importRuns": {
       "title": "Importations",
@@ -14846,6 +15068,18 @@
       "candidateResponseOverdue": {
         "title": "Date de réponse dépassée : {name}",
         "body": "La date annoncée au candidat pour {job} est passée."
+      },
+      "interviewBooked": {
+        "title": "{candidateName} a réservé un entretien",
+        "body": "Pour {job}. Il figure à l’agenda."
+      },
+      "interviewBookedRejectionPending": {
+        "title": "{candidateName} a réservé un entretien alors qu’un refus est en attente",
+        "body": "Pour {job}. Il sera annulé une fois le refus reçu. Vérifiez l’horaire."
+      },
+      "interviewTimesNeeded": {
+        "title": "{candidateName} a besoin d’autres horaires d’entretien",
+        "body": "Pour {job}. Lisez son message sur l’invitation."
       },
       "importFinished": {
         "title": "Importation terminée",

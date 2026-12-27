@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blinde feedback",
-            "keywords": "blind beoordelen, vooroordelen, scorecards van anderen verbergen, onafhankelijke feedback"
+            "keywords": "andere beoordelingen verbergen, vooringenomenheid, anonieme beoordelingen, onafhankelijke beoordelingen, strenge blinde feedback, score verbergen"
           },
           "rejectionReasons": {
             "title": "Afwijzingsredenen",
@@ -10206,13 +10206,14 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen u vanuit hun sollicitatie schrijven en daar uw antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
         "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
         "withdrawTitle": "Een sollicitatie intrekken",
-        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je krijgt bericht."
+        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11269,10 +11270,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blinde feedback",
-        "description": "Interviewers zien de beoordelingsformulieren van anderen over een kandidaat pas nadat ze hun eigen hebben ingediend, zodat de ene mening de volgende niet beïnvloedt. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alle feedback.",
-        "enabled": "Blinde feedback staat aan.",
-        "disabled": "Blinde feedback staat uit. Iedereen met toegang ziet alle beoordelingsformulieren.",
-        "updateFailed": "De instelling kon niet worden bijgewerkt."
+        "description": "Kies wie eerst eigen feedback moet geven voordat de beoordelingen van anderen en de automatische score zichtbaar worden.",
+        "saved": "Instelling voor blinde feedback opgeslagen.",
+        "updateFailed": "De instelling kon niet worden bijgewerkt.",
+        "modes": {
+          "off": {
+            "title": "Uit",
+            "description": "Iedereen met toegang ziet alle beoordelingen en scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers zien ze nadat ze hun eigen beoordeling hebben ingediend. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alles."
+          },
+          "strict": {
+            "title": "Streng",
+            "description": "Wie nog feedback over een kandidaat moet geven, ook beslissers, ziet ze pas na het indienen."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Zo schakel je het in",
@@ -11580,6 +11594,125 @@
           "builtIn": "De ingebouwde standaard: maandag tot en met vrijdag, 9 tot 17 uur.",
           "reset": "Maandag tot en met vrijdag, 9 tot 17 uur herstellen",
           "noHours": "Kies minstens één dag."
+        }
+      },
+      "public": {
+        "pageTitle": "Kies je gesprekstijd",
+        "closedTitle": "Deze uitnodiging is niet meer open",
+        "closedBody": "Verwacht je nog een gesprek, neem dan contact op met het team dat je uitnodigde.",
+        "limitedTitle": "Wacht even",
+        "limitedBody": "Te veel pogingen. Probeer het straks opnieuw.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Vraag het team om een nieuwe.",
+        "askNewLink": "Nieuwe link aanvragen",
+        "minutes": "{count} min",
+        "with": "Met {names}",
+        "timeZone": "Tijdzone",
+        "timesAvailable": "{count, plural, one {# tijdstip beschikbaar} other {# tijdstippen beschikbaar}}",
+        "day": "Dag",
+        "timesOn": "Tijden op {date}",
+        "clockChange": "Op deze dag verzet de klok. Elke tijd toont het verschil met UTC.",
+        "chooseTime": "Kies een tijd",
+        "confirm": "{date}, {time} bevestigen ({zone})",
+        "booking": "Bezig met boeken…",
+        "loading": "Tijden laden",
+        "needsJavascript": "Zet JavaScript aan om een tijd te kiezen.",
+        "taken": "Die tijd is net bezet geraakt. Dit zijn de huidige tijden.",
+        "failed": "Er ging iets mis. Er is niets geboekt. Probeer het opnieuw.",
+        "noTimes": "Er zijn nu geen tijden beschikbaar. Laat weten wanneer het jou uitkomt.",
+        "noneSuits": "Geen van deze tijden past mij",
+        "noteLabel": "Wanneer komt het jou uit?",
+        "noteOptional": "Bericht (optioneel)",
+        "sendNote": "Naar het team sturen",
+        "noteSent": "Verzonden. Het team neemt contact met je op.",
+        "noteFailed": "Je bericht is niet verzonden. Probeer het opnieuw.",
+        "bookedTitle": "Je gesprek is geboekt",
+        "bookedBody": "We hebben je de bevestiging gemaild. Wil je iets wijzigen, beantwoord dan die e-mail.",
+        "downloadCalendar": "Agendabestand downloaden",
+        "googleCalendar": "Toevoegen aan Google Agenda"
+      },
+      "invitations": {
+        "tabsLabel": "Agendaweergaven",
+        "calendarTab": "Agenda",
+        "tab": "Uitnodigingen ({count})",
+        "invite": "Kandidaat kiest de tijd",
+        "inviteTitle": "Uitnodigen om een gesprek te boeken",
+        "changeTitle": "Uitnodiging wijzigen",
+        "inviteDescription": "De kandidaat kiest een vrije tijd en het gesprek wordt aangemaakt.",
+        "everyone": "Al deze personen doen mee",
+        "oneOf": "Plus één van deze personen",
+        "noTemplate": "Geen gesprekstype",
+        "calendarUnknown": "Bezette tijd buiten Harly is niet bekend: er wordt geen externe agenda gelezen. De tijden komen uit de gesprekstijden en de gesprekken in Harly.",
+        "checkTimes": "Beschikbare tijden controleren",
+        "previewCount": "{count, plural, one {# tijdstip beschikbaar voor de kandidaat} other {# tijdstippen beschikbaar voor de kandidaat}}",
+        "previewNone": "Geen tijden beschikbaar. Verruim de periode, voeg interviewers toe of verkort de aankondigingstijd. Je kunt hem toch versturen.",
+        "viewTimes": "Tijden bekijken (jouw tijdzone)",
+        "defaultHours": "gebruikt de standaardtijden",
+        "copyOnly": "Aanmaken en link kopiëren",
+        "send": "Uitnodiging versturen",
+        "save": "Opslaan",
+        "saveAndSend": "Opslaan en opnieuw versturen",
+        "sent": "Uitnodiging verstuurd",
+        "saved": "Uitnodiging opgeslagen",
+        "savedEmailPending": "Opgeslagen, maar de e-mail is nog niet verstuurd. Controleer de e-mailbezorging of kopieer de link.",
+        "alreadyOpen": "Deze sollicitatie heeft al een open uitnodiging. Wijzig die in de lijst.",
+        "linkCopied": "Link gekopieerd",
+        "copyFailed": "De link kon niet worden gekopieerd",
+        "copyLink": "Link kopiëren",
+        "resend": "Opnieuw versturen",
+        "change": "Wijzigen of verlengen",
+        "revoke": "Intrekken",
+        "revokeTitle": "Deze uitnodiging intrekken?",
+        "revokeDescription": "De link werkt dan niet meer. De kandidaat krijgt geen e-mail.",
+        "bookedFor": "Geboekt voor {date}",
+        "sentExpires": "Verstuurd {sent} · verloopt {expires}",
+        "candidateNote": "De kandidaat schreef: {note}",
+        "emptyTitle": "Nog geen uitnodigingen",
+        "emptyBody": "Open het tabblad Gesprekken van een kandidaat om die een tijd te laten kiezen.",
+        "loadFailed": "Uitnodigingen konden niet worden geladen.",
+        "retry": "Opnieuw proberen",
+        "states": {
+          "waiting": "In afwachting",
+          "times_requested": "Vraagt andere tijden",
+          "booked": "Geboekt",
+          "expired": "Verlopen",
+          "revoked": "Ingetrokken",
+          "on_hold": "In de wacht (afwijzing volgt)",
+          "closed": "Niet meer open"
+        },
+        "fields": {
+          "application": "Sollicitatie",
+          "template": "Gesprekstype",
+          "type": "Soort gesprek",
+          "mode": "Vorm",
+          "durationMins": "Duur (minuten)",
+          "horizonDays": "Dagen vooruit",
+          "noticeHours": "Minimale aankondiging (uren)",
+          "bufferBeforeMins": "Buffer ervoor (minuten)",
+          "bufferAfterMins": "Buffer erna (minuten)",
+          "expiryDays": "Link verloopt na (dagen)",
+          "publicName": "Naam die de kandidaat ziet (optioneel)",
+          "location": "Locatie of vergaderlink (optioneel)",
+          "message": "Bericht aan de kandidaat (optioneel)",
+          "showNames": "Namen van interviewers aan de kandidaat tonen"
+        },
+        "reasons": {
+          "not_a_member": "geen actief lid",
+          "calendar_unreadable": "agenda kan niet worden gelezen",
+          "no_hours": "geen gesprekstijden in deze periode",
+          "busy": "al bezet",
+          "day_limit": "daglimiet bereikt",
+          "week_limit": "weeklimiet bereikt"
+        },
+        "errors": {
+          "forbidden": "Je mag geen gespreksuitnodigingen beheren.",
+          "not_found": "Uitnodiging of sollicitatie niet gevonden.",
+          "invalid": "Controleer de waarden en probeer opnieuw.",
+          "invalid_people": "Een gekozen persoon is geen actief lid meer.",
+          "application_closed": "Voor deze sollicitatie of vacature zijn geen gesprekken meer mogelijk.",
+          "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
+          "already_open": "Er staat al een andere open uitnodiging van dit type.",
+          "failed": "Er ging iets mis. Probeer het opnieuw."
         }
       }
     },
@@ -12492,6 +12625,95 @@
         "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
         "failed": "De opvolging kon niet worden opgeslagen."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria, versie {version}",
+      "help": "Beoordeel wat je in het gesprek hebt gezien. Wat je niet hebt beoordeeld, telt niet voor en niet tegen.",
+      "withheld": "Sommige criteria van deze vacature zijn privé en staan niet in je formulier. Je totaaloordeel en je opmerking tellen zoals altijd.",
+      "lookFor": "Waar je op let",
+      "ratings": {
+        "0": "Niet beoordeeld",
+        "1": "Ontbreekt",
+        "2": "Onder niveau",
+        "3": "Voldoet",
+        "4": "Sterk"
+      },
+      "evidencePlaceholder": "Onderbouwing in je eigen woorden",
+      "evidenceFor": "Onderbouwing voor {criterion}",
+      "editing": "Je hebt deze beoordeling al ingediend. Opslaan werkt haar bij.",
+      "restored": "Je niet-ingediende concept is hersteld. Alleen jij kunt het zien, in deze browser.",
+      "stale": "Deze beoordeling is ergens anders opgeslagen nadat je aan je concept begon. Opslaan vervangt haar door wat je hier ziet.",
+      "discard": "Mijn concept verwijderen",
+      "conflict": "Deze beoordeling is intussen ergens anders opgeslagen. Controleer je tekst en sla opnieuw op.",
+      "edited": "Bewerkt"
+    },
+    "portalSetup": {
+      "stepLabel": "Kandidatenportaal",
+      "stepDesc": "Ja, nee of later",
+      "heading": "Krijgen kandidaten een portaal?",
+      "intro": "Een privépagina waar kandidaten hun sollicitaties volgen. We raden het aan, en er wordt niets ingeschakeld tenzij je voor ja kiest.",
+      "loading": "We kijken wat je portaal zou bieden",
+      "loadFailed": "Deze stap kon niet worden geladen. Je kunt ook later beslissen via Instellingen → Kandidatenportaal.",
+      "retry": "Opnieuw proberen",
+      "candidatesTitle": "Wat kandidaten krijgen",
+      "getStatus": "De fase van elke sollicitatie, gesprekken, documenten en aanbiedingen",
+      "getApplications": "Hun sollicitaties, gesprekken, documenten en aanbiedingen",
+      "getSelfService": "Hun profiel, cv, beschikbaarheid en privacyverzoeken",
+      "getEmailLink": "Een knop in de bevestigingsmail waarmee ze meteen inloggen",
+      "getMessages": "Een plek om je team vragen te stellen over een sollicitatie",
+      "getWithdraw": "De mogelijkheid om zelf een sollicitatie in te trekken",
+      "teamTitle": "Wat het van je team vraagt",
+      "teamMessages": "Vragen van kandidaten beantwoorden",
+      "teamWithdraw": "Intrekkingen opvolgen: gesprekken worden geannuleerd en je team krijgt bericht",
+      "teamStages": "Pipelinefasen zo noemen dat kandidaten ze begrijpen",
+      "teamPrivacy": "Verzoeken om een kopie of verwijdering van persoonsgegevens afhandelen",
+      "needsTitle": "Wat ervoor nodig is",
+      "signIn": "Kandidaten loggen in met:",
+      "address": "Adres:",
+      "oneWorkspace": "Per installatie kan maar één werkruimte het portaal hebben.",
+      "emailReady": "E-mail verzenden is ingesteld.",
+      "noEmailTitle": "E-mail verzenden is niet ingesteld",
+      "noEmailLoses": "Kandidaten krijgen geen bevestigings- of inlogmail en kunnen hun e-mailadres niet wijzigen.",
+      "noEmailAccessCode": "Om iemand binnen te laten, maak je op het kandidaatprofiel een eenmalige link en stuur je die zelf.",
+      "noEmailProvider": "Nieuwe kandidaten kunnen alleen binnenkomen met de inlogprovider die je hebt gekoppeld.",
+      "noEmailNoWayIn": "Nieuwe kandidaten zouden niet kunnen binnenkomen. Zet toegangscodes aan bij de inlogmethoden.",
+      "noEmailReplies": "Je antwoorden op hun vragen staan alleen in het portaal.",
+      "noEmailSettings": "Kandidaten krijgen geen e-mail van deze werkruimte.",
+      "localAddress": "Dit adres werkt alleen op je eigen computer of netwerk. Kandidaten kunnen het pas openen als Harly een openbaar adres heeft (HARLY_URL).",
+      "offNote": "Voorlopig niet inbegrepen: {features}. Je kunt dit aanzetten via Instellingen → Kandidatenportaal.",
+      "offMessages": "vragen aan het team",
+      "offWithdraw": "een sollicitatie intrekken",
+      "choiceLegend": "Het kandidatenportaal aanzetten?",
+      "recommended": "Aanbevolen",
+      "choice": {
+        "yes": {
+          "title": "Ja, aanzetten",
+          "description": "Kandidaten kunnen vanaf nu inloggen zoals hierboven beschreven."
+        },
+        "no": {
+          "title": "Nee",
+          "description": "Het portaal blijft uit. Je kunt het aanzetten bij Instellingen."
+        },
+        "later": {
+          "title": "Later beslissen",
+          "description": "Er verandert niets. De startpagina herinnert eigenaren en beheerders eraan tot iemand antwoordt."
+        }
+      },
+      "onTitle": "Het kandidatenportaal staat aan",
+      "onBody": "Je kunt het wijzigen of uitzetten via Instellingen → Kandidatenportaal.",
+      "taken": "Een andere werkruimte in deze installatie heeft het kandidatenportaal al. Er kan er maar één tegelijk, dus hier blijft het uit.",
+      "twoPortals": "Het portaal staat ook in een andere werkruimte aan. Niet-ingelogde kandidaten bereiken geen enkele inlogpagina zolang meer dan één werkruimte het heeft.",
+      "alreadyOn": "Het kandidatenportaal is intussen aangezet. Zet het uit bij Instellingen als je het niet wilt.",
+      "saveFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+      "setUpEmail": "E-mail verzenden instellen",
+      "setUpEmailHelp": "Zodat kandidaten bevestigingen en inloglinks krijgen",
+      "invitation": {
+        "title": "Laat kandidaten hun sollicitaties volgen",
+        "body": "Het kandidatenportaal staat uit. Bekijk wat het biedt en nodig heeft voordat je beslist.",
+        "review": "Details bekijken",
+        "dismiss": "Nee, bedankt"
+      },
+      "offNoteSettings": "Voorlopig niet inbegrepen: {features}. Je kunt dit hieronder bij de portaalopties aanzetten."
     },
     "importRuns": {
       "title": "Imports",
@@ -14846,6 +15068,18 @@
       "candidateResponseOverdue": {
         "title": "Reactiedatum verstreken: {name}",
         "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
+      },
+      "interviewBooked": {
+        "title": "{candidateName} heeft een gesprek geboekt",
+        "body": "Voor {job}. Het staat in de agenda."
+      },
+      "interviewBookedRejectionPending": {
+        "title": "{candidateName} boekte een gesprek terwijl een afwijzing nog volgt",
+        "body": "Voor {job}. Het wordt geannuleerd zodra de afwijzing binnen is. Controleer het tijdstip."
+      },
+      "interviewTimesNeeded": {
+        "title": "{candidateName} heeft andere gesprekstijden nodig",
+        "body": "Voor {job}. Bekijk het bericht bij de uitnodiging."
       },
       "importFinished": {
         "title": "Import voltooid",
