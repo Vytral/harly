@@ -10,6 +10,7 @@ import { workflowGraphV2Schema, type WorkflowGraphV2, type WorkflowNode } from "
 import { outputPorts as allowedPorts, outputPorts as requiredPorts } from "./ports";
 import { isWorkflowEvent } from "../schema";
 import { instantOf } from "../runtime/wait-until";
+import { isTimeTrigger } from "../time/events";
 
 export type { GraphValidationIssue };
 
@@ -301,7 +302,7 @@ export function validateGraph(input: unknown): GraphValidationIssue[] {
       if (node.kind === "event" && !node.eventName?.trim()) {
         issues.push(issue(node.id, "eventName", "Choose the event that should resume this step.", "eventRequired"));
       }
-      if (node.kind === "event" && node.eventName?.trim() && !isWorkflowEvent(node.eventName)) {
+      if (node.kind === "event" && node.eventName?.trim() && (!isWorkflowEvent(node.eventName) || isTimeTrigger(node.eventName))) {
         issues.push(issue(node.id, "eventName", "Choose an event supported by the workflow dispatcher.", "eventUnsupported"));
       }
       if (node.kind === "document_package" && !node.resourceId) {

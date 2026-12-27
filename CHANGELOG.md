@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- Automations can start on time: after some days in a stage or since applying, before or after an interview, when feedback, a task or a document request is overdue, and before an offer expires. You choose whether an automation may run again for the same application, and can preview what is due without running it. No new scheduled job is needed.
 - Interview kits: for each job, and for a stage if you want, choose which criteria each interview covers, with questions and minutes. A coverage view shows the criteria nobody will ask about, and interviewers get a page with the kit beside the resume. Harly points out questions that may touch age, family, health or origin; that is a word list, not a legal check.
 - Team email can go out at once, in hourly batches, or as a daily or weekly digest, with quiet hours and working days in each member's own time zone. Members can also get email for mentions, sent five minutes later and only if they have not read it yet.
 - Actions on many people: move, reject, set the owner, tag, add to the talent pool or email up to 10,000 people, including everyone who matches a filter. You review it first, see its progress, can stop it, get the reason for each person left out, and can undo moves and rejections until an email has gone out.
@@ -76,6 +77,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- Automations no longer run for events from before they were published or resumed.
 - The scorecard shows its rating anchors only to members who can view jobs.
 - Batch and digest choices that members had already stored are now honoured. In workspaces created with hourly batches for new applications, that email now arrives in batches instead of at once. Queued team email is checked again before it is sent, and dropped for people who lost access or candidates who were erased.
 - An action on many people notifies the team once instead of once per person. Webhooks and automations still get every change. Bulk email leaves out anyone whose rejection has not reached them yet.
@@ -89,6 +91,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- An event delivered twice no longer uses up an automation's runs per minute.
 - Harly could stop responding until restarted when many automation runs started at once, for example after a bulk stage change. This affected installations from 0.2.0 on that use automations.
 - A rejection the candidate has not been told about can no longer be worked out from missing reminders, cancelled interviews, dates in the portal or an archived stage.
 - The pinned header of a candidate no longer shows the name, photo and phone while identities are hidden.

@@ -5,6 +5,8 @@ import { isWebhookEvent } from "@/server/webhooks/events";
 
 import { matchesTriggerFilter } from "../conditions";
 import { WORKFLOW_EVENTS } from "../schema";
+import { parseThreshold } from "../time/config";
+import { TIME_TRIGGER_SOURCES } from "../time/sources";
 import type { TriggerSampleRecords } from "./define";
 import { TRIGGER_ENTRIES } from "./generated/triggers";
 import { LEGACY_ORDER } from "./legacy-order";
@@ -19,7 +21,10 @@ const records: TriggerSampleRecords = {
   filter: {},
 };
 
-const added = WORKFLOW_EVENTS.filter((event) => !(LEGACY_ORDER.triggers as readonly string[]).includes(event));
+const added = WORKFLOW_EVENTS.filter(
+  (event) => !(LEGACY_ORDER.triggers as readonly string[]).includes(event) && !TRIGGER_ENTRIES.get(event)!.schedule,
+);
+const timed = WORKFLOW_EVENTS.filter((event) => TRIGGER_ENTRIES.get(event)!.schedule);
 
 describe("triggers added after the split", () => {
   it("are the emitted events, except those with nothing left to act on", () => {
@@ -55,6 +60,15 @@ describe("triggers added after the split", () => {
     }
     expect(entry.noSelfTrigger).toBe(true);
     if (!entry.filters) expect(matchesTriggerFilter({ jobId: "job-1" }, sample)).toBe(true);
+  });
+
+  it("has a query and a valid default for every time trigger", () => {
+    expect([...timed].sort()).toEqual([...TIME_TRIGGER_SOURCES].sort());
+    for (const event of timed) {
+      const { schedule, sample } = TRIGGER_ENTRIES.get(event)!;
+      expect(parseThreshold(schedule!.defaultThreshold, schedule!), event).not.toBeNull();
+      expect(sample!(records), event).toMatchObject({ applicationId: "application-1", candidateId: "candidate-1", jobId: "job-1" });
+    }
   });
 
   it("previews the filtered tag when the candidate has it", () => {

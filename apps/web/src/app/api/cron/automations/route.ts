@@ -9,6 +9,8 @@ import { reconcileOrphanApplyingProposals } from "@/features/automations/run-rep
 import { reapStaleProcessingAgentReceipts } from "@/lib/ai/agent/action-receipts";
 import { purgeExpiredAiConversations } from "@/features/ai-chat/data";
 import { processAutomationAiJobs } from "@/features/automations/ai-jobs";
+import { scanTimeTriggers } from "@/features/automations/time/scan";
+import { pruneTriggerLog } from "@/features/automations/trigger-log";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
 import { assertNotDemo, DemoActionDisabledError } from "@/features/demo/assert-not-demo";
@@ -46,6 +48,8 @@ export async function POST(request: NextRequest) {
     const reclaimed = await reclaimStalledWorkflowRuns();
     const eventWaitsReconciled = await reconcileMissedWorkflowEventWaits();
     const workflowRuns = await dispatchDueWorkflowRuns(BATCH_SIZE);
+    // After the queue, so a long queue is never held back by a scan.
+    const timeTriggers = await scanTimeTriggers();
     // AI11: an "applying" AI proposal whose apply crashed between claiming
     // the row and finishing the draft save would otherwise stay stuck
     // forever, blocking any later confirmation on the same proposal. This
@@ -59,16 +63,20 @@ export async function POST(request: NextRequest) {
     const automationAiJobs = await processAutomationAiJobs({ limit: 2 });
     const automationBucketsPruned =
       await cleanupExpiredWorkspaceAutomationBuckets({ limit: 500 });
+    const triggerLogPruned = await pruneTriggerLog();
     const counters = {
       workflowRunsReclaimed: reclaimed.reclaimed,
       workflowRunsDeadLettered: reclaimed.deadLettered,
       eventWaitsReconciled,
       workflowRunsQueued: workflowRuns.queued,
+      timeWorkflowsScanned: timeTriggers.workflowsScanned,
+      timeRunsCreated: timeTriggers.runsCreated,
       orphanProposalsReconciled,
       agentReceiptsReaped,
       aiConversationsPurged,
       automationAiJobs,
       automationBucketsPruned,
+      triggerLogPruned,
     };
     await run.finish("succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });

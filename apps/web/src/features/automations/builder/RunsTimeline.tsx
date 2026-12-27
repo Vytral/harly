@@ -122,6 +122,8 @@ function RunRow({
     WAIT_DATE_INVALID: t("waitDateInvalid"),
     WAIT_DATE_TOO_FAR: t("waitDateTooFar"),
     MISSING_BINDING_VALUE: t("missingValue"),
+    // Kept in sync with `create-run.ts`, which is server-only.
+    OCCURRENCE_GONE: t("occurrenceGone"),
   }[run.error ?? ""];
 
   function retry() {

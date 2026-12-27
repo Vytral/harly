@@ -176,6 +176,73 @@ email outbox. Intermediate PDF versions and evidence are retained; the
 document remains `pending` and an automation wait does not continue until the
 last required signer completes.
 
+## Time triggers
+
+A time trigger starts when something has not happened, or is about to. Choose
+how long in the trigger step; the narrower settings below it are optional.
+
+| Trigger | Counts from | Direction | Filter key `timeThreshold` |
+| --- | --- | --- | --- |
+| `application.stage_idle` | The day the application entered its current stage | after | `5d`, `12h`, or `sla` for each stage's time limit (the one behind **No movement**, 14 days when unset) |
+| `application.age_reached` | The date of the application | after | days |
+| `interview.starting_soon` | The start of a scheduled interview | before | `24h`, `1d` |
+| `interview.time_passed` | The end of an interview that was not cancelled or missed | after | `2h`, `0h` for as soon as it ends |
+| `interview.feedback_overdue` | The due date of a pending feedback request | after | `0h`, `2d` |
+| `offer.expiring` | The respond-by date of a sent offer | before | `2d` |
+| `task.overdue` | The due date of an open task on an application | after | `1d` |
+| `document_request.overdue` | The due date of a pending document request | after | `1d` |
+
+All of them can be limited to one job (`jobId`). `application.stage_idle` can
+also be limited to one stage of that job (`stageId`) or to a kind of stage in
+every job (`stageKind`). They run only for active applications on open jobs:
+never for rejected (also while the rejection email is held), hired or withdrawn
+applications, closed jobs, or deleted, merged or anonymised candidates.
+
+How they behave:
+
+- **Publishing never runs a backlog.** Only moments that arrive after you
+  publish count. Changing the trigger or its filter, resuming a paused
+  automation and resuming all automations of the workspace start counting again
+  from then. **See what is due now** counts, without running anything, what is
+  already past the moment and what comes due in the next 7 days.
+- **Once for each occurrence.** One run per stay in a stage, per interview time,
+  per deadline. Rescheduling an interview or coming back to a stage is a new
+  occurrence. A day is 24 hours, so a clock change moves nothing.
+- **Checked again before it acts.** If the candidate left the stage, the
+  interview moved or the offer was answered before the first step ran, the run
+  ends with a note and does nothing.
+- **Delays are not lost.** Harly looks every 5 minutes. After an outage it still
+  acts on moments up to 7 days old; anything older is left alone. Per-minute
+  limits and an open circuit breaker postpone runs, they do not drop them.
+- **Shortening a stage's time limit** does not make older stays due at once.
+- Records that reach Harly already past the moment do not count.
+- People an [import](/product/candidates-and-pipeline#import-candidates) brought in without treating them
+  as new applications stay quiet: their application date starts no
+  `application.age_reached`, and the stage they landed in starts no
+  `application.stage_idle`. A move you make afterwards, or an interview, offer
+  or task you add, counts as usual.
+
+Time triggers need the `automations` scheduler job and no other. They send no
+webhooks of their own.
+
+### How often per application
+
+Any trigger that names an application can also be limited, with the filter key
+`runAgain`: `once` (once per application), `stage` (once per stay in a stage) or
+a number of days such as `7d` (again only after that many days). Without it,
+every occurrence runs.
+
+Harly keeps a note for 30 days of why a workflow did not act on an application
+(filter, loop guard, this limit, per-minute limit, held rejection). It holds ids
+only, is included in candidate data exports and is removed on erasure.
+
+## Events from before publication
+
+A workflow never runs for an event that happened before it started listening:
+before it was first published, before its trigger last changed, or before it was
+last resumed. Events that are retried after a failure still run when they
+happened afterwards.
+
 ## Conditions that can never match
 
 Before 0.6.5 the builder offered `application.stage`, `candidate.tags`,

@@ -4713,6 +4713,7 @@
         "recordAndResume": "Enregistrer et reprendre",
         "cancel": "Annuler",
         "unreadableDefinition": "Cette version de Harly ne peut pas lire l'automatisation publiée, elle n'a donc pas été exécutée. Publiez-la de nouveau ou mettez Harly à jour.",
+        "occurrenceGone": "Non exécuté : la raison du démarrage n'est plus valable, par exemple la candidature a quitté l'étape ou l'entretien a été déplacé.",
         "waitDateInvalid": "La date attendue n’est pas valide.",
         "waitDateTooFar": "La date est à plus de 180 jours, trop loin pour attendre.",
         "missingValue": "L’événement ne contenait pas une valeur utilisée par cette étape.",
@@ -5101,7 +5102,8 @@
           "hideSecret": "Je l’ai enregistré. Masquer le secret.",
           "defaultEndpointName": "Webhook partenaire",
           "onlyThisTag": "Seulement cette étiquette",
-          "anyTag": "Toute étiquette"
+          "anyTag": "Toute étiquette",
+          "onTime": "Selon le temps"
         },
         "action": {
           "action": "Action",
@@ -5262,6 +5264,54 @@
         "valueHelp": "Au moins {min} caractères, sur une seule ligne. Vous ne pourrez plus la relire.",
         "cancel": "Annuler",
         "save": "Enregistrer"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "Combien de temps dans la même étape ?",
+          "applicationAgeReached": "Combien de temps après la candidature ?",
+          "interviewStartingSoon": "Combien de temps avant l'entretien ?",
+          "interviewTimePassed": "Combien de temps après la fin de l'entretien ?",
+          "interviewFeedbackOverdue": "Combien de temps après l'échéance du retour ?",
+          "offerExpiring": "Combien de temps avant l'expiration de l'offre ?",
+          "taskOverdue": "Combien de temps après l'échéance de la tâche ?",
+          "documentRequestOverdue": "Combien de temps après l'échéance des documents ?"
+        },
+        "measure": "Ce qui est mesuré",
+        "fixedTime": "Un nombre de jours ou d'heures",
+        "stageLimit": "La durée limite de l'étape",
+        "stageLimitHelp": "La durée qui signale « Sans mouvement » sur le tableau : celle de chaque étape, ou 14 jours.",
+        "amount": "Quantité",
+        "unit": "Unité",
+        "units": {
+          "hours": {
+            "after": "heures après",
+            "before": "heures avant"
+          },
+          "days": {
+            "after": "jours après",
+            "before": "jours avant"
+          }
+        },
+        "startsNow": "Seul ce qui arrive à échéance après la publication est traité. Un jour vaut 24 heures.",
+        "stage": "Seulement dans cette étape",
+        "anyStage": "Toute étape",
+        "runAgain": {
+          "label": "Fréquence par candidature",
+          "always": "À chaque fois",
+          "once": "Une fois par candidature",
+          "stage": "Une fois par passage dans une étape",
+          "cooldown": "À nouveau après quelques jours",
+          "days": "Jours d'attente"
+        },
+        "preview": {
+          "check": "Voir ce qui est à échéance",
+          "checking": "Vérification…",
+          "unavailable": "Complétez les réglages ci-dessus pour voir le décompte. Il faut aussi le droit de voir les candidats.",
+          "passed": "{count, plural, =0 {Rien n'a déjà dépassé ce moment aujourd'hui.} one {# candidature l'a déjà dépassé. La publication ne la traitera pas.} other {# candidatures l'ont déjà dépassé. La publication ne les traitera pas.}}",
+          "upcoming": "{count, plural, =0 {Rien n'arrive à échéance dans les 7 prochains jours.} one {# arrive à échéance dans les 7 prochains jours.} other {# arrivent à échéance dans les 7 prochains jours.}}",
+          "row": "{candidate}, {job} : {when}",
+          "nothingRan": "Rien n'a été envoyé ni modifié."
+        }
       }
     },
     "candidates": {
@@ -13472,6 +13522,46 @@
             "label": "Poste clôturé",
             "blurb": "Un poste est clôturé, manuellement, parce qu'il est pourvu ou expiré.",
             "phrase": "un poste est clôturé"
+          },
+          "applicationStageIdle": {
+            "label": "Temps dans une étape",
+            "blurb": "Une candidature reste dans la même étape depuis un moment.",
+            "phrase": "une candidature reste dans une étape"
+          },
+          "applicationAgeReached": {
+            "label": "Temps depuis la candidature",
+            "blurb": "Un certain temps s'est écoulé depuis la candidature.",
+            "phrase": "du temps passe après une candidature"
+          },
+          "interviewStartingSoon": {
+            "label": "Avant un entretien",
+            "blurb": "Un entretien approche.",
+            "phrase": "un entretien approche"
+          },
+          "interviewTimePassed": {
+            "label": "Après un entretien",
+            "blurb": "Du temps s'est écoulé depuis la fin d'un entretien.",
+            "phrase": "un entretien est terminé"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Retour en retard",
+            "blurb": "Le retour d'un intervieweur a dépassé son échéance.",
+            "phrase": "un retour est en retard"
+          },
+          "offerExpiring": {
+            "label": "Offre bientôt expirée",
+            "blurb": "La date limite d'une offre envoyée approche.",
+            "phrase": "une offre va expirer"
+          },
+          "taskOverdue": {
+            "label": "Tâche en retard",
+            "blurb": "Une tâche liée à une candidature a dépassé son échéance.",
+            "phrase": "une tâche est en retard"
+          },
+          "documentRequestOverdue": {
+            "label": "Demande de documents en retard",
+            "blurb": "Les documents demandés ne sont pas arrivés à temps.",
+            "phrase": "une demande de documents est en retard"
           }
         },
         "operators": {
@@ -14013,7 +14103,27 @@
         "approvalStep": "une approbation",
         "eventWaitStep": "une attente d’événement",
         "noConfiguredSteps": "aucune étape configurée",
-        "chosen": "l’élément choisi"
+        "chosen": "l’élément choisi",
+        "time": {
+          "applicationStageIdle": "une candidature est dans son étape depuis {duration}",
+          "applicationAgeReached": "{duration} se sont écoulés depuis une candidature",
+          "interviewStartingSoon": "un entretien commence dans {duration}",
+          "interviewTimePassed": "{duration} se sont écoulés depuis la fin d'un entretien",
+          "interviewFeedbackOverdue": "un retour a {duration} de retard",
+          "offerExpiring": "une offre envoyée expire dans {duration}",
+          "taskOverdue": "une tâche a {duration} de retard",
+          "documentRequestOverdue": "une demande de documents a {duration} de retard",
+          "stageLimit": "une candidature atteint la durée limite de son étape"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# heure} other {# heures}}",
+          "days": "{count, plural, one {# jour} other {# jours}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (une fois par candidature)",
+          "stage": "{trigger} (une fois par passage dans une étape)",
+          "cooldown": "{trigger} (à nouveau seulement après {days, plural, one {# jour} other {# jours}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -14058,6 +14168,7 @@
           "waitForEvent": "Attendre un événement",
           "stopAutomation": "Arrêter l’automatisation",
           "completeAutomation": "Terminer l’automatisation",
+          "triggerWhen": "Quand {sentence}",
           "waitUntilDate": "Attendre une date",
           "waitUntilDaysBefore": "{count, plural, one {Jusqu’à # jour avant une date} other {Jusqu’à # jours avant une date}}",
           "waitUntilDaysAfter": "{count, plural, one {Jusqu’à # jour après une date} other {Jusqu’à # jours après une date}}",
@@ -14127,6 +14238,8 @@
         "chooseEmailTemplate": "Choisissez un modèle d’e-mail ou rédigez un objet et un message.",
         "fillIn": "Renseignez {field}.",
         "automation": "Automatisation",
+        "timeThresholdRequired": "Choisissez combien de temps avant ou après la date cela démarre.",
+        "runAgainInvalid": "Choisissez à quelle fréquence cela peut se relancer.",
         "chooseMembers": "Choisissez au moins un membre, ou un autre groupe.",
         "chooseRecipients": "Choisissez qui prévenir : le responsable, l’équipe de recrutement ou des membres précis."
       },

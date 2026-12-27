@@ -43,11 +43,13 @@ not present here, Harly AI must not claim it can build or run that capability.
 
 | Trigger | Records it guarantees |
 | --- | --- |
+| `application.age_reached` | application, candidate, job |
 | `application.created` | application, candidate, job |
 | `application.hired` | application, candidate, job |
 | `application.owner_changed` | application, candidate, job |
 | `application.rejected` | application, candidate, job |
 | `application.stage_changed` | application, candidate, job |
+| `application.stage_idle` | application, candidate, job |
 | `application.status_changed` | application, candidate, job |
 | `application.withdrawn` | application, candidate, job |
 | `candidate.created` | candidate |
@@ -59,12 +61,16 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `document.signature_changed` | — |
 | `document.signature_sent` | — |
 | `document.signature_voided` | — |
+| `document_request.overdue` | application, candidate, job |
 | `evaluation.completed` | application, candidate, job |
 | `interview.canceled` | interview, application, candidate, job |
 | `interview.completed` | interview, application, candidate, job |
+| `interview.feedback_overdue` | application, candidate, job |
 | `interview.no_show` | interview, application, candidate, job |
 | `interview.rescheduled` | interview, application, candidate, job |
 | `interview.scheduled` | interview, application, candidate, job |
+| `interview.starting_soon` | application, candidate, interview, job |
+| `interview.time_passed` | application, candidate, interview, job |
 | `job.closed` | job |
 | `job.published` | job |
 | `job.updated` | job |
@@ -72,11 +78,13 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `offer.created` | application, candidate, job |
 | `offer.declined` | application, candidate, job |
 | `offer.expired` | application, candidate, job |
+| `offer.expiring` | application, candidate, job |
 | `offer.sent` | application, candidate, job |
 | `offer.withdrawn` | application, candidate, job |
 | `scorecard.submitted` | candidate |
 | `task.completed` | — |
 | `task.created` | — |
+| `task.overdue` | application, candidate, job |
 | `task.updated` | — |
 | `webhook.received` | — |
 
@@ -111,10 +119,10 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `job.location` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a job or an application | `contains "Berlin"` |
 | `job.title` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a job or an application | `contains "Engineer"` |
 | `job.workplaceType` | choice | eq, ne, in, not_in, is_set, is_empty | workplaceTypes | triggers with a job or an application | `eq "remote"` |
-| `trigger.applicationId` | id | eq, ne, in, not_in, is_set, is_empty | — | `task.created`, `task.updated` | `is_set null` |
-| `trigger.candidateId` | id | eq, ne, in, not_in, is_set, is_empty | — | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated` | `is_set null` |
+| `trigger.applicationId` | id | eq, ne, in, not_in, is_set, is_empty | — | `task.created`, `task.updated`, `application.stage_idle`, `application.age_reached`, `interview.starting_soon`, `interview.time_passed`, `interview.feedback_overdue`, `offer.expiring`, `task.overdue`, `document_request.overdue` | `is_set null` |
+| `trigger.candidateId` | id | eq, ne, in, not_in, is_set, is_empty | — | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated`, `application.stage_idle`, `application.age_reached`, `interview.starting_soon`, `interview.time_passed`, `interview.feedback_overdue`, `offer.expiring`, `task.overdue`, `document_request.overdue` | `is_set null` |
 | `trigger.interview.id` | id | binding only | — | — | `is_set null` |
-| `trigger.jobId` | id | eq, ne, in, not_in, is_set, is_empty | jobs | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated` | `eq "<job id>"` |
+| `trigger.jobId` | id | eq, ne, in, not_in, is_set, is_empty | jobs | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated`, `application.stage_idle`, `application.age_reached`, `interview.starting_soon`, `interview.time_passed`, `interview.feedback_overdue`, `offer.expiring`, `task.overdue`, `document_request.overdue` | `eq "<job id>"` |
 | `trigger.toStageId` | id | eq, ne, in, not_in, is_set, is_empty | stages | `application.stage_changed` | `eq "<stage id>"` |
 | `trigger.toStageKind` | choice | eq, ne, in, not_in, is_set, is_empty | stageKinds | `application.stage_changed` | `eq "interview"` |
 | `trigger.toStageName` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | `application.stage_changed` | `eq "Phone screen"` |

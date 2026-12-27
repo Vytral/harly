@@ -40,7 +40,7 @@ work:
 | Job | Interval |
 | --- | --- |
 | `domain-events` | 15 seconds (replays committed realtime events after a failed fast publish) |
-| `automations` | 10 seconds (drains workflow runs, retries, waits, and lease recovery) |
+| `automations` | 10 seconds (drains workflow runs, retries, waits, and lease recovery; also starts [time triggers](/developers/automations#time-triggers), each looked at every 5 minutes and for at most about 10 seconds per call) |
 | `email-outbox` | 1 minute |
 | `webhooks-dispatch` | 1 minute; sends due webhooks and Slack messages side by side, each for at most 22 seconds, so a slow Slack does not delay webhooks |
 | `esign-reconciliation` | 1 minute |

@@ -56,6 +56,10 @@ import { withSecretRedaction } from "../secrets/redact";
 import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
 import { rejectionHold } from "../rejection-hold";
+import { OCCURRENCE_GONE } from "../create-run";
+import { occurrenceStillHolds } from "../time/occurrence";
+import { logTriggerSkips } from "../trigger-log";
+import { createLogger } from "@/lib/logger";
 import { actionRejects, startedByScore } from "../score-rejection-guard";
 import {
   literalInput,
@@ -98,6 +102,8 @@ export type ActionAdapter = {
   /** Provider I/O only. Never called inside a DB transaction. */
   execute(request: ActionExecutionRequest): Promise<NodeOutcome>;
 };
+
+const log = createLogger("automations");
 
 export type V2WorkerOptions = {
   database?: typeof db;
@@ -406,6 +412,33 @@ async function loadClaimedLogicalStatus(
     )
     .limit(1);
   return row?.logicalStatus ?? null;
+}
+
+/** Whether an action, delay or wait step of this run already started. */
+async function hasActedOrWaited(database: typeof db, runId: string, graph: unknown): Promise<boolean> {
+  const nodes = (graph as { nodes?: Array<{ id: string; type: string }> } | null)?.nodes ?? [];
+  const ids = nodes.filter((node) => ["action", "delay", "wait"].includes(node.type)).map((node) => node.id);
+  if (ids.length === 0) return false;
+  const [row] = await database
+    .select({ id: workflowNodeExecutions.id })
+    .from(workflowNodeExecutions)
+    .where(and(eq(workflowNodeExecutions.runId, runId), inArray(workflowNodeExecutions.nodeId, ids)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** For "why didn't it run": a step is waiting out a held rejection, or gave up on it. */
+async function noteHeld(database: typeof db, run: typeof workflowRuns.$inferSelect) {
+  await logTriggerSkips(database, run.workspaceId, [
+    {
+      workflowId: run.workflowId,
+      triggerEvent: run.triggerEvent,
+      reason: "action_held",
+      applicationId: run.applicationId,
+      candidateId: run.candidateId,
+      sourceEventId: run.sourceEventId,
+    },
+  ]).catch((error) => log.warn({ error, runId: run.id }, "[automations] trigger log write failed"));
 }
 
 async function evaluateCondition(
@@ -757,6 +790,19 @@ export async function runWorkflowV2(
         continue;
       }
 
+      // A time run that has done nothing yet gives up when its reason is gone:
+      // the candidate left the stage, the interview moved. Once it has acted or
+      // waited, the author's own steps decide.
+      if (
+        !context.run.replayOfRunId &&
+        !(await hasActedOrWaited(database, lease.runId, context.version.graph)) &&
+        !(await occurrenceStillHolds(database, context.run))
+      ) {
+        return (await runStore.stop(lease, OCCURRENCE_GONE))
+          ? { status: "stopped", code: OCCURRENCE_GONE }
+          : { status: "lost", code: "STOP_COMMIT_REJECTED" };
+      }
+
       // Before reserving: a held step costs no attempt and no quota.
       const hold = await rejectionHold({
         database,
@@ -767,6 +813,7 @@ export async function runWorkflowV2(
         targetFields:
           getAutomationTool(decision.node.actionType, decision.node.toolVersion)?.targetFields ?? [],
       });
+      if (hold) await noteHeld(database, context.run);
       if (hold?.kind === "wait") {
         await leases.deferPaused(lease, hold.until, hold.code);
         return { status: "waiting", code: hold.code };

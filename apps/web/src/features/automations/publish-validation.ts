@@ -3,6 +3,7 @@ import { UNTITLED_WORKFLOW_NAME } from "./schema";
 import { CATALOG } from "./catalog/generated/client";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateGraph } from "./definition/validate";
+import { parseRunAgain, parseThreshold, RUN_AGAIN_KEY, THRESHOLD_KEY } from "./time/config";
 import { validateEraseCandidatePublishRules } from "./erase-policy";
 import { validateScoreRejectionRules } from "./score-rejection-policy";
 import {
@@ -43,6 +44,31 @@ export type PublishToolResolver = (
   type: ActionType,
   toolVersion: number,
 ) => PublishActionHandler | undefined;
+
+function validateTimeSettings(graph: WorkflowGraphV2): WorkflowValidationIssue[] {
+  const trigger = graph.nodes.find((node) => node.type === "trigger");
+  if (!trigger) return [];
+  const issues: WorkflowValidationIssue[] = [];
+  const schedule = CATALOG.triggers.find((entry) => entry.id === trigger.event)?.schedule;
+  if (schedule && !parseThreshold(trigger.filter?.[THRESHOLD_KEY], schedule)) {
+    issues.push({
+      nodeId: trigger.id,
+      fieldPath: THRESHOLD_KEY,
+      code: "timeThresholdRequired",
+      message: `Choose how long ${schedule.direction} the date this trigger starts (filter.${THRESHOLD_KEY}, for example "${schedule.defaultThreshold}").`,
+    });
+  }
+  const runAgain = trigger.filter?.[RUN_AGAIN_KEY];
+  if (runAgain !== undefined && runAgain !== "" && !parseRunAgain(runAgain)) {
+    issues.push({
+      nodeId: trigger.id,
+      fieldPath: RUN_AGAIN_KEY,
+      code: "runAgainInvalid",
+      message: `filter.${RUN_AGAIN_KEY} must be "once", "stage" or a number of days such as "7d".`,
+    });
+  }
+  return issues;
+}
 
 function validateTriggerActionCompatibility(
   graph: WorkflowGraphV2,
@@ -169,6 +195,7 @@ export function validateGraphForPublish(
 ): WorkflowValidationIssue[] {
   const issues: WorkflowValidationIssue[] = [...nameIssue(workflow.name)];
   issues.push(...validateGraph(workflow.graph));
+  issues.push(...validateTimeSettings(workflow.graph));
   issues.push(...validateTriggerActionCompatibility(workflow.graph));
 
   const actionNodes = workflow.graph.nodes.filter(

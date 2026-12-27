@@ -1529,6 +1529,22 @@ export const CATALOG: CatalogDto = {
       "provides": []
     },
     {
+      "id": "application.age_reached",
+      "tone": "apply",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "days"
+        ],
+        "defaultThreshold": "30d"
+      }
+    },
+    {
       "id": "application.owner_changed",
       "tone": "stage",
       "provides": [
@@ -1537,6 +1553,24 @@ export const CATALOG: CatalogDto = {
         "job"
       ],
       "noSelfTrigger": true
+    },
+    {
+      "id": "application.stage_idle",
+      "tone": "stage",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "5d",
+        "stage": true
+      }
     },
     {
       "id": "candidate.note_added",
@@ -1579,6 +1613,45 @@ export const CATALOG: CatalogDto = {
       "noSelfTrigger": true
     },
     {
+      "id": "document_request.overdue",
+      "tone": "candidate",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "1d",
+        "allowZero": true
+      }
+    },
+    {
+      "id": "interview.feedback_overdue",
+      "tone": "interview",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "mayProvide": [
+        "interview"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "0h",
+        "allowZero": true
+      }
+    },
+    {
       "id": "interview.no_show",
       "tone": "interview",
       "provides": [
@@ -1588,6 +1661,43 @@ export const CATALOG: CatalogDto = {
         "job"
       ],
       "noSelfTrigger": true
+    },
+    {
+      "id": "interview.starting_soon",
+      "tone": "interview",
+      "provides": [
+        "application",
+        "candidate",
+        "interview",
+        "job"
+      ],
+      "schedule": {
+        "direction": "before",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "24h"
+      }
+    },
+    {
+      "id": "interview.time_passed",
+      "tone": "interview",
+      "provides": [
+        "application",
+        "candidate",
+        "interview",
+        "job"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "2h",
+        "allowZero": true
+      }
     },
     {
       "id": "job.closed",
@@ -1626,6 +1736,23 @@ export const CATALOG: CatalogDto = {
       "noSelfTrigger": true
     },
     {
+      "id": "offer.expiring",
+      "tone": "outcome",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "schedule": {
+        "direction": "before",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "2d"
+      }
+    },
+    {
       "id": "offer.sent",
       "tone": "outcome",
       "provides": [
@@ -1655,6 +1782,24 @@ export const CATALOG: CatalogDto = {
         "job"
       ],
       "noSelfTrigger": true
+    },
+    {
+      "id": "task.overdue",
+      "tone": "job",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "schedule": {
+        "direction": "after",
+        "units": [
+          "hours",
+          "days"
+        ],
+        "defaultThreshold": "1d",
+        "allowZero": true
+      }
     },
     {
       "id": "task.updated",
@@ -2058,7 +2203,15 @@ export const CATALOG: CatalogDto = {
         "application.owner_changed",
         "candidate.referred",
         "task.created",
-        "task.updated"
+        "task.updated",
+        "application.stage_idle",
+        "application.age_reached",
+        "interview.starting_soon",
+        "interview.time_passed",
+        "interview.feedback_overdue",
+        "offer.expiring",
+        "task.overdue",
+        "document_request.overdue"
       ],
       "instead": "application.jobId",
       "example": {
@@ -2131,7 +2284,15 @@ export const CATALOG: CatalogDto = {
         "application.owner_changed",
         "candidate.referred",
         "task.created",
-        "task.updated"
+        "task.updated",
+        "application.stage_idle",
+        "application.age_reached",
+        "interview.starting_soon",
+        "interview.time_passed",
+        "interview.feedback_overdue",
+        "offer.expiring",
+        "task.overdue",
+        "document_request.overdue"
       ],
       "example": {
         "op": "is_set",
@@ -2153,7 +2314,15 @@ export const CATALOG: CatalogDto = {
       ],
       "triggers": [
         "task.created",
-        "task.updated"
+        "task.updated",
+        "application.stage_idle",
+        "application.age_reached",
+        "interview.starting_soon",
+        "interview.time_passed",
+        "interview.feedback_overdue",
+        "offer.expiring",
+        "task.overdue",
+        "document_request.overdue"
       ],
       "example": {
         "op": "is_set",

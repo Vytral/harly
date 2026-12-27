@@ -12,6 +12,7 @@ import type { z } from "zod";
 import type { db } from "@harly/db";
 
 import type { LeafCondition, Operator, WorkflowEvent } from "../schema";
+import type { TriggerSchedule } from "../time/config";
 import type { AutomationToolManifestV2 } from "../tool-manifests-v2";
 
 export type ActionContext = {
@@ -254,6 +255,8 @@ export type TriggerDefinition = {
   mayProvide?: readonly TriggerContext[];
   /** Omit for the job filter only. */
   filters?: readonly TriggerFilterKey[];
+  /** Set on time triggers: no domain event, the scheduled scan starts them. */
+  schedule?: TriggerSchedule;
   /** Never started by an event that its own chain of runs caused. */
   noSelfTrigger?: boolean;
   /**

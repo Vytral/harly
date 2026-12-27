@@ -4713,6 +4713,7 @@
         "recordAndResume": "Registrar y reanudar",
         "cancel": "Cancelar",
         "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly.",
+        "occurrenceGone": "No se ejecutó: el motivo ya no se cumple, por ejemplo la candidatura salió de la etapa o la entrevista cambió de hora.",
         "waitDateInvalid": "La fecha que se esperaba no es válida.",
         "waitDateTooFar": "La fecha está a más de 180 días, demasiado para esperar.",
         "missingValue": "El evento no traía un valor que este paso necesita.",
@@ -5101,7 +5102,8 @@
           "hideSecret": "Ya lo guardé. Ocultar el secreto.",
           "defaultEndpointName": "Webhook de socio",
           "onlyThisTag": "Solo esta etiqueta",
-          "anyTag": "Cualquier etiqueta"
+          "anyTag": "Cualquier etiqueta",
+          "onTime": "Según el tiempo"
         },
         "action": {
           "action": "Acción",
@@ -5262,6 +5264,54 @@
         "valueHelp": "Al menos {min} caracteres, en una sola línea. No podrás volver a leerlo.",
         "cancel": "Cancelar",
         "save": "Guardar"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "¿Cuánto tiempo en la misma etapa?",
+          "applicationAgeReached": "¿Cuánto después de postularse?",
+          "interviewStartingSoon": "¿Cuánto antes de la entrevista?",
+          "interviewTimePassed": "¿Cuánto después de que termine la entrevista?",
+          "interviewFeedbackOverdue": "¿Cuánto después del plazo de la valoración?",
+          "offerExpiring": "¿Cuánto antes de que venza la oferta?",
+          "taskOverdue": "¿Cuánto después de la fecha de la tarea?",
+          "documentRequestOverdue": "¿Cuánto después del plazo de los documentos?"
+        },
+        "measure": "Qué medir",
+        "fixedTime": "Un número de días u horas",
+        "stageLimit": "El plazo propio de la etapa",
+        "stageLimitHelp": "El plazo que marca \"Sin movimiento\" en el tablero: el de cada etapa, o 14 días.",
+        "amount": "Cantidad",
+        "unit": "Unidad",
+        "units": {
+          "hours": {
+            "after": "horas después",
+            "before": "horas antes"
+          },
+          "days": {
+            "after": "días después",
+            "before": "días antes"
+          }
+        },
+        "startsNow": "Solo se actúa sobre lo que venza después de publicar. Un día son 24 horas.",
+        "stage": "Solo en esta etapa",
+        "anyStage": "Cualquier etapa",
+        "runAgain": {
+          "label": "Con qué frecuencia por candidatura",
+          "always": "Cada vez",
+          "once": "Una vez por candidatura",
+          "stage": "Una vez por paso por una etapa",
+          "cooldown": "De nuevo solo pasados unos días",
+          "days": "Días de espera"
+        },
+        "preview": {
+          "check": "Ver qué vence ahora",
+          "checking": "Comprobando…",
+          "unavailable": "Completa los ajustes de arriba para ver el recuento. También necesitas permiso para ver candidatos.",
+          "passed": "{count, plural, =0 {Hoy no hay nada que ya haya superado este momento.} one {# candidatura ya lo superó. Publicar no la ejecutará.} other {# candidaturas ya lo superaron. Publicar no las ejecutará.}}",
+          "upcoming": "{count, plural, =0 {Nada vence en los próximos 7 días.} one {# vence en los próximos 7 días.} other {# vencen en los próximos 7 días.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "No se envió ni cambió nada."
+        }
       }
     },
     "candidates": {
@@ -13472,6 +13522,46 @@
             "label": "Vacante cerrada",
             "blurb": "Una vacante se cierra a mano, por estar cubierta o por vencimiento.",
             "phrase": "se cierra una vacante"
+          },
+          "applicationStageIdle": {
+            "label": "Tiempo en una etapa",
+            "blurb": "Una candidatura lleva un tiempo en la misma etapa.",
+            "phrase": "una candidatura se queda en una etapa"
+          },
+          "applicationAgeReached": {
+            "label": "Tiempo desde la postulación",
+            "blurb": "Ha pasado un tiempo desde que la persona se postuló.",
+            "phrase": "pasa un tiempo desde una postulación"
+          },
+          "interviewStartingSoon": {
+            "label": "Antes de una entrevista",
+            "blurb": "Se acerca una entrevista.",
+            "phrase": "se acerca una entrevista"
+          },
+          "interviewTimePassed": {
+            "label": "Después de una entrevista",
+            "blurb": "Ha pasado un tiempo desde que terminó una entrevista.",
+            "phrase": "termina una entrevista"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Valoración atrasada",
+            "blurb": "La valoración de un entrevistador ha superado su plazo.",
+            "phrase": "una valoración se atrasa"
+          },
+          "offerExpiring": {
+            "label": "Oferta a punto de vencer",
+            "blurb": "Una oferta enviada está cerca de su fecha límite.",
+            "phrase": "una oferta está a punto de vencer"
+          },
+          "taskOverdue": {
+            "label": "Tarea atrasada",
+            "blurb": "Una tarea de una candidatura ha superado su fecha.",
+            "phrase": "una tarea se atrasa"
+          },
+          "documentRequestOverdue": {
+            "label": "Solicitud de documentos atrasada",
+            "blurb": "Los documentos pedidos no han llegado a tiempo.",
+            "phrase": "una solicitud de documentos se atrasa"
           }
         },
         "operators": {
@@ -14013,7 +14103,27 @@
         "approvalStep": "una aprobación",
         "eventWaitStep": "una espera de evento",
         "noConfiguredSteps": "sin pasos configurados",
-        "chosen": "el elegido"
+        "chosen": "el elegido",
+        "time": {
+          "applicationStageIdle": "una candidatura lleva {duration} en su etapa",
+          "applicationAgeReached": "han pasado {duration} desde una postulación",
+          "interviewStartingSoon": "una entrevista empieza en {duration}",
+          "interviewTimePassed": "han pasado {duration} desde que terminó una entrevista",
+          "interviewFeedbackOverdue": "una valoración lleva {duration} de retraso",
+          "offerExpiring": "una oferta enviada vence en {duration}",
+          "taskOverdue": "una tarea lleva {duration} de retraso",
+          "documentRequestOverdue": "una solicitud de documentos lleva {duration} de retraso",
+          "stageLimit": "una candidatura alcanza el plazo de su etapa"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "days": "{count, plural, one {# día} other {# días}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (una vez por candidatura)",
+          "stage": "{trigger} (una vez por paso por una etapa)",
+          "cooldown": "{trigger} (de nuevo solo tras {days, plural, one {# día} other {# días}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -14058,6 +14168,7 @@
           "waitForEvent": "Esperar evento",
           "stopAutomation": "Detener automatización",
           "completeAutomation": "Completar automatización",
+          "triggerWhen": "Cuando {sentence}",
           "waitUntilDate": "Esperar hasta una fecha",
           "waitUntilDaysBefore": "{count, plural, one {Hasta # día antes de una fecha} other {Hasta # días antes de una fecha}}",
           "waitUntilDaysAfter": "{count, plural, one {Hasta # día después de una fecha} other {Hasta # días después de una fecha}}",
@@ -14127,6 +14238,8 @@
         "chooseEmailTemplate": "Elige una plantilla de correo o escribe un asunto y un cuerpo.",
         "fillIn": "Completa {field}.",
         "automation": "Automatización",
+        "timeThresholdRequired": "Elige cuánto antes o después de la fecha empieza.",
+        "runAgainInvalid": "Elige cada cuánto puede volver a ejecutarse.",
         "chooseMembers": "Elige al menos una persona, o escoge otro grupo.",
         "chooseRecipients": "Elige a quién avisar: el responsable, el equipo de contratación o personas concretas."
       },
