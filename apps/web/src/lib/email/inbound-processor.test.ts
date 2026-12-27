@@ -86,6 +86,10 @@ vi.mock("@harly/db", () => ({
     update: vi.fn(() => ({
       set: () => ({ where: async () => [] }),
     })),
+    // A candidate's message is inserted in a transaction.
+    async transaction(run: (tx: unknown) => unknown) {
+      return run(this);
+    },
   },
 }));
 

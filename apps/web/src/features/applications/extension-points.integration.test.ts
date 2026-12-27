@@ -27,11 +27,9 @@ import type { ApplicationHook } from "./hooks/types";
 const registry = vi.hoisted(() => ({ applicationHooks: [] as ApplicationHook[] }));
 vi.mock("./hooks/registry", () => registry);
 const mail = vi.hoisted(() => ({
-  sendPipelineEmails: vi.fn(async (_workspaceId: string, _emails: unknown[]) => ({
-    queued: 0,
-    sent: 0,
-    failed: 0,
-  })),
+  sendPipelineEmails: vi.fn<
+    (workspaceId: string, emails: unknown[]) => Promise<{ queued: number; sent: number; failed: number }>
+  >(async () => ({ queued: 0, sent: 0, failed: 0 })),
 }));
 vi.mock("@/features/pipeline/emails", () => mail);
 vi.mock("@/server/webhooks/emit", () => ({

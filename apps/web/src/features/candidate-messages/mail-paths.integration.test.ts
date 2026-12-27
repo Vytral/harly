@@ -17,7 +17,7 @@ import {
 const state = vi.hoisted(() => ({
   messages: [] as Array<{ uid: number; source: Buffer; flags: Set<string> }>,
   mailboxId: "",
-  notify: vi.fn(async (_input: unknown) => undefined),
+  notify: vi.fn(async () => undefined),
 }));
 const registry = vi.hoisted(() => ({
   inboundMessageHandlers: [] as import("./inbound").InboundMessageHandler[],
