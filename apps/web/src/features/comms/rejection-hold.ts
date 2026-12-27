@@ -9,8 +9,8 @@ import { pendingRejectionNotices } from "@/features/portal/rejection-visibility"
 /**
  * When the candidate will hear of a rejection they have not been told about, or
  * null. Anything candidate-facing waits until then. For a candidate it is the
- * latest of their applications. The notices are read on the shared connection,
- * so a rejection written by an uncommitted transaction is not seen.
+ * latest of their applications. Inside a transaction pass it as `database`, or
+ * it needs a second connection from the pool.
  */
 export async function rejectionHold(
   ref: ({ applicationId: string } | { candidateId: string }) & { workspaceId?: string },
@@ -31,6 +31,8 @@ export async function rejectionHold(
   const pending = await pendingRejectionNotices(
     rows[0]!.workspaceId,
     rows.map((row) => row.id),
+    new Date(),
+    database,
   );
   return latest([...pending.values()]);
 }

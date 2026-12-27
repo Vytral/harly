@@ -237,6 +237,15 @@
       "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
     }
   },
+  "interviewInvitation": {
+    "subject": "Choose a time for your interview: {job} at {company}",
+    "preview": "Pick the interview time that suits you for {job}.",
+    "heading": "Choose your interview time",
+    "body": "Hi {name}, we would like to meet you for <strong>{job}</strong> at {company}. Pick the time that suits you best.",
+    "interview": "Interview",
+    "action": "Choose a time",
+    "until": "This link works until {date}. If the time you need is not there, you can tell us on the same page."
+  },
   "emailChange": {
     "confirm": {
       "subject": "Confirm your new email for {company}",

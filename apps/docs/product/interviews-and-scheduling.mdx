@@ -81,10 +81,76 @@ also confirm they will attend, or ask for a new time, from their
 job's recruiters as a notification, and the interview is not moved until someone
 edits it.
 
+## Let the candidate choose a time
+
+On a candidate's **Interviews** tab, **Let the candidate choose a time** sends a
+link where they pick one of the free times. Booking creates the interview, with
+the same emails, calendar file, video link and notifications as one you
+schedule by hand. It needs only Harly: no calendar provider and no candidate
+portal. You need the **Manage interviews** permission for the job.
+
+You choose:
+
+- **Who.** People who all attend, and optionally a second group from which
+  Harly picks one, favouring whoever has fewest interviews in the next two weeks.
+- **How long, and when.** Duration, how many days ahead, minimum notice (24
+  hours unless changed) and free time before and after.
+- **How long the link lasts** (14 days unless changed).
+- **What the candidate sees.** A name for the interview, a place or meeting
+  link, a message, and whether interviewer names are shown. With names hidden,
+  the candidate is not added as a guest of the Google Calendar event; they get
+  the calendar file by email.
+
+**Check available times** shows how many times the candidate would be offered
+and, when there are none, what stands in the way for each person. **Create and
+copy link** makes the invitation without sending an email.
+
+Times come from [interview availability](#interview-availability), Harly
+interviews and each person's daily and weekly limits.
+
+<Warning>
+  No external calendar is read yet. A meeting that exists only in Google
+  Calendar or Outlook does not block a time. Keep availability and time off up
+  to date in Harly.
+</Warning>
+
+### What the candidate does
+
+The link opens a page in their language, with the times in their own time zone,
+which they can change. On a day when the clocks change, every time shows its
+offset. They pick a day and a time and confirm; opening the link books nothing,
+so mail scanners that follow links cannot take a slot. If somebody else took the
+time meanwhile, the page says so and lists the current ones. If none suits,
+they can send a note; you are notified and the invitation shows **Asked for
+other times**.
+
+The page never says why a time is missing, who else is being interviewed or
+who could have been chosen. To change or cancel a booked time, the candidate
+replies to the confirmation email, and you edit the interview as usual.
+
+### Pending invitations
+
+**Calendars → Invitations** lists them: waiting, asked for other times, booked,
+expired, revoked, on hold or no longer open. You can copy the link, send it
+again, change who, how long or until when (the link stays the same), or revoke
+it. An application has one open invitation per interview type.
+
+A link stops working when you revoke it, when the application is rejected,
+withdrawn or hired, when the job is closed, when the candidate is deleted or
+anonymized, and when the candidate record is merged into another one. In each
+case the candidate only reads that the invitation is no longer open.
+
+While a rejection email is delayed, the link behaves exactly as before, so it
+does not give the decision away. The invitation shows **On hold**. If the
+candidate books meanwhile, the interview is created, you are told a rejection
+is pending, and it is canceled once they have been told. Revoke the invitation
+if you would rather it could not be booked, knowing the candidate will see that.
+
 ## Interview availability
 
-Availability says when Harly may offer someone's time for an interview, and drives
-the list of next bookable times. Scheduling by hand is not limited by it.
+Availability says when Harly may offer someone's time for an interview: on the
+candidate's booking page and in the list of next bookable times. Scheduling by
+hand is not limited by it.
 
 Members with **Submit interview feedback** or **Manage interviews** edit their own
 under **Account → Interview availability**. People with **Manage interviews** can

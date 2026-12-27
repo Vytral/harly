@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { InterviewCard } from "@/features/candidates/candidate-profile/InterviewCard";
 import { EmptySection } from "@/features/candidates/candidate-profile/shared";
 import { ScheduleDialog } from "@/features/candidates/ScheduleDialog";
+import { isSchedulable } from "@/features/candidates/schedule-types";
+import { CandidateInvitations } from "@/features/scheduling/InvitationList";
 import { useTranslations } from "next-intl";
 
 import type { ProfileSectionProps, ProfileTabSection } from "./types";
@@ -35,6 +37,7 @@ function InterviewsSection({ context }: ProfileSectionProps) {
         />
       </div>
       ) : null}
+      <CandidateInvitations candidateId={candidateId} applications={scheduleApplications.filter(isSchedulable)} mayInvite={Boolean(maySchedule)} />
       {interviews.length === 0 ? (
         <EmptySection
           icon={CalendarClock}
