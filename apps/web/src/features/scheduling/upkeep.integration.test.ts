@@ -518,7 +518,13 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
 
     it("leaves a meeting already tried for the new time to the retry ledger", async () => {
       const { invitation, interviewId } = await bookedWithZoom();
-      await move(invitation, interviewId);
+      // The database may be ahead of the process that calls the provider.
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(Date.now() - MINUTE) });
+      try {
+        await move(invitation, interviewId);
+      } finally {
+        vi.useRealTimers();
+      }
       expect(zoom.replaced).toBe(1);
       const sent = mail.length;
       // Died after the providers and the emails, before saying so.
