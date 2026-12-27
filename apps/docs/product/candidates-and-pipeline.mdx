@@ -700,6 +700,9 @@ before starting. Automations you enabled may then email them, and that cannot be
 taken back. Reports count imported people by their import date, under the source
 `csv_import`.
 
+A silent import also keeps [time triggers](/developers/automations#time-triggers)
+quiet: neither the import date nor the stage they landed in starts one.
+
 No reply-date notice is raised for an imported person until someone on your team
 moves them to another stage.
 

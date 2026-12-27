@@ -3,7 +3,7 @@ import { Text } from "react-email";
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
-import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
+import { JoinMeetingButton, meetingUrl, ManageBookingLink } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewReminderProps = {
@@ -24,6 +24,8 @@ export type InterviewReminderProps = {
   candidateMessage?: string;
   /** Not the 24 hour reminder: the video link that was missing now exists. */
   linkReady?: boolean;
+  /** Self-booked only: where the candidate changes or cancels it. */
+  manageUrl?: string;
 };
 
 /**
@@ -65,6 +67,7 @@ export function InterviewReminder({
   duration,
   candidateMessage,
   linkReady,
+  manageUrl,
 }: InterviewReminderProps) {
   const t = emailTranslator(locale) as unknown as Copy;
   const intro = linkReady ? "interviewLinkReady" : "interviewReminder";
@@ -102,6 +105,8 @@ export function InterviewReminder({
       {candidateMessage ? (
         <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{candidateMessage}</Text>
       ) : null}
+      <ManageBookingLink url={manageUrl} locale={locale} />
+
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
         {t(`${intro}.outro`)}
       </Text>

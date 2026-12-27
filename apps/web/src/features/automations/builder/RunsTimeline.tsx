@@ -118,6 +118,8 @@ function RunRow({
     [REJECTION_HOLD_CODES.candidateWithdrew]: t("rejectionHold.candidateWithdrew"),
     // Kept in sync with `dispatch.ts`, which is server-only.
     WORKFLOW_DEFINITION_UNREADABLE: t("unreadableDefinition"),
+    // Kept in sync with `create-run.ts`, which is server-only.
+    OCCURRENCE_GONE: t("occurrenceGone"),
   }[run.error ?? ""];
 
   function retry() {

@@ -23,7 +23,7 @@ import { rejectionHold } from "@/features/comms/rejection-hold";
  * counts as active here.
  */
 
-export type CandidateInvitationState = "open" | "booked" | "expired" | "closed";
+export type CandidateInvitationState = "open" | "booked" | "cancelled" | "expired" | "closed";
 
 export type InvitationContext = {
   invitation: InvitationRow;
@@ -54,9 +54,13 @@ export function candidateInvitationState(
   if (context.applicationStatus !== "active" && !context.held) return "closed";
   if (invitation.status === "revoked") return "closed";
   if (invitation.status === "booked") {
-    if (!interview || interview.status !== "scheduled") return "closed";
+    if (!interview) return "closed";
     const endsAt = interview.scheduledAt.getTime() + interview.durationMins * 60_000;
-    return endsAt > now.getTime() ? "booked" : "closed";
+    if (endsAt <= now.getTime()) return "closed";
+    if (interview.status === "scheduled") return "booked";
+    // "manual" on a booked invitation: the candidate cancelled and may not rebook.
+    // An interview the team cancelled leaves the link closed.
+    return interview.status === "canceled" && invitation.closeReason === "manual" ? "cancelled" : "closed";
   }
   if (job.status === "closed") return "closed";
   if (invitation.status === "expired" || invitation.expiresAt <= now) return "expired";

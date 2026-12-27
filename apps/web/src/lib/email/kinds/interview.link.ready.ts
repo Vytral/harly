@@ -5,7 +5,7 @@ import { interviewModeTitle } from "@/features/interviews/shared";
 
 import { defineInterviewKind } from "./shared-interview";
 
-/** The video link a provider made after the confirmation had gone. */
+/** The video link a provider made, or replaced, after the candidate was last told. */
 export default defineInterviewKind({
   kind: "interview.link.ready",
   summaryDetails: ({ payload }) => payload.location ?? "",
@@ -22,6 +22,7 @@ export default defineInterviewKind({
     interviewTypeLabel,
     interviewModeLabel,
     calendarAttachments,
+    manageUrl,
   }) {
     const interviewSubject = interviewReminderSubject({
       companyName: payload.companyName,
@@ -44,6 +45,7 @@ export default defineInterviewKind({
           location: payload.location,
           duration,
           candidateMessage: payload.candidateMessage,
+          manageUrl,
         }),
         ...(await candidateOptions({
           email: payload.candidateEmail,

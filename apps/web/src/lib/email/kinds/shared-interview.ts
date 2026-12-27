@@ -17,6 +17,8 @@ import {
   resolveInterviewTimeZone,
 } from "@/lib/email/interview-time";
 
+import { manageLink } from "@/features/scheduling/manage-link";
+
 import { byCandidateEmail } from "./locale";
 import { optional, required } from "./payload";
 import {
@@ -235,7 +237,15 @@ async function prepare({ row }: OutboxContext, payload: Payload, when: Date) {
         : undefined,
     }),
   ];
+  const manageUrl = payload.interviewId
+    ? await manageLink({
+        workspaceId: row.workspaceId,
+        interviewId: payload.interviewId,
+        rebookOnly: row.kind === "interview.canceled",
+      })
+    : null;
   return {
+    manageUrl: manageUrl ?? undefined,
     branding,
     common,
     whenLabel,
@@ -320,7 +330,11 @@ export function defineInterviewKind(definition: {
         toEmail: payload.candidateEmail,
         subject: interviewSubject,
         outboxRowId: row.id,
-        delivered,
+        // The rendered text holds the link that changes the interview, which
+        // only the candidate may have.
+        delivered: composition.manageUrl
+          ? { ...delivered, text: undefined as unknown as string }
+          : delivered,
         textBody: [
           `${interviewSubject} — ${composition.whenLabel}`,
           definition.summaryDetails?.(composition) ?? null,

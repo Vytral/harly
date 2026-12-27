@@ -27,7 +27,7 @@ vi.mock("@harly/db", () => ({
     // The anti-loop check adds .orderBy().limit() before the await. We return a
     // thenable at .where() that resolves to the workflows, and chain methods
     // that resolve to the running runs set.
-    select: vi.fn(() => ({
+    select: vi.fn((columns?: Record<string, unknown>) => ({
       from: () => {
         // A thenable that resolves to the workflow list when awaited directly,
         // but also exposes .orderBy()/.limit() for the anti-loop query.
@@ -46,7 +46,9 @@ vi.mock("@harly/db", () => ({
                   })),
                 ),
         });
-        thenable.limit = () => Promise.resolve(dbState.workflows);
+        // `select({ id })` asks whether this event already has a run: it does not.
+        thenable.limit = () =>
+          Promise.resolve(Object.keys(columns ?? {}).join() === "id" ? [] : dbState.workflows);
         return {
           where: () => thenable,
         };

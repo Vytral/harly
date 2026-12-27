@@ -162,7 +162,9 @@
     "duration": "Duração",
     "join": "Entrar na reunião",
     "details": "Detalhes da entrevista",
-    "message": "Mensagem de {company}"
+    "message": "Mensagem de {company}",
+    "manage": "Alterar ou cancelar esta entrevista",
+    "rebook": "Escolher um novo horário"
   },
   "signatureInvitation": {
     "subject": "{company} pediu que você assine {document}",
@@ -285,6 +287,12 @@
       "subject": "Seu novo link de acesso para {company}",
       "heading": "Aqui está seu novo link",
       "body": "Você pediu um novo link para ver sua candidatura na {company}. Se não pediu, ignore este e-mail."
+    },
+    "resumeDraft": {
+      "subject": "Continue sua candidatura para {job}",
+      "heading": "Termine sua candidatura",
+      "body": "Alguém, provavelmente você, salvou um rascunho de candidatura para {job} na {company}. O link funciona uma vez. Guardamos o rascunho até {date} e depois apagamos. Nada foi enviado à empresa. Se não foi você, ignore este e-mail.",
+      "button": "Continuar a candidatura"
     }
   },
   "teamDigest": {
@@ -366,6 +374,8 @@
       "webhook_received": "Webhook recebido",
       "criteria_published": "Critérios de avaliação publicados",
       "interview_booked": "Entrevista agendada pelo candidato",
+      "interview_candidate_moved": "Entrevista remarcada pelo candidato",
+      "interview_candidate_canceled": "Entrevista cancelada pelo candidato",
       "bulk_completed": "Ação em lote concluída",
       "import_finished": "Importação concluída",
       "interview_times_needed": "Faltam horários para a entrevista",

@@ -34,6 +34,7 @@ const KIND_KEYS: Record<string, string> = {
   "candidate.bulk": "candidateBulk",
   "application.repeated.candidate": "applicationAlreadyReceived",
   "candidate.entry.link": "candidateFirstEntryLink",
+  "application.draft.candidate": "applicationDraftLink",
   "team.digest": "teamDigest",
 };
 

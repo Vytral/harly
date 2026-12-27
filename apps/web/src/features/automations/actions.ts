@@ -35,6 +35,7 @@ import {
   updateWorkflow,
 } from "./data";
 import {
+  triggerSchema,
   workflowInputSchema,
   type Action,
   type Trigger,
@@ -47,6 +48,8 @@ import {
   type DryRunResult,
   type DryRunScenario,
 } from "./builder-data";
+import { previewTimeTrigger, type TimePreview } from "./time/preview";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   jsonValueSchema,
   type WorkflowGraphV2,
@@ -1121,6 +1124,20 @@ export async function previewWorkflowPayloadAction(input: {
       ok: false,
       error: errorMessage(error, t("previewFailed")),
     };
+  }
+}
+
+/** What a time trigger would look at. Nothing is created or run. */
+export async function previewTimeTriggerAction(
+  trigger: WorkflowDefinitionInput["trigger"],
+): Promise<AutomationsActionResult & { preview?: TimePreview | null }> {
+  const t = await getTranslations("server.automations.actions");
+  try {
+    await requireAutomationsPermission();
+    const parsed = triggerSchema.parse(trigger);
+    return { ok: true, preview: await previewTimeTrigger(await resolveSearchActor(), parsed) };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, t("previewFailed")) };
   }
 }
 
