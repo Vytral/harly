@@ -224,6 +224,8 @@ vi.mock("@harly/db", () => ({
 
 // Stub the condition loader — the evaluator itself is exercised in
 // conditions.test.ts. Here we control what the engine sees.
+// The held-rejection guard is covered against a database in rejection-hold.integration.test.ts.
+vi.mock("./rejection-hold", () => ({ rejectionHold: vi.fn(async () => null) }));
 vi.mock("./conditions", async () => {
   const actual = await vi.importActual<typeof import("./conditions")>("./conditions");
   return { ...actual, loadConditionContext: vi.fn() };

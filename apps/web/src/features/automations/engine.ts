@@ -51,6 +51,7 @@ import {
   type Trigger,
   type WorkflowEvent,
 } from "./schema";
+import { rejectionHold } from "./rejection-hold";
 import { actionRejects, startedByScore } from "./score-rejection-guard";
 import { conditionsUseEvaluation, isEvaluationTrigger } from "./score-rejection-policy";
 
@@ -262,6 +263,22 @@ function sanitizeLogValue(value: unknown, depth = 0): unknown {
       : sanitizeLogValue(child, depth + 1);
   }
   return output;
+}
+
+/** A resumed run walks past the steps it already did. */
+async function stepSucceeded(runId: string, index: number): Promise<boolean> {
+  const [step] = await db
+    .select({ id: workflowRunSteps.id })
+    .from(workflowRunSteps)
+    .where(
+      and(
+        eq(workflowRunSteps.runId, runId),
+        eq(workflowRunSteps.stepIndex, index),
+        eq(workflowRunSteps.status, "succeeded"),
+      ),
+    )
+    .limit(1);
+  return Boolean(step);
 }
 
 /**
@@ -654,6 +671,39 @@ export async function runWorkflow(
           lockedAt: null,
           lockedBy: null,
           nextAttemptAt,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(workflowRuns.id, runId),
+            eq(workflowRuns.status, "running"),
+            eq(workflowRuns.lockedBy, workerId),
+          ),
+        )
+        .returning();
+      return { status: "running", run: deferred ?? run };
+    }
+    const hold = await rejectionHold({
+      workspaceId: run.workspaceId,
+      run,
+      actionType: action.type,
+      input: action.config,
+      // Legacy steps act on the trigger's records; only erasure reads an override.
+      targetFields: action.type === "erase_candidate_data" ? ["candidateId"] : [],
+    });
+    if (hold && !(await stepSucceeded(runId, index))) {
+      if (hold.kind === "drop") {
+        return finishRun({ ...run, lockedBy: workerId }, "skipped", conditionResult, hold.code);
+      }
+      const [deferred] = await db
+        .update(workflowRuns)
+        .set({
+          lockedAt: null,
+          lockedBy: null,
+          nextAttemptAt: hold.until,
+          error: hold.code,
+          // Waiting is not an attempt.
+          attemptCount: sql`${workflowRuns.attemptCount} - 1`,
           updatedAt: new Date(),
         })
         .where(

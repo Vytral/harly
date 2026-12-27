@@ -12,6 +12,7 @@ import {
   isNull,
   lte,
   lt,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -29,6 +30,7 @@ import type { WebhookEvent } from "@/server/webhooks/events";
 
 import { isWorkflowEvent, WORKFLOW_EVENTS, type WorkflowEvent } from "./schema";
 import { runWorkflow } from "./engine";
+import { REJECTION_HOLD_CODES } from "./rejection-hold-policy";
 import { resumeWorkflowEventWaits, runWorkflowV2 } from "./runtime/worker";
 import { jsonValueSchema, parseGraph } from "./definition/schema-v2";
 import { matchesTriggerFilter } from "./conditions";
@@ -626,6 +628,11 @@ export async function reclaimStalledWorkflowRuns(): Promise<{
 }> {
   assertNotDemo();
   const cutoff = new Date(Date.now() - STALLED_RUN_THRESHOLD_MS);
+  // A run waiting for a rejection notice is due later, not stalled.
+  const notWaiting = or(
+    isNull(workflowRuns.error),
+    ne(workflowRuns.error, REJECTION_HOLD_CODES.waiting),
+  );
   const stale = await db
     .select({
       id: workflowRuns.id,
@@ -640,6 +647,7 @@ export async function reclaimStalledWorkflowRuns(): Promise<{
         lt(workflowRuns.startedAt, cutoff),
         lte(workflowRuns.nextAttemptAt, new Date()),
         or(isNull(workflowRuns.lockedAt), lt(workflowRuns.lockedAt, cutoff)),
+        notWaiting,
       ),
     )
     .limit(100);

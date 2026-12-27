@@ -157,6 +157,27 @@ retries successfully once you correct it.
   reports it.
 </Warning>
 
+## Delayed rejection emails
+
+While a rejection email is [held back](/product/candidates-and-pipeline), steps
+that the candidate could notice wait until it has gone out, or until five
+minutes after it was due. This applies to every trigger, for the application the
+step acts on, or for any of the candidate's applications when the step names
+only the candidate. The run shows that it is waiting.
+
+| Waits | Runs at once |
+| --- | --- |
+| Move to stage, Set status, Request documents, Send document for signature, Schedule, Reschedule and Cancel interview, Send offer, Queue candidate data erasure, HTTP request | Notes, tags, tasks, AI scoring, Generate document, Create offer, in-app alerts, Slack, Discord and Telegram messages |
+| Send email and Send booking link to the candidate | Send email and Send booking link to a teammate |
+
+If you cancel the held email, the candidate is never told, so such a step does
+not run and the run ends as skipped. The same happens to runs started by the
+rejection when you reopen the application before the email goes out. Later
+steps of a skipped run do not run either.
+
+[Webhooks](/developers/webhooks) are not held back: they report
+`application.rejected` as soon as the rejection is recorded.
+
 ## HTTP action details
 
 The HTTP action sends a request to the configured URL with a JSON payload

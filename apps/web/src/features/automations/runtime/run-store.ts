@@ -73,7 +73,7 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
         const decision = advance(compiled.plan, snapshot);
         if (decision.type === "finish") return finish(decision);
         if (decision.type === "next") {
-          await tx.update(workflowRuns).set({ retryNodeId: null, cursorNodeId: decision.nodeId, updatedAt: sql`clock_timestamp()` })
+          await tx.update(workflowRuns).set({ retryNodeId: null, error: null, cursorNodeId: decision.nodeId, updatedAt: sql`clock_timestamp()` })
             .where(and(
               eq(workflowRuns.workspaceId, lease.workspaceId),
               eq(workflowRuns.id, lease.runId),
@@ -104,6 +104,32 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
           lockedAt: null,
           leaseUntil: null,
           heartbeatAt: null,
+          updatedAt: sql`clock_timestamp()`,
+        }).where(and(
+          eq(workflowRuns.workspaceId, lease.workspaceId),
+          eq(workflowRuns.id, lease.runId),
+          eq(workflowRuns.engineVersion, 2),
+          eq(workflowRuns.logicalStatus, "running"),
+          eq(workflowRuns.lockedBy, lease.workerId),
+          eq(workflowRuns.fenceToken, lease.fenceToken),
+        )).returning({ id: workflowRuns.id });
+        return Boolean(updated);
+      });
+    },
+    /** End a run before a step that must not happen, without counting a failure. */
+    async stop(lease: RunLease, code: string): Promise<boolean> {
+      return database.transaction(async (tx) => {
+        if (!await graphRunLeases(tx).renew(lease)) return false;
+        const [updated] = await tx.update(workflowRuns).set({
+          logicalStatus: "stopped",
+          status: "skipped",
+          error: code,
+          finishedAt: sql`clock_timestamp()`,
+          lockedBy: null,
+          lockedAt: null,
+          leaseUntil: null,
+          heartbeatAt: null,
+          retryNodeId: null,
           updatedAt: sql`clock_timestamp()`,
         }).where(and(
           eq(workflowRuns.workspaceId, lease.workspaceId),

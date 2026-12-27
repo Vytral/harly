@@ -4058,6 +4058,11 @@
         "cancelRun": "Cancelar ejecución",
         "noStepsRecorded": "No hay pasos registrados.",
         "attempts": "{count, plural, one {# intento registrado} other {# intentos registrados}}",
+        "rejectionHold": {
+          "waiting": "En espera hasta que se comunique el rechazo al candidato.",
+          "cancelled": "No se ejecutó: se canceló el correo de rechazo, así que el candidato no lo sabe.",
+          "withdrawn": "No se ejecutó: el rechazo se anuló antes de comunicárselo al candidato."
+        },
         "statusNames": {
           "running": "en curso",
           "succeeded": "completado",

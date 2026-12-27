@@ -4058,6 +4058,11 @@
         "cancelRun": "Cancel run",
         "noStepsRecorded": "No steps recorded.",
         "attempts": "{count, plural, one {# attempt recorded} other {# attempts recorded}}",
+        "rejectionHold": {
+          "waiting": "Waiting until the candidate has been told about the rejection.",
+          "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
+          "withdrawn": "Not run: the rejection was undone before the candidate was told."
+        },
         "statusNames": {
           "running": "running",
           "succeeded": "succeeded",

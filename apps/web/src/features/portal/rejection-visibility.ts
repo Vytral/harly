@@ -38,10 +38,12 @@ type NoticeRow = {
   from_stage_id: string | null;
   previous_updated_at: Date | string;
   notice_at: Date | string;
+  email_status: string | null;
+  application_status: string;
 };
 
 /** The delayed email of each rejected application, if its rejection had one. */
-async function rejectionNotices(
+export async function rejectionNotices(
   workspaceId: string,
   applicationIds: readonly string[],
 ): Promise<Map<string, NoticeRow>> {
@@ -57,7 +59,9 @@ async function rejectionNotices(
       h."id" is not null as "stage_changed",
       h."from_stage_id" as "from_stage_id",
       (e."metadata"->>'previousUpdatedAt')::timestamptz as "previous_updated_at",
-      coalesce(o."sent_at", (e."metadata"->>'candidateNoticeAt')::timestamptz) as "notice_at"
+      coalesce(o."sent_at", (e."metadata"->>'candidateNoticeAt')::timestamptz) as "notice_at",
+      o."status" as "email_status",
+      app."status" as "application_status"
     from (
       select distinct on (a."entity_id") a.*
       from "activity_events" a
@@ -67,6 +71,9 @@ async function rejectionNotices(
         and a."entity_id" in (${sql.join(applicationIds.map((id) => sql`${id}::uuid`), sql`, `)})
       order by a."entity_id", a."created_at" desc
     ) e
+    join "applications" app
+      on app."workspace_id" = e."workspace_id"
+      and app."id" = e."entity_id"
     left join "email_outbox" o
       on o."workspace_id" = e."workspace_id"
       and o."dedupe_key" = ${pipelineDedupeKey(sql`e."metadata"`)}
