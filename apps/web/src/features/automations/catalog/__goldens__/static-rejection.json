@@ -1,0 +1,252 @@
+[
+  {
+    "type": "move_stage",
+    "rejects": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  {
+    "type": "set_status",
+    "rejects": [
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "add_note",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "add_tag",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "remove_tag",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "request_documents",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "generate_document",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_document_for_signature",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_email",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_booking_link",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_slack",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_telegram",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_discord",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_in_app_alert",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "schedule_interview",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "reschedule_interview",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "cancel_interview",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "create_offer",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "send_offer",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "create_task",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "erase_candidate_data",
+    "rejects": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "type": "http_request",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "ai_score",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "ai_summarize",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "type": "ai_decide",
+    "rejects": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  }
+]
