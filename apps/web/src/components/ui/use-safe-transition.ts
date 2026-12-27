@@ -1,40 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { unstable_rethrow } from "next/navigation";
 
 import { toast } from "@/lib/notification-island/toast";
 
 import { useRegisterDirty } from "./form-section";
-import { useSafeAction, type SafeActionFailure } from "./use-safe-action";
+import { classifyActionError, type SafeActionError, type SafeActionFailure } from "./use-safe-action";
 
 type Job = () => Promise<unknown>;
 
 /**
  * `useTransition` for a server request that may not arrive: a rejection keeps
  * the component mounted and comes back as `failure` instead of reaching the
- * error boundary. `undo` reverts an optimistic change.
+ * error boundary. `undo` reverts an optimistic change. Unlike `useSafeAction` it
+ * drops nothing, so one of these may serve several independent buttons.
  */
 export function useSafeTransition(): [
   pending: boolean,
   start: (job: Job, undo?: () => void) => void,
   failure: SafeActionFailure | null,
 ] {
-  const [, run, pending, failure] = useSafeAction(
-    async (_: null, [job, undo]: [Job, (() => void) | undefined]) => {
+  const t = useTranslations("ui.safeAction");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<SafeActionError | null>(null);
+
+  function start(job: Job, undo?: () => void) {
+    setError(null);
+    startTransition(async () => {
       try {
         await job();
-      } catch (error) {
-        unstable_rethrow(error);
+      } catch (failed) {
+        const kind = classifyActionError(failed, navigator.onLine);
+        console.error(failed);
         undo?.();
-        throw error;
+        setError(kind);
       }
-      return null;
-    },
-    null,
-  );
-  return [pending, (job, undo) => run([job, undo]), failure];
+    });
+  }
+
+  return [pending, start, error && !pending ? { error, message: t(error) } : null];
 }
 
 /** `useSafeTransition` that reports a failure as a toast rather than inline. */

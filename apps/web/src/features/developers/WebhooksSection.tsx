@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
@@ -141,8 +141,7 @@ export function WebhooksSection({
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
   const [pending, startToggle] = useSafeToggle();
-  const [, startTransition] = useTransition();
-  const tSafe = useTranslations("ui.safeAction");
+  const [, startTest] = useSafeRequest();
   const [formFor, setFormFor] = useState<WebhookView | "new" | null>(null);
   const [secretDialog, setSecretDialog] = useState<{ title: string; secret: string } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -153,17 +152,14 @@ export function WebhooksSection({
 
   function sendTest(hook: WebhookView) {
     setTests((prev) => ({ ...prev, [hook.id]: "running" }));
-    // Not useSafeTransition: several endpoints can be tested at once.
-    startTransition(async () => {
-      try {
+    startTest(
+      async () => {
         const result = await testWebhookAction(hook.id);
         setTests((prev) => ({ ...prev, [hook.id]: result }));
         router.refresh();
-      } catch {
-        setTests((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hook.id)));
-        toast.error(tSafe("requestFailed"));
-      }
-    });
+      },
+      () => setTests((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hook.id))),
+    );
   }
 
   function setEnabled(hook: WebhookView, enabled: boolean) {
