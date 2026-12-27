@@ -376,6 +376,8 @@
       "interview_booked": "Entrevista agendada pelo candidato",
       "interview_candidate_moved": "Entrevista remarcada pelo candidato",
       "interview_candidate_canceled": "Entrevista cancelada pelo candidato",
+      "ai_budget_threshold": "Limite de tokens de IA quase ou totalmente usado",
+      "bulk_stopped": "Ação em lote interrompida por um administrador",
       "bulk_completed": "Ação em lote concluída",
       "import_finished": "Importação concluída",
       "interview_times_needed": "Faltam horários para a entrevista",

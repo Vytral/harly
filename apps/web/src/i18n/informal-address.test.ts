@@ -18,8 +18,10 @@ const THIRD_PERSON: Record<keyof typeof FORMAL, string[]> = {
   de: [
     "candidates.editInterview.notesHint",
     "candidates.table.emptyDescription",
+    "features.aiUsage.reservedNote",
     "features.applications.applyForm.selfId.intro",
     "features.applications.applyForm.selfId.pointAggregate",
+    "features.applications.drafts.pending.body",
     "features.automations.ConditionPanel.unsupplied.never",
     "features.automations.secrets.deleteInUse",
     "features.candidates.candidatesTable.trashDescription",
@@ -36,6 +38,7 @@ const THIRD_PERSON: Record<keyof typeof FORMAL, string[]> = {
     "features.emailOutbox.rejectionDelay.helpDeferred",
     "features.emailTemplates.templateEditorPage.unknownVariables",
     "features.evaluationSupport.reasons.second_check_agrees",
+    "features.importRuns.setup.resumesHelp",
     "features.pipeline.StageDialogs.archiveDescription",
     "features.portalSetup.getApplications",
     "features.portalSetup.getSelfService",
