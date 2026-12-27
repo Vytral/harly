@@ -12,6 +12,7 @@ import {
   candidates,
   consentRecords,
   db,
+  jobStages,
   jobs,
   workspaceSettings,
 } from "@harly/db";
@@ -40,6 +41,7 @@ vi.mock("@/features/applications/intake-jobs", () => ({ runApplicationIntakeJobs
 
 import { storeDraft } from "@/features/applications/drafts/server";
 import { transitionApplications } from "@/features/applications/transitions";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { storage } from "@/lib/storage";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 import { allowAllActor } from "@/test-support/transition-actor";
@@ -213,6 +215,20 @@ describe.skipIf(!runPipelineIntegration)("applying from the portal (database)", 
 
     browser.token = "";
     expect(await submit(jobId, person.id)).toEqual({ status: "error", message: "sessionExpired" });
+  });
+
+  it("refuses a filled bot trap, a job without stages, and an eleventh try in a minute", async () => {
+    const person = await signedIn();
+    const { jobId } = await job();
+    expect(await submit(jobId, person.id, { [HONEYPOT_FIELD]: "spam" })).toEqual({
+      status: "error",
+      message: "unauthorized",
+    });
+    await db.delete(jobStages).where(eq(jobStages.jobId, jobId));
+    expect(await submit(jobId, person.id)).toEqual({ status: "error", message: "pipelineNotConfigured" });
+    for (let attempt = 0; attempt < 9; attempt += 1) await submit(jobId, person.id);
+    expect(await submit(jobId, person.id)).toEqual({ status: "error", message: "tooManyAttempts" });
+    expect(await applicationsOf(person.id)).toHaveLength(0);
   });
 
   it("keeps the profile as it was unless asked, and records what was sent with the application", async () => {
