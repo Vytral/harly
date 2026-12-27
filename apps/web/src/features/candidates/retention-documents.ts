@@ -11,6 +11,11 @@ import {
   signatureEvents,
   signatureRecipients,
 } from "@harly/db";
+import {
+  CURRENT_OFFER_DOCUMENT_TARGET_TYPES,
+  OFFER_DOCUMENT_TARGET_TYPES,
+  SUPERSEDED_OFFER_LETTER_TARGET_TYPE,
+} from "@harly/db/document-targets";
 
 import { VOIDED_PARTIAL_KIND } from "@/lib/esign/native/void";
 import { WORKING_DOCUMENT_KIND } from "@/lib/esign/native/working-pdf";
@@ -38,21 +43,26 @@ export const RETAINED_NAME = "Retained document";
 
 const list = (ids: readonly string[]) => sql`string_to_array(${ids.join(",")}, ',')::uuid[]`;
 
+/** For `target_type in (…)`. */
+export const targetTypes = (types: readonly string[]) =>
+  sql.join(types.map((type) => sql`${type}`), sql`, `);
+
 /**
  * Documents filed under the candidate or an application, and documents filed
  * only under their offers (an offer letter). A file also attached to a job, the
  * workspace or somebody else's record is not theirs through the offer.
+ * Retention and permanent deletion both take exactly these.
  */
-async function candidateDocumentIds(
+export async function candidateDocumentIds(
   executor: Executor,
   ref: CandidateRef,
   owned: Owned,
-  createdBefore: Date | null,
+  createdBefore: Date | null = null,
 ): Promise<string[]> {
   const theirs = (alias: string) => sql`coalesce(
     (${sql.raw(alias)}."target_type" = 'candidate' and ${sql.raw(alias)}."target_id" = ${ref.candidateId}::uuid)
     or (${sql.raw(alias)}."target_type" = 'application' and ${sql.raw(alias)}."target_id" = any(${list(owned.applicationIds)}))
-    or (${sql.raw(alias)}."target_type" = 'offer' and ${sql.raw(alias)}."target_id" = any(${list(owned.offerIds)})),
+    or (${sql.raw(alias)}."target_type" in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)}) and ${sql.raw(alias)}."target_id" = any(${list(owned.offerIds)})),
     false)`;
   const rows = (await executor.execute(sql`
     select distinct da."document_id" as id
@@ -62,7 +72,7 @@ async function candidateDocumentIds(
       and ${createdBefore ? sql`d."created_at" <= ${createdBefore.toISOString()}::timestamptz` : sql`true`}
       and ${theirs("da")}
       and (
-        da."target_type" <> 'offer'
+        da."target_type" not in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)})
         or not exists (
           select 1 from "document_associations" other
           where other."document_id" = da."document_id" and not ${theirs("other")}
@@ -89,6 +99,11 @@ function envelopesOf(ref: CandidateRef, ids: readonly string[]) {
       union select d."id", d."signature_envelope_ref_id" from (${theirs}) d
       union select d."id", x."id" from (${theirs}) d
         inner join "signature_envelopes" x on x."workspace_id" = ${ref.workspaceId} and x."provider_envelope_id" = d."signature_envelope_id"
+      -- A native request is named after its document, also once the document
+      -- no longer points at it (a replaced offer letter).
+      union select d."id", x."id" from (${theirs}) d
+        inner join "signature_envelopes" x on x."workspace_id" = ${ref.workspaceId} and x."provider" = 'native'
+          and x."provider_envelope_id" = 'native:' || d."id"::text
       union select a."document_id", a."envelope_id" from "signature_artifacts" a
         where a."workspace_id" = ${ref.workspaceId} and a."document_id" = any(${list(ids)})
       union select ev."entity_id", x."id" from "activity_events" ev
@@ -134,12 +149,15 @@ export async function candidateDocuments(
           where env.doc = d."id" and s."event_type" = 'form.completed'
         )
         then 'partially_signed'
-      when exists (
+      when not exists (
+          select 1 from "document_associations" da
+          where da."document_id" = d."id" and da."target_type" = ${SUPERSEDED_OFFER_LETTER_TARGET_TYPE}
+        ) and exists (
           select 1 from "offers" o
           where o."workspace_id" = d."workspace_id" and o."candidate_id" = ${ref.candidateId}::uuid and o."status" = 'accepted'
             and (
               o."esign_submission_id" = d."signature_envelope_id"
-              or exists (select 1 from "document_associations" da where da."document_id" = d."id" and da."target_type" = 'offer' and da."target_id" = o."id")
+              or exists (select 1 from "document_associations" da where da."document_id" = d."id" and da."target_type" in (${targetTypes(CURRENT_OFFER_DOCUMENT_TARGET_TYPES)}) and da."target_id" = o."id")
               or exists (select 1 from env where env.doc = d."id" and (env.offer_id = o."id" or env.envelope = o."signature_envelope_ref_id"))
             )
         ) then 'accepted_offer'

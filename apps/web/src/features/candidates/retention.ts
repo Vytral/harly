@@ -13,6 +13,7 @@ import {
   db,
   evaluationJobs,
 } from "@harly/db";
+import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
@@ -23,7 +24,12 @@ import {
   clearCandidateCopies,
   findCandidatePayloads,
 } from "./retention-copies";
-import { applyDocumentRetention, candidateDocuments, retentionSummary } from "./retention-documents";
+import {
+  applyDocumentRetention,
+  candidateDocuments,
+  retentionSummary,
+  targetTypes,
+} from "./retention-documents";
 import { CandidateBusyError, type PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
@@ -34,7 +40,7 @@ const log = createLogger("candidate-retention");
  * anonymized under an older version are cleaned again, once, by the next runs.
  * Entries without a version predate this and only covered the profile.
  */
-const REDACTION_VERSION = 4;
+const REDACTION_VERSION = 5;
 
 /** How long after anonymizing the second pass runs. */
 const SETTLE_MINUTES = 10;
@@ -131,7 +137,7 @@ function underLegalHold(candidateId: SQL): SQL {
       or (da."target_type" = 'application' and da."target_id" in (
         select a."id" from "applications" a where a."candidate_id" = ${candidateId}
       ))
-      or (da."target_type" = 'offer' and da."target_id" in (
+      or (da."target_type" in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)}) and da."target_id" in (
         select o."id" from "offers" o where o."candidate_id" = ${candidateId}
       ))
   )`;
