@@ -229,6 +229,24 @@ It seeds known rows and an uploaded object, backs them up, drops the entire data
   This harness refuses to run without `HARLY_DESTRUCTIVE_OK=1` because it wipes the database it points at. Never aim it at production.
 </Warning>
 
+## Going back from 0.7 to 0.6
+
+Do not only change the image: 0.6 cannot read some data that 0.7 writes, and would block automations, lose queued email
+and ignore your stage email rules. Prepare the data first, while 0.7 is still running.
+
+```bash
+harly downgrade check     # what would change, and what cannot be preserved
+harly downgrade prepare   # backs up, stops Harly and prepares
+harly update --to 0.6.4
+```
+
+Without the CLI (Render, DigitalOcean, Cloudflare), an owner uses **Settings → Updates → Going back to 0.6**, then
+redeploys the older image at once.
+
+Upgrading to 0.7 again restores what was held. To stay on 0.7 after preparing, run `harly downgrade restore`. Import
+source credentials are erased and not restored, and email held for more than three days comes back cancelled so you can
+review it in the delivery log. Restoring a backup instead loses everything recorded since it was taken.
+
 ## Update from the app
 
 Workspace owners can update Harly from **Settings → Updates** instead of a terminal, and can let Harly install releases automatically outside working hours. Only owners see the page, and every action is checked on the server.

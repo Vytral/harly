@@ -9493,6 +9493,31 @@
         "activeRequested": "{message} Solicitado {when}.",
         "activeDowntime": "{message} Solicitado {when}. Harly no estará disponible durante unos minutos; esta página se vuelve a conectar sola.",
         "cancelRequest": "Cancelar solicitud"
+      },
+      "downgradeCard": {
+        "title": "Volver a 0.6",
+        "description": "Prepara los datos antes de instalar una versión 0.6. Solo se borran las credenciales de importación y, al volver a actualizar, todo se restaura.",
+        "prepared": "Preparado para 0.6. Las tareas programadas están en pausa. Instala ahora la versión anterior o deshaz la preparación para seguir en esta.",
+        "check": "Ver qué cambiaría",
+        "prepare": "Preparar para 0.6",
+        "confirm": "Confirmar: pausar tareas y preparar",
+        "restore": "Deshacer la preparación",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Automatizaciones en pausa",
+          "runs_parked": "Ejecuciones en espera",
+          "stage_emails_off": "Correos de etapa desactivados",
+          "emails_held": "Correos en cola retenidos",
+          "events_held": "Eventos retenidos",
+          "evaluations_held": "Evaluaciones sin puntuación retenidas",
+          "evaluation_jobs_held": "Reevaluaciones retenidas",
+          "syncs_held": "Sincronizaciones de calendario retenidas",
+          "webhooks_off": "Webhooks desactivados",
+          "retention_paused": "Retención de datos en pausa",
+          "import_credentials_erased": "Credenciales de importación borradas",
+          "erased_application_drafts": "Borradores de personas eliminadas retirados",
+          "erased_job_alert_subscriptions": "Alertas de personas eliminadas retiradas"
+        }
       }
     },
     "workspaces": {
@@ -15067,6 +15092,10 @@
           "sameHours": "La franja necesita una hora de inicio distinta de la hora de fin.",
           "timezone": "Zona horaria desconocida."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Solo los propietarios del espacio pueden hacer esto.",
+        "failed": "La acción falló. No se cambió nada."
       }
     },
     "people": {

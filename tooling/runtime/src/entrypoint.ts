@@ -7,6 +7,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 
+import {
+  downgrade,
+  olderReleaseHasRun,
+  restoreDowngrade,
+} from "../../../packages/db/src/downgrade";
 import { pruneCache } from "./cache";
 import {
   describeSchedulerHeartbeat,
@@ -160,6 +165,11 @@ async function runMigrations() {
         throw error;
       }
       jsonLog("info", "migrations.complete", { version: config.HARLY_VERSION });
+      // Coming back after a downgrade: an older release has run since prepare.
+      // Without that evidence this is a restart before the image was swapped.
+      if (await olderReleaseHasRun(client)) {
+        jsonLog("info", "downgrade.restored", { ...(await restoreDowngrade(client)) });
+      }
     } finally {
       await client`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
     }
@@ -434,11 +444,28 @@ async function doctor() {
   if (!doctorExitOk(checks, strict)) process.exitCode = 1;
 }
 
+/** `downgrade status|check|prepare|restore`: one JSON line, read by the CLI. */
+async function runDowngrade() {
+  const action = process.argv[3] ?? "status";
+  if (!["status", "check", "prepare", "restore"].includes(action)) {
+    throw new Error("downgrade takes status, check, prepare or restore");
+  }
+  const config = await runtimeConfig({ validateFilesystem: false });
+  const client = postgres(config.DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
+  try {
+    const report = await downgrade(client, action as Parameters<typeof downgrade>[1]);
+    process.stdout.write(`${JSON.stringify(report)}\n`);
+  } finally {
+    await client.end();
+  }
+}
+
 const commands: Record<string, () => Promise<void>> = {
   serve,
   migrate: runMigrations,
   scheduler,
   doctor,
+  downgrade: runDowngrade,
 };
 
 if (!commands[command]) {
