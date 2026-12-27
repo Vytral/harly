@@ -242,8 +242,32 @@
         "inbox_next": "Next conversation",
         "inbox_prev": "Previous conversation",
         "inbox_reply": "Reply to the open conversation",
-        "inbox_archive": "Archive the open conversation"
-      }
+        "inbox_archive": "Archive the open conversation",
+        "list_next": "Next row",
+        "list_prev": "Previous row",
+        "list_open": "Open the focused row",
+        "list_select": "Select the focused row",
+        "list_search": "Search this list",
+        "review_next": "Next candidate",
+        "review_prev": "Previous candidate",
+        "review_advance": "Advance",
+        "review_move": "Move to a stage",
+        "review_reject": "Reject",
+        "review_scorecard": "Go to the scorecard",
+        "review_rate1": "Rating 1",
+        "review_rate2": "Rating 2",
+        "review_rate3": "Rating 3",
+        "review_schedule": "Schedule an interview",
+        "review_followUp": "Set a follow-up",
+        "review_undo": "Undo the last decision",
+        "review_profile": "Open the full profile",
+        "review_exit": "Exit the review",
+        "form_save": "Save the section you are editing"
+      },
+      "list": "List",
+      "review": "Review",
+      "tasks": "Tasks",
+      "settings": "Settings"
     },
     "homeGreeting": {
       "morning": "Good morning, {name}",
@@ -3456,7 +3480,8 @@
     },
     "confirmDialog": {
       "confirm": "Confirm",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "irreversible": "This cannot be undone."
     },
     "datePicker": {
       "placeholder": "Pick a date",
@@ -3478,7 +3503,75 @@
       "bulkActions": "Bulk actions",
       "selectedCount": "{count, plural, one {# selected} other {# selected}}",
       "clearSelection": "Clear selection",
-      "clear": "Clear"
+      "clear": "Clear",
+      "allMatchingSelected": "All {total} matching selected",
+      "selectAllMatching": "Select all {total} that match",
+      "selectRow": "Select {name}",
+      "selectAllRows": "Select all rows shown",
+      "loading": "Loading {label}",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "backToTop": "Back to top",
+      "rowsShown": "{count, plural, one {# row shown} other {# rows shown}}"
+    },
+    "filters": {
+      "title": "Filters",
+      "button": "{count, plural, =0 {Filters} other {Filters (#)}}",
+      "add": "Add filter",
+      "clear": "Clear filters",
+      "done": "Done",
+      "all": "All",
+      "searchOptions": "Search {label}",
+      "noOptions": "Nothing matches",
+      "loading": "Loading options…"
+    },
+    "bulkResult": {
+      "summary": "{done} of {requested} done · {skipped} skipped · {failed} failed",
+      "allDone": "{count, plural, one {# done} other {# done}}",
+      "viewDetails": "View details",
+      "status": {
+        "done": "Done",
+        "skipped": "Skipped",
+        "failed": "Failed"
+      },
+      "hiddenRecord": "Record outside your access",
+      "retry": "{count, plural, one {Retry # failed} other {Retry # failed}}",
+      "select": "{count, plural, one {Select # not done} other {Select # not done}}",
+      "undo": "Undo",
+      "download": "Download CSV",
+      "csvRecord": "Record",
+      "csvStatus": "Status",
+      "csvReason": "Reason",
+      "progress": "{done} of {total}",
+      "stop": "Stop",
+      "stopping": "Stopping…"
+    },
+    "errorState": {
+      "title": "This could not load",
+      "description": "Something went wrong. Try again.",
+      "retry": "Try again"
+    },
+    "loadingState": {
+      "slow": "This is taking longer than usual.",
+      "retry": "Retry"
+    },
+    "safeAction": {
+      "offline": "Couldn't save. Check your connection and try again.",
+      "failed": "Couldn't save. Try again.",
+      "outdated": "Harly was updated. Copy your changes, then reload the page."
+    },
+    "timeline": {
+      "loading": "Loading activity…",
+      "loadMore": "Load more",
+      "shown": "{count, plural, one {# entry shown} other {# entries shown}}",
+      "system": {
+        "harly": "Harly",
+        "automation": "Automation",
+        "ai": "AI"
+      }
+    },
+    "formSection": {
+      "readOnly": "Only admins can change this."
     }
   },
   "features": {

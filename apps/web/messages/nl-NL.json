@@ -242,8 +242,32 @@
         "inbox_next": "Volgend gesprek",
         "inbox_prev": "Vorig gesprek",
         "inbox_reply": "Geopend gesprek beantwoorden",
-        "inbox_archive": "Geopend gesprek archiveren"
-      }
+        "inbox_archive": "Geopend gesprek archiveren",
+        "list_next": "Volgende rij",
+        "list_prev": "Vorige rij",
+        "list_open": "Gefocuste rij openen",
+        "list_select": "Gefocuste rij selecteren",
+        "list_search": "Deze lijst doorzoeken",
+        "review_next": "Volgende kandidaat",
+        "review_prev": "Vorige kandidaat",
+        "review_advance": "Doorschuiven",
+        "review_move": "Naar een fase verplaatsen",
+        "review_reject": "Afwijzen",
+        "review_scorecard": "Naar de scorekaart",
+        "review_rate1": "Beoordeling 1",
+        "review_rate2": "Beoordeling 2",
+        "review_rate3": "Beoordeling 3",
+        "review_schedule": "Gesprek inplannen",
+        "review_followUp": "Opvolging instellen",
+        "review_undo": "Laatste besluit ongedaan maken",
+        "review_profile": "Volledig profiel openen",
+        "review_exit": "Beoordeling afsluiten",
+        "form_save": "De sectie die je bewerkt opslaan"
+      },
+      "list": "Lijst",
+      "review": "Beoordelen",
+      "tasks": "Taken",
+      "settings": "Instellingen"
     },
     "homeGreeting": {
       "morning": "Goedemorgen, {name}",
@@ -3456,7 +3480,8 @@
     },
     "confirmDialog": {
       "confirm": "Bevestigen",
-      "cancel": "Annuleren"
+      "cancel": "Annuleren",
+      "irreversible": "Dit kan niet ongedaan worden gemaakt."
     },
     "datePicker": {
       "placeholder": "Kies een datum",
@@ -3478,7 +3503,75 @@
       "bulkActions": "Bulkacties",
       "selectedCount": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
       "clearSelection": "Selectie wissen",
-      "clear": "Wissen"
+      "clear": "Wissen",
+      "allMatchingSelected": "Alle {total} resultaten geselecteerd",
+      "selectAllMatching": "Alle {total} resultaten selecteren",
+      "selectRow": "{name} selecteren",
+      "selectAllRows": "Alle getoonde rijen selecteren",
+      "loading": "{label} wordt geladen",
+      "loadMore": "Meer laden",
+      "loadingMore": "Laden…",
+      "backToTop": "Terug naar boven",
+      "rowsShown": "{count, plural, one {# rij getoond} other {# rijen getoond}}"
+    },
+    "filters": {
+      "title": "Filters",
+      "button": "{count, plural, =0 {Filters} other {Filters (#)}}",
+      "add": "Filter toevoegen",
+      "clear": "Filters wissen",
+      "done": "Klaar",
+      "all": "Alle",
+      "searchOptions": "Zoeken in {label}",
+      "noOptions": "Geen resultaten",
+      "loading": "Opties laden…"
+    },
+    "bulkResult": {
+      "summary": "{done} van {requested} voltooid · {skipped} overgeslagen · {failed} mislukt",
+      "allDone": "{count, plural, one {# voltooid} other {# voltooid}}",
+      "viewDetails": "Details bekijken",
+      "status": {
+        "done": "Voltooid",
+        "skipped": "Overgeslagen",
+        "failed": "Mislukt"
+      },
+      "hiddenRecord": "Record buiten je toegang",
+      "retry": "{count, plural, one {# mislukte opnieuw proberen} other {# mislukte opnieuw proberen}}",
+      "select": "{count, plural, one {# niet voltooide selecteren} other {# niet voltooide selecteren}}",
+      "undo": "Ongedaan maken",
+      "download": "CSV downloaden",
+      "csvRecord": "Record",
+      "csvStatus": "Status",
+      "csvReason": "Reden",
+      "progress": "{done} van {total}",
+      "stop": "Stoppen",
+      "stopping": "Stoppen…"
+    },
+    "errorState": {
+      "title": "Dit kon niet worden geladen",
+      "description": "Er is iets misgegaan. Probeer het opnieuw.",
+      "retry": "Opnieuw proberen"
+    },
+    "loadingState": {
+      "slow": "Dit duurt langer dan normaal.",
+      "retry": "Opnieuw proberen"
+    },
+    "safeAction": {
+      "offline": "Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
+      "failed": "Opslaan is niet gelukt. Probeer het opnieuw.",
+      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw."
+    },
+    "timeline": {
+      "loading": "Activiteit laden…",
+      "loadMore": "Meer laden",
+      "shown": "{count, plural, one {# item getoond} other {# items getoond}}",
+      "system": {
+        "harly": "Harly",
+        "automation": "Automatisering",
+        "ai": "AI"
+      }
+    },
+    "formSection": {
+      "readOnly": "Alleen beheerders kunnen dit wijzigen."
     }
   },
   "features": {
