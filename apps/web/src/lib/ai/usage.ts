@@ -12,6 +12,8 @@ export type AiUsageEvent = {
   modelId: string;
   workspaceId?: string;
   userId?: string;
+  /** Hiring job the call was made for, when there is one. */
+  jobId?: string;
   promptTokens: number;
   completionTokens: number;
 };
@@ -34,6 +36,7 @@ export function recordAiUsage(event: AiUsageEvent): void {
         modelId: event.modelId,
         workspaceId: event.workspaceId,
         userId: event.userId,
+        jobId: event.jobId,
         promptTokens: event.promptTokens,
         completionTokens: event.completionTokens,
       },
@@ -52,6 +55,7 @@ export function recordAiUsage(event: AiUsageEvent): void {
         workspaceId: event.workspaceId ?? null,
         userId: event.userId ?? null,
         surface: event.surface,
+        jobId: event.jobId ?? null,
         provider: event.provider,
         modelId: event.modelId,
         promptTokens: event.promptTokens,

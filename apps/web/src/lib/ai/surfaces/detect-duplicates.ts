@@ -83,6 +83,7 @@ export async function detectDuplicatesWithAI(
   });
 
   recordAiUsage({
+    workspaceId: config.healthWorkspaceId,
     surface: "detect_duplicates",
     provider: config.provider,
     modelId: config.modelId,
