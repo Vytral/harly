@@ -331,25 +331,39 @@ export async function retryFailedImportItems(
   if (!status) throw new ImportError("nothing_to_retry", id);
   if ((counts?.details || files?.n) && !sealed) throw new ImportError("credentials_required", id);
   if (status !== "files") await requireOpenJob(actor.workspaceId, jobIdOf(run));
-  await transition(run, ["completed_with_errors"], {
-    status,
-    finishedAt: null,
-    cursor: { listed: true },
-    options: { ...optionsOf(run), actorId: actor.userId, autoStart: true },
-    ...(sealed ?? {}),
-  });
-  await db
-    .update(importItems)
-    .set({ status: "listed", errorCode: null })
-    .where(and(retryable, eq(importItems.errorCode, "source_invalid")));
-  await db
-    .update(importItems)
-    .set({ status: "pending", errorCode: null, action: null })
-    .where(and(retryable, sql`${importItems.data} is not null`));
-  await db
-    .update(importItems)
-    .set({ decision: sql`${importItems.decision} || '{"file":"pending"}'::jsonb` })
-    .where(failedFiles);
+  // One transaction: a worker must not see the run before its records.
+  try {
+    await db.transaction(async (tx) => {
+      const [requeued] = await tx
+        .update(importRuns)
+        .set({
+          status,
+          finishedAt: null,
+          nextRunAt: null,
+          cursor: { listed: true },
+          options: { ...optionsOf(run), actorId: actor.userId, autoStart: true },
+          ...(sealed ?? {}),
+        })
+        .where(and(ownRun(run.workspaceId, run.id), eq(importRuns.status, "completed_with_errors")))
+        .returning({ id: importRuns.id });
+      if (!requeued) throw new ImportError("not_allowed", run.id);
+      await tx
+        .update(importItems)
+        .set({ status: "listed", errorCode: null })
+        .where(and(retryable, eq(importItems.errorCode, "source_invalid")));
+      await tx
+        .update(importItems)
+        .set({ status: "pending", errorCode: null, action: null })
+        .where(and(retryable, sql`${importItems.data} is not null`));
+      await tx
+        .update(importItems)
+        .set({ decision: sql`${importItems.decision} || '{"file":"pending"}'::jsonb` })
+        .where(failedFiles);
+    });
+  } catch (error) {
+    if (isActiveRunConflict(error)) throw new ImportError("active_run");
+    throw error;
+  }
 }
 
 function canUndo(run: ImportRun): boolean {
