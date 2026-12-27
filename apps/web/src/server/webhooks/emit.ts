@@ -27,6 +27,11 @@ type EmitWebhookOptions = {
   parentRunId?: string;
   /** Explicit database boundary for workflow workers and isolated tests. */
   database?: typeof db;
+  /**
+   * Skip the notices to people (chat apps and the inbox): a bulk run sends one
+   * of its own. Webhooks and automations still receive the event.
+   */
+  quiet?: boolean;
 };
 
 /** Options for `emitWebhookEvent` after `persistDomainEvent` already ran. */
@@ -129,32 +134,34 @@ export async function emitWebhookEvent(
     log.error({ workspaceId, event, error }, "[webhooks] emit failed");
   }
 
-  // Chat webhooks remain best-effort. OAuth Slack is durably queued before the
-  // event returns, and its dispatcher owns retries/dead-lettering.
-  void notifyChatEvent(workspaceId, event, data).catch((err) =>
-    log.error(err, "notifyChatEvent failed"),
-  );
-  void notifyTelegramEvent(workspaceId, event, data).catch((err) =>
-    log.error(err, "notifyTelegramEvent failed"),
-  );
-  await notifySlackEvent(workspaceId, event, data).catch((err) =>
-    log.error(err, "notifySlackEvent failed"),
-  );
-  void notifyInboxEvent(
-    workspaceId,
-    event,
-    data,
-    options.actorId ??
-      (typeof data.actorId === "string" ? data.actorId : undefined),
-    options.eventId ??
-      (typeof data.eventId === "string" ? data.eventId : undefined),
-  ).catch((err) => log.error(err, "notifyInboxEvent failed"));
-  void notifyOutlookEvent(workspaceId, event, data).catch((err) =>
-    log.error(err, "notifyOutlookEvent failed"),
-  );
-  void notifyZoomEvent(workspaceId, event, data).catch((err) =>
-    log.error(err, "notifyZoomEvent failed"),
-  );
+  if (!options.quiet) {
+    // Chat webhooks remain best-effort. OAuth Slack is durably queued before the
+    // event returns, and its dispatcher owns retries/dead-lettering.
+    void notifyChatEvent(workspaceId, event, data).catch((err) =>
+      log.error(err, "notifyChatEvent failed"),
+    );
+    void notifyTelegramEvent(workspaceId, event, data).catch((err) =>
+      log.error(err, "notifyTelegramEvent failed"),
+    );
+    await notifySlackEvent(workspaceId, event, data).catch((err) =>
+      log.error(err, "notifySlackEvent failed"),
+    );
+    void notifyInboxEvent(
+      workspaceId,
+      event,
+      data,
+      options.actorId ??
+        (typeof data.actorId === "string" ? data.actorId : undefined),
+      options.eventId ??
+        (typeof data.eventId === "string" ? data.eventId : undefined),
+    ).catch((err) => log.error(err, "notifyInboxEvent failed"));
+    void notifyOutlookEvent(workspaceId, event, data).catch((err) =>
+      log.error(err, "notifyOutlookEvent failed"),
+    );
+    void notifyZoomEvent(workspaceId, event, data).catch((err) =>
+      log.error(err, "notifyZoomEvent failed"),
+    );
+  }
 
   // Fire-and-forget: workflow automations. Finds enabled workflows whose
   // trigger matches this event and kicks off a best-effort run per match

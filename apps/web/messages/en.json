@@ -2670,7 +2670,8 @@
       "trashEmpty": "Trash is empty",
       "trashEmptyDescription": "Candidates you delete show up here and can be restored.",
       "emptyTitle": "No candidates yet",
-      "emptyDescription": "Share your public job board or import candidates from another ATS."
+      "emptyDescription": "Share your public job board or import candidates from another ATS.",
+      "importCandidates": "Import candidates"
     },
     "directoryChrome": {
       "filters": "Filters",
@@ -5310,7 +5311,7 @@
         "previewStale": "You changed the email after this preview. Preview it again to send.",
         "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
         "skippedSample": "{count} sample candidates skipped.",
-        "skippedSuppressed": "{count} skipped because their address bounced or opted out.",
+        "skippedSuppressed": "{count} skipped because they cannot be emailed right now.",
         "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {
@@ -5881,100 +5882,6 @@
           "maybe": "Maybe",
           "no": "No"
         }
-      },
-      "importCandidatesDrawer": {
-        "importCandidates": "Import candidates",
-        "description": "Bring candidates into a job from a CSV file or another ATS.",
-        "noJobs": "Create a job before importing candidates. Every imported row is added to a job's pipeline.",
-        "jobLabel": "Job",
-        "selectJob": "Select a job",
-        "sourceLabel": "Source",
-        "importSourceAria": "Import source",
-        "sources": {
-          "csv": "CSV file",
-          "genericCandidate": "candidate",
-          "genericSource": "source"
-        },
-        "sourceHints": {
-          "csv": "Upload a spreadsheet",
-          "greenhouse": "Harvest API key",
-          "workable": "Subdomain + token",
-          "ashby": "Read-only API key",
-          "lever": "Opportunities key",
-          "join": "API token"
-        },
-        "csvHelp": "The first row should contain column headers. Use Full name or First name + Last name, plus Email. CSV, semicolon-separated CSV and TSV are supported.",
-        "downloadTemplate": "Download template",
-        "truncated": "Only the first 500 rows of {fileName} will be imported.",
-        "fileTooLarge": "This file is larger than 5 MB. Split it into smaller files and try again.",
-        "close": "Close",
-        "cancel": "Cancel",
-        "importing": "Importing…",
-        "importCount": "Import {count, plural, one {# candidate} other {# candidates}}",
-        "greenhouseKeyLabel": "Greenhouse API key",
-        "greenhouseKeyPlaceholder": "Harvest API key",
-        "greenhouseHelp": "Imports eligible candidates into the selected job. Needs the Harvest Candidates permission. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
-        "importGreenhouse": "Import Greenhouse candidates",
-        "workableCredentials": "Workable credentials",
-        "subdomain": "Subdomain",
-        "subdomainPlaceholder": "e.g. acme",
-        "workableTokenLabel": "API access token",
-        "workableTokenPlaceholder": "Admin-generated token",
-        "workableHelp": "Use an Admin-generated token with only the <code>r_candidates</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
-        "importWorkable": "Import Workable candidates",
-        "ashbyKeyLabel": "Ashby API key",
-        "ashbyKeyPlaceholder": "Ashby API key",
-        "ashbyHelp": "Use an Admin-generated key with the <code>candidatesRead</code> scope. Harly reads complete profiles. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
-        "importAshby": "Import Ashby candidates",
-        "leverKeyLabel": "Lever API key",
-        "leverKeyPlaceholder": "Lever API key",
-        "leverHelp": "Use a read-only key with access to Opportunities. Harly imports candidate details. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
-        "importLever": "Import Lever candidates",
-        "joinTokenLabel": "JOIN API token",
-        "joinTokenPlaceholder": "API token from JOIN",
-        "joinHelp": "Create it in JOIN under User Settings → API Credentials. Use a dedicated token with application access. Candidate profiles are imported, but CV attachments are not downloaded. The key is stored encrypted only until the import ends, at most 72 hours, and can be erased at any time.",
-        "importJoin": "Import JOIN candidates",
-        "mapColumns": "Map columns",
-        "notMapped": "Not mapped",
-        "columnNumber": "Column {number}",
-        "preview": "Preview",
-        "notProvided": "Not provided",
-        "previewSummary": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import.",
-        "previewSummaryTruncated": "{total, plural, one {# row} other {# rows}} found, {ready} ready to import, showing the first {shown}.",
-        "importedSummary": "<strong>{count}</strong> {count, plural, one {candidate} other {candidates}} imported.",
-        "alreadyInPipeline": "{count} already in this job's pipeline.",
-        "skippedSummary": "{count} incomplete {source} {count, plural, one {profile was} other {profiles were}} skipped.",
-        "skippedRows": "{count, plural, one {# row} other {# rows}} skipped:",
-        "rowError": "Row {row}: {reason}",
-        "rowErrorWithEmail": "Row {row} ({email}): {reason}",
-        "fileErrors": {
-          "needsHeaderAndRow": "The file needs a header row and at least one candidate.",
-          "noCandidateRows": "The file does not contain any candidate rows.",
-          "duplicateHeader": "The header \"{header}\" is repeated. Rename duplicate columns and try again."
-        },
-        "mappingErrors": {
-          "duplicateColumn": "Each source column can only be mapped once.",
-          "nameRequired": "Map {fullName}, or both {firstName} and {lastName}.",
-          "emailRequired": "Map the {email} column."
-        },
-        "runsInBackground": "The import runs in the background. You can close this and come back.",
-        "reading": "Reading {source}: {count, plural, one {# record} other {# records}} so far…",
-        "progress": "Adding candidates: {done} of {total}…",
-        "downloading": "Downloading resumes: {count, plural, one {# left} other {# left}}…",
-        "waiting": "{source} asked us to slow down. The import continues on its own.",
-        "paused": "Import paused.",
-        "needsAuth": "Enter the credential again to continue.",
-        "pause": "Pause",
-        "resume": "Resume",
-        "cancelImport": "Cancel import",
-        "forgetCredentials": "Forget the credential now",
-        "cancelled": "Import cancelled. Candidates already added stay.",
-        "retryFailed": "Retry what failed",
-        "requestFailed": "The request failed. Check the import before trying again.",
-        "includeResumes": "Also import resumes",
-        "triggerAutomations": "Run automations and webhooks for imported applications",
-        "triggerAutomationsHelp": "Off by default: an import is not treated as new applicants.",
-        "filesFailed": "{count, plural, one {# resume} other {# resumes}} could not be imported."
       },
       "candidateReferrals": {
         "updateError": "Unable to update referral.",
@@ -12857,6 +12764,414 @@
         "dismiss": "No, thanks"
       },
       "offNoteSettings": "Not included for now: {features}. You can turn these on under Portal options below."
+    },
+    "importRuns": {
+      "title": "Imports",
+      "backToCandidates": "Candidates",
+      "intro": "Bring people into one of your jobs from a file or another system. You see what would happen before anything is created.",
+      "chooseSource": "Where from?",
+      "requestFailed": "The request failed. Check the import before trying again.",
+      "number": "{value, number}",
+      "sources": {
+        "csv": {
+          "name": "CSV file",
+          "hint": "A spreadsheet from anywhere"
+        },
+        "ashby": {
+          "hint": "Candidates, with an API key"
+        },
+        "lever": {
+          "hint": "Opportunities, with an API key"
+        },
+        "workable": {
+          "hint": "Candidates, with a subdomain and token"
+        },
+        "join": {
+          "hint": "Applications, with an API token"
+        },
+        "greenhouse": {
+          "hint": "Not available through the API: use CSV"
+        }
+      },
+      "status": {
+        "draft": "Not started",
+        "connected": "Connected",
+        "mapping": "Mapping",
+        "fetching": "Reading",
+        "ready": "Ready to review",
+        "committing": "Adding",
+        "files": "Copying resumes",
+        "completed": "Completed",
+        "completed_with_errors": "Completed with errors",
+        "paused": "Paused",
+        "needs_auth": "Needs the credential",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "undoing": "Undoing",
+        "undone": "Undone"
+      },
+      "credentials": {
+        "rule": "Harly keeps this encrypted, only while the import needs it and never longer than 72 hours. You can erase it at any time with “Forget now” on the import’s page.",
+        "ashby": {
+          "apiKey": "Ashby API key",
+          "help": "An admin creates it in Ashby. It needs the candidatesRead permission; give it nothing else."
+        },
+        "lever": {
+          "apiKey": "Lever API key",
+          "help": "Use a read-only key with access to Opportunities (and resumes, if you import them)."
+        },
+        "workable": {
+          "subdomain": "Workable subdomain",
+          "apiToken": "API access token",
+          "help": "The subdomain is the first part of your account address. The token needs only the r_candidates scope."
+        },
+        "join": {
+          "apiToken": "JOIN API token",
+          "help": "Create it in JOIN under User Settings → API Credentials. JOIN offers API access only on some of its plans."
+        }
+      },
+      "coverage": {
+        "bringsTitle": "What comes over",
+        "leavesOutTitle": "What stays behind",
+        "brings": {
+          "csvFields": "Name, email, phone, location, profile links and headline, from the columns you choose",
+          "contact": "Name, email, phone, location and profile links",
+          "tags": "Tags or skills, as skills",
+          "currentRole": "Current position, company and school",
+          "career": "Headline, work experience and education where the profile has them",
+          "resumesOptional": "Resumes, if you ask for them"
+        },
+        "leavesOut": {
+          "resumes": "Resumes and other files",
+          "extraColumns": "Columns that have no field here",
+          "jobs": "Your jobs: everyone goes into the one open job you choose. Closed and draft jobs cannot receive an import",
+          "stages": "Stages, outcomes and application dates: everyone starts in the first stage, dated the day of the import",
+          "history": "History: notes, feedback, scorecards, messages, interviews and offers",
+          "updates": "Updates: a person already in Harly is matched by email only and their profile is not changed. Running it again adds only what is missing"
+        },
+        "erased": "If you permanently erased or anonymized someone, Harly no longer knows them: importing them again creates a new profile."
+      },
+      "greenhouse": {
+        "title": "The Greenhouse API import no longer works",
+        "body": "Greenhouse removed the API version this import used (Harvest v1) on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that.",
+        "useCsv": "Import a CSV file"
+      },
+      "setup": {
+        "title": "Import from: {source}",
+        "job": "Job",
+        "selectJob": "Select an open job",
+        "jobHelp": "Everyone is added to this job. Only jobs open for applications are listed.",
+        "noJobsTitle": "No open job",
+        "noJobsBody": "Imported people go into a job’s pipeline. Publish a job first, then come back.",
+        "goToJobs": "Go to jobs",
+        "resumes": "Also import resumes",
+        "resumesHelp": "Files up to 10 MB. They are stored, not analysed. The credential is kept until they are copied.",
+        "working": "Working…",
+        "check": "Check {count, plural, one {# row} other {# rows}} against Harly",
+        "read": "Read from {source}",
+        "nothingYet": "Nothing is added yet. You review the result first.",
+        "sending": "Sending rows. Keep this page open:",
+        "replaceTitle": "Cancel the other import and start this one?",
+        "replaceBody": "What it already added stays. Its credential is erased.",
+        "replaceConfirm": "Cancel it and start this one",
+        "otherMember": "Another member started it. They, or an admin with integration access, can finish or cancel it.",
+        "openActive": "Open that import"
+      },
+      "file": {
+        "label": "File",
+        "help": "The first row holds the column names. CSV, semicolon CSV or TSV, up to {max, number} rows and 20 MB.",
+        "template": "Download a template",
+        "tooLarge": "This file is larger than 20 MB. Split it and import the parts.",
+        "truncated": "Only the first {max, number} rows of {fileName} will be read.",
+        "map": "Which column is which?",
+        "notMapped": "Not imported",
+        "column": "Column {number}",
+        "noName": "No name",
+        "sample": "First rows, as they will be read",
+        "duplicateHeader": "The column name “{header}” appears twice. Rename one and try again.",
+        "needsHeaderAndRow": "The file needs a row of column names and at least one person.",
+        "noCandidateRows": "The file has column names but no people.",
+        "mapping": {
+          "duplicateColumn": "Each column can be used only once.",
+          "nameRequired": "Choose a column for {fullName}, or for both {firstName} and {lastName}.",
+          "emailRequired": "Choose the {email} column."
+        }
+      },
+      "preview": {
+        "draft": "Harly received {count, plural, one {# row} other {# rows}}. If your file has more, the upload was interrupted: discard this and upload it again.",
+        "title": "What would happen",
+        "nothingWritten": "{source} has been read. Nothing has been added to Harly yet.",
+        "tiles": {
+          "new": "New profiles",
+          "existing": "Already in Harly, added to the job",
+          "leftOut": "Left out",
+          "invalid": "Of those, unreadable or invalid"
+        },
+        "rules": "People are matched by email address only. Harly does not look for the same person under another address, and it does not change existing profiles.",
+        "filterLabel": "Which rows to show",
+        "filters": {
+          "all": "All",
+          "add": "Will be added",
+          "existing": "Already in Harly",
+          "leftOut": "Left out"
+        },
+        "row": "Row",
+        "name": "Name",
+        "email": "Email",
+        "outcome": "Result",
+        "kind": {
+          "new": "New profile",
+          "existing": "Already in Harly: added to the job",
+          "already_in_job": "Left out: already in this job or imported before",
+          "trashed": "Left out: in the trash. Restore them first",
+          "anonymized": "Left out: anonymized, and not brought back",
+          "repeated": "Same email as an earlier row: added once",
+          "invalid": "Invalid",
+          "unreadable": "Unreadable: no first name, last name or email",
+          "unavailable": "Left out"
+        },
+        "nameDiffers": "The profile in Harly has a different name and keeps it.",
+        "emptyTitle": "No rows here",
+        "emptyBody": "Choose another filter to see the rest.",
+        "automations": "Treat them as new applications",
+        "automationsHelp": "Off by default. When on, automations and webhooks run for every application added.",
+        "automationsTitle": "Run automations for {count, plural, one {# application} other {# applications}}?",
+        "automationsBody": "Your automations may email these people, and webhooks tell other systems about each one. Messages already sent cannot be taken back, not even by undoing the import.",
+        "resumesGone": "The credential was erased, so resumes cannot be copied.",
+        "start": "Add {count, plural, one {# application} other {# applications}}",
+        "discard": "Discard",
+        "discardTitle": "Discard this import?",
+        "discardBody": "Nothing was added. What was read is erased, together with the credential.",
+        "expires": "An import that is not started within 24 hours is discarded."
+      },
+      "run": {
+        "gone": "You can no longer see this import. Your access may have changed, or it was removed.",
+        "reading": "Reading {source}: {count, plural, one {# record} other {# records}} so far",
+        "adding": "Adding people to the job",
+        "files": "Copying resumes",
+        "undoing": "Removing what the import added",
+        "headline": {
+          "completed": "The import is done",
+          "completed_with_errors": "Done, but some records did not make it",
+          "failed": "The import could not go on",
+          "cancelled": "Cancelled. What was already added stays",
+          "paused": "Paused. Nothing happens until you resume",
+          "needs_auth": "Enter the credential again to continue",
+          "undone": "The import was undone"
+        },
+        "waiting": "{source} asked Harly to slow down. It continues on its own at {time}.",
+        "background": "You can leave this page. The import goes on, and you find it again under Imports.",
+        "tiles": {
+          "created": "New profiles",
+          "linked": "Existing profiles added",
+          "skipped": "Left out",
+          "failed": "Failed",
+          "resumes": "Resumes copied",
+          "resumesFailed": "Resumes not copied",
+          "removed": "Removed",
+          "kept": "Kept"
+        },
+        "unreadable": "{count, plural, one {# record had} other {# records had}} no first name, last name or email and could not be read.",
+        "continue": "Continue the import",
+        "pause": "Pause",
+        "resume": "Resume",
+        "retry": "Retry what failed",
+        "cancel": "Cancel import",
+        "keep": "Keep it going",
+        "cancelTitle": "Cancel this import?",
+        "cancelBody": "{count, plural, =0 {Nothing has been added yet.} one {The # application already added stays.} other {The # applications already added stay.}} It cannot be resumed, and the credential is erased.",
+        "forget": "Forget now",
+        "forgetTitle": "Erase the credential now?",
+        "forgetBody": "An import that still needs it stops until someone enters it again.",
+        "stored": "The credential is stored encrypted, and erased by {date} at the latest.",
+        "startedBy": "Started by {name}"
+      },
+      "history": {
+        "title": "Past imports",
+        "runName": "{source} into {job}",
+        "unknownJob": "a deleted job",
+        "result": "{added, number} added{removed, plural, =0 {} other {, # removed}}",
+        "import": "Import",
+        "status": "Status",
+        "added": "Outcome",
+        "by": "By",
+        "date": "Date",
+        "emptyTitle": "No imports yet",
+        "emptyBody": "Pick a source above. Each import is listed here, with what it did and a way to undo it.",
+        "older": "Show older imports"
+      },
+      "results": {
+        "records": "Records",
+        "download": "Download results (CSV)",
+        "retention": "Addresses of records that were not added are erased a week after the import ends.",
+        "noEmail": "No address kept",
+        "reason": "Reason",
+        "keptBecause": "Kept by undo because",
+        "outcome": {
+          "pending": "Waiting",
+          "created": "New profile",
+          "linked": "Existing profile, added to the job",
+          "skipped": "Left out",
+          "failed": "Failed",
+          "removed": "Removed by undo"
+        },
+        "filterLabel": "Which records to show",
+        "filters": {
+          "problems": "Problems",
+          "created": "New",
+          "linked": "Existing",
+          "all": "All",
+          "kept": "Kept"
+        },
+        "emptyTitle": "Nothing here",
+        "emptyBody": "No record matches this filter."
+      },
+      "undo": {
+        "title": "Undo this import",
+        "expired": "Undo was possible for 30 days after the import ended.",
+        "noPermission": "Undoing needs permission to delete candidates.",
+        "intro": "Possible until {date}. Only what nobody has touched since is removed: you see the list before anything happens.",
+        "review": "Review what would be removed",
+        "reviewing": "Checking every record…",
+        "tiles": {
+          "delete": "Profiles deleted",
+          "unlink": "Applications removed, profile kept",
+          "keep": "Kept as they are"
+        },
+        "why": "Why some are kept",
+        "reasonCount": "{reason} ({count, number})",
+        "nothing": "Nothing can be removed: every record has been used since the import.",
+        "confirm": "Undo the import",
+        "confirmTitle": "Undo this import?",
+        "confirmBody": "Anything someone changes before its turn comes is kept too.",
+        "willDelete": "{count, plural, one {# profile is permanently deleted, with its application and files} other {# profiles are permanently deleted, with their applications and files}}",
+        "willUnlink": "{count, plural, one {# existing profile loses the imported application} other {# existing profiles lose the imported application}}",
+        "willKeep": "{count, plural, one {# record is kept} other {# records are kept}}",
+        "ack": "{count, plural, one {I understand that # profile is deleted for good} other {I understand that # profiles are deleted for good}}",
+        "keptReason": "Kept: {reason}",
+        "keptTitle": "Kept by the undo"
+      }
+    },
+    "bulk": {
+      "actions": {
+        "move": "Move to stage",
+        "reject": "Reject",
+        "owner": "Set owner",
+        "tag": "Add tag",
+        "pool": "Add to talent pool",
+        "email": "Email"
+      },
+      "dialog": {
+        "chooseHint": "Nothing changes until you have reviewed it.",
+        "reviewHint": "This runs in the background. You can stop it while it runs.",
+        "review": "Review",
+        "back": "Back",
+        "cancel": "Cancel",
+        "loading": "Loading…",
+        "stage": "Stage",
+        "chooseStage": "Choose a stage",
+        "owner": "Owner",
+        "chooseOwner": "Choose a person",
+        "noOwner": "No owner",
+        "tag": "Tag",
+        "reason": "Reason",
+        "chooseReason": "Choose a reason",
+        "note": "Internal note (optional)",
+        "sendEmail": "Email the candidates",
+        "template": "Email template",
+        "builtIn": "Harly's built-in email",
+        "startFromTemplate": "Start from a template",
+        "chooseTemplate": "Choose a template",
+        "subject": "Subject",
+        "message": "Message",
+        "variablesHint": "Variables such as {example} are filled in for each person.",
+        "eligible": "Applies to {eligible, number} of {total, number} selected",
+        "skipped": "{count, number} left out: {reason}",
+        "show": "Show names",
+        "andMore": "and {count, number} more",
+        "includeSentOffers": "Also reject the {count, plural, one {# person} other {# people}} with a sent offer. Their offer is withdrawn.",
+        "emailCandidates": "Email {count, plural, one {# candidate} other {# candidates}}",
+        "emailSend": "{count, plural, one {# candidate is emailed, at most once.} other {# candidates are emailed, each at most once.}}",
+        "emailNone": "Nobody is emailed.",
+        "emailDelay": "Emails leave after {hours, plural, one {# hour} other {# hours}}.",
+        "emailBlocked": "{count, plural, one {# address is blocked and will not receive it.} other {# addresses are blocked and will not receive it.}}",
+        "interviews": "{count, plural, one {# upcoming interview is canceled.} other {# upcoming interviews are canceled.}}",
+        "busy": "{count, plural, one {# person is} other {# people are}} also in another action that is still running.",
+        "sampleFor": "Email for {name}",
+        "title": {
+          "move": "Move to another stage",
+          "reject": "Reject applications",
+          "owner": "Set owner",
+          "tag": "Add a tag",
+          "pool": "Add to talent pool",
+          "email": "Email candidates"
+        },
+        "confirm": {
+          "move": "Move {count, plural, one {# application} other {# applications}}",
+          "reject": "Reject {count, plural, one {# application} other {# applications}}",
+          "owner": "Set owner on {count, plural, one {# application} other {# applications}}",
+          "tag": "Tag {count, plural, one {# person} other {# people}}",
+          "pool": "Add {count, plural, one {# person} other {# people}}",
+          "email": "Email {count, plural, one {# person} other {# people}}"
+        }
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do this.",
+        "invalidInput": "Check the details and try again.",
+        "tooMany": "This takes at most 10,000 people at a time. Narrow the filter.",
+        "nothingToDo": "There is nobody this applies to.",
+        "noEmailSender": "Email is not set up for this workspace.",
+        "variableUnavailable": "The message uses a variable that a bulk email cannot fill in.",
+        "notFound": "That action is no longer available.",
+        "emailSent": "Undo is not possible: an email has already been sent.",
+        "generic": "Something went wrong. Try again."
+      },
+      "reason": {
+        "notFound": "no longer available to you",
+        "noApplication": "no application",
+        "anonymized": "data erased",
+        "merged": "merged into another profile",
+        "changed": "changed since you reviewed it",
+        "closed": "application already closed",
+        "alreadyRejected": "already rejected",
+        "alreadyThere": "already in that stage",
+        "otherJob": "in another job",
+        "sentOffer": "has a sent offer",
+        "sentOfferDelay": "has a sent offer, so the email cannot be delayed",
+        "signingOffer": "has an offer out for signature: reject them one at a time",
+        "alreadyOwner": "already the owner",
+        "ownerNoAccess": "the new owner cannot see that job",
+        "alreadyTagged": "already has the tag",
+        "alreadyInPool": "already in the talent pool",
+        "cannotEmail": "cannot be emailed right now",
+        "missingValue": "a variable in the message has no value",
+        "sameCandidate": "another application of theirs is included",
+        "emailSent": "an email has already been sent",
+        "notAllowed": "you are no longer allowed to do this",
+        "canceled": "stopped before this one",
+        "invalidStage": "that stage is no longer available",
+        "emailRule": "stage emails are turned off",
+        "conflict": "changed at the same moment by someone else",
+        "error": "could not be completed"
+      },
+      "runs": {
+        "region": "Background actions",
+        "label": {
+          "move": "Moving applications",
+          "reject": "Rejecting applications",
+          "owner": "Setting owners",
+          "tag": "Adding a tag",
+          "pool": "Adding to talent pool",
+          "email": "Emailing candidates",
+          "undo": "Undoing"
+        },
+        "finished": "{done, number} done, {skipped, number} left out, {failed, number} failed",
+        "stopped": "Stopped. {done, number} done, {skipped, number} left out, {failed, number} failed",
+        "view": "View results",
+        "dismiss": "Dismiss: {action}",
+        "undoHint": "Undo puts applications back. It does not restore withdrawn offers or canceled interviews.",
+        "undoEmailSent": "Undo is not possible because an email has already been sent."
+      }
     }
   },
   "labels": {
@@ -15013,6 +15328,12 @@
       "candidateResumeUpdated": {
         "title": "New resume from {name}",
         "body": "Existing evaluations were not run again."
+      },
+      "bulkFinished": {
+        "title": "Bulk action finished: {done} of {total} done"
+      },
+      "bulkApplicationsUpdated": {
+        "title": "{actorName} updated several applications for {jobTitle}"
       }
     },
     "onboarding": {

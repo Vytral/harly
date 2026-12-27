@@ -391,7 +391,7 @@ export function BulkActionBar({
         aria-label={t("bulkActions")}
         data-state={open ? "open" : "closed"}
         className={cn(
-          "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
+          "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-[22px] bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
           open
             ? "animate-in fade-in slide-in-from-bottom-2 duration-200"
             : "pointer-events-none animate-out fade-out slide-out-to-bottom-2 fill-mode-forwards duration-[140ms] motion-reduce:invisible",

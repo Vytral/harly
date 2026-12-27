@@ -216,8 +216,8 @@ How they behave:
   limits and an open circuit breaker postpone runs, they do not drop them.
 - **Shortening a stage's time limit** does not make older stays due at once.
 - Records that reach Harly already past the moment do not count.
-- People an [import](/product/candidates-and-pipeline#import-candidates) brought in without starting
-  automations stay quiet: their application date starts no
+- People an [import](/product/candidates-and-pipeline#import-candidates) brought in without treating them
+  as new applications stay quiet: their application date starts no
   `application.age_reached`, and the stage they landed in starts no
   `application.stage_idle`. A move you make afterwards, or an interview, offer
   or task you add, counts as usual.

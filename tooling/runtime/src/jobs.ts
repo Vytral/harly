@@ -133,7 +133,6 @@ export const baseJobs: Job[] = [
     name: "bulk-operations",
     path: "/api/cron/bulk-operations",
     intervalMs: 10_000,
-    doesNoWorkYet: true,
   },
   {
     name: "imports",

@@ -50,6 +50,27 @@ export async function findBlockingSuppression(
   return row ?? null;
 }
 
+/** Which of these addresses the list blocks, normalized. One query for any number. */
+export async function findBlockedAddresses(
+  workspaceId: string,
+  emails: readonly string[],
+  scope: SuppressionScope,
+): Promise<Set<string>> {
+  const normalized = [...new Set(emails.map(normalizeSuppressedEmail).filter(Boolean))];
+  if (normalized.length === 0) return new Set();
+  const rows = await db
+    .select({ email: emailSuppressions.email })
+    .from(emailSuppressions)
+    .where(
+      and(
+        eq(emailSuppressions.workspaceId, workspaceId),
+        inArray(emailSuppressions.email, normalized),
+        inArray(emailSuppressions.reason, blockingReasons(scope)),
+      ),
+    );
+  return new Set(rows.map((row) => row.email));
+}
+
 /** Idempotent: an address already on the list keeps its reason unless a bounce or complaint replaces a softer one. */
 export async function addSuppression(
   input: {

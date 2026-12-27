@@ -1,6 +1,6 @@
 ---
 title: "Ashby candidate import"
-description: "Import candidate profiles from Ashby into a Harly job using an Ashby API key, with field mapping, incremental sync, and duplicate handling controls."
+description: "Import candidate profiles from Ashby into a Harly job using an Ashby API key, with optional resumes. Stages and history are not imported."
 ---
 
 Harly imports Ashby candidates with Ashby's read-only API endpoints. This is a
@@ -32,7 +32,8 @@ the key private and use a dedicated key for the migration.
   </Step>
   <Step title="Run the Harly import">
     Open **Candidates → Import candidates**, choose **Ashby**, select the
-    destination job, paste the API key, and select **Import Ashby candidates**.
+    destination job, enter the credential and select **Read from Ashby**. Check
+    what would happen, then start the import.
   </Step>
 </Steps>
 

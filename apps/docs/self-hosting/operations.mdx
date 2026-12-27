@@ -57,6 +57,7 @@ work:
 | `candidate-reconciliation` | daily |
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
+| `bulk-operations` | 10 seconds (runs background actions on many people, at most 20 seconds a round; a run whose app stops resumes after two minutes) |
 | `mailbox-sync` | 2 minutes |
 | `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
