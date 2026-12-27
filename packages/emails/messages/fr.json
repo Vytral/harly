@@ -287,6 +287,12 @@
       "subject": "Votre nouveau lien de connexion pour {company}",
       "heading": "Voici votre nouveau lien",
       "body": "Vous avez demandé un nouveau lien pour consulter votre candidature chez {company}. Si ce n'est pas le cas, vous pouvez ignorer cet e-mail."
+    },
+    "resumeDraft": {
+      "subject": "Continuez votre candidature pour {job}",
+      "heading": "Terminez votre candidature",
+      "body": "Quelqu’un, sans doute vous, a enregistré un brouillon de candidature pour {job} chez {company}. Le lien fonctionne une fois. Nous conservons le brouillon jusqu’au {date}, puis nous le supprimons. Rien n’a été envoyé à l’entreprise. Si ce n’était pas vous, ignorez cet e-mail.",
+      "button": "Continuer la candidature"
     }
   },
   "teamDigest": {

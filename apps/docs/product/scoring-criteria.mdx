@@ -94,11 +94,12 @@ updated, what did not change, and who was skipped or failed and why.
 **Rate the rest** on the pipeline starts the same kind of run, limited to the
 active applications without a current score, and needs `collab:write`.
 
-The monthly token limit counts all AI use recorded for the workspace in the
-calendar month (UTC). The workspace's parallel-request limit (4 by default, 1
-for Ollama and OpenAI-compatible servers) bounds how many applications are
-evaluated at once. A run can pass the limit by what the applications already in
-progress use beyond their estimate.
+The [monthly token limit](/product/ai-features#usage-and-the-monthly-limit)
+counts all AI use of the workspace in the calendar month, in the workspace time
+zone. The parallel-request setting (4 by default, 1 for Ollama and
+OpenAI-compatible servers) bounds how many applications are evaluated at once. A
+run can pass the limit by what the applications already in progress use beyond
+their estimate.
 
 ## What a criterion holds
 

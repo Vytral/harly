@@ -57,6 +57,11 @@ export type Job = {
 /**
  * Takes the item inside the transaction that makes the change. Its row lock
  * makes a second worker wait, then find it settled and roll back.
+ *
+ * The expected-state check and the email keys stop most repeats, but not all: a
+ * worker that stalled past its lease still holds the item as pending, and if
+ * someone has since put the person back, or removed the tag, it would act again,
+ * with a second history entry, webhook, automation run and email.
  */
 async function take(tx: Tx, job: Job, previous?: ItemState) {
   const [running] = await tx

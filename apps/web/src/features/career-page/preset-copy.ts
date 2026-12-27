@@ -1,4 +1,4 @@
-import { catalogs } from "@/i18n/catalogs";
+import { catalogFor } from "@/i18n/catalogs";
 import { locales, type Locale } from "@/i18n/config";
 
 import { ENGLISH_PRESET_COPY, type PresetCopy } from "./config";
@@ -9,7 +9,7 @@ import { ENGLISH_PRESET_COPY, type PresetCopy } from "./config";
  * strings are stored as the recruiter's starting content, not formatted.
  */
 export function presetCopyFor(locale: Locale): PresetCopy {
-  const localized = (catalogs[locale] as { careerPagePresets?: Partial<PresetCopy> }).careerPagePresets;
+  const localized = (catalogFor(locale) as { careerPagePresets?: Partial<PresetCopy> }).careerPagePresets;
   return { ...ENGLISH_PRESET_COPY, ...localized };
 }
 

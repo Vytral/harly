@@ -136,3 +136,13 @@ describe("validatePortalAuthConfig (last-method rule)", () => {
     expect(validatePortalAuthConfig({ ...off, github: true }, { ...none, github: true }).ok).toBe(true);
   });
 });
+
+describe("a way in for new candidates", () => {
+  it("refuses password alone while no email can set one up", () => {
+    const only = { ...off, password: true };
+    expect(validatePortalAuthConfig(only, none)).toEqual({ ok: false, code: "noWayForNewCandidates" });
+    expect(validatePortalAuthConfig(only, all)).toEqual({ ok: true });
+    expect(validatePortalAuthConfig({ ...only, accessCode: true }, none)).toEqual({ ok: true });
+    expect(validatePortalAuthConfig({ ...only, google: true }, { ...none, google: true })).toEqual({ ok: true });
+  });
+});

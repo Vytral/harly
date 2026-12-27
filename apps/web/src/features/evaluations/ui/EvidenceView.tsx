@@ -15,6 +15,7 @@ import { VERDICT_STATUSES, type VerdictStatus } from "@/lib/evaluation/projectio
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 
+import { criterionName } from "../default-names";
 import { VerdictBadge, VERDICT_META } from "./VerdictBadge";
 
 function useDate() {
@@ -69,6 +70,7 @@ function CriterionRow({
   outputHash: string | null;
   canReview: boolean;
 }) {
+  const tName = useTranslations("features.criteriaEditor.defaultNames");
   const t = useTranslations("features.evaluationView");
   const date = useDate();
   const router = useRouter();
@@ -164,7 +166,7 @@ function CriterionRow({
       <div className="flex flex-wrap items-center gap-2">
         <VerdictBadge status={criterion.status} />
         <h4 id={`${ids}-label`} className="min-w-0 flex-1 basis-40 font-medium [overflow-wrap:anywhere]">
-          {criterion.label}
+          {criterionName(criterion, tName)}
         </h4>
         {criterion.required && !criterion.disqualifier ? (
           <span className="rounded-full border px-2 py-0.5 text-[11px] font-semibold">{t("mustHave")}</span>

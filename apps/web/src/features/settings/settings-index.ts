@@ -122,6 +122,10 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/ai", "ai-duplicates", "ai.duplicates"),
   card("/settings/ai", "ai-resume-anonymization", "ai.anonymization"),
   card("/settings/ai", "ai-providers", "ai.providers"),
+  card("/settings/ai", "ai-usage", "ai.usage"),
+  entry("/settings/ai", "/settings/ai/usage#ai-monthly-limit", "ai.monthlyLimit"),
+  entry("/settings/ai", "/settings/ai/usage#ai-parallel-requests", "ai.parallelRequests"),
+  entry("/settings/ai", "/settings/ai/usage#ai-test-model", "ai.testModel"),
   card("/settings/ai", "assistant-branding", "ai.assistant"),
 
   // Each service ahead of its category, so a tie favours the one by name.

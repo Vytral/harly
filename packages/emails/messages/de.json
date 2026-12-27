@@ -287,6 +287,12 @@
       "subject": "Dein neuer Anmeldelink für {company}",
       "heading": "Hier ist dein neuer Link",
       "body": "Du hast einen neuen Link angefordert, um deine Bewerbung bei {company} anzusehen. Falls nicht, kannst du diese E-Mail ignorieren."
+    },
+    "resumeDraft": {
+      "subject": "Setze deine Bewerbung für {job} fort",
+      "heading": "Schließe deine Bewerbung ab",
+      "body": "Jemand, wahrscheinlich du, hat einen Bewerbungsentwurf für {job} bei {company} gespeichert. Der Link funktioniert einmal. Wir behalten den Entwurf bis zum {date} und löschen ihn dann. An das Unternehmen wurde nichts gesendet. Wenn du das nicht warst, ignoriere diese E-Mail.",
+      "button": "Bewerbung fortsetzen"
     }
   },
   "teamDigest": {

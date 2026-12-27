@@ -3,7 +3,7 @@ import {
   getLocale as getRequestLocale,
   getTranslations as getRequestTranslations,
 } from "next-intl/server";
-import en from "../../messages/en.json";
+import { messagesFor } from "./catalogs";
 
 /**
  * Server-side translators that also work outside an HTTP request.
@@ -24,7 +24,7 @@ export const getTranslations = (async (
     const namespace = typeof arg === "string" ? arg : arg?.namespace;
     return createTranslator({
       locale: "en",
-      messages: en as never,
+      messages: messagesFor("en") as never,
       namespace: namespace as never,
     });
   }
