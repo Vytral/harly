@@ -1,13 +1,12 @@
 import "server-only";
 
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 
 import { emailOutbox, notifications, subscriptions, teamEmailQueue } from "@harly/db";
 
 import {
   cascade,
   excluded,
-  byRetention,
   handled,
   type CandidateLifecycle,
   type RemovalContext,
@@ -27,6 +26,21 @@ async function deleteOutboxOfSubject({ tx, workspaceId, candidateId, application
   );
 }
 
+/**
+ * A delivery problem notice quotes the address and names no record, so the
+ * address is what finds it.
+ */
+async function deleteDeliveryNotices({ tx, workspaceId, addresses }: RemovalContext) {
+  if (addresses.length === 0) return;
+  await tx.delete(notifications).where(
+    and(
+      eq(notifications.workspaceId, workspaceId),
+      like(notifications.type, "email.%"),
+      inArray(sql`lower(${notifications.metadata} -> 'copy' -> 'values' ->> 'recipient')`, addresses),
+    ),
+  );
+}
+
 /** Email, notifications and staff follow state (design 01). */
 export const commsLifecycle: CandidateLifecycle = {
   domain: "comms",
@@ -39,7 +53,7 @@ export const commsLifecycle: CandidateLifecycle = {
     },
     notifications: {
       merge: excluded("staff notices; a link to the merged record redirects"),
-      anonymize: byRetention,
+      anonymize: handled,
       erase: handled,
       export: excluded("staff notices"),
     },
@@ -82,10 +96,12 @@ export const commsLifecycle: CandidateLifecycle = {
       .delete(teamEmailQueue)
       .where(and(eq(teamEmailQueue.workspaceId, workspaceId), eq(teamEmailQueue.candidateId, candidateId)));
     await deleteOutboxOfSubject(context);
+    await deleteDeliveryNotices(context);
   },
   async erase(context) {
     const { tx, workspaceId, addresses, relatedIds, payloads } = context;
     await deleteOutboxOfSubject(context);
+    await deleteDeliveryNotices(context);
     await tx.delete(emailOutbox).where(
       and(
         eq(emailOutbox.workspaceId, workspaceId),

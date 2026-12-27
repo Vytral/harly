@@ -104,7 +104,8 @@
       "markUnread": "Mark as unread",
       "markRead": "Mark as read",
       "deleteNotification": "Delete notification",
-      "delete": "Delete"
+      "delete": "Delete",
+      "seeAll": "See all"
     },
     "settingsNav": {
       "organization": "Organization",
@@ -940,6 +941,10 @@
           "suppressions": {
             "title": "Suppressed addresses",
             "keywords": "bounced, blocked recipients, spam complaint, unsubscribe list"
+          },
+          "teamNotifications": {
+            "title": "Team notification defaults",
+            "keywords": "notifications, digest, batched email, team, defaults"
           }
         },
         "signature": {
@@ -3665,6 +3670,11 @@
         "renew": "Send me a new link",
         "signInInstead": "Sign in another way"
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "settings": "Choose what reaches you",
+      "loading": "Loading notifications"
     }
   },
   "ui": {
@@ -4123,7 +4133,8 @@
         "uploadPrepareFailed": "Could not prepare the upload.",
         "uploadRetryFailed": "Upload failed. Try again.",
         "tabPreferences": "Preferences",
-        "availabilityOff": "Not available"
+        "availabilityOff": "Not available",
+        "tabNotifications": "Notifications"
       }
     },
     "applications": {
@@ -8291,18 +8302,33 @@
         "deleteAllTitle": "Delete all notifications?",
         "deleteAllDescription": "Your whole inbox is cleared. This cannot be undone.",
         "deleteAll": "Delete all",
-        "caughtUpTitle": "You're all caught up",
-        "caughtUpHelp": "Mentions and updates from your team will land here.",
         "filterLabel": "Filter notifications",
         "all": "All",
         "unread": "Unread",
         "markAllRead": "Mark all as read",
-        "actions": "Actions",
         "markUnread": "Mark as unread",
         "markRead": "Mark as read",
         "delete": "Delete",
-        "noUnreadTitle": "No unread notifications",
-        "noUnreadHelp": "Switch to “All” to see past notifications."
+        "mentions": "Mentions",
+        "loadMore": "Show older",
+        "loadFailed": "Could not load older notifications.",
+        "arrived": "New notifications have arrived.",
+        "showArrived": "Show them",
+        "actionsFor": "Actions for “{title}”",
+        "empty": {
+          "all": {
+            "title": "You’re all caught up",
+            "help": "Mentions and updates from your team will appear here."
+          },
+          "unread": {
+            "title": "No unread notifications",
+            "help": "Switch to “All” to see earlier ones."
+          },
+          "mentions": {
+            "title": "No mentions yet",
+            "help": "Notes that mention you will appear here."
+          }
+        }
       }
     },
     "offers": {
@@ -12410,6 +12436,146 @@
           "status_hidden": "this workspace hides application status from candidates",
           "not_applicable": "nothing changes for them"
         }
+      },
+      "preferences": {
+        "category": "What it is about",
+        "inApp": "In the app",
+        "email": "Email",
+        "on": "On",
+        "off": "Off",
+        "alwaysOn": "Always on",
+        "modes": {
+          "now": "Right away",
+          "batch": "Batched hourly",
+          "digest": "Daily digest",
+          "off": "No email",
+          "varies": "Varies"
+        },
+        "source": {
+          "workspace": "Workspace default: {value}",
+          "builtIn": "Built in: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Mentions",
+            "help": "Someone mentions you in a note, or an automation alerts you. A mention email waits 5 minutes and is not sent if you already read it."
+          },
+          "assigned": {
+            "name": "Assigned to me",
+            "help": "Applications and tasks that become yours, due tasks and hiring teams you join."
+          },
+          "new_applications": {
+            "name": "New applications",
+            "help": "Someone applies to a job you hear about."
+          },
+          "stage_outcome": {
+            "name": "Stage and outcome changes",
+            "help": "Moves, hires, rejections, scorecards and other changes to candidates and jobs."
+          },
+          "interviews": {
+            "name": "Interviews",
+            "help": "Interviews booked, moved or cancelled, reminders and reschedule requests."
+          },
+          "feedback": {
+            "name": "Feedback due",
+            "help": "Someone asks for your feedback or it is overdue."
+          },
+          "candidate_replies": {
+            "name": "Candidate replies",
+            "help": "Messages and replies from candidates, withdrawals and replies that are overdue."
+          },
+          "approvals": {
+            "name": "Approvals",
+            "help": "Jobs and offers waiting for your approval, and the answers to your requests."
+          },
+          "documents_offers": {
+            "name": "Documents and offers",
+            "help": "Offers sent and answered, document requests and signatures."
+          },
+          "delivery_privacy": {
+            "name": "Delivery problems and privacy",
+            "help": "Emails that did not arrive, privacy requests, failing reports and finished imports or bulk actions."
+          }
+        },
+        "locks": {
+          "interviews": "Interview invitations and changes are always emailed: they carry your calendar.",
+          "inApp": "These notices cannot be turned off in the app: missing one can cost a legal deadline or a candidate."
+        },
+        "title": "What reaches you",
+        "description": "Choose how you hear about each kind of thing. Anything you leave on default follows your workspace, or Harly’s own rule.",
+        "builtInNote": "A built-in or workspace email setting applies to the jobs you are on the hiring team of, what names you and what you follow. A choice of your own applies to everything you are notified about.",
+        "followNote": "To follow or mute one job or candidate, use the button on its page.",
+        "resetAll": "Put every category back to default",
+        "saved": "Notification settings saved.",
+        "scheduler": {
+          "neverTitle": "Batched and digest email is not set up",
+          "neverBody": "The scheduled job that sends them (team-digests) has never run, so they are not offered. Ask whoever runs your Harly installation.",
+          "stoppedTitle": "Batched and digest email is not going out",
+          "stoppedBody": "The scheduled job team-digests has not succeeded in the last 30 minutes. Held email may arrive late. Ask whoever runs your Harly installation."
+        },
+        "schedule": {
+          "title": "When email arrives",
+          "description": "Built in: digest at 08:00 every day, no quiet hours.",
+          "timeZone": "Time zone",
+          "zoneDefault": "Automatic ({zone})",
+          "zoneOwn": "Your choice: {zone}.",
+          "zoneFrom": {
+            "profile": "Using {zone}, from your profile.",
+            "workspace": "Using {zone}, the workspace time zone.",
+            "utc": "Using {zone}: neither your profile nor the workspace has a time zone."
+          },
+          "digest": "Digest",
+          "digestHelp": "One email with everything waiting for you. With nothing to say, nothing is sent.",
+          "digestTime": "Send at",
+          "digestDays": "On these days",
+          "nextDigest": "Next digest: {when} ({zone}), if there is something to tell.",
+          "quiet": "Quiet hours",
+          "quietHelp": "Email that would arrive in these hours waits until they end. Email about an interview less than 24 hours away is not held. Notices in the app are not affected. Holding email needs the scheduled job; without it, email is sent at once.",
+          "quietFrom": "From",
+          "quietTo": "Until",
+          "quietSame": "Quiet hours must start and end at different times.",
+          "reset": "Back to the built-in schedule"
+        }
+      },
+      "teamDefaults": {
+        "title": "Team notification defaults",
+        "description": "What members get for anything they have not chosen themselves.",
+        "note": "A member’s own choice always wins. Email defaults change how people are emailed, not who: they reach hiring team members, people named and followers.",
+        "reset": "Back to Harly’s rules",
+        "saved": "Team defaults saved.",
+        "conflict": "Someone else changed these defaults. They have been reloaded; make your change again."
+      },
+      "follow": {
+        "label": "Follow",
+        "followingLabel": "Following",
+        "mutedLabel": "Muted",
+        "follow": "Follow",
+        "default": "Default",
+        "mute": "Mute",
+        "mutedKeeps": "Muting does not silence mentions, assignments, feedback requests, approvals, interview invitations, delivery problems, privacy requests or notices addressed to you by name. Following never gives access.",
+        "failed": "That could not be saved.",
+        "jobMuted": "You muted a job this candidate applied to.",
+        "jobFollowed": "You follow a job this candidate applied to.",
+        "job": {
+          "following": "You follow this job: you are notified about it, and emailed as your notification settings say.",
+          "muted": "You muted this job.",
+          "default": "No choice made: you hear about it if it involves you."
+        },
+        "candidate": {
+          "following": "You follow this candidate: you are notified about them, and emailed as your notification settings say.",
+          "muted": "You muted this candidate.",
+          "default": "No choice made: you hear about them if it involves you."
+        },
+        "because": {
+          "job": {
+            "team": "You hear about this job because you are on its hiring team.",
+            "owner": "You hear about this job because you own an application on it."
+          },
+          "candidate": {
+            "owner": "You hear about them because you own their application.",
+            "team": "You hear about them because you are on the hiring team."
+          }
+        }
       }
     },
     "evaluationView": {
@@ -15222,6 +15388,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} updated several applications for {jobTitle}"
+      },
+      "unavailable": {
+        "title": "A notice about a record you can no longer open"
       }
     },
     "onboarding": {

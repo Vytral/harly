@@ -104,7 +104,8 @@
       "markUnread": "Marcar como não lida",
       "markRead": "Marcar como lida",
       "deleteNotification": "Excluir notificação",
-      "delete": "Excluir"
+      "delete": "Excluir",
+      "seeAll": "Ver todas"
     },
     "settingsNav": {
       "organization": "Organização",
@@ -940,6 +941,10 @@
           "suppressions": {
             "title": "Endereços suprimidos",
             "keywords": "devoluções, destinatários bloqueados, denúncia de spam, lista de supressão"
+          },
+          "teamNotifications": {
+            "title": "Notificações padrão da equipe",
+            "keywords": "notificações, resumo, e-mails agrupados, equipe, padrão"
           }
         },
         "signature": {
@@ -3665,6 +3670,11 @@
         "renew": "Enviar um novo link",
         "signInInstead": "Entrar de outra forma"
       }
+    },
+    "notifications": {
+      "title": "Notificações",
+      "settings": "Escolha o que chega até você",
+      "loading": "Carregando notificações"
     }
   },
   "ui": {
@@ -4123,7 +4133,8 @@
         "uploadPrepareFailed": "Não foi possível preparar o envio.",
         "uploadRetryFailed": "Falha no envio. Tente novamente.",
         "tabPreferences": "Preferências",
-        "availabilityOff": "Indisponível"
+        "availabilityOff": "Indisponível",
+        "tabNotifications": "Notificações"
       }
     },
     "applications": {
@@ -8160,18 +8171,33 @@
         "deleteAllTitle": "Excluir todas as notificações?",
         "deleteAllDescription": "Toda a sua caixa de notificações será limpa. Esta ação não pode ser desfeita.",
         "deleteAll": "Excluir todas",
-        "caughtUpTitle": "Você está em dia",
-        "caughtUpHelp": "Menções e atualizações da sua equipe aparecerão aqui.",
         "filterLabel": "Filtrar notificações",
         "all": "Todas",
         "unread": "Não lidas",
         "markAllRead": "Marcar todas como lidas",
-        "actions": "Ações",
         "markUnread": "Marcar como não lida",
         "markRead": "Marcar como lida",
         "delete": "Excluir",
-        "noUnreadTitle": "Nenhuma notificação não lida",
-        "noUnreadHelp": "Mude para “Todas” para ver as notificações anteriores."
+        "mentions": "Menções",
+        "loadMore": "Ver anteriores",
+        "loadFailed": "Não foi possível carregar as notificações anteriores.",
+        "arrived": "Chegaram novas notificações.",
+        "showArrived": "Mostrar",
+        "actionsFor": "Ações para “{title}”",
+        "empty": {
+          "all": {
+            "title": "Você está em dia",
+            "help": "Menções e novidades da sua equipe vão aparecer aqui."
+          },
+          "unread": {
+            "title": "Nenhuma notificação não lida",
+            "help": "Mude para “Todas” para ver as anteriores."
+          },
+          "mentions": {
+            "title": "Ainda não há menções",
+            "help": "Notas que mencionam você vão aparecer aqui."
+          }
+        }
       }
     },
     "offers": {
@@ -12410,6 +12436,146 @@
           "status_hidden": "este espaço de trabalho oculta o status dos candidatos",
           "not_applicable": "nada muda para essa pessoa"
         }
+      },
+      "preferences": {
+        "category": "Sobre o que é",
+        "inApp": "No aplicativo",
+        "email": "E-mail",
+        "on": "Ativado",
+        "off": "Desativado",
+        "alwaysOn": "Sempre ativado",
+        "modes": {
+          "now": "Na hora",
+          "batch": "Agrupado a cada hora",
+          "digest": "Resumo diário",
+          "off": "Sem e-mail",
+          "varies": "Varia"
+        },
+        "source": {
+          "workspace": "Padrão do espaço: {value}",
+          "builtIn": "Padrão do Harly: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Menções",
+            "help": "Alguém menciona você em uma nota ou uma automação avisa você. O e-mail de uma menção espera 5 minutos e não é enviado se você já a leu."
+          },
+          "assigned": {
+            "name": "Atribuído a mim",
+            "help": "Candidaturas e tarefas que passam a ser suas, tarefas vencendo e equipes de contratação em que você entra."
+          },
+          "new_applications": {
+            "name": "Novas candidaturas",
+            "help": "Alguém se candidata a uma vaga sobre a qual você recebe avisos."
+          },
+          "stage_outcome": {
+            "name": "Mudanças de etapa e resultado",
+            "help": "Movimentações, contratações, recusas, avaliações e outras mudanças em candidatos e vagas."
+          },
+          "interviews": {
+            "name": "Entrevistas",
+            "help": "Entrevistas marcadas, remarcadas ou canceladas, lembretes e pedidos de novo horário."
+          },
+          "feedback": {
+            "name": "Feedback pendente",
+            "help": "Alguém pede seu feedback ou ele está atrasado."
+          },
+          "candidate_replies": {
+            "name": "Respostas de candidatos",
+            "help": "Mensagens e respostas de candidatos, desistências e respostas atrasadas."
+          },
+          "approvals": {
+            "name": "Aprovações",
+            "help": "Vagas e propostas esperando sua aprovação, e as respostas aos seus pedidos."
+          },
+          "documents_offers": {
+            "name": "Documentos e propostas",
+            "help": "Propostas enviadas e respondidas, solicitações de documentos e assinaturas."
+          },
+          "delivery_privacy": {
+            "name": "Problemas de entrega e privacidade",
+            "help": "E-mails que não chegaram, pedidos de privacidade, relatórios com falha e importações ou ações em massa concluídas."
+          }
+        },
+        "locks": {
+          "interviews": "Convites e mudanças de entrevista sempre chegam por e-mail: eles levam sua agenda.",
+          "inApp": "Esses avisos não podem ser desativados no aplicativo: perder um pode custar um prazo legal ou um candidato."
+        },
+        "title": "O que chega até você",
+        "description": "Escolha como saber de cada tipo de coisa. O que ficar no padrão segue o seu espaço de trabalho ou a regra do Harly.",
+        "builtInNote": "Uma configuração padrão de e-mail vale para as vagas em cuja equipe de contratação você está, para o que cita você e para o que você segue. A sua própria escolha vale para tudo sobre o que você é avisado.",
+        "followNote": "Para seguir ou silenciar uma vaga ou um candidato, use o botão na página correspondente.",
+        "resetAll": "Voltar tudo ao padrão",
+        "saved": "Configurações de notificação salvas.",
+        "scheduler": {
+          "neverTitle": "E-mails agrupados e resumos não estão configurados",
+          "neverBody": "A tarefa agendada que os envia (team-digests) nunca foi executada, por isso eles não são oferecidos. Fale com quem administra a sua instalação do Harly.",
+          "stoppedTitle": "E-mails agrupados e resumos não estão saindo",
+          "stoppedBody": "A tarefa agendada team-digests não teve sucesso nos últimos 30 minutos. E-mails retidos podem chegar atrasados. Fale com quem administra a sua instalação do Harly."
+        },
+        "schedule": {
+          "title": "Quando os e-mails chegam",
+          "description": "Padrão do Harly: resumo às 08:00 todos os dias, sem horário de silêncio.",
+          "timeZone": "Fuso horário",
+          "zoneDefault": "Automático ({zone})",
+          "zoneOwn": "Sua escolha: {zone}.",
+          "zoneFrom": {
+            "profile": "Usando {zone}, do seu perfil.",
+            "workspace": "Usando {zone}, o fuso do espaço de trabalho.",
+            "utc": "Usando {zone}: nem o seu perfil nem o espaço de trabalho têm fuso horário."
+          },
+          "digest": "Resumo",
+          "digestHelp": "Um único e-mail com tudo o que espera por você. Sem nada a dizer, nada é enviado.",
+          "digestTime": "Enviar às",
+          "digestDays": "Nestes dias",
+          "nextDigest": "Próximo resumo: {when} ({zone}), se houver algo a contar.",
+          "quiet": "Horário de silêncio",
+          "quietHelp": "E-mails que chegariam nesse horário esperam até ele terminar. E-mails sobre uma entrevista a menos de 24 horas não são retidos. Os avisos no aplicativo não mudam. Reter e-mails exige a tarefa agendada; sem ela, o e-mail é enviado na hora.",
+          "quietFrom": "Das",
+          "quietTo": "Até",
+          "quietSame": "O horário de silêncio precisa começar e terminar em horas diferentes.",
+          "reset": "Voltar ao horário do Harly"
+        }
+      },
+      "teamDefaults": {
+        "title": "Notificações padrão da equipe",
+        "description": "O que os membros recebem em tudo o que não escolheram por conta própria.",
+        "note": "A escolha de cada membro sempre vale mais. Os padrões de e-mail mudam como as pessoas recebem, não quem: valem para a equipe de contratação, pessoas citadas e seguidores.",
+        "reset": "Voltar às regras do Harly",
+        "saved": "Padrões da equipe salvos.",
+        "conflict": "Outra pessoa mudou esses padrões. Eles foram recarregados; faça sua alteração de novo."
+      },
+      "follow": {
+        "label": "Seguir",
+        "followingLabel": "Seguindo",
+        "mutedLabel": "Silenciado",
+        "follow": "Seguir",
+        "default": "Padrão",
+        "mute": "Silenciar",
+        "mutedKeeps": "Silenciar não cala menções, atribuições, pedidos de feedback, aprovações, convites de entrevista, problemas de entrega, pedidos de privacidade nem avisos dirigidos a você. Seguir nunca dá acesso.",
+        "failed": "Não foi possível salvar.",
+        "jobMuted": "Você silenciou uma vaga à qual esta pessoa se candidatou.",
+        "jobFollowed": "Você segue uma vaga à qual esta pessoa se candidatou.",
+        "job": {
+          "following": "Você segue esta vaga: recebe os avisos e e-mails conforme suas configurações.",
+          "muted": "Você silenciou esta vaga.",
+          "default": "Sem escolha: você fica sabendo se envolver você."
+        },
+        "candidate": {
+          "following": "Você segue este candidato: recebe os avisos e e-mails conforme suas configurações.",
+          "muted": "Você silenciou este candidato.",
+          "default": "Sem escolha: você fica sabendo se envolver você."
+        },
+        "because": {
+          "job": {
+            "team": "Você recebe avisos porque está na equipe de contratação desta vaga.",
+            "owner": "Você recebe avisos porque é responsável por uma candidatura desta vaga."
+          },
+          "candidate": {
+            "owner": "Você recebe avisos porque é responsável pela candidatura.",
+            "team": "Você recebe avisos porque está na equipe de contratação."
+          }
+        }
       }
     },
     "evaluationView": {
@@ -15222,6 +15388,9 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} atualizou várias candidaturas de {jobTitle}"
+      },
+      "unavailable": {
+        "title": "Um aviso sobre um registro que você não pode mais abrir"
       }
     },
     "onboarding": {
