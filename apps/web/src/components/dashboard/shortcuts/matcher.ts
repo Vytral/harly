@@ -10,6 +10,7 @@
 export const SEQUENCE_TIMEOUT_MS = 1200;
 
 export function normalizeKey(key: string): string {
+  if (key.startsWith("mod+")) return `mod+${normalizeKey(key.slice(4))}`;
   return key.length === 1 ? key.toLowerCase() : key;
 }
 
@@ -68,25 +69,44 @@ export type KeyEventLike = {
   metaKey?: boolean;
   ctrlKey?: boolean;
   altKey?: boolean;
+  shiftKey?: boolean;
   repeat?: boolean;
   isComposing?: boolean;
+  /** 229 while an IME composes, the only hint Safari leaves on the last key. */
+  keyCode?: number;
   defaultPrevented?: boolean;
   target?: unknown;
 };
 
+/** Owned by the command menu and the assistant. */
+const RESERVED = new Set(["mod+k", "mod+j"]);
+const NO_CHORDS: ReadonlySet<string> = new Set();
+
+/** The binding token an event stands for: "s", "?", or "mod+s". */
+export function eventKey(event: KeyEventLike): string {
+  return event.metaKey || event.ctrlKey ? normalizeKey(`mod+${event.key}`) : event.key;
+}
+
 /**
  * Whether a keydown may trigger a shortcut at all. `overlayOpen` is true while
- * a dialog, sheet or menu is open (their own keyboard handling wins).
+ * a dialog, sheet or menu is open (their own keyboard handling wins). Only the
+ * "mod+" chords passed in `chords` are taken, and those work while typing.
  */
-export function shouldHandleKeyEvent(event: KeyEventLike, overlayOpen: boolean): boolean {
+export function shouldHandleKeyEvent(
+  event: KeyEventLike,
+  overlayOpen: boolean,
+  chords: ReadonlySet<string> = NO_CHORDS,
+): boolean {
   if (overlayOpen) return false;
-  if (event.defaultPrevented || event.isComposing) return false;
-  if (event.metaKey || event.ctrlKey || event.altKey) return false;
-  if (event.repeat) return false;
-  if (isTypingTarget(event.target)) return false;
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return false;
+  if (event.altKey || event.repeat) return false;
   // Bare modifier presses (Shift on its way to "?") are not keys of a binding.
-  if (["Shift", "Meta", "Control", "Alt", "CapsLock", "Dead"].includes(event.key)) return false;
-  return true;
+  if (["Shift", "Meta", "Control", "Alt", "CapsLock", "Dead", "Process"].includes(event.key)) return false;
+  if (event.metaKey || event.ctrlKey) {
+    const chord = eventKey(event);
+    return !event.shiftKey && !RESERVED.has(chord) && chords.has(chord);
+  }
+  return !isTypingTarget(event.target);
 }
 
 export type MatchResult =
