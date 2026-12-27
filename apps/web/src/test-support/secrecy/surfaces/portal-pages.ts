@@ -1,6 +1,8 @@
 import { defineSurface, type Surface } from "../surface";
 import type { World } from "../worlds";
 
+import { forgetRateLimits } from "./scheduling";
+
 type Page = (props: never) => Promise<unknown>;
 
 const page = (
@@ -14,7 +16,11 @@ const page = (
     name,
     covers: { routes: [file] },
     reveals,
-    observe: async (world) => ((await load()).default as Page)(props(world) as never),
+    observe: async (world) => {
+      // The application page loads the interview picker, which counts per origin.
+      await forgetRateLimits();
+      return ((await load()).default as Page)(props(world) as never);
+    },
   });
 
 const params = (value: Record<string, string>, search: Record<string, string> = {}) => ({

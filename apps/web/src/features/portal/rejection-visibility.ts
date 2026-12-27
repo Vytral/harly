@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 
 import { candidatePortalNotifications, db } from "@harly/db";
 
+import { candidateApplicationDates } from "./candidate-dates";
+
 /**
  * A rejection whose email is held back is not shown to the candidate before
  * that email: recruiters see it at once, the portal keeps the application as it
@@ -120,8 +122,9 @@ declare class CandidateVisibleMark {
 export type CandidateVisible<T> = T & CandidateVisibleMark;
 
 /**
- * The "last update" the candidate keeps seeing on applications whose rejection
- * was undone before they heard of it, for as long as nothing else changed them.
+ * The dates noted on rejections undone before the candidate heard of them. The
+ * portal no longer reads them; they are still written for an earlier version
+ * after a rollback.
  */
 async function datesBeforeUndoneRejections(
   workspaceId: string,
@@ -177,7 +180,8 @@ export async function dateToRestoreOnUndo(
 
 /**
  * The applications as the candidate may see them. Pass every portal read of an
- * application's status, stage or last update through this.
+ * application's status, stage or last update through this. `updatedAt` comes
+ * back as the last thing they can see, never the stored column.
  */
 export async function asCandidateSees<T extends PortalApplicationState>(
   workspaceId: string,
@@ -187,29 +191,43 @@ export async function asCandidateSees<T extends PortalApplicationState>(
     workspaceId,
     rows.filter((row) => row.status === "rejected").map((row) => row.id),
   );
-  const restored = await datesBeforeUndoneRejections(
-    workspaceId,
-    rows.filter((row) => row.status === "active"),
-  );
-  if (byApplication.size === 0 && restored.size === 0) return [...rows] as CandidateVisible<T>[];
-
-  return rows.map((row): T => {
-    const before = restored.get(row.id);
-    if (before) return { ...row, updatedAt: before };
+  const noticeAt = new Map<string, Date>();
+  const masked = rows.map((row): T => {
     const notice = byApplication.get(row.id);
     if (!notice || row.status !== "rejected") return row;
     if (!notice.held) {
       // Not the earlier moment of the decision: that would tell them it was held.
-      const noticeAt = new Date(notice.notice_at);
-      return noticeAt > row.updatedAt ? { ...row, updatedAt: noticeAt } : row;
+      noticeAt.set(row.id, new Date(notice.notice_at));
+      return row;
     }
     return {
       ...row,
       status: "active",
       currentStageId: notice.stage_changed ? notice.from_stage_id : row.currentStageId,
-      updatedAt: new Date(notice.previous_updated_at),
     };
-  }) as CandidateVisible<T>[];
+  });
+  const dates = await candidateApplicationDates(workspaceId, masked, noticeAt);
+  return masked.map((row) => ({
+    ...row,
+    updatedAt: dates.get(row.id)?.lastUpdateAt ?? row.updatedAt,
+  })) as CandidateVisible<T>[];
+}
+
+/**
+ * When the status the candidate sees began, for rows that came through
+ * `asCandidateSees`.
+ */
+export async function statusChangedAtTheCandidateSees(
+  workspaceId: string,
+  rows: ReadonlyArray<CandidateVisible<{ id: string; status: string }>>,
+): Promise<Map<string, Date>> {
+  const byApplication = await rejectionNotices(
+    workspaceId,
+    rows.filter((row) => row.status === "rejected").map((row) => row.id),
+  );
+  const noticeAt = new Map([...byApplication].map(([id, notice]) => [id, new Date(notice.notice_at)]));
+  const dates = await candidateApplicationDates(workspaceId, rows, noticeAt);
+  return new Map([...dates].map(([id, date]) => [id, date.statusChangedAt]));
 }
 
 /**

@@ -1391,7 +1391,10 @@
       "signDocumentsBody": "{orgName} needs your signature for {jobTitle}. Read the documents and sign them.",
       "signDocuments": "Review and sign",
       "alsoWaiting": "Also waiting for you",
-      "dueBy": "Due {date}"
+      "dueBy": "Due {date}",
+      "bookingTitle": "Choose your interview time",
+      "bookingBody": "{orgName} invited you to an interview for {jobTitle} ({interview}). Pick the time that suits you.",
+      "chooseTime": "Choose a time"
     },
     "nav": {
       "home": "Home",
@@ -11240,7 +11243,8 @@
         "enabled": "Resume photos enabled",
         "disabled": "Resume photos disabled",
         "title": "Use the photo in the resume",
-        "description": "When a candidate has not uploaded a photo, use the portrait found in their own resume (PDF or Word) as their picture. The image is read on your server and nothing is sent to third parties. Recruiters can remove or replace the photo at any time."
+        "description": "When a candidate has not uploaded a photo, use the portrait found in their own resume (PDF or Word) as their picture. The image is read on your server and nothing is sent to third parties. Recruiters can remove or replace the photo at any time.",
+        "unavailable": "Not available on Cloudflare Workers, which cannot process these images: candidates keep their initials or the photo you upload."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Could not update offer signature settings.",

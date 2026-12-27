@@ -1391,7 +1391,10 @@
       "signDocumentsBody": "{orgName} benötigt deine Unterschrift für {jobTitle}. Lies die Dokumente und unterschreibe sie.",
       "signDocuments": "Prüfen und unterschreiben",
       "alsoWaiting": "Außerdem offen",
-      "dueBy": "Fällig am {date}"
+      "dueBy": "Fällig am {date}",
+      "bookingTitle": "Wähle den Termin für dein Interview",
+      "bookingBody": "{orgName} hat dich zu einem Interview für {jobTitle} eingeladen ({interview}). Wähle die Zeit, die dir passt.",
+      "chooseTime": "Termin wählen"
     },
     "nav": {
       "home": "Startseite",
@@ -11109,7 +11112,8 @@
         "enabled": "Foto aus dem Lebenslauf aktiviert",
         "disabled": "Foto aus dem Lebenslauf deaktiviert",
         "title": "Foto aus dem Lebenslauf verwenden",
-        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf deinem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
+        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf deinem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen.",
+        "unavailable": "Auf Cloudflare Workers nicht verfügbar, da diese Bilder dort nicht verarbeitet werden können: Kandidaten behalten ihre Initialen oder das Foto, das du hochlädst."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Einstellungen zur Angebotssignatur konnten nicht aktualisiert werden.",
