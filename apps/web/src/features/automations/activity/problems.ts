@@ -79,7 +79,7 @@ export function runProblem(input: {
 export type UncertainCheck = "email" | "chat" | "request" | "record" | "other";
 
 export function uncertainCheck(actionType: string): UncertainCheck {
-  if (/^send_(email|offer|booking_link|document_for_signature)$|^request_documents$/.test(actionType)) return "email";
+  if (/^send_(email|offer|booking_link|scheduling_link|document_for_signature)$|^request_documents$/.test(actionType)) return "email";
   if (/^send_(slack|telegram|discord)$/.test(actionType)) return "chat";
   if (actionType === "http_request") return "request";
   if (actionType === "move_stage" || actionType === "set_status") return "record";

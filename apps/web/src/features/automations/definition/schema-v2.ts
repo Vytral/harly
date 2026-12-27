@@ -103,10 +103,14 @@ export const actionNodeSchema = z.object({
 export const delayNodeSchema = z.object({
   ...namedNode,
   type: z.literal("delay"),
-  mode: z.enum(["duration", "next_local"]).default("duration"),
+  mode: z.enum(["duration", "next_local", "until"]).default("duration"),
   durationMs: z.number().int().min(0).max(30 * 24 * 60 * 60 * 1000).optional(),
   localTime: z.string().max(8).optional(),
   timeZone: z.string().max(80).optional(),
+  /** Mode `until`: an ISO date from the event, an earlier step or typed here. */
+  until: bindingSchema.optional(),
+  /** Mode `until`: added to that date; negative is before it. */
+  offsetMs: z.number().int().min(-180 * 24 * 60 * 60 * 1000).max(180 * 24 * 60 * 60 * 1000).optional(),
 });
 
 export const approvalNodeSchema = z.object({
