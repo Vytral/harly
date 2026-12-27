@@ -162,7 +162,9 @@
     "duration": "Duration",
     "join": "Join the meeting",
     "details": "Interview details",
-    "message": "Message from {company}"
+    "message": "Message from {company}",
+    "manage": "Change or cancel this interview",
+    "rebook": "Choose a new time"
   },
   "signatureInvitation": {
     "subject": "{company} asked you to sign {document}",

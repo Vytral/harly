@@ -162,7 +162,9 @@
     "duration": "Duración",
     "join": "Unirse a la reunión",
     "details": "Detalles de la entrevista",
-    "message": "Mensaje de {company}"
+    "message": "Mensaje de {company}",
+    "manage": "Cambiar o cancelar esta entrevista",
+    "rebook": "Elegir una nueva hora"
   },
   "signatureInvitation": {
     "subject": "{company} te pidió que firmes {document}",

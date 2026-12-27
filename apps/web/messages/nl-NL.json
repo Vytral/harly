@@ -11706,9 +11706,42 @@
         "noteSent": "Verzonden. Het team neemt contact met je op.",
         "noteFailed": "Je bericht is niet verzonden. Probeer het opnieuw.",
         "bookedTitle": "Je gesprek is geboekt",
-        "bookedBody": "We hebben je de bevestiging gemaild. Wil je iets wijzigen, beantwoord dan die e-mail.",
+        "bookedBody": "We hebben je de bevestiging gemaild. Bewaar die e-mail: de link brengt je hier terug.",
         "downloadCalendar": "Agendabestand downloaden",
-        "googleCalendar": "Toevoegen aan Google Agenda"
+        "googleCalendar": "Toevoegen aan Google Agenda",
+        "movedNotice": "Je gesprek is verplaatst. We mailen je de nieuwe tijd.",
+        "changed": "Dit gesprek is intussen gewijzigd. Zo staat het er nu voor.",
+        "whereYouAre": "Waar je nu bent: {date}",
+        "changeHeading": "Wijzigen of annuleren",
+        "changeUntil": "Je kunt het wijzigen tot {date}.",
+        "movesLeft": "{count, plural, one {Je kunt het nog # keer verplaatsen.} other {Je kunt het nog # keer verplaatsen.}}",
+        "chooseAnother": "Andere tijd kiezen",
+        "cancelInterview": "Gesprek annuleren",
+        "askTeam": "Stuur het team een bericht",
+        "askLabel": "Wat moet er veranderen?",
+        "moveBody": "Je huidige tijd blijft geboekt tot je een nieuwe bevestigt. Het team krijgt bericht en je agenda-afspraak wordt bijgewerkt.",
+        "noOtherTimes": "Er zijn nu geen andere tijden. Je gesprek blijft zoals het is.",
+        "keepTime": "Huidige tijd houden",
+        "reasonLabel": "Reden (optioneel, alleen het wervingsteam ziet die)",
+        "changeFailed": "Er ging iets mis. Er is niets gewijzigd. Probeer het opnieuw.",
+        "cancelTitle": "Dit gesprek annuleren?",
+        "cancelBodyRebook": "Je tijd komt vrij en het team krijgt bericht. Daarna kun je op deze pagina een nieuwe tijd kiezen.",
+        "cancelBodyFinal": "Je tijd komt vrij en het team krijgt bericht. Op deze pagina kun je geen nieuwe tijd kiezen; je kunt het team een bericht sturen.",
+        "cancelConfirm": "Ja, gesprek annuleren",
+        "cancelling": "Bezig met annuleren…",
+        "keepInterview": "Gesprek behouden",
+        "cancelledTitle": "Je gesprek is geannuleerd",
+        "cancelledBody": "Stuur het team een bericht om een ander moment af te spreken.",
+        "cancelledChoose": "Je gesprek is geannuleerd. Hieronder kun je een nieuwe tijd kiezen.",
+        "refused": {
+          "not_allowed": "De tijd kan op deze pagina niet worden gewijzigd.",
+          "too_late": "Het gesprek is te dichtbij om de tijd hier nog te wijzigen.",
+          "limit": "Met deze link kun je het gesprek niet nog eens verplaatsen."
+        },
+        "cancelRefused": {
+          "not_allowed": "Het kan op deze pagina niet worden geannuleerd.",
+          "too_late": "Het gesprek is te dichtbij om het hier nog te annuleren."
+        }
       },
       "invitations": {
         "tabsLabel": "Agendaweergaven",
@@ -11757,7 +11790,8 @@
           "expired": "Verlopen",
           "revoked": "Ingetrokken",
           "on_hold": "In de wacht (afwijzing volgt)",
-          "closed": "Niet meer open"
+          "closed": "Niet meer open",
+          "canceled": "Geannuleerd door de kandidaat"
         },
         "fields": {
           "application": "Sollicitatie",
@@ -11792,7 +11826,8 @@
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
           "failed": "Er ging iets mis. Probeer het opnieuw."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}"
       }
     },
     "candidateFilters": {
@@ -13853,7 +13888,10 @@
         },
         "withdrewInPortal": "Ingetrokken via het portaal",
         "withdrewInPortalBecause": "Ingetrokken via het portaal ({reason})",
-        "emailChanged": "E-mailadres gewijzigd via het portaal"
+        "emailChanged": "E-mailadres gewijzigd via het portaal",
+        "interviewMovedByCandidate": "Kandidaat heeft het gesprek verplaatst",
+        "interviewCanceledByCandidate": "Kandidaat heeft het gesprek geannuleerd",
+        "interviewMovedFromTo": "Van {from} naar {to}"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -14797,6 +14835,18 @@
       "candidateResumeUpdated": {
         "title": "Nieuw cv van {name}",
         "body": "Bestaande beoordelingen zijn niet opnieuw uitgevoerd."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} heeft het gesprek verplaatst",
+        "body": "Voor {job}. De nieuwe tijd staat op het profiel."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} heeft een gesprek verplaatst terwijl een afwijzing wacht",
+        "body": "Voor {job}. Het wordt geannuleerd zodra de afwijzing is meegedeeld. Controleer de tijd."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} heeft het gesprek geannuleerd",
+        "body": "Voor {job}. De tijd is weer vrij."
       }
     },
     "onboarding": {

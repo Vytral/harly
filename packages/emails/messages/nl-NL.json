@@ -162,7 +162,9 @@
     "duration": "Duur",
     "join": "Deelnemen aan het gesprek",
     "details": "Gespreksgegevens",
-    "message": "Bericht van {company}"
+    "message": "Bericht van {company}",
+    "manage": "Dit gesprek wijzigen of annuleren",
+    "rebook": "Een nieuwe tijd kiezen"
   },
   "signatureInvitation": {
     "subject": "{company} vraagt je {document} te ondertekenen",

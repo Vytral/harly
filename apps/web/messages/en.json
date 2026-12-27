@@ -11706,9 +11706,42 @@
         "noteSent": "Sent. The team will get back to you.",
         "noteFailed": "Your message was not sent. Try again.",
         "bookedTitle": "Your interview is booked",
-        "bookedBody": "We have emailed you the confirmation. To change it, reply to that email.",
+        "bookedBody": "We have emailed you the confirmation. Keep that email: its link brings you back here.",
         "downloadCalendar": "Download calendar file",
-        "googleCalendar": "Add to Google Calendar"
+        "googleCalendar": "Add to Google Calendar",
+        "movedNotice": "Your interview was moved. We are emailing you the new time.",
+        "changed": "This interview changed meanwhile. This is how it stands now.",
+        "whereYouAre": "Where you are now: {date}",
+        "changeHeading": "Change or cancel",
+        "changeUntil": "You can change it until {date}.",
+        "movesLeft": "{count, plural, one {You can move it # more time.} other {You can move it # more times.}}",
+        "chooseAnother": "Choose another time",
+        "cancelInterview": "Cancel interview",
+        "askTeam": "Send the team a note",
+        "askLabel": "What should change?",
+        "moveBody": "Your current time stays booked until you confirm a new one. The team is told, and your calendar entry is updated.",
+        "noOtherTimes": "There are no other times right now. Your interview stays as it is.",
+        "keepTime": "Keep the current time",
+        "reasonLabel": "Reason (optional, only the hiring team sees it)",
+        "changeFailed": "Something went wrong. Nothing was changed. Try again.",
+        "cancelTitle": "Cancel this interview?",
+        "cancelBodyRebook": "Your time is freed and the team is told. You can then choose a new time on this page.",
+        "cancelBodyFinal": "Your time is freed and the team is told. You will not be able to choose a new time on this page; you can send the team a note.",
+        "cancelConfirm": "Yes, cancel the interview",
+        "cancelling": "Cancelling…",
+        "keepInterview": "Keep the interview",
+        "cancelledTitle": "Your interview is cancelled",
+        "cancelledBody": "To arrange another time, send the team a note.",
+        "cancelledChoose": "Your interview was cancelled. You can choose a new time below.",
+        "refused": {
+          "not_allowed": "The time cannot be changed on this page.",
+          "too_late": "It is too close to the interview to change the time here.",
+          "limit": "This link does not allow moving the interview again."
+        },
+        "cancelRefused": {
+          "not_allowed": "It cannot be cancelled on this page.",
+          "too_late": "It is too close to the interview to cancel it here."
+        }
       },
       "invitations": {
         "tabsLabel": "Calendar views",
@@ -11757,7 +11790,8 @@
           "expired": "Expired",
           "revoked": "Revoked",
           "on_hold": "On hold (rejection pending)",
-          "closed": "No longer open"
+          "closed": "No longer open",
+          "canceled": "Cancelled by the candidate"
         },
         "fields": {
           "application": "Application",
@@ -11792,7 +11826,8 @@
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
           "failed": "Something went wrong. Try again."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}"
       }
     },
     "candidateFilters": {
@@ -13853,7 +13888,10 @@
         },
         "withdrewInPortal": "Withdrew in the portal",
         "withdrewInPortalBecause": "Withdrew in the portal ({reason})",
-        "emailChanged": "Changed their email in the portal"
+        "emailChanged": "Changed their email in the portal",
+        "interviewMovedByCandidate": "Candidate moved the interview",
+        "interviewCanceledByCandidate": "Candidate cancelled the interview",
+        "interviewMovedFromTo": "{from} to {to}"
       },
       "origin": {
         "review": "Review queue",
@@ -14797,6 +14835,18 @@
       "candidateResumeUpdated": {
         "title": "New resume from {name}",
         "body": "Existing evaluations were not run again."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} moved their interview",
+        "body": "For {job}. The new time is on their profile."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} moved an interview while a rejection is pending",
+        "body": "For {job}. It is cancelled once they hear of the rejection. Check the time."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} cancelled their interview",
+        "body": "For {job}. The time is free again."
       }
     },
     "onboarding": {

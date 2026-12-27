@@ -4,7 +4,7 @@ import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
 import { buildCalendarLinks } from "./calendarLinks";
-import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
+import { JoinMeetingButton, meetingUrl, ManageBookingLink } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewRescheduledProps = {
@@ -25,6 +25,8 @@ export type InterviewRescheduledProps = {
   durationMins?: number;
   /** What the team chose to tell the candidate. Never the internal interview notes. */
   candidateMessage?: string;
+  /** Self-booked only: where the candidate changes or cancels it. */
+  manageUrl?: string;
 };
 
 export function interviewRescheduledSubject({
@@ -52,6 +54,7 @@ export function InterviewRescheduled({
   startIso,
   durationMins,
   candidateMessage,
+  manageUrl,
 }: InterviewRescheduledProps) {
   const t = emailTranslator(locale);
   const joinUrl = meetingUrl(location);
@@ -122,6 +125,8 @@ export function InterviewRescheduled({
           <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{candidateMessage}</Text>
         </>
       ) : null}
+
+      <ManageBookingLink url={manageUrl} locale={locale} />
 
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
         {t("interviewRescheduled.outro")}

@@ -11706,9 +11706,42 @@
         "noteSent": "Enviado. A equipe vai responder.",
         "noteFailed": "Sua mensagem não foi enviada. Tente novamente.",
         "bookedTitle": "Sua entrevista está marcada",
-        "bookedBody": "Enviamos a confirmação por e-mail. Para alterar, responda a esse e-mail.",
+        "bookedBody": "Enviamos a confirmação por e-mail. Guarde esse e-mail: o link dele traz você de volta aqui.",
         "downloadCalendar": "Baixar arquivo de calendário",
-        "googleCalendar": "Adicionar ao Google Agenda"
+        "googleCalendar": "Adicionar ao Google Agenda",
+        "movedNotice": "Sua entrevista foi remarcada. Estamos enviando o novo horário por e-mail.",
+        "changed": "A entrevista mudou nesse meio-tempo. É assim que ela está agora.",
+        "whereYouAre": "Onde você está agora: {date}",
+        "changeHeading": "Alterar ou cancelar",
+        "changeUntil": "Você pode alterá-la até {date}.",
+        "movesLeft": "{count, plural, one {Você pode remarcá-la mais # vez.} other {Você pode remarcá-la mais # vezes.}}",
+        "chooseAnother": "Escolher outro horário",
+        "cancelInterview": "Cancelar entrevista",
+        "askTeam": "Enviar um recado à equipe",
+        "askLabel": "O que precisa mudar?",
+        "moveBody": "Seu horário atual continua reservado até você confirmar outro. A equipe é avisada e o evento na sua agenda é atualizado.",
+        "noOtherTimes": "Não há outros horários agora. Sua entrevista continua como está.",
+        "keepTime": "Manter o horário atual",
+        "reasonLabel": "Motivo (opcional, só a equipe de recrutamento vê)",
+        "changeFailed": "Algo deu errado. Nada foi alterado. Tente novamente.",
+        "cancelTitle": "Cancelar esta entrevista?",
+        "cancelBodyRebook": "Seu horário é liberado e a equipe é avisada. Depois você pode escolher um novo horário nesta página.",
+        "cancelBodyFinal": "Seu horário é liberado e a equipe é avisada. Não será possível escolher um novo horário nesta página; você pode enviar um recado à equipe.",
+        "cancelConfirm": "Sim, cancelar a entrevista",
+        "cancelling": "Cancelando…",
+        "keepInterview": "Manter a entrevista",
+        "cancelledTitle": "Sua entrevista foi cancelada",
+        "cancelledBody": "Para combinar outro momento, envie um recado à equipe.",
+        "cancelledChoose": "Sua entrevista foi cancelada. Você pode escolher um novo horário abaixo.",
+        "refused": {
+          "not_allowed": "O horário não pode ser alterado nesta página.",
+          "too_late": "A entrevista está muito próxima para mudar o horário aqui.",
+          "limit": "Este link não permite remarcar a entrevista de novo."
+        },
+        "cancelRefused": {
+          "not_allowed": "Não é possível cancelar nesta página.",
+          "too_late": "A entrevista está muito próxima para ser cancelada aqui."
+        }
       },
       "invitations": {
         "tabsLabel": "Visualizações do calendário",
@@ -11757,7 +11790,8 @@
           "expired": "Expirado",
           "revoked": "Revogado",
           "on_hold": "Em espera (recusa pendente)",
-          "closed": "Não está mais aberto"
+          "closed": "Não está mais aberto",
+          "canceled": "Cancelada pela pessoa candidata"
         },
         "fields": {
           "application": "Candidatura",
@@ -11792,7 +11826,8 @@
           "not_open": "O convite não está mais aberto. Uma entrevista marcada é cancelada como entrevista.",
           "already_open": "Já existe outro convite aberto deste tipo.",
           "failed": "Algo deu errado. Tente novamente."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}"
       }
     },
     "candidateFilters": {
@@ -13853,7 +13888,10 @@
         },
         "withdrewInPortal": "Retirou-se pelo portal",
         "withdrewInPortalBecause": "Retirou-se pelo portal ({reason})",
-        "emailChanged": "Alterou o e-mail pelo portal"
+        "emailChanged": "Alterou o e-mail pelo portal",
+        "interviewMovedByCandidate": "A pessoa candidata remarcou a entrevista",
+        "interviewCanceledByCandidate": "A pessoa candidata cancelou a entrevista",
+        "interviewMovedFromTo": "De {from} para {to}"
       },
       "origin": {
         "review": "Fila de revisão",
@@ -14797,6 +14835,18 @@
       "candidateResumeUpdated": {
         "title": "Novo currículo de {name}",
         "body": "As avaliações existentes não foram refeitas."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} remarcou a entrevista",
+        "body": "Para {job}. O novo horário está no perfil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} remarcou uma entrevista com uma reprovação pendente",
+        "body": "Para {job}. Ela será cancelada quando a reprovação for comunicada. Confira o horário."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} cancelou a entrevista",
+        "body": "Para {job}. O horário está livre novamente."
       }
     },
     "onboarding": {

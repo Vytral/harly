@@ -13,6 +13,8 @@ export type CalendarInterview = {
   /** Meeting link or street address. */
   location?: string | null;
   description?: string | null;
+  /** Revision: a calendar replaces an entry only with a higher one. */
+  sequence?: number;
 };
 
 /** 20261031T143000Z */
@@ -57,6 +59,7 @@ export function buildInterviewIcs(interview: CalendarInterview, now = new Date()
     "BEGIN:VEVENT",
     `UID:${interview.id}@harly`,
     `DTSTAMP:${icsDate(now)}`,
+    ...(interview.sequence === undefined ? [] : [`SEQUENCE:${interview.sequence}`]),
     `DTSTART:${icsDate(interview.start)}`,
     `DTEND:${icsDate(interviewEnd(interview))}`,
     `SUMMARY:${icsText(interview.title)}`,

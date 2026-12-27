@@ -21,7 +21,8 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { getTranslations } from "@/i18n/server";
+import { getLocale, getTranslations } from "@/i18n/server";
+import { normalizeTimeZone } from "@/features/reports/window";
 import { db, effectiveStageKind } from "@harly/db";
 import {
   activityEvents,
@@ -50,6 +51,7 @@ import {
   offers,
   signatureEnvelopes,
   user as authUsers,
+  workspaceSettings,
 } from "@harly/db";
 import type {
   CandidateEducationEntry,
@@ -1512,6 +1514,21 @@ export async function getCandidateProfile(candidateId: string) {
   const tl = await getTranslations("labels.candidates.activity");
   const ilt = await getTranslations("labels.interviews");
   const tv = await getTranslations("features.evaluationView");
+  // When an interview the candidate moved was and is, on the workspace's clock.
+  const interviewClock = visibleEvents.some((event) => event.type.startsWith("interview."))
+    ? new Intl.DateTimeFormat(await getLocale(), {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: normalizeTimeZone(
+          (
+            await db
+              .select({ timeZone: workspaceSettings.timezone })
+              .from(workspaceSettings)
+              .where(eq(workspaceSettings.organizationId, workspace.id))
+          )[0]?.timeZone,
+        ),
+      })
+    : null;
   const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
@@ -1719,12 +1736,28 @@ export async function getCandidateProfile(candidateId: string) {
         ? interviewModeLabel(interviewMode, ilt)
         : null;
       const suffix = [typeLabel, modeLabel].filter(Boolean).join(" · ");
+      const byCandidate = meta?.via === "candidate";
+      if (byCandidate && event.type === "interview.rescheduled") {
+        interviewLabels["interview.rescheduled"] = tl("interviewMovedByCandidate");
+      }
+      if (byCandidate && event.type === "interview.canceled") {
+        interviewLabels["interview.canceled"] = tl("interviewCanceledByCandidate");
+      }
+      const at = (value: unknown) =>
+        typeof value === "string" && interviewClock ? interviewClock.format(new Date(value)) : null;
+      const from = at(meta?.from);
+      const to = at(meta?.to);
+      const history = [
+        from && to ? tl("interviewMovedFromTo", { from, to }) : from,
+        textFromMetadata(event.metadata, "candidateReason"),
+      ].filter(Boolean);
       return {
         id: event.id,
         type: event.type,
         label: suffix
           ? tl("labelWithDetail", { label: interviewLabels[event.type] ?? event.type, detail: suffix })
           : (interviewLabels[event.type] ?? event.type),
+        detail: history.join(" · ") || null,
         actorName: event.actorName,
         createdAt: event.createdAt,
       };

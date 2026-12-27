@@ -162,7 +162,9 @@
     "duration": "Durée",
     "join": "Rejoindre la réunion",
     "details": "Détails de l’entretien",
-    "message": "Message de {company}"
+    "message": "Message de {company}",
+    "manage": "Modifier ou annuler cet entretien",
+    "rebook": "Choisir un nouvel horaire"
   },
   "signatureInvitation": {
     "subject": "{company} vous demande de signer {document}",

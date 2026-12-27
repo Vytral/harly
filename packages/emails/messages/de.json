@@ -162,7 +162,9 @@
     "duration": "Dauer",
     "join": "Am Meeting teilnehmen",
     "details": "Details zum Interview",
-    "message": "Nachricht von {company}"
+    "message": "Nachricht von {company}",
+    "manage": "Interview ändern oder absagen",
+    "rebook": "Neuen Termin wählen"
   },
   "signatureInvitation": {
     "subject": "{company} bittet dich, {document} zu unterschreiben",
