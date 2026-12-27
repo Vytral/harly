@@ -33,3 +33,17 @@ export async function consentEndedAmong(workspaceId: string, candidateIds: strin
     .where(and(inArray(candidates.id, candidateIds), consentSql(workspaceId, candidates.id, "ended")));
   return new Set(rows.map((row) => row.id));
 }
+
+/**
+ * Who a bulk email leaves out over consent: it expired or was withdrawn, and
+ * nothing they applied to is still active. While an application is active, the
+ * email is about that application and not about future roles.
+ */
+export async function consentEndedWithoutActive(
+  workspaceId: string,
+  candidateIds: string[],
+  theirApplications: { candidateId: string; status: string }[],
+): Promise<Set<string>> {
+  const active = new Set(theirApplications.flatMap((row) => (row.status === "active" ? [row.candidateId] : [])));
+  return consentEndedAmong(workspaceId, candidateIds.filter((id) => !active.has(id)));
+}

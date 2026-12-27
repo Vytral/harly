@@ -23,6 +23,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidates can withdraw an application from the portal (on for new workspaces only), replace their resume, state their availability and change their email with confirmation at the new address.
 - New applicants can open their application from the confirmation email with a single-use link, without creating a password first.
 - Someone who applies again to the same job gets an email saying that their first application is already there. It is also sent when the portal is off.
+- Automations can assign an application owner (in turns or to whoever has the fewest open applications), request feedback, notify the team and send a scheduling link. Each person is told only about records they can open, and offer terms or private criteria are kept from people who may not see them.
+- A Delay step can wait until a date from the event or a fixed date, before or after it, for up to 180 days. A date taken from the event does not move if the interview is moved later.
 
 **Reviewing and deciding**
 
@@ -31,6 +33,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Webhooks: a catalogue of events with examples (docs, API and OpenAPI file), endpoints limited to chosen jobs or departments, secret rotation with a period in which both signatures are sent, a searchable delivery log, and replay of one or many failed deliveries.
 - Likely duplicate candidates are listed together with the reason. Before merging two records you see what stays, what moves and what is lost.
 - The talent pool has filters (consent, job, status, last contact, referrals), views to share, and actions in the background for a selection or for everyone who matches. Email skips people whose consent to stay in the pool expired or was withdrawn.
+- Bulk email from the candidates list skips people whose consent to be contacted expired or was withdrawn when they have no active application, and says how many. People who were never asked for consent are still emailed.
 - Automations show what they did: an Activity tab with every run and its steps in plain words, and a Needs attention tab with what failed. Retry a run, with the automation as it is now if you changed it, retry up to 100 at once, or mark failures as dealt with. A retry is refused when it could repeat something that already happened.
 - Signed-in candidates apply with their profile and current resume already filled in. The form says what was reused, and they can change it for that application only or update their profile too.
 - One dialog to schedule interviews: pick a time while seeing when everybody is free, let the candidate choose, or offer specific times. Offered times are held for that candidate until they book or the link ends. You can also book on a candidate's behalf from an open invitation, and schedule from the pipeline list and review sessions.
@@ -142,6 +145,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Deleting a candidate also removes the copies in automations, AI chats, the API and queued email.
 - Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
 - An evaluation that finishes after two candidate records were merged stays with the person who was kept.
+- An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
 
 ### Security
 
@@ -151,6 +155,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links.
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
+- Failed automation steps no longer store query values or email addresses in their error text.
 
 ## [0.6.4] - 2026-12-26
 

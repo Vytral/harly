@@ -721,7 +721,9 @@ Select people, or choose **Select all** to act on everyone who matches, up to
 - **Email** (needs `collab:write`). Anyone whose talent pool consent expired or
   was withdrawn is left out, and the review says how many. People who were never
   asked for consent are not left out; filter by **Consent** if your policy
-  requires it. Consent is checked again when each email is queued.
+  requires it. Consent is checked again when each email is queued. An email sent
+  from the candidates list also leaves them out, unless they have an active
+  application.
 - **Add tag** and **Remove from talent pool** (need `candidates:edit`). Removing
   keeps the candidate; you can add them again.
 - **Assign to job**, for up to 50 selected people.

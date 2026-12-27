@@ -33,6 +33,7 @@ function skippedSummary(skipped: BulkEmailSkipped, t: (key: string, values?: Rec
   return [
     skipped.sample > 0 ? t("skippedSample", { count: skipped.sample }) : null,
     skipped.suppressed > 0 ? t("skippedSuppressed", { count: skipped.suppressed }) : null,
+    skipped.consentEnded > 0 ? t("skippedConsentEnded", { count: skipped.consentEnded }) : null,
     skipped.missingValue > 0 ? t("skippedMissingValue", { count: skipped.missingValue }) : null,
   ].filter((part): part is string => part !== null);
 }

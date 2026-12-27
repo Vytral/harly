@@ -67,6 +67,7 @@ import {
   SCORE_REJECTION_MESSAGE,
 } from "../score-rejection-policy";
 import { nextLocalDeadline } from "./local-time";
+import { waitUntilDeadline } from "./wait-until";
 import {
   releaseUnstartedExternalActionReservation,
   recordExternalActionOutcome,
@@ -91,6 +92,8 @@ export type ActionExecutionRequest = {
   actorUserId: string;
   triggerEvent: WorkflowEvent;
   triggerPayload: Record<string, unknown>;
+  /** The run this one retries or replays. */
+  replayOfRunId?: string | null;
   node: Extract<WorkflowNode, { type: "action" }>;
   input: Record<string, JsonValue>;
   effectKey: string;
@@ -179,6 +182,35 @@ function actionErrorDetails(result: ActionResult) {
   } as const;
 }
 
+/**
+ * The same for a step and for every retry of it, although a retry is a new run
+ * with new effect keys: a step that acted and then failed must not act again.
+ */
+async function onceKeyOf(database: typeof db, request: ActionExecutionRequest): Promise<string> {
+  let origin = request.runId;
+  let parent = request.replayOfRunId;
+  for (let depth = 0; parent && depth < 20; depth += 1) {
+    origin = parent;
+    const [run] = await database
+      .select({ replayOfRunId: workflowRuns.replayOfRunId })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, request.workspaceId), eq(workflowRuns.id, parent)));
+    parent = run?.replayOfRunId;
+  }
+  return origin === request.runId ? request.effectKey : `workflow:${origin}:node:${request.node.id}`;
+}
+
+/** The output of a step skipped for a merged candidate. */
+function mergedSkip(
+  output: Readonly<Record<string, unknown>>,
+  payload: Record<string, unknown>,
+): JsonValue {
+  const { applicationId } = triggerIds(payload);
+  return jsonValueSchema.parse(
+    "applicationId" in output ? { ...output, applicationId: applicationId ?? "" } : output,
+  );
+}
+
 /** Real production adapter: same registry handlers as legacy engine. */
 export function createRegistryActionAdapter(
   database: typeof db = db,
@@ -241,6 +273,9 @@ export function createRegistryActionAdapter(
           actionInput: parsed.data as Record<string, unknown>,
           targetFields: handler.targetFields,
         });
+        if (!resolvedTarget.ok && resolvedTarget.merged && handler.mergedOutput) {
+          return { status: "succeeded", output: mergedSkip(handler.mergedOutput, request.triggerPayload) };
+        }
         if (!resolvedTarget.ok) {
           return {
             status: "failed",
@@ -279,6 +314,8 @@ export function createRegistryActionAdapter(
           triggerEvent: request.triggerEvent,
           triggerPayload: request.triggerPayload,
           effectKey: request.effectKey,
+          onceKey: await onceKeyOf(database, request),
+          nodeId: request.node.id,
           runId: request.runId,
           workflowId: request.workflowId,
           signal: request.signal,
@@ -461,11 +498,36 @@ function waitDeadline(
   return new Date(Date.now() + hours * 60 * 60_000);
 }
 
+/**
+ * The date of a `delay` until, read when the step is reached. A date already
+ * past settles the step at once; one that cannot be used ends the run.
+ */
+async function processWaitUntil(
+  store: ReturnType<typeof graphNodeStore>,
+  lease: RunLease,
+  node: Extract<WorkflowNode, { type: "delay" }>,
+  value: JsonValue | undefined,
+): Promise<{ type: "wait"; at: Date } | { type: "continue" | "failed" | { error: string } }> {
+  const deadline = waitUntilDeadline(value, node.offsetMs, node.timeZone);
+  if (!deadline.ok) return { type: { error: deadline.code } };
+  if (deadline.at.getTime() > Date.now()) return { type: "wait", at: deadline.at };
+  const reservation = await store.reserve(lease, node.id, {});
+  if (!reservation) return { type: "failed" };
+  // A wait already registered resumes through its own deadline.
+  if (reservation.kind === "existing") return { type: "wait", at: deadline.at };
+  const settled = await store.settle(lease, reservation.execution.id, reservation.attemptId, {
+    status: "succeeded",
+    output: { until: deadline.at.toISOString(), alreadyPast: true },
+    port: "elapsed",
+  });
+  return { type: settled ? "continue" : "failed" };
+}
+
 async function processWait(
   database: typeof db,
   lease: RunLease,
   decision: Extract<AdvanceDecision, { type: "wait" }>,
-): Promise<"waiting" | "continue" | "failed"> {
+): Promise<"waiting" | "continue" | "failed" | { error: string }> {
   const store = graphNodeStore(database);
   const input: Record<string, JsonValue> =
     decision.node.type === "approval"
@@ -476,7 +538,14 @@ async function processWait(
       : decision.resourceId
         ? { resourceId: decision.resourceId }
         : {};
-  const deadlineAt = waitDeadline(decision.node);
+  let deadlineAt: Date;
+  if (decision.node.type === "delay" && decision.node.mode === "until") {
+    const until = await processWaitUntil(store, lease, decision.node, decision.until);
+    if (until.type !== "wait") return until.type;
+    deadlineAt = until.at;
+  } else {
+    deadlineAt = waitDeadline(decision.node);
+  }
   const registration = await store.registerWait(
     lease,
     decision.node.id,
@@ -703,6 +772,11 @@ export async function runWorkflowV2(
 
       if (decision.type === "wait") {
         const waitResult = await processWait(database, lease, decision);
+        if (typeof waitResult === "object") {
+          return (await runStore.fail(lease, waitResult.error))
+            ? { status: "failed", code: waitResult.error }
+            : { status: "lost", code: "FAILURE_COMMIT_REJECTED" };
+        }
         if (waitResult === "waiting") return { status: "waiting" };
         if (waitResult === "failed")
           return { status: "lost", code: "WAIT_COMMIT_REJECTED" };
@@ -851,6 +925,7 @@ export async function runWorkflowV2(
                 actorUserId: context.version.createdById ?? "",
                 triggerEvent: context.run.triggerEvent as WorkflowEvent,
                 triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+                replayOfRunId: context.run.replayOfRunId,
                 node: decision.node,
                 input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
                 effectKey: reservation.execution.effectKey,
@@ -906,6 +981,7 @@ export async function runWorkflowV2(
               actorUserId: context.version.createdById ?? "",
               triggerEvent: context.run.triggerEvent as WorkflowEvent,
               triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+              replayOfRunId: context.run.replayOfRunId,
               node: decision.node,
               input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
               effectKey: reservation.execution.effectKey,
