@@ -11,6 +11,8 @@ import { withKeyLock } from "@/lib/client-mutex";
 import { bulkUpdateCandidateStatusAction } from "@/features/candidates/actions";
 import type { ProfileApplicationOption } from "@/features/candidates/application-focus";
 import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
+import { showMoveNotice } from "@/features/comms/move-email-toast";
+import { moveNoticeToast } from "@/features/comms/move-report";
 import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/confirmation";
 import { moveApplicationStage } from "@/features/pipeline/actions";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
@@ -89,14 +91,15 @@ export function useApplicationDecisions({
   avatarUrl?: string | null;
 }) {
   const t = useTranslations("features.candidates.decisions");
+  const tBoard = useTranslations("labels.pipeline.board");
   const tConfirm = useTranslations("labels.pipeline.confirmation");
   const stageLabel = useStageLabel();
   const confirm = useConfirm();
   const router = useRouter();
   const advance = useAdvanceAfterDecision();
   const [isPending, startTransition] = useTransition();
-  // A manual move never emails the candidate unless the recruiter opts in. A
-  // stage that suggests an email asks first (see `stageEmailDialog`).
+  // A stage that suggests an email confirms first (see `stageEmailDialog`): the
+  // recruiter sees there what the workspace rule will do and can change it.
   const [emailPrompt, setEmailPrompt] = useState<JobStageOption | null>(null);
 
   const moveToStage = useCallback(
@@ -125,10 +128,16 @@ export function useApplicationDecisions({
         if (result.emailWarning) {
           toast.warning(t("stageUpdated", { warning: result.emailWarning }));
         }
+        const notice = moveNoticeToast(
+          result.candidateEmail,
+          { workspaceId: application.workspaceId, stage: stageLabel(stage.name), name },
+          tBoard,
+        );
+        if (notice) showMoveNotice(notice);
         // A combined step ("Move to Offer and draft offer") continues here and
         // stays on this application.
         if (options.onMoved) {
-          if (!result.emailWarning) {
+          if (!result.emailWarning && !notice) {
             toast.success(t("movedTo", { stage: stageLabel(stage.name) }));
           }
           router.refresh();
@@ -139,12 +148,12 @@ export function useApplicationDecisions({
         const advanced = advance(application.applicationId, (first) =>
           t("movedName", { name: first, stage: stageLabel(stage.name) }),
         );
-        if (!advanced && !result.emailWarning) {
+        if (!advanced && !result.emailWarning && !notice) {
           toast.success(t("movedTo", { stage: stageLabel(stage.name) }));
         }
       });
     },
-    [advance, application, router, stageLabel, t],
+    [advance, application, name, router, stageLabel, t, tBoard],
   );
 
   const setStatus = useCallback(
@@ -236,7 +245,7 @@ export function useApplicationDecisions({
     applicationIds: application ? [application.applicationId] : [],
     candidateName: name,
     pending: isPending,
-    onConfirm: (notifyCandidate: boolean) => {
+    onConfirm: (notifyCandidate: boolean | undefined) => {
       if (!emailPrompt) return;
       moveToStage(emailPrompt, { notifyCandidate });
       setEmailPrompt(null);

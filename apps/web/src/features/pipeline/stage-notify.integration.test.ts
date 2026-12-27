@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { candidateStageUpdateSubject } from "@harly/emails";
-import { candidates, db, jobs, jobStages } from "@harly/db";
+import { db, jobStages } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -32,7 +31,7 @@ const mail = vi.hoisted(() => ({
 vi.mock("@/features/pipeline/emails", () => mail);
 
 import { transitionApplications } from "@/features/applications/transitions";
-import { previewStageUpdateEmail, sendStageUpdateForLastMove } from "./stage-notify";
+import { sendStageUpdateForLastMove } from "./stage-notify";
 
 describe.skipIf(!runPipelineIntegration)("emailing a quiet move afterwards (database)", () => {
   let fx: PipelineFixture;
@@ -108,21 +107,6 @@ describe.skipIf(!runPipelineIntegration)("emailing a quiet move afterwards (data
       .set({ emailConfig: { candidateUpdatesEnabled: true } })
       .where(eq(jobStages.id, fx.stages.offer!.id));
     expect(mail.sendPipelineEmails).not.toHaveBeenCalled();
-  });
-
-  it("previews the subject with the stage named as the candidate will read it", async () => {
-    const { applicationId, candidateId } = await fx.addApplication({ stageId: fx.stages.applied!.id });
-    await db.update(candidates).set({ preferredEmailLocale: "es" }).where(eq(candidates.id, candidateId));
-    const [job] = await db.select({ title: jobs.title }).from(jobs).where(eq(jobs.id, fx.jobId));
-    const preview = (stageId: string) =>
-      previewStageUpdateEmail({ workspaceId: fx.workspaceId, applicationId, stageId });
-    const subject = (stageName: string) =>
-      candidateStageUpdateSubject({ jobTitle: job!.title, stageName, locale: "es" });
-
-    expect((await preview(fx.stages.interview!.id))?.subject).toBe(subject("Entrevista"));
-    await db.update(jobStages).set({ publicName: "Meet the team" }).where(eq(jobStages.id, fx.stages.interview!.id));
-    expect((await preview(fx.stages.interview!.id))?.subject).toBe(subject("Meet the team"));
-    await db.update(jobStages).set({ publicName: null }).where(eq(jobStages.id, fx.stages.interview!.id));
   });
 
   it("reports an unknown application", async () => {

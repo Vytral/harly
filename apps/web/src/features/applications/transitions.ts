@@ -31,6 +31,7 @@ import {
   type CandidateDecision,
   type DecideInput,
   type SkipReason,
+  type StageEmailMode,
 } from "@/features/comms/decide";
 import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
@@ -325,6 +326,8 @@ export type AppliedTransition = {
   toStageName: string;
   /** Null when nothing changed. */
   candidateEmail: CandidateEmailOutcome | null;
+  /** The stage email rule `decide()` applied, when one governs this change. */
+  emailMode?: StageEmailMode | null;
   effects: TransitionEffects;
 };
 
@@ -545,6 +548,7 @@ type Plan = {
   nextStatus: ApplicationOutcome;
   /** `decide()`'s answer; null when no candidate email goes with this change. */
   email: CandidateDecision | null;
+  emailMode?: StageEmailMode | null;
 };
 
 /** Where one application would go, without writing its change. */
@@ -629,11 +633,12 @@ async function planTransitions(
     tx as unknown as typeof db,
     { team: false },
   );
-  for (const [index, { candidate }] of decisions.entries()) {
+  for (const [index, { candidate, mode }] of decisions.entries()) {
     if (choice === "send" && candidate && !candidate.send && candidate.reason === "policy_never") {
       throw new TransitionError("stage_emails_disabled", STAGE_EMAILS_DISABLED_MESSAGE);
     }
     asked[index]!.plan.email = candidate;
+    asked[index]!.plan.emailMode = mode;
   }
   return plans;
 }
@@ -1024,6 +1029,7 @@ async function applyToApplication(
     toStageId,
     toStageName,
     candidateEmail,
+    emailMode: plan.emailMode ?? null,
     effects,
   };
 }

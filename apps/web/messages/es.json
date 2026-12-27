@@ -11196,7 +11196,9 @@
         "noAddressPortal": "{name} no tiene dirección de correo. Ve el rechazo en su portal de inmediato.",
         "noAddressNothing": "{name} no tiene dirección de correo, así que no se envía nada y su portal no muestra cambios.",
         "offer": "Esto también retira la oferta enviada de inmediato. Deshacer no puede restaurarla.",
-        "interviews": "{count, plural, one {# entrevista pendiente se cancela cuando se le haya avisado.} other {# entrevistas pendientes se cancelan cuando se le haya avisado.}}"
+        "interviews": "{count, plural, one {# entrevista pendiente se cancela cuando se le haya avisado.} other {# entrevistas pendientes se cancelan cuando se le haya avisado.}}",
+        "moveOff": "{name} no recibe correo: los correos de etapa están desactivados aquí.",
+        "moveAutomatic": "{name} recibe la actualización automáticamente. Espera antes de salir y Deshacer la detiene hasta entonces."
       },
       "reject": {
         "title": "Rechazar a {name}",
@@ -11357,14 +11359,14 @@
           "api": "Los movimientos no envían nada."
         },
         "automatic": {
-          "single": "Arrastrar una tarjeta en el tablero envía la actualización tras la espera. Donde una confirmación ofrece el correo (ficha del candidato, lista del pipeline), aparece desactivado y vale lo que elijas.",
-          "bulk": "La confirmación ofrece enviar el correo a los candidatos, desactivado de entrada: vale lo que elijas.",
+          "single": "El tablero, la ficha del candidato y la lista del pipeline envían la actualización tras la espera, y puedes detenerla hasta entonces. Donde aparece una confirmación, el correo empieza activado.",
+          "bulk": "La confirmación empieza activada y dice cuántos recibirán el correo. Puedes desactivarlo, o detener los correos durante la espera.",
           "automations": "Un paso que mueve a un candidato envía la actualización tras la espera.",
           "api": "Un movimiento envía la actualización tras la espera."
         },
         "never": {
-          "single": "No se envía nada. Si una pantalla aún ofrece el correo, elegirlo se rechaza.",
-          "bulk": "No se envía nada. Pedir el envío se rechaza y no se mueve a ningún candidato.",
+          "single": "No se envía nada y ninguna pantalla ofrece el correo. Se explica por qué, con un enlace para quien puede cambiar la regla.",
+          "bulk": "No se envía nada. La confirmación explica por qué y no ofrece el correo.",
           "automations": "Los movimientos no envían nada, y un paso de movimiento no puede saltarse la regla.",
           "api": "Los movimientos no envían nada. Una petición de enviar la actualización se rechaza."
         },
@@ -11423,7 +11425,7 @@
         "leaveLegacy": {
           "title": "¿Usar «{rule}» a partir de ahora?",
           "ask": "Los movimientos por API, MCP y automatizaciones dejarán de enviar correos a los candidatos. No podrás volver a «Como hasta ahora».",
-          "automatic": "Arrastrar en el tablero empezará a enviar correos sin preguntar. Los movimientos por API, MCP y automatizaciones enviarán tras la espera. No podrás volver a «Como hasta ahora».",
+          "automatic": "Arrastrar en el tablero empezará a enviar correos sin preguntar, y las confirmaciones empezarán con el correo activado. Los movimientos por API, MCP y automatizaciones enviarán tras la espera. No podrás volver a «Como hasta ahora».",
           "never": "No se enviará ninguna actualización de etapa desde ningún sitio, salvo que un empleo o una etapa tenga regla propia. No podrás volver a «Como hasta ahora».",
           "confirm": "Cambiar la regla"
         },
@@ -11448,6 +11450,55 @@
           "load": "No se pudieron cargar las reglas de correo de etapa.",
           "save": "No se pudo guardar la regla. Inténtalo de nuevo.",
           "conflict": "Otra persona cambió esta regla. Se muestra la actual."
+        }
+      },
+      "movePreview": {
+        "checking": "Comprobando a quién se avisará…",
+        "failed": "No se pudo comprobar a quién se avisará. El movimiento sigue igualmente la regla del espacio de trabajo.",
+        "onByRule": "Los correos de etapa son automáticos, así que aparece activado. {minutes, plural, =0 {Sale de inmediato.} one {Sale tras # minuto y puedes detenerlo.} other {Sale tras # minutos y puedes detenerlo.}}",
+        "off": "No se envía ningún correo: los correos de etapa están desactivados aquí.",
+        "nobody": "Este movimiento no envía ningún correo.",
+        "changeRule": "Cambiar la regla",
+        "blocked": "{count, plural, one {# candidatura no se puede mover, así que no se moverá nada. Quítala de la selección.} other {# candidaturas no se pueden mover, así que no se moverá nada. Quítalas de la selección.}}",
+        "toldNone": "No se envía correo a ningún candidato.",
+        "toldNow": "{count, plural, one {# candidato recibe el correo de inmediato.} other {# candidatos reciben el correo de inmediato.}}",
+        "toldLater": "{count, plural, one {# candidato recibe el correo en {minutes, plural, one {# minuto} other {# minutos}}.} other {# candidatos reciben el correo en {minutes, plural, one {# minuto} other {# minutos}}.}}",
+        "notEmailed": "{count, plural, one {# sin correo: {reason}.} other {# sin correo: {reason}.}}",
+        "team": "{count, plural, =0 {Nadie del equipo recibe aviso.} one {# persona del equipo recibe un aviso en Harly.} other {# personas del equipo reciben un aviso en Harly.}}",
+        "noProvider": "No hay proveedor de correo configurado, así que todavía no se envía nada.",
+        "details": "A quién se avisará",
+        "hiddenPerson": "Un candidato que no puedes abrir",
+        "unchanged": "Ya está en esta etapa",
+        "rowTold": "Recibirá el correo",
+        "rowNotChosen": "Sin correo salvo que lo actives",
+        "rowNot": "Sin correo: {reason}",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "page": "Página {page} de {pages}",
+        "fromTeam": "De {name}",
+        "fromPerson": "De ti, o de la dirección del espacio de trabajo",
+        "masked": "Este espacio de trabajo oculta las identidades, así que no se muestra la dirección y el correo usa un nombre inventado.",
+        "showEmail": "Mostrar el correo",
+        "hideEmail": "Ocultar el correo",
+        "frameTitle": "Correo al candidato",
+        "teamTitle": "Equipo",
+        "teamMore": "y {count} más",
+        "cannotMove": {
+          "no_access": "No se puede mover: no existe o está fuera de tu acceso",
+          "other_job": "No se puede mover: pertenece a otro empleo"
+        },
+        "reasons": {
+          "policy_never": "los correos de etapa están desactivados aquí",
+          "stage_off": "esta etapa no sugiere escribir a los candidatos",
+          "not_forward": "no es un avance",
+          "offer_not_sent": "todavía no se ha enviado ninguna oferta",
+          "needs_choice": "solo se envía si alguien lo pide",
+          "caller_skipped": "elegiste no enviarlo",
+          "no_address": "no tiene dirección de correo",
+          "suppressed": "su dirección bloquea este correo",
+          "rejection_not_told": "se canceló su correo de rechazo",
+          "status_hidden": "este espacio de trabajo oculta el estado a los candidatos",
+          "not_applicable": "no le cambia nada"
         }
       }
     },
@@ -12924,7 +12975,25 @@
         "movedToast": "Movido a {stage}",
         "emailCandidateAction": "Enviar correo al candidato",
         "emailCandidateSent": "Actualización enviada a {subject}.",
-        "emailCandidateFailed": "No se pudo enviar el correo al candidato."
+        "emailCandidateFailed": "No se pudo enviar el correo al candidato.",
+        "moveEmail": {
+          "waitingOne": "Movido a {stage}. {name} recibe un correo en {minutes, plural, one {# minuto} other {# minutos}}.",
+          "waitingMany": "Movidos a {stage}. {count, plural, one {# candidato recibe} other {# candidatos reciben}} un correo en {minutes, plural, one {# minuto} other {# minutos}}.",
+          "stop": "No enviar",
+          "stopped": "{count, plural, one {El correo no se envió.} other {# correos no se enviaron.}}",
+          "tooLate": "Ya es tarde para {late, plural, one {# correo} other {# correos}}. Sin enviar: {stopped}.",
+          "stopFailed": "No se pudo detener el correo.",
+          "offOne": "Movido a {stage}. {name} no recibe correo: los correos de etapa están desactivados aquí.",
+          "offMany": "Movido a {stage}. Nadie recibe correo: los correos de etapa están desactivados aquí.",
+          "changeRule": "Cambiar la regla",
+          "sending": "Movido a {stage}. {count, plural, one {Se está enviando el correo al candidato.} other {Se está enviando el correo a # candidatos.}}",
+          "skipped": {
+            "offer_not_sent": "Movido a {stage}. Sin correo: {count}, aún no hay oferta enviada.",
+            "no_address": "Movido a {stage}. Sin correo: {count}, falta la dirección.",
+            "suppressed": "Movido a {stage}. Sin correo: {count}, la dirección lo bloquea.",
+            "status_hidden": "Movido a {stage}. Sin correo: {count}, el estado está oculto a los candidatos."
+          }
+        }
       },
       "confirmation": {
         "hireTitle": "¿Contratar {count, plural, one {# postulación} other {# postulaciones}}?",

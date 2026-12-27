@@ -11196,7 +11196,9 @@
         "noAddressPortal": "{name} heeft geen e-mailadres. De afwijzing staat meteen in het portaal.",
         "noAddressNothing": "{name} heeft geen e-mailadres, dus er wordt niets verzonden en het portaal toont geen wijziging.",
         "offer": "Dit trekt ook meteen het verzonden aanbod in. Ongedaan maken kan het niet herstellen.",
-        "interviews": "{count, plural, one {# gepland gesprek wordt geannuleerd zodra de persoon op de hoogte is.} other {# geplande gesprekken worden geannuleerd zodra de persoon op de hoogte is.}}"
+        "interviews": "{count, plural, one {# gepland gesprek wordt geannuleerd zodra de persoon op de hoogte is.} other {# geplande gesprekken worden geannuleerd zodra de persoon op de hoogte is.}}",
+        "moveOff": "{name} krijgt geen e-mail: e-mails bij een nieuwe fase staan hier uit.",
+        "moveAutomatic": "{name} krijgt de update automatisch. Die wacht nog even, en Ongedaan maken stopt hem tot dan."
       },
       "reject": {
         "title": "{name} afwijzen",
@@ -11357,14 +11359,14 @@
           "api": "Verplaatsingen versturen niets."
         },
         "automatic": {
-          "single": "Een kaart slepen op het bord verstuurt de update na de wachttijd. Waar een bevestiging de e-mail aanbiedt (kandidaatpagina, pipelinelijst), staat die standaard uit en geldt je keuze.",
-          "bulk": "De bevestiging biedt aan de kandidaten te mailen, standaard uit: je keuze geldt.",
+          "single": "Het bord, de kandidaatpagina en de pipelinelijst versturen de update na de wachttijd, en tot dan kun je die stoppen. Waar een bevestiging verschijnt, staat de e-mail standaard aan.",
+          "bulk": "De bevestiging staat standaard aan en laat zien hoeveel kandidaten gemaild worden. Je kunt dit uitzetten of de e-mails tijdens de wachttijd stoppen.",
           "automations": "Een stap die een kandidaat verplaatst, verstuurt de update na de wachttijd.",
           "api": "Een verplaatsing verstuurt de update na de wachttijd."
         },
         "never": {
-          "single": "Er wordt niets verstuurd. Biedt een scherm de e-mail toch aan, dan wordt die keuze geweigerd.",
-          "bulk": "Er wordt niets verstuurd. Een verzoek om te verzenden wordt geweigerd en niemand wordt verplaatst.",
+          "single": "Er wordt niets verstuurd en geen scherm biedt de e-mail aan. De reden staat erbij, met een link voor wie de regel mag wijzigen.",
+          "bulk": "Er wordt niets verstuurd. De bevestiging legt uit waarom en biedt geen e-mail aan.",
           "automations": "Verplaatsingen versturen niets, en een verplaatsstap kan dat niet omzeilen.",
           "api": "Verplaatsingen versturen niets. Een verzoek om de update te mailen wordt geweigerd."
         },
@@ -11423,7 +11425,7 @@
         "leaveLegacy": {
           "title": "Voortaan ‘{rule}’ gebruiken?",
           "ask": "Verplaatsingen via API, MCP en automatiseringen mailen kandidaten niet meer. Je kunt niet terug naar ‘Zoals voorheen’.",
-          "automatic": "Slepen op het bord gaat e-mails versturen zonder te vragen. Verplaatsingen via API, MCP en automatiseringen versturen na de wachttijd. Je kunt niet terug naar ‘Zoals voorheen’.",
+          "automatic": "Slepen op het bord gaat e-mails versturen zonder te vragen, en bevestigingen staan standaard met de e-mail aan. Verplaatsingen via API, MCP en automatiseringen versturen na de wachttijd. Je kunt niet terug naar ‘Zoals voorheen’.",
           "never": "Er wordt nergens meer een fase-update verstuurd, tenzij een vacature of fase een eigen regel heeft. Je kunt niet terug naar ‘Zoals voorheen’.",
           "confirm": "Regel wijzigen"
         },
@@ -11448,6 +11450,55 @@
           "load": "De e-mailregels van de fases konden niet worden geladen.",
           "save": "De regel kon niet worden opgeslagen. Probeer het opnieuw.",
           "conflict": "Iemand anders heeft deze regel gewijzigd. De huidige wordt getoond."
+        }
+      },
+      "movePreview": {
+        "checking": "Controleren wie bericht krijgt…",
+        "failed": "Kon niet controleren wie bericht krijgt. De verplaatsing volgt toch de regel van de werkruimte.",
+        "onByRule": "E-mails bij een nieuwe fase gaan automatisch, dus dit staat aan. {minutes, plural, =0 {Er wordt direct verzonden.} one {Na # minuut wordt verzonden en tot dan kun je het stoppen.} other {Na # minuten wordt verzonden en tot dan kun je het stoppen.}}",
+        "off": "Niemand krijgt een e-mail: e-mails bij een nieuwe fase staan hier uit.",
+        "nobody": "Bij deze verplaatsing wordt niemand gemaild.",
+        "changeRule": "Regel wijzigen",
+        "blocked": "{count, plural, one {# sollicitatie kan niet worden verplaatst, dus er wordt niets verplaatst. Haal die uit de selectie.} other {# sollicitaties kunnen niet worden verplaatst, dus er wordt niets verplaatst. Haal die uit de selectie.}}",
+        "toldNone": "Geen enkele kandidaat krijgt een e-mail.",
+        "toldNow": "{count, plural, one {# kandidaat krijgt direct een e-mail.} other {# kandidaten krijgen direct een e-mail.}}",
+        "toldLater": "{count, plural, one {# kandidaat krijgt over {minutes, plural, one {# minuut} other {# minuten}} een e-mail.} other {# kandidaten krijgen over {minutes, plural, one {# minuut} other {# minuten}} een e-mail.}}",
+        "notEmailed": "{count, plural, one {# niet gemaild: {reason}.} other {# niet gemaild: {reason}.}}",
+        "team": "{count, plural, =0 {Geen teamlid krijgt een melding.} one {# teamlid krijgt een melding in Harly.} other {# teamleden krijgen een melding in Harly.}}",
+        "noProvider": "Er is geen e-mailprovider ingesteld, dus er wordt nog niets verzonden.",
+        "details": "Wie bericht krijgt",
+        "hiddenPerson": "Een kandidaat die je niet mag openen",
+        "unchanged": "Staat al in deze fase",
+        "rowTold": "Krijgt een e-mail",
+        "rowNotChosen": "Geen e-mail tenzij je dit aanzet",
+        "rowNot": "Geen e-mail: {reason}",
+        "previous": "Vorige",
+        "next": "Volgende",
+        "page": "Pagina {page} van {pages}",
+        "fromTeam": "Van {name}",
+        "fromPerson": "Van jou, of van het adres van de werkruimte",
+        "masked": "Identiteiten zijn in deze werkruimte verborgen, dus er wordt geen adres getoond en de e-mail gebruikt een verzonnen naam.",
+        "showEmail": "E-mail tonen",
+        "hideEmail": "E-mail verbergen",
+        "frameTitle": "E-mail aan de kandidaat",
+        "teamTitle": "Team",
+        "teamMore": "en nog {count}",
+        "cannotMove": {
+          "no_access": "Kan niet worden verplaatst: niet gevonden of buiten je toegang",
+          "other_job": "Kan niet worden verplaatst: hoort bij een andere vacature"
+        },
+        "reasons": {
+          "policy_never": "e-mails bij een nieuwe fase staan hier uit",
+          "stage_off": "deze fase stelt geen e-mail voor",
+          "not_forward": "geen stap vooruit",
+          "offer_not_sent": "er is nog geen aanbod verstuurd",
+          "needs_choice": "wordt alleen verzonden als iemand dat kiest",
+          "caller_skipped": "je koos ervoor niet te verzenden",
+          "no_address": "geen e-mailadres",
+          "suppressed": "het adres blokkeert deze e-mail",
+          "rejection_not_told": "de afwijzingsmail is geannuleerd",
+          "status_hidden": "deze werkruimte verbergt de status voor kandidaten",
+          "not_applicable": "voor deze persoon verandert niets"
         }
       }
     },
@@ -12924,7 +12975,25 @@
         "movedToast": "Verplaatst naar {stage}",
         "emailCandidateAction": "Kandidaat mailen",
         "emailCandidateSent": "Update gemaild naar {subject}.",
-        "emailCandidateFailed": "De kandidaat kon niet worden gemaild."
+        "emailCandidateFailed": "De kandidaat kon niet worden gemaild.",
+        "moveEmail": {
+          "waitingOne": "Verplaatst naar {stage}. {name} krijgt over {minutes, plural, one {# minuut} other {# minuten}} een e-mail.",
+          "waitingMany": "Verplaatst naar {stage}. {count, plural, one {# kandidaat krijgt} other {# kandidaten krijgen}} over {minutes, plural, one {# minuut} other {# minuten}} een e-mail.",
+          "stop": "Niet verzenden",
+          "stopped": "{count, plural, one {De e-mail is niet verzonden.} other {# e-mails zijn niet verzonden.}}",
+          "tooLate": "Te laat voor {late, plural, one {# e-mail} other {# e-mails}}. Niet verzonden: {stopped}.",
+          "stopFailed": "Kon de e-mail niet stoppen.",
+          "offOne": "Verplaatst naar {stage}. {name} krijgt geen e-mail: fase-e-mails staan hier uit.",
+          "offMany": "Verplaatst naar {stage}. Niemand krijgt een e-mail: fase-e-mails staan hier uit.",
+          "changeRule": "Regel wijzigen",
+          "sending": "Verplaatst naar {stage}. {count, plural, one {De kandidaat wordt nu gemaild.} other {# kandidaten worden nu gemaild.}}",
+          "skipped": {
+            "offer_not_sent": "Verplaatst naar {stage}. Niet gemaild: {count}, nog geen aanbod verstuurd.",
+            "no_address": "Verplaatst naar {stage}. Niet gemaild: {count}, geen e-mailadres.",
+            "suppressed": "Verplaatst naar {stage}. Niet gemaild: {count}, het adres blokkeert dit.",
+            "status_hidden": "Verplaatst naar {stage}. Niet gemaild: {count}, de status is verborgen voor kandidaten."
+          }
+        }
       },
       "confirmation": {
         "hireTitle": "{count, plural, one {# sollicitatie aannemen?} other {# sollicitaties aannemen?}}",

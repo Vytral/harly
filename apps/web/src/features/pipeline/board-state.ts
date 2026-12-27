@@ -6,6 +6,12 @@ import {
 } from "@harly/db/stage-kind";
 
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
+import {
+  mayOfferEmail,
+  moveNoticeToast,
+  type MoveEmailReport,
+  type MoveNoticeToast,
+} from "@/features/comms/move-report";
 import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
 import type { Placement } from "@/features/pipeline/paging";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
@@ -152,8 +158,9 @@ export type MoveOperation = OperationBase & {
   /** Whether the drag was started from the keyboard (focus is restored). */
   keyboard: boolean;
   /**
-   * The move went to a stage that suggests emailing the candidate. The move
-   * itself is always quiet; the settled toast offers the email.
+   * The move went to a stage that suggests emailing the candidate. Nobody is
+   * asked: the workspace rule decides, and where it leaves that to a person the
+   * settled toast offers the email.
    */
   offersEmail?: boolean;
 };
@@ -454,11 +461,13 @@ export function warningMessage(operation: BoardOperation, emailWarning: string, 
 
 /** What a server write returned, already reduced from exceptions. */
 export type WriteOutcome =
-  | { ok: true; warning?: string }
+  | { ok: true; warning?: string; candidateEmail?: MoveEmailReport }
   | { ok: false; thrown: boolean; error?: string };
 
 export type SettledToast =
   | { tone: "success" | "warning" | "error"; message: string }
+  /** What the rule did about the candidate email, with its undo. */
+  | { tone: "notice"; notice: MoveNoticeToast }
   | {
       /** A quiet move whose stage suggests emailing the candidate: the toast carries the action. */
       tone: "moved";
@@ -510,9 +519,29 @@ export function settleWrite(
   if (outcome.ok) {
     const result = settle(entries, operation.id, "saved");
     const toasts: SettledToast[] = [];
+    const notice =
+      operation.kind === "status"
+        ? null
+        : moveNoticeToast(
+            outcome.candidateEmail,
+            {
+              workspaceId: operation.workspaceId,
+              stage: operation.toStageName,
+              ...(operation.kind === "move" ? { name: operation.subject } : {}),
+            },
+            t,
+          );
     if (outcome.warning) {
       toasts.push({ tone: "warning", message: warningMessage(operation, outcome.warning, t) });
-    } else if (operation.kind === "move" && operation.offersEmail) {
+    }
+    if (notice) {
+      toasts.push({ tone: "notice", notice });
+    } else if (
+      !outcome.warning &&
+      operation.kind === "move" &&
+      operation.offersEmail &&
+      mayOfferEmail(outcome.candidateEmail)
+    ) {
       toasts.push({
         tone: "moved",
         message: t("movedToast", { stage: operation.toStageName }),

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import {
   applicationStageHistory,
@@ -9,21 +9,20 @@ import {
   candidates,
   db,
   emailOutbox,
-  emailTemplates,
   jobStages,
   jobs,
   organization,
 } from "@harly/db";
 
-import { resolveEmailLocale } from "@harly/config/email-locale";
-import { candidateStageUpdateSubject } from "@harly/emails";
-
-import { renderActiveEmailTemplate } from "@/features/email-templates/data";
 import type { TransitionActor } from "@/features/applications/transitions";
 import { decide, type Surface } from "@/features/comms/decide";
 import { sendPipelineEmails } from "@/features/pipeline/emails";
-import { stageLabel } from "@/features/pipeline/stage-label";
-import { translatorFor } from "@/i18n/translator";
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
+import {
+  actorHasPermission,
+  jobScopeSql,
+  type WorkspaceSearchActor,
+} from "@/features/search/scope";
 
 /**
  * Why a stage update could not be sent afterwards:
@@ -272,98 +271,71 @@ export async function cancelScheduledStageEmail(input: {
 
 const CANCELLED_BY_TEAM_NOTE = "Cancelled by a teammate before it was sent.";
 
-export type StageUpdatePreview = {
-  /** The subject the candidate would see, in their email language. */
-  subject: string;
-  /** Name of the workspace's custom "stage change" template, or null for Harly's built-in email. */
-  templateName: string | null;
-};
-
 /**
- * What the stage-update email for this application and stage would look like,
- * so the recruiter sees the subject and template before choosing to send it.
- * Authorization is the caller's.
+ * "Don't send" for the emails of one move, by the ids the move returned. All or
+ * nothing on permission: `candidates:move` on every application, checked in one
+ * query. Each row is one conditional update, so it and the worker claiming it
+ * cannot both win; asking twice counts as stopped.
  */
-export async function previewStageUpdateEmail(input: {
-  workspaceId: string;
-  applicationId: string;
-  stageId: string;
-}): Promise<StageUpdatePreview | null> {
-  const [row] = await db
-    .select({
-      candidateFirstName: candidates.firstName,
-      candidateLastName: candidates.lastName,
-      preferredEmailLocale: candidates.preferredEmailLocale,
-      jobTitle: jobs.title,
-      workspaceName: organization.name,
-    })
+export async function cancelMoveEmails(input: {
+  actor: WorkspaceSearchActor;
+  eventIds: readonly string[];
+}): Promise<{ cancelled: number; tooLate: number } | "denied" | "notFound"> {
+  const { actor } = input;
+  if (!actorHasPermission(actor, "candidates:move")) return "denied";
+  const keys = [...new Set(input.eventIds)].map((id) => `pipeline:${id}`);
+  if (keys.length === 0 || keys.length > MAX_BULK_APPLICATIONS) return "notFound";
+  const scheduled = and(
+    eq(emailOutbox.workspaceId, actor.workspaceId),
+    eq(emailOutbox.kind, "pipeline.stage"),
+    isNotNull(emailOutbox.sendAt),
+    inArray(emailOutbox.dedupeKey, keys),
+  );
+  const rows = await db
+    .select({ applicationId: sql<string>`${emailOutbox.payload}->>'applicationId'` })
+    .from(emailOutbox)
+    .where(scheduled);
+  if (rows.length === 0) return "notFound";
+
+  const ids = [...new Set(rows.map((row) => row.applicationId))];
+  const allowed = await db
+    .select({ id: applications.id })
     .from(applications)
     .innerJoin(
-      candidates,
-      and(
-        eq(candidates.workspaceId, input.workspaceId),
-        eq(candidates.id, applications.candidateId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .innerJoin(
       jobs,
-      and(eq(jobs.workspaceId, input.workspaceId), eq(jobs.id, applications.jobId)),
+      and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, actor.workspaceId), isNull(jobs.deletedAt)),
     )
-    .innerJoin(organization, eq(organization.id, applications.workspaceId))
     .where(
       and(
-        eq(applications.workspaceId, input.workspaceId),
-        eq(applications.id, input.applicationId),
+        eq(applications.workspaceId, actor.workspaceId),
+        inArray(applications.id, ids),
+        jobScopeSql(actor),
       ),
-    )
-    .limit(1);
-  const [stage] = await db
-    .select()
-    .from(jobStages)
-    .where(
-      and(
-        eq(jobStages.workspaceId, input.workspaceId),
-        eq(jobStages.id, input.stageId),
-      ),
-    )
-    .limit(1);
-  if (!row || !stage) return null;
+    );
+  if (allowed.length !== ids.length) return "denied";
 
-  const locale = resolveEmailLocale(row.preferredEmailLocale);
-  const stageName = stageLabel(
-    candidateFacingStageName(stage),
-    translatorFor(locale, "labels.pipeline.stages"),
-  );
-  const custom = await renderActiveEmailTemplate(
-    input.workspaceId,
-    "stage_change",
-    {
-      candidate_first_name: row.candidateFirstName,
-      candidate_last_name: row.candidateLastName,
-      candidate_full_name: `${row.candidateFirstName} ${row.candidateLastName}`,
-      job_title: row.jobTitle,
-      stage_name: stageName,
-      company_name: row.workspaceName,
-    },
-    locale,
-  );
-  if (!custom) {
-    return {
-      subject: candidateStageUpdateSubject({ jobTitle: row.jobTitle, stageName, locale }),
-      templateName: null,
-    };
-  }
-  const [template] = await db
-    .select({ name: emailTemplates.name })
-    .from(emailTemplates)
+  await db
+    .update(emailOutbox)
+    .set({
+      status: "cancelled",
+      lastError: CANCELLED_BY_TEAM_NOTE,
+      nextRetryAt: null,
+      updatedAt: new Date(),
+    })
     .where(
       and(
-        eq(emailTemplates.workspaceId, input.workspaceId),
-        eq(emailTemplates.type, "stage_change"),
-        eq(emailTemplates.isActive, true),
+        scheduled,
+        eq(emailOutbox.status, "pending"),
+        isNull(emailOutbox.providerMessageId),
+        isNull(emailOutbox.sentAt),
       ),
-    )
-    .limit(1);
-  return { subject: custom.subject, templateName: template?.name ?? null };
+    );
+  const after = await db
+    .select({ status: emailOutbox.status, note: emailOutbox.lastError })
+    .from(emailOutbox)
+    .where(scheduled);
+  const cancelled = after.filter(
+    (row) => row.status === "cancelled" && row.note === CANCELLED_BY_TEAM_NOTE,
+  ).length;
+  return { cancelled, tooLate: after.length - cancelled };
 }

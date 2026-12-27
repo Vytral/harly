@@ -11196,7 +11196,9 @@
         "noAddressPortal": "{name} has no email address. They see the rejection in their portal right away.",
         "noAddressNothing": "{name} has no email address, so nothing is sent and their portal shows no change.",
         "offer": "This also withdraws the sent offer at once. Undo can't restore it.",
-        "interviews": "{count, plural, one {# upcoming interview is cancelled once they have been told.} other {# upcoming interviews are cancelled once they have been told.}}"
+        "interviews": "{count, plural, one {# upcoming interview is cancelled once they have been told.} other {# upcoming interviews are cancelled once they have been told.}}",
+        "moveOff": "{name} is not emailed: stage emails are turned off here.",
+        "moveAutomatic": "{name} gets the update automatically. It waits, and Undo stops it until then."
       },
       "reject": {
         "title": "Reject {name}",
@@ -11357,14 +11359,14 @@
           "api": "Moves send nothing."
         },
         "automatic": {
-          "single": "Dragging a card on the board sends the update after the wait. Where a confirmation offers the email (candidate page, pipeline list), it is switched off to start with and your choice applies.",
-          "bulk": "The confirmation offers to email the candidates, switched off to start with: your choice applies.",
+          "single": "The board, the candidate page and the pipeline list send the update after the wait, and you can stop it until then. Where a confirmation appears, the email starts switched on.",
+          "bulk": "The confirmation starts switched on and says how many will be emailed. You can switch it off, or stop the emails during the wait.",
           "automations": "A step that moves a candidate sends the update after the wait.",
           "api": "A move sends the update after the wait."
         },
         "never": {
-          "single": "Nothing is sent. If a screen still offers the email, choosing it is refused.",
-          "bulk": "Nothing is sent. Asking to send is refused and no candidate is moved.",
+          "single": "Nothing is sent and no screen offers the email. It says why, with a link for those who can change the rule.",
+          "bulk": "Nothing is sent. The confirmation says why and offers no email.",
           "automations": "Moves send nothing, and a move step cannot override this.",
           "api": "Moves send nothing. A request to email the update is refused."
         },
@@ -11423,7 +11425,7 @@
         "leaveLegacy": {
           "title": "Use “{rule}” from now on?",
           "ask": "Moves by the API, MCP and automations will stop emailing candidates. You cannot go back to “As before”.",
-          "automatic": "Board drags will start emailing candidates without asking. Moves by the API, MCP and automations will send after the wait. You cannot go back to “As before”.",
+          "automatic": "Board drags will start emailing candidates without asking, and confirmations will start with the email switched on. Moves by the API, MCP and automations will send after the wait. You cannot go back to “As before”.",
           "never": "No stage update will be sent from anywhere unless a job or stage has its own rule. You cannot go back to “As before”.",
           "confirm": "Change the rule"
         },
@@ -11448,6 +11450,55 @@
           "load": "The stage email rules could not be loaded.",
           "save": "The rule could not be saved. Try again.",
           "conflict": "Someone else changed this rule. The current one is shown."
+        }
+      },
+      "movePreview": {
+        "checking": "Checking who will be told…",
+        "failed": "Couldn't check who will be told. The move still follows the workspace rule.",
+        "onByRule": "Stage emails are automatic, so this starts on. {minutes, plural, =0 {It is sent right away.} one {It is sent after # minute, and you can stop it.} other {It is sent after # minutes, and you can stop it.}}",
+        "off": "Nobody is emailed: stage emails are turned off here.",
+        "nobody": "Nobody is emailed about this move.",
+        "changeRule": "Change the rule",
+        "blocked": "{count, plural, one {# application cannot be moved, so nothing will move. Take it out of the selection.} other {# applications cannot be moved, so nothing will move. Take them out of the selection.}}",
+        "toldNone": "No candidate is emailed.",
+        "toldNow": "{count, plural, one {# candidate is emailed right away.} other {# candidates are emailed right away.}}",
+        "toldLater": "{count, plural, one {# candidate is emailed in {minutes, plural, one {# minute} other {# minutes}}.} other {# candidates are emailed in {minutes, plural, one {# minute} other {# minutes}}.}}",
+        "notEmailed": "{count, plural, one {# not emailed: {reason}.} other {# not emailed: {reason}.}}",
+        "team": "{count, plural, =0 {No teammate is notified.} one {# teammate is notified in Harly.} other {# teammates are notified in Harly.}}",
+        "noProvider": "No email provider is set up, so nothing is sent yet.",
+        "details": "Who will be told",
+        "hiddenPerson": "A candidate you can't open",
+        "unchanged": "Already in this stage",
+        "rowTold": "Will be emailed",
+        "rowNotChosen": "Not emailed unless you turn it on",
+        "rowNot": "Not emailed: {reason}",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {pages}",
+        "fromTeam": "From {name}",
+        "fromPerson": "From you, or your workspace address",
+        "masked": "Identities are hidden in this workspace, so no address is shown and the email uses an invented name.",
+        "showEmail": "Show the email",
+        "hideEmail": "Hide the email",
+        "frameTitle": "Email to the candidate",
+        "teamTitle": "Team",
+        "teamMore": "and {count} more",
+        "cannotMove": {
+          "no_access": "Cannot be moved: not found, or out of your access",
+          "other_job": "Cannot be moved: it belongs to another job"
+        },
+        "reasons": {
+          "policy_never": "stage emails are turned off here",
+          "stage_off": "this stage does not suggest emailing candidates",
+          "not_forward": "not a forward move",
+          "offer_not_sent": "no offer has been sent yet",
+          "needs_choice": "only sent when someone chooses to",
+          "caller_skipped": "you chose not to send it",
+          "no_address": "no email address",
+          "suppressed": "their address blocks this email",
+          "rejection_not_told": "their rejection email was cancelled",
+          "status_hidden": "this workspace hides application status from candidates",
+          "not_applicable": "nothing changes for them"
         }
       }
     },
@@ -12924,7 +12975,25 @@
         "movedToast": "Moved to {stage}",
         "emailCandidateAction": "Email candidate",
         "emailCandidateSent": "Update emailed to {subject}.",
-        "emailCandidateFailed": "Couldn't email the candidate."
+        "emailCandidateFailed": "Couldn't email the candidate.",
+        "moveEmail": {
+          "waitingOne": "Moved to {stage}. {name} gets an email in {minutes, plural, one {# minute} other {# minutes}}.",
+          "waitingMany": "Moved to {stage}. {count, plural, one {# candidate gets} other {# candidates get}} an email in {minutes, plural, one {# minute} other {# minutes}}.",
+          "stop": "Don't send",
+          "stopped": "{count, plural, one {The email was not sent.} other {# emails were not sent.}}",
+          "tooLate": "Too late for {late, plural, one {# email} other {# emails}}. Not sent: {stopped}.",
+          "stopFailed": "Couldn't stop the email.",
+          "offOne": "Moved to {stage}. {name} is not emailed: stage emails are off here.",
+          "offMany": "Moved to {stage}. Nobody is emailed: stage emails are off here.",
+          "changeRule": "Change the rule",
+          "sending": "Moved to {stage}. {count, plural, one {The candidate is being emailed.} other {# candidates are being emailed.}}",
+          "skipped": {
+            "offer_not_sent": "Moved to {stage}. Not emailed: {count}, no offer sent yet.",
+            "no_address": "Moved to {stage}. Not emailed: {count}, no email address.",
+            "suppressed": "Moved to {stage}. Not emailed: {count}, the address blocks this email.",
+            "status_hidden": "Moved to {stage}. Not emailed: {count}, application status is hidden from candidates."
+          }
+        }
       },
       "confirmation": {
         "hireTitle": "Hire {count, plural, one {# application} other {# applications}}?",

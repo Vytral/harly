@@ -29,6 +29,8 @@ import {
 import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { showMoveNotice } from "@/features/comms/move-email-toast";
+import { moveNoticeToast, type MoveNoticeToast } from "@/features/comms/move-report";
 import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
 import { PipelineFilters, usePipelineSearch } from "@/features/pipeline/PipelineFilters";
 import { ALL_STAGES, PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
@@ -136,6 +138,7 @@ export function PipelineList({
   const tGate = useTranslations("features.applications.gating");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const tStages = useTranslations("labels.pipeline.stages");
+  const tBoard = useTranslations("labels.pipeline.board");
   const selectAllId = useId();
   const [isPending, startTransition] = useTransition();
 
@@ -228,11 +231,19 @@ export function PipelineList({
     });
   }
 
-  function finish(result: { success: boolean; error?: string }, kind: "moved" | "updated", count: number) {
+  function finish(
+    result: { success: boolean; error?: string },
+    kind: "moved" | "updated",
+    count: number,
+    notice: MoveNoticeToast | null = null,
+  ) {
     if (result.success) {
-      toast.success(
-        kind === "moved" ? t("movedCount", { count }) : t("updatedCount", { count }),
-      );
+      if (notice) showMoveNotice(notice);
+      else {
+        toast.success(
+          kind === "moved" ? t("movedCount", { count }) : t("updatedCount", { count }),
+        );
+      }
       setSelected(new Set());
       router.refresh();
     } else {
@@ -310,8 +321,8 @@ export function PipelineList({
       void applyStatus(ids, outcome);
       return;
     }
-    // A move never emails the candidate unless the recruiter opts in; a stage
-    // that suggests an email (forward move) asks first.
+    // A stage that suggests an email (forward move) confirms first: there the
+    // recruiter sees what the workspace rule will do and can change it.
     const offersEmail = ids.some((id) =>
       stageMoveOffersEmail({
         fromOrder: stages.find((s) => s.id === applicationsById.get(id)?.currentStageId)?.order ?? null,
@@ -334,7 +345,21 @@ export function PipelineList({
         workspaceId,
         notifyCandidate,
       });
-      finish(result, "moved", ids.length);
+      const [only] = ids.length === 1 ? [applicationsById.get(ids[0]!)] : [];
+      const notice = result.success
+        ? moveNoticeToast(
+            result.candidateEmail,
+            {
+              workspaceId,
+              stage: stageLabel(stage.name, tStages),
+              ...(only
+                ? { name: `${only.candidateFirstName} ${only.candidateLastName}` }
+                : {}),
+            },
+            tBoard,
+          )
+        : null;
+      finish(result, "moved", ids.length, notice);
       setEmailMove(null);
     });
   }
