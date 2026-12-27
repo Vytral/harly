@@ -68,6 +68,8 @@ const TYPES = new Set([
   "interview_booked",
   "interview_candidate_moved",
   "interview_candidate_canceled",
+  "ai_budget_threshold",
+  "bulk_stopped",
   "bulk_completed",
   "import_finished",
   "feedback_requested",

@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- AI usage and limits, under Settings, AI: tokens by month, feature, model and job, a test of the model with made-up data, and a monthly token limit for every AI feature. Owners and admins are told at 80% and at the limit. At the limit, evaluations use the rules and say so, and drafts, summaries and chat explain why they stopped. Without a limit nothing changes.
 - The application form no longer loses what a candidate typed: it stays in their browser through a reload or a lost connection, and they can turn that off. If your workspace can send email, candidates can also save an unfinished application and get a link that works once. Those drafts and their files are deleted after 14 days. This needs the `candidate-care` scheduled job.
 - The application form shows upload progress, says when the connection is gone and, on phones, counts what is still missing.
 - Candidates can move or cancel an interview they booked themselves, from the same link, within the rules you set: whether they may, how many times and until when. The team is told, and sees who changed what and why. Outside those rules, the page lets them write to the team instead.
@@ -80,6 +81,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- Automatic evaluation can be switched on without an AI provider; it uses the rules.
+- German addresses people as "du" and Dutch as "je" everywhere.
+- Settings no longer accepts password as the only way into the portal when outgoing email is not set up: new candidates could not have entered.
 - Details read from a resume are shown to the candidate for review before they fill the form. When AI reads the resume, the form says so and offers to read it without AI.
 - If the job's questions or the privacy text change while somebody has the form open, it asks them to reload instead of accepting outdated answers.
 - Emails about an interview the candidate booked include a link to change or cancel it, and show the time in the zone the candidate last chose.
@@ -97,6 +101,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Privacy: a candidate's own data download no longer includes mail between teammates kept in the same conversation. It says how many messages were left out.
+- AI provider problems with OpenAI, Anthropic and Google are recorded again, so Settings and the dashboard show a rejected key or an unknown model.
+- The Cloudflare Worker build fits under the 64 MiB limit again.
+- Links into editors no longer download the editor before it is opened.
+- Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.
 - Editing an interview no longer overwrites a change somebody else made at the same moment.
 - An event delivered twice no longer uses up an automation's runs per minute.
 - Harly could stop responding until restarted when many automation runs started at once, for example after a bulk stage change. This affected installations from 0.2.0 on that use automations.

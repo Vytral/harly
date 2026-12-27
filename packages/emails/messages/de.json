@@ -376,6 +376,8 @@
       "interview_booked": "Interview selbst gebucht",
       "interview_candidate_moved": "Interview selbst verschoben",
       "interview_candidate_canceled": "Interview selbst abgesagt",
+      "ai_budget_threshold": "KI-Token-Limit fast oder ganz ausgeschöpft",
+      "bulk_stopped": "Sammelaktion von der Administration gestoppt",
       "bulk_completed": "Sammelaktion abgeschlossen",
       "import_finished": "Import abgeschlossen",
       "interview_times_needed": "Interviewtermine benötigt",

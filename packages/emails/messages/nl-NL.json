@@ -376,6 +376,8 @@
       "interview_booked": "Gesprek geboekt door de kandidaat",
       "interview_candidate_moved": "Gesprek verplaatst door de kandidaat",
       "interview_candidate_canceled": "Gesprek geannuleerd door de kandidaat",
+      "ai_budget_threshold": "Limiet voor AI-tokens bijna of helemaal bereikt",
+      "bulk_stopped": "Bulkactie gestopt door een beheerder",
       "bulk_completed": "Bulkactie afgerond",
       "import_finished": "Import afgerond",
       "interview_times_needed": "Tijden voor het gesprek nodig",
