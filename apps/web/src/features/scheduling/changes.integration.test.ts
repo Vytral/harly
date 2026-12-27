@@ -347,7 +347,8 @@ describe.skipIf(!runPipelineIntegration)("candidate reschedules and cancels (dat
 
     it("counts its own interview out of the daily limit", async () => {
       await db.insert(interviewerAvailability).values({ workspaceId: fx.workspaceId, userId: ana, maxPerDay: 1 });
-      const booking = await booked();
+      // Never the last day offered: that one may have a single time left on it.
+      const booking = await booked({}, 40);
       const sameDay = booking.slots.find((slot) => slot.slice(0, 10) === booking.startsAt.slice(0, 10))!;
       expect(sameDay).toBeDefined();
       expect((await move(booking, sameDay)).status).toBe("moved");
