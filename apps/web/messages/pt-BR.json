@@ -105,7 +105,10 @@
       "markRead": "Marcar como lida",
       "deleteNotification": "Excluir notificação",
       "delete": "Excluir",
-      "seeAll": "Ver todas"
+      "seeAll": "Ver todas",
+      "loading": "Carregando notificações",
+      "loadFailed": "Não foi possível carregar as notificações.",
+      "retry": "Tentar novamente"
     },
     "settingsNav": {
       "organization": "Organização",
@@ -16135,7 +16138,8 @@
       "feedbackReminder": {
         "title": "{actor} está esperando seu feedback sobre {candidateName}",
         "body": "{job}"
-      }
+      },
+      "hiddenName": "[nome oculto]"
     },
     "onboarding": {
       "checklist": {

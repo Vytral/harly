@@ -105,7 +105,10 @@
       "markRead": "Markeren als gelezen",
       "deleteNotification": "Melding verwijderen",
       "delete": "Verwijderen",
-      "seeAll": "Alles bekijken"
+      "seeAll": "Alles bekijken",
+      "loading": "Meldingen laden",
+      "loadFailed": "Meldingen laden is niet gelukt.",
+      "retry": "Opnieuw proberen"
     },
     "settingsNav": {
       "organization": "Organisatie",
@@ -16135,7 +16138,8 @@
       "feedbackReminder": {
         "title": "{actor} wacht op je feedback over {candidateName}",
         "body": "{job}"
-      }
+      },
+      "hiddenName": "[naam verborgen]"
     },
     "onboarding": {
       "checklist": {

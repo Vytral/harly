@@ -105,7 +105,10 @@
       "markRead": "Als gelesen markieren",
       "deleteNotification": "Benachrichtigung löschen",
       "delete": "Löschen",
-      "seeAll": "Alle ansehen"
+      "seeAll": "Alle ansehen",
+      "loading": "Benachrichtigungen werden geladen",
+      "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -16135,7 +16138,8 @@
       "feedbackReminder": {
         "title": "{actor} wartet auf dein Feedback zu {candidateName}",
         "body": "{job}"
-      }
+      },
+      "hiddenName": "[Name ausgeblendet]"
     },
     "onboarding": {
       "checklist": {
