@@ -35,7 +35,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
   const one = (key: string) => [params[key]].flat()[0];
   const view = one("view") === "board" ? "board" : "list";
   const { organization: workspace } = await getWorkspaceContext();
-  const [data, aiStatus, canEditJobs, canAssignOwner, canFollowUp, savedViews, canAskFeedback] = await Promise.all([
+  const [data, aiStatus, canEditJobs, canAssignOwner, canFollowUp, savedViews, canAskFeedback, canSchedule] = await Promise.all([
     getPipelineData(one("jobId") ?? one("job"), { search: params, view, stage: one("stage") }),
     getWorkspaceAiStatus(workspace.id),
     can("jobs:edit"),
@@ -43,6 +43,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
     can("tasks:write"),
     listMySavedViews("pipeline"),
     can("collab:write"),
+    can("interviews:manage"),
   ]);
 
   if (data.kind === "empty") {
@@ -128,6 +129,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           canAssignOwner={canAssignOwner}
           canFollowUp={canFollowUp}
           canAskFeedback={canAskFeedback}
+          canSchedule={canSchedule}
         />
       ) : (
         <PipelineBoard

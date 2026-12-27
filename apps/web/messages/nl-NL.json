@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "De foto uit het cv gebruiken",
             "keywords": "foto uit het cv, cv-foto, foto van de kandidaat"
+          },
+          "interviewTypes": {
+            "title": "Gesprekstypen",
+            "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
           }
         },
         "portal": {
@@ -3023,7 +3027,8 @@
       "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
-      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
     }
   },
   "candidateEmailPreference": {
@@ -11916,7 +11921,8 @@
           "revoked": "Ingetrokken",
           "on_hold": "In de wacht (afwijzing volgt)",
           "closed": "Niet meer open",
-          "canceled": "Geannuleerd door de kandidaat"
+          "canceled": "Geannuleerd door de kandidaat",
+          "booked_by_team": "Door het team geboekt"
         },
         "fields": {
           "application": "Sollicitatie",
@@ -11950,9 +11956,87 @@
           "application_closed": "Voor deze sollicitatie of vacature zijn geen gesprekken meer mogelijk.",
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
-          "failed": "Er ging iets mis. Probeer het opnieuw."
+          "failed": "Er ging iets mis. Probeer het opnieuw.",
+          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
         },
-        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}"
+        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
+        "bookForThem": "Namens kandidaat boeken",
+        "offeredHeld": "{count, plural, one {# tijd voorgesteld en vastgehouden} other {# tijden voorgesteld en vastgehouden}}",
+        "offeredOnly": "{count, plural, one {# tijd voorgesteld} other {# tijden voorgesteld}}",
+        "peopleGone": "Niet meer in het team of geschorst: {names}. Wijzig de uitnodiging of trek haar in.",
+        "onHoldNote": "Een afwijzing is nog niet verstuurd. De link blijft werken tot de kandidaat is ingelicht.",
+        "revokeOnHold": "De afwijzing is nog niet naar deze kandidaat verstuurd. Nu intrekken sluit de link voordat die is ingelicht, en dat kan opvallen. Vastgehouden tijden komen vrij."
+      },
+      "dialog": {
+        "tabsLabel": "Manier van plannen",
+        "menu": "Gesprek plannen",
+        "tabs": {
+          "manual": "Zelf tijd kiezen",
+          "choose": "Kandidaat kiest",
+          "offer": "Tijden voorstellen"
+        },
+        "hint": {
+          "choose": "De kandidaat ziet alle vrije tijden en kiest er een. Daarna wordt het gesprek aangemaakt.",
+          "offer": "Kies maximaal tien tijden. De kandidaat kiest er een van."
+        },
+        "freeTimes": "Wanneer alle gekozen personen vrij zijn",
+        "choosePeople": "Kies een interviewer om vrije tijden te zien. Je kunt hierboven ook zelf een tijd invullen.",
+        "loading": "Vrije tijden zoeken…",
+        "loadFailed": "De vrije tijden konden niet worden geladen. Je kunt nog steeds een tijd invullen.",
+        "freeCount": "{count, plural, =0 {Geen vrije tijd in de komende vier weken} one {# vrije tijd in de komende vier weken} other {# vrije tijden in de komende vier weken}}",
+        "day": "Dag",
+        "timesOn": "Tijden op {date}",
+        "clockChange": "Op deze dag verzet de klok, daarom staat bij elke tijd de afwijking.",
+        "held": "Deze tijd is door een openstaande uitnodiging gereserveerd voor: {names}. Je kunt toch plannen.",
+        "timeZones": "Hetzelfde moment in elke tijdzone",
+        "you": "Jij",
+        "candidate": "Kandidaat",
+        "zoneUnknown": "Tijdzone onbekend",
+        "offeredCount": "Voorgestelde tijden ({count} van {max})",
+        "offeredNone": "Bekijk de beschikbare tijden en vink aan welke je voorstelt.",
+        "removeTime": "{time} verwijderen",
+        "hold": "Deze tijden vasthouden",
+        "holdHint": "De interviewers worden op deze tijden aan niemand anders aangeboden tot de kandidaat boekt, je de uitnodiging wijzigt of intrekt, of ze verloopt. Handmatig plannen blijft mogelijk.",
+        "onBehalf": "Je boekt namens de kandidaat. Plannen sluit de uitnodiging."
+      },
+      "types": {
+        "title": "Gesprekstypen",
+        "description": "Herbruikbare instellingen voor uitnodigingen: wie deelneemt, hoelang en wanneer tijden worden aangeboden. Een type wijzigen verandert verzonden uitnodigingen nooit.",
+        "add": "Type toevoegen",
+        "empty": "Nog geen gesprekstypen.",
+        "addStarters": "Drie starttypen toevoegen",
+        "startersHint": "Screening, technisch en eindgesprek. Jij staat als interviewer; pas dat per type aan.",
+        "starters": {
+          "screening": "Screeningsgesprek",
+          "technical": "Technisch gesprek",
+          "final": "Eindgesprek"
+        },
+        "minutes": "{count} min",
+        "usedBy": "standaard voor {jobs, plural, one {# vacature} other {# vacatures}} en {stages, plural, one {# fase} other {# fasen}}",
+        "peopleGone": "Iemand in dit type zit niet meer in het team of is geschorst. Bewerk het.",
+        "edit": "Bewerken",
+        "editNamed": "{name} bewerken",
+        "archive": "Archiveren",
+        "archiveNamed": "{name} archiveren",
+        "archiveTitle": "Dit gesprekstype archiveren?",
+        "archiveDescription": "Het kan niet meer worden gekozen en is geen standaard meer. Verzonden uitnodigingen blijven zoals ze zijn.",
+        "addTitle": "Nieuw gesprekstype",
+        "editTitle": "Gesprekstype bewerken",
+        "editorDescription": "Vult nieuwe uitnodigingen in. Verzonden uitnodigingen houden hun eigen kopie.",
+        "name": "Interne naam",
+        "save": "Type opslaan",
+        "stepMins": "Starttijd om de",
+        "provider": "Videolink",
+        "candidateChanges": "Wat de kandidaat na het boeken mag wijzigen",
+        "canReschedule": "Mag een andere tijd kiezen",
+        "canCancel": "Mag annuleren",
+        "maxReschedules": "Aantal keer verplaatsen",
+        "cutoffHours": "Geen wijzigingen binnen (uren ervoor)",
+        "stageLabel": "Gesprekstype in deze fase",
+        "followJob": "Zoals de vacature",
+        "jobLabel": "Standaard gesprekstype voor deze vacature",
+        "noDefault": "Geen",
+        "defaultFailed": "Opslaan is mislukt. Probeer het opnieuw."
       }
     },
     "candidateFilters": {
@@ -17541,7 +17625,9 @@
         "canceledBody": "Je sollicitatiegesprek is geannuleerd.",
         "candidateOverlap": "Deze kandidaat heeft op een overlappend tijdstip al een ander gesprek.",
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
-        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien."
+        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
+        "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
       },
       "apiSideEffects": {
         "notifications": {

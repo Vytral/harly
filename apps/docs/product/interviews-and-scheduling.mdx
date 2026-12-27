@@ -28,9 +28,15 @@ cannot create the external event.
 
 ## Schedule an interview
 
+The scheduling dialog has three tabs: **Pick a time** (below),
+[**Candidate chooses**](#let-the-candidate-choose-a-time) and
+[**Offer specific times**](#offer-specific-times). If you close it with
+unfinished changes, Harly asks first.
+
 <Steps>
   <Step title="Open the application">
-    From the [pipeline](/product/candidates-and-pipeline) or candidate record,
+    From the candidate record, the menu of a row in the
+    [pipeline](/product/candidates-and-pipeline) list, or a review session,
     choose **Schedule interview**.
   </Step>
   <Step title="Set the details">
@@ -56,6 +62,19 @@ cannot create the external event.
 
 Only applications that are still active can take an interview: Harly refuses to
 schedule on a rejected, hired, or withdrawn application.
+
+### Free times while you schedule
+
+Once you choose an interviewer, **Pick a time** lists when everyone chosen is
+free in the next four weeks, from their [interview
+availability](#interview-availability), their limits, Harly interviews, held
+times and the candidate's other interviews. Picking one fills in the date and
+time. You can still type any other time: availability never limits scheduling by
+hand, and Harly only warns if a time is held by an invitation.
+
+The picked time is shown in your time zone, each interviewer's and the
+candidate's, with the offset in force on that day. When Harly does not know the
+candidate's time zone it says so. Calendars outside Harly are not read.
 
 ### Panels
 
@@ -83,7 +102,8 @@ edits it.
 
 ## Let the candidate choose a time
 
-On a candidate's **Interviews** tab, **Let the candidate choose a time** sends a
+**Candidate chooses** in the scheduling dialog, or **Let the candidate choose a
+time** on a candidate's **Interviews** tab, sends a
 link where they pick one of the free times. Booking creates the interview, with
 the same emails, calendar file, video link and notifications as one you
 schedule by hand. It needs only Harly: no calendar provider and no candidate
@@ -113,6 +133,41 @@ interviews and each person's daily and weekly limits.
   Calendar or Outlook does not block a time. Keep availability and time off up
   to date in Harly.
 </Warning>
+
+### Offer specific times
+
+**Offer specific times** sends the same kind of link, offering only the times you
+tick (up to ten). With **Hold these times** (on unless you untick it) the
+interviewers are not offered to anyone else at those times. Everyone who must
+attend is held, plus one person of a "one of" group. A held time counts toward
+the daily and weekly limits, once per invitation.
+
+The times are released when the candidate books, when you change or revoke the
+invitation, when it expires, or when the application or job closes. If a chosen
+time stops being free before you send, Harly refuses the whole invitation so you
+can pick again. While a rejection email is delayed, holds stay in place.
+
+### Interview types
+
+In **Settings → Hiring process → Interview types** (needs **Edit settings** and
+**Manage interviews**), save settings you reuse: who attends, duration, notice,
+buffers, link lifetime, message, and what the candidate may change afterwards.
+While there are none, **Add three starting types** creates screening, technical
+and final types with you as the interviewer. Nothing is created unless you ask.
+
+A job can have a default type, and a stage can have its own, both in the
+pipeline stage editor (needs **Edit jobs**). A new invitation starts with the
+stage's type, else the job's, else none, and you can change it. Editing or
+archiving a type never changes invitations already sent. Archiving removes it as
+a default. If someone in a type or an open invitation leaves the workspace or is
+suspended, Harly says so; they are never offered.
+
+### Book for the candidate
+
+On an open or expired invitation, **Book for them** opens **Pick a time** filled
+in from the invitation. Scheduling creates the interview and closes the
+invitation, which then shows **Booked by the team**. If the candidate booked in
+the meantime, Harly refuses, so they never get two interviews.
 
 ### What the candidate does
 
@@ -162,7 +217,7 @@ reschedule** in the portal.
 ### Pending invitations
 
 **Calendars → Invitations** lists them: waiting, asked for other times, booked,
-expired, revoked, on hold or no longer open. You can copy the link, send it
+booked by the team, expired, revoked, on hold or no longer open. You can copy the link, send it
 again, change who, how long or until when (the link stays the same), or revoke
 it. An application has one open invitation per interview type.
 

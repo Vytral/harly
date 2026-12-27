@@ -86,6 +86,7 @@ describe("stage settings shared save", () => {
       "sla",
       "candidate-next-step",
       "candidate-response-days",
+      "interview-type",
     ]);
     expect(ids("hired")).toEqual(["public-name"]);
   });

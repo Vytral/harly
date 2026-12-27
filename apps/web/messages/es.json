@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "Usar la foto del currículum",
             "keywords": "foto del currículum, imagen del CV, foto del candidato"
+          },
+          "interviewTypes": {
+            "title": "Tipos de entrevista",
+            "keywords": "plantilla de entrevista, programación, duración, panel, autoagenda"
           }
         },
         "portal": {
@@ -3023,7 +3027,8 @@
       "candidateMessageHint": "Se muestra en la invitación y en el evento del calendario.",
       "notesHint": "Solo las ve tu equipo. Nunca se envían al candidato.",
       "notifyCandidate": "Avisar al candidato de los cambios",
-      "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos."
+      "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos.",
+      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio."
     }
   },
   "candidateEmailPreference": {
@@ -11916,7 +11921,8 @@
           "revoked": "Revocada",
           "on_hold": "En espera (rechazo pendiente)",
           "closed": "Ya no está abierta",
-          "canceled": "Cancelada por el candidato"
+          "canceled": "Cancelada por el candidato",
+          "booked_by_team": "Reservada por el equipo"
         },
         "fields": {
           "application": "Candidatura",
@@ -11950,9 +11956,87 @@
           "application_closed": "Esta candidatura o vacante ya no admite entrevistas.",
           "not_open": "La invitación ya no está abierta. Una entrevista reservada se cancela como entrevista.",
           "already_open": "Ya hay otra invitación abierta de este tipo.",
-          "failed": "Algo ha fallado. Vuelve a intentarlo."
+          "failed": "Algo ha fallado. Vuelve a intentarlo.",
+          "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles."
         },
-        "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}"
+        "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}",
+        "bookForThem": "Reservar en su nombre",
+        "offeredHeld": "{count, plural, one {# hora ofrecida y reservada} other {# horas ofrecidas y reservadas}}",
+        "offeredOnly": "{count, plural, one {# hora ofrecida} other {# horas ofrecidas}}",
+        "peopleGone": "Ya no están en el equipo o están suspendidas: {names}. Cambia o revoca la invitación.",
+        "onHoldNote": "Hay un rechazo que aún no se ha enviado. El enlace sigue funcionando hasta que se comunique.",
+        "revokeOnHold": "El rechazo de esta persona aún no se ha enviado. Si revocas ahora, el enlace se cierra antes de que se entere y puede notarlo. Las horas reservadas se liberan."
+      },
+      "dialog": {
+        "tabsLabel": "Cómo programar",
+        "menu": "Programar entrevista",
+        "tabs": {
+          "manual": "Elegir la hora",
+          "choose": "Elige la persona candidata",
+          "offer": "Ofrecer horas concretas"
+        },
+        "hint": {
+          "choose": "La persona candidata ve todas las horas libres y elige una. Entonces se crea la entrevista.",
+          "offer": "Elige hasta diez horas. La persona candidata escoge una de ellas."
+        },
+        "freeTimes": "Cuándo están libres todas las personas elegidas",
+        "choosePeople": "Elige quién entrevista para ver las horas libres. También puedes escribir cualquier hora arriba.",
+        "loading": "Buscando horas libres…",
+        "loadFailed": "No se han podido cargar las horas libres. Aun así puedes escribir una hora.",
+        "freeCount": "{count, plural, =0 {No hay horas libres en las próximas cuatro semanas} one {# hora libre en las próximas cuatro semanas} other {# horas libres en las próximas cuatro semanas}}",
+        "day": "Día",
+        "timesOn": "Horas del {date}",
+        "clockChange": "Este día cambia la hora, así que cada hora muestra su desfase.",
+        "held": "Esta hora está reservada por una invitación abierta para: {names}. Aun así puedes programarla.",
+        "timeZones": "El mismo momento en cada zona horaria",
+        "you": "Tú",
+        "candidate": "Persona candidata",
+        "zoneUnknown": "Zona horaria desconocida",
+        "offeredCount": "Horas ofrecidas ({count} de {max})",
+        "offeredNone": "Comprueba las horas disponibles y marca las que quieras ofrecer.",
+        "removeTime": "Quitar {time}",
+        "hold": "Reservar estas horas",
+        "holdHint": "Nadie más podrá reservar con estas personas a esas horas hasta que la persona candidata reserve, cambies o revoques la invitación, o caduque. Programar a mano sigue siendo posible.",
+        "onBehalf": "Reservas en nombre de la persona candidata. Al programar se cierra su invitación."
+      },
+      "types": {
+        "title": "Tipos de entrevista",
+        "description": "Ajustes reutilizables para invitaciones: quién asiste, cuánto dura y cuándo se ofrecen horas. Cambiar un tipo no altera las invitaciones ya enviadas.",
+        "add": "Añadir tipo",
+        "empty": "Aún no hay tipos de entrevista.",
+        "addStarters": "Añadir tres tipos iniciales",
+        "startersHint": "Criba, técnica y final. Quedas como entrevistador o entrevistadora; cámbialo en cada uno.",
+        "starters": {
+          "screening": "Llamada de criba",
+          "technical": "Entrevista técnica",
+          "final": "Entrevista final"
+        },
+        "minutes": "{count} min",
+        "usedBy": "por defecto en {jobs, plural, one {# puesto} other {# puestos}} y {stages, plural, one {# etapa} other {# etapas}}",
+        "peopleGone": "Alguien de este tipo ya no está en el equipo o está suspendido. Edítalo.",
+        "edit": "Editar",
+        "editNamed": "Editar {name}",
+        "archive": "Archivar",
+        "archiveNamed": "Archivar {name}",
+        "archiveTitle": "¿Archivar este tipo de entrevista?",
+        "archiveDescription": "Ya no se podrá elegir y deja de ser el predeterminado. Las invitaciones enviadas no cambian.",
+        "addTitle": "Nuevo tipo de entrevista",
+        "editTitle": "Editar tipo de entrevista",
+        "editorDescription": "Sirve para rellenar invitaciones nuevas. Las ya enviadas conservan su copia.",
+        "name": "Nombre interno",
+        "save": "Guardar tipo",
+        "stepMins": "Ofrecer un inicio cada",
+        "provider": "Enlace de vídeo",
+        "candidateChanges": "Qué puede cambiar la persona candidata después de reservar",
+        "canReschedule": "Puede elegir otra hora",
+        "canCancel": "Puede cancelar",
+        "maxReschedules": "Veces que puede moverla",
+        "cutoffHours": "Sin cambios en las horas previas",
+        "stageLabel": "Tipo de entrevista en esta etapa",
+        "followJob": "Igual que el puesto",
+        "jobLabel": "Tipo de entrevista por defecto del puesto",
+        "noDefault": "Ninguno",
+        "defaultFailed": "No se ha podido guardar. Inténtalo de nuevo."
       }
     },
     "candidateFilters": {
@@ -17541,7 +17625,9 @@
         "canceledBody": "Tu entrevista fue cancelada.",
         "candidateOverlap": "Este candidato ya tiene otra entrevista en un horario que se solapa.",
         "applicationClosed": "Esta postulación está rechazada, contratada o retirada, por lo que no se puede programar una entrevista.",
-        "calSyncFailed": "No se pudo actualizar la reserva de Cal.com. Revísala en Cal.com para que el horario y el candidato vean la hora correcta."
+        "calSyncFailed": "No se pudo actualizar la reserva de Cal.com. Revísala en Cal.com para que el horario y el candidato vean la hora correcta.",
+        "invitationNotOpen": "Esa invitación ya no está abierta. Puede que la persona ya haya reservado.",
+        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada."
       },
       "apiSideEffects": {
         "notifications": {
