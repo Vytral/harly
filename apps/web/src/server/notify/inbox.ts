@@ -474,6 +474,8 @@ export async function notifyInboxEvent(
 ): Promise<void> {
   // Editing a job is not news for the team; publishing and closing are.
   if (event === "job.updated") return;
+  // Nor is a new version of the scoring criteria; it is for integrations.
+  if (event === "criteria.published") return;
   try {
     const recipientIds = await resolveRecipients(
       workspaceId,

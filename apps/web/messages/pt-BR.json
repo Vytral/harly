@@ -11767,7 +11767,8 @@
         "offerWithdrawn": "Proposta retirada",
         "offerExpired": "Proposta expirada",
         "scorecardSubmitted": "Ficha de avaliação enviada",
-        "interviewNoShow": "O candidato não compareceu"
+        "interviewNoShow": "O candidato não compareceu",
+        "criteriaPublished": "Critérios de avaliação publicados"
       }
     },
     "esign": {
@@ -13839,6 +13840,31 @@
         "rubricNotFound": "Critério não encontrado.",
         "createRubricFailed": "Não foi possível criar o critério de avaliação.",
         "knockoutNeedsRequired": "O critério eliminatório exige importância obrigatória (“{key}”)."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Vaga não encontrada.",
+          "forbidden": "Você não tem permissão para alterar estes critérios.",
+          "conflict": "Outra pessoa alterou este rascunho. Recarregue para ver as alterações.",
+          "conflictBy": "{name} alterou este rascunho. Recarregue para ver as alterações.",
+          "no_draft": "Não há rascunho para trabalhar.",
+          "invalid": "Revise os critérios e tente novamente.",
+          "knockout_needs_required": "Somente um critério obrigatório pode forçar a recomendação “Não”.",
+          "unknown_question": "Um critério aponta para uma pergunta de candidatura que esta vaga não tem.",
+          "rate_limited": "Muitas sugestões de IA em pouco tempo. Tente novamente em alguns minutos."
+        },
+        "warnings": {
+          "age": "Esta redação pode se referir à idade.",
+          "graduation_year": "O ano de formatura pode funcionar como indício da idade.",
+          "gender": "Esta redação pode se referir ao gênero.",
+          "nationality": "Esta redação pode se referir à nacionalidade ou à origem étnica.",
+          "native_speaker": "“Falante nativo” pode funcionar como indício da origem nacional. Informe o nível de idioma necessário.",
+          "family": "Esta redação pode se referir à situação familiar ou à gravidez.",
+          "health": "Esta redação pode se referir à saúde ou a uma deficiência.",
+          "religion": "Esta redação pode se referir à religião.",
+          "appearance": "Esta redação pode se referir à aparência física.",
+          "culture_fit": "“Fit cultural” é subjetivo. Descreva o comportamento necessário."
+        }
       }
     },
     "matching": {

@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+/** Most criteria one job can carry: the model is asked about all of them. */
+export const MAX_CRITERIA = 30;
+
+export const CRITERION_TYPES = [
+  "skill",
+  "experience_years",
+  "education",
+  "language",
+  "certification",
+  "license_authorization",
+  "location_availability",
+  "domain_title",
+  "custom",
+] as const;
+export type CriterionInputType = (typeof CRITERION_TYPES)[number];
+
+export const ASSESSED_IN = ["application", "interview", "both"] as const;
+export type AssessedIn = (typeof ASSESSED_IN)[number];
+
 const provenanceSchema = z.object({
   sourceType: z.enum(["resume", "job_description", "application_qa", "candidate_profile"]),
   section: z.enum(["experience", "education", "skills", "summary", "certifications", "languages", "header", "other"]).optional(),
@@ -11,10 +30,16 @@ const provenanceSchema = z.object({
   pageNumber: z.number().int().positive().optional(),
 });
 
-export const evaluationCriterionInputSchema = z.object({
-  key: z.string().trim().min(1).max(80).regex(/^[a-z0-9][a-z0-9:_-]*$/i),
+const anchorSchema = z.string().trim().max(300);
+
+export const evaluationCriterionInputSchema = z.strictObject({
+  /** Stable across versions. Generated from the label when left out. */
+  key: z.string().trim().min(1).max(80).regex(/^[a-z0-9][a-z0-9:_-]*$/i).optional(),
   label: z.string().trim().min(1).max(120),
-  type: z.enum(["skill", "experience_years", "education"]),
+  type: z.preprocess(
+    (value) => (value === "experience_duration" ? "experience_years" : value),
+    z.enum(CRITERION_TYPES),
+  ),
   importance: z.enum(["required", "preferred"]),
   weight: z.number().int().min(1).max(100),
   aliases: z.array(z.string().trim().min(1).max(80)).max(20),
@@ -27,11 +52,38 @@ export const evaluationCriterionInputSchema = z.object({
   // knockout semantics (normalized in the action, mirroring applyRecruiterDecision).
   isKnockout: z.boolean().default(false),
   excluded: z.boolean().default(false),
+  /** Private guidance for evaluators and the model. */
+  description: z.string().trim().max(1000).nullable().optional(),
+  isPrivate: z.boolean().optional(),
+  assessedIn: z.enum(ASSESSED_IN).optional(),
+  anchors: z
+    .strictObject({
+      "1": anchorSchema.optional(),
+      "2": anchorSchema.optional(),
+      "3": anchorSchema.optional(),
+      "4": anchorSchema.optional(),
+    })
+    .nullable()
+    .optional(),
+  /** Id of the job's application question that answers this criterion. */
+  questionKey: z.string().trim().min(1).max(100).nullable().optional(),
 });
+
+export const criteriaListSchema = z
+  .array(evaluationCriterionInputSchema)
+  .min(1)
+  .max(MAX_CRITERIA)
+  .refine(
+    (criteria) => {
+      const keys = criteria.flatMap((item) => (item.key ? [item.key.toLowerCase()] : []));
+      return new Set(keys).size === keys.length;
+    },
+    { message: "Criterion keys must be unique." },
+  );
 
 export const evaluationRubricInputSchema = z.object({
   jobId: z.uuid(),
-  criteria: z.array(evaluationCriterionInputSchema).min(1).max(50),
+  criteria: criteriaListSchema,
 });
 
 export type EvaluationCriterionInput = z.infer<typeof evaluationCriterionInputSchema>;
@@ -40,7 +92,7 @@ export type EvaluationRubricInput = z.infer<typeof evaluationRubricInputSchema>;
 export interface EffectiveRubricCriterion {
   key: string;
   label: string;
-  type: EvaluationCriterionInput["type"];
+  type: CriterionInputType;
   importance: EvaluationCriterionInput["importance"];
   weight: number;
   aliases: string[];
@@ -49,6 +101,25 @@ export interface EffectiveRubricCriterion {
   minimumEducationLevelRank: number | null;
   isKnockout: boolean;
   excluded: boolean;
+  description: string | null;
+  isPrivate: boolean;
+  assessedIn: AssessedIn;
+  anchors: Record<string, string> | null;
+  questionKey: string | null;
+}
+
+/** A key that the engine, the AI and reviews can use for this label. */
+export function criterionKeyFrom(value: string): string {
+  const slug = value
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/\+/g, "plus")
+    .replace(/#/g, "sharp")
+    .replace(/[^a-z0-9:_]+/g, "-")
+    .replace(/^[-:_]+|-+$/g, "")
+    .slice(0, 70);
+  return slug || "criterion";
 }
 
 /**
@@ -60,10 +131,14 @@ export function validateRubricGates(
   criteria: EvaluationCriterionInput[],
   t: (key: string, values: { key: string }) => string,
 ): string | null {
-  const invalid = criteria.find(
+  const invalid = findInvalidGate(criteria);
+  return invalid ? t("knockoutNeedsRequired", { key: invalid.key ?? invalid.label }) : null;
+}
+
+export function findInvalidGate(criteria: EvaluationCriterionInput[]) {
+  return criteria.find(
     (criterion) => !criterion.excluded && criterion.isKnockout && criterion.importance !== "required",
   );
-  return invalid ? t("knockoutNeedsRequired", { key: invalid.key }) : null;
 }
 
 /**
@@ -79,8 +154,11 @@ export function toEffectiveCriterion(criterion: EvaluationCriterionInput): Effec
     criterion.type === "education"
       ? (criterion.minimumEducationLevelRank ?? criterion.minimumValue ?? null)
       : null;
+  const anchors = Object.fromEntries(
+    Object.entries(criterion.anchors ?? {}).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  );
   return {
-    key: criterion.key,
+    key: criterion.key ?? criterionKeyFrom(criterion.label),
     label: criterion.label,
     type: criterion.type,
     importance: excluded ? "required" : criterion.importance,
@@ -91,5 +169,23 @@ export function toEffectiveCriterion(criterion: EvaluationCriterionInput): Effec
     minimumEducationLevelRank: educationRank,
     isKnockout: excluded || criterion.isKnockout,
     excluded,
+    description: criterion.description || null,
+    isPrivate: criterion.isPrivate ?? false,
+    assessedIn: criterion.assessedIn ?? "both",
+    anchors: Object.keys(anchors).length > 0 ? anchors : null,
+    questionKey: criterion.questionKey ?? null,
   };
+}
+
+/** Effective criteria with a unique key each; keys already given are kept. */
+export function toEffectiveCriteria(criteria: EvaluationCriterionInput[]): EffectiveRubricCriterion[] {
+  const taken = new Set(criteria.flatMap((item) => (item.key ? [item.key.toLowerCase()] : [])));
+  return criteria.map((item) => {
+    if (item.key) return toEffectiveCriterion(item);
+    const base = criterionKeyFrom(item.label);
+    let key = base;
+    for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
+    taken.add(key);
+    return toEffectiveCriterion({ ...item, key });
+  });
 }

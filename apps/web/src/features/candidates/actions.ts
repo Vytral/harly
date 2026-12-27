@@ -30,6 +30,7 @@ import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
+import { jobHasPrivateCriteria } from "@/features/evaluations/published-criteria";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -1802,6 +1803,7 @@ export async function generateEmailDraftAction(input: {
       firstName: candidates.firstName,
       lastName: candidates.lastName,
       jobTitle: jobs.title,
+      jobId: jobs.id,
       stageName: jobStages.name,
     })
     .from(candidates)
@@ -1950,7 +1952,10 @@ export async function generateEmailDraftAction(input: {
       senderName: user.name,
       aiScore: evalRow?.score ?? null,
       aiRecommendation: evalRow?.recommendation ?? null,
-      aiEvaluationSummary: evalRow?.summary ?? null,
+      // The stored summary can name a private criterion.
+      aiEvaluationSummary: (row.jobId && (await jobHasPrivateCriteria(workspace.id, row.jobId)))
+        ? null
+        : (evalRow?.summary ?? null),
       additionalInstructions: parsed.data.additionalInstructions ?? null,
       threadSubject,
       messages: threadContext,

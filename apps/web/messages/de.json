@@ -11767,7 +11767,8 @@
         "offerWithdrawn": "Angebot zurückgezogen",
         "offerExpired": "Angebot abgelaufen",
         "scorecardSubmitted": "Bewertungsbogen abgegeben",
-        "interviewNoShow": "Kandidat nicht erschienen"
+        "interviewNoShow": "Kandidat nicht erschienen",
+        "criteriaPublished": "Bewertungskriterien veröffentlicht"
       }
     },
     "esign": {
@@ -13839,6 +13840,31 @@
         "rubricNotFound": "Bewertungsbogen nicht gefunden.",
         "createRubricFailed": "Bewertungsbogen konnte nicht erstellt werden.",
         "knockoutNeedsRequired": "K.-o.-Kriterium erfordert die Wichtigkeit „Erforderlich“ („{key}“)."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Stelle nicht gefunden.",
+          "forbidden": "Du darfst diese Kriterien nicht ändern.",
+          "conflict": "Jemand anderes hat diesen Entwurf geändert. Lade neu, um die Änderungen zu sehen.",
+          "conflictBy": "{name} hat diesen Entwurf geändert. Lade neu, um die Änderungen zu sehen.",
+          "no_draft": "Es gibt keinen Entwurf, mit dem gearbeitet werden kann.",
+          "invalid": "Prüfe die Kriterien und versuche es erneut.",
+          "knockout_needs_required": "Nur ein Muss-Kriterium kann die Empfehlung „Nein“ erzwingen.",
+          "unknown_question": "Ein Kriterium verweist auf eine Bewerbungsfrage, die es bei dieser Stelle nicht gibt.",
+          "rate_limited": "Zu viele KI-Vorschläge in kurzer Zeit. Versuche es in ein paar Minuten erneut."
+        },
+        "warnings": {
+          "age": "Diese Formulierung kann sich auf das Alter beziehen.",
+          "graduation_year": "Ein Abschlussjahr kann stellvertretend für das Alter stehen.",
+          "gender": "Diese Formulierung kann sich auf das Geschlecht beziehen.",
+          "nationality": "Diese Formulierung kann sich auf Staatsangehörigkeit oder ethnische Herkunft beziehen.",
+          "native_speaker": "„Muttersprache“ kann stellvertretend für die nationale Herkunft stehen. Nenne stattdessen das benötigte Sprachniveau.",
+          "family": "Diese Formulierung kann sich auf Familienstand oder Schwangerschaft beziehen.",
+          "health": "Diese Formulierung kann sich auf Gesundheit oder Behinderung beziehen.",
+          "religion": "Diese Formulierung kann sich auf die Religion beziehen.",
+          "appearance": "Diese Formulierung kann sich auf das Aussehen beziehen.",
+          "culture_fit": "„Cultural Fit“ ist subjektiv. Beschreibe stattdessen das benötigte Verhalten."
+        }
       }
     },
     "matching": {

@@ -11767,7 +11767,8 @@
         "offerWithdrawn": "Oferta retirada",
         "offerExpired": "Oferta vencida",
         "scorecardSubmitted": "Evaluación enviada",
-        "interviewNoShow": "El candidato no se presentó"
+        "interviewNoShow": "El candidato no se presentó",
+        "criteriaPublished": "Criterios de evaluación publicados"
       }
     },
     "esign": {
@@ -13839,6 +13840,31 @@
         "rubricNotFound": "No se encontró la rúbrica.",
         "createRubricFailed": "No se pudo crear la rúbrica de evaluación.",
         "knockoutNeedsRequired": "El criterio eliminatorio requiere la importancia Obligatorio (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "No se ha encontrado el empleo.",
+          "forbidden": "No tienes permiso para cambiar estos criterios.",
+          "conflict": "Otra persona ha cambiado este borrador. Recarga para ver sus cambios.",
+          "conflictBy": "{name} ha cambiado este borrador. Recarga para ver sus cambios.",
+          "no_draft": "No hay ningún borrador con el que trabajar.",
+          "invalid": "Revisa los criterios e inténtalo de nuevo.",
+          "knockout_needs_required": "Solo un criterio imprescindible puede forzar la recomendación «No».",
+          "unknown_question": "Un criterio remite a una pregunta del formulario que este empleo no tiene.",
+          "rate_limited": "Demasiadas sugerencias de IA en poco tiempo. Inténtalo de nuevo en unos minutos."
+        },
+        "warnings": {
+          "age": "Esta redacción puede referirse a la edad.",
+          "graduation_year": "El año de graduación puede funcionar como indicio de la edad.",
+          "gender": "Esta redacción puede referirse al género.",
+          "nationality": "Esta redacción puede referirse a la nacionalidad o al origen étnico.",
+          "native_speaker": "«Hablante nativo» puede funcionar como indicio del origen nacional. Indica mejor el nivel de idioma que necesitas.",
+          "family": "Esta redacción puede referirse a la situación familiar o al embarazo.",
+          "health": "Esta redacción puede referirse a la salud o a una discapacidad.",
+          "religion": "Esta redacción puede referirse a la religión.",
+          "appearance": "Esta redacción puede referirse al aspecto físico.",
+          "culture_fit": "El «encaje cultural» es subjetivo. Describe mejor la conducta que necesitas."
+        }
       }
     },
     "matching": {
