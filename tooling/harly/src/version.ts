@@ -91,6 +91,23 @@ export function compareSemver(left: string, right: string): number | null {
   return compareIdentifiers(a.pre, b.pre);
 }
 
+/** The first release whose data 0.6 cannot read as it is. */
+const needsPrepareBelow = [0, 7] as const;
+
+/**
+ * Whether installing `target` over `current` leaves the 0.6 code on newer data,
+ * which needs `harly downgrade prepare` first. Betas of 0.7 count as 0.7.
+ */
+export function crossesDowngradeBoundary(current: string, target: string): boolean {
+  const older = (value: string) => {
+    const version = parseSemver(value);
+    if (!version) return null;
+    return version.major < needsPrepareBelow[0] ||
+      (version.major === needsPrepareBelow[0] && version.minor < needsPrepareBelow[1]);
+  };
+  return older(current) === false && older(target) === true;
+}
+
 /** `sha256:91935a0b…` — enough to compare two deployments by eye. */
 export function shortDigest(reference: string): string {
   const digest = reference.split("@sha256:")[1];
