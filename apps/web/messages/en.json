@@ -5686,6 +5686,7 @@
         "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
         "skippedSample": "{count} sample candidates skipped.",
         "skippedSuppressed": "{count} skipped because they cannot be emailed right now.",
+        "skippedConsentEnded": "{count} skipped because their consent to be contacted expired or was withdrawn, and they have no active application.",
         "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {

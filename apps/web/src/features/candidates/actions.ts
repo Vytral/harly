@@ -1632,7 +1632,7 @@ const bulkEmailSchema = z.object({
   previewCandidateId: z.uuid().optional(),
 });
 
-export type BulkEmailSkipped = { sample: number; suppressed: number; missingValue: number };
+export type BulkEmailSkipped = { sample: number; suppressed: number; consentEnded: number; missingValue: number };
 
 type BulkEmailContext = {
   workspace: { id: string; name: string };
@@ -1752,7 +1752,7 @@ export async function sendBulkCandidateEmail(input: {
   skipped: BulkEmailSkipped;
 }> {
   const t = await getTranslations("server.candidates.actions");
-  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, missingValue: 0 };
+  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, consentEnded: 0, missingValue: 0 };
   const parsed = bulkEmailSchema.safeParse(input);
   if (!parsed.success) {
     return {

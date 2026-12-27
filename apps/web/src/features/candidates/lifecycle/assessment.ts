@@ -1,12 +1,11 @@
 import "server-only";
 
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import {
   candidateNotes,
   candidateReferrals,
   candidateTags,
-  db,
   poolEntries,
   scorecards,
   tasks,
@@ -33,7 +32,7 @@ export const assessmentLifecycle: CandidateLifecycle = {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("scorecards_candidate_id_candidates_id_fk"),
-      export: handled,
+      export: excluded(INTERNAL),
     },
     candidate_tags: {
       merge: handled,
@@ -107,36 +106,5 @@ export const assessmentLifecycle: CandidateLifecycle = {
         ),
       ),
     );
-  },
-  async export({ workspaceId, candidateId }) {
-    const cards = await db
-      .select({
-        applicationId: scorecards.applicationId,
-        stage: scorecards.stageName,
-        result: scorecards.rating,
-        criteria: scorecards.criteria,
-        createdAt: scorecards.createdAt,
-      })
-      .from(scorecards)
-      .where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId)))
-      .orderBy(asc(scorecards.createdAt), asc(scorecards.id));
-    return {
-      // Criterion names and results only: no comments, notes or names.
-      scorecards: cards.map(({ criteria, ...card }) => ({
-        ...card,
-        reviewer: "team member",
-        criteria: (Array.isArray(criteria) ? criteria : []).map((criterion) => {
-          const { label, score, rating } = (criterion ?? {}) as {
-            label?: unknown;
-            score?: unknown;
-            rating?: unknown;
-          };
-          return {
-            label: typeof label === "string" ? label : null,
-            score: typeof score === "number" ? score : typeof rating === "number" ? rating : null,
-          };
-        }),
-      })),
-    };
   },
 };
