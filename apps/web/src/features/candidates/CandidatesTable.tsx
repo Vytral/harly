@@ -771,7 +771,7 @@ export function CandidatesTable({
       />
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/name:underline max-sm:whitespace-normal max-sm:break-words">
+          <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
             {row.fullName}
           </p>
           {row.inPool ? (
@@ -788,7 +788,7 @@ export function CandidatesTable({
             </span>
           ) : null}
         </div>
-        <p className="truncate text-[13px] text-soft-ink max-sm:whitespace-normal max-sm:break-words">
+        <p className="truncate text-[13px] text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
           {[row.role, row.location].filter(Boolean).join(" · ") || row.email}
         </p>
         {row.tags.length > 0 ? (

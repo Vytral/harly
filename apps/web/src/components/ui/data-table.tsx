@@ -194,6 +194,8 @@ export function FilterChip({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         size="sm"
+        // A combobox takes no name from its content.
+        aria-label={`${label}: ${display}`}
         data-active={active || undefined}
         className={cn(chipBase, "w-auto", active && "border-near-ink", className)}
       >

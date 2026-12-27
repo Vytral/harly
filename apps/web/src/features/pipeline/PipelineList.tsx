@@ -466,10 +466,10 @@ export function PipelineList({
         size="sm"
       />
       <div className="min-w-0">
-        <p className="truncate font-medium text-near-ink group-hover/name:underline max-sm:whitespace-normal max-sm:break-words">
+        <p className="truncate font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
           {nameOf(a)}
         </p>
-        <p className="truncate text-xs text-soft-ink max-sm:whitespace-normal max-sm:break-all">
+        <p className="truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
           {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
         </p>
       </div>
