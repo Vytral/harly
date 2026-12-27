@@ -5,6 +5,7 @@ import {
   boolean,
   bigint,
   check,
+  date,
   doublePrecision,
   foreignKey,
   index,
@@ -1575,6 +1576,11 @@ export const jobs = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     // Overrides the workspace stage email policy. NULL inherits.
     stageEmailMode: text("stage_email_mode").$type<StageEmailMode>(),
+    // Default interview type offered for this job.
+    interviewTemplateId: uuid("interview_template_id").references(
+      (): AnyPgColumn => interviewTemplates.id,
+      { onDelete: "set null" },
+    ),
     ...timestamps(),
   },
   (table) => [
@@ -1679,6 +1685,11 @@ export const jobStages = pgTable(
     // Candidate-facing "what happens next"; never derived from internal fields.
     candidateNextStep: text("candidate_next_step"),
     candidateResponseDays: integer("candidate_response_days"),
+    // Interview type offered at this stage. NULL falls back to the job's.
+    interviewTemplateId: uuid("interview_template_id").references(
+      (): AnyPgColumn => interviewTemplates.id,
+      { onDelete: "set null" },
+    ),
     ...timestamps(),
   },
   (table) => [
@@ -4590,6 +4601,9 @@ export const interviews = pgTable(
     // Jitsi room slug (e.g. "hsy-qiab-ksn"). Non-null ⟹ Jitsi built the link.
     jitsiRoom: text("jitsi_room"),
     briefContent: jsonb("brief_content"),
+    // Time kept free around the interview. NULL = none.
+    bufferBeforeMins: integer("buffer_before_mins"),
+    bufferAfterMins: integer("buffer_after_mins"),
     ...timestamps(),
   },
   (table) => [
@@ -4611,6 +4625,10 @@ export const interviews = pgTable(
     check(
       "interviews_duration_mins_check",
       sql`${table.durationMins} between 1 and 1440`,
+    ),
+    check(
+      "interviews_buffer_mins_check",
+      sql`${table.bufferBeforeMins} between 0 and 1440 and ${table.bufferAfterMins} between 0 and 1440`,
     ),
     check(
       "interviews_single_video_provider_check",
@@ -7292,3 +7310,291 @@ export const teamEmailQueue = pgTable(
 export type NotificationPreference = typeof notificationPreferences.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type TeamEmailQueueRow = typeof teamEmailQueue.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Interview scheduling (0.7.0). Staff data except where noted.
+// ---------------------------------------------------------------------------
+
+/** Versioned booking rules; the full shape is validated by the application. */
+export type InterviewBookingRules = { v: 1 } & Record<string, unknown>;
+export type TimeSlot = { start: string; end: string };
+
+/** One row per member who changed something. No row means everything inherited. */
+export const interviewerAvailability = pgTable(
+  "interviewer_availability",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    timeZone: text("time_zone"),
+    weekly: jsonb("weekly").$type<WeeklyAvailability>(),
+    // NULL = 4.
+    maxPerDay: integer("max_per_day"),
+    maxPerWeek: integer("max_per_week"),
+    checkExternal: boolean("check_external").default(true).notNull(),
+    // NULL = the member's own email.
+    externalCalendarEmail: text("external_calendar_email"),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("interviewer_availability_user_uidx").on(
+      table.workspaceId,
+      table.userId,
+    ),
+    check(
+      "interviewer_availability_limits_check",
+      sql`${table.maxPerDay} > 0 and ${table.maxPerWeek} > 0`,
+    ),
+  ],
+);
+
+/** Days off and extra hours, in the interviewer's own time zone. */
+export const interviewerAvailabilityExceptions = pgTable(
+  "interviewer_availability_exceptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    dateFrom: date("date_from").notNull(),
+    dateTo: date("date_to").notNull(),
+    kind: text("kind").$type<"off" | "extra">().notNull(),
+    // Both NULL = the whole day (only for `off`).
+    startMinute: integer("start_minute"),
+    endMinute: integer("end_minute"),
+    note: text("note"),
+    ...timestamps(),
+  },
+  (table) => [
+    index("interviewer_availability_exceptions_user_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.dateTo,
+    ),
+    check(
+      "interviewer_availability_exceptions_kind_check",
+      sql`${table.kind} in ('off', 'extra')`,
+    ),
+    check(
+      "interviewer_availability_exceptions_dates_check",
+      sql`${table.dateTo} >= ${table.dateFrom}`,
+    ),
+    check(
+      "interviewer_availability_exceptions_minutes_check",
+      sql`num_nulls(${table.startMinute}, ${table.endMinute}) in (0, 2) and ${table.startMinute} >= 0 and ${table.endMinute} <= 1440 and ${table.endMinute} > ${table.startMinute} and (${table.kind} = 'off' or ${table.startMinute} is not null)`,
+    ),
+  ],
+);
+
+export const interviewTemplates = pgTable(
+  "interview_templates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    publicName: text("public_name"),
+    rules: jsonb("rules").$type<InterviewBookingRules>().notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps(),
+  },
+  (table) => [
+    index("interview_templates_workspace_idx").on(
+      table.workspaceId,
+      table.archivedAt,
+    ),
+  ],
+);
+
+/** An invitation to book. Holds candidate data: note and time zone. */
+export const interviewInvitations = pgTable(
+  "interview_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").notNull(),
+    candidateId: uuid("candidate_id").notNull(),
+    jobId: uuid("job_id").notNull(),
+    templateId: uuid("template_id").references(() => interviewTemplates.id, {
+      onDelete: "set null",
+    }),
+    // Snapshot at send time: editing the template never changes a live link.
+    rules: jsonb("rules").$type<InterviewBookingRules>().notNull(),
+    status: text("status")
+      .$type<"open" | "booked" | "expired" | "revoked">()
+      .default("open")
+      .notNull(),
+    offeredSlots: jsonb("offered_slots").$type<TimeSlot[]>(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // Bumping it invalidates every link already sent.
+    tokenVersion: integer("token_version").default(1).notNull(),
+    interviewId: uuid("interview_id").references(() => interviews.id, {
+      onDelete: "set null",
+    }),
+    candidateTimeZone: text("candidate_time_zone"),
+    candidateNote: text("candidate_note"),
+    noteAt: timestamp("note_at", { withTimezone: true }),
+    rescheduleCount: integer("reschedule_count").default(0).notNull(),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    lastRemindedAt: timestamp("last_reminded_at", { withTimezone: true }),
+    effectsCompletedAt: timestamp("effects_completed_at", {
+      withTimezone: true,
+    }),
+    closeReason: text("close_reason").$type<
+      "application_closed" | "manual" | "booked_manually"
+    >(),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps(),
+  },
+  (table) => [
+    // Keeps workspace, candidate and job equal to the application's. ON UPDATE
+    // CASCADE so moving an application (candidate merge) carries its
+    // invitations: never re-point `candidate_id` here directly.
+    foreignKey({
+      name: "interview_invitations_application_context_fk",
+      columns: [
+        table.workspaceId,
+        table.applicationId,
+        table.candidateId,
+        table.jobId,
+      ],
+      foreignColumns: [
+        applications.workspaceId,
+        applications.id,
+        applications.candidateId,
+        applications.jobId,
+      ],
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
+    check(
+      "interview_invitations_status_check",
+      sql`${table.status} in ('open', 'booked', 'expired', 'revoked')`,
+    ),
+    check(
+      "interview_invitations_close_reason_check",
+      sql`${table.closeReason} in ('application_closed', 'manual', 'booked_manually')`,
+    ),
+    unique("interview_invitations_workspace_id_uq").on(
+      table.workspaceId,
+      table.id,
+    ),
+    uniqueIndex("interview_invitations_interview_uidx").on(table.interviewId),
+    uniqueIndex("interview_invitations_open_uidx")
+      .on(table.applicationId, table.templateId)
+      .where(sql`${table.status} = 'open'`),
+    index("interview_invitations_workspace_status_idx").on(
+      table.workspaceId,
+      table.status,
+      table.expiresAt,
+    ),
+    index("interview_invitations_application_idx").on(table.applicationId),
+    index("interview_invitations_candidate_idx").on(table.candidateId),
+    // Booked invitations whose side effects still have to run.
+    index("interview_invitations_effects_idx")
+      .on(table.updatedAt)
+      .where(
+        sql`${table.status} = 'booked' and ${table.effectsCompletedAt} is null`,
+      ),
+  ],
+);
+
+/** Slots reserved by an open invitation. Deleted on book, revoke and expiry. */
+export const interviewHolds = pgTable(
+  "interview_holds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    invitationId: uuid("invitation_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "interview_holds_invitation_fk",
+      columns: [table.workspaceId, table.invitationId],
+      foreignColumns: [
+        interviewInvitations.workspaceId,
+        interviewInvitations.id,
+      ],
+    }).onDelete("cascade"),
+    check(
+      "interview_holds_range_check",
+      sql`${table.endsAt} > ${table.startsAt}`,
+    ),
+    index("interview_holds_user_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.startsAt,
+    ),
+    index("interview_holds_invitation_idx").on(table.invitationId),
+  ],
+);
+
+/** Busy blocks read from external calendars, start and end only. */
+export const calendarBusyCache = pgTable(
+  "calendar_busy_cache",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider")
+      .$type<"google" | "outlook" | "ics_feed">()
+      .notNull(),
+    rangeStart: timestamp("range_start", { withTimezone: true }).notNull(),
+    rangeEnd: timestamp("range_end", { withTimezone: true }).notNull(),
+    busy: jsonb("busy")
+      .$type<TimeSlot[]>()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+    lastErrorCode: text("last_error_code"),
+  },
+  (table) => [
+    check(
+      "calendar_busy_cache_provider_check",
+      sql`${table.provider} in ('google', 'outlook', 'ics_feed')`,
+    ),
+    uniqueIndex("calendar_busy_cache_user_provider_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.provider,
+    ),
+    index("calendar_busy_cache_fetched_idx").on(table.fetchedAt),
+  ],
+);
+
+export type InterviewerAvailability =
+  typeof interviewerAvailability.$inferSelect;
+export type InterviewTemplate = typeof interviewTemplates.$inferSelect;
+export type InterviewInvitation = typeof interviewInvitations.$inferSelect;
+export type InterviewHold = typeof interviewHolds.$inferSelect;
+export type CalendarBusyCacheRow = typeof calendarBusyCache.$inferSelect;
