@@ -225,6 +225,16 @@ describe.skipIf(process.env.RUN_MAILBOX_INTEGRATION !== "1")("candidate mail (da
       }
     });
 
+    it("says which mail a machine sent, from the headers of a synced message", async () => {
+      registry.inboundMessageHandlers.push(handler("a"));
+      const auto = synced(11);
+      auto.source = Buffer.from(auto.source.toString().replace("Subject:", "Auto-Submitted: auto-replied\r\nSubject:"));
+      state.messages = [synced(10), auto];
+      await syncMailbox(workspaceId);
+
+      expect(calls.filter(([name]) => name === "a:tx").map(([, message]) => (message as { automatic?: boolean }).automatic)).toEqual([false, true]);
+    });
+
     it.each(paths)("leave the message unstored for a retry when one fails ($channel)", async ({ receive }) => {
       registry.inboundMessageHandlers.push(handler("a", { tx: true }));
       await expect(receive()).rejects.toThrow("a failed");
