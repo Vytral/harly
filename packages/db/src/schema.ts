@@ -6157,6 +6157,17 @@ export const workflowDefinitions = pgTable(
     publishedVersionId: uuid("published_version_id"),
     triggerGeneration: integer("trigger_generation").default(0).notNull(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // NULL = every matching event runs.
+    reentryPolicy: jsonb("reentry_policy").$type<{
+      scope: "application";
+      mode: "once" | "cooldown";
+      days?: number;
+    }>(),
+    // Time triggers fire only for thresholds crossed after this.
+    timeActivatedAt: timestamp("time_activated_at", { withTimezone: true }),
+    // Claim column of the time scan. NULL = not a time trigger.
+    nextScanAt: timestamp("next_scan_at", { withTimezone: true }),
+    lastAlertedAt: timestamp("last_alerted_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -6171,6 +6182,9 @@ export const workflowDefinitions = pgTable(
     index("workflow_definitions_published_version_idx").on(
       table.publishedVersionId,
     ),
+    index("workflow_definitions_scan_idx")
+      .on(table.nextScanAt)
+      .where(sql`${table.nextScanAt} is not null`),
   ],
 );
 
@@ -6559,6 +6573,15 @@ export const workflowRuns = pgTable(
       .default(0)
       .notNull(),
     error: text("error"),
+    // Who the run is about. Plain ids without a foreign key: events about a
+    // deleted record still have to start runs. Erasure clears them.
+    applicationId: uuid("application_id"),
+    candidateId: uuid("candidate_id"),
+    // A failed run someone has dealt with.
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    acknowledgedById: text("acknowledged_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     ...timestamps(),
   },
   (table) => [
@@ -6573,6 +6596,17 @@ export const workflowRuns = pgTable(
       table.startedAt,
     ),
     index("workflow_runs_status_started_idx").on(table.status, table.startedAt),
+    index("workflow_runs_candidate_idx")
+      .on(table.workspaceId, table.candidateId, table.startedAt)
+      .where(sql`${table.candidateId} is not null`),
+    index("workflow_runs_application_idx")
+      .on(table.workspaceId, table.workflowId, table.applicationId)
+      .where(sql`${table.applicationId} is not null`),
+    index("workflow_runs_attention_idx")
+      .on(table.workspaceId, table.startedAt)
+      .where(
+        sql`${table.logicalStatus} in ('failed', 'uncertain') and ${table.acknowledgedAt} is null`,
+      ),
     index("workflow_runs_parent_idx").on(table.parentRunId),
     index("workflow_runs_root_idx").on(table.workspaceId, table.rootRunId),
     index("workflow_runs_v2_queue_idx").on(
@@ -8353,3 +8387,90 @@ export type EvaluationReview = typeof evaluationReviews.$inferSelect;
 export type InterviewKit = typeof interviewKits.$inferSelect;
 export type HiringDecision = typeof hiringDecisions.$inferSelect;
 export type EvaluationRun = typeof evaluationRuns.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Automation trigger log and rotation (0.7.0)
+// ---------------------------------------------------------------------------
+
+/** Why an automation did not run. Ids only; pruned after 30 days. */
+export const workflowTriggerLog = pgTable(
+  "workflow_trigger_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    workflowId: uuid("workflow_id")
+      .notNull()
+      .references(() => workflowDefinitions.id, { onDelete: "cascade" }),
+    triggerEvent: text("trigger_event").notNull(),
+    reason: text("reason")
+      .$type<
+        | "filter_mismatch"
+        | "loop_guard"
+        | "depth_limit"
+        | "reentry"
+        | "deferred_quota"
+        | "action_held"
+      >()
+      .notNull(),
+    filterKey: text("filter_key"),
+    applicationId: uuid("application_id"),
+    candidateId: uuid("candidate_id"),
+    sourceEventId: text("source_event_id"),
+    occurredOn: date("occurred_on").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "workflow_trigger_log_reason_check",
+      sql`${table.reason} in ('filter_mismatch', 'loop_guard', 'depth_limit', 'reentry', 'deferred_quota', 'action_held')`,
+    ),
+    // One row per workflow, record, reason and day.
+    uniqueIndex("workflow_trigger_log_daily_uidx").on(
+      table.workspaceId,
+      table.workflowId,
+      sql`coalesce(${table.applicationId}, ${table.candidateId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      table.reason,
+      table.occurredOn,
+    ),
+    index("workflow_trigger_log_candidate_idx").on(
+      table.workspaceId,
+      table.candidateId,
+    ),
+    index("workflow_trigger_log_created_idx").on(table.createdAt),
+  ],
+);
+
+/** Last member picked by a rotation step. Member ids only. */
+export const workflowRotationCursors = pgTable(
+  "workflow_rotation_cursors",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    workflowId: uuid("workflow_id")
+      .notNull()
+      .references(() => workflowDefinitions.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    lastUserId: text("last_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "workflow_rotation_cursors_pk",
+      columns: [table.workspaceId, table.workflowId, table.nodeId],
+    }),
+  ],
+);
+
+export type WorkflowTriggerLogRow = typeof workflowTriggerLog.$inferSelect;
+export type WorkflowRotationCursor =
+  typeof workflowRotationCursors.$inferSelect;
