@@ -243,6 +243,7 @@ export function CandidateActionBar({
     canDelete?: boolean;
     canEdit?: boolean;
     canRequestFeedback?: boolean;
+    canEmail?: boolean;
   };
   /** Full variant only: the identity block rendered at the left of row 1. */
   identity?: ReactNode;
@@ -344,6 +345,7 @@ export function CandidateActionBar({
   const maySchedule = !gates || isVisible(gates.scheduleInterview);
   const mayEvaluate = Boolean(gates && isVisible(gates.evaluate));
   const mayReject = Boolean(gates && isVisible(gates.reject));
+  const mayEmail = access?.canEmail !== false;
   const mayDelete = access?.canDelete !== false;
   const feedbackGate = gates?.requestFeedback ?? null;
   const mayRequestFeedback = Boolean(feedbackGate && isVisible(feedbackGate));
@@ -377,7 +379,7 @@ export function CandidateActionBar({
       ...(canReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
       ...(mayEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
       ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
-      email: { label: t("email"), run: openEmail },
+      ...(mayEmail ? { email: { label: t("email"), run: openEmail } } : {}),
       ...(focused ? { followUp: { label: tFollowUp("menu"), run: () => setFollowUpOpen(true) } } : {}),
     },
     owner,
@@ -582,7 +584,7 @@ export function CandidateActionBar({
     </Button>
   );
 
-  const emailDrawer = (
+  const emailDrawer = mayEmail ? (
     <EmailDrawer
       candidateId={candidate.id}
       workspaceId={candidate.workspaceId}
@@ -594,7 +596,7 @@ export function CandidateActionBar({
       aiConfigured={aiConfigured}
       trigger={compact ? compactTrigger(Mail, t("email")) : triggerButton("email", Mail, t("email"))}
     />
-  );
+  ) : null;
 
   const scheduleDrawer = maySchedule ? (
     <ScheduleDialog

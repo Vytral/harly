@@ -382,6 +382,7 @@ export default async function CandidateDetailPage({
       canDelete: canDeleteCandidates,
       canEdit: canEditCandidates,
       canRequestFeedback: canCollaborate,
+      canEmail: canCollaborate,
     },
   };
 
