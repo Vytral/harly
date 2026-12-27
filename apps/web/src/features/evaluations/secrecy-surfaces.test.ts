@@ -28,6 +28,7 @@ const READERS: Record<string, string> = {
   "features/pipeline/data.ts": "blanks text for members without jobs:view",
   "features/pool/data.ts": "scores only",
   "features/privacy/candidate-export.ts": "blanks text, keeps labels and results (12a)",
+  "features/review-session/card.ts": "blanks text for members without jobs:view",
   "features/sample-data/service.ts": "writes and deletes demo rows",
   "lib/ai/agent/tools.ts": "blanks text for members without jobs:view",
   "lib/ai/agent/write-actions.ts": "blanks text for members without jobs:view",

@@ -98,6 +98,7 @@ import { jobPostingJsonLd } from "@/features/career-page/seo";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { getPipelineData } from "@/features/pipeline/data";
 import * as candidateExport from "@/features/privacy/candidate-export";
+import { loadReviewCard } from "@/features/review-session/card";
 import { resolveActorAccess } from "@/features/workspaces/actor-access";
 import { PERMISSIONS } from "@/features/workspaces/permissions";
 import { buildReadTools } from "@/lib/ai/agent/tools";
@@ -441,7 +442,9 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
     for (const name of ["mcp candidates_get_evaluation", "mcp candidates_compare", "chat getCandidateScore", "chat compareCandidates"]) {
       expect(JSON.stringify(outputs[name]), name).toContain("evidenceCoverage");
     }
-    search({ ...outputs, board: await getPipelineData(ids.jobId) });
+    const card = await loadReviewCard(access, ids.applicationId);
+    expect(card!.evaluation).toMatchObject({ evidenceCoverage: expect.any(Number) });
+    search({ ...outputs, reviewCard: card, board: await getPipelineData(ids.jobId) });
   });
 
   it("webhooks, events, notifications, emails, timeline, audit and logs", async () => {
