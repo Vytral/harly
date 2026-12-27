@@ -11,6 +11,7 @@ import {
   workspaceSettings,
   oauthProviders,
   user as userTable,
+  deleteMemberAvailability,
 } from "@harly/db";
 import { eq, and, sql } from "drizzle-orm";
 import {
@@ -400,6 +401,11 @@ export const auth = betterAuth({
     }),
     // Per-account failed-login counter (see ./login-throttle).
     after: createAuthMiddleware(async (ctx) => {
+      // Leaving through this endpoint runs no organization hook.
+      const left = ctx.context.returned as { organizationId?: string; userId?: string } | undefined;
+      if (ctx.path === "/organization/leave" && left?.organizationId && left.userId) {
+        await deleteMemberAvailability(db, left.organizationId, left.userId);
+      }
       await trackLoginOutcome({
         path: ctx.path,
         body: ctx.body,
@@ -439,6 +445,9 @@ export const auth = betterAuth({
   plugins: [
     organization({
       organizationHooks: {
+        afterRemoveMember: async ({ member }) => {
+          await deleteMemberAvailability(db, member.organizationId, member.userId);
+        },
         beforeCreateOrganization: async () => {
           throw new APIError("FORBIDDEN", {
             message: (await organizationExists())
