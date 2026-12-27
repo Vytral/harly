@@ -2004,7 +2004,10 @@
       "recruiter": "Reclutador",
       "unassigned": "Sin asignar",
       "hires": "{hired} de {openings}",
-      "hired": "{hired}/{openings} contratados"
+      "hired": "{hired}/{openings} contratados",
+      "tableLabel": "Puestos",
+      "couldNotLoad": "No se pudieron cargar más puestos. Inténtalo de nuevo.",
+      "noMatchesDescription": "Prueba otra búsqueda o quita un filtro."
     },
     "list": {
       "title": "Puestos",
@@ -11421,7 +11424,10 @@
         "creating": "Creando…",
         "memberAdded": "{name} añadido. Comparte su contraseña de forma segura.",
         "createMemberFailed": "No se pudo crear el miembro.",
-        "memberColumn": "Miembro"
+        "memberColumn": "Miembro",
+        "roleOf": "Rol de {name}",
+        "actionsColumn": "Acciones",
+        "clearFilters": "Quitar filtros"
       },
       "modelCombobox": {
         "searchPlaceholder": "Busca modelos o escribe un ID…",

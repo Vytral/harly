@@ -2004,7 +2004,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Nicht zugewiesen",
       "hires": "{hired} von {openings}",
-      "hired": "{hired}/{openings} eingestellt"
+      "hired": "{hired}/{openings} eingestellt",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Weitere Jobs konnten nicht geladen werden. Versuch es noch einmal.",
+      "noMatchesDescription": "Versuch eine andere Suche oder entferne einen Filter."
     },
     "list": {
       "title": "Jobs",
@@ -11421,7 +11424,10 @@
         "creating": "Wird angelegt…",
         "memberAdded": "{name} hinzugefügt. Teile das Passwort sicher mit der Person.",
         "createMemberFailed": "Mitglied konnte nicht angelegt werden.",
-        "memberColumn": "Mitglied"
+        "memberColumn": "Mitglied",
+        "roleOf": "Rolle von {name}",
+        "actionsColumn": "Aktionen",
+        "clearFilters": "Filter zurücksetzen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",

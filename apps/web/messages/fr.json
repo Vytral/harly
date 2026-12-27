@@ -2004,7 +2004,10 @@
       "recruiter": "Recruteur",
       "unassigned": "Non assigné",
       "hires": "{hired} sur {openings}",
-      "hired": "{hired}/{openings} embauchés"
+      "hired": "{hired}/{openings} embauchés",
+      "tableLabel": "Emplois",
+      "couldNotLoad": "Impossible de charger plus d’emplois. Réessayez.",
+      "noMatchesDescription": "Essayez une autre recherche ou retirez un filtre."
     },
     "list": {
       "title": "Emplois",
@@ -11421,7 +11424,10 @@
         "creating": "Création…",
         "memberAdded": "{name} ajouté. Communiquez-lui son mot de passe de manière sécurisée.",
         "createMemberFailed": "Impossible de créer le membre.",
-        "memberColumn": "Membre"
+        "memberColumn": "Membre",
+        "roleOf": "Rôle de {name}",
+        "actionsColumn": "Actions",
+        "clearFilters": "Effacer les filtres"
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",

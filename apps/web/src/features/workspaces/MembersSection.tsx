@@ -49,7 +49,6 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
-  SearchIcon,
   SettingsIcon,
   ShieldCheckIcon,
   Trash2Icon,
@@ -60,7 +59,10 @@ import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { DataTable, DataTableCard, type Column } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Filters } from "@/components/ui/filters";
 import {
   Dialog,
   DialogContent,
@@ -241,6 +243,8 @@ function SocialLinkField({
   );
 }
 
+type MemberFilterKey = "q" | "role";
+
 function MembersPanel({
   members,
   invitations,
@@ -270,8 +274,9 @@ function MembersPanel({
   const locale = useLocale();
   const router = useRouter();
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [values, setValues] = useState<Partial<Record<MemberFilterKey, string[]>>>({});
+  const query = values.q?.[0] ?? "";
+  const roleFilter = values.role?.[0] ?? "all";
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [generating, startGenerate] = useSafeRequest();
   const [editingIdentity, setEditingIdentity] = useState<WorkspaceMemberItem | null>(
@@ -281,6 +286,7 @@ function MembersPanel({
   const roleName = (key: string) =>
     assignableRoles.find((r) => r.key === key)?.name ?? roleLabel(key);
   const draftFor = (m: WorkspaceMemberItem) => overrides[m.id] ?? m.role;
+  const isLockedOwner = (m: WorkspaceMemberItem) => m.isCurrentUser && m.role === "owner";
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -325,91 +331,19 @@ function MembersPanel({
 
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-56 max-w-sm flex-1 items-center gap-3">
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchPlaceholder")}
-              className="pl-9"
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-44 shrink-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("allRoles")}</SelectItem>
-              {assignableRoles.map((r) => (
-                <SelectItem key={r.key} value={r.key}>
-                  {r.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {canInviteMembers || canManageInviteLinks ? (
-            <div id="member-invite" className="flex flex-wrap items-center gap-2">
-              {canManageInviteLinks ? (
-                <InviteLinkButton
-                  inviteLink={inviteLink}
-                  assignableRoles={assignableRoles}
-                />
-              ) : null}
-              {canManageMemberAccounts ? (
-                <CreateMemberButton assignableRoles={assignableRoles} />
-              ) : null}
-              {canInviteMembers ? (
-                <InviteTeammatesSheet
-                  assignableRoles={assignableRoles}
-                  pendingInvitations={invitations}
-                  trigger={
-                    <Button>
-                      <UserPlusIcon className="size-4" />
-                      {t("invite")}
-                    </Button>
-                  }
-                />
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <Card id="members" className="gap-0 overflow-hidden py-0">
-        {/* The count lives in the tab; the band only names the columns. */}
-        <div className="flex items-center justify-between border-b border-hairline bg-card-inset px-5 py-2.5">
-          <p className="text-caption font-medium text-soft-ink">{t("memberColumn")}</p>
-          <p className="hidden text-caption font-medium text-soft-ink sm:block">{t("roleColumn")}</p>
-        </div>
-        <CardContent className="p-0">
-          <ul className="divide-y">
-            {visible.map((member) => {
-              const isLockedOwner =
-                member.isCurrentUser && member.role === "owner";
-              const draft = draftFor(member);
-              const changed = draft !== member.role;
-              return (
-                <li
-                  key={member.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/20"
-                >
+  const identity = (member: WorkspaceMemberItem) => (
+    <div className="flex min-w-0 max-w-[420px] items-center gap-3 py-2">
                   <UserAvatar name={member.name} src={member.image} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-medium">
-                      <span className="truncate">{member.name}</span>
+                      <span className="truncate max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">{member.name}</span>
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
                           {t("you")}
                         </Badge>
                       ) : null}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
                       {member.email}
                     </p>
                     {member.status !== "active" ? (
@@ -460,72 +394,136 @@ function MembersPanel({
                     ) : null}
                   </div>
 
-                  {!canEditMembers || isLockedOwner ? (
-                    <Badge variant="outline">{roleName(member.role)}</Badge>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={draft}
-                        onValueChange={(value) =>
-                          setOverrides((prev) => ({
-                            ...prev,
-                            [member.id]: value,
-                          }))
-                        }
-                      >
-                        <SelectTrigger
-                          className={
-                            changed
-                              ? "w-40 border-near-ink/50 bg-sage-wash/40"
-                              : "w-40"
-                          }
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {assignableRoles.map((r) => (
-                            <SelectItem key={r.key} value={r.key}>
-                              {r.name}
-                            </SelectItem>
-                          ))}
-                          {assignableRoles.some((r) => r.key === member.role) ? null : (
-                            // A role that no longer exists still shows its name
-                            // instead of an empty select.
-                            <SelectItem value={member.role}>
-                              {roleName(member.role)}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      {!member.isCurrentUser &&
-                      (canManageMemberAccounts || canEditMemberAccess || canRemoveMembers) ? (
-                      <MemberRowActions
-                          member={member}
-                          workspaceMembers={members}
-                          canManageMemberAccounts={canManageMemberAccounts}
-                          canEditMemberAccess={canEditMemberAccess}
-                          canRemoveMembers={canRemoveMembers}
-                        />
-                      ) : null}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-            {visible.length === 0 ? (
-              <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <span className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-card-inset text-soft-ink">
-                  <UsersIcon aria-hidden className="size-5" />
-                </span>
-                <p className="text-sm font-medium">{t("noMembersMatch")}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t("tryDifferentSearch")}
-                </p>
-              </li>
-            ) : null}
-          </ul>
-        </CardContent>
-      </Card>
+    </div>
+  );
+
+  const role = (member: WorkspaceMemberItem) => {
+    const draft = draftFor(member);
+    return !canEditMembers || isLockedOwner(member) ? (
+      <Badge variant="outline">{roleName(member.role)}</Badge>
+    ) : (
+      <Select
+        value={draft}
+        onValueChange={(value) => setOverrides((prev) => ({ ...prev, [member.id]: value }))}
+      >
+        <SelectTrigger
+          aria-label={t("roleOf", { name: member.name })}
+          className={draft !== member.role ? "w-40 border-near-ink/50 bg-sage-wash/40" : "w-40"}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {assignableRoles.map((r) => (
+            <SelectItem key={r.key} value={r.key}>
+              {r.name}
+            </SelectItem>
+          ))}
+          {assignableRoles.some((r) => r.key === member.role) ? null : (
+            // A role that no longer exists still shows its name
+            // instead of an empty select.
+            <SelectItem value={member.role}>{roleName(member.role)}</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const rowMenu = (member: WorkspaceMemberItem) =>
+    canEditMembers &&
+    !member.isCurrentUser &&
+    (canManageMemberAccounts || canEditMemberAccess || canRemoveMembers) ? (
+      <MemberRowActions
+        member={member}
+        workspaceMembers={members}
+        canManageMemberAccounts={canManageMemberAccounts}
+        canEditMemberAccess={canEditMemberAccess}
+        canRemoveMembers={canRemoveMembers}
+      />
+    ) : null;
+
+  const columns: Column<WorkspaceMemberItem>[] = [
+    { id: "member", header: t("memberColumn"), cell: identity },
+    { id: "role", header: t("roleColumn"), cell: role },
+    { id: "actions", header: <span className="sr-only">{t("actionsColumn")}</span>, align: "end", cell: rowMenu },
+  ];
+
+  const clear = () => setValues({});
+
+  return (
+    <div className="space-y-5">
+      {canInviteMembers || canManageInviteLinks ? (
+        <div id="member-invite" className="flex flex-wrap items-center justify-end gap-2">
+              {canManageInviteLinks ? (
+                <InviteLinkButton
+                  inviteLink={inviteLink}
+                  assignableRoles={assignableRoles}
+                />
+              ) : null}
+              {canManageMemberAccounts ? (
+                <CreateMemberButton assignableRoles={assignableRoles} />
+              ) : null}
+              {canInviteMembers ? (
+                <InviteTeammatesSheet
+                  assignableRoles={assignableRoles}
+                  pendingInvitations={invitations}
+                  trigger={
+                    <Button>
+                      <UserPlusIcon className="size-4" />
+                      {t("invite")}
+                    </Button>
+                  }
+                />
+              ) : null}
+        </div>
+      ) : null}
+
+      <div id="members">
+        <DataTableCard>
+          <Filters
+            search={{ key: "q", label: t("searchPlaceholder"), placeholder: t("searchPlaceholder"), debounceMs: 0 }}
+            filters={[
+              {
+                key: "role",
+                label: t("roleColumn"),
+                kind: "select",
+                options: assignableRoles.map((r) => ({ value: r.key, label: r.name })),
+              },
+            ]}
+            values={values}
+            onChange={(key, value) => setValues((current) => ({ ...current, [key]: value ?? undefined }))}
+            onClear={clear}
+          />
+          <DataTable
+            label={t("tabMembers")}
+            rows={visible}
+            rowId={(member) => member.id}
+            rowLabel={(member) => member.name}
+            columns={columns}
+            renderMobileRow={(member) => (
+              <div className="min-w-0">
+                {identity(member)}
+                <div className="flex flex-wrap items-center gap-2">
+                  {role(member)}
+                  {rowMenu(member)}
+                </div>
+              </div>
+            )}
+            empty={
+              <EmptyState
+                variant="filtered"
+                icon={UsersIcon}
+                title={t("noMembersMatch")}
+                description={t("tryDifferentSearch")}
+                action={
+                  <Button variant="outline" size="sm" onClick={clear}>
+                    {t("clearFilters")}
+                  </Button>
+                }
+              />
+            }
+          />
+        </DataTableCard>
+      </div>
 
       {pendingInvitations.length > 0 ? (
         <div className="space-y-2.5">

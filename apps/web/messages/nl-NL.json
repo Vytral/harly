@@ -2004,7 +2004,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Niet toegewezen",
       "hires": "{hired} van {openings}",
-      "hired": "{hired}/{openings} aangenomen"
+      "hired": "{hired}/{openings} aangenomen",
+      "tableLabel": "Vacatures",
+      "couldNotLoad": "Meer vacatures laden is niet gelukt. Probeer het opnieuw.",
+      "noMatchesDescription": "Probeer een andere zoekopdracht of verwijder een filter."
     },
     "list": {
       "title": "Vacatures",
@@ -11421,7 +11424,10 @@
         "creating": "Aanmaken…",
         "memberAdded": "{name} toegevoegd. Deel het wachtwoord veilig.",
         "createMemberFailed": "Lid kan niet worden aangemaakt.",
-        "memberColumn": "Lid"
+        "memberColumn": "Lid",
+        "roleOf": "Rol van {name}",
+        "actionsColumn": "Acties",
+        "clearFilters": "Filters wissen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Zoek modellen of typ een ID…",

@@ -2004,7 +2004,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Unassigned",
       "hires": "{hired} of {openings}",
-      "hired": "{hired}/{openings} hired"
+      "hired": "{hired}/{openings} hired",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Could not load more jobs. Try again.",
+      "noMatchesDescription": "Try a different search or remove a filter."
     },
     "list": {
       "title": "Jobs",
@@ -11552,7 +11555,10 @@
         "creating": "Creating…",
         "memberAdded": "{name} added. Share their password securely.",
         "createMemberFailed": "Could not create member.",
-        "memberColumn": "Member"
+        "memberColumn": "Member",
+        "roleOf": "Role of {name}",
+        "actionsColumn": "Actions",
+        "clearFilters": "Clear filters"
       },
       "modelCombobox": {
         "searchPlaceholder": "Search models or type an ID…",

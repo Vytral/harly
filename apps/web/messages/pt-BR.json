@@ -2004,7 +2004,10 @@
       "recruiter": "Recrutador",
       "unassigned": "Sem responsável",
       "hires": "{hired} de {openings}",
-      "hired": "{hired}/{openings} contratados"
+      "hired": "{hired}/{openings} contratados",
+      "tableLabel": "Vagas",
+      "couldNotLoad": "Não foi possível carregar mais vagas. Tente novamente.",
+      "noMatchesDescription": "Tente outra busca ou remova um filtro."
     },
     "list": {
       "title": "Vagas",
@@ -11421,7 +11424,10 @@
         "creating": "Criando…",
         "memberAdded": "{name} adicionado. Compartilhe a senha com segurança.",
         "createMemberFailed": "Não foi possível criar o membro.",
-        "memberColumn": "Membro"
+        "memberColumn": "Membro",
+        "roleOf": "Função de {name}",
+        "actionsColumn": "Ações",
+        "clearFilters": "Limpar filtros"
       },
       "modelCombobox": {
         "searchPlaceholder": "Buscar modelos ou digitar um ID…",
