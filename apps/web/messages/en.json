@@ -8962,7 +8962,6 @@
         "searchPlaceholder": "Search the pool",
         "searchLabel": "Search the pool by name, email, or skill",
         "sourceFilter": "Source",
-        "clear": "Clear",
         "noMatchTitle": "No candidates match these filters",
         "noMatchDescription": "Try a different name, email, skill, or source.",
         "clearFilters": "Clear filters",
@@ -8980,7 +8979,12 @@
         "nounSingular": "candidate",
         "nounPlural": "candidates",
         "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
-        "browseCandidates": "Browse candidates"
+        "browseCandidates": "Browse candidates",
+        "tagFilter": "Tag",
+        "skillFilter": "Skill",
+        "loadMore": "Load more",
+        "loading": "Loading…",
+        "couldNotLoad": "Couldn't load more candidates."
       }
     },
     "portal": {
@@ -10033,8 +10037,6 @@
         "priority": "Priority",
         "status": "Status",
         "due": "Due",
-        "all": "All",
-        "open": "Open",
         "priorities": {
           "low": "Low",
           "medium": "Medium",
@@ -10047,11 +10049,6 @@
           "completed": "Done",
           "canceled": "Canceled"
         },
-        "dueOverdueOrToday": "Overdue or today",
-        "dueOverdue": "Overdue",
-        "dueToday": "Due today",
-        "dueWithDate": "With due date",
-        "dueNone": "No due date",
         "summaryOpen": "open",
         "summaryOverdue": "overdue",
         "summaryDone": "done",
@@ -10062,7 +10059,24 @@
         "archiveDescription": "It will leave the active task list.",
         "archiveConfirm": "Archive task",
         "updateFailed": "Couldn't update task.",
-        "deleteFailed": "Couldn't delete task."
+        "deleteFailed": "Couldn't delete task.",
+        "me": "Me",
+        "unavailableMember": "Not available",
+        "kind": "Type",
+        "kinds": {
+          "task": "Tasks",
+          "follow_up": "Follow-ups"
+        },
+        "dueValues": {
+          "overdue": "Overdue",
+          "today": "Due today",
+          "due": "With due date",
+          "no_due": "No due date"
+        },
+        "loadMore": "Load more",
+        "loadMoreIn": "Load more: {group}",
+        "loading": "Loading…",
+        "loadFailed": "Couldn't load more tasks."
       },
       "TaskBoard": {
         "dropHere": "Drop here",
@@ -11507,14 +11521,67 @@
       "saveCurrent": "Save the current filters as a view",
       "namePlaceholder": "For example: My open candidates",
       "save": "Save",
-      "help": "Views are private to you. To share a list, send its link.",
+      "help": "Private to you unless you share it.",
       "saved": "Saved view \"{name}\"",
       "deleted": "Deleted view \"{name}\"",
       "renameLabel": "View name",
       "confirmRename": "Save name",
       "cancel": "Cancel",
       "renameView": "Rename {name}",
-      "deleteView": "Delete {name}"
+      "deleteView": "Delete {name}",
+      "sharedHelp": "Everyone who can open this list sees the name and the filters, and gets only what their own access allows. The search text is not shared. Do not put people's names in the view name.",
+      "mine": "Mine",
+      "team": "Team",
+      "teamEmpty": "No views shared with the team yet.",
+      "shareWithTeam": "Share with the team",
+      "share": "Share with the team",
+      "unshare": "Stop sharing",
+      "shared": "\"{name}\" is now shared with the team",
+      "unshared": "\"{name}\" is private again",
+      "setDefault": "Open this list with this view",
+      "unsetDefault": "Stop opening with this view",
+      "isDefault": "Your default view",
+      "rename": "Rename",
+      "replaceFilters": "Replace filters with the current ones",
+      "updated": "Updated \"{name}\"",
+      "duplicate": "Duplicate as my own",
+      "duplicated": "Copy saved in your views",
+      "copyName": "{name} (copy)",
+      "delete": "Delete",
+      "deleteSharedTitle": "Delete the shared view \"{name}\"?",
+      "deleteSharedDescription": "It disappears for the whole team. No records are deleted.",
+      "actionsFor": "Actions for the view {name}",
+      "sharedByYou": "Shared by you",
+      "sharedBy": "Shared by {name}",
+      "sharedByFormer": "Shared by {name}, no longer a member",
+      "restrictedName": "Shared view",
+      "needsAttention": "Some filters match nothing you can see",
+      "appliedNotice": "\"{name}\": {details}",
+      "missingNamed": "{kind} \"{value}\" no longer exists.",
+      "missingUnnamed": "{count, plural, one {# filter refers} other {# filters refer}} to something that no longer exists or that you can't see.",
+      "kinds": {
+        "job": "Job",
+        "role": "Job",
+        "dept": "Department",
+        "stage": "Stage",
+        "tag": "Tag",
+        "skill": "Skill",
+        "source": "Source",
+        "owner": "Owner",
+        "reason": "Rejection reason"
+      },
+      "errors": {
+        "invalid": "Invalid request.",
+        "name": "Give the view a name.",
+        "duplicate": "You already have a view with that name.",
+        "limit": "You have reached 25 saved views on this list. Delete one first.",
+        "notFound": "This view no longer exists.",
+        "notAllowed": "You can't change this view.",
+        "changed": "Someone else changed this view. Check it and try again.",
+        "unavailableFilters": "These filters include something you can't see, so they can't be shared.",
+        "authorGone": "Its author has left the workspace. Duplicate it or delete it instead.",
+        "failed": "Could not update the view."
+      }
     },
     "scheduling": {
       "availability": {
@@ -11635,7 +11702,8 @@
         "set": "Set",
         "none": "None"
       },
-      "referred": "Referred"
+      "referred": "Referred",
+      "unavailable": "Not available"
     },
     "reviewSession": {
       "title": "Review session",

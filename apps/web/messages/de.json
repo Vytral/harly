@@ -8831,7 +8831,6 @@
         "searchPlaceholder": "Pool durchsuchen",
         "searchLabel": "Pool nach Name, E-Mail oder Fähigkeit durchsuchen",
         "sourceFilter": "Quelle",
-        "clear": "Leeren",
         "noMatchTitle": "Keine Kandidaten entsprechen diesen Filtern",
         "noMatchDescription": "Probiere einen anderen Namen, eine andere E-Mail, Fähigkeit oder Quelle.",
         "clearFilters": "Filter zurücksetzen",
@@ -8849,7 +8848,12 @@
         "nounSingular": "Kandidat",
         "nounPlural": "Kandidaten",
         "bulkCandidates": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
-        "browseCandidates": "Kandidat:innen durchsuchen"
+        "browseCandidates": "Kandidat:innen durchsuchen",
+        "tagFilter": "Tag",
+        "skillFilter": "Fähigkeit",
+        "loadMore": "Mehr laden",
+        "loading": "Wird geladen…",
+        "couldNotLoad": "Weitere Bewerbungen konnten nicht geladen werden."
       }
     },
     "portal": {
@@ -9902,8 +9906,6 @@
         "priority": "Priorität",
         "status": "Status",
         "due": "Fällig",
-        "all": "Alle",
-        "open": "Offen",
         "priorities": {
           "low": "Niedrig",
           "medium": "Mittel",
@@ -9916,11 +9918,6 @@
           "completed": "Erledigt",
           "canceled": "Abgebrochen"
         },
-        "dueOverdueOrToday": "Überfällig oder heute",
-        "dueOverdue": "Überfällig",
-        "dueToday": "Heute fällig",
-        "dueWithDate": "Mit Fälligkeitsdatum",
-        "dueNone": "Ohne Fälligkeitsdatum",
         "summaryOpen": "offen",
         "summaryOverdue": "überfällig",
         "summaryDone": "erledigt",
@@ -9931,7 +9928,24 @@
         "archiveDescription": "Sie wird aus der Liste aktiver Aufgaben entfernt.",
         "archiveConfirm": "Aufgabe archivieren",
         "updateFailed": "Aufgabe konnte nicht aktualisiert werden.",
-        "deleteFailed": "Aufgabe konnte nicht gelöscht werden."
+        "deleteFailed": "Aufgabe konnte nicht gelöscht werden.",
+        "me": "Ich",
+        "unavailableMember": "Nicht verfügbar",
+        "kind": "Art",
+        "kinds": {
+          "task": "Aufgaben",
+          "follow_up": "Wiedervorlagen"
+        },
+        "dueValues": {
+          "overdue": "Überfällig",
+          "today": "Heute fällig",
+          "due": "Mit Fälligkeitsdatum",
+          "no_due": "Ohne Fälligkeitsdatum"
+        },
+        "loadMore": "Mehr laden",
+        "loadMoreIn": "Mehr laden: {group}",
+        "loading": "Wird geladen…",
+        "loadFailed": "Weitere Aufgaben konnten nicht geladen werden."
       },
       "TaskBoard": {
         "dropHere": "Hier ablegen",
@@ -11376,14 +11390,67 @@
       "saveCurrent": "Aktuelle Filter als Ansicht speichern",
       "namePlaceholder": "Zum Beispiel: Meine offenen Kandidaten",
       "save": "Speichern",
-      "help": "Ansichten sind nur für dich sichtbar. Um eine Liste zu teilen, sende ihren Link.",
+      "help": "Nur für dich sichtbar, solange du sie nicht teilst.",
       "saved": "Ansicht „{name}“ gespeichert",
       "deleted": "Ansicht „{name}“ gelöscht",
       "renameLabel": "Name der Ansicht",
       "confirmRename": "Namen speichern",
       "cancel": "Abbrechen",
       "renameView": "{name} umbenennen",
-      "deleteView": "{name} löschen"
+      "deleteView": "{name} löschen",
+      "sharedHelp": "Alle, die diese Liste öffnen können, sehen Name und Filter und erhalten nur, was ihr eigener Zugriff erlaubt. Der Suchtext wird nicht geteilt. Verwende im Namen der Ansicht keine Personennamen.",
+      "mine": "Meine",
+      "team": "Team",
+      "teamEmpty": "Noch keine für das Team freigegebenen Ansichten.",
+      "shareWithTeam": "Mit dem Team teilen",
+      "share": "Mit dem Team teilen",
+      "unshare": "Freigabe aufheben",
+      "shared": "„{name}“ ist jetzt für das Team freigegeben",
+      "unshared": "„{name}“ ist wieder privat",
+      "setDefault": "Liste mit dieser Ansicht öffnen",
+      "unsetDefault": "Nicht mehr mit dieser Ansicht öffnen",
+      "isDefault": "Deine Standardansicht",
+      "rename": "Umbenennen",
+      "replaceFilters": "Filter durch die aktuellen ersetzen",
+      "updated": "„{name}“ aktualisiert",
+      "duplicate": "Als eigene Ansicht duplizieren",
+      "duplicated": "Kopie in deinen Ansichten gespeichert",
+      "copyName": "{name} (Kopie)",
+      "delete": "Löschen",
+      "deleteSharedTitle": "Geteilte Ansicht „{name}“ löschen?",
+      "deleteSharedDescription": "Sie verschwindet für das gesamte Team. Es werden keine Datensätze gelöscht.",
+      "actionsFor": "Aktionen für die Ansicht {name}",
+      "sharedByYou": "Von dir geteilt",
+      "sharedBy": "Geteilt von {name}",
+      "sharedByFormer": "Geteilt von {name}, nicht mehr Mitglied",
+      "restrictedName": "Geteilte Ansicht",
+      "needsAttention": "Einige Filter passen zu nichts, was du sehen kannst",
+      "appliedNotice": "„{name}“: {details}",
+      "missingNamed": "{kind} „{value}“ gibt es nicht mehr.",
+      "missingUnnamed": "{count, plural, one {# Filter verweist} other {# Filter verweisen}} auf etwas, das es nicht mehr gibt oder das du nicht sehen kannst.",
+      "kinds": {
+        "job": "Stelle",
+        "role": "Stelle",
+        "dept": "Abteilung",
+        "stage": "Phase",
+        "tag": "Tag",
+        "skill": "Fähigkeit",
+        "source": "Quelle",
+        "owner": "Verantwortliche Person",
+        "reason": "Absagegrund"
+      },
+      "errors": {
+        "invalid": "Ungültige Anfrage.",
+        "name": "Gib der Ansicht einen Namen.",
+        "duplicate": "Du hast bereits eine Ansicht mit diesem Namen.",
+        "limit": "Du hast 25 gespeicherte Ansichten für diese Liste erreicht. Lösche zuerst eine.",
+        "notFound": "Diese Ansicht gibt es nicht mehr.",
+        "notAllowed": "Du kannst diese Ansicht nicht ändern.",
+        "changed": "Jemand anderes hat diese Ansicht geändert. Prüfe sie und versuche es erneut.",
+        "unavailableFilters": "Diese Filter enthalten etwas, das du nicht sehen kannst, und können daher nicht geteilt werden.",
+        "authorGone": "Die erstellende Person hat den Arbeitsbereich verlassen. Dupliziere oder lösche die Ansicht.",
+        "failed": "Die Ansicht konnte nicht aktualisiert werden."
+      }
     },
     "compliance": {
       "jobFields": {
@@ -11635,7 +11702,8 @@
         "set": "Geplant",
         "none": "Keine"
       },
-      "referred": "Empfohlen"
+      "referred": "Empfohlen",
+      "unavailable": "Nicht verfügbar"
     },
     "reviewSession": {
       "title": "Prüfsitzung",

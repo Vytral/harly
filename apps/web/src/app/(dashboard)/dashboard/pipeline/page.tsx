@@ -69,7 +69,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
             jobTitle={data.selectedJob.title}
           />
         ) : null}
-        <SavedViewsMenu surface="pipeline" views={savedViews} />
+        <SavedViewsMenu surface="pipeline" views={savedViews} canShare={canAssignOwner} />
         {data.stages.length > 0 ? (
           <PipelineViewToggle jobId={data.selectedJob.id} view={view} />
         ) : null}
