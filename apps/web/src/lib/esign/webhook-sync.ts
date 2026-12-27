@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
-import { activityEvents, db, documents } from "@harly/db";
+import { activityEvents, db, documents, signatureEnvelopes } from "@harly/db";
 
 import { persistSignedDocumentForEnvelope } from "@/lib/esign/signed-artifact";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
@@ -47,6 +47,16 @@ export async function syncDocumentsForEnvelope(input: {
   if (attached.length === 0) return;
 
   const changedDocuments = await db.transaction(async (tx) => {
+    // Locked so it cannot be voided between this check and the write. What was
+    // voided in Harly takes nothing back from the provider but a signature.
+    const [envelope] = await tx
+      .select({ status: signatureEnvelopes.status, voidReason: signatureEnvelopes.voidReason })
+      .from(signatureEnvelopes)
+      .where(and(eq(signatureEnvelopes.workspaceId, input.workspaceId), eq(signatureEnvelopes.id, input.signatureEnvelopeId)))
+      .for("update");
+    if (envelope?.status === "voided" && (input.signatureStatus === "pending" || (envelope.voidReason && input.signatureStatus !== "signed"))) {
+      return { changed: [], events: [] };
+    }
     const current = await tx
       .select({ id: documents.id, signatureStatus: documents.signatureStatus })
       .from(documents)
