@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { Route } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { ApiError } from "@harly/api";
@@ -150,7 +151,7 @@ export async function bulkRetryAction(input: {
           label: name ? [name, person].filter(Boolean).join(" · ") : "",
           status: item.status,
           reason: item.reason,
-          href: name ? (`${AUTOMATIONS_PATH}/runs/${item.newRunId ?? item.runId}` as const) : undefined,
+          href: name ? (`${AUTOMATIONS_PATH}/runs/${item.newRunId ?? item.runId}` as Route) : undefined,
         };
       }),
     );
