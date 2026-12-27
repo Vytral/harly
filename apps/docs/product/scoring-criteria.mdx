@@ -58,7 +58,17 @@ private criterion or any guidance:
   on the summary does not match and nothing can copy it into an email or a
   webhook;
 - a candidate's data export keeps each criterion's name and result, and leaves
-  out the free text and all guidance.
+  out its key, weight, quotes, the free text and all guidance.
+
+An assistant can read criteria on behalf of a member who may, so Harly searches
+what it writes before it reaches a candidate. A message, offer, interview invite,
+document request, job posting, email template or automation email proposed by
+Harly AI or sent over MCP is refused when it repeats a private criterion's name,
+synonym or anchor, or a sentence of any criterion's guidance, for the jobs
+concerned. Wording already in the public job posting is allowed. Where no job can
+be told (a template, a new job, an automation), single words are not checked.
+This finds copied wording, not a paraphrase: read what an assistant drafts before
+you confirm it. Messages people write themselves are not checked.
 
 Public criterion names are shown to candidates only when the published version
 opts in. Disqualifiers and guidance are never included.

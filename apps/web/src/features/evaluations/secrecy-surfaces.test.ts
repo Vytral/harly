@@ -22,6 +22,7 @@ const READERS: Record<string, string> = {
   "features/candidates/merge.ts": "moves rows, returns nothing",
   "features/candidates/retention.ts": "deletes rows, returns nothing",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",
+  "features/evaluations/private-text.ts": "searches assistant text for them, answers only yes or no",
   "features/evaluations/published-criteria.ts": "public view drops private fields and disqualifiers",
   "features/evaluations/service.ts": "writes evaluations; criteria go to the scoring engines",
   "features/evaluations/shareable-text.ts": "the guard itself",

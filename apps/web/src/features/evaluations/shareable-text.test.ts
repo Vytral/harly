@@ -35,7 +35,7 @@ describe("evidence support texts behind private criteria", () => {
   it("keeps only the label and result in the candidate's export", async () => {
     const [shared] = await shareableEvaluationText([evaluation], "candidate_export", database);
     expect(shared!.criteria).toEqual([
-      { key: "private-1", label: "Label", status: "insufficient_evidence", score: null },
+      { label: "Label", status: "insufficient_evidence", score: null },
     ]);
     expect(JSON.stringify(shared)).not.toContain("SECRET");
   });

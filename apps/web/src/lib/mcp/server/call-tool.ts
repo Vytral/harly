@@ -1,12 +1,13 @@
 import "server-only";
 
+import { PRIVATE_TEXT_REFUSAL, toolRepeatsPrivateText } from "@/features/evaluations/private-text";
 import { getActorPermissions } from "@/features/workspaces/permissions-server";
 import { createLogger } from "@/lib/logger";
 import { sanitizeErrorMessage } from "@/lib/sanitize-error";
 import { enforceRateLimit, rateLimitResultFromError } from "@/server/api/ratelimit";
 
 import { runAsMcpActor, type McpActor } from "../actor";
-import type { McpToolContext, McpToolDefinition } from "../types";
+import { McpToolError, type McpToolContext, type McpToolDefinition } from "../types";
 import { recordToolCall } from "./audit";
 import { mapToolError } from "./errors";
 import { CALLS_PER_MINUTE, RATE_WINDOW_MS, WRITES_PER_MINUTE } from "./limits";
@@ -96,6 +97,9 @@ export async function executeTool(
         appOrigin: env.appOrigin,
       };
       try {
+        if (await toolRepeatsPrivateText(actor.workspaceId, tool.name, input)) {
+          throw new McpToolError(PRIVATE_TEXT_REFUSAL, "invalid_input");
+        }
         const output = await tool.run(input as never, ctx);
         const result = formatToolSuccess(output);
         await record("ok", { resultChars: result.content[result.content.length - 1]?.text.length });
