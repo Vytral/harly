@@ -1,11 +1,50 @@
 import { expect, test } from "./test-fixtures";
+import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
+import { eq } from "drizzle-orm";
+import { createDatabaseClient, jobs, jobStages } from "@harly/db";
 import { simpleParser } from "mailparser";
 
-import { E2E_SMTP_CAPTURE, FIXTURE, STAGE_IDS } from "./constants";
+import { E2E_DATABASE_URL, E2E_SMTP_CAPTURE, FIXTURE, STAGE_KINDS, STAGE_NAMES } from "./constants";
 import { readHiringState } from "./db";
 
+// Hiring fills the job's only opening and closes it, so this flow hires into a
+// job of its own and leaves the shared one open for the other specs.
+const jobId = randomUUID();
+const jobSlug = `hiring-flow-${jobId.slice(0, 8)}`;
+const stageIds = STAGE_NAMES.map(() => randomUUID());
+
 test.describe("candidate-to-hire native signing flow", () => {
+  test.beforeAll(async () => {
+    const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+    try {
+      const [shared] = await db.select().from(jobs).where(eq(jobs.id, FIXTURE.jobId));
+      await db.insert(jobs).values({ ...shared!, id: jobId, slug: jobSlug });
+      await db.insert(jobStages).values(
+        stageIds.map((id, order) => ({
+          id,
+          workspaceId: FIXTURE.workspaceId,
+          jobId,
+          name: STAGE_NAMES[order]!,
+          kind: STAGE_KINDS[order]!,
+          order,
+          color: "#c8f560",
+        })),
+      );
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  });
+  test.afterAll(async () => {
+    const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+    try {
+      // Filling the opening already closed it; this covers a run that failed earlier.
+      await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, jobId));
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  });
+
   test("candidate applies, recruiter reviews/interviews/decides, then candidate signs", async ({
     browser,
     page,
@@ -15,7 +54,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     // Candidate application is a public browser flow. The candidate portal
     // uses a separate context so recruiter and candidate cookies cannot leak.
     async function submitPublicApplication() {
-      await page.goto(`/apply/${FIXTURE.jobSlug}`);
+      await page.goto(`/apply/${jobSlug}`);
       await page
         .locator('input[name="firstName"]')
         .fill(FIXTURE.candidateFirstName);
@@ -45,24 +84,24 @@ test.describe("candidate-to-hire native signing flow", () => {
 
     await submitPublicApplication();
     await expect
-      .poll(async () => Boolean((await readHiringState()).application), {
+      .poll(async () => Boolean((await readHiringState(jobId)).application), {
         timeout: 30_000,
         message: "public application was not persisted",
       })
       .toBe(true);
 
-    let state = await readHiringState();
+    let state = await readHiringState(jobId);
     const applicationId = state.application?.id;
     const candidateId = state.candidate?.id;
     expect(applicationId).toBeTruthy();
     expect(candidateId).toBeTruthy();
     expect(state.consent?.granted).toBe(true);
-    expect(state.application?.currentStageId).toBe(STAGE_IDS[0]);
+    expect(state.application?.currentStageId).toBe(stageIds[0]);
 
     // A duplicate offers the same authenticated handoff and does not expose
     // whether this email already had an application.
     await submitPublicApplication();
-    expect((await readHiringState()).application?.id).toBe(applicationId);
+    expect((await readHiringState(jobId)).application?.id).toBe(applicationId);
 
     // The recruiter authenticates through the real credential login form.
     await page.goto("/login");
@@ -112,7 +151,7 @@ test.describe("candidate-to-hire native signing flow", () => {
       await expect
         .poll(
           async () =>
-            (await readHiringState()).application?.currentStageId ?? null,
+            (await readHiringState(jobId)).application?.currentStageId ?? null,
           {
             timeout: 30_000,
             message: `application did not move to ${stageName}`,
@@ -143,8 +182,8 @@ test.describe("candidate-to-hire native signing flow", () => {
 
     // Review decision begins by advancing the application through the visible
     // recruiter pipeline controls.
-    await moveTo("Screening", STAGE_IDS[1]);
-    await moveTo("Interview", STAGE_IDS[2]);
+    await moveTo("Screening", stageIds[1]);
+    await moveTo("Interview", stageIds[2]);
 
     // Schedule the interview through the dashboard dialog, not by inserting an
     // interview row. Date/time are local browser values, picked with the date
@@ -179,12 +218,12 @@ test.describe("candidate-to-hire native signing flow", () => {
       .getByRole("button", { name: /^Schedule( & send invite)?$/ })
       .click();
     await expect
-      .poll(async () => Boolean((await readHiringState()).interview), {
+      .poll(async () => Boolean((await readHiringState(jobId)).interview), {
         timeout: 30_000,
         message: "interview was not persisted from the dashboard dialog",
       })
       .toBe(true);
-    state = await readHiringState();
+    state = await readHiringState(jobId);
     expect(state.interview?.status).toBe("scheduled");
     expect(state.interview?.mode).toBe("video");
 
@@ -210,14 +249,14 @@ test.describe("candidate-to-hire native signing flow", () => {
       .getByRole("button", { name: "Save evaluation", exact: true })
       .click();
     await expect
-      .poll(async () => Boolean((await readHiringState()).scorecard), {
+      .poll(async () => Boolean((await readHiringState(jobId)).scorecard), {
         timeout: 30_000,
         message: "recruiter decision/evaluation was not persisted",
       })
       .toBe(true);
-    expect((await readHiringState()).scorecard?.rating).toBe("strong");
+    expect((await readHiringState(jobId)).scorecard?.rating).toBe("strong");
 
-    await moveTo("Offer", STAGE_IDS[3]);
+    await moveTo("Offer", stageIds[3]);
 
     // Draft and send a native offer through the Offers tab. Sending includes
     // the recruiter-side PDF field placement UI.
@@ -236,7 +275,7 @@ test.describe("candidate-to-hire native signing flow", () => {
       .getByRole("button", { name: "Create offer", exact: true })
       .click();
     await expect
-      .poll(async () => (await readHiringState()).offer?.status ?? null, {
+      .poll(async () => (await readHiringState(jobId)).offer?.status ?? null, {
         timeout: 30_000,
         message: "offer draft was not persisted",
       })
@@ -260,12 +299,12 @@ test.describe("candidate-to-hire native signing flow", () => {
       .getByRole("button", { name: "Send offer", exact: true })
       .click();
     await expect
-      .poll(async () => (await readHiringState()).offer?.status ?? null, {
+      .poll(async () => (await readHiringState(jobId)).offer?.status ?? null, {
         timeout: 30_000,
         message: "native offer was not sent",
       })
       .toBe("sent");
-    state = await readHiringState();
+    state = await readHiringState(jobId);
     expect(state.offer?.esignSubmissionId).toMatch(/^native:/);
 
     // Candidate portal login is also a real UI flow. The local SMTP server
@@ -365,10 +404,10 @@ test.describe("candidate-to-hire native signing flow", () => {
     await expect
       .poll(
         async () => {
-          const finalState = await readHiringState();
+          const finalState = await readHiringState(jobId);
           return (
             finalState.application?.status === "hired" &&
-            finalState.application.currentStageId === STAGE_IDS[4] &&
+            finalState.application.currentStageId === stageIds[4] &&
             finalState.offer?.status === "accepted" &&
             finalState.envelope?.status === "completed" &&
             finalState.document?.signatureStatus === "signed"
@@ -381,9 +420,9 @@ test.describe("candidate-to-hire native signing flow", () => {
       )
       .toBe(true);
 
-    state = await readHiringState();
+    state = await readHiringState(jobId);
     expect(state.application?.status).toBe("hired");
-    expect(state.application?.currentStageId).toBe(STAGE_IDS[4]);
+    expect(state.application?.currentStageId).toBe(stageIds[4]);
     expect(state.offer?.status).toBe("accepted");
     expect(state.envelope?.provider).toBe("native");
     expect(state.envelope?.status).toBe("completed");
