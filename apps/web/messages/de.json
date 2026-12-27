@@ -11680,7 +11680,7 @@
         "noteSent": "Gesendet. Das Team meldet sich bei dir.",
         "noteFailed": "Deine Nachricht wurde nicht gesendet. Versuche es erneut.",
         "bookedTitle": "Dein Interview ist gebucht",
-        "bookedBody": "Wir haben dir die Bestätigung per E-Mail geschickt. Heb die E-Mail auf: Ihr Link bringt dich hierher zurück.",
+        "bookedBody": "Wir haben dir die Bestätigung per E-Mail geschickt. Heb die E-Mail auf: Der Link darin bringt dich hierher zurück.",
         "downloadCalendar": "Kalenderdatei herunterladen",
         "googleCalendar": "Zu Google Kalender hinzufügen",
         "movedNotice": "Dein Interview wurde verschoben. Wir schicken dir die neue Uhrzeit per E-Mail.",
