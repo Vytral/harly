@@ -218,7 +218,8 @@ describe.skipIf(!runPipelineIntegration)("interview invitations and booking (dat
       const one = await invite();
       const two = await invite();
       const slots = (await open(one)).slots;
-      const first = slots[0]!;
+      // The first whole day: the notice can leave only the end of the one before.
+      const first = slots.find((slot) => slot.slice(0, 10) > slots[0]!.slice(0, 10))!;
       // Two hours later on the same day, so only the limit stands between them.
       const second = slots.find(
         (slot) => Date.parse(slot) - Date.parse(first) >= 2 * 3_600_000 && slot.slice(0, 10) === first.slice(0, 10),
