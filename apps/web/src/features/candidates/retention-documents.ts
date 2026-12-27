@@ -216,10 +216,19 @@ async function closeOpenSignatures(
     theirs as (select envelope from env union ${offerEnvelopesOf(ref, offerIds)})
     select e."id" as envelope, e."provider" as provider, e."status" as status
     from theirs inner join "signature_envelopes" e on e."id" = theirs.envelope
-    where e."status" in ('created', 'sent', 'delivered') or (e."status" = 'voided' and e."provider" = 'docuseal')
+    where e."status" in ('created', 'sent', 'delivered')
+      -- Voided without a reason: not yet marked as closed by Harly. Once is enough.
+      or (e."status" = 'voided' and e."provider" = 'docuseal' and e."void_reason" is null)
   `)) as unknown as Array<{ envelope: string; provider: string; status: string }>;
   const now = new Date();
   for (const { envelope, provider, status } of found) {
+    if (status === "voided") {
+      await tx
+        .update(signatureEnvelopes)
+        .set({ voidReason: "data_retention", nextReconcileAt: now, updatedAt: now })
+        .where(eq(signatureEnvelopes.id, envelope));
+      continue;
+    }
     const archive = provider === "docuseal"
       ? { nextReconcileAt: now, reconcileAttempts: 0, reconcileError: null }
       : {};
@@ -227,14 +236,13 @@ async function closeOpenSignatures(
       .update(signatureEnvelopes)
       .set({
         status: "voided",
-        voidedAt: sql`coalesce(${signatureEnvelopes.voidedAt}, ${now.toISOString()}::timestamptz)`,
+        voidedAt: now,
         // A reason marks it as voided by Harly: nothing is copied back from the provider.
         voidReason: sql`coalesce(${signatureEnvelopes.voidReason}, 'data_retention')`,
         ...archive,
         updatedAt: now,
       })
       .where(eq(signatureEnvelopes.id, envelope));
-    if (status === "voided") continue;
     await tx
       .update(signatureRecipients)
       .set({ status: "voided", updatedAt: now })
