@@ -61,14 +61,14 @@ import { deriveMeetLink } from "./shared";
 
 type Database = typeof db;
 
-export type InterviewSource = "manual" | "api" | "workflow" | "cal.com";
+export type InterviewSource = "manual" | "api" | "workflow" | "cal.com" | "self_booked";
 
 export type InterviewContext = {
   workspaceId: string;
   /** Null for system actors such as the Cal.com webhook. */
   actorUserId: string | null;
   /** Where the change came from, recorded on the activity entry. */
-  via: "dashboard" | "api" | "mcp" | "ai" | "workflow" | "cal.com" | "system";
+  via: "dashboard" | "api" | "mcp" | "ai" | "workflow" | "cal.com" | "candidate" | "system";
   strict?: boolean;
   database?: Database;
 };
@@ -90,9 +90,38 @@ export type CreateInterviewValues = {
   notes?: string | null;
   /** Shown to the candidate in the invitation. */
   candidateMessage?: string | null;
+  /** Time kept free around the interview. */
+  bufferBeforeMins?: number | null;
+  bufferAfterMins?: number | null;
+};
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/**
+ * A booking whose people are only decided inside the transaction, after the
+ * locks. Nothing in these may use the shared connection: under load every one
+ * of its connections can be waiting for the lock held here.
+ */
+export type SlotGuard = {
+  /**
+   * First thing in the transaction: lock what the booking depends on. Returns
+   * the interview when this very booking was already made. Throws to refuse.
+   * `heldRejection`: the application is rejected and the candidate has not been
+   * told, so the booking must behave as for an active one.
+   */
+  claim(tx: Tx): Promise<{ existing: Interview | null; heldRejection: boolean }>;
+  /** Everyone who could be chosen, locked together with manual scheduling. */
+  lockUserIds: readonly string[];
+  /** After the locks: check the time against fresh data and choose. Throws to refuse. */
+  resolve(tx: Tx): Promise<{ interviewerId: string; panelIds: string[]; observerIds: string[] }>;
+  /** Marks the booking done. The returned events are published after the commit. */
+  commit(tx: Tx, interview: Interview): Promise<PersistedDomainEvent[]>;
+  /** The zone the candidate picked the time in. */
+  candidateTimeZone: string;
 };
 
 export type CreateInterviewOptions = {
+  slotGuard?: SlotGuard;
   source?: InterviewSource;
   meetingProvider?: MeetingProvider;
   /** Default true. */
@@ -272,6 +301,7 @@ async function loadScheduleContext(
   applicationId: string,
   candidateId: string,
   database: Executor,
+  heldRejection = false,
 ) {
   const [application] = await database
     .select({
@@ -306,7 +336,7 @@ async function loadScheduleContext(
     .limit(1);
   if (!application) throw new InterviewServiceError("application_not_found");
   // A rejected, hired or withdrawn application has no interview left to hold.
-  if (application.status !== "active") {
+  if (application.status !== "active" && !(heldRejection && application.status === "rejected")) {
     throw new InterviewServiceError("application_closed");
   }
   return application;
@@ -321,13 +351,11 @@ export async function createInterview(
 ): Promise<InterviewChangeResult> {
   const database = ctx.database ?? db;
   const source = options.source ?? "manual";
-  const panelIds = [...new Set(values.panelIds ?? [])].filter(
-    (id) => id !== (values.interviewerId ?? null),
-  );
-  const interviewerIds = [
-    ...(values.interviewerId ? [values.interviewerId] : []),
-    ...panelIds,
-  ];
+  const guard = options.slotGuard;
+  let interviewerId = values.interviewerId ?? null;
+  let panelIds = [...new Set(values.panelIds ?? [])].filter((id) => id !== interviewerId);
+  let observerIds: string[] = [];
+  let interviewerIds = [...(interviewerId ? [interviewerId] : []), ...panelIds];
 
   if (ctx.actorUserId) {
     await assertMember(ctx.workspaceId, ctx.actorUserId, "not_a_member", database);
@@ -337,11 +365,16 @@ export async function createInterview(
 
   const pending: PendingEvents = { events: [] };
   const { created, existing, candidateOverlap } = await database.transaction(async (tx) => {
+    const claim = await guard?.claim(tx);
+    if (claim?.existing) {
+      return { created: claim.existing, existing: true, candidateOverlap: false };
+    }
     const application = await loadScheduleContext(
       ctx.workspaceId,
       values.applicationId,
       values.candidateId,
       tx,
+      claim?.heldRejection,
     );
 
     if (options.workflowEffectId || options.calBookingUid) {
@@ -360,7 +393,11 @@ export async function createInterview(
       if (existing) return { created: existing, existing: true, candidateOverlap: false };
     }
 
-    await lockInterviewers(tx, ctx.workspaceId, interviewerIds);
+    await lockInterviewers(tx, ctx.workspaceId, guard?.lockUserIds ?? interviewerIds);
+    if (guard) {
+      ({ interviewerId, panelIds, observerIds } = await guard.resolve(tx));
+      interviewerIds = [interviewerId, ...panelIds];
+    }
     await assertNoInterviewerConflicts(tx, {
       workspaceId: ctx.workspaceId,
       interviewerIds,
@@ -381,7 +418,7 @@ export async function createInterview(
         applicationId: application.id,
         jobId: application.jobId,
         candidateId: values.candidateId,
-        interviewerId: values.interviewerId ?? null,
+        interviewerId,
         title: values.title ?? null,
         type: values.type,
         mode: values.mode,
@@ -392,6 +429,8 @@ export async function createInterview(
         meetLink: deriveMeetLink(values.mode, values.location),
         notes: values.notes ?? null,
         candidateMessage: values.candidateMessage ?? null,
+        bufferBeforeMins: values.bufferBeforeMins ?? null,
+        bufferAfterMins: values.bufferAfterMins ?? null,
         source: options.workflowEffectId ? "workflow" : source,
         workflowEffectId: options.workflowEffectId ?? null,
         calBookingUid: options.calBookingUid ?? null,
@@ -402,8 +441,9 @@ export async function createInterview(
     await replaceInterviewParticipants(tx, {
       workspaceId: ctx.workspaceId,
       interviewId: interview.id,
-      leadId: values.interviewerId ?? null,
+      leadId: interviewerId,
       panelIds,
+      observerIds,
     });
 
     await tx.insert(activityEvents).values({
@@ -425,13 +465,15 @@ export async function createInterview(
       workspaceId: ctx.workspaceId,
       candidateId: values.candidateId,
       type: "interview_scheduled",
-      params: await portalWhen({
-        workspaceId: ctx.workspaceId,
-        candidateId: values.candidateId,
-        when: interview.scheduledAt,
-        requestedTimeZone: options.timeZone,
-        actorId: ctx.actorUserId,
-      }),
+      params: guard
+        ? { whenIso: interview.scheduledAt.toISOString(), timeZone: guard.candidateTimeZone }
+        : await portalWhen({
+            workspaceId: ctx.workspaceId,
+            candidateId: values.candidateId,
+            when: interview.scheduledAt,
+            requestedTimeZone: options.timeZone,
+            actorId: ctx.actorUserId,
+          }),
       href: `/portal/applications/${application.id}`,
       metadata: { interviewId: interview.id, applicationId: application.id },
     });
@@ -445,6 +487,7 @@ export async function createInterview(
         payload: { interview: serializeInterview(interview, panelIds) },
       }),
     );
+    if (guard) pending.events.push(...(await guard.commit(tx, interview)));
     return { created: interview, existing: false, candidateOverlap };
   });
 
@@ -462,6 +505,7 @@ export async function createInterview(
     meetingProvider: options.meetingProvider,
     notifyCandidate: options.notifyCandidate ?? true,
     requestedTimeZone: options.timeZone,
+    candidateTimeZone: guard?.candidateTimeZone,
     externalBooking: options.externalBooking,
     via: ctx.via,
     strict: ctx.strict,

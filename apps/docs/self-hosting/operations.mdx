@@ -58,6 +58,7 @@ work:
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
 | `mailbox-sync` | 2 minutes |
+| `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
 Each job is a `POST` to `/api/cron/<job>` (`webhooks-dispatch` is
@@ -245,12 +246,17 @@ redeploys the older image at once.
 
 Upgrading to 0.7 again restores what was held. To stay on 0.7 after preparing, run `harly downgrade restore`. Import
 source credentials are erased and not restored, and email held for more than three days comes back cancelled so you can
-review it in the delivery log. Restoring a backup instead loses everything recorded since it was taken.
+review it in the delivery log. Unfinished imports are cancelled and their staged data erased; run them again after
+upgrading, and nothing is added twice. Restoring a backup instead loses everything recorded since it was taken.
 
 What is set aside includes candidate data, in the database schema `harly_rollback`. 0.6 does not include it in data
 exports. Erasing or anonymising a candidate, or deleting a workspace, removes theirs; anything about a person is deleted
 after 180 days. If you will not return to 0.7, run `harly downgrade discard`, or on a managed database
 `drop schema harly_rollback cascade;`. Backups taken in the meantime contain it too.
+
+Interview booking links do not work on 0.6: the candidate gets a page not found. Interviews already booked through them
+stay as ordinary interviews, and invitation emails still in the queue are held with the rest. After upgrading again the
+links work as before, unless they expired meanwhile. Tell candidates with an open invitation, or schedule by hand.
 
 ## Update from the app
 

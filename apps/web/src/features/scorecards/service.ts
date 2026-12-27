@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 
@@ -29,6 +29,17 @@ import {
 } from "@/server/events/emit";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { findActiveJobStage } from "./stage";
+import { SCORECARD_UPDATED_ACTION } from "./history";
+import {
+  resolveScorecardEntries,
+  UnknownCriterionError,
+} from "@/features/evaluations/scorecard-criteria";
+import {
+  visibleScorecardEntries,
+  type ScorecardEntry,
+} from "@/features/evaluations/scorecard-entries";
+import { logAuditEvent } from "@/lib/audit-log";
+import { stableJson } from "@/lib/evaluation/snapshot";
 import { interviewFeedbackBlock } from "@/features/applications/next-steps";
 import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
@@ -43,7 +54,8 @@ export type ScorecardApiInput = {
   interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string | null;
-  criteria?: unknown[];
+  criteria?: ScorecardEntry[];
+  rubricId?: string | null;
 };
 
 export const INTERVIEW_NOT_ENDED_MESSAGE =
@@ -51,7 +63,8 @@ export const INTERVIEW_NOT_ENDED_MESSAGE =
 export const INTERVIEW_NOT_HELD_MESSAGE =
   "This interview was canceled or the candidate did not show up, so it takes no feedback.";
 
-export function serializeScorecard(scorecard: Scorecard) {
+/** `seesPrivate`: whether the reader may see assessments of private criteria. */
+export function serializeScorecard(scorecard: Scorecard, seesPrivate = false) {
   return {
     id: scorecard.id,
     candidateId: scorecard.candidateId,
@@ -62,7 +75,7 @@ export function serializeScorecard(scorecard: Scorecard) {
     authorId: scorecard.authorId,
     rating: scorecard.rating,
     comment: scorecard.comment,
-    criteria: scorecard.criteria,
+    criteria: visibleScorecardEntries(scorecard.criteria, seesPrivate),
     createdAt: scorecard.createdAt.toISOString(),
     updatedAt: scorecard.updatedAt.toISOString(),
   };
@@ -122,10 +135,49 @@ export async function listScorecardsForApi(input: {
     .limit(input.limit + 1);
 }
 
+/**
+ * The author's scorecard this submission would edit: one per interview, or one
+ * per stage for feedback that is not about an interview.
+ */
+export async function findOwnScorecard(
+  database: Pick<typeof db, "select">,
+  input: {
+    workspaceId: string;
+    applicationId: string;
+    userId: string;
+    interviewId: string | null;
+    stageId: string | null;
+  },
+): Promise<Scorecard | undefined> {
+  const [row] = await database
+    .select()
+    .from(scorecards)
+    .where(
+      and(
+        eq(scorecards.workspaceId, input.workspaceId),
+        eq(scorecards.applicationId, input.applicationId),
+        eq(scorecards.authorId, input.userId),
+        input.interviewId
+          ? eq(scorecards.interviewId, input.interviewId)
+          : and(
+              isNull(scorecards.interviewId),
+              input.stageId ? eq(scorecards.stageId, input.stageId) : isNull(scorecards.stageId),
+            ),
+      ),
+    )
+    .limit(1);
+  return row;
+}
+
 export async function createScorecardForApi(input: {
   workspaceId: string;
   actorUserId: string;
   values: ScorecardApiInput;
+  /**
+   * The `updatedAt` of the scorecard the author started from, or null for none.
+   * A different stored one means another window saved in between.
+   */
+  expectedUpdatedAt?: string | null;
 }): Promise<Scorecard> {
   const [actor] = await db
     .select({ userId: member.userId })
@@ -296,43 +348,68 @@ export async function createScorecardForApi(input: {
   const values = {
     rating: input.values.rating,
     comment: input.values.comment?.trim() || null,
-    criteria: input.values.criteria ?? [],
     stageId: stage?.id ?? null,
     stageName: stage?.name ?? null,
     interviewId: interview?.id ?? null,
   };
+  const seesPrivate = application
+    ? (await getMemberPermissions(input.workspaceId, actor.userId)).includes("jobs:view")
+    : false;
 
   let resubmitted = false;
+  let changed = false;
   const saved = await db.transaction(async (tx) => {
     let row: Scorecard | undefined;
+    let existing: Scorecard | undefined;
     if (application) {
-      const [existing] = await tx
-        .select({ id: scorecards.id })
-        .from(scorecards)
-        .where(
-          and(
-            eq(scorecards.workspaceId, input.workspaceId),
-            eq(scorecards.applicationId, application.id),
-            eq(scorecards.authorId, actor.userId),
-            // Interview feedback is keyed by interview; stage-level feedback
-            // keeps its per-stage identity.
-            interview
-              ? eq(scorecards.interviewId, interview.id)
-              : and(
-                  isNull(scorecards.interviewId),
-                  stage ? eq(scorecards.stageId, stage.id) : isNull(scorecards.stageId),
-                ),
-          ),
-        )
-        .limit(1);
-      if (existing) {
-        resubmitted = true;
-        [row] = await tx
-          .update(scorecards)
-          .set({ ...values, updatedAt: new Date() })
-          .where(eq(scorecards.id, existing.id))
-          .returning();
+      // Two windows of one author save one after the other, never side by side.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`scorecard:${input.workspaceId}:${application.id}:${actor.userId}`}, 0))`,
+      );
+      existing = await findOwnScorecard(tx, {
+        workspaceId: input.workspaceId,
+        applicationId: application.id,
+        userId: actor.userId,
+        interviewId: interview?.id ?? null,
+        stageId: stage?.id ?? null,
+      });
+      if (
+        input.expectedUpdatedAt !== undefined &&
+        (existing?.updatedAt.toISOString() ?? null) !== input.expectedUpdatedAt
+      ) {
+        throw new ApiError("conflict", "This scorecard was saved somewhere else in the meantime.", {
+          code: "scorecard_changed",
+        });
       }
+    }
+    // A caller that sends no criteria leaves the stored assessments as they are.
+    let assessment: { criteria: ScorecardEntry[]; rubricId: string | null } | undefined;
+    if (input.values.criteria) {
+      assessment = application
+        ? await resolveScorecardEntries(tx, {
+            workspaceId: input.workspaceId,
+            jobId: application.jobId,
+            entries: input.values.criteria,
+            rubricId: input.values.rubricId,
+            previous: existing,
+            seesPrivate,
+          }).catch((error: unknown) => {
+            if (error instanceof UnknownCriterionError) throw ApiError.unprocessable(error.message);
+            throw error;
+          })
+        : { criteria: input.values.criteria.map(({ label, score }) => ({ label, score })), rubricId: null };
+    }
+    if (existing) {
+      resubmitted = true;
+      changed =
+        existing.rating !== values.rating ||
+        existing.comment !== values.comment ||
+        (assessment !== undefined && stableJson(existing.criteria) !== stableJson(assessment.criteria));
+      [row] = await tx
+        .update(scorecards)
+        .set({ ...values, ...assessment, updatedAt: new Date() })
+        .where(eq(scorecards.id, existing.id))
+        .returning();
     }
     if (!row) {
       [row] = await tx
@@ -343,6 +420,7 @@ export async function createScorecardForApi(input: {
           applicationId: application?.id ?? null,
           authorId: actor.userId,
           ...values,
+          ...assessment,
         })
         .returning();
     }
@@ -390,6 +468,17 @@ export async function createScorecardForApi(input: {
     });
     return { row, event };
   });
+  // The trace of an edit after submitting. No ratings or text: the audit log
+  // has its own readers, who may still owe feedback here.
+  if (changed) {
+    await logAuditEvent({
+      workspaceId: input.workspaceId,
+      actorId: actor.userId,
+      action: SCORECARD_UPDATED_ACTION,
+      resourceType: "scorecard",
+      resourceId: saved.row.id,
+    });
+  }
   await publishPersistedDomainEvents([saved.event]);
   await emitWebhookEvent(
     input.workspaceId,

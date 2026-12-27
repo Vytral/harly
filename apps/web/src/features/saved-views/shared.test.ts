@@ -23,6 +23,16 @@ describe("saved view query", () => {
     expect(savedViewHref("pipeline", sanitizeViewQuery("pipeline", "job=j1"))).toBe("/dashboard/pipeline?job=j1");
   });
 
+  it("keeps the task and pool filters and drops the search text when shared", () => {
+    expect(sanitizeViewQuery("tasks", "task=1&new=1&due=overdue,today&owner=me&view=board&q=ada", { shared: true })).toBe(
+      "owner=me&due=overdue%2Ctoday&view=board",
+    );
+    expect(sanitizeViewQuery("pool", "tag=a&tag=b&page=2&source=sourced&q=ada", { shared: true })).toBe(
+      "source=sourced&tag=a&tag=b",
+    );
+    expect(savedViewHref("pool", "source=sourced")).toBe("/dashboard/talent-pool?source=sourced");
+  });
+
   it("keeps the pipeline's shared filters, several values included", () => {
     expect(sanitizeViewQuery("pipeline", "view=board&tag=a&tag=b&source=referral&stage=s1&sort=name")).toBe(
       "view=board&stage=s1&source=referral&tag=a&tag=b",

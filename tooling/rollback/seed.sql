@@ -137,6 +137,8 @@ insert into interview_syncs (id, workspace_id, interview_id, provider, status)
 -- INT: a finished import, one holding a source credential past its lifetime, new key scopes, webhook filters.
 insert into import_runs (id, workspace_id, source, status, credentials_ciphertext, credentials_iv, credentials_tag, credentials_expire_at)
   values ('70000000-0000-4000-8000-000000000901', 'rb-ws', 'greenhouse', 'needs_auth', 'CREDENTIAL-CANARY', 'iv', 'tag', now() - interval '1 hour');
+insert into import_items (workspace_id, run_id, entity, external_id, candidate_email, data)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000901', 'candidate', 'rb-1', 'staged@rollback.invalid-mail.test', '{"values":{}}');
 insert into api_keys (id, workspace_id, name, type, prefix, last4, hashed_key, scopes)
   values ('70000000-0000-4000-8000-000000000902', 'rb-ws', 'new scopes', 'secret', 'sk_rb', 'abcd', 'rb-hash', '["members:read","candidates:read"]');
 insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext, secret_iv, secret_tag, paused_at, filters)

@@ -1,5 +1,8 @@
 import { defineSurface, type Surface } from "../surface";
 
+export const isInvitationMail = (mail: unknown) =>
+  (mail as { body?: { component?: string } }).body?.component === "InterviewInvitation";
+
 /** What reaches the candidate without them asking: email, calendar, automations. */
 export const sideEffectSurfaces: Surface[] = [
   defineSurface({
@@ -18,7 +21,8 @@ export const sideEffectSurfaces: Surface[] = [
     },
     // The rejection email itself.
     reveals: "after",
-    observe: async (world) => world.deliver(),
+    // The booking invitation has a surface of its own: it tells sooner than the sweeps.
+    observe: async (world) => (await world.deliver()).filter((mail) => !isInvitationMail(mail)),
   }),
   defineSurface({
     name: "automations started by the rejection",

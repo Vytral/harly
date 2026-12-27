@@ -166,6 +166,11 @@ export type CreateApplicationInput = {
   submission?: ApplicationSubmission;
   /** The candidate's language (page locale or Accept-Language), for their first email. */
   locale?: string | null;
+  /**
+   * A historical import: no `application.created` event or webhook, so nothing
+   * treats the person as a new applicant.
+   */
+  silent?: boolean;
 };
 
 /** Who and what the "application received" emails are about. */
@@ -595,7 +600,7 @@ export async function createApplicationInTx(
     job: { id: job.id, title: job.title },
     source,
   });
-  const domainEvent = await persistDomainEvent(tx, {
+  const domainEvent = input.silent ? null : await persistDomainEvent(tx, {
     name: "application.created",
     workspaceId,
     actorId: input.actorUserId ?? undefined,
@@ -651,23 +656,25 @@ export async function createApplicationInTx(
 }
 
 async function deliverApplicationCreated(input: {
-  domainEvent: PersistedDomainEvent;
+  domainEvent: PersistedDomainEvent | null;
   payload: Record<string, unknown>;
   followUps: boolean;
   created: ApplicationCreatedContext;
 }) {
   const { received: email, actorUserId, selfServe } = input.created;
-  await publishPersistedDomainEvents([input.domainEvent]);
-  await emitWebhookEvent(
-    email.workspaceId,
-    "application.created",
-    { ...input.payload, eventId: input.domainEvent.eventId },
-    {
-      actorId: actorUserId ?? undefined,
-      skipDomainEvent: true,
-      eventId: input.domainEvent.eventId,
-    },
-  );
+  if (input.domainEvent) {
+    await publishPersistedDomainEvents([input.domainEvent]);
+    await emitWebhookEvent(
+      email.workspaceId,
+      "application.created",
+      { ...input.payload, eventId: input.domainEvent.eventId },
+      {
+        actorId: actorUserId ?? undefined,
+        skipDomainEvent: true,
+        eventId: input.domainEvent.eventId,
+      },
+    );
+  }
   // The helper awaits durable outbox inserts before returning, so serverless
   // runtimes cannot finish the response before the emails are queued.
   if (selfServe) await sendApplicationReceivedEmails(email);

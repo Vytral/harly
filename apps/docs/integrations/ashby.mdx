@@ -4,7 +4,9 @@ description: "Import candidate profiles from Ashby into a Harly job using an Ash
 ---
 
 Harly imports Ashby candidates with Ashby's read-only API endpoints. This is a
-one-time migration into a selected Harly job, not a background synchronization.
+one-time migration into a selected Harly job, not an ongoing synchronization. The import runs in the background, can be paused
+and resumed, and running it again adds nothing twice. See
+[Import candidates](/product/candidates-and-pipeline#import-candidates).
 
 ## Before you begin
 
@@ -37,7 +39,8 @@ the key private and use a dedicated key for the migration.
 Ashby requests use Basic Auth with the API key as the username and an empty
 password. Harly first reads candidate IDs with `candidate.list`, follows
 Ashby's cursor pagination, and then retrieves full profiles with
-`candidate.info`. The key is used once and never persisted by Harly.
+`candidate.info`. Harly stores the key encrypted while the import runs, for at most 72 hours, and
+erases it when the import ends.
 
 ## What Harly imports
 
@@ -47,13 +50,15 @@ Ashby's cursor pagination, and then retrieves full profiles with
 - LinkedIn, GitHub, and website URLs
 - Tags
 
-The importer reads at most **5,000 candidates** per run. Profiles without a
+The importer reads at most **50,000 candidates** per run. Profiles without a
 first name, last name, or email are skipped and included in the summary. If
 none of them can be read, the import reports an error instead of a success.
 
+Turn on **Also import resumes** to bring each candidate's resume file. It needs
+permission for `file.info`.
+
 <Warning>
-  Resumes, attachments, application answers, and other Ashby files are not
-  downloaded by this importer yet.
+  Other attachments and application answers are not imported.
 </Warning>
 
 ## Troubleshooting
@@ -63,6 +68,5 @@ none of them can be read, the import reports an error instead of a success.
 | `missing_endpoint_permission` | Update the API key to allow `candidate.list` and `candidate.info`. |
 | Ashby returns an invalid cursor | Create a fresh key and retry the import; do not reuse a cursor from another run. |
 | Candidates are skipped | Confirm the Ashby profile has first name, last name, and email. |
-| The import stops at 5,000 | Split the migration into smaller sets or import the remaining records separately. |
 
 See Ashby's [API authentication](https://developers.ashbyhq.com/docs/authentication) and [authentication reference](https://developers.ashbyhq.com/reference/authentication).
