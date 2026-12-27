@@ -21,7 +21,8 @@ export async function validateRouteResponse(
     );
   }
 
-  const schema = "schema" in responseDef ? responseDef.schema : responseDef;
+  const schema = "safeParse" in responseDef ? responseDef : responseDef.schema;
+  if (!schema) throw new Error(`Status ${status} of ${route.path} has no body`);
   const json = await response.clone().json();
   const result = schema.safeParse(json);
 

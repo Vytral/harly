@@ -149,6 +149,8 @@ export async function listPoolCandidates(filters?: {
     { score: number; recommendation: string }
   >();
   for (const ev of evalRows) {
+    // No score below the coverage floor.
+    if (ev.score === null) continue;
     const key = `${ev.candidateId}:${ev.jobId}`;
     const existing = evaluationByPoolContext.get(key);
     if (!existing || ev.score > existing.score) {

@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, getTableColumns, ilike, isNull, lt, or, sql } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
-import { db, candidates, type Candidate } from "@harly/db";
+import { db, candidates, candidateTags, type Candidate } from "@harly/db";
 import type {
   CandidateEducationEntry,
   CandidateExperienceEntry,
@@ -18,6 +18,12 @@ import {
   publishPersistedDomainEvents,
 } from "@/server/events/emit";
 import { logAuditEvent } from "@/lib/audit-log";
+import {
+  updatedKey,
+  updatedSinceOrder,
+  updatedSinceWhere,
+  type UpdatedSince,
+} from "@/server/api/updated-since";
 
 /** Workspace-scoped candidate service for the REST API. */
 
@@ -73,19 +79,62 @@ export async function listCandidatesForApi(input: {
   viewer: ActorAccess;
   cursor: Cursor | null;
   limit: number;
-}): Promise<Candidate[]> {
+  /** Exact address, ignoring case. */
+  email?: string;
+  /** Text contained in the name, email or headline. */
+  q?: string;
+  /** Exact tag label, ignoring case. */
+  tag?: string;
+  /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
+  updatedSince?: UpdatedSince;
+}): Promise<Array<Candidate & { updatedKey?: string }>> {
+  const sync = input.updatedSince;
+  const pattern = input.q ? `%${input.q.replace(/[\\%_]/g, "\\$&")}%` : null;
   return db
-    .select()
+    .select({
+      ...getTableColumns(candidates),
+      ...(sync ? { updatedKey: updatedKey(candidates.updatedAt) } : {}),
+    })
     .from(candidates)
     .where(
       and(
         eq(candidates.workspaceId, input.workspaceId),
         isNull(candidates.deletedAt),
         candidateScopeSql(input.viewer, candidates.id),
-        cursorWhere(input.cursor),
+        input.email
+          ? sql`lower(${candidates.email}) = ${input.email.toLowerCase()}`
+          : undefined,
+        pattern
+          ? or(
+              ilike(sql`${candidates.firstName} || ' ' || ${candidates.lastName}`, pattern),
+              ilike(candidates.email, pattern),
+              ilike(candidates.headline, pattern),
+            )
+          : undefined,
+        input.tag
+          ? exists(
+              db
+                .select({ id: candidateTags.id })
+                .from(candidateTags)
+                .where(
+                  and(
+                    eq(candidateTags.candidateId, candidates.id),
+                    eq(candidateTags.workspaceId, input.workspaceId),
+                    sql`lower(${candidateTags.label}) = ${input.tag.toLowerCase()}`,
+                  ),
+                ),
+            )
+          : undefined,
+        sync
+          ? updatedSinceWhere(sync, candidates.updatedAt, candidates.id)
+          : cursorWhere(input.cursor),
       ),
     )
-    .orderBy(desc(candidates.createdAt), desc(candidates.id))
+    .orderBy(
+      ...(sync
+        ? updatedSinceOrder(candidates.updatedAt, candidates.id)
+        : [desc(candidates.createdAt), desc(candidates.id)]),
+    )
     .limit(input.limit + 1);
 }
 

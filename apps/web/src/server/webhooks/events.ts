@@ -1,10 +1,69 @@
 import "server-only";
 
+import type { DomainEventName } from "@/server/events/registry";
+
 /**
- * Registry of outbound webhook event types. Adding a new event here makes it
- * subscribable in the dashboard and emittable from the domain layer.
+ * Domain events that may reach customers' webhooks once something emits them.
+ * `planned` events are not subscribable, listed or delivered; the change that
+ * starts emitting one marks it `live` and adds its `labels.webhooks.events`
+ * translations.
  */
-export const WEBHOOK_EVENTS = [
+export const ADDED_WEBHOOK_EVENTS = {
+  "application.owner_changed": { status: "planned", label: "Application owner changed" },
+  "automation.paused": { status: "planned", label: "Automation paused" },
+  "automation.run_failed": { status: "planned", label: "Automation run failed" },
+  "candidate.merged": { status: "planned", label: "Candidates merged" },
+  "candidate.message_received": { status: "planned", label: "Candidate message received" },
+  "candidate.request_created": { status: "planned", label: "Candidate request created" },
+  "candidate.request_decided": { status: "planned", label: "Candidate request decided" },
+  "candidate.resume_updated": { status: "planned", label: "Candidate resume updated" },
+  "candidate.tag_added": { status: "planned", label: "Candidate tag added" },
+  "candidate.tag_removed": { status: "planned", label: "Candidate tag removed" },
+  "candidate.talent_consent_changed": { status: "planned", label: "Talent pool consent changed" },
+  "criteria.published": { status: "planned", label: "Evaluation criteria published" },
+  "document_request.completed": { status: "planned", label: "Document request completed" },
+  "email.delivery_failed": { status: "planned", label: "Email delivery failed" },
+  "evaluation.reviewed": { status: "planned", label: "Evaluation reviewed" },
+  "evaluation_run.completed": { status: "planned", label: "Evaluation run completed" },
+  "feedback.requested": { status: "planned", label: "Feedback requested" },
+  "import.completed": { status: "planned", label: "Import completed" },
+  "import.undone": { status: "planned", label: "Import undone" },
+  "integration.state_changed": { status: "planned", label: "Integration state changed" },
+  "interview_invitation.booked": { status: "planned", label: "Interview invitation booked" },
+  "interview_invitation.created": { status: "planned", label: "Interview invitation created" },
+  "interview_invitation.expired": { status: "planned", label: "Interview invitation expired" },
+  "interview_invitation.times_needed": { status: "planned", label: "Interview times needed" },
+  "job.approval_decided": { status: "planned", label: "Job approval decided" },
+  "offer.approval_decided": { status: "planned", label: "Offer approval decided" },
+  "task.due": { status: "planned", label: "Task due" },
+} as const satisfies Partial<Record<DomainEventName, { status: "planned" | "live"; label: string }>>;
+
+/** Never sent to webhooks. */
+export const INTERNAL_ONLY_EVENTS = [
+  // The outcome, and why an invitation was withdrawn, can name a rejection the
+  // candidate has not been told about.
+  "hiring_decision.recorded",
+  "interview_invitation.revoked",
+  // Team activity and progress of the product itself.
+  "bulk_operation.finished",
+  "candidate.note_added",
+  "webhook_endpoint.paused",
+] as const satisfies readonly DomainEventName[];
+
+type Added = typeof ADDED_WEBHOOK_EVENTS;
+type LiveAddedEvent = {
+  [K in keyof Added]: "live" extends Added[K]["status"] ? K : never;
+}[keyof Added];
+
+const liveAddedEvents = Object.entries(ADDED_WEBHOOK_EVENTS).filter(
+  ([, event]) => (event.status as string) === "live",
+);
+
+/**
+ * Registry of outbound webhook event types. An event here is subscribable in
+ * the dashboard and emittable from the domain layer.
+ */
+const ESTABLISHED_WEBHOOK_EVENTS = [
   "application.created",
   "application.stage_changed",
   "application.status_changed",
@@ -41,9 +100,14 @@ export const WEBHOOK_EVENTS = [
   "webhook.received",
 ] as const;
 
-export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+export type WebhookEvent = (typeof ESTABLISHED_WEBHOOK_EVENTS)[number] | LiveAddedEvent;
 
-export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  ...ESTABLISHED_WEBHOOK_EVENTS,
+  ...liveAddedEvents.map(([name]) => name as LiveAddedEvent),
+];
+
+const ESTABLISHED_LABELS: Record<(typeof ESTABLISHED_WEBHOOK_EVENTS)[number], string> = {
   "application.created": "Application submitted",
   "application.stage_changed": "Application moved stage",
   "application.status_changed": "Application status changed",
@@ -79,6 +143,11 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "evaluation.completed": "AI evaluation completed",
   "webhook.received": "Inbound webhook received",
 };
+
+export const WEBHOOK_EVENT_LABELS = {
+  ...ESTABLISHED_LABELS,
+  ...Object.fromEntries(liveAddedEvents.map(([name, event]) => [name, event.label])),
+} as Record<WebhookEvent, string>;
 
 /**
  * camelCase key under `labels.webhooks.events` for an event id, so UI can show

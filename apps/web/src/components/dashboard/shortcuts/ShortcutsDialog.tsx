@@ -14,13 +14,16 @@ import { Kbd } from "./Kbd";
 import {
   displayKey,
   GROUP_ORDER,
+  LISTED_WHEN_BOUND,
   RESERVED_CHORDS,
   SHORTCUTS,
+  type ShortcutId,
 } from "./catalog";
 import { setShortcutsHelpOpen, useShortcutsHelpOpen } from "./shortcut-ui-store";
+import { isShortcutBound } from "./useShortcut";
 
 const ALL = Object.entries(SHORTCUTS);
-const GROUP_KEYS: Record<string, string> = { General: "general", "Go to": "goTo", "Candidate page": "candidatePage", Inbox: "inbox" };
+const GROUP_KEYS: Record<string, string> = { General: "general", "Go to": "goTo", "Candidate page": "candidatePage", Inbox: "inbox", List: "list", Review: "review", Tasks: "tasks", Settings: "settings" };
 
 /** "Keyboard shortcuts" reference: every catalog entry, grouped, with kbd chips. */
 export function ShortcutsDialog() {
@@ -55,7 +58,11 @@ export function ShortcutsDialog() {
           </section>
 
           {GROUP_ORDER.map((group) => {
-            const items = ALL.filter(([, item]) => item.group === group);
+            const items = ALL.filter(
+              ([id, item]) =>
+                item.group === group && (!LISTED_WHEN_BOUND.has(group) || isShortcutBound(id as ShortcutId)),
+            );
+            if (items.length === 0) return null;
             const headingId = `shortcuts-${group.replace(/\s+/g, "-").toLowerCase()}`;
             return (
               <section key={group} aria-labelledby={headingId}>

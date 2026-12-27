@@ -318,6 +318,24 @@ jobs:
           PORTAL_AUTH_INTEGRATION=1
           pnpm --filter web exec vitest run .integration.test.ts
 
+      # These suites refuse any database but one named for them, so they were
+      # skipped everywhere until it was created here.
+      - name: Run automation engine, AI job and multi-signer suites
+        env:
+          DATABASE_URL: postgresql://harly:harly@localhost:5432/harly_automations_verify_ci
+          AUTOMATIONS_TEST_DATABASE_URL: postgresql://harly:harly@localhost:5432/harly_automations_verify_ci
+        run: |
+          PGPASSWORD=harly createdb -h localhost -U harly harly_automations_verify_ci
+          pnpm --filter @harly/db db:migrate:local
+          pnpm --filter web exec vitest run \
+            src/features/automations/runtime/leases.integration.test.ts \
+            src/features/automations/definition/cas-conflict.test.ts \
+            src/features/automations/ai-jobs.integration.test.ts \
+            src/features/automations/ai-proposals.integration.test.ts \
+            src/features/applications/auto-score-evaluation-event.integration.test.ts \
+            src/features/ai-chat/data.integration.test.ts \
+            src/lib/esign/native/multi-signer.integration.test.ts
+
   hiring-e2e:
     name: Browser hiring and signing flows
     runs-on: ubuntu-latest

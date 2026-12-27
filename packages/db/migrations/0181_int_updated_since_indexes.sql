@@ -1,0 +1,2 @@
+CREATE INDEX "applications_workspace_updated_idx" ON "applications" USING btree ("workspace_id","updated_at","id");--> statement-breakpoint
+CREATE INDEX "candidates_workspace_updated_idx" ON "candidates" USING btree ("workspace_id","updated_at","id") WHERE "candidates"."deleted_at" is null;

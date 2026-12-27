@@ -12,7 +12,13 @@ import { pinMailHost } from "@/lib/mailbox/host-policy";
 
 import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
 
+import {
+  afterInboundCandidateMessage,
+  onInboundCandidateMessage,
+  type InboundCandidateMessage,
+} from "@/features/candidate-messages/inbound";
 import { getMailboxConfig } from "@/lib/mailbox/config";
+import { deleteThreadIfEmpty } from "@/lib/mail/canonical";
 import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
 import { isUnstorableMessageError, withoutNulCharacters } from "@/lib/mailbox/message-text";
@@ -230,7 +236,23 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           .from(mailThreads)
           .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
           .limit(1);
-        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
+        const insertMessage = (executor: Pick<typeof db, "insert">) =>
+          executor.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
+        const candidateId = sentByMailbox ? null : (owningThread?.candidateId ?? null);
+        const inbound: Omit<InboundCandidateMessage, "messageId"> | null = candidateId
+          ? { workspaceId, candidateId, applicationId: owningThread?.applicationId ?? null, threadId, channel: "mailbox", receivedAt, alreadyRead: seen }
+          : null;
+        const [saved] = inbound
+          ? await db.transaction(async (tx) => {
+              const rows = await insertMessage(tx);
+              await onInboundCandidateMessage({ ...inbound, messageId: rows[0]!.id }, tx);
+              return rows;
+            }).catch(async (error: unknown) => {
+              await deleteThreadIfEmpty(workspaceId, threadId).catch(() => undefined);
+              throw error;
+            })
+          : await insertMessage(db);
+        if (inbound) await afterInboundCandidateMessage({ ...inbound, messageId: saved.id });
         const storedAttachments: Array<Awaited<ReturnType<typeof uploadAttachment>>> = [];
         try {
           for (const attachment of parsed.attachments) {

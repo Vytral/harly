@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangleIcon, Loader2Icon, Trash2Icon } from "lucide-react"
+import { AlertTriangleIcon, DotIcon, Loader2Icon, Trash2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
@@ -15,8 +15,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useReturnFocus } from "@/components/ui/return-focus"
 
 export type ConfirmTone = "default" | "destructive" | "warning"
+
+export type Consequence = {
+  icon?: React.ReactNode
+  /** "3 interviews will be cancelled". Computed by the server, never guessed. */
+  text: React.ReactNode
+  tone?: "neutral" | "warning" | "destructive"
+}
 
 export type ConfirmOptions = {
   tone?: ConfirmTone
@@ -26,6 +34,10 @@ export type ConfirmOptions = {
   description?: React.ReactNode
   /** Callout slot rendered between the description and the buttons. */
   children?: React.ReactNode
+  /** What confirming will do, listed and announced with the description. */
+  consequences?: Consequence[]
+  /** False states that it cannot be undone. */
+  reversible?: boolean
   /** Specific verb: "Delete 3 candidates", not "OK". */
   confirmLabel?: string
   cancelLabel?: string
@@ -66,6 +78,12 @@ const toneCircle: Record<ConfirmTone, string> = {
   warning: "bg-warning-clay/10 text-warning-clay",
 }
 
+const consequenceTone = {
+  neutral: "text-soft-ink",
+  warning: "text-warning-clay",
+  destructive: "text-danger-rust",
+} as const
+
 function ConfirmDialog({
   open,
   onOpenChange,
@@ -74,6 +92,7 @@ function ConfirmDialog({
   closeOnConfirm = true,
   ...options
 }: ConfirmDialogProps) {
+  const focus = useReturnFocus()
   return (
     <AlertDialog
       open={open}
@@ -82,7 +101,7 @@ function ConfirmDialog({
         onOpenChange(next)
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onOpenAutoFocus={focus.remember} onCloseAutoFocus={focus.restore}>
         <ConfirmBody
           {...options}
           busyProp={busyProp}
@@ -100,6 +119,8 @@ function ConfirmBody({
   title,
   description,
   children,
+  consequences,
+  reversible,
   confirmLabel,
   cancelLabel,
   requireAck,
@@ -149,7 +170,34 @@ function ConfirmBody({
           </span>
         ) : null}
         <AlertDialogTitle>{title}</AlertDialogTitle>
-        {description ? (
+        {consequences?.length || reversible === false ? (
+          <AlertDialogDescription asChild>
+            <div className="w-full space-y-3 text-start">
+              {description ? <p>{description}</p> : null}
+              {consequences?.length ? (
+                <ul className="space-y-2 rounded-[var(--radius-inner)] bg-card-inset p-3">
+                  {consequences.map((item, index) => (
+                    <li key={index} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex h-6 w-4 shrink-0 items-center justify-center [&_svg]:size-4",
+                          consequenceTone[item.tone ?? "neutral"]
+                        )}
+                      >
+                        {item.icon ?? <DotIcon />}
+                      </span>
+                      <span className="min-w-0 break-words text-near-ink">{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {reversible === false ? (
+                <p className="font-medium text-near-ink">{t("irreversible")}</p>
+              ) : null}
+            </div>
+          </AlertDialogDescription>
+        ) : description ? (
           <AlertDialogDescription>{description}</AlertDialogDescription>
         ) : null}
       </AlertDialogHeader>
@@ -250,7 +298,11 @@ function useConfirm(): ConfirmFn {
       ctx ??
       (async (options) => {
         if (typeof window === "undefined") return false
-        const text = [options.title, options.description]
+        const text = [
+          options.title,
+          options.description,
+          ...(options.consequences ?? []).map((item) => item.text),
+        ]
           .filter((part) => typeof part === "string")
           .join("\n\n")
         return window.confirm(text)

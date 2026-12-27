@@ -242,8 +242,32 @@
         "inbox_next": "Conversation suivante",
         "inbox_prev": "Conversation précédente",
         "inbox_reply": "Répondre à la conversation ouverte",
-        "inbox_archive": "Archiver la conversation ouverte"
-      }
+        "inbox_archive": "Archiver la conversation ouverte",
+        "list_next": "Ligne suivante",
+        "list_prev": "Ligne précédente",
+        "list_open": "Ouvrir la ligne active",
+        "list_select": "Sélectionner la ligne active",
+        "list_search": "Rechercher dans cette liste",
+        "review_next": "Candidat suivant",
+        "review_prev": "Candidat précédent",
+        "review_advance": "Faire avancer",
+        "review_move": "Déplacer vers une étape",
+        "review_reject": "Refuser",
+        "review_scorecard": "Aller à la grille d’évaluation",
+        "review_rate1": "Note 1",
+        "review_rate2": "Note 2",
+        "review_rate3": "Note 3",
+        "review_schedule": "Planifier un entretien",
+        "review_followUp": "Planifier une relance",
+        "review_undo": "Annuler la dernière décision",
+        "review_profile": "Ouvrir le profil complet",
+        "review_exit": "Quitter la revue",
+        "form_save": "Enregistrer la section en cours"
+      },
+      "list": "Liste",
+      "review": "Revue",
+      "tasks": "Tâches",
+      "settings": "Paramètres"
     },
     "homeGreeting": {
       "morning": "Bonjour, {name}",
@@ -3456,7 +3480,8 @@
     },
     "confirmDialog": {
       "confirm": "Confirmer",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "irreversible": "Cette action est irréversible."
     },
     "datePicker": {
       "placeholder": "Choisir une date",
@@ -3478,7 +3503,75 @@
       "bulkActions": "Actions groupées",
       "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
       "clearSelection": "Effacer la sélection",
-      "clear": "Effacer"
+      "clear": "Effacer",
+      "allMatchingSelected": "Les {total} résultats sont sélectionnés",
+      "selectAllMatching": "Sélectionner les {total} résultats",
+      "selectRow": "Sélectionner {name}",
+      "selectAllRows": "Sélectionner toutes les lignes affichées",
+      "loading": "Chargement de {label}",
+      "loadMore": "Charger plus",
+      "loadingMore": "Chargement…",
+      "backToTop": "Retour en haut",
+      "rowsShown": "{count, plural, one {# ligne affichée} other {# lignes affichées}}"
+    },
+    "filters": {
+      "title": "Filtres",
+      "button": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
+      "add": "Ajouter un filtre",
+      "clear": "Effacer les filtres",
+      "done": "Terminé",
+      "all": "Tous",
+      "searchOptions": "Rechercher dans {label}",
+      "noOptions": "Aucun résultat",
+      "loading": "Chargement des options…"
+    },
+    "bulkResult": {
+      "summary": "{done} sur {requested} terminés · {skipped} ignorés · {failed} en échec",
+      "allDone": "{count, plural, one {# terminé} other {# terminés}}",
+      "viewDetails": "Voir le détail",
+      "status": {
+        "done": "Terminés",
+        "skipped": "Ignorés",
+        "failed": "En échec"
+      },
+      "hiddenRecord": "Fiche hors de votre accès",
+      "retry": "{count, plural, one {Réessayer # échec} other {Réessayer # échecs}}",
+      "select": "{count, plural, one {Sélectionner # non traité} other {Sélectionner # non traités}}",
+      "undo": "Annuler",
+      "download": "Télécharger le CSV",
+      "csvRecord": "Fiche",
+      "csvStatus": "Statut",
+      "csvReason": "Motif",
+      "progress": "{done} sur {total}",
+      "stop": "Arrêter",
+      "stopping": "Arrêt en cours…"
+    },
+    "errorState": {
+      "title": "Chargement impossible",
+      "description": "Une erreur s’est produite. Réessayez.",
+      "retry": "Réessayer"
+    },
+    "loadingState": {
+      "slow": "Cela prend plus de temps que d’habitude.",
+      "retry": "Réessayer"
+    },
+    "safeAction": {
+      "offline": "Enregistrement impossible. Vérifiez votre connexion et réessayez.",
+      "failed": "Enregistrement impossible. Réessayez.",
+      "outdated": "Harly a été mis à jour. Copiez vos modifications, puis rechargez la page."
+    },
+    "timeline": {
+      "loading": "Chargement de l’activité…",
+      "loadMore": "Charger plus",
+      "shown": "{count, plural, one {# entrée affichée} other {# entrées affichées}}",
+      "system": {
+        "harly": "Harly",
+        "automation": "Automatisation",
+        "ai": "IA"
+      }
+    },
+    "formSection": {
+      "readOnly": "Seuls les administrateurs peuvent modifier ceci."
     }
   },
   "features": {

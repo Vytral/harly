@@ -9,6 +9,11 @@ export type Job = {
   body?: Record<string, unknown>;
   /** Fetch timeout. Must cover the job's largest batch. Defaults to 30 s. */
   timeoutMs?: number;
+  /**
+   * The route has no work yet, so it is not scheduled: an idle call still costs
+   * a request and a row. The package that implements it removes this.
+   */
+  doesNoWorkYet?: true;
 };
 
 export const DEFAULT_JOB_TIMEOUT_MS = 30_000;
@@ -114,6 +119,30 @@ export const baseJobs: Job[] = [
     path: "/api/cron/scheduled-reports",
     intervalMs: 60_000,
   },
+  {
+    name: "team-digests",
+    path: "/api/cron/team-digests",
+    intervalMs: 5 * 60_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "bulk-operations",
+    path: "/api/cron/bulk-operations",
+    intervalMs: 10_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "imports",
+    path: "/api/cron/imports",
+    intervalMs: 30_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "candidate-care",
+    path: "/api/cron/candidate-care",
+    intervalMs: 60 * 60_000,
+    doesNoWorkYet: true,
+  },
 ];
 
 // Public demo only. The route 404s unless DEMO_MODE=true, so schedule this job
@@ -141,6 +170,7 @@ export const DEMO_DISABLED_JOBS: ReadonlySet<string> = new Set(["automations", "
  * the demo-refused jobs drop out.
  */
 export function activeJobs(demo: boolean): Job[] {
-  if (!demo) return baseJobs;
-  return [...baseJobs.filter((job) => !DEMO_DISABLED_JOBS.has(job.name)), demoResetJob];
+  const implemented = baseJobs.filter((job) => !job.doesNoWorkYet);
+  if (!demo) return implemented;
+  return [...implemented.filter((job) => !DEMO_DISABLED_JOBS.has(job.name)), demoResetJob];
 }

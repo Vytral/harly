@@ -85,6 +85,20 @@ export async function rejectionNotices(
   return new Map(notices.map((notice) => [notice.application_id, notice]));
 }
 
+// Never exists at runtime. A private member is dropped by object spread, so a
+// copy with a replaced status or stage is no longer marked either.
+declare class CandidateVisibleMark {
+  private readonly maskedForCandidate: true;
+}
+
+/**
+ * A row that went through `asCandidateSees`. Candidate facing sections accept
+ * only this type, so passing a raw row (which may hold a rejection the candidate
+ * has not been told about) does not compile. Only `asCandidateSees` creates it:
+ * do not cast to it anywhere else.
+ */
+export type CandidateVisible<T> = T & CandidateVisibleMark;
+
 /**
  * The applications as the candidate may see them. Pass every portal read of an
  * application's status, stage or last update through this.
@@ -92,14 +106,14 @@ export async function rejectionNotices(
 export async function asCandidateSees<T extends PortalApplicationState>(
   workspaceId: string,
   rows: readonly T[],
-): Promise<T[]> {
+): Promise<CandidateVisible<T>[]> {
   const byApplication = await rejectionNotices(
     workspaceId,
     rows.filter((row) => row.status === "rejected").map((row) => row.id),
   );
-  if (byApplication.size === 0) return [...rows];
+  if (byApplication.size === 0) return [...rows] as CandidateVisible<T>[];
 
-  return rows.map((row) => {
+  return rows.map((row): T => {
     const notice = byApplication.get(row.id);
     if (!notice || row.status !== "rejected") return row;
     if (!notice.held) {
@@ -113,7 +127,7 @@ export async function asCandidateSees<T extends PortalApplicationState>(
       currentStageId: notice.stage_changed ? notice.from_stage_id : row.currentStageId,
       updatedAt: new Date(notice.previous_updated_at),
     };
-  });
+  }) as CandidateVisible<T>[];
 }
 
 /**

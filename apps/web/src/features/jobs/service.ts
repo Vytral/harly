@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, lt, or } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
 import { jobSalaryIssues } from "@harly/validators";
@@ -25,6 +25,12 @@ import {
 import { getPublishBlockers, publishBlockerMessage, type JobStatus } from "./validation";
 import { jobScopeSql } from "@/features/search/scope";
 import { type ActorAccess } from "@/features/workspaces/actor-access";
+import {
+  updatedKey,
+  updatedSinceOrder,
+  updatedSinceWhere,
+  type UpdatedSince,
+} from "@/server/api/updated-since";
 
 /**
  * Workspace-scoped job service consumed by the REST API. Session-free: every
@@ -76,11 +82,17 @@ export async function listJobsForApi(input: {
   /** Publishable keys only see jobs that are public on the career page. */
   publicOnly?: boolean;
   status?: JobStatus;
+  /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
+  updatedSince?: UpdatedSince;
   cursor: Cursor | null;
   limit: number;
-}): Promise<Job[]> {
+}): Promise<Array<Job & { updatedKey?: string }>> {
+  const sync = input.updatedSince;
   return db
-    .select()
+    .select({
+      ...getTableColumns(jobs),
+      ...(sync ? { updatedKey: updatedKey(jobs.updatedAt) } : {}),
+    })
     .from(jobs)
     .where(
       and(
@@ -89,10 +101,16 @@ export async function listJobsForApi(input: {
         jobScopeSql(input.viewer),
         input.publicOnly ? publicJobVisibilityConditions() : undefined,
         input.status ? eq(jobs.status, input.status) : undefined,
-        cursorWhere(input.cursor),
+        sync
+          ? updatedSinceWhere(sync, jobs.updatedAt, jobs.id)
+          : cursorWhere(input.cursor),
       ),
     )
-    .orderBy(desc(jobs.createdAt), desc(jobs.id))
+    .orderBy(
+      ...(sync
+        ? updatedSinceOrder(jobs.updatedAt, jobs.id)
+        : [desc(jobs.createdAt), desc(jobs.id)]),
+    )
     .limit(input.limit + 1);
 }
 

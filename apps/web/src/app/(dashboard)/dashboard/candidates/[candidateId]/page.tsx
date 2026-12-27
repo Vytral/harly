@@ -8,21 +8,17 @@ import { CandidateAvatarEdit } from "@/features/candidates/CandidateAvatarEdit";
 import { Button } from "@/components/ui/button";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { CandidateActionBar } from "@/features/candidates/CandidateActionBar";
-import { CandidateActivityRail } from "@/features/candidates/CandidateActivityRail";
 import { RejectionReasonTag } from "@/features/rejection-reasons/RejectionReasonTag";
 import { CandidateContactLinks } from "@/features/candidates/CandidateContactLinks";
-import { CandidateSummaryCard } from "@/features/candidates/CandidateSummaryCard";
 import { CandidatePager } from "@/features/candidates/CandidatePager";
 import { CandidateStickyHeader } from "@/features/candidates/CandidateStickyHeader";
 import { CandidateProfileTabs } from "@/features/candidates/CandidateProfileTabs";
 import { filterApplicationScopedItems } from "@/features/candidates/profile-scope";
-import { CandidateTags } from "@/features/candidates/CandidateTags";
 import { CandidateReferrals } from "@/features/candidates/referrals/CandidateReferrals";
-import { ReferCandidateDrawer } from "@/features/candidates/referrals/ReferCandidateDrawer";
-import { DuplicateDetectionCard } from "@/features/candidates/DuplicateDetectionCard";
-import { listDismissedDuplicates } from "@/features/candidates/duplicate-dismissals";
 import { IdentityShield, Redact, RedactLink } from "@/features/candidates/IdentityShield";
-import { getCandidateProfile, findSuspectDuplicates } from "@/features/candidates/data";
+import { getCandidateProfile } from "@/features/candidates/data";
+import { candidateProfilePageSections } from "@/features/candidates/profile-sections/page";
+import { prepareSlots } from "@/lib/slots";
 import { parseCandidateNavigation } from "@/features/candidates/origin";
 import { getCandidatePageNavigation } from "@/features/candidates/queue-neighbors";
 import { CandidateQueueNavigationProvider } from "@/features/candidates/queue-navigation-context";
@@ -59,9 +55,6 @@ import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
-import { isDemoMode } from "@harly/config";
-import { DemoCandidatePortalCard } from "@/features/demo/DemoCandidatePortalCard";
-import { isLiveSandboxWorkspace } from "@/features/demo/sandbox-state";
 
 export const dynamic = "force-dynamic";
 
@@ -211,8 +204,6 @@ export default async function CandidateDetailPage({
     can("offers:decide"),
     can("candidates:move"),
   ]);
-  // Demo sandboxes only; the action re-checks every condition server-side.
-  const demoPortalPreview = isDemoMode() && (await isLiveSandboxWorkspace(workspaceId));
   const workspaceName = workspaceContext.organization.name;
   const currentUserName = workspaceContext.user.name;
   const fullName = `${candidate.firstName} ${candidate.lastName}`;
@@ -222,10 +213,29 @@ export default async function CandidateDetailPage({
     gravatarEnabled,
   });
 
-  const [suspectCandidates, dismissedDuplicates, stagesByJob] = await Promise.all([
-    // Rule-based duplicate check (same email, phone, profile or full name; no AI at load time)
-    findSuspectDuplicates(candidate.id, workspaceId),
-    listDismissedDuplicates(candidate.id, workspaceId),
+  const aiConfigured =
+    aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady;
+  const serializedActivity = activity.map((event) => ({
+    ...event,
+    createdAt: event.createdAt.toISOString(),
+  }));
+  const [sections, stagesByJob] = await Promise.all([
+    // Each section outside the tabs loads its own data.
+    prepareSlots(candidateProfilePageSections, {
+      workspaceId,
+      currentUserId: workspaceContext.user.id,
+      candidate,
+      fullName,
+      tags,
+      referrals,
+      jobOptions,
+      members,
+      applications,
+      focusedApplication,
+      activity: serializedActivity,
+      aiConfigured,
+      permissions: { canCollaborate, canEditCandidates, canDeleteCandidates },
+    }),
     // One query for the pipelines of every job the candidate applied to.
     listActiveStagesForJobs(applications.map((application) => application.jobId)),
   ]);
@@ -279,14 +289,6 @@ export default async function CandidateDetailPage({
     company_name: workspaceName,
     sender_name: currentUserName,
   };
-  const serializedActivity = activity.map((event) => ({
-    ...event,
-    createdAt: event.createdAt.toISOString(),
-  }));
-
-  const aiConfigured =
-    aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady;
-
   // One instant for every gate on the page (interview end times).
   const renderedAt = new Date().toISOString();
   // How many teammates could be asked for feedback on the application in
@@ -436,21 +438,7 @@ export default async function CandidateDetailPage({
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <CandidateTags
-            candidateId={candidate.id}
-            workspaceId={workspaceId}
-            tags={tags}
-          />
-          {canCollaborate ? (
-            <ReferCandidateDrawer
-              candidateId={candidate.id}
-              workspaceId={workspaceId}
-              jobs={jobOptions.map((job) => ({ id: job.id, title: job.title }))}
-              members={members}
-              currentUserId={workspaceContext.user.id}
-              canAttributeToOthers={canEditCandidates}
-            />
-          ) : null}
+          {sections("header")}
         </div>
         <CandidateReferrals
           referrals={referrals}
@@ -501,17 +489,7 @@ export default async function CandidateDetailPage({
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">
-            {demoPortalPreview ? <DemoCandidatePortalCard candidateId={candidate.id} /> : null}
-
-            <DuplicateDetectionCard
-              candidateId={candidate.id}
-              candidateName={fullName}
-              suspects={suspectCandidates}
-              dismissed={dismissedDuplicates}
-              aiConfigured={aiConfigured}
-              canMerge={canEditCandidates && canDeleteCandidates}
-              canDismiss={canEditCandidates}
-            />
+            {sections("main")}
 
             <CandidateProfileTabs
               candidateId={candidate.id}
@@ -574,20 +552,7 @@ export default async function CandidateDetailPage({
           </div>
 
           <div className="min-w-0 space-y-5">
-            <CandidateSummaryCard
-              jobTitle={focusedApplication?.jobTitle ?? null}
-              stageName={focusedApplication?.currentStageName ?? null}
-              source={focusedApplication?.source ?? null}
-              appliedAt={focusedApplication?.appliedAt.toISOString() ?? null}
-              createdAt={candidate.createdAt.toISOString()}
-              tags={tags}
-              applicationCount={applications.length}
-              rejection={focusedApplication?.rejection ?? null}
-            />
-            <CandidateActivityRail
-              activity={serializedActivity}
-              candidate={{ name: fullName, avatarUrl: candidate.avatarUrl ?? null }}
-            />
+            {sections("side")}
           </div>
         </div>
       </div>

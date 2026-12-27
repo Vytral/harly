@@ -8,6 +8,7 @@
     "./cookies": "./src/cookies.ts",
     "./next": "./src/next.ts",
     "./setup": "./src/setup.ts",
+    "./new-workspace-defaults": "./src/new-workspace-defaults.ts",
     "./server": "./src/auth.ts",
     "./saml-config": "./src/saml-config.ts",
     "./crypto": "./src/crypto-adapter.ts",

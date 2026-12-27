@@ -28,7 +28,8 @@ export function RouteError({
   reset: () => void;
   title?: string;
   message?: string;
-  homeHref?: Route;
+  /** Pass null where there is no dashboard to go back to. */
+  homeHref?: Route | null;
   homeLabel?: string;
 }) {
   const t = useTranslations("ui.routeError");
@@ -63,9 +64,11 @@ export function RouteError({
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={() => reset()}>{t("tryAgain")}</Button>
-        <Button asChild variant="ghost">
-          <Link href={homeHref}>{homeLabel ?? t("backToDashboard")}</Link>
-        </Button>
+        {homeHref !== null ? (
+          <Button asChild variant="ghost">
+            <Link href={homeHref}>{homeLabel ?? t("backToDashboard")}</Link>
+          </Button>
+        ) : null}
       </div>
     </div>
   );

@@ -1,0 +1,12 @@
+import type { workspaceSettings } from "@harly/db";
+
+/**
+ * The settings a workspace starts with, applied only when it is created (setup
+ * and demo sandbox). Set them here, never as a column default: settings rows are
+ * also created lazily for older workspaces, which must keep behaving as before.
+ */
+export const NEW_WORKSPACE_SETTINGS = {
+  // The candidate can sign an offer in the portal with no provider and no email
+  // configured. Older workspaces keep sending offers by email.
+  offerSignatureChannel: "native",
+} as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;
