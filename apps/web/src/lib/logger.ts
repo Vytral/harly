@@ -2,6 +2,8 @@ import "server-only";
 
 import pino from "pino";
 
+import { DATABASE_PARAMS } from "@/lib/sanitize-error";
+
 let logger: pino.Logger | undefined;
 
 /**
@@ -72,11 +74,18 @@ const ERROR_PAYLOAD_KEYS = new Set([
   "messages",
   "text",
   "value",
+  // Database errors: the values that were being written.
+  "params",
+  "parameters",
+  "detail",
+  "where",
 ]);
 
 /** `Value: {...}` or `Text: ...` up to where the stack begins. */
 const withoutQuote = (text: string) =>
   text.replace(/\b(Value|Text): [\s\S]*?(?=\n\s+at |$)/g, "$1: [omitted]");
+
+const withoutParams = (text: string) => text.replace(DATABASE_PARAMS, "\nparams: [omitted]");
 
 function withoutPayload(value: unknown, depth = 0): unknown {
   if (depth > 6 || value === null || typeof value !== "object") return value;
@@ -89,7 +98,9 @@ function withoutPayload(value: unknown, depth = 0): unknown {
       .filter(([key]) => !ERROR_PAYLOAD_KEYS.has(key))
       .map(([key, entry]) => [
         key,
-        quotes && typeof entry === "string" ? withoutQuote(entry) : withoutPayload(entry, depth + 1),
+        typeof entry !== "string"
+          ? withoutPayload(entry, depth + 1)
+          : withoutParams(quotes ? withoutQuote(entry) : entry),
       ]),
   );
 }

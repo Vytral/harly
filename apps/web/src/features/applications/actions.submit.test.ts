@@ -37,9 +37,10 @@ vi.mock("@/lib/resume/extract-text", () => ({ extractResumeText: vi.fn() }));
 vi.mock("@/lib/storage-validation", () => ({ isWorkspaceStorageKey: () => true, maxResumeFileSize: 1 }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: vi.fn() }));
 vi.mock("@/lib/ai/surfaces/parse-resume", () => ({ parseResumeWithAI: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
-  getServerLogger: () => ({ child: () => ({ info: vi.fn() }) }),
-}));
+vi.mock("@/lib/logger", () => {
+  const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), child: () => logger };
+  return { createLogger: () => logger, getServerLogger: () => logger };
+});
 vi.mock("@/features/applications/resume-autofill", () => ({ extractResumeAutofillFields: vi.fn() }));
 vi.mock("@/i18n/server", () => ({
   getLocale: async () => "en",

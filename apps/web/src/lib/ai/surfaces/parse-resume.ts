@@ -1,6 +1,8 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 
 import { getModel } from "@/lib/ai/registry";
 import {
@@ -24,6 +26,8 @@ import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
 import { redactText, type CandidateIdentity } from "@/features/candidates/anonymize";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
+
+const log = createLogger("resume-parse");
 
 /** Input caps (characters). Cuts happen at line boundaries and are reported. */
 export const PARSE_AUTOFILL_MAX_CHARS = 12_000;
@@ -56,7 +60,7 @@ function capInput(
   const cut = truncateAtLine(text, maxChars);
   if (cut.truncated) {
     const message = truncationDiagnostic(label, cut);
-    console.warn(message);
+    log.warn(message);
     onDiagnostic?.(message);
   }
   return cut.text;

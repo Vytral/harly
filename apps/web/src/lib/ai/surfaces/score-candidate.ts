@@ -1,6 +1,8 @@
 import "server-only";
 
-import { NoObjectGeneratedError, Output, generateText } from "ai";
+import { NoObjectGeneratedError, Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
+import { answerOfAiError } from "@/lib/ai/scrub-error";
 
 import { getModel } from "@/lib/ai/registry";
 import { recordAiUsage } from "@/lib/ai/usage";
@@ -296,7 +298,7 @@ export async function scoreCandidateWithAI(
     } catch (error) {
       if (!NoObjectGeneratedError.isInstance(error)) throw error;
       recordUsage(error.usage);
-      const salvaged = salvageCandidateScore(error.text);
+      const salvaged = salvageCandidateScore(answerOfAiError(error));
       if (salvaged) return salvaged;
       throw error;
     }

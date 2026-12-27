@@ -1,6 +1,7 @@
 import "server-only";
 
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 import { withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 
 import { getModel } from "@/lib/ai/registry";

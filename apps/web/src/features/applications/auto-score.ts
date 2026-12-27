@@ -1,3 +1,5 @@
+import { createLogger } from "@/lib/logger";
+import { storableError } from "@/lib/sanitize-error";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -35,6 +37,8 @@ import {
   persistCandidateEvaluation,
   type EvaluationJobLease,
 } from "@/features/evaluations/service";
+
+const log = createLogger("auto-score");
 
 /**
  * Fire-and-forget: score a new application if auto-score is enabled for the
@@ -207,10 +211,7 @@ export async function scheduleAutoScore(
         });
         source = "ai";
       } catch (aiError) {
-        console.warn(
-          "Auto-score AI unavailable; falling back to deterministic rules",
-          aiError,
-        );
+        log.warn({ err: aiError }, "Auto-score AI unavailable; falling back to deterministic rules");
         source = "rules";
         result = rulesEvaluation.result;
       }
@@ -268,16 +269,16 @@ export async function scheduleAutoScore(
     await markEvaluationJobCompleted(lease);
   } catch (error) {
     if (error instanceof EvaluationLeaseLostError) {
-      console.warn("Auto-score result discarded, another worker took over", applicationId);
+      log.warn({ applicationId }, "Auto-score result discarded, another worker took over");
       return;
     }
     if (lease) {
       await markEvaluationJobFailed(
         lease,
-        error instanceof Error ? error.message : "Automatic evaluation failed.",
+        storableError(error, "Automatic evaluation failed."),
       );
     }
-    console.error("Auto-score failed for application", applicationId, error);
+    log.error({ err: error, applicationId }, "Auto-score failed for application");
     if (claimed) throw error;
   }
 }
@@ -454,10 +455,7 @@ export async function evaluateApplicationForWorkflow(input: {
         });
         source = "ai";
       } catch (aiError) {
-        console.warn(
-          "Workflow auto-score AI unavailable; falling back to deterministic rules",
-          aiError,
-        );
+        log.warn({ err: aiError }, "Workflow auto-score AI unavailable; falling back to deterministic rules");
         source = "rules";
         result = rulesEvaluation.result;
       }
@@ -522,11 +520,7 @@ export async function evaluateApplicationForWorkflow(input: {
         database,
       },
     ).catch((error) =>
-      console.error(
-        "Failed to emit evaluation.completed",
-        input.applicationId,
-        error,
-      ),
+      log.error({ err: error, applicationId: input.applicationId }, "Failed to emit evaluation.completed"),
     );
 
     if (source === "ai" && aiConfig) {
@@ -562,7 +556,7 @@ export async function evaluateApplicationForWorkflow(input: {
     return {
       success: false,
       error:
-        error instanceof Error ? error.message : "Candidate evaluation failed.",
+        storableError(error, "Candidate evaluation failed."),
     };
   }
 }
