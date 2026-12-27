@@ -5191,7 +5191,8 @@
             "interviewStart": "Début de l’entretien",
             "offerExpiry": "Expiration de l’offre",
             "offerStart": "Date de début prévue dans l’offre",
-            "taskDue": "Échéance de la tâche"
+            "taskDue": "Échéance de la tâche",
+            "triggerMoment": "Moment prévu par le déclencheur temporel"
           },
           "fixed": "Une date et une heure fixes",
           "otherField": "Un autre champ de l’événement",

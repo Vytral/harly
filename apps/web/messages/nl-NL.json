@@ -5191,7 +5191,8 @@
             "interviewStart": "Begintijd van het interview",
             "offerExpiry": "Vervaldatum van het aanbod",
             "offerStart": "Startdatum in het aanbod",
-            "taskDue": "Deadline van de taak"
+            "taskDue": "Deadline van de taak",
+            "triggerMoment": "Moment waarop de tijdtrigger gepland stond"
           },
           "fixed": "Een vaste datum en tijd",
           "otherField": "Een ander veld van de gebeurtenis",

@@ -5191,7 +5191,8 @@
             "interviewStart": "Beginn des Interviews",
             "offerExpiry": "Ablauf des Angebots",
             "offerStart": "Startdatum im Angebot",
-            "taskDue": "Fälligkeit der Aufgabe"
+            "taskDue": "Fälligkeit der Aufgabe",
+            "triggerMoment": "Zeitpunkt, für den der Zeitauslöser fällig war"
           },
           "fixed": "Festes Datum mit Uhrzeit",
           "otherField": "Anderes Feld des Ereignisses",

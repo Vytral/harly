@@ -16,6 +16,15 @@ resumed. New time triggers need no new scheduled job: the existing `automations`
 job starts them. Going back to 0.6 pauses the automations that use them; after
 upgrading again they count from the moment they are restored.
 
+### New automation steps
+
+Going back to 0.6 pauses the automations that use **Assign application owner**,
+**Request feedback**, **Notify the team**, **Send scheduling link** or a wait
+until a date, and holds their waiting runs.
+
+A run that the dispatcher had already counted against the per-minute limit is no
+longer counted a second time when the scheduler is the one to start it.
+
 ### Stage email rule
 
 Existing workspaces have no rule and send stage emails as before. New

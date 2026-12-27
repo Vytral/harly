@@ -5191,7 +5191,8 @@
             "interviewStart": "Inicio de la entrevista",
             "offerExpiry": "Vencimiento de la oferta",
             "offerStart": "Fecha de incorporación de la oferta",
-            "taskDue": "Fecha límite de la tarea"
+            "taskDue": "Fecha límite de la tarea",
+            "triggerMoment": "Cuando tocaba el disparador por tiempo"
           },
           "fixed": "Una fecha y hora concretas",
           "otherField": "Otro campo del evento",

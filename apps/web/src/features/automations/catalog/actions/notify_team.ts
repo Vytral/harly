@@ -86,8 +86,8 @@ export default defineAction<z.infer<typeof notifyTeamSchema>>({
     group: "Communication",
     icon: "envelope",
     config: [
-      { key: "toOwner", kind: "toggle" },
-      { key: "toJobTeam", kind: "toggle" },
+      { key: "toOwner", kind: "toggle", defaultValue: "false" },
+      { key: "toJobTeam", kind: "toggle", defaultValue: "false" },
       { key: "members", kind: "member-list" },
       { key: "title", kind: "text", required: true, maxLength: 160, placeholder: true },
       { key: "body", kind: "textarea", maxLength: 2000, placeholder: true },

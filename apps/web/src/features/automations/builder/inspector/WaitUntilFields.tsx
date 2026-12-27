@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { WorkflowEvent } from "../../schema";
+import { isTimeTrigger } from "../../time/events";
 import type { Binding, WorkflowNode } from "../../definition/schema-v2";
 import { builderFieldClass } from "../field-styles";
 import { BuilderSelect } from "./BuilderSelect";
@@ -15,6 +16,8 @@ const DAY = 24 * HOUR;
 
 /** The dates the event of a trigger carries. */
 export function eventDates(event: WorkflowEvent): { path: string; key: string }[] {
+  // A time trigger carries ids and the moment it fired for, not the record.
+  if (isTimeTrigger(event)) return [{ path: "dueAt", key: "triggerMoment" }];
   if (event.startsWith("interview.")) return [{ path: "interview.scheduledAt", key: "interviewStart" }];
   if (event.startsWith("offer.")) {
     return [

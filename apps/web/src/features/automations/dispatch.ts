@@ -823,9 +823,10 @@ export async function dispatchDueWorkflowRuns(limit = 50): Promise<{
     // Waiting wakes already held an admission slot when first queued; do not
     // charge the per-minute budget again or a busy tenant cannot resume waits.
     const needsAdmission =
-      item.engineVersion !== 2 ||
-      item.logicalStatus === "queued" ||
-      item.logicalStatus === "retrying";
+      !item.paid &&
+      (item.engineVersion !== 2 ||
+        item.logicalStatus === "queued" ||
+        item.logicalStatus === "retrying");
     if (needsAdmission) {
       const [definition] = await db
         .select({

@@ -166,7 +166,8 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           workflowId: workflow!.id,
           triggerEvent: event,
           triggerPayload: payload,
-          nextAttemptAt: new Date(Date.now() - 60_000),
+          // Not due: only the test starts it, not another suite's scheduler.
+          nextAttemptAt: new Date(Date.now() + 3_600_000),
           engineVersion: 2,
           versionId: version!.id,
           logicalStatus: "queued",
@@ -202,7 +203,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
   /** The effect happens, then its receipt is lost and the worker tries again. */
   async function runLosingTheReceipt(runId: string) {
     const real = createRegistryActionAdapter();
-    let outputs: unknown[] = [];
+    const outputs: unknown[] = [];
     let lost = false;
     const execute = async (request: ActionExecutionRequest) => {
       const outcome = await real.execute(request);
@@ -387,7 +388,6 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           title: "Panel",
           type: "technical",
           scheduledAt: new Date(Date.now() + 86_400_000),
-          createdById: fx.userId,
         })
         .returning({ id: interviews.id });
       await db.insert(interviewParticipants).values([
@@ -638,6 +638,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           duplicateId: duplicate.candidateId,
         });
         await runWorkflowV2(runId);
+        expect((await stepOf(runId))?.errorDetails ?? null).toBeNull();
         expect(await outputOf(runId)).toMatchObject({ skipped: "candidate_merged" });
         await nothingHappened(duplicate);
       }

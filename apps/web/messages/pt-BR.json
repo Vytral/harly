@@ -5191,7 +5191,8 @@
             "interviewStart": "Início da entrevista",
             "offerExpiry": "Validade da proposta",
             "offerStart": "Data de início da proposta",
-            "taskDue": "Prazo da tarefa"
+            "taskDue": "Prazo da tarefa",
+            "triggerMoment": "Momento previsto pelo gatilho de tempo"
           },
           "fixed": "Data e hora fixas",
           "otherField": "Outro campo do evento",

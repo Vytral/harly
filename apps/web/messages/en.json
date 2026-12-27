@@ -5191,7 +5191,8 @@
             "interviewStart": "Interview start time",
             "offerExpiry": "Offer expiry",
             "offerStart": "Offer start date",
-            "taskDue": "Task due date"
+            "taskDue": "Task due date",
+            "triggerMoment": "When the time trigger was due"
           },
           "fixed": "A fixed date and time",
           "otherField": "Another field of the event",

@@ -1203,11 +1203,13 @@ export const CATALOG: CatalogDto = {
       "config": [
         {
           "key": "toOwner",
-          "kind": "toggle"
+          "kind": "toggle",
+          "defaultValue": "false"
         },
         {
           "key": "toJobTeam",
-          "kind": "toggle"
+          "kind": "toggle",
+          "defaultValue": "false"
         },
         {
           "key": "members",
