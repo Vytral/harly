@@ -22,7 +22,12 @@ import {
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
 import { workspaceStorageKeyFromUrl } from "./data";
-import { candidateCopyStorageKeys, clearCandidateCopies } from "./retention-copies";
+import {
+  candidateCopyStorageKeys,
+  clearCandidateCopies,
+  findCandidatePayloads,
+} from "./retention-copies";
+import type { PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
 
@@ -33,6 +38,10 @@ const log = createLogger("candidate-retention");
  * Entries without a version predate this and only covered the profile.
  */
 const REDACTION_VERSION = 3;
+
+async function payloadsOf(candidateId: string, workspaceId: string): Promise<PayloadMatches> {
+  return (await findCandidatePayloads([{ candidateId, workspaceId }])).get(candidateId)!;
+}
 
 export type RetentionOutcome =
   | "anonymized"
@@ -105,6 +114,8 @@ export async function anonymizeCandidateForRetention(
   candidateId: string,
   workspaceId: string,
   thresholdMonths: number,
+  /** From `findCandidatePayloads` for the whole batch; found here when absent. */
+  found?: PayloadMatches,
 ): Promise<RetentionOutcome> {
   const [blocking] = await db
     .select({ id: applications.id })
@@ -174,6 +185,8 @@ export async function anonymizeCandidateForRetention(
     return "failed";
   }
 
+  const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
+
   try {
     await db.transaction(async (tx) => {
       if (documentIds.length > 0) {
@@ -190,7 +203,7 @@ export async function anonymizeCandidateForRetention(
       await deleteSelfIdentification({ workspaceId, candidateId }, tx);
 
       // Before the redaction below: it still needs the candidate's own address.
-      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds });
+      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds, payloads });
 
       const now = new Date();
       const [updated] = await tx
@@ -287,6 +300,7 @@ export async function findAnonymizedCandidatesToClean(
 export async function cleanAnonymizedCandidate(
   candidateId: string,
   workspaceId: string,
+  found?: PayloadMatches,
 ): Promise<"cleaned" | "failed"> {
   const eligible = and(
     eq(candidates.id, candidateId),
@@ -304,6 +318,7 @@ export async function cleanAnonymizedCandidate(
     if (!allowed) throw new Error("The candidate can no longer be cleaned.");
     const storageKeys = await candidateCopyStorageKeys({ candidateId, workspaceId });
     await Promise.all(storageKeys.map((key) => storage.delete(key)));
+    const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
     await db.transaction(async (tx) => {
       const [locked] = await tx
         .select({ id: candidates.id })
@@ -311,7 +326,7 @@ export async function cleanAnonymizedCandidate(
         .where(eligible)
         .for("update");
       if (!locked) throw new Error("The candidate can no longer be cleaned.");
-      await clearCandidateCopies(tx, { candidateId, workspaceId });
+      await clearCandidateCopies(tx, { candidateId, workspaceId, payloads });
 
       const marked = await tx
         .update(activityEvents)

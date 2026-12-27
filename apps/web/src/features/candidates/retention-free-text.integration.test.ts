@@ -24,11 +24,15 @@ import {
   cleanAnonymizedCandidate,
   findAnonymizedCandidatesToClean,
 } from "./retention";
+import { findCandidatePayloads } from "./retention-copies";
 
 const LONG_AGO = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000);
 
 /** Columns that keep the words on purpose. Each one is for the maintainer to decide. */
 const RETAINED: Record<string, string> = {
+  "scorecards.criteria": "the criterion name: a score means nothing without it",
+  "offers.title": "offer term: the role offered",
+  "offers.equity": "offer term, like salary and title",
   "audit_logs.metadata": "audit log: evidence of who did what",
   "consent_records.consent_text": "proof of the consent given",
   "consent_records.user_agent": "proof of the consent given",
@@ -44,8 +48,113 @@ const RETAINED: Record<string, string> = {
   "signature_recipients.declined_reason": "signature evidence",
   "signature_events.payload": "signature evidence",
   "signature_evidence_events.payload": "signature evidence (hash chain)",
-  "offers.title": "the role offered, needed to read the offer history",
 };
+
+/** `clearAssessmentText` removes these. */
+const ASSESSMENT = [
+  "candidate_notes.body",
+  "candidate_notes.mentions",
+  "scorecards.comment",
+  "interviews.title",
+  "interviews.location",
+  "interviews.notes",
+  "interviews.candidate_message",
+  "interviews.reschedule_request_note",
+  "interviews.brief_content",
+  "interview_feedback_requests.note",
+];
+
+/** `clearExtendedCandidateData` removes these. */
+const EXTENDED = [
+  "ai_action_receipts.result",
+  "ai_conversations.title",
+  "ai_messages.parts",
+  "api_idempotency_keys.response_body",
+  "automation_ai_jobs.error",
+  "automation_ai_jobs.input",
+  "automation_ai_jobs.result",
+  "automation_ai_proposals.simulation",
+  "candidate_referrals.note",
+  "candidate_tags.label",
+  "document_requests.instructions",
+  "document_requests.review_note",
+  "document_requests.title",
+  "interview_syncs.last_error",
+  "mail_idempotency_keys.error",
+  "offer_approvals.decision_comment",
+  "offer_approvals.request_note",
+  "offers.decline_reason",
+  "offers.notes",
+  "pool_entries.reason",
+  "saved_signatures.storage_key",
+  "tasks.description",
+  "tasks.title",
+  "workflow_action_effects.error",
+  "workflow_action_effects.result",
+  "workflow_node_attempts.error_details",
+  "workflow_node_executions.error_details",
+  "workflow_node_executions.input_snapshot",
+  "workflow_node_executions.output",
+  "workflow_run_steps.action_input",
+  "workflow_run_steps.result",
+  "workflow_runs.condition_result",
+  "workflow_runs.context_snapshot",
+  "workflow_runs.error",
+  "workflow_runs.trigger_payload",
+];
+
+/** The profile, applications, correspondence, queues and files: covered since earlier versions. */
+const EARLIER_COVERAGE = [
+  "activity_events.metadata",
+  "application_answers.answer",
+  "applications.cover_letter",
+  "applications.rejection_note",
+  "applications.snapshot",
+  "candidate_messages.body",
+  "candidate_messages.subject",
+  "candidate_messages.to_email",
+  "candidate_portal_notifications.title",
+  "candidates.address",
+  "candidates.avatar_url",
+  "candidates.education_entries",
+  "candidates.email",
+  "candidates.experience_entries",
+  "candidates.first_name",
+  "candidates.github_url",
+  "candidates.headline",
+  "candidates.last_name",
+  "candidates.linkedin_url",
+  "candidates.location",
+  "candidates.phone",
+  "candidates.skills",
+  "candidates.summary",
+  "candidates.website_url",
+  "domain_event_outbox.payload",
+  "email_outbox.payload",
+  "mail_messages.from_email",
+  "mail_messages.subject",
+  "mail_messages.text_body",
+  "mail_threads.normalized_subject",
+  "mail_threads.participant_email",
+  "mail_threads.subject",
+  "notifications.title",
+  "slack_deliveries.payload",
+  "webhook_deliveries.last_error",
+  "webhook_deliveries.payload",
+  "webhook_delivery_attempts.error",
+  "webhook_delivery_attempts.response_body",
+];
+
+/** Only seeded where the candidate still has files. */
+const FILES = [
+  "candidate_files.file_name",
+  "candidate_files.file_url",
+  "candidate_files.parsed_skills",
+  "candidate_files.parsed_summary",
+  "documents.name",
+  "documents.original_name",
+  "documents.storage_key",
+];
 
 /** Every text and jsonb column of the database that holds `needle`. */
 async function columnsHolding(needle: string): Promise<string[]> {
@@ -198,7 +307,10 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
         authorId: userId,
         rating: "strong",
         comment: text,
-        criteria: [{ label: text, score: 4, evidence: text }, { label: text }],
+        criteria: [
+          { label: text, score: 4, weight: 0.5, evidence: text, note: text, anything: { text } },
+          { label: text },
+        ],
         updatedAt: LONG_AGO,
       })
       .returning();
@@ -437,16 +549,21 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     return { application: application!, scorecard: scorecard!, note: note!, offer: offer!, interview: interview! };
   }
 
-  async function expectMetrics(candidateId: string, userId: string) {
+  async function expectMetrics(candidateId: string, userId: string, word: string) {
     const after = await facts(candidateId);
     expect(after.scorecard).toMatchObject({
       rating: "strong",
       authorId: userId,
       comment: null,
-      criteria: [{ label: "Redacted", score: 4 }, { label: "Redacted" }],
+      criteria: [{ label: `${word} wrote this`, score: 4, weight: 0.5 }, { label: `${word} wrote this` }],
     });
     expect(after.note).toMatchObject({ body: "Redacted", mentions: [], authorId: userId });
-    expect(after.offer).toMatchObject({ status: "declined", salaryAmount: 1000, declineReasonCode: "other" });
+    expect(after.offer).toMatchObject({
+      status: "declined",
+      salaryAmount: 1000,
+      equity: `${word} wrote this`,
+      declineReasonCode: "other",
+    });
     expect(after.interview).toMatchObject({ status: "completed", scheduledAt: LONG_AGO });
     expect(after.application).toMatchObject({ status: "rejected", rejectionReasonCode: "other", source: "linkedin" });
     for (const row of [after.scorecard, after.note, after.offer, after.interview, after.application]) {
@@ -471,14 +588,23 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     const bystanders = () => rowsMentioning([other, neighbour.candidateId, elsewhere.workspaceId]);
     const before = await bystanders();
     const seeded = await columnsHolding(word);
-    // The scan really sees the places that are cleared.
-    expect(seeded).toEqual(expect.arrayContaining(["candidate_notes.body", "scorecards.criteria", "workflow_runs.trigger_payload", "ai_messages.parts"]));
+    // Every seeded column is assigned to exactly one group, so none goes unexplained.
+    expect(seeded).toEqual(
+      [...ASSESSMENT, ...EXTENDED, ...EARLIER_COVERAGE, ...FILES, ...Object.keys(RETAINED)].sort(),
+    );
 
-    expect(await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12)).toBe("anonymized");
+    // As the cron does: one search for the batch, then each candidate on its own.
+    const found = await findCandidatePayloads(
+      [mine, neighbour].map(({ candidateId }) => ({ candidateId, workspaceId: fx.workspaceId })),
+    );
+    expect(found.get(mine.candidateId)!.workflowRuns.sort()).toEqual([...mine.runIds].sort());
+    expect(
+      await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId)),
+    ).toBe("anonymized");
 
     expect(await columnsHolding(word)).toEqual(Object.keys(RETAINED).sort());
     expect(await bystanders()).toEqual(before);
-    await expectMetrics(mine.candidateId, fx.userId);
+    await expectMetrics(mine.candidateId, fx.userId, word);
     await expectRuns(mine.runIds);
     expect(storageDelete).toHaveBeenCalledWith(`workspaces/${fx.workspaceId}/signatures/${word}.png`);
 
@@ -542,7 +668,7 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     expect(await cleanAnonymizedCandidate(seeded.candidateId, fx.workspaceId)).toBe("cleaned");
     // The address they signed and suppressed with is evidence, like the rest.
     expect((await columnsHolding(word)).filter((column) => !(column in RETAINED))).toEqual([]);
-    await expectMetrics(seeded.candidateId, fx.userId);
+    await expectMetrics(seeded.candidateId, fx.userId, word);
     await expectRuns(seeded.runIds);
     expect(await pending()).not.toContain(seeded.candidateId);
   });

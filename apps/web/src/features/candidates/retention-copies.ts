@@ -15,6 +15,7 @@ import {
   candidatePortalPasskeys,
   candidatePortalSessions,
   db,
+  documentAssociations,
   documents,
   domainEventOutbox,
   emailOutbox,
@@ -22,19 +23,25 @@ import {
   mailMessages,
   mailThreads,
   notifications,
-  savedSignatures,
   signatureEnvelopes,
   slackDeliveries,
   webhookDeliveries,
 } from "@harly/db";
 
 import { workspaceStorageKeyFromUrl } from "./data";
-import { clearTeamText, teamRecordIds } from "./retention-team-text";
+import {
+  clearAssessmentText,
+  clearExtendedCandidateData,
+  extendedStorageKeys,
+  findPayloadMatches,
+  teamRecordIds,
+  type PayloadMatches,
+} from "./retention-team-text";
 
 /**
  * Personal data of a candidate that lives outside the `candidates` row: what
  * they wrote when applying, the profile snapshot on each application, their
- * messages, what the team wrote about them (`retention-team-text.ts`) and the
+ * messages, what the team wrote about them (`retention-team-text.ts`, in two groups) and the
  * operational copies (queued emails, notifications, webhook and event
  * payloads, portal access). Retention clears all of it and keeps the
  * application, its outcome, its dates and its stage history for metrics.
@@ -189,23 +196,14 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
           eq(candidateMessages.candidateId, ref.candidateId),
         ),
       ),
-    db
-      .select({ storageKey: savedSignatures.storageKey })
-      .from(savedSignatures)
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, ref.workspaceId),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, ref.candidateId),
-        ),
-      ),
+    extendedStorageKeys(ref),
   ]);
 
   const snapshotKeys = snapshots
     .flatMap((row) => [stringField(row.snapshot, "resumeUrl"), stringField(row.snapshot, "photoUrl")])
     .flatMap((url) => (url ? [workspaceStorageKeyFromUrl(ref.workspaceId, url)] : []));
   const attachmentKeys = [
-    ...signatures.map((row) => row.storageKey),
+    ...signatures,
     ...attachments.map((row) => row.storageKey),
     ...messages.flatMap((row) =>
       Array.isArray(row.attachments)
@@ -254,13 +252,13 @@ async function addressesOnlyOf(tx: Tx, ref: CandidateRef): Promise<string[]> {
  * are still there, and only these records say they were the candidate's.
  */
 async function deletedDocumentIdsOf(
-  tx: Tx,
+  executor: Executor,
   ref: CandidateRef,
   offerIds: readonly string[],
 ): Promise<string[]> {
   const fromOffers =
     offerIds.length > 0
-      ? await tx
+      ? await executor
           .select({ id: signatureEnvelopes.documentId })
           .from(signatureEnvelopes)
           .where(
@@ -270,7 +268,7 @@ async function deletedDocumentIdsOf(
             ),
           )
       : [];
-  const fromTimeline = (await tx.execute(sql`
+  const fromTimeline = (await executor.execute(sql`
     select "metadata"->>'documentId' as id from "activity_events"
     where "workspace_id" = ${ref.workspaceId}
       and "entity_type" = 'candidate' and "entity_id" = ${ref.candidateId}
@@ -279,11 +277,67 @@ async function deletedDocumentIdsOf(
     .map((row) => row.id)
     .filter((id): id is string => /^[0-9a-f-]{36}$/i.test(id ?? ""));
   if (ids.length === 0) return [];
-  const existing = await tx
+  const existing = await executor
     .select({ id: documents.id })
     .from(documents)
     .where(inArray(documents.id, ids));
   return ids.filter((id) => !existing.some((row) => row.id === id));
+}
+
+/** Every id a stored copy may use for this candidate. */
+async function relatedRecordsOf(
+  executor: Executor,
+  ref: CandidateRef,
+  applicationIds: readonly string[],
+  knownDocumentIds: readonly string[],
+) {
+  const records = await teamRecordIds(executor, ref, applicationIds);
+  const documentIds = [
+    ...new Set([
+      ...knownDocumentIds,
+      ...(await deletedDocumentIdsOf(executor, ref, records.offerIds)),
+    ]),
+  ];
+  return {
+    records,
+    documentIds,
+    relatedIds: [ref.candidateId, ...applicationIds, ...records.all, ...documentIds],
+  };
+}
+
+/**
+ * Find, for a batch of candidates and before any transaction, the stored
+ * payloads `clearCandidateCopies` has to clear for each of them.
+ */
+export async function findCandidatePayloads(
+  refs: readonly CandidateRef[],
+): Promise<Map<string, PayloadMatches>> {
+  const targets = [];
+  for (const ref of refs) {
+    const applicationIds = await applicationIdsOf(db, ref);
+    const targetsOf = (type: string, ids: readonly string[]) =>
+      and(eq(documentAssociations.targetType, type), inArray(documentAssociations.targetId, [...ids]));
+    const associated = await db
+      .select({ id: documentAssociations.documentId })
+      .from(documentAssociations)
+      .where(
+        and(
+          eq(documentAssociations.workspaceId, ref.workspaceId),
+          or(
+            targetsOf("candidate", [ref.candidateId]),
+            applicationIds.length > 0 ? targetsOf("application", applicationIds) : undefined,
+          ),
+        ),
+      );
+    const { relatedIds } = await relatedRecordsOf(
+      db,
+      ref,
+      applicationIds,
+      associated.map((row) => row.id),
+    );
+    targets.push({ ...ref, relatedIds });
+  }
+  return findPayloadMatches(targets);
 }
 
 /**
@@ -293,7 +347,7 @@ async function deletedDocumentIdsOf(
  */
 export async function clearCandidateCopies(
   tx: Tx,
-  ref: CandidateRef & { documentIds?: readonly string[] },
+  ref: CandidateRef & { documentIds?: readonly string[]; payloads: PayloadMatches },
 ): Promise<void> {
   const { candidateId, workspaceId } = ref;
   const locked = await tx
@@ -364,14 +418,12 @@ export async function clearCandidateCopies(
   }
 
   // Operational payloads carry the name and address next to the ids.
-  const records = await teamRecordIds(tx, ref, applicationIds);
-  const documentIds = [
-    ...new Set([
-      ...(ref.documentIds ?? []),
-      ...(await deletedDocumentIdsOf(tx, ref, records.offerIds)),
-    ]),
-  ];
-  const relatedIds = [candidateId, ...applicationIds, ...records.all, ...documentIds];
+  const { records, documentIds, relatedIds } = await relatedRecordsOf(
+    tx,
+    ref,
+    applicationIds,
+    ref.documentIds ?? [],
+  );
   const idPattern = relatedIds.join("|");
   const mentions = (payload: SQL) => sql`${payload} ~ ${idPattern}`;
   await tx
@@ -465,5 +517,13 @@ export async function clearCandidateCopies(
         ),
       ),
     );
-  await clearTeamText(tx, ref, applicationIds, records, relatedIds);
+  await clearAssessmentText(tx, ref, applicationIds, records.interviewIds);
+  await clearExtendedCandidateData(
+    tx,
+    ref,
+    applicationIds,
+    records,
+    relatedIds,
+    ref.payloads,
+  );
 }

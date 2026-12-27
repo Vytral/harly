@@ -6,6 +6,7 @@ import {
   findAnonymizedCandidatesToClean,
   findDueCandidatesForRetention,
 } from "@/features/candidates/retention";
+import { findCandidatePayloads } from "@/features/candidates/retention-copies";
 import { authorizeCron } from "@/server/cron-auth";
 import { pruneDomainEventOutbox } from "@/server/events/outbox";
 import { db } from "@harly/db";
@@ -18,33 +19,50 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "retention-enforcement";
 const BATCH_SIZE = 25;
+// The scheduler gives a run 30 s, and one candidate can take seconds on a large
+// workspace. Past this, the rest of the batch waits for the next run.
+const CANDIDATE_BUDGET_MS = 20_000;
 
 export async function POST(request: NextRequest) {
   const auth = await authorizeCron(request, CRON_KEY);
   if (!auth.ok) return auth.response;
   const run = startCronRun(CRON_KEY);
+  const deadline = Date.now() + CANDIDATE_BUDGET_MS;
   try {
     const domainEventsPruned = await pruneDomainEventOutbox();
     const auditLogsPruned = await pruneExpiredAuditLogs();
     const signatureDataPruned = await purgeExpiredSignatureDataGlobally();
     const due = await findDueCandidatesForRetention(BATCH_SIZE);
+    // Finish anonymizations made before every copy of the data was covered.
+    const unfinished = await findAnonymizedCandidatesToClean(BATCH_SIZE);
+    // Searched once for the whole run: each search reads entire tables.
+    const payloads = await findCandidatePayloads(
+      [...due, ...unfinished].map(({ id, workspaceId }) => ({ candidateId: id, workspaceId })),
+    );
     let anonymized = 0;
     let skipped = 0;
     let failed = 0;
-    for (const candidate of due) {
+    for (const [index, candidate] of due.entries()) {
+      // Always one, so a slow search can never stall the backlog for good.
+      if (index > 0 && Date.now() >= deadline) break;
       const outcome = await anonymizeCandidateForRetention(
         candidate.id,
         candidate.workspaceId,
         candidate.thresholdMonths,
+        payloads.get(candidate.id),
       );
       if (outcome === "anonymized") anonymized += 1;
       else if (outcome === "failed") failed += 1;
       else skipped += 1;
     }
-    // Finish anonymizations made before every copy of the data was covered.
     let cleaned = 0;
-    for (const candidate of await findAnonymizedCandidatesToClean(BATCH_SIZE)) {
-      const outcome = await cleanAnonymizedCandidate(candidate.id, candidate.workspaceId);
+    for (const [index, candidate] of unfinished.entries()) {
+      if (index > 0 && Date.now() >= deadline) break;
+      const outcome = await cleanAnonymizedCandidate(
+        candidate.id,
+        candidate.workspaceId,
+        payloads.get(candidate.id),
+      );
       if (outcome === "cleaned") cleaned += 1;
       else failed += 1;
     }
