@@ -8,9 +8,9 @@
  * fields an action editor shows.
  *
  * Kept client-safe (no server-only imports) so it can be imported by client
- * components. The action-type list is mirrored from ACTION_REGISTRY; if a type
- * has no handler registered server-side, `available: false` hides it in the
- * picker so a user can never build a workflow that won't run.
+ * components. Triggers, actions and condition fields come from the generated
+ * catalogue data (`../catalog/generated/client`); a reserved type has no handler
+ * and `available: false` hides it in the picker.
  *
  * Every helper takes the `labels.automations` translator. Keys are prefixed
  * with `catalog.` here, so the same translator can serve every builder helper.
@@ -33,6 +33,9 @@ import {
   WebhooksDuotoneIcon,
 } from "@/components/ui/icons/phosphor";
 
+import type { ConfigFieldSpec, IconKey } from "../catalog/define";
+import type { ClientAction } from "../catalog/dto";
+import { CATALOG } from "../catalog/generated/client";
 import type { ActionType, Operator, WorkflowEvent } from "../schema";
 
 /** Translator for the `labels.automations` namespace. */
@@ -57,33 +60,8 @@ export type TriggerMeta = {
   tone: "apply" | "stage" | "outcome" | "candidate" | "interview" | "job";
 };
 
-const TRIGGER_ROWS: Array<{ event: WorkflowEvent; tone: TriggerMeta["tone"] }> = [
-  { event: "application.created", tone: "apply" },
-  { event: "application.stage_changed", tone: "stage" },
-  { event: "application.status_changed", tone: "outcome" },
-  { event: "application.hired", tone: "outcome" },
-  { event: "application.rejected", tone: "outcome" },
-  { event: "application.withdrawn", tone: "outcome" },
-  { event: "offer.accepted", tone: "outcome" },
-  { event: "offer.declined", tone: "outcome" },
-  { event: "scorecard.submitted", tone: "interview" },
-  { event: "candidate.created", tone: "candidate" },
-  { event: "candidate.updated", tone: "candidate" },
-  { event: "interview.scheduled", tone: "interview" },
-  { event: "interview.rescheduled", tone: "interview" },
-  { event: "interview.completed", tone: "interview" },
-  { event: "interview.canceled", tone: "interview" },
-  { event: "task.completed", tone: "outcome" },
-  { event: "job.published", tone: "job" },
-  { event: "document.signature_sent", tone: "outcome" },
-  { event: "document.signature_changed", tone: "outcome" },
-  { event: "document.signature_voided", tone: "outcome" },
-  { event: "evaluation.completed", tone: "outcome" },
-  { event: "webhook.received", tone: "job" },
-];
-
 export function triggerMeta(event: WorkflowEvent, t: BuilderT): TriggerMeta {
-  const row = TRIGGER_ROWS.find((entry) => entry.event === event);
+  const row = CATALOG.triggers.find((entry) => entry.id === event);
   if (!row) return { event, label: event, blurb: "", phrase: event, tone: "apply" };
   const key = `catalog.triggers.${camelCase(event)}`;
   return {
@@ -97,7 +75,7 @@ export function triggerMeta(event: WorkflowEvent, t: BuilderT): TriggerMeta {
 
 /** Every trigger in picker order, with labels resolved. */
 export function triggerCatalog(t: BuilderT): TriggerMeta[] {
-  return TRIGGER_ROWS.map((row) => triggerMeta(row.event, t));
+  return CATALOG.triggers.map((row) => triggerMeta(row.id, t));
 }
 
 // ---------------------------------------------------------------------------
@@ -150,14 +128,12 @@ export type FieldKindMeta = {
   paths: string[];
 };
 
-const FIELD_KIND_ROWS: Array<{ kind: FieldKindMeta["kind"]; paths: string[] }> = [
-  { kind: "candidate", paths: ["firstName", "lastName", "email", "location", "source", "headline"] },
-  { kind: "application", paths: ["status", "stage", "jobId", "source"] },
-  { kind: "job", paths: ["title", "department", "location", "employmentType", "workplaceType", "seniority"] },
-  { kind: "ai", paths: ["score", "recommendation", "summary", "tags"] },
-  { kind: "trigger", paths: ["jobId", "toStageId", "toStageName", "candidateId", "applicationId", "interview.id"] },
-  { kind: "literal", paths: [] },
-];
+const FIELD_KIND_ROWS: Array<{ kind: FieldKindMeta["kind"]; paths: string[] }> = (
+  ["candidate", "application", "job", "ai", "trigger", "literal"] as const
+).map((kind) => ({
+  kind,
+  paths: CATALOG.fields.filter((field) => field.kind === kind).map((field) => field.path),
+}));
 
 export function fieldKindMeta(kind: FieldKindMeta["kind"], t: BuilderT): FieldKindMeta {
   const row = FIELD_KIND_ROWS.find((entry) => entry.kind === kind) ?? FIELD_KIND_ROWS[0]!;
@@ -226,296 +202,22 @@ export type SafeAutomationToolManifest = {
 
 export type PickableActionMeta = ActionMeta & { toolVersion: number };
 
-type ConfigRow = {
-  key: string;
-  kind: ConfigField["kind"];
-  required?: boolean;
-  maxLength?: number;
-  /**
-   * `true` resolves a translated placeholder. A string is a literal example
-   * (usually template syntax or sample data) that is shown as-is.
-   */
-  placeholder?: true | string;
-  /** Option values. `literal` keeps the value itself as the label (HTTP verbs). */
-  options?: Array<{ value: string; literal?: true }>;
+const ICONS: Record<IconKey, typeof LightningIcon> = {
+  calendar: CalendarBlankIcon,
+  chat: ChatCircleDotsIcon,
+  "check-circle": CheckCircleIcon,
+  envelope: EnvelopeSimpleDuotoneIcon,
+  gear: GearSixIcon,
+  key: KeyDuotoneIcon,
+  lightning: LightningIcon,
+  "magic-wand": MagicWandDuotoneIcon,
+  "paper-plane": PaperPlaneDuotoneIcon,
+  pencil: PencilIcon,
+  trash: TrashIcon,
+  webhooks: WebhooksDuotoneIcon,
 };
 
-type ActionRow = {
-  type: ActionType;
-  group: ActionMeta["group"];
-  icon: ActionMeta["icon"];
-  available: boolean;
-  config: ConfigRow[];
-};
-
-const STAGE_KIND_OPTIONS: ConfigRow["options"] = [
-  "applied",
-  "screening",
-  "interview",
-  "offer",
-  "hired",
-  "rejected",
-  "withdrawn",
-  "custom",
-].map((value) => ({ value }));
-
-const ACTION_ROWS: ActionRow[] = [
-  {
-    type: "move_stage",
-    group: "Pipeline",
-    icon: GearSixIcon,
-    available: true,
-    config: [
-      { key: "toStageKind", kind: "select", options: STAGE_KIND_OPTIONS },
-      { key: "toStageName", kind: "stage" },
-      { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
-      { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
-      { key: "sendEmail", kind: "toggle" },
-      { key: "withoutOfferReason", kind: "textarea", maxLength: 500, placeholder: true },
-    ],
-  },
-  {
-    type: "set_status",
-    group: "Pipeline",
-    icon: CheckCircleIcon,
-    available: true,
-    config: [
-      {
-        key: "status",
-        kind: "select",
-        required: true,
-        options: [{ value: "active" }, { value: "hired" }, { value: "rejected" }, { value: "withdrawn" }],
-      },
-      { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
-      { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
-      { key: "sendEmail", kind: "toggle" },
-      { key: "withoutOfferReason", kind: "textarea", maxLength: 500, placeholder: true },
-    ],
-  },
-  {
-    type: "add_note",
-    group: "Candidate",
-    icon: PencilIcon,
-    available: true,
-    config: [{ key: "body", kind: "textarea", required: true, maxLength: 2000, placeholder: true }],
-  },
-  {
-    type: "add_tag",
-    group: "Candidate",
-    icon: LightningIcon,
-    available: true,
-    config: [{ key: "label", kind: "tag", required: true, maxLength: 50, placeholder: true }],
-  },
-  {
-    type: "remove_tag",
-    group: "Candidate",
-    icon: TrashIcon,
-    available: true,
-    config: [{ key: "label", kind: "tag", required: true, maxLength: 50, placeholder: true }],
-  },
-  {
-    type: "create_task",
-    group: "Task",
-    icon: CheckCircleIcon,
-    available: true,
-    config: [
-      { key: "title", kind: "text", required: true, maxLength: 200, placeholder: true },
-      { key: "description", kind: "textarea", maxLength: 2000, placeholder: true },
-      { key: "ownerId", kind: "owner" },
-      { key: "priority", kind: "select", options: [{ value: "low" }, { value: "medium" }, { value: "high" }, { value: "urgent" }] },
-      { key: "dueOffsetDays", kind: "due-offset" },
-    ],
-  },
-  {
-    type: "send_slack",
-    group: "Communication",
-    icon: ChatCircleDotsIcon,
-    available: true,
-    config: [
-      { key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true },
-    ],
-  },
-  {
-    type: "send_email",
-    group: "Communication",
-    icon: EnvelopeSimpleDuotoneIcon,
-    available: true,
-    config: [
-      { key: "templateId", kind: "email-template" },
-      { key: "toEmail", kind: "text", placeholder: true },
-      { key: "subject", kind: "text", maxLength: 200, placeholder: true },
-      { key: "body", kind: "textarea", maxLength: 10000, placeholder: true },
-    ],
-  },
-  {
-    type: "send_booking_link",
-    group: "Meetings",
-    icon: CalendarBlankIcon,
-    available: true,
-    config: [
-      { key: "toEmail", kind: "text", placeholder: true },
-      { key: "subject", kind: "text", maxLength: 200, placeholder: true },
-      { key: "body", kind: "textarea", maxLength: 10000, placeholder: true },
-    ],
-  },
-  {
-    type: "request_documents",
-    group: "Documents",
-    icon: KeyDuotoneIcon,
-    available: true,
-    config: [
-      { key: "items", kind: "document-list", required: true },
-      { key: "dueAt", kind: "datetime" },
-    ],
-  },
-  {
-    type: "generate_document",
-    group: "Documents",
-    icon: KeyDuotoneIcon,
-    available: true,
-    config: [
-      { key: "templateId", kind: "document-template" },
-      { key: "title", kind: "text", maxLength: 255, placeholder: true },
-      {
-        key: "body",
-        kind: "textarea",
-        maxLength: 50_000,
-        placeholder: true,
-      },
-      { key: "attachments", kind: "document-attachments" },
-    ],
-  },
-  {
-    type: "send_document_for_signature",
-    group: "Documents",
-    icon: PencilIcon,
-    available: true,
-    config: [
-      { key: "documentId", kind: "document" },
-      { key: "documentRequestId", kind: "document-request" },
-      { key: "recipients", kind: "recipient-list" },
-      { key: "subject", kind: "text", maxLength: 255 },
-      { key: "message", kind: "textarea", maxLength: 4000 },
-    ],
-  },
-  {
-    type: "schedule_interview",
-    group: "Meetings",
-    icon: MagicWandDuotoneIcon,
-    available: true,
-    config: [
-      { key: "type", kind: "select", options: [{ value: "screening" }, { value: "culture_fit" }, { value: "technical" }, { value: "onsite" }, { value: "final" }] },
-      { key: "mode", kind: "select", options: [{ value: "video" }, { value: "phone" }, { value: "onsite" }] },
-      {
-        key: "meetingProvider",
-        kind: "select",
-        options: [
-          { value: "auto" },
-          { value: "google_meet" },
-          { value: "zoom" },
-          { value: "teams" },
-          { value: "jitsi" },
-          { value: "external" },
-        ],
-      },
-      { key: "scheduledAt", kind: "datetime", required: true },
-      { key: "durationMins", kind: "text", placeholder: "45" },
-      { key: "interviewerId", kind: "owner" },
-      { key: "title", kind: "text", maxLength: 120, placeholder: true },
-      { key: "location", kind: "text", placeholder: true },
-      { key: "notes", kind: "textarea", maxLength: 4000 },
-    ],
-  },
-  {
-    type: "reschedule_interview",
-    group: "Meetings",
-    icon: MagicWandDuotoneIcon,
-    available: true,
-    config: [
-      { key: "interviewId", kind: "interview", required: true, placeholder: true },
-      { key: "scheduledAt", kind: "datetime", required: true },
-      { key: "durationMins", kind: "text", placeholder: "45" },
-      { key: "location", kind: "text", placeholder: true },
-    ],
-  },
-  {
-    type: "cancel_interview",
-    group: "Meetings",
-    icon: TrashIcon,
-    available: true,
-    config: [{ key: "interviewId", kind: "interview", required: true, placeholder: true }],
-  },
-  {
-    type: "http_request",
-    group: "External",
-    icon: WebhooksDuotoneIcon,
-    available: true,
-    config: [
-      { key: "url", kind: "text", required: true, placeholder: "https://api.example.com/hook" },
-      { key: "method", kind: "select", options: ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ value, literal: true as const })) },
-      { key: "headers", kind: "keyval", placeholder: "Authorization: Bearer {{secrets.TOKEN}}" },
-      { key: "body", kind: "textarea", placeholder: "{ \"event\": \"{{trigger.event}}\" }" },
-      { key: "secretRefs", kind: "secret-refs", placeholder: "TOKEN, API_KEY" },
-    ],
-  },
-  // Additional registered capabilities are kept beside the core catalog so
-  // the picker, inspector, NL preview, and run timeline share one vocabulary.
-  {
-    type: "send_telegram",
-    group: "Communication",
-    icon: PaperPlaneDuotoneIcon,
-    available: true,
-    config: [{ key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true }],
-  },
-  {
-    type: "send_discord",
-    group: "Communication",
-    icon: ChatCircleDotsIcon,
-    available: true,
-    config: [{ key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true }],
-  },
-  {
-    type: "send_in_app_alert",
-    group: "Communication",
-    icon: EnvelopeSimpleDuotoneIcon,
-    available: true,
-    config: [
-      { key: "recipientUserId", kind: "owner" },
-      { key: "title", kind: "text", required: true, maxLength: 160, placeholder: true },
-      { key: "body", kind: "textarea", maxLength: 2000, placeholder: true },
-      { key: "href", kind: "text", placeholder: "/dashboard/candidates/..." },
-    ],
-  },
-  {
-    type: "create_offer",
-    group: "Task",
-    icon: KeyDuotoneIcon,
-    available: true,
-    config: [
-      { key: "title", kind: "text", required: true, maxLength: 200, placeholder: true },
-      { key: "salaryAmount", kind: "text", placeholder: "120000" },
-      { key: "currency", kind: "text", placeholder: "USD" },
-      { key: "salaryPeriod", kind: "select", options: [{ value: "annual" }, { value: "monthly" }] },
-      { key: "equity", kind: "text", placeholder: true },
-      { key: "startDate", kind: "datetime" },
-      { key: "expiresAt", kind: "datetime" },
-      { key: "notes", kind: "textarea", maxLength: 5000 },
-    ],
-  },
-  {
-    type: "send_offer",
-    group: "Communication",
-    icon: PaperPlaneDuotoneIcon,
-    available: true,
-    config: [{ key: "offerId", kind: "text", required: true, placeholder: true }],
-  },
-  { type: "ai_score", group: "Candidate", icon: MagicWandDuotoneIcon, available: true, config: [] },
-  { type: "erase_candidate_data", group: "Candidate", icon: TrashIcon, available: true, config: [] },
-  { type: "ai_summarize", group: "External", icon: MagicWandDuotoneIcon, available: false, config: [] },
-  { type: "ai_decide", group: "External", icon: MagicWandDuotoneIcon, available: false, config: [] },
-];
-
-function resolveConfigField(actionKey: string, row: ConfigRow, t: BuilderT): ConfigField {
+function resolveConfigField(actionKey: string, row: ConfigFieldSpec, t: BuilderT): ConfigField {
   const fieldKey = `catalog.actions.${actionKey}`;
   const label = t(`${fieldKey}.fields.${row.key}`);
   const placeholder =
@@ -539,7 +241,7 @@ function resolveConfigField(actionKey: string, row: ConfigRow, t: BuilderT): Con
   } as ConfigField;
 }
 
-function resolveAction(row: ActionRow, t: BuilderT): ActionMeta {
+function resolveAction(row: ClientAction, t: BuilderT): ActionMeta {
   const actionKey = `catalog.actions.${camelCase(row.type)}`;
   return {
     type: row.type,
@@ -547,14 +249,14 @@ function resolveAction(row: ActionRow, t: BuilderT): ActionMeta {
     blurb: t(`${actionKey}.blurb`, { secretExample: "{{secrets.NAME}}" }),
     group: row.group,
     groupLabel: t(`catalog.groups.${row.group.toLowerCase()}`),
-    icon: row.icon,
+    icon: ICONS[row.icon],
     available: row.available,
     config: row.config.map((field) => resolveConfigField(camelCase(row.type), field, t)),
   };
 }
 
 export function actionMeta(type: ActionType, t: BuilderT): ActionMeta | undefined {
-  const row = ACTION_ROWS.find((entry) => entry.type === type);
+  const row = CATALOG.actions.find((entry) => entry.type === type);
   return row ? resolveAction(row, t) : undefined;
 }
 
@@ -571,7 +273,7 @@ export function pickableActions(
     }
   }
 
-  return ACTION_ROWS
+  return CATALOG.actions
     .filter((action) => action.available)
     .filter((action) => !manifests || latestVersion.has(action.type))
     .map((action) => ({

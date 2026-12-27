@@ -1,5 +1,6 @@
 import type { Binding, WorkflowGraphV2, WorkflowNode } from "./definition/schema-v2";
 import type { Conditions } from "./schema";
+import { CATALOG } from "./catalog/generated/client";
 
 /**
  * An automation never rejects an applicant from an evaluation score or
@@ -96,9 +97,9 @@ function startsScorePath(node: WorkflowNode): boolean {
 
 /** `move_stage` by id or name also rejects when the stage's kind says so: that needs the database. */
 export function isStaticRejection(actionType: string, input: Record<string, unknown>): boolean {
-  if (actionType === "erase_candidate_data") return true;
-  if (actionType === "set_status") return input.status === "rejected";
-  return actionType === "move_stage" && input.toStageKind === "rejected";
+  const rejects = CATALOG.actions.find((entry) => entry.type === actionType)?.rejects;
+  if (!rejects) return false;
+  return rejects === true || input[rejects.input] === rejects.equals;
 }
 
 export function literalInput(node: ActionNode): Record<string, unknown> {
