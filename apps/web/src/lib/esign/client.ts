@@ -33,6 +33,9 @@ export class DocusealEditionError extends Error {
   }
 }
 
+/** A 404: what was asked for is not there (or the address is wrong). */
+export class DocusealNotFoundError extends Error {}
+
 /** JSON fetch wrapper. Throws on non-2xx with the body for diagnosis. */
 async function docusealFetch<T>(
   ctx: EsignConfig,
@@ -59,7 +62,9 @@ async function docusealFetch<T>(
     const error =
       res.status === 404 && body.includes("available in Pro Edition")
         ? new DocusealEditionError()
-        : new Error(`DocuSeal API ${res.status}: ${body.slice(0, 500)}`);
+        : res.status === 404
+          ? new DocusealNotFoundError(`DocuSeal API 404: ${body.slice(0, 500)}`)
+          : new Error(`DocuSeal API ${res.status}: ${body.slice(0, 500)}`);
     await recordIntegrationFailure(ctx.workspaceId, "docuseal", error);
     throw error;
   }
@@ -204,6 +209,19 @@ export async function getSubmission(
     ctx,
     `/submissions/${encodeURIComponent(String(submissionId))}`,
   );
+}
+
+/**
+ * Whether DocuSeal answers for its submissions at all. Tells a submission that
+ * no longer exists from a wrong address, which answers 404 to everything.
+ */
+export async function answersForSubmissions(ctx: EsignConfig): Promise<boolean> {
+  try {
+    await docusealFetch(ctx, "/submissions?limit=1");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** GET /submissions/{id}/documents — signed PDFs once completed. */
