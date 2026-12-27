@@ -12319,6 +12319,10 @@
         "twoCalls": "A second request may follow, with some criteria, their quotes and the surrounding text, to check that each quote supports its verdict.",
         "instructions": "Instructions",
         "request": "Request {number} of {total}"
+      },
+      "defaultNames": {
+        "experience": "Experience",
+        "education": "Education"
       }
     },
     "comms": {

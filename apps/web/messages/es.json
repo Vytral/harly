@@ -12319,6 +12319,10 @@
         "twoCalls": "Puede seguir una segunda petición, con algunos criterios, sus citas y el texto que las rodea, para comprobar que cada cita respalda su veredicto.",
         "instructions": "Instrucciones",
         "request": "Petición {number} de {total}"
+      },
+      "defaultNames": {
+        "experience": "Experiencia",
+        "education": "Formación"
       }
     },
     "comms": {

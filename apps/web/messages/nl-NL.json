@@ -12319,6 +12319,10 @@
         "twoCalls": "Er kan een tweede verzoek volgen, met enkele criteria, hun citaten en de omringende tekst, om te controleren of elk citaat het oordeel ondersteunt.",
         "instructions": "Instructies",
         "request": "Verzoek {number} van {total}"
+      },
+      "defaultNames": {
+        "experience": "Ervaring",
+        "education": "Opleiding"
       }
     },
     "comms": {

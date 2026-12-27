@@ -12319,6 +12319,10 @@
         "twoCalls": "Une seconde requête peut suivre, avec certains critères, leurs citations et le texte autour, pour vérifier que chaque citation soutient son verdict.",
         "instructions": "Instructions",
         "request": "Requête {number} sur {total}"
+      },
+      "defaultNames": {
+        "experience": "Expérience",
+        "education": "Formation"
       }
     },
     "comms": {

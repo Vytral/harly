@@ -12319,6 +12319,10 @@
         "twoCalls": "Eine zweite Anfrage kann folgen, mit einigen Kriterien, ihren Zitaten und dem umgebenden Text, um zu prüfen, ob jedes Zitat sein Urteil stützt.",
         "instructions": "Anweisungen",
         "request": "Anfrage {number} von {total}"
+      },
+      "defaultNames": {
+        "experience": "Berufserfahrung",
+        "education": "Ausbildung"
       }
     },
     "comms": {
