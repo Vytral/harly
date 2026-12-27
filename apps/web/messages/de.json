@@ -8701,8 +8701,8 @@
         "descriptionMany": "{count, plural, one {# Kandidat wird} other {# Kandidaten werden}} nach {stage} verschoben.",
         "emailOne": "Kandidat per E-Mail informieren",
         "emailMany": "Kandidaten per E-Mail informieren",
-        "hintOne": "Standardmäßig aus. Es wird nichts gesendet, solange Sie das nicht einschalten.",
-        "hintMany": "Standardmäßig aus. Es wird nichts gesendet, solange Sie das nicht ankreuzen.",
+        "hintOne": "Standardmäßig aus. Es wird nichts gesendet, solange du das nicht einschaltest.",
+        "hintMany": "Standardmäßig aus. Es wird nichts gesendet, solange du das nicht ankreuzt.",
         "templateLabel": "Vorlage",
         "builtInTemplate": "Harly-E-Mail zur Phasenänderung",
         "subjectLabel": "Betreff",
@@ -11595,7 +11595,9 @@
         "noAddressPortal": "{name} hat keine E-Mail-Adresse. Die Absage ist sofort im Portal sichtbar.",
         "noAddressNothing": "{name} hat keine E-Mail-Adresse, daher wird nichts gesendet und das Portal zeigt keine Änderung.",
         "offer": "Damit wird auch das gesendete Angebot sofort zurückgezogen. Rückgängig kann es nicht wiederherstellen.",
-        "interviews": "{count, plural, one {# anstehendes Gespräch wird abgesagt, sobald die Person informiert ist.} other {# anstehende Gespräche werden abgesagt, sobald die Person informiert ist.}}"
+        "interviews": "{count, plural, one {# anstehendes Gespräch wird abgesagt, sobald die Person informiert ist.} other {# anstehende Gespräche werden abgesagt, sobald die Person informiert ist.}}",
+        "moveOff": "{name} erhält keine E-Mail: E-Mails bei Phasenwechsel sind hier ausgeschaltet.",
+        "moveAutomatic": "{name} erhält das Update automatisch. Es wartet noch, und Rückgängig stoppt es bis dahin."
       },
       "reject": {
         "title": "{name} ablehnen",
@@ -12034,14 +12036,14 @@
           "api": "Verschiebungen senden nichts."
         },
         "automatic": {
-          "single": "Das Ziehen einer Karte auf dem Board sendet das Update nach der Wartezeit. Wo eine Bestätigung die E-Mail anbietet (Kandidatenseite, Pipeline-Liste), ist sie anfangs ausgeschaltet und deine Wahl gilt.",
-          "bulk": "Die Bestätigung bietet die E-Mail an die Kandidaten an, anfangs ausgeschaltet: Deine Wahl gilt.",
+          "single": "Board, Kandidatenseite und Pipeline-Liste senden das Update nach der Wartezeit, und du kannst es bis dahin stoppen. Wo eine Bestätigung erscheint, ist die E-Mail anfangs eingeschaltet.",
+          "bulk": "Die Bestätigung ist anfangs eingeschaltet und zeigt, wie viele eine E-Mail erhalten. Du kannst sie ausschalten oder die E-Mails während der Wartezeit stoppen.",
           "automations": "Ein Schritt, der jemanden verschiebt, sendet das Update nach der Wartezeit.",
           "api": "Eine Verschiebung sendet das Update nach der Wartezeit."
         },
         "never": {
-          "single": "Es wird nichts gesendet. Bietet eine Ansicht die E-Mail noch an, wird diese Wahl abgelehnt.",
-          "bulk": "Es wird nichts gesendet. Eine Anforderung zum Senden wird abgelehnt und niemand wird verschoben.",
+          "single": "Es wird nichts gesendet und keine Ansicht bietet die E-Mail an. Der Grund wird genannt, mit einem Link für alle, die die Regel ändern dürfen.",
+          "bulk": "Es wird nichts gesendet. Die Bestätigung nennt den Grund und bietet keine E-Mail an.",
           "automations": "Verschiebungen senden nichts, und ein Verschiebeschritt kann das nicht umgehen.",
           "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden, wird abgelehnt."
         },
@@ -12100,7 +12102,7 @@
         "leaveLegacy": {
           "title": "Ab jetzt „{rule}“ verwenden?",
           "ask": "Verschiebungen über API, MCP und Automatisierungen senden dann keine E-Mails mehr an Kandidaten. „Wie bisher“ ist danach nicht mehr wählbar.",
-          "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails, und Bestätigungen haben die E-Mail anfangs eingeschaltet. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
           "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, außer eine Stelle oder Phase hat eine eigene Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
           "confirm": "Regel ändern"
         },
@@ -12125,6 +12127,55 @@
           "load": "Die E-Mail-Regeln der Phasen konnten nicht geladen werden.",
           "save": "Die Regel konnte nicht gespeichert werden. Versuch es erneut.",
           "conflict": "Jemand anderes hat diese Regel geändert. Die aktuelle wird angezeigt."
+        }
+      },
+      "movePreview": {
+        "checking": "Wird geprüft, wer informiert wird…",
+        "failed": "Es konnte nicht geprüft werden, wer informiert wird. Die Verschiebung folgt trotzdem der Regel des Arbeitsbereichs.",
+        "onByRule": "E-Mails bei Phasenwechsel werden automatisch gesendet, deshalb ist dies eingeschaltet. {minutes, plural, =0 {Die E-Mail wird sofort gesendet.} one {Die E-Mail geht nach # Minute raus und lässt sich bis dahin stoppen.} other {Die E-Mail geht nach # Minuten raus und lässt sich bis dahin stoppen.}}",
+        "off": "Niemand erhält eine E-Mail: E-Mails bei Phasenwechsel sind hier ausgeschaltet.",
+        "nobody": "Zu dieser Verschiebung wird keine E-Mail gesendet.",
+        "changeRule": "Regel ändern",
+        "blocked": "{count, plural, one {# Bewerbung kann nicht verschoben werden, deshalb wird nichts verschoben. Nimm sie aus der Auswahl.} other {# Bewerbungen können nicht verschoben werden, deshalb wird nichts verschoben. Nimm sie aus der Auswahl.}}",
+        "toldNone": "Keine Kandidatin und kein Kandidat erhält eine E-Mail.",
+        "toldNow": "{count, plural, one {# Person erhält sofort eine E-Mail.} other {# Personen erhalten sofort eine E-Mail.}}",
+        "toldLater": "{count, plural, one {# Person erhält in {minutes, plural, one {# Minute} other {# Minuten}} eine E-Mail.} other {# Personen erhalten in {minutes, plural, one {# Minute} other {# Minuten}} eine E-Mail.}}",
+        "notEmailed": "{count, plural, one {# ohne E-Mail: {reason}.} other {# ohne E-Mail: {reason}.}}",
+        "team": "{count, plural, =0 {Kein Teammitglied wird benachrichtigt.} one {# Teammitglied wird in Harly benachrichtigt.} other {# Teammitglieder werden in Harly benachrichtigt.}}",
+        "noProvider": "Es ist kein E-Mail-Anbieter eingerichtet, deshalb wird noch nichts gesendet.",
+        "details": "Wer informiert wird",
+        "hiddenPerson": "Eine Person, die du nicht öffnen darfst",
+        "unchanged": "Bereits in dieser Phase",
+        "rowTold": "Erhält eine E-Mail",
+        "rowNotChosen": "Keine E-Mail, solange du sie nicht einschaltest",
+        "rowNot": "Keine E-Mail: {reason}",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "page": "Seite {page} von {pages}",
+        "fromTeam": "Von {name}",
+        "fromPerson": "Von dir oder von der Adresse des Arbeitsbereichs",
+        "masked": "In diesem Arbeitsbereich sind Identitäten verborgen. Deshalb wird keine Adresse angezeigt und die E-Mail verwendet einen erfundenen Namen.",
+        "showEmail": "E-Mail anzeigen",
+        "hideEmail": "E-Mail ausblenden",
+        "frameTitle": "E-Mail an die Kandidatin oder den Kandidaten",
+        "teamTitle": "Team",
+        "teamMore": "und {count} weitere",
+        "cannotMove": {
+          "no_access": "Nicht verschiebbar: nicht gefunden oder außerhalb deines Zugriffs",
+          "other_job": "Nicht verschiebbar: gehört zu einer anderen Stelle"
+        },
+        "reasons": {
+          "policy_never": "E-Mails bei Phasenwechsel sind hier ausgeschaltet",
+          "stage_off": "diese Phase schlägt keine E-Mail vor",
+          "not_forward": "kein Schritt nach vorn",
+          "offer_not_sent": "es wurde noch kein Angebot gesendet",
+          "needs_choice": "wird nur gesendet, wenn es jemand auswählt",
+          "caller_skipped": "du hast dich gegen das Senden entschieden",
+          "no_address": "keine E-Mail-Adresse",
+          "suppressed": "die Adresse blockiert diese E-Mail",
+          "rejection_not_told": "die Absage-E-Mail wurde abgebrochen",
+          "status_hidden": "dieser Arbeitsbereich verbirgt den Bewerbungsstatus",
+          "not_applicable": "für diese Person ändert sich nichts"
         }
       }
     },
@@ -13602,7 +13653,25 @@
         "movedToast": "Nach {stage} verschoben",
         "emailCandidateAction": "Kandidat informieren",
         "emailCandidateSent": "Update an {subject} gesendet.",
-        "emailCandidateFailed": "Die E-Mail an den Kandidaten konnte nicht gesendet werden."
+        "emailCandidateFailed": "Die E-Mail an den Kandidaten konnte nicht gesendet werden.",
+        "moveEmail": {
+          "waitingOne": "Nach {stage} verschoben. {name} erhält in {minutes, plural, one {# Minute} other {# Minuten}} eine E-Mail.",
+          "waitingMany": "Nach {stage} verschoben. {count, plural, one {# Person erhält} other {# Personen erhalten}} in {minutes, plural, one {# Minute} other {# Minuten}} eine E-Mail.",
+          "stop": "Nicht senden",
+          "stopped": "{count, plural, one {Die E-Mail wurde nicht gesendet.} other {# E-Mails wurden nicht gesendet.}}",
+          "tooLate": "Zu spät für {late, plural, one {# E-Mail} other {# E-Mails}}. Nicht gesendet: {stopped}.",
+          "stopFailed": "Die E-Mail konnte nicht gestoppt werden.",
+          "offOne": "Nach {stage} verschoben. {name} erhält keine E-Mail: Phasen-E-Mails sind hier aus.",
+          "offMany": "Nach {stage} verschoben. Niemand erhält eine E-Mail: Phasen-E-Mails sind hier aus.",
+          "changeRule": "Regel ändern",
+          "sending": "Nach {stage} verschoben. {count, plural, one {Die E-Mail wird gesendet.} other {# E-Mails werden gesendet.}}",
+          "skipped": {
+            "offer_not_sent": "Nach {stage} verschoben. Ohne E-Mail: {count}, noch kein Angebot gesendet.",
+            "no_address": "Nach {stage} verschoben. Ohne E-Mail: {count}, keine Adresse.",
+            "suppressed": "Nach {stage} verschoben. Ohne E-Mail: {count}, die Adresse blockiert sie.",
+            "status_hidden": "Nach {stage} verschoben. Ohne E-Mail: {count}, der Bewerbungsstatus ist verborgen."
+          }
+        }
       },
       "confirmation": {
         "hireTitle": "{count, plural, one {# Bewerbung einstellen?} other {# Bewerbungen einstellen?}}",

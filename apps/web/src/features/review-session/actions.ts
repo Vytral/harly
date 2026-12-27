@@ -49,7 +49,7 @@ const decisionSchema = z.object({
       templateId: id.nullable(),
       acknowledgeOfferWithdrawal: z.boolean().optional(),
     }),
-    z.object({ kind: z.literal("move"), toStageId: id, notifyCandidate: z.boolean() }),
+    z.object({ kind: z.literal("move"), toStageId: id, notifyCandidate: z.boolean().optional() }),
   ]),
 });
 

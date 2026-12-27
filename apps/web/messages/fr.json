@@ -11595,7 +11595,9 @@
         "noAddressPortal": "{name} n’a pas d’adresse e-mail. Le refus apparaît immédiatement dans son portail.",
         "noAddressNothing": "{name} n’a pas d’adresse e-mail : rien n’est envoyé et son portail ne change pas.",
         "offer": "Cela retire aussi immédiatement l’offre envoyée. Annuler ne peut pas la rétablir.",
-        "interviews": "{count, plural, one {# entretien à venir est annulé une fois la personne prévenue.} other {# entretiens à venir sont annulés une fois la personne prévenue.}}"
+        "interviews": "{count, plural, one {# entretien à venir est annulé une fois la personne prévenue.} other {# entretiens à venir sont annulés une fois la personne prévenue.}}",
+        "moveOff": "{name} ne reçoit pas d'e-mail : les e-mails d'étape sont désactivés ici.",
+        "moveAutomatic": "{name} reçoit la mise à jour automatiquement. Elle attend un peu, et Annuler l'arrête d'ici là."
       },
       "reject": {
         "title": "Refuser {name}",
@@ -12034,14 +12036,14 @@
           "api": "Les déplacements n'envoient rien."
         },
         "automatic": {
-          "single": "Glisser une carte sur le tableau envoie la mise à jour après le délai. Quand une confirmation propose l'e-mail (fiche candidat, liste du pipeline), l'option est désactivée au départ et votre choix s'applique.",
-          "bulk": "La confirmation propose d'écrire aux candidats, option désactivée au départ : votre choix s'applique.",
+          "single": "Le tableau, la fiche candidat et la liste du pipeline envoient la mise à jour après le délai, et vous pouvez l'arrêter d'ici là. Quand une confirmation apparaît, l'e-mail est activé au départ.",
+          "bulk": "La confirmation est activée au départ et indique combien recevront l'e-mail. Vous pouvez la désactiver, ou arrêter les envois pendant le délai.",
           "automations": "Une étape qui déplace un candidat envoie la mise à jour après le délai.",
           "api": "Un déplacement envoie la mise à jour après le délai."
         },
         "never": {
-          "single": "Rien n'est envoyé. Si un écran propose encore l'e-mail, ce choix est refusé.",
-          "bulk": "Rien n'est envoyé. Une demande d'envoi est refusée et aucun candidat n'est déplacé.",
+          "single": "Rien n'est envoyé et aucun écran ne propose l'e-mail. La raison est indiquée, avec un lien pour les personnes qui peuvent changer la règle.",
+          "bulk": "Rien n'est envoyé. La confirmation explique pourquoi et ne propose pas d'e-mail.",
           "automations": "Les déplacements n'envoient rien, et une étape de déplacement ne peut pas passer outre.",
           "api": "Les déplacements n'envoient rien. Une demande d'envoi est refusée."
         },
@@ -12100,7 +12102,7 @@
         "leaveLegacy": {
           "title": "Utiliser « {rule} » désormais ?",
           "ask": "Les déplacements par l'API, MCP et les automatisations n'écriront plus aux candidats. « Comme avant » ne sera plus disponible.",
-          "automatic": "Glisser une carte sur le tableau enverra un e-mail sans demander. Les déplacements par l'API, MCP et les automatisations enverront après le délai. « Comme avant » ne sera plus disponible.",
+          "automatic": "Glisser une carte sur le tableau enverra un e-mail sans demander, et les confirmations auront l'e-mail activé au départ. Les déplacements par l'API, MCP et les automatisations enverront après le délai. « Comme avant » ne sera plus disponible.",
           "never": "Aucune mise à jour d'étape ne sera envoyée, sauf si un poste ou une étape a sa propre règle. « Comme avant » ne sera plus disponible.",
           "confirm": "Changer la règle"
         },
@@ -12125,6 +12127,55 @@
           "load": "Les règles d'e-mail d'étape n'ont pas pu être chargées.",
           "save": "La règle n'a pas pu être enregistrée. Réessayez.",
           "conflict": "Quelqu'un d'autre a modifié cette règle. La règle actuelle est affichée."
+        }
+      },
+      "movePreview": {
+        "checking": "Vérification des personnes prévenues…",
+        "failed": "Impossible de vérifier qui sera prévenu. Le déplacement suit tout de même la règle de l'espace de travail.",
+        "onByRule": "Les e-mails d'étape sont automatiques : l'option est activée. {minutes, plural, =0 {L'envoi est immédiat.} one {L'envoi part après # minute et vous pouvez l'arrêter.} other {L'envoi part après # minutes et vous pouvez l'arrêter.}}",
+        "off": "Personne ne reçoit d'e-mail : les e-mails d'étape sont désactivés ici.",
+        "nobody": "Aucun e-mail n'est envoyé pour ce déplacement.",
+        "changeRule": "Changer la règle",
+        "blocked": "{count, plural, one {# candidature ne peut pas être déplacée : rien ne sera déplacé. Retirez-la de la sélection.} other {# candidatures ne peuvent pas être déplacées : rien ne sera déplacé. Retirez-les de la sélection.}}",
+        "toldNone": "Aucun candidat ne reçoit d'e-mail.",
+        "toldNow": "{count, plural, one {# candidat reçoit un e-mail tout de suite.} other {# candidats reçoivent un e-mail tout de suite.}}",
+        "toldLater": "{count, plural, one {# candidat reçoit un e-mail dans {minutes, plural, one {# minute} other {# minutes}}.} other {# candidats reçoivent un e-mail dans {minutes, plural, one {# minute} other {# minutes}}.}}",
+        "notEmailed": "{count, plural, one {# sans e-mail : {reason}.} other {# sans e-mail : {reason}.}}",
+        "team": "{count, plural, =0 {Aucun membre de l'équipe n'est prévenu.} one {# membre de l'équipe est prévenu dans Harly.} other {# membres de l'équipe sont prévenus dans Harly.}}",
+        "noProvider": "Aucun fournisseur d'e-mail n'est configuré : rien n'est encore envoyé.",
+        "details": "Qui sera prévenu",
+        "hiddenPerson": "Un candidat que vous ne pouvez pas ouvrir",
+        "unchanged": "Déjà à cette étape",
+        "rowTold": "Recevra un e-mail",
+        "rowNotChosen": "Pas d'e-mail sauf si vous l'activez",
+        "rowNot": "Pas d'e-mail : {reason}",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "page": "Page {page} sur {pages}",
+        "fromTeam": "De {name}",
+        "fromPerson": "De vous, ou de l'adresse de l'espace de travail",
+        "masked": "Les identités sont masquées dans cet espace de travail : l'adresse n'est pas affichée et l'e-mail utilise un nom inventé.",
+        "showEmail": "Afficher l'e-mail",
+        "hideEmail": "Masquer l'e-mail",
+        "frameTitle": "E-mail au candidat",
+        "teamTitle": "Équipe",
+        "teamMore": "et {count} de plus",
+        "cannotMove": {
+          "no_access": "Déplacement impossible : introuvable ou hors de votre accès",
+          "other_job": "Déplacement impossible : concerne un autre poste"
+        },
+        "reasons": {
+          "policy_never": "les e-mails d'étape sont désactivés ici",
+          "stage_off": "cette étape ne propose pas d'écrire aux candidats",
+          "not_forward": "ce n'est pas une progression",
+          "offer_not_sent": "aucune offre n'a encore été envoyée",
+          "needs_choice": "envoyé seulement si quelqu'un le demande",
+          "caller_skipped": "vous avez choisi de ne pas l'envoyer",
+          "no_address": "aucune adresse e-mail",
+          "suppressed": "son adresse bloque cet e-mail",
+          "rejection_not_told": "son e-mail de refus a été annulé",
+          "status_hidden": "cet espace de travail masque le statut aux candidats",
+          "not_applicable": "rien ne change pour cette personne"
         }
       }
     },
@@ -13602,7 +13653,25 @@
         "movedToast": "Déplacé vers {stage}",
         "emailCandidateAction": "Envoyer un e-mail au candidat",
         "emailCandidateSent": "Mise à jour envoyée à {subject}.",
-        "emailCandidateFailed": "Impossible d’envoyer l’e-mail au candidat."
+        "emailCandidateFailed": "Impossible d’envoyer l’e-mail au candidat.",
+        "moveEmail": {
+          "waitingOne": "Déplacé vers {stage}. {name} recevra un e-mail dans {minutes, plural, one {# minute} other {# minutes}}.",
+          "waitingMany": "Déplacés vers {stage}. {count, plural, one {# candidat recevra} other {# candidats recevront}} un e-mail dans {minutes, plural, one {# minute} other {# minutes}}.",
+          "stop": "Ne pas envoyer",
+          "stopped": "{count, plural, one {L'e-mail n'a pas été envoyé.} other {# e-mails n'ont pas été envoyés.}}",
+          "tooLate": "Trop tard pour {late, plural, one {# e-mail} other {# e-mails}}. Non envoyés : {stopped}.",
+          "stopFailed": "Impossible d'arrêter l'e-mail.",
+          "offOne": "Déplacé vers {stage}. {name} ne reçoit pas d'e-mail : les e-mails d'étape sont désactivés ici.",
+          "offMany": "Déplacés vers {stage}. Personne ne reçoit d'e-mail : les e-mails d'étape sont désactivés ici.",
+          "changeRule": "Changer la règle",
+          "sending": "Déplacé vers {stage}. {count, plural, one {L'e-mail au candidat est en cours d'envoi.} other {Les e-mails à # candidats sont en cours d'envoi.}}",
+          "skipped": {
+            "offer_not_sent": "Déplacé vers {stage}. Sans e-mail : {count}, aucune offre envoyée.",
+            "no_address": "Déplacé vers {stage}. Sans e-mail : {count}, pas d'adresse.",
+            "suppressed": "Déplacé vers {stage}. Sans e-mail : {count}, l'adresse le bloque.",
+            "status_hidden": "Déplacé vers {stage}. Sans e-mail : {count}, le statut est masqué aux candidats."
+          }
+        }
       },
       "confirmation": {
         "hireTitle": "Recruter {count, plural, one {# candidature} other {# candidatures}} ?",

@@ -92,15 +92,16 @@ From the pipeline, drag an application to the next stage, or open it and choose
 a stage. Each move is recorded on the timeline and can trigger an
 [automation](/developers/automations) such as a notification or a task.
 
-Moving a candidate never emails them on its own. When the stage you move them
-into suggests an update email (a forward move into a stage that has **Suggest
-emailing candidates when they move here** on), Harly offers it:
+Whether a move emails the candidate is decided by the
+[stage email rule](#stage-email-rule). The rule matters for a forward move into a
+stage that has **Suggest emailing candidates when they move here** on. In a
+workspace with no rule, or set to **Ask each time**, nothing is sent unless you
+say so:
 
 - From the candidate page or a pipeline row, choosing that stage opens a
-  confirmation with an **Email the candidate** switch, off by default. It names
-  the template and the subject the candidate would receive.
+  confirmation with an **Email the candidate** switch, off to start with.
 - In a bulk move, the confirmation has an **Email the candidates** checkbox,
-  also off by default.
+  also off to start with.
 - When you drag a card on the board, the move happens right away and a toast
   says **Moved to** the stage with an **Email candidate** action. Choosing it
   sends that stage's update for that move. It does nothing if the candidate has
@@ -149,13 +150,34 @@ the update in any email language with an invented candidate and job.
 
 | Rule | Board drag | Candidate page, pipeline list, bulk move | Automations, API, MCP |
 | --- | --- | --- | --- |
-| As before (workspaces created before 0.7.0) | Offers the email | Asks, off by default | A move sends it |
-| Ask each time (new workspaces) | Offers the email | Asks, off by default | A move sends nothing |
-| Send automatically | Sends after the wait | Asks, off by default; your answer applies | A move sends it after the wait |
-| Never send | Nothing; asking to send is refused | Nothing; asking to send is refused | Nothing; asking to send is refused |
+| As before (workspaces created before 0.7.0) | Offers the email after the move | Asks, off by default | A move sends it |
+| Ask each time (new workspaces) | Offers the email after the move | Asks, off by default | A move sends nothing |
+| Send automatically | Sends after the wait, with **Don't send** | Confirms with the email on; **Don't send** after the move | A move sends it after the wait |
+| Never send | Nothing; says why | Nothing; says why | Nothing; asking to send is refused |
 
 The wait in **Send automatically** is 2 minutes by default. Moving the
 application again before then drops the waiting email.
+
+#### Who is told
+
+The confirmation on the candidate page, the pipeline list and bulk moves shows,
+before you move, how many candidates are emailed and when, why anyone is not,
+and how many teammates are notified in Harly. Open **Who will be told** for each
+candidate's address and language, the email as it will be written, and the
+teammates' names (shown to members who may see members). Bulk moves list ten
+candidates per page. Addresses are left out while identity masking is on.
+
+Dragging a card never asks first. The message that follows the move says what
+happened.
+
+**Don't send** stops the emails that move left waiting. It works until a worker
+picks an email up, and the message says how many it could not stop. After the
+message closes, cancel a waiting email in **Settings → Email → Delivery log**.
+
+The server applies the rule again when the move is saved. A confirmation opened
+before somebody tightened the rule sends nothing it no longer allows.
+
+[Review sessions](#review-sessions) follow the same rule.
 
 A workspace created before 0.7.0 has no rule, and nothing changes for it until
 somebody saves one. **As before** cannot be selected again afterwards. Saving any
@@ -298,7 +320,11 @@ at once and Undo cannot recall it. A change applies to later rejections only.
 - Rejecting someone with a sent offer withdraws the offer and emails them at
   once. You are asked to confirm, and Undo does not restore the offer.
 - Undo does not restore interviews that were already cancelled.
-- Emails for advancing or moving are off by default and leave immediately.
+- The switch for advancing or moving follows the
+  [stage email rule](#stage-email-rule). Where stage emails are automatic it
+  starts on, the email waits, and Undo stops it until then. Where they are
+  turned off there is no switch. Otherwise it is off to start with and the email
+  leaves at once.
 
 ## Who hears about a candidate
 

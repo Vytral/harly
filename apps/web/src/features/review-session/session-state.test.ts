@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { holdDuration, rejectionNotice } from "./email-copy";
 import {
+  moveEmailChoice,
   movedSinceSeen,
   newSession,
   restoreSession,
@@ -161,5 +162,20 @@ describe("what a rejection will do", () => {
     expect(holdDuration(10)).toEqual({ unit: "minutes", count: 10 });
     expect(holdDuration(120)).toEqual({ unit: "hours", count: 2 });
     expect(holdDuration(90)).toEqual({ unit: "minutes", count: 90 });
+  });
+});
+
+describe("what an advance or move sends", () => {
+  const rule = (off: boolean, automatic: boolean) => ({ off, automatic });
+
+  it.each([
+    ["no rule or ask, untouched", null, rule(false, false), false],
+    ["no rule or ask, switched on", true, rule(false, false), true],
+    ["automatic, untouched", null, rule(false, true), undefined],
+    ["automatic, switched off", false, rule(false, true), false],
+    ["never, whatever was switched on before", true, rule(true, false), false],
+    ["an unknown rule", null, undefined, false],
+  ] as const)("%s", (_name, choice, target, sent) => {
+    expect(moveEmailChoice(choice, target)).toBe(sent);
   });
 });

@@ -12,12 +12,14 @@ import {
   requireJobPermission,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
+import { moveEmailReport, previewMove } from "@/features/comms/move-preview";
+import type { MoveEmailReport, MovePreview } from "@/features/comms/move-report";
 import {
+  cancelMoveEmails,
   cancelScheduledStageEmail,
-  previewStageUpdateEmail,
   sendStageUpdateForLastMove,
-  type StageUpdatePreview,
 } from "@/features/pipeline/stage-notify";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -121,6 +123,8 @@ export type PipelineActionResult = {
   code?: PipelineActionErrorCode;
   /** With `decisionRequired`: what the destination stage means. */
   decision?: "rejected" | "hired";
+  /** After a dashboard move: what happened to the candidate email. */
+  candidateEmail?: MoveEmailReport;
 };
 
 type PipelineActionFailureKey =
@@ -208,6 +212,17 @@ async function transitionFailure(
   return failure(fallback, { code: "failed" });
 }
 
+/** The move is committed: failing to describe it must not report a failed move. */
+async function reportMove(result: TransitionResult): Promise<MoveEmailReport | null> {
+  if (!result.applications.some((applied) => applied.changed)) return null;
+  try {
+    return await moveEmailReport(await resolveSearchActor(), result);
+  } catch (error) {
+    log.error(error, "the candidate email of a saved move could not be described");
+    return null;
+  }
+}
+
 async function runTransition(
   input: {
     workspaceId: string;
@@ -246,7 +261,15 @@ async function runTransition(
         : {}),
     });
     revalidatePath("/dashboard/pipeline");
-    return { success: true, emailWarning: result.emailWarning };
+    const candidateEmail =
+      input.transition.kind === "move" && input.surface !== "mcp" && input.surface !== "ai_chat"
+        ? await reportMove(result)
+        : null;
+    return {
+      success: true,
+      emailWarning: result.emailWarning,
+      ...(candidateEmail ? { candidateEmail } : {}),
+    };
   } catch (error) {
     return transitionFailure(error, fallback, context);
   }
@@ -401,24 +424,56 @@ export async function cancelScheduledCandidateEmail(input: {
   }
 }
 
+const movePreviewSchema = z.object({
+  workspaceId: z.string(),
+  applicationIds: z.array(z.uuid()).min(1).max(MAX_BULK_APPLICATIONS),
+  toStageId: z.uuid(),
+  page: z.number().int().min(0).optional(),
+});
+
 /**
- * The subject and template of the stage-update email for this application and
- * stage, shown before the recruiter chooses to email the candidate. Null when
- * the application or stage cannot be read.
+ * "Who will be told" before moving into a stage. Null when it cannot be worked
+ * out; the move follows the rule either way.
  */
-export async function getStageUpdateEmailPreview(input: {
-  workspaceId: string;
-  applicationId: string;
-  stageId: string;
-}): Promise<StageUpdatePreview | null> {
+export async function getMovePreview(
+  input: z.input<typeof movePreviewSchema>,
+): Promise<MovePreview | null> {
   try {
-    const { organization: workspace } = await getWorkspaceContext();
-    if (workspace.id !== input.workspaceId) return null;
-    await requireApplicationPermission("candidates:move", input.applicationId);
-    return await previewStageUpdateEmail(input);
+    const { workspaceId, ...query } = movePreviewSchema.parse(input);
+    const actor = await resolveSearchActor();
+    if (actor.workspaceId !== workspaceId) return null;
+    return await previewMove({ actor, ...query });
   } catch (error) {
-    log.error(error, "getStageUpdateEmailPreview failed");
+    log.error(error, "getMovePreview failed");
     return null;
+  }
+}
+
+const cancelMoveSchema = z.object({
+  workspaceId: z.string(),
+  eventIds: z.array(z.uuid()).min(1).max(MAX_BULK_APPLICATIONS),
+});
+
+/**
+ * "Don't send" after a move: stops its waiting emails. `tooLate` counts the ones
+ * a worker already has or has sent.
+ */
+export async function cancelMoveCandidateEmails(
+  input: z.input<typeof cancelMoveSchema>,
+): Promise<PipelineActionResult & { cancelled?: number; tooLate?: number }> {
+  try {
+    const parsed = cancelMoveSchema.parse(input);
+    const actor = await resolveSearchActor();
+    if (actor.workspaceId !== parsed.workspaceId) {
+      return failure("workspaceAccessDenied", { code: "permissionDenied" });
+    }
+    const result = await cancelMoveEmails({ actor, eventIds: parsed.eventIds });
+    if (result === "denied") return failure("permissionDenied", { code: "permissionDenied" });
+    if (result === "notFound") return failure("scheduledEmailGone", { code: "notFound" });
+    return { success: true, ...result };
+  } catch (error) {
+    log.error(error, "cancelMoveCandidateEmails failed");
+    return failure("scheduledEmailGone", { code: "failed" });
   }
 }
 

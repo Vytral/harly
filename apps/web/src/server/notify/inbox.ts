@@ -18,6 +18,7 @@ import {
 } from "@/server/webhooks/events";
 import type { NotificationCopy } from "@/features/notifications/copy";
 import { kindForType } from "@/features/comms/kinds";
+import type { CommsEvent } from "@/features/comms/decide";
 import { notify } from "@/features/comms/notify";
 
 // ---------------------------------------------------------------------------
@@ -417,6 +418,23 @@ const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
 ]);
 
 /**
+ * Who a webhook event is news for. The move preview asks `decide()` the same
+ * question, so it names the people who will really be notified.
+ */
+export function inboxTeamEvent(
+  event: WebhookEvent,
+  subject: Awaited<ReturnType<typeof subjectOf>>,
+): Extract<CommsEvent, { kind: "team" }> {
+  return {
+    kind: "team",
+    type: kindForType(event) ?? "application.progress",
+    ...subject,
+    // The job's team, or everyone without one, and always owners and admins.
+    audience: { admins: true, everyone: event === "job.published" },
+  };
+}
+
+/**
  * Create in-app notifications for a webhook event.
  * Fire-and-forget , never throws.
  */
@@ -436,13 +454,7 @@ export async function notifyInboxEvent(
       workspaceId,
       actorUserId: actorId ?? null,
       surface: "system",
-      event: {
-        kind: "team",
-        type: kindForType(event) ?? "application.progress",
-        ...(await subjectOf(workspaceId, data)),
-        // The job's team, or everyone without one, and always owners and admins.
-        audience: { admins: true, everyone: event === "job.published" },
-      },
+      event: inboxTeamEvent(event, await subjectOf(workspaceId, data)),
       notificationType: event,
       title: buildTitle(event, candidateName, jobTitle, data),
       body,

@@ -184,7 +184,7 @@ export async function decideReview({
         ? { kind: "reject", rejectionId: decisionId, previous: expected, current }
         : { kind: "move", historyId: decisionId, previous: expected, current },
     emailed: Boolean(email),
-    sendAt: email?.type === "rejected" && email.sendAt ? email.sendAt.toISOString() : null,
+    sendAt: email?.sendAt?.toISOString() ?? null,
     withdrawnOffers: applied.effects.closedOffers.length,
     cancelledInterviews: Math.max(
       0,

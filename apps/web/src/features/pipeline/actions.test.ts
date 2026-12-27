@@ -18,7 +18,6 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/features/pipeline/stage-notify", () => ({
   sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
-  previewStageUpdateEmail: vi.fn(),
 }));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,

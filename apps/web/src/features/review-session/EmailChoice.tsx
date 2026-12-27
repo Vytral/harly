@@ -61,6 +61,8 @@ export function EmailChoice({
   const t = useTranslations("features.reviewSession.email");
   const id = useId();
   const templates = data.rejection?.templates ?? [];
+  // The switch answers for the advance button.
+  const rule = card.nextStage ? card.moveEmail[card.nextStage.id] : undefined;
 
   return (
     <div className="flex flex-col gap-2">
@@ -95,10 +97,18 @@ export function EmailChoice({
         </div>
       ) : null}
       {card.can.move && card.status === "active" ? (
-        <label htmlFor={`${id}-move`} className="flex items-center gap-2 text-[13.5px] text-near-ink">
-          <Switch id={`${id}-move`} checked={email.move} onCheckedChange={(move) => onChange({ move })} />
-          {t("notifyMove")}
-        </label>
+        rule?.off ? (
+          <p className="text-[13px] text-soft-ink">{t("moveOff", { name: card.firstName })}</p>
+        ) : (
+          <label htmlFor={`${id}-move`} className="flex items-center gap-2 text-[13.5px] text-near-ink">
+            <Switch
+              id={`${id}-move`}
+              checked={email.move ?? Boolean(rule?.automatic)}
+              onCheckedChange={(move) => onChange({ move })}
+            />
+            {rule?.automatic ? t("moveAutomatic", { name: card.firstName }) : t("notifyMove")}
+          </label>
+        )
       ) : null}
     </div>
   );

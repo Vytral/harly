@@ -754,3 +754,47 @@ describe("quiet board moves", () => {
     expect(settleWrite(running([operation]), operation, { ok: true }).toasts).toEqual([]);
   });
 });
+
+describe("the settled toast of a move follows the rule", () => {
+  const report = (over: object) => ({
+    mode: "legacy" as const,
+    waiting: [],
+    minutes: 0,
+    sending: 0,
+    skipped: [],
+    ruleHref: null,
+    ...over,
+  });
+  const move = {
+    kind: "move",
+    id: "op",
+    workspaceId: "ws",
+    subject: "Ada Lovelace",
+    issuedAt: "2026-01-01T00:00:00.000Z",
+    applicationId: "a",
+    fromStageId: "s1",
+    toStageId: "s2",
+    toStageName: "Interview",
+    placement: null,
+    outcome: "active",
+    keyboard: false,
+    offersEmail: true,
+  } as const;
+  const tones = (candidateEmail: ReturnType<typeof report>) =>
+    settleWrite(enqueue([], move), move, { ok: true, candidateEmail }).toasts.map(
+      (toast) => toast.tone,
+    );
+
+  it.each(["legacy", "ask"] as const)("keeps offering the email under %s", (mode) => {
+    expect(tones(report({ mode, skipped: [{ reason: "needs_choice", count: 1 }] }))).toEqual([
+      "moved",
+    ]);
+  });
+
+  it("offers to stop it under automatic, and nothing to send under never", () => {
+    expect(tones(report({ mode: "automatic", waiting: ["e"], minutes: 2 }))).toEqual(["notice"]);
+    expect(
+      tones(report({ mode: "never", skipped: [{ reason: "policy_never", count: 1 }] })),
+    ).toEqual(["notice"]);
+  });
+});
