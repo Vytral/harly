@@ -83,7 +83,8 @@ reconciliation job then archives it on DocuSeal. While DocuSeal cannot be
 reached or the connection is turned off, the job retries, and the signing link
 keeps working there. If the person signed on DocuSeal before the archive got
 there, the signed copy is saved in Harly as a retained document: a signature
-given is kept like any other.
+given is kept like any other. A request that DocuSeal no longer has counts as
+closed.
 
 A kept document is renamed to "Retained document" and stays attached to the
 anonymized candidate. **It still identifies the person:** the file's content, the
@@ -108,6 +109,22 @@ select e.provider_envelope_id as docuseal_submission, e.sent_at from signature_e
 where e.provider = 'docuseal' and e.kind = 'document' and e.status in ('sent', 'delivered')
   and not exists (select 1 from documents d
     where d.signature_envelope_ref_id = e.id or d.signature_envelope_id = e.provider_envelope_id);
+SQL
+```
+
+Before 0.6.5, permanently deleting a candidate left their offer letters and the
+files behind, and deleting a job still leaves the letters of its offers. They
+belong to no record any more. This lists them; delete those nobody signed from
+**Documents**:
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+select d.id, d.name, d.signature_status, d.created_at from documents d
+inner join document_associations a on a.document_id = d.id
+where a.target_type in ('offer', 'offer_letter', 'offer_letter_superseded')
+  and not exists (select 1 from offers o where o.id = a.target_id)
+  and not exists (select 1 from document_associations other
+    where other.document_id = d.id and other.id <> a.id);
 SQL
 ```
 
@@ -181,9 +198,22 @@ says how many messages and files were left out.
 Mail counts as theirs when it was written in Harly by or to them, or was sent
 from or to an address Harly has on record for them: the one on their profile,
 the one on each application, those their offers were sent to for signature, and
-those they signed in with to download their data. Everything else is left out,
-on purpose, so that nothing written inside your team can leave this way. That
-also leaves out:
+those they signed in with to download their data.
+
+An address of your team never counts, so that nothing written inside your team
+can leave this way. That means an address of a user (former members included) or
+of somebody invited, one the workspace sends or receives with (sender, SMTP and
+IMAP accounts, mailbox, connected calendar and meeting accounts), and any
+address at the domain of your sender address, mailbox or reply addresses, unless
+that is a public mail provider.
+
+This applies to the profile address too. For an internal applicant, or a profile
+where a colleague's address was typed by mistake, mail to or from that address
+cannot be told apart from the team's own, so none of it is included: only what
+was written in Harly and their other, outside addresses. Send the rest by hand
+after reading it.
+
+The download also leaves out:
 
 - mail from or to another address of theirs;
 - mail that only had them in copy, because Harly does not store who was copied;
