@@ -13858,7 +13858,7 @@
         "captcha": "Protección contra bots"
       },
       "states": {
-        "connected": "Funciona",
+        "connected": "Conectado",
         "degraded": "No responde",
         "needs_reconnect": "Hay que reconectar",
         "error": "Falla",

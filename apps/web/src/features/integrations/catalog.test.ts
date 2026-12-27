@@ -15,6 +15,7 @@ import { PERMISSIONS } from "@/features/workspaces/permissions";
 import { INTEGRATIONS } from "@/features/workspaces/integrations-registry";
 import { locales } from "@/i18n/config";
 import { catalogFor } from "@/i18n/catalogs";
+import { translatorFor } from "@/i18n/translator";
 
 import { INTEGRATION_CATALOG, UNTRACKED_SLUGS } from "./catalog";
 import { INTEGRATION_HEALTH_KEYS } from "./health/model";
@@ -89,6 +90,15 @@ describe("integration manifests", () => {
       ? "app/(dashboard)/settings/integrations/[slug]/page.tsx"
       : `app/(dashboard)${route}/page.tsx`;
     expect(existsSync(path.join(src, page)), page).toBe(true);
+  });
+
+  it.each(locales)("names the integration in the %s notice", (locale) => {
+    for (const notice of ["integrationNeedsReconnect", "integrationFailing"]) {
+      const t = translatorFor(locale, `labels.notifications.${notice}`);
+      const titles = INTEGRATION_CATALOG.map(({ key, name }) => t("title", { integration: key, name }));
+      expect(new Set(titles).size).toBe(INTEGRATION_CATALOG.length);
+      expect(titles.filter((title) => title.includes("{"))).toEqual([]);
+    }
   });
 
   it("words the notice in the digest", () => {

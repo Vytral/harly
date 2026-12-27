@@ -178,7 +178,7 @@ export default async function IntegrationDetailPage({
 
       {check && check.state !== "not_connected" && !demoLocked ? (
         <ul className="border-t border-hairline">
-          <IntegrationRow entry={check} />
+          <IntegrationRow entry={check} onOwnPage />
         </ul>
       ) : null}
     </div>

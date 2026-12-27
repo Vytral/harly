@@ -13858,7 +13858,7 @@
         "captcha": "Botbescherming"
       },
       "states": {
-        "connected": "Werkt",
+        "connected": "Verbonden",
         "degraded": "Reageert niet",
         "needs_reconnect": "Opnieuw verbinden",
         "error": "Mislukt",

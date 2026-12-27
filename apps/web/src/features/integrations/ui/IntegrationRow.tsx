@@ -17,7 +17,7 @@ const TONE: Record<HubEntry["state"], StatusPillTone> = {
 };
 
 /** One integration: how it is, what to do about it, and what happened lately. */
-export async function IntegrationRow({ entry }: { entry: HubEntry }) {
+export async function IntegrationRow({ entry, onOwnPage = false }: { entry: HubEntry; onOwnPage?: boolean }) {
   const t = await getTranslations("features.integrationsHub");
   const format = await getFormatter();
   const name = t(`names.${entry.key}`);
@@ -31,7 +31,8 @@ export async function IntegrationRow({ entry }: { entry: HubEntry }) {
           {t(`states.${entry.state}`)}
         </StatusPill>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:ml-0 max-sm:justify-start">
-          {entry.canFix ? (
+          {/* On its own page the settings are right above. */}
+          {entry.canFix && !onOwnPage ? (
             <Button asChild variant={entry.problem ? "default" : "ghost"} size="sm">
               <Link href={entry.href as Route} aria-label={t(entry.problem === "auth" ? "reconnectNamed" : "configureNamed", { name })}>
                 {t(entry.problem === "auth" ? "reconnect" : "configure")}

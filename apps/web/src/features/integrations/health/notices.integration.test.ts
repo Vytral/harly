@@ -119,6 +119,7 @@ describe.skipIf(!runPipelineIntegration)("integration notices (database)", () =>
     expect(await sentTo(recruiter)).toBe(0);
     expect(await sent(other.workspaceId)).toHaveLength(0);
     const [notice] = await sent();
+    expect(notice!.title).toBe("Google Calendar & Meet needs reconnecting");
     expect(notice!.href).toBe("/settings/integrations#integrations-status");
   });
 

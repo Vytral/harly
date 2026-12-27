@@ -61,7 +61,7 @@ export const INTEGRATION_CATALOG = [
   },
   {
     key: "gcal",
-    name: "Google Calendar",
+    name: "Google Calendar & Meet",
     kind: "calendar",
     slugs: ["google-calendar", "google-meet"],
     slugsShareState: true,
