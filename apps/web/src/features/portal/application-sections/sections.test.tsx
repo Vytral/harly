@@ -47,6 +47,7 @@ const context = (overrides: Partial<PortalApplicationContext> = {}): PortalAppli
   application: record as CandidateVisible<PortalApplicationRecord>,
   session: { workspaceId: "w", candidateId: "c" },
   status: "active",
+  statusChangedAt: record.appliedAt,
   progress: { headline: "Headline", body: "Body", steps: [], currentIndex: 0, label: "Label", tone: "neutral" } as unknown as PortalApplicationContext["progress"],
   offer: undefined as unknown as PortalApplicationContext["offer"],
   interviews: [],

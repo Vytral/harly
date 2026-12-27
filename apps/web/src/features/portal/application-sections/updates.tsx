@@ -4,7 +4,7 @@ import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/Por
 import { definePortalSection } from "./slot";
 import type { PortalApplicationContext } from "./types";
 
-function synthesizeActivities({ application: app, interviews, t, tInterviews }: PortalApplicationContext): ActivityItem[] {
+function synthesizeActivities({ application: app, statusChangedAt, interviews, t, tInterviews }: PortalApplicationContext): ActivityItem[] {
   const items: ActivityItem[] = [];
   items.push({
     id: `${app.id}-applied`,
@@ -42,7 +42,7 @@ function synthesizeActivities({ application: app, interviews, t, tInterviews }: 
       id: `${app.id}-hired`,
       type: "offer",
       label: t("activityOffer"),
-      timestamp: app.updatedAt,
+      timestamp: statusChangedAt,
     });
   }
   if (app.status === "rejected") {
@@ -50,7 +50,7 @@ function synthesizeActivities({ application: app, interviews, t, tInterviews }: 
       id: `${app.id}-rejected`,
       type: "rejected",
       label: t("activityRejected"),
-      timestamp: app.updatedAt,
+      timestamp: statusChangedAt,
     });
   }
   return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
