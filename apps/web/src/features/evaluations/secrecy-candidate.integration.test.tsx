@@ -116,7 +116,12 @@ import { getCriteria, publishDraft, saveDraft } from "./criteria";
 import { evaluateApplication } from "./evaluate";
 
 /** Kinds that only ever go to the team. */
-const TEAM_KINDS = ["application.received.recruiter", "interview.interviewer", "report.scheduled"];
+const TEAM_KINDS = [
+  "application.received.recruiter",
+  "interview.interviewer",
+  "interview.times.needed",
+  "report.scheduled",
+];
 
 const publicPage = (name: string, load: () => Promise<{ default: unknown }>, params: Record<string, string>) =>
   defineSurface({
@@ -331,6 +336,15 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
     ] as const) {
       await queue(kind, { ...context, interviewId: interview!.id, scheduledAt: interview!.scheduledAt.toISOString() });
     }
+
+    const link = "https://meet.example.test/late";
+    await db.update(interviews).set({ meetLink: link }).where(eq(interviews.id, upcoming!.id));
+    await queue("interview.link.ready", {
+      ...context,
+      interviewId: upcoming!.id,
+      scheduledAt: upcoming!.scheduledAt.toISOString(),
+      location: link,
+    });
 
     await queue("pipeline.stage", {
       ...context,
