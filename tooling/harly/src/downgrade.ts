@@ -49,3 +49,21 @@ export function assertPreparedForDowngrade(directory: string, current: string, t
     2,
   );
 }
+
+/**
+ * Deletes what `prepare` set aside, for an installation that will stay on 0.6.
+ * 0.6 has no code for this, so it goes to the database itself.
+ */
+export function discardDowngrade(directory: string) {
+  const result = compose(
+    directory,
+    ["exec", "-T", "postgres", "sh", "-c", 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "drop schema if exists harly_rollback cascade"'],
+    { allowFailure: true },
+  );
+  if (result.status !== 0) {
+    throw new CliError(
+      `Harly could not reach its database. Run this on it yourself: drop schema harly_rollback cascade; ${String(result.stderr ?? "").trim().slice(-400)}`,
+      1,
+    );
+  }
+}

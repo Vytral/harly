@@ -10060,9 +10060,7 @@
           "syncs_held": "Calendar syncs held",
           "webhooks_off": "Webhooks turned off",
           "retention_paused": "Data retention paused",
-          "import_credentials_erased": "Import credentials erased",
-          "erased_application_drafts": "Drafts of erased people removed",
-          "erased_job_alert_subscriptions": "Job alerts of erased people removed"
+          "import_credentials_erased": "Import credentials erased"
         }
       }
     },

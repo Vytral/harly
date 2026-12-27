@@ -9929,9 +9929,7 @@
           "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
           "webhooks_off": "Deaktivierte Webhooks",
           "retention_paused": "Angehaltene Datenaufbewahrung",
-          "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
-          "erased_application_drafts": "Entfernte Entwürfe gelöschter Personen",
-          "erased_job_alert_subscriptions": "Entfernte Jobbenachrichtigungen gelöschter Personen"
+          "import_credentials_erased": "Gelöschte Import-Zugangsdaten"
         }
       }
     },

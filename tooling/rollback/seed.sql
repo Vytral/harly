@@ -155,3 +155,54 @@ insert into domain_event_outbox (id, event_id, workspace_id, event_name, event_v
 -- CAN: address-keyed rows of someone 0.6 will erase; they must not come back.
 insert into application_drafts (workspace_id, job_id, email, email_hash, data, expires_at)
   values ('rb-ws', '70000000-0000-4000-8000-000000000001', 'asked@rollback.invalid-mail.test', 'h2', '{}', now() + interval '7 days');
+
+-- ---------------------------------------------------------------------------
+-- Merged after the first round.
+-- AUT-3: workflows and webhook subscriptions on the new triggers.
+insert into workflow_definitions (id, workspace_id, name, trigger_event, trigger, enabled, status, engine_version, published_version_id, created_by_id) values
+  ('70000000-0000-4000-8000-000000000508', 'rb-ws', 'on owner change', 'application.owner_changed', '{"event":"application.owner_changed"}', true, 'published', 2, '70000000-0000-4000-8000-000000000608', 'rb-owner');
+insert into workflow_definition_versions (id, workspace_id, workflow_id, version, name, trigger_event, trigger, conditions, actions, schema_version, graph, published_at, created_by_id, published_by_id)
+  values ('70000000-0000-4000-8000-000000000608', 'rb-ws', '70000000-0000-4000-8000-000000000508', 1, 'h', 'application.owner_changed', '{"event":"application.owner_changed"}', '[]', '[]', 2,
+  '{"schemaVersion":2,"entryNodeId":"t","nodes":[{"id":"t","type":"trigger","event":"application.owner_changed"},{"id":"z","type":"end"}],"edges":[{"id":"e","source":"t","port":"next","target":"z"}]}', now(), 'rb-owner', 'rb-owner');
+insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext, secret_iv, secret_tag)
+  values ('70000000-0000-4000-8000-000000000904', 'rb-ws', 'https://hooks.rollback.invalid/new-events', '["candidate.tag_added","criteria.published","candidate.created"]', 'c', 'i', 't');
+
+-- EVA-2: a draft of the next criteria version. EVA-6: verdicts that carry `support`.
+insert into evaluation_rubrics (id, workspace_id, job_id, version, status, config_hash, note, based_on_id)
+  values ('70000000-0000-4000-8000-000000000302', 'rb-ws', '70000000-0000-4000-8000-000000000001', 2, 'draft', 'rbdraft', 'next round', '70000000-0000-4000-8000-000000000301');
+update ai_evaluations set
+  criteria = '[{"label":"PRIVATE-LABEL-CANARY","score":90,"status":"met","support":{"outcome":"supported","reason":"engine_match"}},{"label":"Unclear one","score":null,"status":"insufficient_evidence","support":{"outcome":"unsupported","reason":"quote_missing"}},{"label":"NA one","score":null,"status":"not_applicable"}]',
+  criterion_details_snapshot = '[{"label":"PRIVATE-LABEL-CANARY","status":"met","score":90,"support":{"outcome":"supported","reason":"engine_match"}},{"label":"Unclear one","status":"insufficient_evidence","score":null},{"label":"NA one","status":"not_applicable","score":null}]'
+  where id = '70000000-0000-4000-8000-000000000402';
+
+-- ENT-3: interviewer availability.
+insert into interviewer_availability (workspace_id, user_id, time_zone, max_per_day) values ('rb-ws', 'rb-other', 'Europe/Madrid', 3);
+insert into interviewer_availability_exceptions (workspace_id, user_id, date_from, date_to, kind) values ('rb-ws', 'rb-other', '2027-01-04', '2027-01-05', 'off');
+
+-- ---------------------------------------------------------------------------
+-- People 0.6 erases (105) or anonymises (106) while records about them are set aside.
+insert into candidates (id, workspace_id, first_name, last_name, email)
+  values ('70000000-0000-4000-8000-000000000106', 'rb-ws', 'Forgotten', 'Person', 'forgotten@rollback.invalid-mail.test');
+insert into applications (id, workspace_id, candidate_id, job_id, current_stage_id, status)
+  values ('70000000-0000-4000-8000-000000000206', 'rb-ws', '70000000-0000-4000-8000-000000000106', '70000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000011', 'withdrawn');
+insert into ai_evaluations (id, workspace_id, candidate_id, application_id, job_id, provider, model_id, recommendation, score, summary, strengths, gaps, criteria)
+  select v.id::uuid, 'rb-ws', v.c::uuid, v.a::uuid, v.j::uuid, 'test', 'test', 'needs_information', null, 'SUMMARY-OF-' || v.who, '[]', '[]', '[]'
+  from (values
+    ('70000000-0000-4000-8000-000000000405', '70000000-0000-4000-8000-000000000105', '70000000-0000-4000-8000-000000000205', '70000000-0000-4000-8000-000000000002', 'ASKED'),
+    ('70000000-0000-4000-8000-000000000406', '70000000-0000-4000-8000-000000000106', '70000000-0000-4000-8000-000000000206', '70000000-0000-4000-8000-000000000001', 'FORGOTTEN')) v(id, c, a, j, who);
+insert into evaluation_criterion_results (evaluation_id, criterion_key, label, status, evidence) values
+  ('70000000-0000-4000-8000-000000000406', 'k', 'label', 'insufficient_evidence', 'QUOTE-OF-FORGOTTEN');
+insert into email_outbox (workspace_id, kind, payload, dedupe_key) values
+  ('rb-ws', 'interview.invitation', '{"candidateEmail":"forgotten@rollback.invalid-mail.test"}', 'rb-forgotten');
+insert into domain_event_outbox (id, event_id, workspace_id, event_name, event_version, schema_version, payload) overriding system value values
+  (900006, '70000000-0000-4000-8000-000000000a06', 'rb-ws', 'candidate.merged', 1, 1, '{"candidate":{"id":"70000000-0000-4000-8000-000000000106"},"mergedCandidateId":"70000000-0000-4000-8000-0000000001ff"}');
+insert into application_drafts (workspace_id, job_id, email, email_hash, data, expires_at)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000001', 'forgotten@rollback.invalid-mail.test', 'h3', '{}', now() + interval '7 days');
+
+-- Signed evidence of someone who stays: nothing here may touch it.
+insert into offers (id, workspace_id, application_id, candidate_id, job_id, title, created_by_id, status)
+  values ('70000000-0000-4000-8000-000000000a11', 'rb-ws', '70000000-0000-4000-8000-000000000202', '70000000-0000-4000-8000-000000000102', '70000000-0000-4000-8000-000000000001', 'Signed offer', 'rb-owner', 'accepted');
+insert into documents (id, workspace_id, name, original_name, mime_type, size_bytes, checksum, storage_key)
+  values ('70000000-0000-4000-8000-000000000a12', 'rb-ws', 'Signed offer', 'offer.pdf', 'application/pdf', 1, 'c', 'ws/rb-ws/offer.pdf');
+insert into document_associations (workspace_id, document_id, target_type, target_id)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000a12', 'offer', '70000000-0000-4000-8000-000000000a11');

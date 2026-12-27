@@ -19,6 +19,6 @@ test("every schema addition since 0.6.4 says what a downgrade does with it", () 
 test("ledger rules exist", () => {
   for (const [key, value] of Object.entries(ledger)) {
     assert.match(value, /^(ignored|warned|rule:\w+)$/, key);
-    if (value.startsWith("rule:")) assert.ok(downgrade.includes(value.slice(5).replace(/^erased_\w+/, "erased_")), key);
+    if (value.startsWith("rule:")) assert.ok(downgrade.includes(value.slice(5)), key);
   }
 });

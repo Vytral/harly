@@ -217,6 +217,78 @@ async function referencesTo(tx: Tx, table: string) {
     where con.contype = 'f' and con.confrelid = ${`public.${table}`}::regclass`;
 }
 
+/** How long a row about a person may wait here for the upgrade back. */
+export const HELD_DAYS = 180;
+
+const PERSON_TOKEN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const EMAIL_TOKEN = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}";
+
+/**
+ * Whose data each row is, so erasing that person on 0.6 can remove it: every
+ * candidate, application, interview or address the row mentions.
+ */
+async function peopleOf(tx: Tx, rows: Json[]): Promise<string[][]> {
+  const found = await tx.unsafe(
+    `with rows as (select n, v::text as body from jsonb_array_elements($1::text::jsonb) with ordinality as r(v, n)),
+      ids as (select distinct n, m[1]::uuid as id from rows, regexp_matches(body, '(${PERSON_TOKEN})', 'g') as m),
+      addresses as (select distinct n, lower(m[1]) as email from rows, regexp_matches(body, '(${EMAIL_TOKEN})', 'g') as m)
+     select n, array_agg(distinct person) as people from (
+       select ids.n, c.id as person from ids join candidates c on c.id = ids.id
+       union all select ids.n, a.candidate_id from ids join applications a on a.id = ids.id
+       union all select ids.n, i.candidate_id from ids join interviews i on i.id = ids.id
+       union all select addresses.n, c.id from addresses join candidates c on lower(c.email) = addresses.email
+     ) p group by n`,
+    [json(rows)],
+  );
+  const byRow = new Map(found.map((r) => [Number(r.n), r.people as string[]]));
+  return rows.map((_, index) => byRow.get(index + 1) ?? []);
+}
+
+/**
+ * Triggers, because 0.6 has no code for this and its own erasure must still
+ * reach what was set aside: a deleted or anonymised candidate takes their
+ * journal rows, and what 0.7 keeps in tables 0.6 cannot see; a deleted
+ * workspace takes its own; and nothing about a person waits more than
+ * ${HELD_DAYS} days. `drop schema harly_rollback cascade` removes them all.
+ */
+const FORGET_TRIGGERS = `
+  create or replace function harly_rollback.forget() returns trigger language plpgsql as $$
+  begin
+    delete from harly_rollback.journal where people && array[old.id];
+    delete from public.application_drafts where workspace_id = old.workspace_id and lower(email) = lower(old.email);
+    delete from public.job_alert_subscriptions where workspace_id = old.workspace_id and lower(email) = lower(old.email);
+    delete from public.candidate_links where candidate_id = old.id;
+    update public.import_items set data = null, candidate_email = null
+      where workspace_id = old.workspace_id and lower(candidate_email) = lower(old.email);
+    return null;
+  end $$;
+  create or replace function harly_rollback.follow_merge() returns trigger language plpgsql as $$
+  begin
+    update harly_rollback.journal set people = people || new.merged_into_id where people && array[new.id];
+    return null;
+  end $$;
+  create or replace function harly_rollback.forget_workspace() returns trigger language plpgsql as $$
+  begin
+    delete from harly_rollback.journal where workspace_id = old.id;
+    return null;
+  end $$;
+  create or replace function harly_rollback.expire() returns trigger language plpgsql as $$
+  begin
+    delete from harly_rollback.journal where op = 'delete' and held_at < now() - interval '${HELD_DAYS} days';
+    return null;
+  end $$;
+  create or replace trigger harly_rollback_erased after delete on public.candidates
+    for each row execute function harly_rollback.forget();
+  create or replace trigger harly_rollback_anonymized after update of anonymized_at on public.candidates
+    for each row when (old.anonymized_at is null and new.anonymized_at is not null)
+    execute function harly_rollback.forget();
+  create or replace trigger harly_rollback_merged after update of merged_into_id on public.candidates
+    for each row when (new.merged_into_id is not null) execute function harly_rollback.follow_merge();
+  create or replace trigger harly_rollback_workspace after delete on public.organization
+    for each row execute function harly_rollback.forget_workspace();
+  create or replace trigger harly_rollback_expiry after insert on public.cron_runs
+    for each statement execute function harly_rollback.expire()`;
+
 /**
  * Moves rows into the journal, with whatever the database would cascade to, so
  * they can be put back exactly. Children are journalled first: restore replays
@@ -228,8 +300,15 @@ async function hold(
   rule: string,
   table: string,
   rows: Json[],
+  /** Per row, the people and workspace of the row it hangs from. */
+  inherited?: { people: string[]; workspace: unknown }[],
 ): Promise<void> {
   if (rows.length === 0) return;
+  const own = await peopleOf(tx, rows);
+  const owners = rows.map((row, index) => ({
+    people: [...new Set([...own[index]!, ...(inherited?.[index]?.people ?? [])])],
+    workspace: row.workspace_id ?? inherited?.[index]?.workspace ?? null,
+  }));
   for (const fk of await referencesTo(tx, table)) {
     if (fk.on_delete !== "c" && fk.on_delete !== "n") continue;
     // Composite keys are (workspace_id, id): the last column identifies the row.
@@ -243,11 +322,17 @@ async function hold(
       )
     ).map((r) => r.row as Json);
     if (children.length === 0) continue;
-    if (fk.on_delete === "c") await hold(tx, out, rule, fk.child, children);
+    const parents = new Map(rows.map((row, index) => [String(row[parentColumn]), owners[index]!]));
+    if (fk.on_delete === "c") {
+      await hold(tx, out, rule, fk.child, children, children.map((c) => parents.get(String(c[childColumn]))!));
+    }
     else for (const child of children) await change(tx, out, rule, fk.child, "id", String(child.id), { [childColumn]: null });
   }
-  for (const row of rows) {
-    await tx`insert into harly_rollback.journal (rule, op, tbl, before) values (${rule}, 'delete', ${table}, ${json(row)}::text::jsonb)`;
+  for (const [index, row] of rows.entries()) {
+    const { people, workspace } = owners[index]!;
+    await tx`insert into harly_rollback.journal (rule, op, tbl, before, people, workspace_id)
+      values (${rule}, 'delete', ${table}, ${json(row)}::text::jsonb,
+        ${`{${people.join(",")}}`}::uuid[], ${workspace as string | null})`;
     const keys = Object.keys(row).filter((k) => k === "id");
     if (keys.length) await tx.unsafe(`delete from ${ident(table)} where id::text = $1`, [String(row.id)]);
     else await tx.unsafe(`delete from ${ident(table)} t where to_jsonb(t) = $1::text::jsonb`, [json(row)]);
@@ -361,13 +446,6 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     }, { journal: false });
   }
 
-  // Rows keyed by an address only: 0.6 erasure cannot find them.
-  await tx`insert into harly_rollback.erasure_watch (candidate_id, email_md5)
-    select c.id, md5(lower(c.email)) from candidates c
-    where c.anonymized_at is null and (
-      exists (select 1 from application_drafts d where d.workspace_id = c.workspace_id and lower(d.email) = lower(c.email))
-      or exists (select 1 from job_alert_subscriptions a where a.workspace_id = c.workspace_id and lower(a.email) = lower(c.email)))`;
-
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select
     (select count(*) from workspace_settings where application_received_email = false)::int as received_off,
@@ -383,6 +461,11 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   warn(gaps!.invitations, `${gaps!.invitations} open booking links will not work until you upgrade again.`);
   warn(gaps!.links, `${gaps!.links} candidate email links will not work until you upgrade again.`);
   warn(gaps!.bulk, `${gaps!.bulk} unfinished bulk operations stop until you upgrade again.`);
+  const [held] = await tx`select count(*)::int as n from harly_rollback.journal where cardinality(people) > 0`;
+  warn(
+    held!.n,
+    `${held!.n} records about candidates are set aside in the database schema harly_rollback. 0.6 data exports do not include them. Erasing or anonymising a person removes theirs, they are deleted after ${HELD_DAYS} days, and if you will not upgrade again, discard them now (harly downgrade discard).`,
+  );
 }
 
 class DryRun extends Error {}
@@ -397,8 +480,9 @@ export async function prepareDowngrade(sql: Sql, options: { dryRun?: boolean } =
         create schema if not exists harly_rollback;
         create table if not exists harly_rollback.state (id boolean primary key default true check (id), prepared_at timestamptz not null default now());
         create table if not exists harly_rollback.journal (seq bigserial primary key, rule text not null, op text not null,
-          tbl text not null, key_column text, key text, before jsonb not null, after jsonb);
-        create table if not exists harly_rollback.erasure_watch (candidate_id uuid not null, email_md5 text not null)`);
+          tbl text not null, key_column text, key text, before jsonb not null, after jsonb,
+          people uuid[] not null default '{}', workspace_id text, held_at timestamptz not null default now())`);
+      await tx.unsafe(FORGET_TRIGGERS);
       await tx`insert into harly_rollback.state default values on conflict (id) do nothing`;
       // Running it again holds whatever was written since, on top of the first pass.
       await applyRules(tx, out);
@@ -437,11 +521,12 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
         else count(out, entry.rule);
         continue;
       }
-      const [erased] = await tx`select 1 from candidates c
-        where c.anonymized_at is not null and (c.id::text = ${String(before.candidate_id ?? "")}
-          or c.id in (select candidate_id from applications where id::text = ${String(before.application_id ?? "")}))`;
-      if (erased) {
-        out.skipped.push(`${what}: the candidate was anonymised`);
+      // The triggers remove these as it happens; checked again in case they were dropped.
+      const [gone] = await tx`select 1 from harly_rollback.journal j, unnest(j.people) as person
+        where j.seq = ${entry.seq} and not exists (
+          select 1 from candidates c where c.id = person and c.anonymized_at is null)`;
+      if (gone) {
+        out.skipped.push(`${entry.tbl} (${entry.rule}): the candidate was erased or anonymised`);
         continue;
       }
       // Email that waited more than three days is stale: keep it, do not send it.
@@ -470,15 +555,10 @@ export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
         out.skipped.push(`${what}: its parent was deleted`);
       }
     }
-    // Erasure done by 0.6 did not reach rows keyed by address alone.
-    for (const table of ["application_drafts", "job_alert_subscriptions"]) {
-      const gone = await tx.unsafe(
-        `delete from ${ident(table)} t using harly_rollback.erasure_watch e
-         where md5(lower(t.email)) = e.email_md5 and not exists (
-           select 1 from candidates c where c.id = e.candidate_id and c.anonymized_at is null) returning 1`,
-      );
-      count(out, `erased_${table}`, gone.length);
-    }
+    // People 0.6 anonymised meanwhile: let this release's clean-up go over them,
+    // which knows the columns 0.6 does not.
+    await tx`update activity_events set metadata = metadata - 'redactionVersion' - 'settled'
+      where type = 'candidate.anonymized' and created_at > (select prepared_at from harly_rollback.state)`;
     await tx.unsafe("drop schema harly_rollback cascade");
   });
   return out;
