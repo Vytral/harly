@@ -56,11 +56,17 @@ export async function shareableEvaluationText<T extends { rubricId: string | nul
   const confidential = new Set(rows.map((row) => row.rubricId));
   return evaluations.map((item) => {
     if (!item.rubricId || !confidential.has(item.rubricId)) return item;
+    // One criterion's row, exported: its label and its result, nothing else.
+    if (viewer === "candidate_export" && "criterionKey" in item) {
+      const { rubricId, evaluationId, label, status, score } = item as Record<string, unknown>;
+      return { rubricId, evaluationId, label, status, score } as unknown as T;
+    }
     const blanked: Record<string, unknown> = Object.fromEntries(
       Object.entries(BLANK).filter(([field]) => field in item),
     );
     if (viewer === "candidate_export" && "criteria" in item && Array.isArray(item.criteria)) {
-      blanked.criteria = item.criteria.map(({ key, label, status, score }) => ({ key, label, status, score }));
+      // The label and its result, not the key: a key is not part of either.
+      blanked.criteria = item.criteria.map(({ label, status, score }) => ({ label, status, score }));
     }
     return { ...item, ...blanked };
   });

@@ -18,6 +18,7 @@ import {
   tasks,
 } from "@harly/db";
 
+import { PRIVATE_TEXT_REFUSAL, toolRepeatsPrivateText } from "@/features/evaluations/private-text";
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { isDemoBlockedAgentTool } from "@/lib/ai/demo";
@@ -1914,6 +1915,9 @@ export async function confirmAgentWriteAction(
   });
   if (refusal) {
     return { success: false, error: refusal };
+  }
+  if (await toolRepeatsPrivateText(context.organization.id, tool, parsed.data)) {
+    return { success: false, error: PRIVATE_TEXT_REFUSAL };
   }
 
   const receipt = actionId

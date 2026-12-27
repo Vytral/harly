@@ -176,7 +176,7 @@ export function acceptsTemperature(config: Pick<AiModelConfig, "provider" | "mod
  * text they were built from, which quotes are checked against.
  */
 function buildScoringMaterial(
-  config: AiModelConfig & AnonymizationSettings,
+  config: AnonymizationSettings,
   input: ScoreCandidateInput,
 ) {
   const { job } = input;
@@ -622,6 +622,26 @@ function describeForCheck(criterion: EvaluationCriterion): string {
     .join("\n");
 }
 
+const verdictInstructions = () => withOutputLanguage(VERDICT_SYSTEM_PROMPT, "the job posting");
+
+function verdictPrompt(jobBlock: string, candidateBlock: string, chunk: readonly EvaluationCriterion[]): string {
+  return `Judge this candidate against each criterion.\n\n## Job\n${jobBlock}\n\n## Candidate\n${candidateBlock}\n\n## Criteria to judge\nReturn exactly one verdict for each key below, with the key unchanged.\n${chunk.map(describeCriterion).join("\n")}`;
+}
+
+/** What `judgeCandidateWithAI` sends, without sending it. */
+export function verdictModelInput(
+  config: AnonymizationSettings,
+  input: ScoreCandidateInput,
+  criteria: readonly EvaluationCriterion[],
+): { instructions: string; prompts: string[] } {
+  const { jobBlock, candidateBlock } = buildScoringMaterial(config, input);
+  const prompts: string[] = [];
+  for (let start = 0; start < criteria.length; start += CRITERIA_PER_CALL) {
+    prompts.push(verdictPrompt(jobBlock, candidateBlock, criteria.slice(start, start + CRITERIA_PER_CALL)));
+  }
+  return { instructions: verdictInstructions(), prompts };
+}
+
 /**
  * Verdict per criterion. Throws when the provider fails or its answer does not
  * cover exactly the keys asked, so the caller can fall back to the rules. The
@@ -639,12 +659,12 @@ export async function judgeCandidateWithAI(
   const recordUsage = usageRecorder(config, usage);
 
   async function askOnce(chunk: readonly EvaluationCriterion[]): Promise<VerdictAnswer> {
-    const prompt = `Judge this candidate against each criterion.\n\n## Job\n${jobBlock}\n\n## Candidate\n${candidateBlock}\n\n## Criteria to judge\nReturn exactly one verdict for each key below, with the key unchanged.\n${chunk.map(describeCriterion).join("\n")}`;
+    const prompt = verdictPrompt(jobBlock, candidateBlock, chunk);
     let answer: VerdictAnswer;
     try {
       const result = await generateText({
         model: getModel(config),
-        instructions: withOutputLanguage(VERDICT_SYSTEM_PROMPT, "the job posting"),
+        instructions: verdictInstructions(),
         prompt,
         abortSignal: AbortSignal.timeout(VERDICT_TIMEOUT_MS),
         ...(acceptsTemperature(config) ? { temperature: 0 } : {}),

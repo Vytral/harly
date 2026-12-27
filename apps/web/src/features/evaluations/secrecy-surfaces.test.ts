@@ -25,6 +25,8 @@ const READERS: Record<string, string> = {
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
   "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",
+  "features/evaluations/editor/data.ts": "scores only, for jobs:edit with candidates:view",
+  "features/evaluations/private-text.ts": "searches assistant text for them, answers only yes or no",
   "features/evaluations/published-criteria.ts": "public view drops private fields and disqualifiers",
   "features/evaluations/service.ts": "writes evaluations; criteria go to the scoring engines",
   "features/evaluations/shareable-text.ts": "the guard itself",

@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   getActorPermissions: vi.fn(),
 }));
 
+// Searches the database for private criteria; covered by the secrecy suite.
+vi.mock("@/features/evaluations/private-text", () => ({
+  PRIVATE_TEXT_REFUSAL: "private criterion",
+  toolRepeatsPrivateText: async () => false,
+}));
 vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: mocks.getWorkspaceContextOrNull,
 }));

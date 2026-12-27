@@ -66,6 +66,8 @@ export type EvaluateApplicationInput = {
   /** Preview only: a version of this job other than the published one. */
   rubricId?: string;
   lease?: EvaluationJobLease;
+  /** Preview only: made-up material for this job, instead of an application. */
+  sample?: { jobId: string; resumeText: string };
   /** Workflow run that asked, so its own event cannot loop it. */
   parentRunId?: string;
   database?: typeof db;
@@ -83,6 +85,8 @@ export type EvaluationOutcome = {
   /** A provider is configured but this result came from the rules. */
   aiFellBack: boolean;
   score: number | null;
+  /** Share (0-100) of the criteria weight that has a verdict; null without a version. */
+  coverage: number | null;
   recommendation: Recommendation;
   requiresHumanReview: boolean;
   /** Stated next to the score wherever it travels. */
@@ -98,76 +102,75 @@ export type EvaluationOutcome = {
 };
 
 /**
- * The one evaluation pipeline. The rules engine always runs; a configured
- * provider replaces its judgement and any provider failure falls back to it.
- * Returns null when the application is not in the workspace.
+ * What an evaluation reads: the application (or made-up material for a job) as
+ * it is handed to both engines. Permission is checked by the caller.
  */
-export async function evaluateApplication(
-  input: EvaluateApplicationInput,
-): Promise<EvaluationOutcome | null> {
-  const { workspaceId, applicationId, trigger } = input;
+export async function loadEvaluationMaterial(
+  input: Pick<EvaluateApplicationInput, "workspaceId" | "applicationId" | "sample" | "database">,
+) {
+  const { workspaceId, applicationId } = input;
   const database = input.database ?? db;
-  const persist = trigger !== "preview";
-  if (persist && input.rubricId) throw new Error("Only a preview can evaluate a chosen version.");
-
-  const [row] = await database
-    .select({
-      applicationId: applications.id,
-      candidateId: candidates.id,
-      jobId: jobs.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      headline: candidates.headline,
-      location: candidates.location,
-      skills: candidates.skills,
-      experienceYears: candidates.experienceYears,
-      jobTitle: jobs.title,
-      jobDescription: jobs.description,
-      jobRequirements: jobs.requirements,
-      jobSector: jobs.sector,
-      jobExperienceLevel: jobs.experienceLevel,
-      jobEducation: jobs.education,
-      jobKeywords: jobs.keywords,
-      evaluationMode: jobs.evaluationMode,
-      appliedAt: applications.appliedAt,
-      applicationCreatedAt: applications.createdAt,
-    })
-    .from(applications)
-    .innerJoin(
-      candidates,
-      and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, applications.candidateId)),
-    )
-    .innerJoin(jobs, and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, applications.jobId)))
-    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
-    .limit(1);
+  const [row] = input.sample
+    ? await sampleRow(database, workspaceId, input.sample.jobId)
+    : await database
+        .select({
+          applicationId: applications.id,
+          candidateId: candidates.id,
+          jobId: jobs.id,
+          firstName: candidates.firstName,
+          lastName: candidates.lastName,
+          headline: candidates.headline,
+          location: candidates.location,
+          skills: candidates.skills,
+          experienceYears: candidates.experienceYears,
+          jobTitle: jobs.title,
+          jobDescription: jobs.description,
+          jobRequirements: jobs.requirements,
+          jobSector: jobs.sector,
+          jobExperienceLevel: jobs.experienceLevel,
+          jobEducation: jobs.education,
+          jobKeywords: jobs.keywords,
+          evaluationMode: jobs.evaluationMode,
+          appliedAt: applications.appliedAt,
+          applicationCreatedAt: applications.createdAt,
+        })
+        .from(applications)
+        .innerJoin(
+          candidates,
+          and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, applications.candidateId)),
+        )
+        .innerJoin(jobs, and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, applications.jobId)))
+        .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
+        .limit(1);
   if (!row) return null;
 
-  const aiConfig = input.engine === "rules" ? null : await getWorkspaceAiConfig(workspaceId);
-  const [resume, answerRows] = await Promise.all([
-    // Unreadable sources resolve to text: null, a profile-only evaluation.
-    loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
-    database
-      .select({
-        question: applicationQuestions.label,
-        askedAs: applicationAnswers.questionLabel,
-        answer: applicationAnswers.answer,
-      })
-      .from(applicationAnswers)
-      .innerJoin(
-        applicationQuestions,
-        and(
-          eq(applicationQuestions.workspaceId, workspaceId),
-          eq(applicationQuestions.id, applicationAnswers.questionId),
-        ),
-      )
-      .where(
-        and(
-          eq(applicationAnswers.workspaceId, workspaceId),
-          eq(applicationAnswers.applicationId, applicationId),
-        ),
-      )
-      .orderBy(applicationQuestions.order),
-  ]);
+  const [resume, answerRows] = input.sample
+    ? [{ text: input.sample.resumeText, document: null }, []]
+    : await Promise.all([
+      // Unreadable sources resolve to text: null, a profile-only evaluation.
+      loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
+      database
+        .select({
+          question: applicationQuestions.label,
+          askedAs: applicationAnswers.questionLabel,
+          answer: applicationAnswers.answer,
+        })
+        .from(applicationAnswers)
+        .innerJoin(
+          applicationQuestions,
+          and(
+            eq(applicationQuestions.workspaceId, workspaceId),
+            eq(applicationQuestions.id, applicationAnswers.questionId),
+          ),
+        )
+        .where(
+          and(
+            eq(applicationAnswers.workspaceId, workspaceId),
+            eq(applicationAnswers.applicationId, applicationId),
+          ),
+        )
+        .orderBy(applicationQuestions.order),
+      ]);
 
   const evaluationMode: EvaluationMode =
     row.evaluationMode === "relaxed" || row.evaluationMode === "strict"
@@ -209,16 +212,67 @@ export async function evaluateApplication(
     sourceDocument: resume.document ?? undefined,
   } satisfies ScoreCandidateInput & { referenceDate: string; sourceDocument: unknown };
 
+  return { row, resume, answerCount: answerRows.length, evaluationMode, skills, scoreInput };
+}
+
+async function sampleRow(database: typeof db, workspaceId: string, jobId: string) {
+  const rows = await database
+    .select({
+      jobId: jobs.id,
+      jobTitle: jobs.title,
+      jobDescription: jobs.description,
+      jobRequirements: jobs.requirements,
+      jobSector: jobs.sector,
+      jobExperienceLevel: jobs.experienceLevel,
+      jobEducation: jobs.education,
+      jobKeywords: jobs.keywords,
+      evaluationMode: jobs.evaluationMode,
+    })
+    .from(jobs)
+    .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, jobId)))
+    .limit(1);
+  return rows.map((row) => ({
+    ...row,
+    applicationId: "sample",
+    candidateId: "sample",
+    firstName: "Sample",
+    lastName: "Applicant",
+    headline: null,
+    location: null,
+    skills: [],
+    experienceYears: null,
+    appliedAt: new Date(),
+    applicationCreatedAt: new Date(),
+  }));
+}
+
+/**
+ * The one evaluation pipeline. The rules engine always runs; a configured
+ * provider replaces its judgement and any provider failure falls back to it.
+ * Returns null when the application is not in the workspace.
+ */
+export async function evaluateApplication(
+  input: EvaluateApplicationInput,
+): Promise<EvaluationOutcome | null> {
+  const { workspaceId, applicationId, trigger } = input;
+  const database = input.database ?? db;
+  const persist = trigger !== "preview";
+  if (persist && input.rubricId) throw new Error("Only a preview can evaluate a chosen version.");
+
+  if (input.sample && persist) throw new Error("Only a preview can evaluate made-up material.");
+  const aiConfig = input.engine === "rules" ? null : await getWorkspaceAiConfig(workspaceId);
+  const material = await loadEvaluationMaterial(input);
+  if (!material) return null;
+  const { row, resume, answerCount, evaluationMode, skills, scoreInput } = material;
+
   const rubric = await getPublishedRubric(workspaceId, row.jobId, {
     rubricId: input.rubricId,
     database,
   });
   if (input.rubricId && !rubric) throw new Error("That criteria version does not belong to this job.");
-  const reusableFacts = await findReusableCandidateFacts({
-    workspaceId,
-    applicationId,
-    resumeText: resume.text,
-  });
+  const reusableFacts = input.sample
+    ? null
+    : await findReusableCandidateFacts({ workspaceId, applicationId, resumeText: resume.text });
   const rules = await evaluateCandidateWithRulesAsync({
     ...scoreInput,
     rubric: rubric
@@ -261,6 +315,7 @@ export async function evaluateApplication(
     source,
     aiFellBack: Boolean(aiConfig) && source === "rules",
     score: result.score,
+    coverage: judged?.projection.coverage ?? null,
     recommendation: result.recommendation,
     requiresHumanReview,
     ...coverageOfCriteria(
@@ -368,7 +423,7 @@ export async function evaluateApplication(
       outputFingerprintSource: result,
       inputSummary: {
         usedResume: resume.text !== null,
-        answerCount: answerRows.length,
+        answerCount,
         skillsCount: skills.length,
       },
       outputSummary: {
