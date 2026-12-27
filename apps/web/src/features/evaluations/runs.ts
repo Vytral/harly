@@ -17,13 +17,13 @@ import {
 
 import { can, requireJobPermission } from "@/features/workspaces/permissions-server";
 import type { Permission } from "@/features/workspaces/permissions";
+import { monthlyBudget } from "@/lib/ai/budget";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { logAuditEvent } from "@/lib/audit-log";
 
 import {
   countRunTargets,
   estimatePerApplication,
-  monthlyBudget,
   runTargets,
   type RunScope,
 } from "./run-estimate";
@@ -116,7 +116,7 @@ export async function estimateRun(
       rubricVersion: published?.version ?? null,
       aiCalls: { min: people * each.calls.min, max: people * each.calls.max },
       tokens: { min: people * each.tokens.min, max: people * each.tokens.max, basis: each.basis },
-      budget,
+      budget: budget && { limit: budget.limit, used: budget.used, left: budget.left },
       activeRunId: active,
     },
   };

@@ -100,6 +100,8 @@ export type EvaluationMetadata = {
   criterionResultSchemaVersion: 2;
   /** DB-assigned on persist; optional passthrough so replay inputs stay byte-identical. */
   evaluationId?: string;
+  /** The rules stood in for the model at the monthly token limit. */
+  aiLimitReached?: true;
   referenceDate: string;
   evaluatedAt: string;
   totalCriteriaCount: number;

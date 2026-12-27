@@ -159,6 +159,8 @@ function GenerateButton({
         }
         if (result.unchanged) {
           toast.info(t("evaluationUpToDate"));
+        } else if (result.aiLimitReached) {
+          toast.warning(t("scoredAtLimit"));
         } else if (result.aiFellBack) {
           toast.warning(t("scoredWithRules"));
         } else {
@@ -545,6 +547,10 @@ export function AiScoreCard({
                     </div>
                   ) : null}
                 </div>
+              ) : null}
+
+              {evaluation.aiLimited ? (
+                <p className="text-[13px] leading-5 text-warning-clay">{t("limitedByAiLimit")}</p>
               ) : null}
 
               {evaluation.detail ? <EvaluationHistory detail={evaluation.detail} /> : null}

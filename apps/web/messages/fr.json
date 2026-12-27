@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistant",
             "keywords": "nom de l’assistant, avatar du chatbot, Harly AI, personnaliser"
+          },
+          "usage": {
+            "title": "Utilisation et coût de l’IA",
+            "keywords": "jetons, dépenses, consommation, prix, usage par offre"
+          },
+          "monthlyLimit": {
+            "title": "Limite mensuelle de jetons IA",
+            "keywords": "budget, plafond, quota, alerte"
+          },
+          "parallelRequests": {
+            "title": "Requêtes IA parallèles",
+            "keywords": "concurrence, vitesse, modèle local"
+          },
+          "testModel": {
+            "title": "Tester le modèle d’IA",
+            "keywords": "connexion, Ollama, local, vérifier"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Indiquez ce qui doit changer lorsque vous refusez un poste.",
       "invalidInput": "Cette requête n’était pas valide. Actualisez la page et réessayez.",
       "notPermitted": "Vous n’avez pas l’autorisation de faire cela.",
-      "lastRecruiter": "Un poste doit avoir au moins un recruteur. Ajoutez un autre recruteur avant de retirer ou de modifier celui-ci."
+      "lastRecruiter": "Un poste doit avoir au moins un recruteur. Ajoutez un autre recruteur avant de retirer ou de modifier celui-ci.",
+      "aiLimitReached": "La limite mensuelle de jetons IA est atteinte. Un administrateur peut la relever dans Réglages, IA, Utilisation."
     },
     "lifecycle": {
       "reasons": {
@@ -5371,7 +5388,9 @@
         "updated": "Mis à jour <time></time>",
         "criteriaWithEvidence": "{backed} sur {total} critères étayés par des éléments",
         "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
-        "disqualifier": "Critère éliminatoire"
+        "disqualifier": "Critère éliminatoire",
+        "scoredAtLimit": "Limite IA mensuelle atteinte : noté par les règles.",
+        "limitedByAiLimit": "Noté par les règles car la limite IA mensuelle était atteinte. Vérifiez avant de décider."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Envoyer un e-mail à # candidat} other {Envoyer un e-mail à # candidats}}",
@@ -10199,7 +10218,11 @@
         "endpointProxyOnly": "À utiliser pour une passerelle ou un proxy (LiteLLM, Azure API Management) ou pour un serveur de modèles comme Ollama, LM Studio ou vLLM.",
         "endpointProviderProxy": "À utiliser pour votre propre proxy ou passerelle devant {provider}. Les hôtes situés hors du domaine de {provider} sont refusés ; choisissez « Compatible OpenAI » pour ceux-là.",
         "onWithModel": "Activée",
-        "onWithHeuristics": "Activée (heuristiques)"
+        "onWithHeuristics": "Activée (heuristiques)",
+        "autoScoreRulesDescription": "Note chaque candidature à son arrivée, avec les règles intégrées tant qu’aucun modèle n’est actif.",
+        "usageTitle": "Utilisation et limites",
+        "usageDescription": "Jetons par mois, offre et modèle, limite mensuelle et test du modèle.",
+        "usageOpen": "Voir l’utilisation"
       },
       "assistantBrandingCard": {
         "saved": "Assistant enregistré",
@@ -12265,7 +12288,8 @@
         "add": "Ajouter la sélection ({count})",
         "dismiss": "Ignorer",
         "not_configured": "Aucun fournisseur d’IA configuré. Ces suggestions viennent de l’annonce.",
-        "failed": "Le fournisseur d’IA n’a pas répondu. Ces suggestions viennent de l’annonce."
+        "failed": "Le fournisseur d’IA n’a pas répondu. Ces suggestions viennent de l’annonce.",
+        "limit": "La limite IA mensuelle est atteinte. Ces suggestions viennent uniquement du texte de l’annonce."
       },
       "copy": {
         "open": "Copier d’un autre poste",
@@ -12381,7 +12405,8 @@
           "application_answer": "Réponse au formulaire",
           "profile": "Profil"
         },
-        "notInMaterial": "Le texte cité ne figure pas dans la candidature."
+        "notInMaterial": "Le texte cité ne figure pas dans la candidature.",
+        "limitReached": "La limite IA mensuelle est atteinte : cet aperçu utilise les règles."
       },
       "model": {
         "intro": "Le poste, les critères et le dossier exactement tels qu’une évaluation les envoie. Lecture seule. Les repères aléatoires autour du texte changent à chaque appel.",
@@ -13274,6 +13299,127 @@
         "ack": "{count, plural, one {Je comprends que # profil est supprimé pour de bon} other {Je comprends que # profils sont supprimés pour de bon}}",
         "keptReason": "Conservé : {reason}",
         "keptTitle": "Ce qui a été conservé"
+      }
+    },
+    "aiUsage": {
+      "title": "Utilisation et limites de l’IA",
+      "back": "Retour aux réglages de l’IA",
+      "intro": "Jetons utilisés par cet espace de travail. Les mois commencent à minuit ({timeZone}).",
+      "thisMonth": "Ce mois-ci par rapport à la limite",
+      "usedOfLimit": "{used} jetons sur {limit} ({percent} %)",
+      "noLimit": "Aucune limite mensuelle n’est définie. Rien n’est refusé.",
+      "levelOk": "Il reste {left} jetons. Les propriétaires et administrateurs sont prévenus à {percent} %.",
+      "levelClose": "Proche de la limite : il reste {left} jetons.",
+      "levelReached": "La limite est atteinte. Les nouveaux appels à l’IA sont refusés jusqu’au mois prochain ou jusqu’à ce que vous l’augmentiez.",
+      "byMonth": "Jetons des 12 derniers mois",
+      "month": "Mois",
+      "tokens": "Jetons",
+      "detailOf": "Détail de {month}",
+      "calls": "{count, plural, one {# appel au modèle} other {# appels au modèle}}",
+      "evaluations": "Évaluations réalisées",
+      "evaluationsSplit": "{ai} par le modèle, {rules} par les règles",
+      "atLimitCount": "Notées par les règles à la limite",
+      "atLimitCountHint": "Signalées sur le candidat, à vérifier par une personne",
+      "secondCheck": "Seconde vérification des preuves",
+      "secondCheckHint": "{percent} % des jetons du mois",
+      "estimatedNote": "{tokens} de ces jetons sont estimés : le fournisseur n’a pas indiqué la consommation (fréquent avec les modèles locaux).",
+      "reservedNote": "{tokens} jetons sont réservés pour des appels sans retour (en cours, annulés ou interrompus). Ils comptent dans la limite.",
+      "noUsage": "Aucun appel à l’IA ce mois-ci.",
+      "bySurface": "Par fonction",
+      "feature": "Fonction",
+      "byModel": "Par modèle",
+      "model": "Modèle",
+      "listPrice": "Prix catalogue",
+      "notPriced": "Sans prix",
+      "priceNote": "Estimation à partir du prix public des modèles hébergés, pas votre facture. Remises, cache et taxes non inclus. Les modèles locaux et les points de terminaison personnalisés n’ont pas de prix.",
+      "byJob": "Par offre",
+      "job": "Offre",
+      "otherJobs": "Autres offres (supprimées, hors de votre accès ou au-delà des 10 premières)",
+      "noJob": "Non liés à une offre",
+      "callsHead": "Appels",
+      "atLimitTitle": "Que se passe-t-il à la limite",
+      "atLimitIntro": "Le travail commencé se termine : un mois peut finir légèrement au-dessus de la limite.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Évaluation automatique",
+          "effect": "Les nouvelles candidatures sont notées par les règles, signalées comme telles et à vérifier. Une évaluation IA existante n’est pas remplacée."
+        },
+        "manualEvaluation": {
+          "name": "Bouton d’évaluation",
+          "effect": "Pareil, et la personne qui a cliqué en connaît la raison."
+        },
+        "runs": {
+          "name": "Réévaluations groupées",
+          "effect": "Mises en pause. Reprenez-les après avoir relevé la limite ou le mois suivant."
+        },
+        "automations": {
+          "name": "Étape de notation d’une automatisation",
+          "effect": "L’étape échoue avec le motif dans l’historique. Aucune note n’est enregistrée."
+        },
+        "previews": {
+          "name": "Aperçus et suggestions de critères",
+          "effect": "Affichent le résultat des règles et signalent la limite atteinte."
+        },
+        "chat": {
+          "name": "Discussion avec l’assistant",
+          "effect": "Un nouveau message reçoit un avis de limite atteinte."
+        },
+        "writing": {
+          "name": "Brouillons, résumés, suggestions et rapprochement",
+          "effect": "Ne font rien et expliquent pourquoi. Vous pouvez toujours rédiger vous-même."
+        },
+        "resumes": {
+          "name": "Lecture des CV",
+          "effect": "L’analyseur intégré les lit. Les candidats ne remarquent rien."
+        },
+        "duplicates": {
+          "name": "Détection automatique des doublons",
+          "effect": "Ignorée pour les candidatures reçues entre-temps."
+        },
+        "test": {
+          "name": "Test du modèle",
+          "effect": "Fonctionne toujours, et ses jetons sont comptés."
+        }
+      },
+      "surfaces": {
+        "score": "Évaluations",
+        "score_preview": "Aperçus des critères",
+        "score_support": "Seconde vérification des preuves",
+        "score_support_preview": "Seconde vérification dans les aperçus",
+        "chat": "Discussion avec l’assistant",
+        "candidate_email_draft": "Brouillons d’e-mail",
+        "mailbox_summary": "Résumés de conversations",
+        "mailbox_reply": "Suggestions de réponse",
+        "parse_resume": "Remplissage à partir du CV",
+        "parse_resume_profile": "Profil à partir du CV",
+        "refine_scorecard": "Reformulation des retours",
+        "suggest-criteria": "Suggestions de critères",
+        "suggest_scorecard_attributes": "Suggestions pour la grille",
+        "summarize_notes": "Résumés de notes d’entretien",
+        "detect_duplicates": "Détection des doublons",
+        "interview_brief": "Fiches de préparation d’entretien",
+        "job_draft": "Brouillons d’offres",
+        "screening_questions": "Questions de présélection",
+        "pipeline_summary": "Résumé du pipeline",
+        "matching_embedding": "Rapprochement des candidats",
+        "connection_test": "Tests du modèle"
+      },
+      "settings": {
+        "limit": "Limite mensuelle de jetons",
+        "limitNone": "Aucune limite",
+        "limitHelp": "Jetons en entrée et en sortie cumulés. Vide signifie aucune limite. Les propriétaires et administrateurs sont prévenus à {percent} % et à la limite. Un changement s’applique dès l’appel suivant.",
+        "parallel": "Requêtes parallèles pendant les réévaluations",
+        "parallelDefault": "Valeur par défaut du fournisseur",
+        "parallelHelp": "De 1 à 64. Vide : 1 pour les modèles locaux et points de terminaison personnalisés, 4 sinon. Ne concerne que les réévaluations.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Limites enregistrées",
+        "testHelp": "Teste le modèle enregistré avec une personne et deux critères fictifs. Aucune donnée de candidat ou d’offre n’est envoyée.",
+        "test": "Tester le modèle",
+        "testing": "Test en cours…",
+        "testOk": "Fonctionne : {seconds} s par évaluation.",
+        "testReports": "Le fournisseur indique la consommation de jetons.",
+        "testNoUsage": "Le fournisseur n’indique pas la consommation ; elle sera estimée."
       }
     },
     "bulk": {
@@ -15561,6 +15707,12 @@
         "title": "Nouveau CV de {name}",
         "body": "Les évaluations existantes n'ont pas été relancées."
       },
+      "aiLimitWarning": {
+        "title": "L’utilisation de l’IA a dépassé {percent} % de la limite du mois"
+      },
+      "aiLimitReached": {
+        "title": "La limite mensuelle de jetons IA est atteinte"
+      },
       "bulkFinished": {
         "title": "Action groupée terminée : {done} sur {total}"
       },
@@ -17524,6 +17676,15 @@
         "activity": "A de l’activité depuis l’importation.",
         "other_records": "A d’autres éléments ajoutés depuis l’importation."
       }
+    },
+    "aiUsage": {
+      "limitReached": "La limite mensuelle de jetons IA est atteinte. Un administrateur peut la relever dans Réglages, IA, Utilisation.",
+      "evaluationKept": "La limite mensuelle de jetons IA est atteinte : l’évaluation IA actuelle est conservée.",
+      "invalidLimits": "Saisissez un nombre entier supérieur à zéro et de 1 à 64 requêtes parallèles.",
+      "testRateLimited": "Trop de tests. Réessayez dans quelques minutes.",
+      "testNotConfigured": "Activez d’abord un fournisseur d’IA.",
+      "testFailed": "Le modèle a échoué au test : {reason}",
+      "testNoReason": "aucune réponse exploitable"
     },
     "interviewKits": {
       "errors": {

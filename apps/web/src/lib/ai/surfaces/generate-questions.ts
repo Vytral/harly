@@ -4,7 +4,7 @@ import { Output, generateText } from "ai";
 import { z } from "zod";
 import { withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 
-import { getModel } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
 import type { AiModelConfig } from "@/lib/ai/providers";
 
 export type SuggestedQuestion = {
@@ -66,7 +66,7 @@ export async function generateScreeningQuestionsWithAI(
     .join("\n");
 
   const { output } = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "screening_questions" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt: `Generate screening questions for this role:\n\n${facts}`,
     output: Output.object({

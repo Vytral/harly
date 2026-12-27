@@ -13,7 +13,8 @@ import { clearIntegrationHealth } from "@/features/integrations/health/repositor
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
-import { fetchOpenRouterModels, getModel, resolveBaseUrl } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
+import { fetchOpenRouterModels, resolveBaseUrl } from "@/lib/ai/registry";
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
 import {
   createAssistantBrandingSchema,
@@ -202,12 +203,11 @@ export async function testAiConnectionAction(input: {
   }
 
   try {
-    const model = getModel({
-      provider: input.provider,
-      modelId: input.modelId.trim(),
-      apiKey,
-      baseUrl: input.baseUrl?.trim() || undefined,
-    });
+    // Admitted: an administrator must be able to test with the month spent.
+    const model = meteredModel(
+      { provider: input.provider, modelId: input.modelId.trim(), apiKey, baseUrl: input.baseUrl?.trim() || undefined },
+      { surface: "connection_test", workspaceId: context.organization.id, userId: context.user.id, grant: { admitted: true } },
+    );
     const { text } = await generateText({
       model,
       prompt: "Reply with the single word: OK",
@@ -226,12 +226,10 @@ export async function testAiConnectionAction(input: {
   // Check it here so a model that cannot serve them fails the test instead of
   // the features silently falling back later.
   try {
-    const model = getModel({
-      provider: input.provider,
-      modelId: input.modelId.trim(),
-      apiKey,
-      baseUrl: input.baseUrl?.trim() || undefined,
-    });
+    const model = meteredModel(
+      { provider: input.provider, modelId: input.modelId.trim(), apiKey, baseUrl: input.baseUrl?.trim() || undefined },
+      { surface: "connection_test", workspaceId: context.organization.id, userId: context.user.id, grant: { admitted: true } },
+    );
     const { output } = await generateText({
       model,
       prompt: 'Return the word "OK" in the `reply` field.',

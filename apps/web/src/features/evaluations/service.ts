@@ -112,8 +112,10 @@ type PersistEvaluationInput = {
     actorId: string | null;
     jobTitle: string;
     /** How the evaluation was started, e.g. `{ auto: true }`. */
-    trigger?: { auto?: true; workflow?: true };
+    trigger?: { auto?: true; workflow?: true; aiLimit?: true };
   };
+  /** Write nothing over an AI evaluation: these rules only stand in for one. */
+  keepAiEvaluation?: boolean;
 };
 
 export type PersistedCandidateEvaluation = {
@@ -126,6 +128,8 @@ export type PersistedCandidateEvaluation = {
    * timeline entry.
    */
   changed: boolean;
+  /** Nothing was written because an AI evaluation is already stored. */
+  keptAi?: true;
 };
 
 /** SHA-256 over locale-independent stableJson (shared with snapshot.ts). */
@@ -373,6 +377,9 @@ export async function persistCandidateEvaluation(
         ),
       )
       .limit(1);
+    if (previous && input.keepAiEvaluation && previous.source === "ai") {
+      return { id: previous.id, inputHash, outputHash, changed: false, keptAi: true };
+    }
     if (previous && isSameEvaluation(previous, values)) {
       return { id: previous.id, inputHash, outputHash, changed: false };
     }

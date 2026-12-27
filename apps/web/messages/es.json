@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Asistente",
             "keywords": "nombre del asistente, avatar del chat, Harly AI, personalizar bot"
+          },
+          "usage": {
+            "title": "Uso y coste de la IA",
+            "keywords": "tokens, gasto, consumo, precio, uso por vacante"
+          },
+          "monthlyLimit": {
+            "title": "Límite mensual de tokens de IA",
+            "keywords": "presupuesto, tope, cuota, aviso"
+          },
+          "parallelRequests": {
+            "title": "Solicitudes de IA en paralelo",
+            "keywords": "concurrencia, velocidad, modelo local"
+          },
+          "testModel": {
+            "title": "Probar el modelo de IA",
+            "keywords": "conexión, Ollama, local, comprobar"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Indica qué hay que cambiar cuando rechaces un puesto.",
       "invalidInput": "Esa solicitud no era válida. Actualiza la página e inténtalo de nuevo.",
       "notPermitted": "No tienes permiso para hacer eso.",
-      "lastRecruiter": "Un puesto necesita al menos un reclutador. Añade otro reclutador antes de quitar o cambiar a este."
+      "lastRecruiter": "Un puesto necesita al menos un reclutador. Añade otro reclutador antes de quitar o cambiar a este.",
+      "aiLimitReached": "Se alcanzó el límite mensual de tokens de IA. Un administrador puede subirlo en Ajustes, IA, Uso."
     },
     "lifecycle": {
       "reasons": {
@@ -5371,7 +5388,9 @@
         "updated": "Actualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} criterios respaldados con evidencia",
         "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
-        "disqualifier": "Descalificador"
+        "disqualifier": "Descalificador",
+        "scoredAtLimit": "Límite mensual de IA alcanzado: puntuado con las reglas.",
+        "limitedByAiLimit": "Puntuado con las reglas porque se alcanzó el límite mensual de IA. Revísalo antes de decidir."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar correo a # candidato} other {Enviar correo a # candidatos}}",
@@ -10199,7 +10218,11 @@
         "endpointProxyOnly": "Úsalo para una pasarela o un proxy (LiteLLM, Azure API Management) o para un servidor de modelos como Ollama, LM Studio o vLLM.",
         "endpointProviderProxy": "Úsalo para tu propio proxy o pasarela delante de {provider}. Los hosts fuera del dominio propio de {provider} se rechazan; para esos casos, elige compatible con OpenAI.",
         "onWithModel": "Activada",
-        "onWithHeuristics": "Activada (heurísticas)"
+        "onWithHeuristics": "Activada (heurísticas)",
+        "autoScoreRulesDescription": "Puntúa cada candidatura al llegar, con las reglas integradas mientras no haya un modelo activo.",
+        "usageTitle": "Uso y límites",
+        "usageDescription": "Tokens por mes, vacante y modelo, el límite mensual y una prueba del modelo.",
+        "usageOpen": "Ver uso"
       },
       "assistantBrandingCard": {
         "saved": "Asistente guardado",
@@ -12265,7 +12288,8 @@
         "add": "Añadir seleccionados ({count})",
         "dismiss": "Descartar",
         "not_configured": "No hay proveedor de IA configurado. Estas sugerencias salen de la oferta.",
-        "failed": "El proveedor de IA no respondió. Estas sugerencias salen de la oferta."
+        "failed": "El proveedor de IA no respondió. Estas sugerencias salen de la oferta.",
+        "limit": "Se alcanzó el límite mensual de IA. Estas sugerencias salen solo del texto de la oferta."
       },
       "copy": {
         "open": "Copiar de otra oferta",
@@ -12381,7 +12405,8 @@
           "application_answer": "Respuesta del formulario",
           "profile": "Perfil"
         },
-        "notInMaterial": "El texto citado no está en la candidatura."
+        "notInMaterial": "El texto citado no está en la candidatura.",
+        "limitReached": "Se alcanzó el límite mensual de IA; esta vista previa usó las reglas."
       },
       "model": {
         "intro": "La oferta, los criterios y el material de la candidatura tal como los envía una evaluación. Solo lectura. Las marcas aleatorias que rodean el texto cambian en cada llamada.",
@@ -13274,6 +13299,127 @@
         "ack": "{count, plural, one {Entiendo que # perfil se borra para siempre} other {Entiendo que # perfiles se borran para siempre}}",
         "keptReason": "Conservado: {reason}",
         "keptTitle": "Lo que se conservó"
+      }
+    },
+    "aiUsage": {
+      "title": "Uso y límites de IA",
+      "back": "Volver a los ajustes de IA",
+      "intro": "Tokens usados por este espacio de trabajo. Los meses empiezan a medianoche en {timeZone}.",
+      "thisMonth": "Este mes frente al límite",
+      "usedOfLimit": "{used} de {limit} tokens ({percent} %)",
+      "noLimit": "No hay límite mensual. No se rechaza nada.",
+      "levelOk": "Quedan {left} tokens. Se avisa a propietarios y administradores al {percent} %.",
+      "levelClose": "Cerca del límite: quedan {left} tokens.",
+      "levelReached": "Se alcanzó el límite. Las nuevas llamadas a la IA se rechazan hasta el mes que viene o hasta que lo subas.",
+      "byMonth": "Tokens de los últimos 12 meses",
+      "month": "Mes",
+      "tokens": "Tokens",
+      "detailOf": "Detalle de {month}",
+      "calls": "{count, plural, one {# llamada al modelo} other {# llamadas al modelo}}",
+      "evaluations": "Evaluaciones realizadas",
+      "evaluationsSplit": "{ai} por el modelo, {rules} por las reglas",
+      "atLimitCount": "Puntuadas por reglas al llegar al límite",
+      "atLimitCountHint": "Marcadas en el candidato para que las revise una persona",
+      "secondCheck": "Segunda comprobación de la evidencia",
+      "secondCheckHint": "{percent} % de los tokens del mes",
+      "estimatedNote": "{tokens} de estos tokens son estimados: el proveedor no informó del uso (habitual con modelos locales).",
+      "reservedNote": "{tokens} tokens están reservados para llamadas sin respuesta (en curso, canceladas o interrumpidas). Cuentan para el límite.",
+      "noUsage": "No hubo llamadas a la IA este mes.",
+      "bySurface": "Por función",
+      "feature": "Función",
+      "byModel": "Por modelo",
+      "model": "Modelo",
+      "listPrice": "Precio de lista",
+      "notPriced": "Sin precio",
+      "priceNote": "Estimado con el precio público de los modelos alojados; no es tu factura. No incluye descuentos, caché ni impuestos. Los modelos locales y los endpoints propios no tienen precio.",
+      "byJob": "Por vacante",
+      "job": "Vacante",
+      "otherJobs": "Otras vacantes (eliminadas, fuera de tu acceso o fuera de las 10 primeras)",
+      "noJob": "Sin vacante asociada",
+      "callsHead": "Llamadas",
+      "atLimitTitle": "Qué pasa al llegar al límite",
+      "atLimitIntro": "El trabajo ya empezado termina, así que el mes puede cerrar algo por encima del límite.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Evaluación automática",
+          "effect": "Las nuevas candidaturas se puntúan con las reglas, se marcan así y quedan pendientes de revisión. Una evaluación de IA guardada no se sustituye."
+        },
+        "manualEvaluation": {
+          "name": "Botón de evaluar",
+          "effect": "Igual, y se explica el motivo a quien pulsó."
+        },
+        "runs": {
+          "name": "Reevaluaciones masivas",
+          "effect": "Se pausan y esperan. Reanúdalas tras subir el límite o el mes que viene."
+        },
+        "automations": {
+          "name": "Paso de puntuación en automatizaciones",
+          "effect": "El paso falla y el motivo queda en el historial. No se guarda puntuación."
+        },
+        "previews": {
+          "name": "Vistas previas y sugerencias de criterios",
+          "effect": "Muestran el resultado de las reglas e indican que se alcanzó el límite."
+        },
+        "chat": {
+          "name": "Chat del asistente",
+          "effect": "Un mensaje nuevo recibe el aviso de que se alcanzó el límite."
+        },
+        "writing": {
+          "name": "Borradores, resúmenes, sugerencias y emparejamiento",
+          "effect": "No hacen nada y explican el motivo. Puedes escribirlo tú."
+        },
+        "resumes": {
+          "name": "Lectura de currículums",
+          "effect": "Los lee el analizador integrado. Los candidatos no notan nada."
+        },
+        "duplicates": {
+          "name": "Búsqueda automática de duplicados",
+          "effect": "Se omite para las candidaturas que lleguen mientras tanto."
+        },
+        "test": {
+          "name": "Prueba del modelo",
+          "effect": "Sigue funcionando y sus tokens se cuentan."
+        }
+      },
+      "surfaces": {
+        "score": "Evaluaciones",
+        "score_preview": "Vistas previas de criterios",
+        "score_support": "Segunda comprobación de la evidencia",
+        "score_support_preview": "Segunda comprobación en vistas previas",
+        "chat": "Chat del asistente",
+        "candidate_email_draft": "Borradores de correo",
+        "mailbox_summary": "Resúmenes de conversaciones",
+        "mailbox_reply": "Sugerencias de respuesta",
+        "parse_resume": "Autocompletado desde el currículum",
+        "parse_resume_profile": "Perfil a partir del currículum",
+        "refine_scorecard": "Redacción de comentarios",
+        "suggest-criteria": "Sugerencias de criterios",
+        "suggest_scorecard_attributes": "Sugerencias para la ficha de evaluación",
+        "summarize_notes": "Resúmenes de notas de entrevista",
+        "detect_duplicates": "Detección de duplicados",
+        "interview_brief": "Informes previos de entrevista",
+        "job_draft": "Borradores de vacantes",
+        "screening_questions": "Preguntas de criba",
+        "pipeline_summary": "Titular del pipeline",
+        "matching_embedding": "Emparejamiento de candidatos",
+        "connection_test": "Pruebas del modelo"
+      },
+      "settings": {
+        "limit": "Límite mensual de tokens",
+        "limitNone": "Sin límite",
+        "limitHelp": "Tokens de entrada y salida juntos. Vacío significa sin límite. Se avisa a propietarios y administradores al {percent} % y al llegar al límite. Los cambios valen desde la siguiente llamada.",
+        "parallel": "Solicitudes en paralelo en las reevaluaciones",
+        "parallelDefault": "Predeterminado del proveedor",
+        "parallelHelp": "De 1 a 64. Vacío usa 1 con modelos locales y endpoints propios, y 4 en los demás. Solo afecta a las reevaluaciones.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Límites guardados",
+        "testHelp": "Prueba el modelo guardado con una persona y dos criterios inventados. No se envían datos de candidatos ni de vacantes.",
+        "test": "Probar modelo",
+        "testing": "Probando…",
+        "testOk": "Funciona: {seconds} s por evaluación.",
+        "testReports": "El proveedor informa del uso de tokens.",
+        "testNoUsage": "El proveedor no informa del uso de tokens; se estimará."
       }
     },
     "bulk": {
@@ -15561,6 +15707,12 @@
         "title": "Nuevo currículum de {name}",
         "body": "Las evaluaciones existentes no se volvieron a ejecutar."
       },
+      "aiLimitWarning": {
+        "title": "El uso de IA superó el {percent} % del límite del mes"
+      },
+      "aiLimitReached": {
+        "title": "Se alcanzó el límite mensual de tokens de IA"
+      },
       "bulkFinished": {
         "title": "Acción masiva terminada: {done} de {total} hechos"
       },
@@ -17524,6 +17676,15 @@
         "activity": "Tiene actividad después de la importación.",
         "other_records": "Tiene otros registros añadidos después de la importación."
       }
+    },
+    "aiUsage": {
+      "limitReached": "Se alcanzó el límite mensual de tokens de IA. Un administrador puede subirlo en Ajustes, IA, Uso.",
+      "evaluationKept": "Se alcanzó el límite mensual de tokens de IA; la evaluación de IA actual no se ha cambiado.",
+      "invalidLimits": "Introduce un número entero mayor que cero y de 1 a 64 solicitudes en paralelo.",
+      "testRateLimited": "Demasiadas pruebas. Inténtalo de nuevo en unos minutos.",
+      "testNotConfigured": "Activa primero un proveedor de IA.",
+      "testFailed": "El modelo no superó la prueba: {reason}",
+      "testNoReason": "sin respuesta utilizable"
     },
     "interviewKits": {
       "errors": {
