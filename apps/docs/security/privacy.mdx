@@ -40,44 +40,102 @@ affected records for deletion.
 ### What anonymization removes
 
 Automatic enforcement anonymizes the candidate instead of deleting the record.
-It cannot be undone, so back up your database and file storage before you turn it
-on, and before an upgrade that widens what it removes.
+It removes information about the person and keeps what happened. It cannot be
+undone, so back up your database and file storage before you turn it on, and
+before an upgrade that widens what it removes.
 
-- **Removed:** the profile, documents and resume files, the cover letter,
-  application answers and the profile snapshot stored with each application, the
-  rejection note, messages and synced mail filed under the candidate, portal
-  access and portal notifications, saved signature images, tags, evaluations, AI
-  chats about the candidate, and the copies held in the email queue,
-  notifications, webhook deliveries, stored API results and activity details.
+- **Removed:** the profile, resume files and unsigned documents, the cover
+  letter, application answers and the profile snapshot stored with each
+  application, the rejection note, messages and synced mail filed under the
+  candidate, portal access and portal notifications, saved signature images,
+  their tags, evaluations, and the copies held in the email queue,
+  notifications, webhook deliveries, inbound webhooks, stored API results and
+  activity details.
 - **Removed, the record stays:** what your team wrote. Candidate notes, task
   titles and document request titles read "Redacted". Scorecard comments and any
   notes inside a criterion are removed. Interview titles, locations, notes,
   messages and briefs, feedback request notes, offer notes, decline reasons and
-  approval comments, referral notes, talent pool reasons and the data held by
-  automation runs are emptied. Unfinished automation runs about the candidate
-  are cancelled.
+  approval comments, referral notes and talent pool reasons are emptied.
 - **Kept for metrics:** authors, dates, scores, ratings, criterion names,
-  outcomes and the number of records. The application's job, source, dates,
-  outcome and rejection reason code, its stage history, and the offered title,
-  salary and equity. Criterion names and equity are free text, so they keep
-  whatever was typed into them.
-- **Kept as evidence:** consent records, the audit log, signature envelopes,
-  signers and signature events, the notes on data-subject requests, and the email
-  suppression list. These can name the candidate. Delete them by your own policy
-  if you have no reason to keep them.
-- **Not found automatically:** text that is not linked to the candidate, such as
-  a job's closing reason, a general AI chat that only mentions them by name,
-  saved views, files attached only to an offer, and events already created in
-  external calendars or other connected tools.
+  statuses, outcomes and the number of records. The application's job, source,
+  dates, outcome and rejection reason code, its stage history, and the offered
+  title, salary and equity. Criterion names and equity are free text, so they
+  keep whatever was typed into them.
+
+### Signed documents
+
+Retention does not delete a document, its versions, files or certificate when:
+
+| Situation | Kept |
+| --- | --- |
+| Draft, or sent and not signed by anyone (opened or not) | No |
+| Signed by at least one person, not completed | Yes |
+| Completed | Yes |
+| Declined, voided or expired with no signature | No |
+| Declined, voided or expired after someone signed | Yes |
+| Marked signed by hand | Yes |
+| Document of an accepted offer | Yes |
+
+A signature request still open for the candidate is closed, so nobody is
+reminded or asked to sign. Signatures already given stay as they are. A request
+sent through DocuSeal is closed in Harly and then on DocuSeal by
+reconciliation.
+
+A kept document is renamed to "Retained document" and stays attached to the
+anonymized candidate. **It still identifies the person:** the file's content, the
+signature request with the signers' names, email addresses, subject and original
+file name, the certificate, the signature events and any hand-signing note are
+unchanged. The candidate's activity entry records how many documents were kept
+and why.
+
+How long you must or may keep a signed agreement depends on your country and on
+the agreement. Check this yourself. To delete a kept document, an owner or admin
+removes it from **Documents**. The signature request record and its signer
+details remain.
+
+### Harly AI chats
+
+A chat only about the candidate is deleted. In a chat that is also about other
+people, a message is replaced with "This message was removed under data
+retention." unless it is clear that it does not concern the candidate. That can
+remove more than strictly needed. The chat still opens and you can continue it.
+A browser tab left open cannot save the removed text back.
+
+### Automations
+
+Payloads, context, step results and errors of runs about the candidate are
+emptied, and unfinished runs and queued AI jobs are cancelled. A run that also
+covers other candidates loses only this candidate's data and continues. While a
+run about the candidate is executing, retention waits for the next pass.
+
+### What is not removed
+
+- Consent records, the audit log, signature records, the notes on data-subject
+  requests and the email suppression list. These can name the candidate. Delete
+  them by your own policy if you have no reason to keep them.
+- Text that is not linked to the candidate, such as a job's closing reason or a
+  chat that mentions them only by name and was never linked to them.
+- Documents attached to an offer and also to a job, the workspace or another
+  record.
+- Events already created in external calendars and other connected tools.
 
 A candidate with an open or hired application, or a document with a legal hold,
 is not anonymized.
 
-Candidates anonymized by an earlier version are cleaned up by later runs, in
-batches. A run stops starting new candidates after about 20 seconds and leaves
-the rest for the next one, so a large backlog takes several runs. When another candidate record or a teammate uses the same email address,
-copies that can only be matched by that address are kept, because they could
-belong to the other person.
+### How runs work
+
+A run stops starting new candidates after about 20 seconds and leaves the rest
+for the next one, so a large backlog takes several runs. About ten minutes after
+anonymizing a candidate, a later run goes over them once more to catch anything
+that was still being written.
+
+Candidates anonymized by an earlier version are cleaned up the same way, once,
+also where retention has since been turned off. Their names were already erased,
+so in shared chats every message that does not clearly concern someone else is
+removed. Documents that an earlier version deleted, signed ones included, cannot
+be recovered. When another candidate record or a teammate uses the same email
+address, copies that can only be matched by that address are kept, because they
+could belong to the other person.
 
 ## Data-subject requests (DSARs)
 
