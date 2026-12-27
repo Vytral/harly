@@ -105,7 +105,6 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
           },
         )
       ).interview;
-    const stored = async (id: string) => (await db.select().from(interviews).where(eq(interviews.id, id)))[0]!;
     const soon = () => new Date(Math.ceil(Date.now() / HOUR) * HOUR + 72 * HOUR);
     const block = (start: Date, mins = 60): [Date, Date] => [start, new Date(start.getTime() + mins * 60_000)];
     const freshCache = async () => {
@@ -136,7 +135,9 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
       await freshCache();
       fake.busy.set(anaEmail, []);
     });
-    afterEach(() => {
+    afterEach(async () => {
+      // Other suites' sweeps count the workspaces that have an open invitation.
+      await db.delete(interviewInvitations).where(eq(interviewInvitations.workspaceId, fx.workspaceId));
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     });

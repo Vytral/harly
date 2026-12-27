@@ -162,7 +162,6 @@ describe.skipIf(!runPipelineIntegration)("calendar port, Outlook only", () => {
   const fake = fakeCalendars();
   let fx: InterviewFixture;
   const start = new Date(Math.ceil(Date.now() / HOUR) * HOUR + 72 * HOUR);
-  const at = (hours: number) => new Date(start.getTime() + hours * HOUR);
 
   const interview = async (over: Partial<typeof interviews.$inferInsert> = {}) =>
     (

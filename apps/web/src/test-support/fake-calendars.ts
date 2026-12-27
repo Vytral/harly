@@ -23,6 +23,22 @@ export type FakeEvent = {
 
 type Block = [Date, Date];
 
+/** What Harly sends in a request body, as far as the fake reads it. */
+type Sent = {
+  id: string;
+  timeMin: string;
+  timeMax: string;
+  items: { id: string }[];
+  schedules: string[];
+  startTime: { dateTime: string };
+  endTime: { dateTime: string };
+  start?: { dateTime: string };
+  end?: { dateTime: string };
+  transactionId?: string;
+  singleValueExtendedProperties?: { value: string }[];
+  [key: string]: unknown;
+};
+
 export type Request = { provider: "google" | "outlook"; method: string; path: string; body: unknown };
 
 export function fakeCalendars() {
@@ -52,7 +68,7 @@ export function fakeCalendars() {
     new Date(`${value!.dateTime}${zone}`);
   const within = (blocks: Block[], from: Date, to: Date) => blocks.filter(([s, e]) => e > from && s < to);
 
-  function googleApi(method: string, path: string, body: any): Response {
+  function googleApi(method: string, path: string, body: Sent): Response {
     if (path === "/freeBusy") {
       const from = new Date(body.timeMin);
       const to = new Date(body.timeMax);
@@ -72,7 +88,7 @@ export function fakeCalendars() {
     const answer = (event: FakeEvent) => json({ id: event.id, status: "confirmed", htmlLink: "" });
     if (!id) {
       if (google.has(body.id)) return json({ error: { code: 409 } }, 409);
-      const event = { id: body.id, start: new Date(body.start.dateTime), end: new Date(body.end.dateTime), body };
+      const event = { id: body.id, start: new Date(body.start!.dateTime), end: new Date(body.end!.dateTime), body };
       google.set(event.id, event);
       if (state.loseNextCreate) {
         state.loseNextCreate = false;
@@ -94,7 +110,7 @@ export function fakeCalendars() {
     return answer(event);
   }
 
-  function graphApi(method: string, url: URL, body: any): Response {
+  function graphApi(method: string, url: URL, body: Sent): Response {
     const path = url.pathname.replace("/v1.0", "");
     if (path === "/me/calendar") {
       return json({
