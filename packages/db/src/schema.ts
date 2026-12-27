@@ -1362,6 +1362,9 @@ export const mailThreads = pgTable(
     lastMessageAt: timestamp("last_message_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    // Set on the thread a candidate reads and writes in the portal. Only these
+    // threads are ever shown to the candidate.
+    portalAt: timestamp("portal_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -1800,6 +1803,10 @@ export const candidates = pgTable(
     // Lower-cased skills, employers and titles for search. Personal data:
     // cleared wherever the profile is wiped.
     searchText: text("search_text"),
+    // Stated by the candidate for the hiring team. Never used for scoring.
+    earliestStartDate: date("earliest_start_date"),
+    noticePeriod: text("notice_period"),
+    interviewAvailability: text("interview_availability"),
     ...timestamps(),
   },
   (table) => [
@@ -5618,6 +5625,8 @@ export const consentTypeEnum = pgEnum("consent_type", [
   "data_processing",
   "marketing",
   "ai_evaluation",
+  "talent_pool",
+  "job_alerts",
 ]);
 
 export const consentRecords = pgTable(
@@ -7734,3 +7743,341 @@ export const bulkOperationItems = pgTable(
 
 export type BulkOperation = typeof bulkOperations.$inferSelect;
 export type BulkOperationItem = typeof bulkOperationItems.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Candidate self-service (0.7.0)
+// ---------------------------------------------------------------------------
+
+export type CandidateLinkPurpose =
+  | "first_entry"
+  | "withdraw"
+  | "talent_consent"
+  | "survey"
+  | "resume_draft"
+  | "job_alert"
+  | "email_change";
+
+/**
+ * Single-action links sent by email. Only the SHA-256 of the 256-bit token is
+ * stored. Consume with one conditional update: `used_at` and `revoked_at` null
+ * and not expired. Revoke all of a candidate's links on email change, merge,
+ * anonymization and password set.
+ */
+export const candidateLinks = pgTable(
+  "candidate_links",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id").references(() => candidates.id, {
+      onDelete: "cascade",
+    }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
+    purpose: text("purpose").$type<CandidateLinkPurpose>().notNull(),
+    tokenHash: text("token_hash").notNull(),
+    // Ids of the subject when it is not a candidate or application.
+    data: jsonb("data")
+      .$type<Record<string, string>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "candidate_links_purpose_check",
+      sql`${table.purpose} in ('first_entry', 'withdraw', 'talent_consent', 'survey', 'resume_draft', 'job_alert', 'email_change')`,
+    ),
+    check(
+      "candidate_links_token_hash_check",
+      sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    uniqueIndex("candidate_links_token_hash_uidx").on(table.tokenHash),
+    index("candidate_links_candidate_idx").on(
+      table.workspaceId,
+      table.candidateId,
+      table.purpose,
+    ),
+    index("candidate_links_expires_idx").on(table.expiresAt),
+  ],
+);
+
+/** Opt-in server draft of an application. Purged, with its file, at expiry. */
+export const applicationDrafts = pgTable(
+  "application_drafts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    emailHash: text("email_hash").notNull(),
+    data: jsonb("data")
+      .$type<Record<string, unknown>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    resumeKey: text("resume_key"),
+    locale: text("locale"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("application_drafts_job_email_uidx").on(
+      table.workspaceId,
+      table.jobId,
+      table.emailHash,
+    ),
+    index("application_drafts_expires_idx").on(table.expiresAt),
+  ],
+);
+
+/** Candidate requests about an offer. The candidate is the application's. */
+export const candidateRequests = pgTable(
+  "candidate_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    offerId: uuid("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    kind: text("kind")
+      .$type<"deadline_extension" | "offer_counter" | "offer_accept_intent">()
+      .notNull(),
+    status: text("status")
+      .$type<"open" | "approved" | "declined" | "closed">()
+      .default("open")
+      .notNull(),
+    payload: jsonb("payload")
+      .$type<{
+        requestedExpiresAt?: string;
+        note?: string;
+        typedName?: string;
+      }>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    answerNote: text("answer_note"),
+    decidedById: text("decided_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "candidate_requests_kind_check",
+      sql`${table.kind} in ('deadline_extension', 'offer_counter', 'offer_accept_intent')`,
+    ),
+    check(
+      "candidate_requests_status_check",
+      sql`${table.status} in ('open', 'approved', 'declined', 'closed')`,
+    ),
+    uniqueIndex("candidate_requests_open_uidx")
+      .on(table.workspaceId, table.offerId, table.kind)
+      .where(sql`${table.status} = 'open'`),
+    index("candidate_requests_workspace_status_idx").on(
+      table.workspaceId,
+      table.status,
+      table.createdAt,
+    ),
+    index("candidate_requests_application_idx").on(table.applicationId),
+  ],
+);
+
+/**
+ * One row per grant of a talent pool consent. A live grant (neither withdrawn
+ * nor superseded) moves only the automatic retention date; it never blocks
+ * erasure or manual anonymization. Renewal supersedes and inserts.
+ */
+export const talentConsents = pgTable(
+  "talent_consents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    // The proof, with the text as shown.
+    consentRecordId: uuid("consent_record_id").references(
+      () => consentRecords.id,
+      { onDelete: "set null" },
+    ),
+    purpose: text("purpose").$type<"talent_pool">().notNull(),
+    textVersion: text("text_version").notNull(),
+    textHash: text("text_hash").notNull(),
+    locale: text("locale").notNull(),
+    source: text("source")
+      .$type<"application_form" | "portal" | "email_link">()
+      .notNull(),
+    grantedAt: timestamp("granted_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    supersededAt: timestamp("superseded_at", { withTimezone: true }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "talent_consents_purpose_check",
+      sql`${table.purpose} in ('talent_pool')`,
+    ),
+    check(
+      "talent_consents_source_check",
+      sql`${table.source} in ('application_form', 'portal', 'email_link')`,
+    ),
+    check(
+      "talent_consents_expiry_check",
+      sql`${table.expiresAt} > ${table.grantedAt}`,
+    ),
+    uniqueIndex("talent_consents_live_uidx")
+      .on(table.workspaceId, table.candidateId, table.purpose)
+      .where(
+        sql`${table.withdrawnAt} is null and ${table.supersededAt} is null`,
+      ),
+    index("talent_consents_candidate_idx").on(table.candidateId),
+    index("talent_consents_expires_idx")
+      .on(table.expiresAt)
+      .where(
+        sql`${table.withdrawnAt} is null and ${table.supersededAt} is null`,
+      ),
+  ],
+);
+
+export const candidateSurveyInvites = pgTable(
+  "candidate_survey_invites",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    sendAfter: timestamp("send_after", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("candidate_survey_invites_application_uidx").on(
+      table.applicationId,
+    ),
+    index("candidate_survey_invites_due_idx")
+      .on(table.sendAfter)
+      .where(sql`${table.sentAt} is null`),
+  ],
+);
+
+/**
+ * Anonymous answers. Deliberately no candidate, application, invite or
+ * timestamp: nothing may link a row to a person.
+ */
+export const candidateSurveyResponses = pgTable(
+  "candidate_survey_responses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    outcome: text("outcome")
+      .$type<"rejected" | "withdrawn" | "hired">()
+      .notNull(),
+    rating: integer("rating").notNull(),
+    clarity: text("clarity").$type<"yes" | "partly" | "no">(),
+    comment: text("comment"),
+    // First day of the month, the only time kept.
+    month: date("month").notNull(),
+  },
+  (table) => [
+    check(
+      "candidate_survey_responses_outcome_check",
+      sql`${table.outcome} in ('rejected', 'withdrawn', 'hired')`,
+    ),
+    check(
+      "candidate_survey_responses_rating_check",
+      sql`${table.rating} between 1 and 5`,
+    ),
+    check(
+      "candidate_survey_responses_clarity_check",
+      sql`${table.clarity} in ('yes', 'partly', 'no')`,
+    ),
+    check(
+      "candidate_survey_responses_comment_check",
+      sql`char_length(${table.comment}) <= 1000`,
+    ),
+    check(
+      "candidate_survey_responses_month_check",
+      sql`extract(day from ${table.month}) = 1`,
+    ),
+    index("candidate_survey_responses_job_month_idx").on(
+      table.workspaceId,
+      table.jobId,
+      table.month,
+    ),
+  ],
+);
+
+/** Double opt-in: nothing is sent until confirmed. Unsubscribe deletes. */
+export const jobAlertSubscriptions = pgTable(
+  "job_alert_subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    emailHash: text("email_hash").notNull(),
+    filters: jsonb("filters")
+      .$type<{ departments?: string[]; locations?: string[] }>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    locale: text("locale"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("job_alert_subscriptions_email_uidx").on(
+      table.workspaceId,
+      table.emailHash,
+    ),
+    index("job_alert_subscriptions_due_idx").on(
+      table.confirmedAt,
+      table.lastSentAt,
+    ),
+  ],
+);
+
+export type CandidateLink = typeof candidateLinks.$inferSelect;
+export type ApplicationDraft = typeof applicationDrafts.$inferSelect;
+export type CandidateRequest = typeof candidateRequests.$inferSelect;
+export type TalentConsent = typeof talentConsents.$inferSelect;
+export type CandidateSurveyInvite = typeof candidateSurveyInvites.$inferSelect;
+export type CandidateSurveyResponse =
+  typeof candidateSurveyResponses.$inferSelect;
+export type JobAlertSubscription = typeof jobAlertSubscriptions.$inferSelect;
