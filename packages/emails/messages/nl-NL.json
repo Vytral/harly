@@ -368,6 +368,8 @@
       "webhook_received": "Webhook ontvangen",
       "criteria_published": "Beoordelingscriteria gepubliceerd",
       "interview_booked": "Gesprek geboekt door de kandidaat",
+      "interview_candidate_moved": "Gesprek verplaatst door de kandidaat",
+      "interview_candidate_canceled": "Gesprek geannuleerd door de kandidaat",
       "bulk_completed": "Bulkactie afgerond",
       "import_finished": "Import afgerond",
       "interview_times_needed": "Tijden voor het gesprek nodig",
