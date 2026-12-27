@@ -104,27 +104,61 @@ reads it and decides.
 This is a triage signal, not a filter. Use it to prioritize which applications
 to open first, not to skip reading them.
 
-Scoring is evidence-backed:
+How an application is scored depends on whether the job has a published
+version of its scoring criteria.
 
-- **Verified quotes.** Each criterion gets a score from 0 to 100 and a short
-  quote copied from the résumé or application answers. Harly checks every quote
-  against the text the model received and drops any quote it cannot find. A
-  criterion without a verified quote shows no evidence instead of an invented
-  one.
-- **One rubric per job.** When a job has a published rubric, every candidate
-  for that job is scored against the same criteria, in the same order, with
-  the same labels. This keeps scores comparable across applicants.
-- **Résumé and answers as data.** Harly passes the résumé and application
-  answers to the model as clearly delimited, untrusted data. Instructions
-  written inside a résumé are not followed.
+### Jobs with published criteria
+
+The model does not give a score. It returns one verdict per criterion and Harly
+computes the score, the same way for the provider and for the built-in rules:
+
+| Verdict | Meaning | Effect |
+| --- | --- | --- |
+| Met | The material shows it | Counts in full |
+| Partly met | The material shows part of it | Counts half |
+| Not met | The material shows it is not satisfied | Counts as zero |
+| No evidence | The material does not say | Leaves the score, lowers coverage, asks for a person |
+| Not applicable | It cannot apply, or it is assessed in the interview | Leaves the score and coverage |
+
+- **The score** is the weighted average of the criteria with a verdict. Missing
+  information never lowers it.
+- **No score** when less than half of the criteria's weight has a verdict. The
+  evaluation shows **Needs information** instead of a number. It is never
+  treated as 0.
+- **Must-haves.** One that is not met gives the recommendation **No**. One
+  without evidence gives **Needs information**, not Maybe or No. A partly met
+  must-have rules out **Strong yes**.
+- **Disqualifiers** add nothing to the score. One that is found gives **No**.
+- **Verified quotes.** **Met**, **Partly met** and **Not met** need a quote from
+  the résumé, the application answers or the profile. A verdict whose quote
+  Harly cannot find becomes **No evidence**. The model cannot mark a must-have
+  or a disqualifier as not applicable.
+- **Every criterion is sent**, including disqualifiers, minimums, synonyms and
+  private guidance. Long lists are split into several requests.
+- **Fallback.** If the provider fails, times out, or its answer does not cover
+  exactly the criteria asked, the whole evaluation uses the built-in rules. The
+  rules never read a missing mention as Not met, and cannot judge free-form
+  criteria, which show No evidence.
+
+Each evaluation records the criteria version, engine, model and prompt version.
+No evaluation rejects anyone.
+
+### Jobs without published criteria
+
+Harly derives the criteria from the job's fields and scores as before: the
+provider returns a score from 0 to 100 and 3 to 6 criteria, Harly checks each
+quote against the text the model received, drops any it cannot find, and lowers
+the ceiling of a score with little evidence.
+
+### In both cases
+
+- **Résumé and answers as data.** Harly passes them to the model as clearly
+  delimited, untrusted data and tells it not to follow instructions inside them.
+  No instruction of this kind can be guaranteed to be ignored; read the quotes.
 - **No names or locations.** The candidate's name and location are never part
   of the scoring prompt, whether or not anonymization is on. They are not
   needed to judge fit.
-- **Malformed answers are salvaged.** If the provider returns a score in a
-  slightly broken format, Harly recovers the usable result instead of falling
-  back to its built-in rules.
-- **Bulk scoring skips duplicates.** Scoring many applications at once does not
-  re-score the same application twice.
+- **Re-evaluating** with the same input and the same result records nothing new.
 
 The evaluation card shows which engine produced the score. An AI score shows the
 model name. A score from Harly's built-in rules shows **Harly Algorithm** with
@@ -290,7 +324,7 @@ for a feature you have not enabled or used.
 
 | Feature | What is sent to the provider | With candidate anonymization on |
 | --- | --- | --- |
-| Candidate scoring (on apply, manually, in bulk, or by an `ai_score` automation) | Job title, description, requirements, sector, experience level, education and keywords, plus the job's published rubric criteria. Candidate headline, skills (up to 20), years of experience, résumé text (first 12,000 characters) and application answers (600 characters each). Candidate name and location are never sent. | Headline, résumé and answers are redacted. Job text is unchanged. |
+| Candidate scoring (on apply, manually, in bulk, or by an `ai_score` automation) | Job title, description, requirements, sector, experience level, education and keywords, plus the job's published scoring criteria with their minimums, synonyms and private guidance. Candidate headline, skills (up to 20), years of experience, résumé text (first 12,000 characters) and application answers (600 characters each). Candidate name and location are never sent. | Headline, résumé and answers are redacted. Job text is unchanged. |
 | Semantic matching (OpenAI embeddings only) | Job text. Candidate name, headline, skills, years of experience and résumé text, to build each candidate's vector | Candidate name is not included, and the headline and résumé are redacted. Location is never included. A vector built before the setting was turned on stays as it was until the candidate's record is next edited. |
 | Duplicate detection | Name, email, headline and skills of the candidate and of up to 10 similar candidates | Paused. Nothing is sent. |
 | Interview note summary | Notes (first 8,000 characters), candidate name, job title, interview type | Candidate name is removed from the notes and replaced with "Candidate". |
@@ -314,7 +348,7 @@ data is personal data, so:
 
 - Choose a provider with a data processing agreement that fits your obligations.
 - Tell candidates if AI is part of your review process.
-- Review the AI usage log in **Settings → AI → Usage** periodically.
+- Review your provider's usage reports periodically.
 - Keep a documented override path for every material recommendation.
 
 <Info>
