@@ -51,6 +51,7 @@ export type ReminderCounters = {
 export async function sendInterviewReminders(
   now: Date = new Date(),
   limit = 100,
+  only?: { workspaceId: string },
 ): Promise<number> {
   const horizon = new Date(now.getTime() + REMINDER_LEAD_HOURS * 3_600_000);
   const earliest = new Date(now.getTime() + REMINDER_MIN_LEAD_MINUTES * 60_000);
@@ -72,6 +73,7 @@ export async function sendInterviewReminders(
     .innerJoin(jobs, and(eq(jobs.id, interviews.jobId), isNull(jobs.deletedAt)))
     .where(
       and(
+        only ? eq(interviews.workspaceId, only.workspaceId) : undefined,
         eq(interviews.status, "scheduled"),
         isNull(interviews.reminderSentAt),
         gt(interviews.scheduledAt, earliest),
