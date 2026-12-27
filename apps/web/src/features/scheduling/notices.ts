@@ -182,7 +182,10 @@ export async function notifyTimesNeeded(
 }
 
 /** Nobody booked in time. Pass the transaction that expires it, so neither happens alone. */
-export async function notifyExpired(subject: Subject, database: CommsDatabase): Promise<void> {
+export async function notifyExpired(
+  subject: Subject & { expiresAt: Date },
+  database: CommsDatabase,
+): Promise<void> {
   await notify(
     {
       workspaceId: subject.workspaceId,
@@ -194,7 +197,8 @@ export async function notifyExpired(subject: Subject, database: CommsDatabase): 
       },
       actorUserId: null,
       surface: "dashboard",
-      dedupeKey: `invitation:${subject.invitationId}:expired`,
+      // A reopened link expires again, and is said again.
+      dedupeKey: `invitation:${subject.invitationId}:expired:${subject.expiresAt.getTime()}`,
       notificationType: "interview.invitation_expired",
       copy: {
         key: "interviewInvitationExpired",
@@ -209,7 +213,13 @@ export async function notifyExpired(subject: Subject, database: CommsDatabase): 
 
 /** Harly stopped trying: `what` is `effects` or the provider that kept failing. */
 export async function notifyEffectsFailed(
-  subject: Subject & { interviewId: string; interviewerIds: string[]; what: string },
+  subject: Subject & {
+    interviewId: string;
+    interviewerIds: string[];
+    what: string;
+    /** Sets one failure of a moved interview apart from the one before. */
+    occurrence?: number;
+  },
   database?: CommsDatabase,
 ): Promise<void> {
   const recipients = [
@@ -227,7 +237,9 @@ export async function notifyEffectsFailed(
       },
       actorUserId: null,
       surface: "dashboard",
-      dedupeKey: `interview:${subject.interviewId}:sync-failed:${subject.what}`,
+      dedupeKey: [`interview:${subject.interviewId}:sync-failed:${subject.what}`, subject.occurrence]
+        .filter(Boolean)
+        .join(":"),
       notificationType: "interview.effects_failed",
       copy: {
         key: subject.what === "effects" ? "interviewEffectsFailed" : "interviewSyncFailed",

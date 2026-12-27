@@ -45,6 +45,25 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/events/emit")>()),
   publishPersistedDomainEvents: vi.fn(async () => undefined),
 }));
+/** A video provider that only remembers what it was asked. */
+const zoom = vi.hoisted(() => ({ connected: false, replaced: 0, fails: false }));
+vi.mock("@/lib/zoom/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/zoom/config")>()),
+  getZoomToken: vi.fn(async () => (zoom.connected ? "synthetic-token" : null)),
+}));
+vi.mock("@/lib/zoom/sync", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/zoom/sync")>()),
+  replaceInterviewToZoom: vi.fn(async (input: { interviewId: string }) => {
+    if (zoom.fails) return { ok: false, reason: "create_failed" };
+    zoom.replaced += 1;
+    const { db, interviews } = await import("@harly/db");
+    const { eq } = await import("drizzle-orm");
+    const meetingId = `meeting-${zoom.replaced + 1}`;
+    const joinUrl = `https://zoom.example.test/j/${meetingId}`;
+    await db.update(interviews).set({ zoomMeetingId: meetingId, meetLink: joinUrl }).where(eq(interviews.id, input.interviewId));
+    return { ok: true, meetingId, joinUrl };
+  }),
+}));
 vi.mock("@/features/interviews/delivery", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/interviews/delivery")>();
   return {
@@ -64,10 +83,12 @@ import {
   notifyAbandonedSyncs,
   sendLinkReadyEmails,
 } from "@/features/interviews/effects-sweep";
+import { retryInterviewSyncForWorkspace } from "@/features/interviews/sync-retry";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { allowAllActor } from "@/test-support/transition-actor";
 
 import { bookInvitation } from "./booking";
+import { cancelBooking, moveBooking } from "./changes";
 import { revokeLeftoverInvitations } from "./closed";
 import { createInvitation, revokeInvitation, updateInvitation } from "./invitations";
 import { loadPublicInvitation, sendNoTimesNote } from "./public";
@@ -150,6 +171,9 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
   beforeEach(async () => {
     mail.length = 0;
     effects.broken = false;
+    zoom.connected = false;
+    zoom.replaced = 0;
+    zoom.fails = false;
     fx = await createInterviewFixture();
     ana = await fx.addMember();
     await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%'`);
@@ -439,6 +463,137 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await sendNoTimesNote(invitationToken(invitation.id, invitation.tokenVersion), "Only evenings");
       await flush();
       expect((await outbox("interview.times.needed")).every((entry) => entry.status === "pending")).toBe(true);
+    });
+  });
+
+  describe("after the candidate moves or cancels", () => {
+    const OLD_LINK = "https://zoom.example.test/j/meeting-1";
+
+    /** Booked with a Zoom meeting whose link the candidate was sent. */
+    async function bookedWithZoom() {
+      const invitation = await invite({}, { sendEmail: false });
+      const interviewId = await book(invitation);
+      await db.update(interviews).set({ zoomMeetingId: "meeting-1", meetLink: OLD_LINK }).where(eq(interviews.id, interviewId));
+      await db.execute(sql`update "email_outbox" set "payload" = "payload" || jsonb_build_object('location', ${OLD_LINK}::text)
+        where "workspace_id" = ${fx.workspaceId} and "kind" = 'interview.scheduled'`);
+      mail.length = 0;
+      return { invitation, interviewId };
+    }
+    const interviewRow = async (id: string) => (await db.select().from(interviews).where(eq(interviews.id, id)))[0]!;
+    async function move(invitation: { id: string; tokenVersion: number }, interviewId: string) {
+      const page = await loadPublicInvitation(invitationToken(invitation.id, invitation.tokenVersion));
+      if (page.state !== "booked") throw new Error(`not booked: ${page.state}`);
+      const outcome = await moveBooking({
+        invitationId: invitation.id,
+        tokenVersion: invitation.tokenVersion,
+        interviewId,
+        from: (await interviewRow(interviewId)).scheduledAt,
+        to: new Date(page.change.slots.at(-1)!),
+        timeZone: "Europe/Madrid",
+        reason: null,
+      });
+      expect(outcome).toMatchObject({ status: "moved" });
+    }
+    const toCandidate = (email: string) => mail.filter((sent) => sent.to === email);
+
+    it("finishes a move that died as a move: one update, one new meeting, no second confirmation", async () => {
+      const { invitation, interviewId } = await bookedWithZoom();
+      effects.broken = true;
+      await move(invitation, interviewId);
+      effects.broken = false;
+      expect((await row(invitation.id)).effectsCompletedAt).toBeNull();
+
+      const now = later(3 * MINUTE);
+      await Promise.all([completeBookingEffects({ now, only: only() }), completeBookingEffects({ now, only: only() })]);
+      await completeBookingEffects({ now: later(20 * MINUTE), only: only() });
+      await flush();
+
+      expect(zoom.replaced).toBe(1);
+      expect(await outbox("interview.scheduled")).toHaveLength(1);
+      expect(await outbox("interview.rescheduled")).toHaveLength(1);
+      expect(toCandidate(invitation.email)).toHaveLength(1);
+      expect((await row(invitation.id)).effectsCompletedAt).not.toBeNull();
+      expect(await notices("interview.candidate_moved")).not.toHaveLength(0);
+    });
+
+    it("leaves a meeting already tried for the new time to the retry ledger", async () => {
+      const { invitation, interviewId } = await bookedWithZoom();
+      await move(invitation, interviewId);
+      expect(zoom.replaced).toBe(1);
+      const sent = mail.length;
+      // Died after the providers and the emails, before saying so.
+      await db.update(interviewInvitations).set({ effectsCompletedAt: null }).where(eq(interviewInvitations.id, invitation.id));
+
+      expect(await completeBookingEffects({ now: later(3 * MINUTE), only: only() })).toMatchObject({ completed: 1 });
+      await flush();
+
+      expect(zoom.replaced).toBe(1);
+      expect(mail).toHaveLength(sent);
+    });
+
+    it("starts a new round of reminders on a reopened link, and expires it again", async () => {
+      const invitation = await invite();
+      await expireInvitations({ now: later(20 * DAY), only: only() });
+      await updateInvitation(ctx(), invitation.id, { rules: invitation.rules });
+      const interviewId = await book(invitation);
+      await db.update(interviewInvitations).set({ reminderCount: 2 }).where(eq(interviewInvitations.id, invitation.id));
+      const { scheduledAt } = await interviewRow(interviewId);
+      expect(
+        await cancelBooking({ invitationId: invitation.id, tokenVersion: invitation.tokenVersion, interviewId, from: scheduledAt, reason: null }),
+      ).toMatchObject({ status: "cancelled" });
+      expect(await row(invitation.id)).toMatchObject({ status: "open", interviewId, reminderCount: 0 });
+
+      expect(await remindUnbookedInvitations({ now: later(2 * DAY - MINUTE), only: only() })).toBe(0);
+      expect(await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), only: only() })).toBe(1);
+      expect(await expireInvitations({ now: later(13 * DAY), only: only() })).toBe(0);
+      expect(await expireInvitations({ now: later(20 * DAY), only: only() })).toBe(1);
+
+      expect((await row(invitation.id)).status).toBe("expired");
+      expect(await notices("interview.invitation_expired")).toHaveLength(2);
+    });
+
+    /** A move whose meeting could not be replaced, then retried with the provider back. */
+    async function retried(before: (applicationId: string) => Promise<unknown> = async () => {}) {
+      const { invitation, interviewId } = await bookedWithZoom();
+      zoom.fails = true;
+      await move(invitation, interviewId);
+      await flush();
+      expect((await interviewRow(interviewId)).meetLink).toBe(OLD_LINK);
+      await before(invitation.applicationId);
+      zoom.fails = false;
+      zoom.connected = true;
+      mail.length = 0;
+      const [sync] = await db
+        .select()
+        .from(interviewSyncs)
+        .where(and(eq(interviewSyncs.interviewId, interviewId), eq(interviewSyncs.provider, "zoom")));
+      const retry = () => retryInterviewSyncForWorkspace({ workspaceId: fx.workspaceId, syncId: sync!.id });
+      const { success } = await retry();
+      await retry();
+      await flush();
+      return { invitation, success, links: await outbox("interview.link.ready") };
+    }
+
+    it("sends the new link once when a retry replaces the meeting", async () => {
+      const { invitation, success, links } = await retried();
+      expect(success).toBe(true);
+      expect(links).toHaveLength(1);
+      expect((links[0]!.payload as { location: string }).location).not.toBe(OLD_LINK);
+      expect(toCandidate(invitation.email)).toHaveLength(1);
+    });
+
+    it("treats a held rejection like an active application", async () => {
+      const { invitation, success } = await retried((applicationId) => reject(applicationId, 24));
+      expect(success).toBe(true);
+      expect(toCandidate(invitation.email)).toHaveLength(1);
+    });
+
+    it("sends nothing about a link once the candidate has been told", async () => {
+      const { invitation, success, links } = await retried((applicationId) => reject(applicationId));
+      // The interview went with the decision, so there is no meeting to remake.
+      expect(success).toBe(false);
+      expect(links).toHaveLength(0);
+      expect(toCandidate(invitation.email).filter((sent) => sent.subject.includes("link"))).toHaveLength(0);
     });
   });
 });

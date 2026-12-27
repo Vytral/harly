@@ -215,7 +215,7 @@ export async function expireInvitations(options: TickOptions = {}): Promise<numb
           .returning();
         if (!row) return null;
         await tx.delete(interviewHolds).where(eq(interviewHolds.invitationId, id));
-        await notifyExpired(subjectOf(context), tx);
+        await notifyExpired({ ...subjectOf(context), expiresAt: row.expiresAt }, tx);
         return persistDomainEvent(tx, {
           name: "interview_invitation.expired",
           workspaceId: row.workspaceId,

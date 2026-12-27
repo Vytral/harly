@@ -109,10 +109,11 @@ export type DeliveryInput = {
   /** Throw after recording a provider failure (workflow actions). */
   strict?: boolean;
   /**
-   * Finishing a run that died part way: an email already queued for this
-   * interview is not queued again (its key carries a revision that moved).
+   * Finishing a run that died part way: an email already queued for this time
+   * (after `since`, when it was moved) is not queued again. Its key would not
+   * stop that, it carries a revision that moved.
    */
-  resume?: boolean;
+  resume?: { since?: Date };
   database?: Database;
 };
 
@@ -681,20 +682,24 @@ export type InterviewerEmailAction = "scheduled" | "rescheduled" | "canceled";
 
 async function queuedBefore(
   database: Database,
-  workspaceId: string,
+  interview: Interview,
+  since: Date | undefined,
   kind: string,
-  interviewId: string,
-  userEmail?: string,
+  to?: { email: string; action: InterviewerEmailAction },
 ): Promise<boolean> {
   const [row] = await database
     .select({ id: emailOutbox.id })
     .from(emailOutbox)
     .where(
       and(
-        eq(emailOutbox.workspaceId, workspaceId),
+        eq(emailOutbox.workspaceId, interview.workspaceId),
         eq(emailOutbox.kind, kind),
-        sql`${emailOutbox.payload}->>'interviewId' = ${interviewId}`,
-        userEmail ? sql`${emailOutbox.payload}->>'recipientEmail' = ${userEmail}` : undefined,
+        sql`${emailOutbox.payload}->>'interviewId' = ${interview.id}`,
+        sql`${emailOutbox.payload}->>'scheduledAt' = ${interview.scheduledAt.toISOString()}`,
+        since ? sql`${emailOutbox.createdAt} >= ${since.toISOString()}::timestamptz` : undefined,
+        to ? sql`${emailOutbox.payload}->>'recipientEmail' = ${to.email}` : undefined,
+        // The 24 hour reminder names the same time and is another email.
+        to ? sql`${emailOutbox.payload}->>'action' = ${to.action}` : undefined,
       ),
     )
     .limit(1);
@@ -714,13 +719,16 @@ async function queueInterviewerEmail(input: {
   timeZone: string;
   panel: string[];
   database: Database;
-  resume?: boolean;
+  resume?: { since?: Date };
 }): Promise<void> {
   const { person, interview, context } = input;
   if (!person.email || !input.allowed.has(person.userId)) return;
   if (
     input.resume &&
-    (await queuedBefore(input.database, input.workspaceId, "interview.interviewer", interview.id, person.email))
+    (await queuedBefore(input.database, interview, input.resume.since, "interview.interviewer", {
+      email: person.email,
+      action: input.action,
+    }))
   ) {
     return;
   }
@@ -898,7 +906,7 @@ export async function runInterviewEffects(
     ? candidateEmailKind(input.action, input.change, linkChanged)
     : null;
   const alreadySent =
-    kind && input.resume ? await queuedBefore(database, input.workspaceId, kind, row.id) : false;
+    kind && input.resume ? await queuedBefore(database, row, input.resume.since, kind) : false;
   if (alreadySent) {
     result.emailStatus = "skipped";
   } else if (kind && context.candidateEmail) {

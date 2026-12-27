@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
 import {
@@ -9,23 +9,24 @@ import {
   emailOutbox,
   interviewInvitations,
   interviewParticipants,
+  interviewSyncs,
   rateLimitBuckets,
 } from "@harly/db";
 
 import { candidateInvitationState, loadInvitationContext } from "@/features/scheduling/candidate-state";
 import { everyoneOn } from "@/features/scheduling/listing";
-import { notifyBooked, notifyEffectsFailed } from "@/features/scheduling/notices";
+import {
+  notifyBooked,
+  notifyCandidateChange,
+  notifyEffectsFailed,
+} from "@/features/scheduling/notices";
 import { bookingRulesSchema } from "@/features/scheduling/rules";
 import { deadline, TICK_BATCH, type TickOptions } from "@/features/scheduling/tick";
-import { getTranslations } from "@/i18n/server";
-import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
-import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import { createLogger } from "@/lib/logger";
 
 import { NOTHING_CHANGED } from "./change";
 import { runInterviewEffects } from "./delivery";
-import { resolveInterviewZone } from "./email-queue";
-import { interviewModeTitle, interviewTypeTitle } from "./shared";
+import { queueLinkEmail } from "./link-email";
 
 /**
  * What a booking owes after it is saved (video meeting, calendar, emails), for
@@ -42,8 +43,12 @@ export const MAX_EFFECT_ATTEMPTS = 6;
 /** The wait after the first attempt; it doubles with every other one. */
 const FIRST_RETRY_MS = 5 * 60_000;
 
-/** Attempts are counted in the generic bucket table: `count` of them, the next not before `reset_at`. */
-const attemptsKey = (interviewId: string) => `interview-effects:${interviewId}`;
+/**
+ * Attempts are counted in the generic bucket table: `count` of them, the next
+ * not before `reset_at`. One count per booked time, so a move starts over.
+ */
+const attemptsKey = (interview: { id: string; scheduledAt: Date }) =>
+  `interview-effects:${interview.id}:${Math.floor(interview.scheduledAt.getTime() / 1000)}`;
 
 /**
  * Take the next attempt, or nothing when another scheduler holds it or it is
@@ -51,13 +56,13 @@ const attemptsKey = (interviewId: string) => `interview-effects:${interviewId}`;
  */
 async function claimAttempt(
   database: Pick<typeof db, "insert">,
-  interviewId: string,
+  key: string,
   now: Date,
 ): Promise<number | null> {
   const at = now.toISOString();
   const [row] = await database
     .insert(rateLimitBuckets)
-    .values({ key: attemptsKey(interviewId), count: 1, resetAt: new Date(now.getTime() + FIRST_RETRY_MS), updatedAt: now })
+    .values({ key, count: 1, resetAt: new Date(now.getTime() + FIRST_RETRY_MS), updatedAt: now })
     .onConflictDoUpdate({
       target: rateLimitBuckets.key,
       set: {
@@ -91,7 +96,9 @@ export async function completeBookingEffects(
       select inv."id" as "invitation_id", inv."updated_at",
         row_number() over (partition by inv."workspace_id" order by inv."updated_at") as "turn"
       from "interview_invitations" inv
-      left join "rate_limit_buckets" b on b."key" = 'interview-effects:' || inv."interview_id"::text
+      left join "interviews" i on i."id" = inv."interview_id"
+      left join "rate_limit_buckets" b
+        on b."key" = 'interview-effects:' || i."id"::text || ':' || floor(extract(epoch from i."scheduled_at"))::bigint
       where inv."status" = 'booked' and inv."effects_completed_at" is null
         and inv."updated_at" <= ${new Date(now.getTime() - EFFECTS_GRACE_MS).toISOString()}::timestamptz
         and (b."key" is null or (b."reset_at" <= ${at}::timestamptz and b."count" <= ${MAX_EFFECT_ATTEMPTS}))
@@ -151,7 +158,7 @@ async function completeOne(
   };
 
   const attempt = await db.transaction(async (tx) => {
-    const count = await claimAttempt(tx, interview.id, now);
+    const count = await claimAttempt(tx, attemptsKey(interview), now);
     if (count === null || count <= MAX_EFFECT_ATTEMPTS) return count;
     await tx.insert(activityEvents).values({
       workspaceId: invitation.workspaceId,
@@ -160,45 +167,98 @@ async function completeOne(
       type: "interview.effects_failed",
       metadata: { interviewId: interview.id },
     });
-    await notifyEffectsFailed({ ...subject, what: "effects" }, tx);
+    await notifyEffectsFailed({ ...subject, what: "effects", occurrence: interview.scheduledAt.getTime() }, tx);
     return count;
   });
   if (attempt === null) return null;
   if (attempt > MAX_EFFECT_ATTEMPTS) return "gaveUp";
 
+  const move = await lastMove(invitation.workspaceId, invitation.applicationId, interview.id);
+  // Moved since it was booked: it is an update of what exists. A meeting that
+  // was already tried for the new time belongs to the retry ledger.
+  const meetingTried = move ? await meetingTriedSince(interview.id, move.at) : false;
   await runInterviewEffects({
     workspaceId: invitation.workspaceId,
     actorUserId: null,
     interview,
     // What the row already holds is kept: a meeting that exists is not made again.
-    previous: interview,
-    action: "scheduled",
-    change: NOTHING_CHANGED,
+    previous: meetingTried ? { ...interview, zoomMeetingId: null, teamsMeetingId: null } : interview,
+    action: move ? "updated" : "scheduled",
+    change: move ? { ...NOTHING_CHANGED, time: true } : NOTHING_CHANGED,
     meetingProvider: rules.success ? rules.data.provider : undefined,
     notifyCandidate: true,
     candidateTimeZone: invitation.candidateTimeZone,
     via: "candidate",
-    resume: true,
+    resume: { since: move?.at },
   });
   // The email is queued without throwing when it cannot be: check it exists.
-  if (context.candidate.email && !(await confirmation(invitation.workspaceId, interview.id))) return "failed";
+  const kind = move ? "interview.rescheduled" : "interview.scheduled";
+  if (context.candidate.email && !(await emailQueued(kind, interview, move?.at))) return "failed";
 
   await markDone(invitationId, now);
-  await db.delete(rateLimitBuckets).where(eq(rateLimitBuckets.key, attemptsKey(interview.id)));
-  await notifyBooked({ ...subject, rejectionPending: context.held });
+  await db.delete(rateLimitBuckets).where(eq(rateLimitBuckets.key, attemptsKey(interview)));
+  if (move?.byCandidate) {
+    await notifyCandidateChange({
+      ...subject,
+      change: "moved",
+      at: interview.scheduledAt,
+      revision: interview.updatedAt.getTime(),
+      rejectionPending: context.held,
+    });
+  } else {
+    await notifyBooked({ ...subject, rejectionPending: context.held });
+  }
   return "completed";
 }
 
-async function confirmation(workspaceId: string, interviewId: string) {
+/** The latest change of time or place recorded for the interview. */
+async function lastMove(workspaceId: string, applicationId: string, interviewId: string) {
+  const [row] = await db
+    .select({ at: activityEvents.createdAt, metadata: activityEvents.metadata })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.workspaceId, workspaceId),
+        eq(activityEvents.entityType, "application"),
+        eq(activityEvents.entityId, applicationId),
+        eq(activityEvents.type, "interview.rescheduled"),
+        sql`${activityEvents.metadata}->>'interviewId' = ${interviewId}`,
+      ),
+    )
+    .orderBy(desc(activityEvents.createdAt))
+    .limit(1);
+  return row ? { at: row.at, byCandidate: (row.metadata as { via?: string }).via === "candidate" } : null;
+}
+
+async function meetingTriedSince(interviewId: string, since: Date): Promise<boolean> {
+  const [row] = await db
+    .select({ id: interviewSyncs.id })
+    .from(interviewSyncs)
+    .where(
+      sql`${interviewSyncs.interviewId} = ${interviewId}
+        and ${interviewSyncs.provider} in ('zoom', 'microsoft_teams')
+        and ${interviewSyncs.lastAttemptAt} >= ${since.toISOString()}::timestamptz`,
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+async function emailQueued(
+  kind: string,
+  interview: { id: string; workspaceId: string; scheduledAt: Date },
+  since?: Date,
+) {
   const [row] = await db
     .select({ id: emailOutbox.id })
     .from(emailOutbox)
     .where(
-      sql`${emailOutbox.workspaceId} = ${workspaceId} and ${emailOutbox.kind} = 'interview.scheduled'
-        and ${emailOutbox.payload}->>'interviewId' = ${interviewId}`,
+      sql`${emailOutbox.workspaceId} = ${interview.workspaceId} and ${emailOutbox.kind} = ${kind}
+        and ${emailOutbox.payload}->>'interviewId' = ${interview.id}
+        and ${emailOutbox.payload}->>'scheduledAt' = ${interview.scheduledAt.toISOString()}
+        ${since ? sql`and ${emailOutbox.createdAt} >= ${since.toISOString()}::timestamptz` : sql``}`,
     )
     .limit(1);
-  return row;
+  return Boolean(row);
 }
 
 export const linkReadyDedupeKey = (interviewId: string) => `interview:${interviewId}:link-ready`;
@@ -258,38 +318,12 @@ export async function sendLinkReadyEmails(options: TickOptions = {}): Promise<nu
     try {
       const context = await loadInvitationContext(row.invitation_id);
       if (!context?.interview || candidateInvitationState(context, now) !== "booked") continue;
-      const { invitation, interview, candidate } = context;
-      const tl = await getTranslations("labels.interviews");
-      await enqueueEmailOutbox(
-        invitation.workspaceId,
-        "interview.link.ready",
-        {
-          interviewId: interview.id,
-          revision: interview.updatedAt.getTime(),
-          candidateEmail: candidate.email,
-          candidateName: `${candidate.firstName} ${candidate.lastName}`.trim(),
-          companyName: context.companyName,
-          jobTitle: context.job.title,
-          interviewType: interviewTypeTitle(tl, interview.type),
-          interviewTypeId: interview.type,
-          modeId: interview.mode,
-          mode: interviewModeTitle(tl, interview.mode),
-          scheduledAt: interview.scheduledAt.toISOString(),
-          timeZone: await resolveInterviewZone({
-            workspaceId: invitation.workspaceId,
-            kind: "interview.rescheduled",
-            interviewId: interview.id,
-          }),
-          location: interview.meetLink,
-          durationMins: interview.durationMins,
-          candidateMessage: interview.candidateMessage ?? undefined,
-          replyTo: await resolveCandidateReplyTo({
-            workspaceId: invitation.workspaceId,
-            applicationId: invitation.applicationId,
-          }),
-        },
-        linkReadyDedupeKey(interview.id),
-      );
+      const sent = await queueLinkEmail({
+        workspaceId: context.invitation.workspaceId,
+        interviewId: context.interview.id,
+        dedupeKey: linkReadyDedupeKey(context.interview.id),
+      });
+      if (!sent) continue;
       queued += 1;
     } catch (error) {
       log.error({ error, invitationId: row.invitation_id }, "link ready email failed");
