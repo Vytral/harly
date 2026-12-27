@@ -2,7 +2,7 @@ import "server-only";
 
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
-import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -22,7 +22,12 @@ import {
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
 import { workspaceStorageKeyFromUrl } from "./data";
-import { candidateCopyStorageKeys, clearCandidateCopies } from "./retention-copies";
+import {
+  candidateCopyStorageKeys,
+  clearCandidateCopies,
+  findCandidatePayloads,
+} from "./retention-copies";
+import type { PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
 
@@ -32,7 +37,11 @@ const log = createLogger("candidate-retention");
  * anonymized under an older version are cleaned again, once, by the next runs.
  * Entries without a version predate this and only covered the profile.
  */
-const REDACTION_VERSION = 2;
+const REDACTION_VERSION = 3;
+
+async function payloadsOf(candidateId: string, workspaceId: string): Promise<PayloadMatches> {
+  return (await findCandidatePayloads([{ candidateId, workspaceId }])).get(candidateId)!;
+}
 
 export type RetentionOutcome =
   | "anonymized"
@@ -105,6 +114,8 @@ export async function anonymizeCandidateForRetention(
   candidateId: string,
   workspaceId: string,
   thresholdMonths: number,
+  /** From `findCandidatePayloads` for the whole batch; found here when absent. */
+  found?: PayloadMatches,
 ): Promise<RetentionOutcome> {
   const [blocking] = await db
     .select({ id: applications.id })
@@ -174,6 +185,8 @@ export async function anonymizeCandidateForRetention(
     return "failed";
   }
 
+  const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
+
   try {
     await db.transaction(async (tx) => {
       if (documentIds.length > 0) {
@@ -190,7 +203,7 @@ export async function anonymizeCandidateForRetention(
       await deleteSelfIdentification({ workspaceId, candidateId }, tx);
 
       // Before the redaction below: it still needs the candidate's own address.
-      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds });
+      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds, payloads });
 
       const now = new Date();
       const [updated] = await tx
@@ -235,6 +248,19 @@ export async function anonymizeCandidateForRetention(
   return "anonymized";
 }
 
+/** A document of this candidate, or of an application of theirs, was ever held. */
+function underLegalHold(candidateId: SQL): SQL {
+  return sql`exists (
+    select 1 from "document_legal_holds" h
+    inner join "document_associations" da
+      on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
+    where (da."target_type" = 'candidate' and da."target_id" = ${candidateId})
+      or (da."target_type" = 'application' and da."target_id" in (
+        select a."id" from "applications" a where a."candidate_id" = ${candidateId}
+      ))
+  )`;
+}
+
 /**
  * Candidates anonymized before anonymization covered everything it covers now.
  * The version on the activity entry is the marker, so a cleaned candidate is
@@ -259,6 +285,7 @@ export async function findAnonymizedCandidatesToClean(
           select 1 from "applications" a
           where a."candidate_id" = ${candidates.id} and a."status" in ('active', 'hired')
         )`,
+        sql`not ${underLegalHold(sql`${candidates.id}`)}`,
       ),
     )
     .orderBy(candidates.anonymizedAt, candidates.id)
@@ -273,24 +300,33 @@ export async function findAnonymizedCandidatesToClean(
 export async function cleanAnonymizedCandidate(
   candidateId: string,
   workspaceId: string,
+  found?: PayloadMatches,
 ): Promise<"cleaned" | "failed"> {
+  const eligible = and(
+    eq(candidates.id, candidateId),
+    eq(candidates.workspaceId, workspaceId),
+    isNotNull(candidates.anonymizedAt),
+    sql`not ${underLegalHold(sql`${candidates.id}`)}`,
+    sql`not exists (
+      select 1 from "applications" a
+      where a."candidate_id" = ${candidates.id} and a."status" in ('active', 'hired')
+    )`,
+  );
   try {
+    // Before erasing any file, not only before the rows.
+    const [allowed] = await db.select({ id: candidates.id }).from(candidates).where(eligible);
+    if (!allowed) throw new Error("The candidate can no longer be cleaned.");
     const storageKeys = await candidateCopyStorageKeys({ candidateId, workspaceId });
     await Promise.all(storageKeys.map((key) => storage.delete(key)));
+    const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
     await db.transaction(async (tx) => {
       const [locked] = await tx
         .select({ id: candidates.id })
         .from(candidates)
-        .where(
-          and(
-            eq(candidates.id, candidateId),
-            eq(candidates.workspaceId, workspaceId),
-            isNotNull(candidates.anonymizedAt),
-          ),
-        )
+        .where(eligible)
         .for("update");
-      if (!locked) throw new Error("The candidate is not anonymized.");
-      await clearCandidateCopies(tx, { candidateId, workspaceId });
+      if (!locked) throw new Error("The candidate can no longer be cleaned.");
+      await clearCandidateCopies(tx, { candidateId, workspaceId, payloads });
 
       const marked = await tx
         .update(activityEvents)
