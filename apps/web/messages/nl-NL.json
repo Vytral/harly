@@ -14326,7 +14326,9 @@
         "delayWithSentOffer": "Deze kandidaat heeft een verstuurd aanbod en een afwijzing trekt dat meteen in: de kandidaat zou het merken vóór een uitgestelde e-mail. Wijs af zonder uitstel of trek eerst het aanbod in.",
         "offerSigningRevocationFailed": "Het ondertekenverzoek van een openstaand aanbod kon niet worden ingetrokken, dus er is niets gewijzigd. Probeer het opnieuw of trek eerst het aanbod in.",
         "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden.",
-        "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates."
+        "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates.",
+        "stageEmailsDisabled": "Fase-e-mails staan uit voor deze fase, dus er is niets gewijzigd.",
+        "scheduledEmailGone": "Die e-mail kan niet meer worden geannuleerd: hij wordt verzonden, of is al verzonden of geannuleerd."
       },
       "emails": {
         "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer het bezorglogboek onder Instellingen → E-mail.",

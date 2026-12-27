@@ -115,7 +115,7 @@ export function useApplicationDecisions({
             fromStageId: application.currentStageId,
             toStageId: stage.id,
             workspaceId: application.workspaceId,
-            notifyCandidate: options.notifyCandidate ?? false,
+            notifyCandidate: options.notifyCandidate,
           }),
         );
         if (!result.success) {

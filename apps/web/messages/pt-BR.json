@@ -14326,7 +14326,9 @@
         "delayWithSentOffer": "Este candidato tem uma oferta enviada, e a reprovação a retira imediatamente: ele perceberia antes de um e-mail agendado. Reprove sem espera ou retire a oferta primeiro.",
         "offerSigningRevocationFailed": "Não foi possível revogar a solicitação de assinatura de uma proposta aberta, então nada foi alterado. Tente novamente ou retire a proposta primeiro.",
         "hireNeedsAcceptedOffer": "Para contratar é preciso ter uma proposta aceita. Registre antes a aceitação do candidato ou use Contratar sem proposta e informe um motivo.",
-        "stageEmailNotSent": "O e-mail não foi enviado ao candidato. Ele pode ter mudado de etapa ou esta etapa não envia atualizações."
+        "stageEmailNotSent": "O e-mail não foi enviado ao candidato. Ele pode ter mudado de etapa ou esta etapa não envia atualizações.",
+        "stageEmailsDisabled": "Os e-mails de etapa estão desativados para esta etapa, então nada foi alterado.",
+        "scheduledEmailGone": "Esse e-mail não pode mais ser cancelado: ele está sendo enviado, ou já foi enviado ou cancelado."
       },
       "emails": {
         "notQueued": "O e-mail para o candidato não entrou na fila, então não será enviado automaticamente. Envie-o manualmente ou veja em Configurações → E-mail → Registro de entregas.",

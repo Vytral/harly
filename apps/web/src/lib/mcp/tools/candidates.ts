@@ -1508,6 +1508,7 @@ const applicationsMoveStage = defineMcpTool({
         fromStageId: null,
         toStageId: target.id,
         workspaceId: ctx.workspaceId,
+        surface: "mcp",
       }),
     );
     if (!result.success) {
@@ -1556,7 +1557,12 @@ const applicationsBulkMove = defineMcpTool({
   async run(input, ctx) {
     const applicationIds = [...new Set(input.applicationIds)];
     const result = await guard(() =>
-      bulkMoveApplications({ applicationIds, toStageId: input.stageId, workspaceId: ctx.workspaceId }),
+      bulkMoveApplications({
+        applicationIds,
+        toStageId: input.stageId,
+        workspaceId: ctx.workspaceId,
+        surface: "mcp",
+      }),
     );
     if (!result.success) {
       rejectDecisionDestination(result);
@@ -1641,7 +1647,8 @@ const applicationsSetStatus = defineMcpTool({
         applicationIds,
         workspaceId: ctx.workspaceId,
         status: input.status,
-        ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail ?? false } } : {}),
+        surface: "mcp",
+        ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail } } : {}),
         ...(input.status === "hired" && input.withoutOfferReason
           ? { hire: { withoutOfferReason: input.withoutOfferReason } }
           : {}),
