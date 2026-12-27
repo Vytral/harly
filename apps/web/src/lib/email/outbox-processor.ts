@@ -2017,7 +2017,7 @@ async function deliverPipelineEmail(
   // still goes out: keeping it back would tell them something happened.
   if (isStage && application?.status === "rejected") {
     const [seen] = await asCandidateSees(row.workspaceId, [
-      { id: p.applicationId, status: application.status, currentStageId: application.stageId, updatedAt: new Date() },
+      { id: p.applicationId, status: application.status as string, currentStageId: application.stageId, updatedAt: new Date() },
     ]);
     if (seen?.status === "active") {
       application = {
