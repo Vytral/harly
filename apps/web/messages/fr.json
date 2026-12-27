@@ -11233,6 +11233,41 @@
         "reviewStage": "Examiner cette étape",
         "prepare": "Préparer"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "La citation le mentionne dans une liste. Rien d'autre n'a été vérifié.",
+        "meets_minimum": "La citation indique une durée ou un niveau qui atteint le minimum. Harly ne vérifie pas que c'est vrai.",
+        "shows_shortfall": "La citation elle-même dit que c'est absent ou inférieur au minimum.",
+        "second_check_agrees": "Un second appel à l'IA a lu la citation dans son contexte et abouti au même résultat. Il peut tout de même se tromper.",
+        "engine_match": "Correspondance de mots selon les règles de Harly. Personne n'a jugé le sens de la phrase.",
+        "negated": "La phrase qui entoure la citation le nie.",
+        "below_minimum": "Elle montre moins que le minimum demandé.",
+        "second_check_contradicts": "Un second appel à l'IA a compris que la citation dit le contraire.",
+        "hypothetical": "C'est un souhait, un projet ou une formation non terminée.",
+        "third_party": "Il s'agit de quelqu'un d'autre.",
+        "job_posting_text": "Cela ressemble à une offre d'emploi, pas à cette candidature.",
+        "too_short": "La citation est trop courte pour démontrer quoi que ce soit.",
+        "reused_quote": "La même citation a été proposée pour plusieurs critères sans rapport.",
+        "flagged_content": "Elle figure dans un texte qui semble écrit pour influencer l'évaluation.",
+        "duration_not_shown": "Elle n'indique pas la durée.",
+        "level_not_stated": "Elle n'indique pas le niveau.",
+        "subject_not_mentioned": "Elle ne le mentionne pas.",
+        "second_check_disagrees": "Un second appel à l'IA n'a pas constaté que la citation le démontre.",
+        "needs_judgement": "Les règles de Harly ne peuvent pas dire si la citation suffit.",
+        "second_check_unavailable": "Le second appel à l'IA n'a pas donné de réponse exploitable."
+      },
+      "notCounted": "Citation non retenue : « {quote} »",
+      "warnings": {
+        "title": "Vérifiez ce texte avant de vous fier à l'évaluation",
+        "kinds": {
+          "instruction": "Texte adressé à la personne ou au modèle qui le lit",
+          "template_token": "Jetons de contrôle de modèles d'IA",
+          "hidden_characters": "Caractères invisibles ou changeant le sens d'écriture",
+          "lookalike_letters": "Lettres d'un autre alphabet ressemblant à des lettres latines",
+          "keyword_stuffing": "Un mot répété de nombreuses fois"
+        }
+      }
     }
   },
   "labels": {

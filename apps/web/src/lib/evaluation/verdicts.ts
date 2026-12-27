@@ -11,6 +11,7 @@ import {
   type Verdict,
 } from "./projection";
 import type { EvaluationMode } from "./mode";
+import type { Support } from "./support";
 import type { StructuredCriterionResult } from "./types";
 
 export type CriterionAssessedIn = "application" | "interview" | "both";
@@ -121,6 +122,7 @@ export type VerdictResult = {
     score: number | null;
     evidence: string | null;
     disqualifier?: true;
+    support?: Support;
   }>;
 };
 
@@ -171,7 +173,15 @@ export function projectVerdicts(input: {
   narrative?: VerdictNarrative;
 }) {
   const byKey = new Map(input.verdicts.map((verdict) => [verdict.key, verdict]));
-  const projection = projectScore(input.criteria, input.verdicts, input.mode);
+  const projected = projectScore(input.criteria, input.verdicts, input.mode);
+  // A claim that did not survive its check needs a person, disqualifiers included.
+  const withdrawn = input.verdicts.some(
+    (verdict) => verdict.support && verdict.status === "insufficient_evidence",
+  );
+  const projection = {
+    ...projected,
+    requiresHumanReview: projected.requiresHumanReview || withdrawn,
+  };
   const narrative = input.narrative ?? describe(input.criteria, byKey, projection);
   const result: VerdictResult = {
     score: projection.score,
@@ -188,6 +198,7 @@ export function projectVerdicts(input: {
         score: verdictScore(verdict.status),
         evidence: verdict.quote,
         ...(criterion.excluded ? { disqualifier: true as const } : {}),
+        ...(verdict.support ? { support: verdict.support } : {}),
       };
     }),
   };

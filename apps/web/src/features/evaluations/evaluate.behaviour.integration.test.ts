@@ -300,8 +300,8 @@ integration("evaluateApplication", () => {
     expect(outcome).toMatchObject({ evaluationId: null, changed: false, score: 100, rubric: { id: draft, version: 2 } });
     const after = await stored();
     expect([after.row, after.activity, after.events]).toEqual([undefined, [], []]);
-    const [usage] = await usageEvents("fake-model", 1, fixture.workspaceId);
-    expect(usage!.surface).toBe("score_preview");
+    const usage = await usageEvents("fake-model", 2, fixture.workspaceId);
+    expect(usage.map((row) => row.surface).sort()).toEqual(["score_preview", "score_support_preview"]);
     await expect(run({ rubricId: draft })).rejects.toThrow("preview");
   });
 

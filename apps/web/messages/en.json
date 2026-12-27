@@ -11233,6 +11233,41 @@
         "reviewStage": "Review this stage",
         "prepare": "Prepare"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "The quote lists it. Nothing more was checked.",
+        "meets_minimum": "The quote states a duration or level that reaches the minimum. Harly does not check that it is true.",
+        "shows_shortfall": "The quote itself says it is missing or below the minimum.",
+        "second_check_agrees": "A second AI call read the quote in context and reached the same result. It can still be wrong.",
+        "engine_match": "Keyword match by Harly's rules. Nobody judged what the sentence means.",
+        "negated": "The sentence around the quote denies it.",
+        "below_minimum": "It shows less than the minimum asked.",
+        "second_check_contradicts": "A second AI call read the quote as saying the opposite.",
+        "hypothetical": "It is a wish, a plan, or study not yet finished.",
+        "third_party": "It is about someone else.",
+        "job_posting_text": "It reads like a job posting, not about this candidate.",
+        "too_short": "The quote is too short to show anything.",
+        "reused_quote": "The same quote was offered for several unrelated criteria.",
+        "flagged_content": "It is in text that looks written to influence the evaluation.",
+        "duration_not_shown": "It does not show for how long.",
+        "level_not_stated": "It does not state the level.",
+        "subject_not_mentioned": "It does not mention it.",
+        "second_check_disagrees": "A second AI call did not find that the quote shows it.",
+        "needs_judgement": "Harly's rules cannot tell whether the quote is enough.",
+        "second_check_unavailable": "The second AI call gave no usable answer."
+      },
+      "notCounted": "Quote not counted: “{quote}”",
+      "warnings": {
+        "title": "Check this text before relying on the evaluation",
+        "kinds": {
+          "instruction": "Text addressed to whoever, or whatever, reads it",
+          "template_token": "AI control tokens",
+          "hidden_characters": "Invisible or direction-changing characters",
+          "lookalike_letters": "Letters from another alphabet that look Latin",
+          "keyword_stuffing": "One word repeated many times"
+        }
+      }
     }
   },
   "labels": {

@@ -11233,6 +11233,41 @@
         "reviewStage": "Diese Phase prüfen",
         "prepare": "Vorbereiten"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "Das Zitat führt es auf. Mehr wurde nicht geprüft.",
+        "meets_minimum": "Das Zitat nennt eine Dauer oder ein Niveau, das die Mindestanforderung erreicht. Ob es stimmt, prüft Harly nicht.",
+        "shows_shortfall": "Das Zitat selbst sagt, dass es fehlt oder unter der Mindestanforderung liegt.",
+        "second_check_agrees": "Eine zweite KI-Anfrage hat das Zitat im Zusammenhang gelesen und kam zum selben Ergebnis. Sie kann trotzdem falsch liegen.",
+        "engine_match": "Wortübereinstimmung nach den Regeln von Harly. Niemand hat die Bedeutung des Satzes bewertet.",
+        "negated": "Der Satz um das Zitat verneint es.",
+        "below_minimum": "Es zeigt weniger als die verlangte Mindestanforderung.",
+        "second_check_contradicts": "Eine zweite KI-Anfrage las aus dem Zitat das Gegenteil.",
+        "hypothetical": "Es ist ein Wunsch, ein Plan oder eine noch nicht abgeschlossene Ausbildung.",
+        "third_party": "Es geht um jemand anderen.",
+        "job_posting_text": "Es klingt wie eine Stellenanzeige, nicht wie eine Angabe zu dieser Bewerbung.",
+        "too_short": "Das Zitat ist zu kurz, um etwas zu belegen.",
+        "reused_quote": "Dasselbe Zitat wurde für mehrere unabhängige Kriterien angeführt.",
+        "flagged_content": "Es steht in Text, der offenbar die Bewertung beeinflussen soll.",
+        "duration_not_shown": "Es zeigt nicht, wie lange.",
+        "level_not_stated": "Es nennt kein Niveau.",
+        "subject_not_mentioned": "Es wird darin nicht erwähnt.",
+        "second_check_disagrees": "Eine zweite KI-Anfrage sah nicht, dass das Zitat es belegt.",
+        "needs_judgement": "Die Regeln von Harly können nicht entscheiden, ob das Zitat ausreicht.",
+        "second_check_unavailable": "Die zweite KI-Anfrage lieferte keine verwertbare Antwort."
+      },
+      "notCounted": "Zitat nicht gewertet: „{quote}“",
+      "warnings": {
+        "title": "Prüfen Sie diesen Text, bevor Sie sich auf die Bewertung verlassen",
+        "kinds": {
+          "instruction": "Text, der sich an Lesende oder an ein KI-Modell richtet",
+          "template_token": "Steuerzeichen für KI-Modelle",
+          "hidden_characters": "Unsichtbare oder richtungsändernde Zeichen",
+          "lookalike_letters": "Buchstaben aus einem anderen Alphabet, die lateinisch aussehen",
+          "keyword_stuffing": "Ein Wort, das sehr oft wiederholt wird"
+        }
+      }
     }
   },
   "labels": {

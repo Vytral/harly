@@ -1,6 +1,7 @@
 import "server-only";
 
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
+import type { Support } from "@/lib/evaluation/support";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
@@ -240,6 +241,8 @@ export type AiEvaluationCriterion = {
   lastEvidenceDate?: string;
   /** Phase 6 (§22.4): deterministic vs semantic provenance for review badges. */
   matchMethod?: string;
+  /** Whether the quote supports the verdict; only with published criteria. */
+  support?: Support;
 };
 
 export type ImpactHighlightItem = {

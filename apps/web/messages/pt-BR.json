@@ -11233,6 +11233,41 @@
         "reviewStage": "Avaliar esta etapa",
         "prepare": "Preparar"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "A citação o lista. Nada além disso foi verificado.",
+        "meets_minimum": "A citação informa uma duração ou um nível que atinge o mínimo. O Harly não verifica se é verdade.",
+        "shows_shortfall": "A própria citação diz que falta ou que fica abaixo do mínimo.",
+        "second_check_agrees": "Uma segunda chamada à IA leu a citação no contexto e chegou ao mesmo resultado. Ela ainda pode errar.",
+        "engine_match": "Correspondência de palavras pelas regras do Harly. Ninguém avaliou o que a frase significa.",
+        "negated": "A frase em torno da citação nega isso.",
+        "below_minimum": "Mostra menos do que o mínimo pedido.",
+        "second_check_contradicts": "Uma segunda chamada à IA entendeu que a citação diz o contrário.",
+        "hypothetical": "É um desejo, um plano ou um curso ainda não concluído.",
+        "third_party": "Trata-se de outra pessoa.",
+        "job_posting_text": "Parece o texto de uma vaga, não algo sobre esta candidatura.",
+        "too_short": "A citação é curta demais para mostrar algo.",
+        "reused_quote": "A mesma citação foi usada para vários critérios sem relação.",
+        "flagged_content": "Está em um texto que parece escrito para influenciar a avaliação.",
+        "duration_not_shown": "Não mostra por quanto tempo.",
+        "level_not_stated": "Não informa o nível.",
+        "subject_not_mentioned": "Não menciona isso.",
+        "second_check_disagrees": "Uma segunda chamada à IA não viu que a citação demonstre isso.",
+        "needs_judgement": "As regras do Harly não conseguem dizer se a citação basta.",
+        "second_check_unavailable": "A segunda chamada à IA não deu uma resposta utilizável."
+      },
+      "notCounted": "Citação não contabilizada: “{quote}”",
+      "warnings": {
+        "title": "Confira este texto antes de confiar na avaliação",
+        "kinds": {
+          "instruction": "Texto dirigido a quem, ou ao que, o ler",
+          "template_token": "Marcadores de controle de modelos de IA",
+          "hidden_characters": "Caracteres invisíveis ou que mudam a direção do texto",
+          "lookalike_letters": "Letras de outro alfabeto que parecem latinas",
+          "keyword_stuffing": "Uma palavra repetida muitas vezes"
+        }
+      }
     }
   },
   "labels": {

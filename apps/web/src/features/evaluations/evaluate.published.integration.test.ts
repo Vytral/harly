@@ -138,7 +138,8 @@ integration("evaluations against published criteria", () => {
   it("B9: scoring usage records the workspace and the job", async () => {
     fakeModel.respond = twoVerdicts;
     const stored = await evaluate(two);
-    const [usage] = await usageEvents("fake-model", 1, stored.fixture.workspaceId);
+    const rows = await usageEvents("fake-model", 2, stored.fixture.workspaceId);
+    const usage = rows.find((row) => row.surface === "score");
     expect(usage).toMatchObject({ workspaceId: stored.fixture.workspaceId, jobId: stored.fixture.jobId, surface: "score" });
   });
 });
