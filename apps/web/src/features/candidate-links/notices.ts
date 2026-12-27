@@ -66,7 +66,7 @@ export async function sendAlreadyAppliedNotice(input: {
   if (!open) return;
   await queue(
     workspaceId,
-    "application.already_received",
+    "application.repeated.candidate",
     {
       candidateId: open.candidateId,
       candidateEmail: open.email,
@@ -100,7 +100,7 @@ export async function renewFirstEntry(link: CandidateLink): Promise<void> {
     .limit(1);
   await queue(
     workspaceId,
-    "candidate.first_entry_link",
+    "candidate.entry.link",
     {
       candidateId,
       candidateEmail: candidate.email,

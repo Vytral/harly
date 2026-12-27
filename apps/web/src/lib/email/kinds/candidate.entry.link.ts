@@ -16,7 +16,7 @@ import { defineOutboxKind } from "./define";
  * into the team's inbox.
  */
 export default defineOutboxKind({
-  kind: "candidate.first_entry_link",
+  kind: "candidate.entry.link",
   suppression: "transactional",
   localeRecipient: byCandidateEmail,
   payload: z.looseObject({

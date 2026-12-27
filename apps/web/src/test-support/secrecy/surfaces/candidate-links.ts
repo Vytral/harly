@@ -96,7 +96,7 @@ export const candidateLinkSurfaces: Surface[] = [
     name: "candidate links, first entry and the repeated application notice",
     covers: {
       routes: ["(public)/c/[token]/page.tsx", "api/portal/auth/link/route.ts"],
-      emails: ["application.already_received", "candidate.first_entry_link"],
+      emails: ["application.repeated.candidate", "candidate.entry.link"],
     },
     // Once told, they have no open application to be reminded of.
     reveals: "after",

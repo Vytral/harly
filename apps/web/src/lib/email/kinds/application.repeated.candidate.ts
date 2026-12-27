@@ -15,7 +15,7 @@ import { defineOutboxKind } from "./define";
 
 /** To the owner of an address that applied again to the same job. */
 export default defineOutboxKind({
-  kind: "application.already_received",
+  kind: "application.repeated.candidate",
   suppression: "transactional",
   localeRecipient: byCandidateEmail,
   payload: z.looseObject({

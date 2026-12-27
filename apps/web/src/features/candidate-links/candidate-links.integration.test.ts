@@ -4,7 +4,7 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import { createElement } from "react";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -80,7 +80,8 @@ describe.skipIf(!runPipelineIntegration)("candidate links (database)", { timeout
     state.cookie = "";
     state.mail.length = 0;
     state.hasSender = true;
-    await db.delete(rateLimitBuckets);
+    // Only the per-origin budgets of these pages: other files share the table.
+    await db.delete(rateLimitBuckets).where(like(rateLimitBuckets.key, "portal:link%"));
     fixture = await createPipelineFixture();
     fixtures.push(fixture);
     workspaceId = fixture.workspaceId;

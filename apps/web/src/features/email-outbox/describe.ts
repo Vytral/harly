@@ -28,8 +28,8 @@ const KIND_KEYS: Record<string, string> = {
   "report.scheduled": "reportScheduled",
   "automation.email": "automationEmail",
   "candidate.bulk": "candidateBulk",
-  "application.already_received": "applicationAlreadyReceived",
-  "candidate.first_entry_link": "candidateFirstEntryLink",
+  "application.repeated.candidate": "applicationAlreadyReceived",
+  "candidate.entry.link": "candidateFirstEntryLink",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {
@@ -80,7 +80,7 @@ export function summaryOf(
       return t("summary.offerFor", { job: job ?? t("summary.roleFallback") });
     case "offer.withdrawn":
       return t("summary.offerWithdrawn", { job: job ?? t("summary.roleFallback") });
-    case "application.already_received":
+    case "application.repeated.candidate":
     case "application.received.candidate":
     case "application.received.recruiter":
       return t("summary.applicationFor", { job: job ?? t("summary.roleFallback") });

@@ -100,7 +100,7 @@ insert into email_outbox (id, workspace_id, kind, payload, dedupe_key, send_at, 
   ('70000000-0000-4000-8000-000000000701', 'rb-ws', 'pipeline.rejected', '{"candidateEmail":"held@rollback.invalid-mail.test","candidateName":"Held Person","applicationId":"70000000-0000-4000-8000-000000000203","jobTitle":"Field Engineer","stageId":"70000000-0000-4000-8000-000000000014","workspaceName":"Rollback Works","type":"rejected"}', 'rb-held', now() + interval '1 hour', '70000000-0000-4000-8000-000000000103', '70000000-0000-4000-8000-000000000203'),
   ('70000000-0000-4000-8000-000000000702', 'rb-ws', 'interview.invitation', '{"candidateEmail":"asked@rollback.invalid-mail.test","applicationId":"70000000-0000-4000-8000-000000000205"}', 'rb-newkind', null, '70000000-0000-4000-8000-000000000105', '70000000-0000-4000-8000-000000000205'),
   ('70000000-0000-4000-8000-000000000703', 'rb-ws', 'team.digest', '{"to":"owner@rollback.invalid-mail.test"}', 'rb-digest', null, null, null),
-  ('70000000-0000-4000-8000-000000000704', 'rb-ws', 'candidate.first_entry_link', '{"candidateEmail":"asked@rollback.invalid-mail.test"}', 'rb-first-entry', null, '70000000-0000-4000-8000-000000000105', null);
+  ('70000000-0000-4000-8000-000000000704', 'rb-ws', 'candidate.entry.link', '{"candidateEmail":"asked@rollback.invalid-mail.test"}', 'rb-first-entry', null, '70000000-0000-4000-8000-000000000105', null);
 
 -- CAN: consent types, portal links, drafts, alerts, requests, surveys.
 insert into consent_records (workspace_id, candidate_id, consent_type, consent_text, granted)
