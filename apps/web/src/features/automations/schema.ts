@@ -90,6 +90,9 @@ export const OPERATORS = [
   "is_empty",
   "match_any",
   "regex",
+  // Relative time, on date fields: the value is a duration such as "3d" or "12h".
+  "before_now_by",
+  "within_last",
 ] as const;
 
 export type Operator = (typeof OPERATORS)[number];

@@ -6,10 +6,15 @@ import { evaluateConditions, type ConditionContext } from "./conditions";
 import {
   CONDITION_FIELD_GUIDE,
   deadLeaves,
+  fieldDefinition,
+  fieldRef,
   isDeadField,
   operatorsForField,
   replaceDeadLeaf,
+  replaceUnsuppliedLeaf,
+  unsuppliedReason,
 } from "./condition-fields";
+import { CATALOG } from "./catalog/generated/client";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateConditionFields } from "./publish-validation";
 import { OPERATORS, type ConditionNode, type LeafCondition, type Operator } from "./schema";
@@ -179,6 +184,138 @@ describe("validateConditionFields", () => {
   it("limits tag and stage operators in the builder", () => {
     expect(operatorsForField({ kind: "candidate", path: "tagLabels" })).not.toContain("eq");
     expect(operatorsForField({ kind: "application", path: "stageKind" })).not.toContain("contains");
-    expect(operatorsForField({ kind: "candidate", path: "location" })).toBeNull();
+    // Text fields no longer offer `includes`, which only a list can answer.
+    expect(operatorsForField({ kind: "candidate", path: "location" })).not.toContain("includes");
+    expect(operatorsForField({ kind: "candidate", path: "custom" })).toBeNull();
+  });
+});
+
+describe("missing values", () => {
+  const not = (child: ConditionNode): ConditionNode => ({ type: "not", child });
+  const absent: ConditionContext = {
+    workspaceId: "ws",
+    candidate: null,
+    application: {},
+    job: null,
+    ai: { score: null, scoreStatus: "insufficient_evidence" },
+    trigger: {},
+  };
+  const matched = (tree: ConditionNode) => evaluateConditions([tree], absent).matched;
+
+  it("never turns an unknown new value into a match, also under exclude", () => {
+    for (const node of [
+      leaf("application.daysInStage", "gte", 5),
+      leaf("application.daysInStage", "lt", 5),
+      leaf("application.hasUpcomingInterview", "eq", false),
+      leaf("application.appliedAt", "before_now_by", "7d"),
+      leaf("application.appliedAt", "within_last", "7d"),
+    ]) {
+      expect(matched(node)).toBe(false);
+      expect(matched(not(node))).toBe(false);
+      expect(matched(not(not(node)))).toBe(false);
+      expect(matched(not({ type: "and", children: [node, leaf("ai.scoreStatus", "is_set", null)] }))).toBe(false);
+      expect(matched(not({ type: "or", children: [node] }))).toBe(false);
+    }
+  });
+
+  it("still answers a group that a known value decides", () => {
+    const unknown = leaf("application.daysInStage", "gte", 5);
+    const no = leaf("ai.scoreStatus", "eq", "scored");
+    const yes = leaf("ai.scoreStatus", "eq", "insufficient_evidence");
+    expect(matched({ type: "or", children: [unknown, yes] })).toBe(true);
+    expect(matched(not({ type: "and", children: [unknown, no] }))).toBe(true);
+    expect(matched(leaf("application.daysInStage", "is_empty", null))).toBe(true);
+  });
+
+  it("keeps the published two-valued result for older fields", () => {
+    expect(matched(leaf("ai.score", "lt", 50))).toBe(false);
+    expect(matched(not(leaf("ai.score", "gte", 50)))).toBe(true);
+  });
+
+  it("measures relative dates from the run's clock", () => {
+    const at = (appliedAt: unknown, op: Operator, value: string) =>
+      evaluateConditions([leaf("application.appliedAt", op, value)], {
+        ...absent,
+        now: new Date("2026-03-10T00:00:00Z"),
+        application: { appliedAt },
+      }).matched;
+    const twoDaysAgo = new Date("2026-03-08T00:00:00Z");
+    expect(at(twoDaysAgo, "within_last", "3d")).toBe(true);
+    expect(at(twoDaysAgo, "within_last", "24h")).toBe(false);
+    expect(at(twoDaysAgo, "before_now_by", "1d")).toBe(true);
+    expect(at(twoDaysAgo.toISOString(), "before_now_by", "48h")).toBe(true);
+    expect(at(twoDaysAgo, "before_now_by", "3d")).toBe(false);
+    expect(at(new Date("2026-03-11T00:00:00Z"), "within_last", "3d")).toBe(false);
+    for (const bad of ["", "3", "0d", "-1d", "3w", "99999d"]) {
+      expect(at(twoDaysAgo, "within_last", bad)).toBe(false);
+      expect(at(twoDaysAgo, "before_now_by", bad)).toBe(false);
+    }
+  });
+
+  it("asks for a value and an operator that the new fields can answer", () => {
+    expect(codes([leaf("application.daysInStage", "gte", "")])).toEqual(["conditionValueMissing"]);
+    expect(codes([leaf("ai.score", "gte", "")])).toEqual(["conditionValueMissing"]);
+    expect(codes([leaf("application.appliedAt", "within_last", "soon")])).toEqual(["conditionValueMissing"]);
+    expect(codes([leaf("application.hasUpcomingInterview", "eq", "false")])).toEqual(["conditionValueMissing"]);
+    expect(codes([leaf("application.daysInStage", "contains", "1")])).toEqual(["conditionOperatorUnsupported"]);
+    expect(codes([leaf("candidate.location", "within_last", "3d")])).toEqual(["conditionOperatorUnsupported"]);
+    expect(codes([leaf("application.appliedAt", "within_last", "3d"), leaf("application.ownerId", "is_empty", null)])).toEqual([]);
+  });
+});
+
+describe("conditions a trigger can never match", () => {
+  const reason = (id: string, trigger: string) => unsuppliedReason(fieldRef(id), trigger);
+
+  it("names the record or the event value that is missing", () => {
+    expect(reason("application.stageKind", "candidate.created")).toBe("application");
+    expect(reason("job.title", "candidate.created")).toBe("job");
+    expect(reason("candidate.location", "job.published")).toBe("candidate");
+    expect(reason("candidate.location", "task.completed")).toBe("candidate");
+    expect(reason("ai.score", "webhook.received")).toBe("application");
+    expect(reason("trigger.jobId", "application.created")).toBe("payload");
+    expect(reason("trigger.toStageKind", "application.rejected")).toBe("payload");
+  });
+
+  it("stays quiet when some events of the trigger can match", () => {
+    expect(reason("job.title", "candidate.referred")).toBeNull();
+    expect(reason("application.stageKind", "scorecard.submitted")).toBeNull();
+    expect(reason("candidate.location", "task.created")).toBeNull();
+    expect(reason("job.title", "application.created")).toBeNull();
+    expect(reason("trigger.jobId", "application.owner_changed")).toBeNull();
+    expect(reason("candidate.custom", "job.published")).toBeNull();
+  });
+
+  it("agrees with the payload every application event is built with", async () => {
+    const { buildApplicationEventPayload } = await import("../applications/application-events");
+    const now = new Date();
+    const payload = buildApplicationEventPayload({
+      id: "a", candidateId: "c", jobId: "j", createdAt: now, updatedAt: now, appliedAt: now,
+    } as never);
+    for (const key of ["jobId", "candidateId", "applicationId"]) {
+      expect(payload).not.toHaveProperty(key);
+      expect(reason(`trigger.${key}`, "application.created")).toBe("payload");
+    }
+  });
+
+  it("offers a replacement only when the trigger can answer it", () => {
+    const at = (node: LeafCondition) => replaceUnsuppliedLeaf(node, "application.created");
+    expect(at(leaf("trigger.jobId", "eq", "job-1"))).toEqual(leaf("application.jobId", "eq", "job-1"));
+    expect(at(leaf("trigger.toStageName", "eq", "Offer"))).toEqual(leaf("application.stageKind", "eq", ""));
+    expect(replaceUnsuppliedLeaf(leaf("trigger.jobId", "eq", "job-1"), "job.published")).toBeNull();
+    expect(replaceUnsuppliedLeaf(leaf("ai.score", "gt", 1), "candidate.created")).toBeNull();
+  });
+});
+
+describe("condition field entries", () => {
+  it("name real triggers and replacements, and give an example that works", () => {
+    const events = CATALOG.triggers.map((entry) => entry.id as string);
+    for (const entry of CATALOG.fields.filter((field) => !field.bindOnly)) {
+      const id = `${entry.kind}.${entry.path}`;
+      expect(entry.operators, id).toContain(entry.example.op);
+      for (const trigger of entry.triggers ?? []) expect(events, id).toContain(trigger);
+      if (entry.instead) expect(fieldDefinition(fieldRef(entry.instead)), id).toBeDefined();
+      expect(entry.triggers !== undefined, id).toBe(entry.kind === "trigger");
+      expect(entry.requires !== undefined, id).toBe(entry.kind !== "trigger");
+    }
   });
 });

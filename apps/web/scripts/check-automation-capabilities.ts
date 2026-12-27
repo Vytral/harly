@@ -43,7 +43,10 @@ function messageKeys(catalog: LoadedCatalog): string[] {
   const groups = catalog.actions.map(
     ({ definition }) => `catalog.groups.${definition.ui.group.toLowerCase()}`,
   );
-  return [...new Set([...triggers, ...actions, ...groups])];
+  const fields = catalog.fields.flatMap(({ id, definition }) =>
+    definition.bindOnly ? [] : [`catalog.fields.${camelCase(id)}`],
+  );
+  return [...new Set([...triggers, ...actions, ...groups, ...fields])];
 }
 
 function checkMessages(catalog: LoadedCatalog) {
@@ -148,7 +151,21 @@ function generateMatrix(catalog: LoadedCatalog): string {
   const triggerRows = catalog.triggers
     .map(({ definition }) => `| \`${definition.id}\` | ${definition.provides.join(", ") || "—"} |`)
     .join("\n");
-  const fieldRows = catalog.fields.map(({ id }) => `| \`${id}\` |`).join("\n");
+  const fieldRows = catalog.fields
+    .map(({ id, definition }) => {
+      // Which triggers can ever give the field a value.
+      const needs = definition.requires;
+      const supplied = definition.triggers
+        ? definition.triggers.map((trigger) => `\`${trigger}\``).join(", ")
+        : needs
+          ? `triggers with ${needs === "job" ? "a job or an application" : needs === "candidate" ? "a candidate or an application" : `an ${needs}`}`
+          : "";
+      const operators = definition.bindOnly
+        ? "binding only"
+        : definition.operators.join(", ");
+      return `| \`${id}\` | ${definition.type} | ${operators} | ${definition.options ?? "—"} | ${supplied || "—"} | \`${definition.example.op} ${JSON.stringify(definition.example.value)}\` |`;
+    })
+    .join("\n");
   return `---
 title: "Automation capability matrix"
 description: "Generated parity matrix for Harly AI automation tools."
@@ -172,8 +189,8 @@ ${triggerRows}
 
 ## Condition fields
 
-| Field |
-| --- |
+| Field | Type | Operators | Value picker | Supplied by | Example |
+| --- | --- | --- | --- | --- | --- |
 ${fieldRows}
 
 ## Contract checks

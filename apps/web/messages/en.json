@@ -4117,28 +4117,11 @@
         "conditionField": "Condition field",
         "conditionOperator": "Condition operator",
         "removeCondition": "Remove condition",
-        "presets": {
-          "source": "Candidate source",
-          "job": "Job applied for",
-          "stage": "Current stage",
-          "tag": "Candidate tag",
-          "aiScore": "AI match score",
-          "location": "Location",
-          "custom": "Custom field…"
-        },
         "customFieldLabel": "Field:",
         "customFieldSource": "Custom field source",
         "propertyPlaceholder": "property (e.g. headline)",
-        "noValueRequired": "No value required",
-        "selectJob": "Select a job…",
-        "jobValue": "Job condition value",
         "selectStage": "Select a stage…",
         "stageValue": "Stage condition value",
-        "tagPlaceholder": "Tag label (e.g. vip)",
-        "candidateTag": "Candidate tag",
-        "sourcePlaceholder": "Source (e.g. LinkedIn, Referral)",
-        "candidateSource": "Candidate source",
-        "scorePlaceholder": "Score (0-100)",
         "listPlaceholder": "one, two, three",
         "valuePlaceholder": "Value",
         "stageKinds": {
@@ -4162,6 +4145,47 @@
           "remove": "No field holds this information. Remove the condition or choose another field.",
           "banner": "Some conditions use fields that do not exist: {fields}.",
           "review": "Review"
+        },
+        "customField": "Custom field…",
+        "notWithTrigger": "Not available with this trigger",
+        "selectValue": "Select a value…",
+        "yes": "Yes",
+        "no": "No",
+        "days": "days",
+        "hours": "hours",
+        "durationAmount": "Amount of time",
+        "durationUnit": "Time unit",
+        "statuses": {
+          "active": "Active",
+          "hired": "Hired",
+          "rejected": "Rejected",
+          "withdrawn": "Withdrawn"
+        },
+        "recommendations": {
+          "strong_yes": "Strong yes",
+          "yes": "Yes",
+          "maybe": "Maybe",
+          "no": "No",
+          "needs_information": "Needs information"
+        },
+        "scoreStatuses": {
+          "scored": "Has a score",
+          "insufficient_evidence": "No score: not enough evidence",
+          "not_evaluated": "Not evaluated"
+        },
+        "unsupplied": {
+          "record": "This condition cannot match: “{trigger}” has no {record, select, application {application} candidate {candidate} job {job} interview {interview} other {record}}.",
+          "payload": "This condition cannot match: “{trigger}” does not send “{field}”.",
+          "never": "It never matches.",
+          "always": "The value is always empty, so it always matches.",
+          "choose": "Choose another field or another trigger.",
+          "banner": "{count, plural, one {# condition cannot match with this trigger.} other {# conditions cannot match with this trigger.}}"
+        },
+        "missing": {
+          "plain": "If there is no value, this does not match and the run takes the “No” path.",
+          "excluded": "Inside “Exclude”, someone with no value does match.",
+          "score": "No score is not zero: candidates not evaluated, or without enough evidence, do not match. Use “Score status” to handle them.",
+          "scoreEmpty": "This treats “not evaluated” and “not enough evidence” alike. “Score status” tells them apart."
         }
       },
       "documentItemsEditor": {
@@ -11471,7 +11495,9 @@
           "isSet": "is set",
           "isEmpty": "is empty",
           "matchAny": "matches any of",
-          "regex": "matches regex"
+          "regex": "matches regex",
+          "beforeNowBy": "is longer ago than",
+          "withinLast": "is within the last"
         },
         "fieldKinds": {
           "candidate": {
@@ -11845,6 +11871,41 @@
             "label": "AI: decide",
             "blurb": "Not available. Hiring decisions require an explicit human decision."
           }
+        },
+        "fields": {
+          "candidateFirstName": "First name",
+          "candidateLastName": "Last name",
+          "candidateEmail": "Email",
+          "candidateLocation": "Candidate location",
+          "candidateHeadline": "Headline",
+          "candidateTagLabels": "Candidate tags",
+          "candidatePreferredEmailLocale": "Preferred email language",
+          "applicationStatus": "Application status",
+          "applicationStageKind": "Current stage",
+          "applicationCurrentStageId": "Current stage (a specific job's)",
+          "applicationJobId": "Job applied for",
+          "applicationSource": "Application source",
+          "applicationOwnerId": "Application owner",
+          "applicationAppliedAt": "Applied",
+          "applicationDaysInStage": "Days in current stage",
+          "applicationHasUpcomingInterview": "Has an upcoming interview",
+          "jobTitle": "Job title",
+          "jobDepartment": "Department",
+          "jobLocation": "Job location",
+          "jobEmploymentType": "Employment type",
+          "jobWorkplaceType": "Workplace type",
+          "jobExperienceLevel": "Experience level",
+          "aiScore": "AI match score",
+          "aiRecommendation": "AI recommendation",
+          "aiSummary": "AI summary",
+          "aiScoreStatus": "Score status",
+          "aiEvidenceCoverage": "Evidence coverage (%)",
+          "triggerJobId": "Job named by the event",
+          "triggerCandidateId": "Candidate id from the event",
+          "triggerApplicationId": "Application id from the event",
+          "triggerToStageId": "Stage moved to",
+          "triggerToStageKind": "Kind of stage moved to",
+          "triggerToStageName": "Name of stage moved to"
         }
       },
       "preview": {
@@ -12138,7 +12199,7 @@
         "conditionFieldReplaced": "The condition field {field} does not exist. Use {replacement}.",
         "conditionFieldUnknown": "The condition field {field} does not exist. Remove the condition.",
         "conditionValueMissing": "Choose a value for the condition on {field}.",
-        "conditionOperatorUnsupported": "{field} is a list. Use an operator such as includes or is set."
+        "conditionOperatorUnsupported": "{field} cannot be compared that way. Choose another operator."
       },
       "lifecycle": {
         "stages": {

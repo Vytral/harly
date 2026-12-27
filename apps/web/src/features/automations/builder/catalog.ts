@@ -88,7 +88,7 @@ export type OperatorMeta = {
   /** Whether the right-hand value is collected from the user. */
   wantsValue: boolean;
   /** Hint for the value input type. */
-  valueKind?: "text" | "number" | "list";
+  valueKind?: "text" | "number" | "list" | "duration";
 };
 
 const OPERATOR_ROWS: Array<Omit<OperatorMeta, "label">> = [
@@ -108,11 +108,16 @@ const OPERATOR_ROWS: Array<Omit<OperatorMeta, "label">> = [
   { op: "is_empty", wantsValue: false },
   { op: "match_any", wantsValue: true, valueKind: "list" },
   { op: "regex", wantsValue: true, valueKind: "text" },
+  { op: "before_now_by", wantsValue: true, valueKind: "duration" },
+  { op: "within_last", wantsValue: true, valueKind: "duration" },
 ];
 
-/** Operators shown in the recruiter builder. Regex stays in the engine only. */
+/**
+ * Operators offered on a free-text field. Regex stays in the engine only, and
+ * the relative-time operators belong to date fields.
+ */
 export const RECRUITER_OPERATORS: Operator[] = OPERATOR_ROWS
-  .filter((entry) => entry.op !== "regex")
+  .filter((entry) => entry.op !== "regex" && entry.valueKind !== "duration")
   .map((entry) => entry.op);
 
 export function operatorMeta(op: Operator, t: BuilderT): OperatorMeta {

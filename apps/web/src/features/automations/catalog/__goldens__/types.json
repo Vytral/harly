@@ -2322,7 +2322,9 @@
                   "is_set",
                   "is_empty",
                   "match_any",
-                  "regex"
+                  "regex",
+                  "before_now_by",
+                  "within_last"
                 ]
               },
               "value": {

@@ -59,8 +59,36 @@
         "values": "Free text set on the job."
       },
       {
+        "field": "application.ownerId",
+        "values": "A member id. is_empty means nobody owns the application."
+      },
+      {
+        "field": "application.appliedAt",
+        "values": "within_last or before_now_by with a duration such as 7d or 12h."
+      },
+      {
+        "field": "application.daysInStage",
+        "values": "Whole days in the current stage, compared as a number."
+      },
+      {
+        "field": "application.hasUpcomingInterview",
+        "values": "true or false, with eq."
+      },
+      {
+        "field": "candidate.preferredEmailLocale",
+        "values": "en, es, de, fr, nl-NL or pt-BR."
+      },
+      {
         "field": "ai.score",
         "values": "0 to 100, from the latest evaluation; empty when there is not enough information to score. Also recommendation (strong_yes, yes, maybe, no, needs_information) and summary."
+      },
+      {
+        "field": "ai.scoreStatus",
+        "values": "scored, insufficient_evidence or not_evaluated. Use it for candidates without a score: they match no score comparison."
+      },
+      {
+        "field": "ai.evidenceCoverage",
+        "values": "0 to 100, the share of the criteria weight with evidence. Not the score."
       },
       {
         "field": "trigger.toStageKind",
@@ -608,8 +636,36 @@
         "values": "Free text set on the job."
       },
       {
+        "field": "application.ownerId",
+        "values": "A member id. is_empty means nobody owns the application."
+      },
+      {
+        "field": "application.appliedAt",
+        "values": "within_last or before_now_by with a duration such as 7d or 12h."
+      },
+      {
+        "field": "application.daysInStage",
+        "values": "Whole days in the current stage, compared as a number."
+      },
+      {
+        "field": "application.hasUpcomingInterview",
+        "values": "true or false, with eq."
+      },
+      {
+        "field": "candidate.preferredEmailLocale",
+        "values": "en, es, de, fr, nl-NL or pt-BR."
+      },
+      {
         "field": "ai.score",
         "values": "0 to 100, from the latest evaluation; empty when there is not enough information to score. Also recommendation (strong_yes, yes, maybe, no, needs_information) and summary."
+      },
+      {
+        "field": "ai.scoreStatus",
+        "values": "scored, insufficient_evidence or not_evaluated. Use it for candidates without a score: they match no score comparison."
+      },
+      {
+        "field": "ai.evidenceCoverage",
+        "values": "0 to 100, the share of the criteria weight with evidence. Not the score."
       },
       {
         "field": "trigger.toStageKind",

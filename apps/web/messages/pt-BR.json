@@ -4117,28 +4117,11 @@
         "conditionField": "Campo da condição",
         "conditionOperator": "Operador da condição",
         "removeCondition": "Remover condição",
-        "presets": {
-          "source": "Origem do candidato",
-          "job": "Vaga em que se candidatou",
-          "stage": "Etapa atual",
-          "tag": "Marcação do candidato",
-          "aiScore": "Pontuação de compatibilidade com IA",
-          "location": "Localização",
-          "custom": "Campo personalizado…"
-        },
         "customFieldLabel": "Campo:",
         "customFieldSource": "Origem do campo personalizado",
         "propertyPlaceholder": "propriedade (ex.: título profissional)",
-        "noValueRequired": "Nenhum valor necessário",
-        "selectJob": "Selecione uma vaga…",
-        "jobValue": "Valor da condição de vaga",
         "selectStage": "Selecione uma etapa…",
         "stageValue": "Valor da condição de etapa",
-        "tagPlaceholder": "Nome da marcação (ex.: vip)",
-        "candidateTag": "Marcação do candidato",
-        "sourcePlaceholder": "Origem (ex.: LinkedIn, indicação)",
-        "candidateSource": "Origem do candidato",
-        "scorePlaceholder": "Pontuação (0-100)",
         "listPlaceholder": "um, dois, três",
         "valuePlaceholder": "Valor",
         "stageKinds": {
@@ -4162,6 +4145,47 @@
           "remove": "Nenhum campo guarda essa informação. Remova a condição ou escolha outro campo.",
           "banner": "Algumas condições usam campos que não existem: {fields}.",
           "review": "Revisar"
+        },
+        "customField": "Campo personalizado…",
+        "notWithTrigger": "Indisponíveis com este gatilho",
+        "selectValue": "Selecione um valor…",
+        "yes": "Sim",
+        "no": "Não",
+        "days": "dias",
+        "hours": "horas",
+        "durationAmount": "Quantidade de tempo",
+        "durationUnit": "Unidade de tempo",
+        "statuses": {
+          "active": "Ativa",
+          "hired": "Contratada",
+          "rejected": "Rejeitada",
+          "withdrawn": "Retirada"
+        },
+        "recommendations": {
+          "strong_yes": "Sim, com certeza",
+          "yes": "Sim",
+          "maybe": "Talvez",
+          "no": "Não",
+          "needs_information": "Faltam informações"
+        },
+        "scoreStatuses": {
+          "scored": "Tem pontuação",
+          "insufficient_evidence": "Sem pontuação: evidências insuficientes",
+          "not_evaluated": "Não avaliado"
+        },
+        "unsupplied": {
+          "record": "Esta condição não pode ser atendida: “{trigger}” não tem {record, select, application {candidatura} candidate {candidato} job {vaga} interview {entrevista} other {registro}}.",
+          "payload": "Esta condição não pode ser atendida: “{trigger}” não envia “{field}”.",
+          "never": "Ela nunca é atendida.",
+          "always": "O valor está sempre vazio, então ela é sempre atendida.",
+          "choose": "Escolha outro campo ou outro gatilho.",
+          "banner": "{count, plural, one {# condição não pode ser atendida com este gatilho.} other {# condições não podem ser atendidas com este gatilho.}}"
+        },
+        "missing": {
+          "plain": "Sem valor, ela não é atendida e a execução segue o caminho “Não”.",
+          "excluded": "Dentro de “Excluir”, quem não tem valor atende à condição.",
+          "score": "Sem pontuação não é zero: candidatos não avaliados ou sem evidências suficientes não atendem. Use “Situação da pontuação” para tratá-los.",
+          "scoreEmpty": "Aqui “não avaliado” e “evidências insuficientes” contam igual. “Situação da pontuação” os diferencia."
         }
       },
       "documentItemsEditor": {
@@ -11471,7 +11495,9 @@
           "isSet": "está preenchido",
           "isEmpty": "está vazio",
           "matchAny": "corresponde a algum de",
-          "regex": "corresponde ao regex"
+          "regex": "corresponde ao regex",
+          "beforeNowBy": "foi há mais de",
+          "withinLast": "está dentro dos últimos"
         },
         "fieldKinds": {
           "candidate": {
@@ -11845,6 +11871,41 @@
             "label": "IA: decidir",
             "blurb": "Indisponível. Decisões de contratação exigem uma decisão humana explícita."
           }
+        },
+        "fields": {
+          "candidateFirstName": "Nome",
+          "candidateLastName": "Sobrenome",
+          "candidateEmail": "E-mail",
+          "candidateLocation": "Localização do candidato",
+          "candidateHeadline": "Título do perfil",
+          "candidateTagLabels": "Tags do candidato",
+          "candidatePreferredEmailLocale": "Idioma preferido de e-mail",
+          "applicationStatus": "Status da candidatura",
+          "applicationStageKind": "Etapa atual",
+          "applicationCurrentStageId": "Etapa atual (de uma vaga)",
+          "applicationJobId": "Vaga da candidatura",
+          "applicationSource": "Origem da candidatura",
+          "applicationOwnerId": "Responsável pela candidatura",
+          "applicationAppliedAt": "Data da candidatura",
+          "applicationDaysInStage": "Dias na etapa atual",
+          "applicationHasUpcomingInterview": "Tem uma entrevista agendada",
+          "jobTitle": "Título da vaga",
+          "jobDepartment": "Departamento",
+          "jobLocation": "Localização da vaga",
+          "jobEmploymentType": "Tipo de contratação",
+          "jobWorkplaceType": "Modelo de trabalho",
+          "jobExperienceLevel": "Nível de experiência",
+          "aiScore": "Pontuação de aderência da IA",
+          "aiRecommendation": "Recomendação da IA",
+          "aiSummary": "Resumo da IA",
+          "aiScoreStatus": "Situação da pontuação",
+          "aiEvidenceCoverage": "Cobertura de evidências (%)",
+          "triggerJobId": "Vaga informada pelo evento",
+          "triggerCandidateId": "Id do candidato do evento",
+          "triggerApplicationId": "Id da candidatura do evento",
+          "triggerToStageId": "Etapa de destino",
+          "triggerToStageKind": "Tipo da etapa de destino",
+          "triggerToStageName": "Nome da etapa de destino"
         }
       },
       "preview": {
@@ -12138,7 +12199,7 @@
         "conditionFieldReplaced": "O campo de condição {field} não existe. Use {replacement}.",
         "conditionFieldUnknown": "O campo de condição {field} não existe. Remova a condição.",
         "conditionValueMissing": "Escolha um valor para a condição em {field}.",
-        "conditionOperatorUnsupported": "{field} é uma lista. Use um operador como “inclui” ou “está definido”."
+        "conditionOperatorUnsupported": "{field} não pode ser comparado assim. Escolha outro operador."
       },
       "lifecycle": {
         "stages": {

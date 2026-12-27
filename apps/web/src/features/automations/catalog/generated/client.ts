@@ -1206,6 +1206,10 @@ export const CATALOG: CatalogDto = {
       "tone": "interview",
       "provides": [
         "candidate"
+      ],
+      "mayProvide": [
+        "application",
+        "job"
       ]
     },
     {
@@ -1277,17 +1281,29 @@ export const CATALOG: CatalogDto = {
     {
       "id": "document.signature_sent",
       "tone": "outcome",
-      "provides": []
+      "provides": [],
+      "mayProvide": [
+        "application",
+        "candidate"
+      ]
     },
     {
       "id": "document.signature_changed",
       "tone": "outcome",
-      "provides": []
+      "provides": [],
+      "mayProvide": [
+        "application",
+        "candidate"
+      ]
     },
     {
       "id": "document.signature_voided",
       "tone": "outcome",
-      "provides": []
+      "provides": [],
+      "mayProvide": [
+        "application",
+        "candidate"
+      ]
     },
     {
       "id": "evaluation.completed",
@@ -1327,6 +1343,9 @@ export const CATALOG: CatalogDto = {
       "tone": "candidate",
       "provides": [
         "candidate"
+      ],
+      "mayProvide": [
+        "job"
       ],
       "noSelfTrigger": true
     },
@@ -1421,12 +1440,22 @@ export const CATALOG: CatalogDto = {
       "id": "task.created",
       "tone": "outcome",
       "provides": [],
+      "mayProvide": [
+        "application",
+        "candidate",
+        "job"
+      ],
       "noSelfTrigger": true
     },
     {
       "id": "task.updated",
       "tone": "outcome",
       "provides": [],
+      "mayProvide": [
+        "application",
+        "candidate",
+        "job"
+      ],
       "noSelfTrigger": true
     }
   ],
@@ -1434,137 +1463,737 @@ export const CATALOG: CatalogDto = {
     {
       "kind": "candidate",
       "path": "firstName",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "candidate",
+      "alwaysPresent": true,
+      "example": {
+        "op": "contains",
+        "value": "Ada"
+      }
     },
     {
       "kind": "candidate",
       "path": "lastName",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "candidate",
+      "alwaysPresent": true,
+      "example": {
+        "op": "contains",
+        "value": "Example"
+      }
     },
     {
       "kind": "candidate",
       "path": "email",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "candidate",
+      "alwaysPresent": true,
+      "example": {
+        "op": "contains",
+        "value": "@example.com"
+      }
     },
     {
       "kind": "candidate",
       "path": "location",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "candidate",
+      "example": {
+        "op": "contains",
+        "value": "Berlin"
+      }
     },
     {
       "kind": "candidate",
       "path": "headline",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "candidate",
+      "example": {
+        "op": "contains",
+        "value": "Engineer"
+      }
     },
     {
       "kind": "application",
       "path": "status",
-      "quickPick": true
+      "quickPick": true,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "applicationStatuses",
+      "requires": "application",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "active"
+      }
     },
     {
       "kind": "application",
       "path": "currentStageId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "stages",
+      "requires": "application",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "<stage id>"
+      }
     },
     {
       "kind": "application",
       "path": "jobId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "jobs",
+      "requires": "application",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "<job id>"
+      }
     },
     {
       "kind": "application",
       "path": "source",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "sources",
+      "requires": "application",
+      "example": {
+        "op": "eq",
+        "value": "public_form"
+      }
     },
     {
       "kind": "job",
       "path": "title",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "job",
+      "alwaysPresent": true,
+      "example": {
+        "op": "contains",
+        "value": "Engineer"
+      }
     },
     {
       "kind": "job",
       "path": "department",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "job",
+      "example": {
+        "op": "contains",
+        "value": "Product"
+      }
     },
     {
       "kind": "job",
       "path": "location",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "job",
+      "example": {
+        "op": "contains",
+        "value": "Berlin"
+      }
     },
     {
       "kind": "job",
       "path": "employmentType",
-      "quickPick": true
+      "quickPick": true,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "employmentTypes",
+      "requires": "job",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "full_time"
+      }
     },
     {
       "kind": "job",
       "path": "workplaceType",
-      "quickPick": true
+      "quickPick": true,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "workplaceTypes",
+      "requires": "job",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "remote"
+      }
     },
     {
       "kind": "ai",
       "path": "score",
-      "quickPick": true
+      "quickPick": true,
+      "type": "number",
+      "operators": [
+        "gte",
+        "gt",
+        "lte",
+        "lt",
+        "eq",
+        "ne",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "application",
+      "example": {
+        "op": "gte",
+        "value": 75
+      }
     },
     {
       "kind": "ai",
       "path": "recommendation",
-      "quickPick": true
+      "quickPick": true,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "recommendations",
+      "requires": "application",
+      "example": {
+        "op": "eq",
+        "value": "yes"
+      }
     },
     {
       "kind": "ai",
       "path": "summary",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "application",
+      "example": {
+        "op": "contains",
+        "value": "TypeScript"
+      }
     },
     {
       "kind": "trigger",
       "path": "jobId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "jobs",
+      "triggers": [
+        "application.owner_changed",
+        "candidate.referred",
+        "task.created",
+        "task.updated"
+      ],
+      "instead": "application.jobId",
+      "example": {
+        "op": "eq",
+        "value": "<job id>"
+      }
     },
     {
       "kind": "trigger",
       "path": "toStageId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "stages",
+      "triggers": [
+        "application.stage_changed"
+      ],
+      "instead": "application.currentStageId",
+      "example": {
+        "op": "eq",
+        "value": "<stage id>"
+      }
     },
     {
       "kind": "trigger",
       "path": "toStageName",
-      "quickPick": true
+      "quickPick": true,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "triggers": [
+        "application.stage_changed"
+      ],
+      "instead": "application.stageKind",
+      "example": {
+        "op": "eq",
+        "value": "Phone screen"
+      }
     },
     {
       "kind": "trigger",
       "path": "candidateId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "triggers": [
+        "application.owner_changed",
+        "candidate.referred",
+        "task.created",
+        "task.updated"
+      ],
+      "example": {
+        "op": "is_set",
+        "value": null
+      }
     },
     {
       "kind": "trigger",
       "path": "applicationId",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "triggers": [
+        "task.created",
+        "task.updated"
+      ],
+      "example": {
+        "op": "is_set",
+        "value": null
+      }
     },
     {
       "kind": "trigger",
       "path": "interview.id",
-      "quickPick": true
+      "quickPick": true,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "triggers": [],
+      "bindOnly": true,
+      "example": {
+        "op": "is_set",
+        "value": null
+      }
+    },
+    {
+      "kind": "ai",
+      "path": "evidenceCoverage",
+      "quickPick": false,
+      "type": "number",
+      "operators": [
+        "gte",
+        "gt",
+        "lte",
+        "lt",
+        "eq",
+        "ne",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "application",
+      "example": {
+        "op": "lt",
+        "value": 50
+      }
+    },
+    {
+      "kind": "ai",
+      "path": "scoreStatus",
+      "quickPick": false,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "scoreStatuses",
+      "requires": "application",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "insufficient_evidence"
+      }
+    },
+    {
+      "kind": "application",
+      "path": "appliedAt",
+      "quickPick": false,
+      "type": "date",
+      "operators": [
+        "within_last",
+        "before_now_by",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "application",
+      "example": {
+        "op": "before_now_by",
+        "value": "7d"
+      }
+    },
+    {
+      "kind": "application",
+      "path": "daysInStage",
+      "quickPick": false,
+      "type": "number",
+      "operators": [
+        "gte",
+        "gt",
+        "lte",
+        "lt",
+        "eq",
+        "ne",
+        "is_set",
+        "is_empty"
+      ],
+      "requires": "application",
+      "unknownWhenMissing": true,
+      "alwaysPresent": true,
+      "example": {
+        "op": "gte",
+        "value": 5
+      }
+    },
+    {
+      "kind": "application",
+      "path": "hasUpcomingInterview",
+      "quickPick": false,
+      "type": "flag",
+      "operators": [
+        "eq"
+      ],
+      "options": "yesNo",
+      "requires": "application",
+      "unknownWhenMissing": true,
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "kind": "application",
+      "path": "ownerId",
+      "quickPick": false,
+      "type": "id",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "members",
+      "requires": "application",
+      "example": {
+        "op": "is_empty",
+        "value": null
+      }
     },
     {
       "kind": "application",
       "path": "stageKind",
-      "quickPick": false
+      "quickPick": false,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "stageKinds",
+      "requires": "application",
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": "interview"
+      }
+    },
+    {
+      "kind": "candidate",
+      "path": "preferredEmailLocale",
+      "quickPick": false,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "locales",
+      "requires": "candidate",
+      "example": {
+        "op": "eq",
+        "value": "es"
+      }
     },
     {
       "kind": "candidate",
       "path": "tagLabels",
-      "quickPick": false
+      "quickPick": false,
+      "type": "labels",
+      "operators": [
+        "includes",
+        "match_any",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "tags",
+      "requires": "candidate",
+      "example": {
+        "op": "includes",
+        "value": "vip"
+      }
     },
     {
       "kind": "job",
       "path": "experienceLevel",
-      "quickPick": false
+      "quickPick": false,
+      "type": "text",
+      "operators": [
+        "eq",
+        "ne",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "experienceLevels",
+      "requires": "job",
+      "example": {
+        "op": "contains",
+        "value": "junior"
+      }
     },
     {
       "kind": "trigger",
       "path": "toStageKind",
-      "quickPick": false
+      "quickPick": false,
+      "type": "choice",
+      "operators": [
+        "eq",
+        "ne",
+        "in",
+        "not_in",
+        "is_set",
+        "is_empty"
+      ],
+      "options": "stageKinds",
+      "triggers": [
+        "application.stage_changed"
+      ],
+      "instead": "application.stageKind",
+      "example": {
+        "op": "eq",
+        "value": "interview"
+      }
     }
   ]
 };

@@ -122,10 +122,12 @@ function applyVirtualAutomationAction(
     const stageId = stage?.id ?? value.toStageId ?? input.toStageId;
     if (typeof stageId === "string") application.currentStageId = stageId;
     application.stageKind = stage?.kind ?? input.toStageKind ?? null;
+    application.daysInStage = 0;
     return;
   }
   if (node.actionType === "ai_score") {
     context.ai = {
+      scoreStatus: "scored",
       score: 85,
       recommendation: "strong_yes",
       summary: "Candidate matches job requirements.",

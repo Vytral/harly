@@ -11,7 +11,7 @@ import type { z } from "zod";
 
 import type { db } from "@harly/db";
 
-import type { WorkflowEvent } from "../schema";
+import type { LeafCondition, Operator, WorkflowEvent } from "../schema";
 import type { AutomationToolManifestV2 } from "../tool-manifests-v2";
 
 export type ActionContext = {
@@ -232,6 +232,8 @@ export type TriggerDefinition = {
   tone: "apply" | "stage" | "outcome" | "candidate" | "interview" | "job";
   /** Records every payload of this event carries. */
   provides: readonly TriggerContext[];
+  /** Records some payloads carry. Conditions on any other record never match. */
+  mayProvide?: readonly TriggerContext[];
   /** Omit for the job filter only. */
   filters?: readonly TriggerFilterKey[];
   /** Never started by an event that its own chain of runs caused. */
@@ -249,11 +251,53 @@ export type TriggerDefinition = {
   sample?: (records: TriggerSampleRecords) => Record<string, unknown>;
 };
 
+export type FieldType = "text" | "number" | "choice" | "id" | "labels" | "date" | "flag";
+
+/** Where the builder's value picker takes its choices from. */
+export type FieldOptionsSource =
+  | "applicationStatuses"
+  | "employmentTypes"
+  | "experienceLevels"
+  | "jobs"
+  | "locales"
+  | "members"
+  | "recommendations"
+  | "scoreStatuses"
+  | "sources"
+  | "stageKinds"
+  | "stages"
+  | "tags"
+  | "workplaceTypes"
+  | "yesNo";
+
+/**
+ * One condition field. A field the run context does not load yet needs its value
+ * added in `conditions.ts` (`loadConditionContext`) as well as this entry. That
+ * is where later releases add interview types, scorecard results and feedback
+ * state; custom fields need a registry of their own.
+ */
 export type FieldDefinition = {
   kind: "candidate" | "application" | "job" | "ai" | "trigger";
   path: string;
-  /** Offered in the builder's field list and as an event value to bind. */
+  /** Offered in the free-text field list and as an event value to bind. */
   quickPick: boolean;
+  type: FieldType;
+  /** Operators the builder offers. Stored conditions may carry any operator. */
+  operators: readonly Operator[];
+  options?: FieldOptionsSource;
+  /** The record a run needs, for fields read from stored data. */
+  requires?: TriggerContext;
+  /** The events whose payload has the key, for `trigger.*` fields. */
+  triggers?: readonly string[];
+  /** Another field answering the same question when the trigger cannot. */
+  instead?: string;
+  /** Every run that has the record has a value, so nothing is said about absence. */
+  alwaysPresent?: true;
+  /** A missing value stays unknown, so `not` does not turn it into a match. */
+  unknownWhenMissing?: true;
+  /** Only an event value to bind: never a condition. */
+  bindOnly?: true;
+  example: { op: Operator; value: LeafCondition["value"] };
 };
 
 export function defineAction<Input>(definition: ActionDefinition<Input>): ActionDefinition<Input> {
