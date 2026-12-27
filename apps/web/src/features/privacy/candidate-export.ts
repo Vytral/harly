@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -17,6 +17,7 @@ import {
   jobs,
   mailMessages,
   signatureRecipients,
+  user,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { isMailOfCandidate } from "@/features/portal/mail-visibility";
@@ -37,7 +38,8 @@ const without = (row: JsonRecord, keys: string[]) =>
 /**
  * Addresses they used besides the profile and application ones: those their
  * offers were sent to for signature, and those they signed in to the portal with
- * to download their data.
+ * to download their data. Never a teammate's: mail between teammates must not
+ * leave through this download.
  */
 async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
   const [signers, downloads] = await Promise.all([
@@ -61,7 +63,13 @@ async function earlierAddresses(input: { candidateId: string; workspaceId: strin
         ),
       ),
   ]);
-  return [...signers, ...downloads].map((row) => row.email);
+  const used = [...signers, ...downloads].flatMap((row) => (row.email ? [row.email.toLowerCase()] : []));
+  if (used.length === 0) return [];
+  const teammates = await db
+    .select({ email: sql<string>`lower(${user.email})` })
+    .from(user)
+    .where(inArray(sql`lower(${user.email})`, used));
+  return used.filter((email) => !teammates.some((teammate) => teammate.email === email));
 }
 
 /**

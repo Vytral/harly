@@ -15,6 +15,7 @@ import {
   mailThreads,
   signatureEnvelopes,
   signatureRecipients,
+  user,
 } from "@harly/db";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
@@ -165,6 +166,16 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       name: "Casey",
       clientUserId: person.candidateId,
     });
+    // A teammate's address, however it got here, is never taken for theirs.
+    const [teammate] = await db.select({ email: user.email }).from(user).where(eq(user.id, fx.userId));
+    await db.insert(signatureRecipients).values({
+      workspaceId: fx.workspaceId,
+      envelopeId: envelope!.id,
+      providerRecipientId: "2",
+      email: teammate!.email,
+      name: "Teammate",
+      clientUserId: person.candidateId,
+    });
     await db.insert(dsarRequests).values([
       { workspaceId: fx.workspaceId, candidateId: person.candidateId, type: "export", status: "completed", requestedBy: "signed-in-with@example.test", processedBy: "candidate-self-service" },
       // Filed by the team: not an address of theirs.
@@ -190,12 +201,13 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       mail("signed-with@example.test", "one"),
       mail("signed-in-with@example.test", "two"),
       mail(`${INTERNAL}-staff@example.test`, `${INTERNAL} three`),
+      mail(teammate!.email, `${INTERNAL} four`),
     ]);
 
     const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;
 
     expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["one", "two"]);
-    expect(data.messagesNotIncluded).toBe(1);
+    expect(data.messagesNotIncluded).toBe(2);
   });
 
   it("leaves out a resume the team uploaded for a person without any application", async () => {
