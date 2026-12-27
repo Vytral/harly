@@ -3,15 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
-import { getTranslations } from "@/i18n/server";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
 import { ImportError } from "./errors";
-import { translateProviderMessage } from "./provider-messages";
+import { itemMessage as message, providerText } from "./messages";
 import * as service from "./service";
 import { ProviderError } from "./sources/http";
-import type { ImportItemFilter, ImportRunView } from "./types";
+import { IMPORT_HISTORY_PAGE, type ImportItemFilter, type ImportPreviewFilter, type ImportRunView } from "./types";
 import { tickImports } from "./worker";
 
 /**
@@ -28,22 +27,6 @@ export type ImportActionResult<T> =
 async function actor(): Promise<service.ImportActor> {
   const context = await getWorkspaceContext();
   return { workspaceId: context.organization.id, userId: context.user.id };
-}
-
-async function providerText(message: string): Promise<string> {
-  const t = await getTranslations("server.candidates");
-  return translateProviderMessage(message, (key, values) => t(key as never, values as never));
-}
-
-/** A stored code, or a source's own English sentence. */
-async function message(namespace: "errors" | "reasons" | "runErrors" | "undoReasons", code: string): Promise<string> {
-  if (!/^[A-Za-z_]+$/.test(code)) return providerText(code);
-  const t = await getTranslations("server.imports");
-  if (namespace === "reasons") {
-    const validation = await getTranslations("server.candidates.validation");
-    if (validation.has(code as never)) return validation(code as never);
-  }
-  return t.has(`${namespace}.${code}` as never) ? t(`${namespace}.${code}` as never) : t("errors.failed");
 }
 
 async function run<T extends object>(work: (who: service.ImportActor) => Promise<T>): Promise<ImportActionResult<T>> {
@@ -135,8 +118,11 @@ export async function getImportRunAction(runId: string) {
   return run(async (who) => ({ run: await localized(await service.getImportRun(who, runId)) }));
 }
 
-export async function listImportRunsAction() {
-  return run(async (who) => ({ runs: await Promise.all((await service.listImportRuns(who)).map(localized)) }));
+export async function listImportRunsAction(offset = 0) {
+  return run(async (who) => {
+    const views = await service.listImportRuns(who, IMPORT_HISTORY_PAGE, offset);
+    return { runs: await Promise.all(views.map(localized)), hasMore: views.length === IMPORT_HISTORY_PAGE };
+  });
 }
 
 export async function listImportItemsAction(
@@ -163,8 +149,29 @@ export async function previewImportRunAction(runId: string) {
   return run(async (who) => ({ preview: await service.previewImportRun(who, runId) }));
 }
 
+export async function listImportPreviewRowsAction(
+  runId: string,
+  options: { filter?: ImportPreviewFilter; cursor?: number | null; limit?: number } = {},
+) {
+  return run(async (who) => {
+    const page = await service.listImportPreviewRows(who, runId, options);
+    const rows = await Promise.all(
+      page.rows.map(async (row) => ({ ...row, reasonMessage: row.reason ? await message("reasons", row.reason) : null })),
+    );
+    return { rows, nextCursor: page.nextCursor };
+  });
+}
+
 export async function previewImportUndoAction(runId: string) {
-  return run(async (who) => ({ preview: await service.previewImportUndo(who, runId) }));
+  return run(async (who) => {
+    const preview = await service.previewImportUndo(who, runId);
+    const keptBecause = await Promise.all(
+      Object.entries(preview.reasons)
+        .sort(([, a], [, b]) => b - a)
+        .map(async ([code, count]) => ({ code, count, message: await message("undoReasons", code) })),
+    );
+    return { preview: { ...preview, keptBecause } };
+  });
 }
 
 export async function undoImportRunAction(runId: string) {

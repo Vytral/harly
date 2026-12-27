@@ -12,6 +12,7 @@ export const RESUME_SOURCES: readonly ImportSourceKey[] = ["ashby", "lever", "wo
 export const IMPORT_MAX_PEOPLE = 50_000;
 export const IMPORT_MAX_ROWS_PER_CALL = 500;
 export const UNDO_WINDOW_DAYS = 30;
+export const IMPORT_HISTORY_PAGE = 20;
 
 export const TERMINAL_STATUSES: readonly ImportRunStatus[] = ["completed", "completed_with_errors", "failed", "cancelled", "undone"];
 export const WORKING_STATUSES: readonly ImportRunStatus[] = ["fetching", "committing", "files", "undoing"];
@@ -34,6 +35,8 @@ export type ImportCounts = {
   filesFailed: number;
   removed: number;
   kept: number;
+  /** Failed records and files that another attempt could still get in. */
+  retryable: number;
 };
 
 export type ImportRunView = {
@@ -82,6 +85,38 @@ export type ImportPreview = {
   trashed: number;
   invalid: number;
   unreadable: number;
+  /** Rows whose address an earlier row already has: one application is made. */
+  repeated: number;
+};
+
+/** What committing would do with one staged record. Exactly one applies. */
+export type ImportPreviewKind =
+  | "new"
+  | "existing"
+  | "already_in_job"
+  | "trashed"
+  | "anonymized"
+  | "repeated"
+  | "invalid"
+  | "unreadable"
+  | "unavailable";
+
+export type ImportPreviewFilter = "all" | "add" | "leftOut" | ImportPreviewKind;
+
+export type ImportPreviewRow = {
+  row: number;
+  /** As the file or the source has it. */
+  name: string | null;
+  email: string | null;
+  kind: ImportPreviewKind;
+  /** Why the record is invalid or unavailable. */
+  reason: string | null;
+  reasonMessage: string | null;
+  /** The profile that will be linked has another name; it is not changed. */
+  nameDiffers: boolean;
 };
 
 export type ImportUndoPreview = { delete: number; unlink: number; keep: number; reasons: Record<string, number> };
+
+/** The same, with each reason in the reader's language. */
+export type ImportUndoReview = ImportUndoPreview & { keptBecause: { code: string; message: string; count: number }[] };
