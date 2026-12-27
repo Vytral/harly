@@ -99,6 +99,7 @@ import {
   FilterChip,
   useSelection,
   type Column,
+  type Sort,
 } from "@/components/ui/data-table";
 import { Filters, type FilterDef } from "@/components/ui/filters";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
@@ -770,7 +771,7 @@ export function CandidatesTable({
       />
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/name:underline">
+          <p className="truncate text-[14.5px] font-medium text-near-ink group-hover/name:underline max-sm:whitespace-normal max-sm:break-words">
             {row.fullName}
           </p>
           {row.inPool ? (
@@ -787,7 +788,7 @@ export function CandidatesTable({
             </span>
           ) : null}
         </div>
-        <p className="truncate text-[13px] text-soft-ink">
+        <p className="truncate text-[13px] text-soft-ink max-sm:whitespace-normal max-sm:break-words">
           {[row.role, row.location].filter(Boolean).join(" · ") || row.email}
         </p>
         {row.tags.length > 0 ? (
@@ -820,7 +821,7 @@ export function CandidatesTable({
 
   const none = <span className="text-quiet-mist">{t("none")}</span>;
   const columns: Column<CandidateRow>[] = [
-    { id: "candidate", header: t("candidate"), cell: identity },
+    { id: "candidate", header: t("candidate"), cell: identity, sortKey: "name" },
     {
       id: "department",
       header: t("department"),
@@ -856,6 +857,7 @@ export function CandidatesTable({
     {
       id: "applied",
       header: t("applied"),
+      sortKey: "applied",
       priority: "lg",
       cell: (row) => (
         <span className="whitespace-nowrap text-[13px] text-soft-ink">{row.appliedLabel ?? none}</span>
@@ -875,6 +877,15 @@ export function CandidatesTable({
   ];
 
   const totalCount = total?.value ?? rows.length;
+  // The sort is chosen in the filter bar; the headers only announce it.
+  const columnSort: Sort | undefined =
+    sortKey === "modified"
+      ? undefined
+      : sortKey === "name"
+        ? { key: "name", dir: "asc" }
+        : { key: "applied", dir: sortKey === "oldest" ? "asc" : "desc" };
+  /** How many people "Export" takes: every match is read again on the server. */
+  const exportCount = !everyMatch ? selectedCount : total?.capped ? 0 : selection.count;
   return (
     <>
       <BulkRuns startedId={bulkStarted} />
@@ -916,7 +927,7 @@ export function CandidatesTable({
               {canExport ? (
                 <Button variant="soft" className="h-8 rounded-full" onClick={exportCsv} disabled={isPending}>
                   <Download className="size-4" />
-                  {selectedCount > 0 ? t("exportSelected", { count: selectedCount }) : t("exportCsv")}
+                  {exportCount > 0 ? t("exportSelected", { count: exportCount }) : t("exportCsv")}
                 </Button>
               ) : null}
             </>
@@ -937,6 +948,7 @@ export function CandidatesTable({
           rowId={(row) => row.id}
           rowLabel={(row) => row.fullName}
           columns={columns}
+          sort={columnSort}
           selection={selection}
           loading={url.pending || list.loading}
           loadMore={{ hasMore: list.hasMore, loading: list.loading, onLoadMore: list.loadMore }}
