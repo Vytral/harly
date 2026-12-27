@@ -2,7 +2,16 @@ import "server-only";
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import { db, aiEvaluations, applications, candidates, jobs } from "@harly/db";
+import {
+  db,
+  aiEvaluations,
+  applications,
+  candidates,
+  candidateTags,
+  effectiveStageKind,
+  jobs,
+  jobStages,
+} from "@harly/db";
 
 import type {
   ConditionNode,
@@ -67,6 +76,8 @@ export async function loadConditionContext(input: {
         application: applications,
         candidate: candidates,
         job: jobs,
+        // `name` first: Drizzle drops a joined object whose first column is null.
+        stage: { name: jobStages.name, kind: jobStages.kind },
       })
       .from(applications)
       .innerJoin(
@@ -85,6 +96,13 @@ export async function loadConditionContext(input: {
           isNull(jobs.deletedAt),
         ),
       )
+      .leftJoin(
+        jobStages,
+        and(
+          eq(jobStages.workspaceId, input.workspaceId),
+          eq(jobStages.id, applications.currentStageId),
+        ),
+      )
       .where(
         and(
           eq(applications.workspaceId, input.workspaceId),
@@ -94,7 +112,10 @@ export async function loadConditionContext(input: {
       .limit(1);
 
     if (row) {
-      application = row.application as unknown as Record<string, unknown>;
+      application = {
+        ...row.application,
+        stageKind: row.stage ? effectiveStageKind(row.stage) : null,
+      };
       candidate = row.candidate as unknown as Record<string, unknown>;
       job = row.job as unknown as Record<string, unknown>;
 
@@ -140,6 +161,19 @@ export async function loadConditionContext(input: {
       )
       .limit(1);
     if (row) job = row as unknown as Record<string, unknown>;
+  }
+
+  if (candidate) {
+    const tags = await database
+      .select({ label: candidateTags.label })
+      .from(candidateTags)
+      .where(
+        and(
+          eq(candidateTags.workspaceId, input.workspaceId),
+          eq(candidateTags.candidateId, candidate.id as string),
+        ),
+      );
+    candidate = { ...candidate, tagLabels: tags.map((tag) => tag.label) };
   }
 
   return {

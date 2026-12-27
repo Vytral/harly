@@ -3869,7 +3869,8 @@
         "close": "Fermer",
         "recipeCount": "{count, plural, one {# scénario} other {# scénarios}}",
         "noRecipesTitle": "Aucune automatisation pour l’instant",
-        "browseTemplates": "Parcourir les modèles"
+        "browseTemplates": "Parcourir les modèles",
+        "deadCondition": "Contient une condition qui ne peut pas fonctionner telle quelle. Ouvrez-la pour la corriger."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "En attente de votre approbation",
@@ -4013,7 +4014,29 @@
         "candidateSource": "Source du candidat",
         "scorePlaceholder": "Score (0 à 100)",
         "listPlaceholder": "un, deux, trois",
-        "valuePlaceholder": "Valeur"
+        "valuePlaceholder": "Valeur",
+        "stageKinds": {
+          "applied": "Candidature reçue",
+          "screening": "Présélection",
+          "interview": "Entretien",
+          "offer": "Offre",
+          "hired": "Embauché",
+          "rejected": "Refusé",
+          "withdrawn": "Retiré",
+          "custom": "Personnalisée"
+        },
+        "anyStageOfKind": "Toute étape de ce type",
+        "specificStage": "Étape d'un poste précis",
+        "jobStage": "{job} : {stage}",
+        "deadField": {
+          "never": "{field} n'existe pas : cette condition ne peut jamais être remplie.",
+          "always": "{field} n'existe pas : il est toujours vide et cette condition est toujours remplie.",
+          "draftOnly": "Le remplacement ne modifie que le brouillon. Vérifiez la valeur, puis publiez.",
+          "replace": "Utiliser {field}",
+          "remove": "Aucun champ ne contient cette information. Supprimez la condition ou choisissez un autre champ.",
+          "banner": "Certaines conditions utilisent des champs qui n'existent pas : {fields}.",
+          "review": "Vérifier"
+        }
       },
       "documentItemsEditor": {
         "hint": "Chaque élément devient une demande dans le portail.",
@@ -11552,7 +11575,11 @@
         "scoreRejectionApprovalRequired": "Une automatisation ne peut pas refuser un candidat ni effacer ses données sur la base d’un score ou d’une recommandation d’évaluation sans l’approbation d’une personne. Ajoutez une étape d’approbation entre le score et cette action.",
         "actionUnavailable": "{action} n’est pas disponible pour l’exécution.",
         "actionIssue": "Action {index} : {message}",
-        "graphInvalid": "Le graphe du workflow n'est pas valide : {detail}"
+        "graphInvalid": "Le graphe du workflow n'est pas valide : {detail}",
+        "conditionFieldReplaced": "Le champ de condition {field} n'existe pas. Utilisez {replacement}.",
+        "conditionFieldUnknown": "Le champ de condition {field} n'existe pas. Supprimez la condition.",
+        "conditionValueMissing": "Choisissez une valeur pour la condition sur {field}.",
+        "conditionOperatorUnsupported": "{field} est une liste. Utilisez un opérateur comme « inclut » ou « est défini »."
       },
       "lifecycle": {
         "stages": {
@@ -12932,7 +12959,9 @@
           "wouldRunClock": "S’exécuterait ici. L’horloge virtuelle a avancé de {minutes} min. Aucun effet externe n’a été produit.",
           "wouldRun": "S’exécuterait ici. Aucun effet externe n’a été produit.",
           "actionUnavailable": "Le graphe contient une action indisponible dans cet environnement d’exécution.",
-          "sampleFilterMismatch": "L’événement d’exemple n’a pas passé le filtre du déclencheur."
+          "sampleFilterMismatch": "L’événement d’exemple n’a pas passé le filtre du déclencheur.",
+          "deadFieldNever": "{field} n'existe pas : cette condition n'est jamais remplie.",
+          "deadFieldAlways": "{field} n'existe pas : cette condition est toujours remplie."
         },
         "noCandidateToPreview": "Aucun candidat trouvé pour l’aperçu.",
         "candidateNotFound": "Candidat introuvable.",

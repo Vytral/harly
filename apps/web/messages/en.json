@@ -3869,7 +3869,8 @@
         "close": "Close",
         "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
         "noRecipesTitle": "No automations yet",
-        "browseTemplates": "Browse templates"
+        "browseTemplates": "Browse templates",
+        "deadCondition": "Has a condition that can never work as written. Open it to fix it."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Needs your approval",
@@ -4013,7 +4014,29 @@
         "candidateSource": "Candidate source",
         "scorePlaceholder": "Score (0-100)",
         "listPlaceholder": "one, two, three",
-        "valuePlaceholder": "Value"
+        "valuePlaceholder": "Value",
+        "stageKinds": {
+          "applied": "Applied",
+          "screening": "Screening",
+          "interview": "Interview",
+          "offer": "Offer",
+          "hired": "Hired",
+          "rejected": "Rejected",
+          "withdrawn": "Withdrawn",
+          "custom": "Custom"
+        },
+        "anyStageOfKind": "Any stage of this kind",
+        "specificStage": "A specific job's stage",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} does not exist, so this condition can never match.",
+          "always": "{field} does not exist, so it is always empty and this condition always matches.",
+          "draftOnly": "Replacing changes the draft only. Check the value, then publish.",
+          "replace": "Use {field} instead",
+          "remove": "No field holds this information. Remove the condition or choose another field.",
+          "banner": "Some conditions use fields that do not exist: {fields}.",
+          "review": "Review"
+        }
       },
       "documentItemsEditor": {
         "hint": "Each item becomes a portal request.",
@@ -11552,7 +11575,11 @@
         "scoreRejectionApprovalRequired": "An automation cannot reject an applicant or erase their data based on an evaluation score or recommendation without a person's approval. Add an approval step between the score and this action.",
         "actionUnavailable": "{action} is not available to run.",
         "actionIssue": "Action {index}: {message}",
-        "graphInvalid": "The workflow graph is not valid: {detail}"
+        "graphInvalid": "The workflow graph is not valid: {detail}",
+        "conditionFieldReplaced": "The condition field {field} does not exist. Use {replacement}.",
+        "conditionFieldUnknown": "The condition field {field} does not exist. Remove the condition.",
+        "conditionValueMissing": "Choose a value for the condition on {field}.",
+        "conditionOperatorUnsupported": "{field} is a list. Use an operator such as includes or is set."
       },
       "lifecycle": {
         "stages": {
@@ -12932,7 +12959,9 @@
           "wouldRunClock": "Would run here. The virtual clock advanced {minutes} min. No external side effect was performed.",
           "wouldRun": "Would run here. No external side effect was performed.",
           "actionUnavailable": "The graph contains an action that is not available in this runtime.",
-          "sampleFilterMismatch": "The sample event did not pass the trigger filter."
+          "sampleFilterMismatch": "The sample event did not pass the trigger filter.",
+          "deadFieldNever": "{field} does not exist, so that condition never matches.",
+          "deadFieldAlways": "{field} does not exist, so that condition always matches."
         },
         "noCandidateToPreview": "No candidate found to preview.",
         "candidateNotFound": "Candidate not found.",

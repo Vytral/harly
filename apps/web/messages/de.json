@@ -3869,7 +3869,8 @@
         "close": "Schließen",
         "recipeCount": "{count, plural, one {# Rezept} other {# Rezepte}}",
         "noRecipesTitle": "Noch keine Automatisierungen",
-        "browseTemplates": "Vorlagen durchsuchen"
+        "browseTemplates": "Vorlagen durchsuchen",
+        "deadCondition": "Enthält eine Bedingung, die so nie funktionieren kann. Zum Beheben öffnen."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Braucht deine Freigabe",
@@ -4013,7 +4014,29 @@
         "candidateSource": "Kandidatenquelle",
         "scorePlaceholder": "Score (0–100)",
         "listPlaceholder": "eins, zwei, drei",
-        "valuePlaceholder": "Wert"
+        "valuePlaceholder": "Wert",
+        "stageKinds": {
+          "applied": "Beworben",
+          "screening": "Vorauswahl",
+          "interview": "Vorstellungsgespräch",
+          "offer": "Angebot",
+          "hired": "Eingestellt",
+          "rejected": "Abgelehnt",
+          "withdrawn": "Zurückgezogen",
+          "custom": "Benutzerdefiniert"
+        },
+        "anyStageOfKind": "Jede Phase dieser Art",
+        "specificStage": "Phase einer bestimmten Stelle",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} gibt es nicht, daher kann diese Bedingung nie zutreffen.",
+          "always": "{field} gibt es nicht, ist also immer leer, und diese Bedingung trifft immer zu.",
+          "draftOnly": "Das Ersetzen ändert nur den Entwurf. Prüfe den Wert und veröffentliche dann.",
+          "replace": "Stattdessen {field} verwenden",
+          "remove": "Kein Feld enthält diese Information. Entferne die Bedingung oder wähle ein anderes Feld.",
+          "banner": "Einige Bedingungen verwenden Felder, die es nicht gibt: {fields}.",
+          "review": "Prüfen"
+        }
       },
       "documentItemsEditor": {
         "hint": "Jeder Eintrag wird zu einer Portal-Anfrage.",
@@ -11552,7 +11575,11 @@
         "scoreRejectionApprovalRequired": "Eine Automatisierung darf Bewerbende nicht ohne Freigabe durch eine Person aufgrund einer Bewertung oder Empfehlung ablehnen oder ihre Daten löschen. Füge zwischen der Bewertung und dieser Aktion einen Freigabeschritt hinzu.",
         "actionUnavailable": "{action} ist zum Ausführen nicht verfügbar.",
         "actionIssue": "Aktion {index}: {message}",
-        "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}"
+        "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}",
+        "conditionFieldReplaced": "Das Bedingungsfeld {field} gibt es nicht. Verwende {replacement}.",
+        "conditionFieldUnknown": "Das Bedingungsfeld {field} gibt es nicht. Entferne die Bedingung.",
+        "conditionValueMissing": "Wähle einen Wert für die Bedingung zu {field}.",
+        "conditionOperatorUnsupported": "{field} ist eine Liste. Verwende einen Operator wie „enthält“ oder „ist gesetzt“."
       },
       "lifecycle": {
         "stages": {
@@ -12932,7 +12959,9 @@
           "wouldRunClock": "Würde hier ausgeführt. Die virtuelle Uhr ist um {minutes} Min. vorgerückt. Es wurden keine externen Aktionen ausgeführt.",
           "wouldRun": "Würde hier ausgeführt. Es wurden keine externen Aktionen ausgeführt.",
           "actionUnavailable": "Der Graph enthält eine Aktion, die in dieser Laufzeit nicht verfügbar ist.",
-          "sampleFilterMismatch": "Das Beispielereignis hat den Filter des Auslösers nicht bestanden."
+          "sampleFilterMismatch": "Das Beispielereignis hat den Filter des Auslösers nicht bestanden.",
+          "deadFieldNever": "{field} gibt es nicht, daher trifft diese Bedingung nie zu.",
+          "deadFieldAlways": "{field} gibt es nicht, daher trifft diese Bedingung immer zu."
         },
         "noCandidateToPreview": "Kein Kandidat für die Vorschau gefunden.",
         "candidateNotFound": "Kandidat nicht gefunden.",
