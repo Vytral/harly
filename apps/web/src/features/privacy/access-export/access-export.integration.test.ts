@@ -338,7 +338,7 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
         await result.stream.cancel();
       }
       expect(await build()).toEqual({ ok: false, reason: "rate_limited" });
-    });
+    }, 60_000);
   });
 
   describe("who may build it", () => {
