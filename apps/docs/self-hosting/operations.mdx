@@ -58,16 +58,11 @@ work:
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
 | `mailbox-sync` | 2 minutes |
-| `team-digests` | 5 minutes (no work yet) |
-| `bulk-operations` | 10 seconds (no work yet) |
-| `imports` | 30 seconds (no work yet) |
-| `candidate-care` | 1 hour (no work yet) |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
 Each job is a `POST` to `/api/cron/<job>` (`webhooks-dispatch` is
 `/api/cron/webhooks/dispatch`) with `Authorization: Bearer $CRON_SECRET`. The
-bundled scheduler calls them all. Jobs marked *no work yet* only record that
-they ran, and `harly doctor` does not require a run from them.
+bundled scheduler calls them all.
 
 Queue rows left `processing` by a crash become eligible again after five minutes.
 Mail deliveries left `sending` beyond the reconciliation lease become

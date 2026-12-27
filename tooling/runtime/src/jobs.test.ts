@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { activeJobs, baseJobs, monitoredJobs } from "./jobs";
+import { activeJobs, baseJobs } from "./jobs";
 
 const names = (demo: boolean) => activeJobs(demo).map((job) => job.name);
 
@@ -18,7 +18,7 @@ describe("activeJobs", () => {
   it("keeps every other job in demo mode", () => {
     const demo = new Set(names(true));
     for (const job of baseJobs) {
-      if (job.name === "automations" || job.name === "domain-events") continue;
+      if (job.name === "automations" || job.name === "domain-events" || job.doesNoWorkYet) continue;
       expect(demo.has(job.name)).toBe(true);
     }
   });
@@ -28,7 +28,7 @@ describe("activeJobs", () => {
     expect(normal).toContain("automations");
     expect(normal).toContain("domain-events");
     expect(normal).not.toContain("demo-reset");
-    expect(normal).toEqual(baseJobs.map((job) => job.name));
+    expect(normal).toEqual(baseJobs.filter((job) => !job.doesNoWorkYet).map((job) => job.name));
   });
 });
 
@@ -42,15 +42,10 @@ describe("job list", () => {
     }
   });
 
-  it("schedules the 0.7.0 jobs without requiring a run from them", () => {
-    const added = ["team-digests", "bulk-operations", "imports", "candidate-care"];
+  it("does not call a job that has no work yet", () => {
+    const planned = baseJobs.filter((job) => job.doesNoWorkYet).map((job) => job.name);
     for (const demo of [false, true]) {
-      expect(activeJobs(demo).map((job) => job.name)).toEqual(expect.arrayContaining(added));
-      expect(monitoredJobs(demo).map((job) => job.name)).toEqual(
-        activeJobs(demo)
-          .map((job) => job.name)
-          .filter((name) => !added.includes(name)),
-      );
+      expect(names(demo).filter((name) => planned.includes(name))).toEqual([]);
     }
   });
 });
