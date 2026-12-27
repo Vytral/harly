@@ -39,14 +39,14 @@ export const RESUME_TEXT = [
 /** What the fake provider answers; tests replace `respond`. */
 export const fakeModel = {
   prompts: [] as string[],
-  respond: (prompt: string): string => legacyAnswer(prompt),
+  respond: legacyAnswer as (prompt: string) => string,
   reset() {
     this.prompts = [];
     this.respond = legacyAnswer;
   },
 };
 
-export function legacyAnswer(_prompt: string): string {
+export function legacyAnswer(): string {
   return JSON.stringify({
     score: 91,
     recommendation: "strong_yes",
@@ -75,7 +75,7 @@ export function promptKeys(prompt: string): string[] {
 export function verdictAnswer(verdicts: Record<string, FakeVerdict>) {
   return (prompt: string): string => {
     const keys = promptKeys(prompt);
-    if (keys.length === 0) return legacyAnswer(prompt);
+    if (keys.length === 0) return legacyAnswer();
     return JSON.stringify({
       verdicts: keys.map((key) => {
         const verdict = verdicts[key] ?? { status: "insufficient_evidence" };
