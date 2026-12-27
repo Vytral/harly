@@ -159,7 +159,7 @@ test.describe("automations builder", () => {
       .getByRole("button", { name: "Simulate workflow", exact: true })
       .click();
     await expect(
-      page.getByText(/Simulation finished: succeeded\./i),
+      page.getByText(/It would finish successfully\./i),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -518,7 +518,7 @@ test.describe("automations builder", () => {
       .getByRole("button", { name: "Simulate workflow", exact: true })
       .click();
     await expect(
-      page.getByText(/Simulation finished: succeeded\./i),
+      page.getByText(/It would finish successfully\./i),
     ).toBeVisible({ timeout: 30_000 });
   });
 
