@@ -41,11 +41,11 @@ export type CandidateExpectation = {
  * What each application's candidate is told to expect. Nothing for an
  * application that is closed, waiting on the candidate, on a job that no
  * longer takes applications, in a workspace that hides application status or
- * where the company configured nothing. Takes the signed-in candidate's masked
- * rows only.
+ * where the company configured nothing. Takes masked rows only; a caller acting
+ * for one candidate names them to get their time zone.
  */
 export async function loadCandidateExpectations<T extends ExpectationApplication>(
-  { workspaceId, candidateId }: { workspaceId: string; candidateId: string },
+  { workspaceId, candidateId }: { workspaceId: string; candidateId?: string },
   rows: readonly CandidateVisible<T>[],
   offerOf: (row: T) => ExpectationOffer,
 ): Promise<Map<string, CandidateExpectation>> {
@@ -97,11 +97,13 @@ export async function loadCandidateExpectations<T extends ExpectationApplication
     history.set(applicationId, [...(history.get(applicationId) ?? []), { toStageId, createdAt }]);
   }
 
-  const [candidate] = await db
-    .select({ timeZone: candidates.timezone })
-    .from(candidates)
-    .where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, candidateId)))
-    .limit(1);
+  const [candidate] = candidateId
+    ? await db
+        .select({ timeZone: candidates.timezone })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, candidateId)))
+        .limit(1)
+    : [];
 
   const outcome = new Set(
     stageRows

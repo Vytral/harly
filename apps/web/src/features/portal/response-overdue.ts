@@ -21,6 +21,8 @@ import { expectedBy } from "./expectations";
 import { loadCandidateExpectations } from "./expectations-data";
 import { asCandidateSees } from "./rejection-visibility";
 
+const BATCH = 500;
+
 /**
  * Tells the team, once, that an application passed the response date its
  * candidate was given. The candidate is never told it is late. The date is the
@@ -43,6 +45,7 @@ export async function notifyOverdueResponses(now = new Date(), workspaceId?: str
       jobTitle: jobs.title,
       firstName: candidates.firstName,
       lastName: candidates.lastName,
+      timeZone: candidates.timezone,
       offerShown: sql<boolean>`exists (select 1 from ${offers} where ${offers.applicationId} = ${applications.id}
         and ${offers.status} in ('sent', 'accepted', 'declined', 'expired'))`,
       offerPending: sql<boolean>`exists (select 1 from ${offers} where ${offers.applicationId} = ${applications.id}
@@ -67,60 +70,66 @@ export async function notifyOverdueResponses(now = new Date(), workspaceId?: str
       ),
     );
 
+  const byWorkspace = new Map<string, typeof due>();
+  for (const row of due) {
+    const rows = byWorkspace.get(row.workspaceId);
+    if (rows) rows.push(row);
+    else byWorkspace.set(row.workspaceId, [row]);
+  }
+
   let told = 0;
-  const byCandidate = new Map<string, typeof due>();
-  for (const row of due) byCandidate.set(row.candidateId, [...(byCandidate.get(row.candidateId) ?? []), row]);
+  for (const [workspace, all] of byWorkspace) {
+    for (let start = 0; start < all.length; start += BATCH) {
+      const rows = all.slice(start, start + BATCH);
+      const expectations = await loadCandidateExpectations(
+        { workspaceId: workspace },
+        await asCandidateSees(workspace, rows),
+        (row) => ({ shown: row.offerShown, pending: row.offerPending }),
+      );
+      for (const row of rows) {
+        const expectation = expectations.get(row.id);
+        if (!expectation?.enteredAt || expectation.days === null) continue;
+        const { by, overdue } = expectedBy({
+          enteredAt: expectation.enteredAt,
+          days: expectation.days,
+          now,
+          timeZone: resolveInterviewTimeZone(row.timeZone),
+        });
+        if (!overdue) continue;
 
-  for (const [candidateId, rows] of byCandidate) {
-    const workspace = rows[0]!.workspaceId;
-    const masked = await asCandidateSees(workspace, rows);
-    const expectations = await loadCandidateExpectations({ workspaceId: workspace, candidateId }, masked, (row) => ({
-      shown: row.offerShown,
-      pending: row.offerPending,
-    }));
-    for (const row of rows) {
-      const expectation = expectations.get(row.id);
-      if (!expectation?.enteredAt || expectation.days === null) continue;
-      const { by, overdue } = expectedBy({
-        enteredAt: expectation.enteredAt,
-        days: expectation.days,
-        now,
-        timeZone: resolveInterviewTimeZone(expectation.timeZone),
-      });
-      if (!overdue) continue;
+        // Marked after telling, and kept: dismissing the notice must not bring it back.
+        const key = `response-overdue:${row.id}:${by}`;
+        const [done] = await db
+          .select({ key: rateLimitBuckets.key })
+          .from(rateLimitBuckets)
+          .where(eq(rateLimitBuckets.key, key))
+          .limit(1);
+        if (done) continue;
 
-      // Marked after telling, and kept: dismissing the notice must not bring it back.
-      const key = `response-overdue:${row.id}:${by}`;
-      const [done] = await db
-        .select({ key: rateLimitBuckets.key })
-        .from(rateLimitBuckets)
-        .where(eq(rateLimitBuckets.key, key))
-        .limit(1);
-      if (done) continue;
-
-      const candidateName = `${row.firstName} ${row.lastName}`.trim();
-      await notify({
-        workspaceId: workspace,
-        event: {
-          kind: "team",
-          type: "candidate.reply",
-          applicationId: row.id,
-          candidateId,
-          jobId: row.jobId,
-          ...(row.ownerId ? { recipients: [row.ownerId] } : {}),
-        },
-        actorUserId: null,
-        surface: "system",
-        notificationType: "candidate.response_overdue",
-        dedupeKey: key,
-        href: `/dashboard/candidates/${candidateId}`,
-        copy: { key: "candidateResponseOverdue", values: { name: candidateName, job: row.jobTitle } },
-      });
-      await db
-        .insert(rateLimitBuckets)
-        .values({ key, count: 1, resetAt: new Date("9999-01-01T00:00:00Z") })
-        .onConflictDoNothing();
-      told += 1;
+        const candidateName = `${row.firstName} ${row.lastName}`.trim();
+        await notify({
+          workspaceId: workspace,
+          event: {
+            kind: "team",
+            type: "candidate.reply",
+            applicationId: row.id,
+            candidateId: row.candidateId,
+            jobId: row.jobId,
+            ...(row.ownerId ? { recipients: [row.ownerId] } : {}),
+          },
+          actorUserId: null,
+          surface: "system",
+          notificationType: "candidate.response_overdue",
+          dedupeKey: key,
+          href: `/dashboard/candidates/${row.candidateId}`,
+          copy: { key: "candidateResponseOverdue", values: { name: candidateName, job: row.jobTitle } },
+        });
+        await db
+          .insert(rateLimitBuckets)
+          .values({ key, count: 1, resetAt: new Date("9999-01-01T00:00:00Z") })
+          .onConflictDoNothing();
+        told += 1;
+      }
     }
   }
   return told;

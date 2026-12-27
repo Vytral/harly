@@ -13,6 +13,7 @@ vi.mock("@harly/db", () => ({
       Object.assign(async () => [{ locked: mocks.locked }], { release: mocks.release }),
   }),
 }));
+vi.mock("@/features/portal/response-overdue", () => ({ notifyOverdueResponses: async () => 0 }));
 vi.mock("@/lib/logger", () => ({ getServerLogger: () => ({ warn: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/server/cron-runs", () => ({
   startCronRun: vi.fn((job: string) => ({
@@ -21,11 +22,13 @@ vi.mock("@/server/cron-runs", () => ({
 }));
 
 import { POST as bulkOperations } from "./bulk-operations/route";
+import { POST as candidateCare } from "./candidate-care/route";
 import { POST as imports } from "./imports/route";
 import { POST as teamDigests } from "./team-digests/route";
 
 const routes = {
   "bulk-operations": bulkOperations,
+  "candidate-care": candidateCare,
   imports,
   "team-digests": teamDigests,
 };
@@ -49,7 +52,7 @@ describe.each(Object.keys(routes) as Array<keyof typeof routes>)("cron %s", (job
   it("answers 200 and records the run", async () => {
     const response = await call(job, "Bearer idle-secret");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await response.json()).toMatchObject({ ok: true });
     expect(mocks.finish).toHaveBeenCalledWith(job, "succeeded");
   });
 
