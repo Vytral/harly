@@ -398,7 +398,7 @@ export function CriteriaEditor({
           {items.length === 0 ? (
             <Card className="gap-3 p-5">
               <h2 className="text-[15px] font-semibold text-near-ink">{t("empty.title")}</h2>
-              <p className="text-[13.5px] text-soft-ink">{t("empty.body")}</p>
+              <p className="text-[13.5px] text-soft-ink">{t(server.implicit.length > 0 ? "empty.body" : "empty.bodyNothingDerived")}</p>
               {server.implicit.length > 0 ? (
                 <ul className="flex flex-wrap gap-1.5">
                   {server.implicit.map((item) => (
