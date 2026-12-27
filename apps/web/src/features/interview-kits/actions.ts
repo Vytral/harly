@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { getTranslations } from "@/i18n/server";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { rateLimitResultFromError } from "@/server/api/ratelimit";
 
 import type { KitInput } from "./model";
@@ -17,6 +18,7 @@ async function run<T>(work: () => Promise<T>): Promise<KitResult<T>> {
     const t = await getTranslations("server.interviewKits.errors");
     if (error instanceof KitError) return { success: false, error: t(error.code) };
     if (rateLimitResultFromError(error)) return { success: false, error: t("rate_limited") };
+    if (isAiLimitError(error)) return { success: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     // Anything else reaches the client as a failed request, which it can retry.
     throw error;
   }

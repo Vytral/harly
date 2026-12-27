@@ -39,6 +39,7 @@ export const KNOWN_SURFACES = [
   "parse_resume_profile",
   "refine_scorecard",
   "suggest-criteria",
+  "suggest-questions",
   "suggest_scorecard_attributes",
   "summarize_notes",
   "detect_duplicates",
