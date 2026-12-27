@@ -104,7 +104,8 @@
       "markUnread": "Marquer comme non lue",
       "markRead": "Marquer comme lue",
       "deleteNotification": "Supprimer la notification",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "seeAll": "Tout voir"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -940,6 +941,10 @@
           "suppressions": {
             "title": "Adresses supprimées",
             "keywords": "rebonds, destinataires bloqués, plainte pour spam, liste de suppression"
+          },
+          "teamNotifications": {
+            "title": "Notifications par défaut de l’équipe",
+            "keywords": "notifications, récapitulatif, e-mails groupés, équipe, par défaut"
           }
         },
         "signature": {
@@ -3700,6 +3705,11 @@
         "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
         "closedSubmit": "Supprimer le brouillon maintenant"
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "settings": "Choisir ce que vous recevez",
+      "loading": "Chargement des notifications"
     }
   },
   "ui": {
@@ -4158,7 +4168,8 @@
         "uploadPrepareFailed": "Impossible de préparer l’envoi.",
         "uploadRetryFailed": "Échec de l’envoi. Réessayez.",
         "tabPreferences": "Préférences",
-        "availabilityOff": "Non disponible"
+        "availabilityOff": "Non disponible",
+        "tabNotifications": "Notifications"
       }
     },
     "applications": {
@@ -8369,18 +8380,33 @@
         "deleteAllTitle": "Supprimer toutes les notifications ?",
         "deleteAllDescription": "Votre boîte de réception est entièrement vidée. Cette action est irréversible.",
         "deleteAll": "Tout supprimer",
-        "caughtUpTitle": "Vous êtes à jour",
-        "caughtUpHelp": "Les mentions et mises à jour de votre équipe apparaîtront ici.",
         "filterLabel": "Filtrer les notifications",
         "all": "Toutes",
         "unread": "Non lues",
         "markAllRead": "Tout marquer comme lu",
-        "actions": "Actions",
         "markUnread": "Marquer comme non lue",
         "markRead": "Marquer comme lue",
         "delete": "Supprimer",
-        "noUnreadTitle": "Aucune notification non lue",
-        "noUnreadHelp": "Passez à « Toutes » pour voir les notifications passées."
+        "mentions": "Mentions",
+        "loadMore": "Afficher les plus anciennes",
+        "loadFailed": "Impossible de charger les notifications plus anciennes.",
+        "arrived": "De nouvelles notifications sont arrivées.",
+        "showArrived": "Les afficher",
+        "actionsFor": "Actions pour « {title} »",
+        "empty": {
+          "all": {
+            "title": "Vous êtes à jour",
+            "help": "Les mentions et nouvelles de votre équipe apparaîtront ici."
+          },
+          "unread": {
+            "title": "Aucune notification non lue",
+            "help": "Passez à « Toutes » pour voir les précédentes."
+          },
+          "mentions": {
+            "title": "Aucune mention pour l’instant",
+            "help": "Les notes qui vous mentionnent apparaîtront ici."
+          }
+        }
       }
     },
     "offers": {
@@ -12156,7 +12182,8 @@
         "skipped": "{count} passés",
         "changed": "{count} modifiés par d’autres",
         "reviewSkipped": "Examiner les passés",
-        "done": "Terminé"
+        "done": "Terminé",
+        "secondOpinion": "Demander un deuxième avis"
       },
       "holdSetting": {
         "title": "Délai d’annulation des refus en session d’examen",
@@ -12675,6 +12702,146 @@
           "rejection_not_told": "son e-mail de refus a été annulé",
           "status_hidden": "cet espace de travail masque le statut aux candidats",
           "not_applicable": "rien ne change pour cette personne"
+        }
+      },
+      "preferences": {
+        "category": "De quoi il s’agit",
+        "inApp": "Dans l’application",
+        "email": "E-mail",
+        "on": "Activé",
+        "off": "Désactivé",
+        "alwaysOn": "Toujours activé",
+        "modes": {
+          "now": "Immédiatement",
+          "batch": "Regroupé chaque heure",
+          "digest": "Récapitulatif quotidien",
+          "off": "Aucun e-mail",
+          "varies": "Variable"
+        },
+        "source": {
+          "workspace": "Réglage de l’espace : {value}",
+          "builtIn": "Réglage de Harly : {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Mentions",
+            "help": "Quelqu’un vous mentionne dans une note ou une automatisation vous alerte. L’e-mail d’une mention attend 5 minutes et n’est pas envoyé si vous l’avez déjà lue."
+          },
+          "assigned": {
+            "name": "Qui m’est attribué",
+            "help": "Candidatures et tâches qui vous reviennent, tâches à échéance et équipes de recrutement que vous rejoignez."
+          },
+          "new_applications": {
+            "name": "Nouvelles candidatures",
+            "help": "Quelqu’un postule à une offre que vous suivez."
+          },
+          "stage_outcome": {
+            "name": "Changements d’étape et de résultat",
+            "help": "Déplacements, embauches, refus, fiches d’évaluation et autres changements sur les candidats et les offres."
+          },
+          "interviews": {
+            "name": "Entretiens",
+            "help": "Entretiens réservés, déplacés ou annulés, rappels et demandes de report."
+          },
+          "feedback": {
+            "name": "Retours attendus",
+            "help": "Quelqu’un vous demande un retour, ou il est en retard."
+          },
+          "candidate_replies": {
+            "name": "Réponses des candidats",
+            "help": "Messages et réponses des candidats, retraits et réponses en retard."
+          },
+          "approvals": {
+            "name": "Approbations",
+            "help": "Offres d’emploi et propositions qui attendent votre approbation, et les réponses à vos demandes."
+          },
+          "documents_offers": {
+            "name": "Documents et propositions",
+            "help": "Propositions envoyées et leurs réponses, demandes de documents et signatures."
+          },
+          "delivery_privacy": {
+            "name": "Problèmes d’envoi et confidentialité",
+            "help": "E-mails non distribués, demandes liées aux données personnelles, rapports en échec et imports ou actions groupées terminés."
+          }
+        },
+        "locks": {
+          "interviews": "Les invitations et changements d’entretien sont toujours envoyés par e-mail : ils contiennent votre agenda.",
+          "inApp": "Ces notifications ne peuvent pas être désactivées dans l’application : en manquer une peut coûter un délai légal ou un candidat."
+        },
+        "title": "Ce que vous recevez",
+        "description": "Choisissez comment être informé de chaque type d’élément. Ce qui reste par défaut suit votre espace de travail ou la règle de Harly.",
+        "builtInNote": "Un réglage d’e-mail par défaut s’applique aux offres dont vous faites partie de l’équipe de recrutement, à ce qui vous cite et à ce que vous suivez. Votre propre choix s’applique à tout ce dont vous êtes informé.",
+        "followNote": "Pour suivre ou mettre en sourdine une offre ou un candidat, utilisez le bouton sur sa page.",
+        "resetAll": "Tout remettre par défaut",
+        "saved": "Réglages de notification enregistrés.",
+        "scheduler": {
+          "neverTitle": "Les e-mails groupés et les récapitulatifs ne sont pas configurés",
+          "neverBody": "La tâche planifiée qui les envoie (team-digests) n’a jamais tourné, ils ne sont donc pas proposés. Demandez à la personne qui gère votre installation de Harly.",
+          "stoppedTitle": "Les e-mails groupés et les récapitulatifs ne partent pas",
+          "stoppedBody": "La tâche planifiée team-digests n’a pas réussi depuis 30 minutes. Les e-mails retenus peuvent arriver en retard. Demandez à la personne qui gère votre installation de Harly."
+        },
+        "schedule": {
+          "title": "Quand les e-mails arrivent",
+          "description": "Réglage de Harly : récapitulatif à 08:00 tous les jours, pas d’heures calmes.",
+          "timeZone": "Fuseau horaire",
+          "zoneDefault": "Automatique ({zone})",
+          "zoneOwn": "Votre choix : {zone}.",
+          "zoneFrom": {
+            "profile": "{zone} est utilisé, d’après votre profil.",
+            "workspace": "{zone} est utilisé, le fuseau de l’espace de travail.",
+            "utc": "{zone} est utilisé : ni votre profil ni l’espace de travail n’ont de fuseau horaire."
+          },
+          "digest": "Récapitulatif",
+          "digestHelp": "Un seul e-mail avec tout ce qui vous attend. S’il n’y a rien à dire, rien n’est envoyé.",
+          "digestTime": "Envoyer à",
+          "digestDays": "Ces jours-là",
+          "nextDigest": "Prochain récapitulatif : {when} ({zone}), s’il y a quelque chose à dire.",
+          "quiet": "Heures calmes",
+          "quietHelp": "Les e-mails qui arriveraient pendant ces heures attendent leur fin. Un e-mail concernant un entretien dans moins de 24 heures n’est pas retenu. Les notifications dans l’application ne changent pas. La retenue nécessite la tâche planifiée ; sans elle, l’e-mail part aussitôt.",
+          "quietFrom": "De",
+          "quietTo": "À",
+          "quietSame": "Les heures calmes doivent commencer et finir à des heures différentes.",
+          "reset": "Revenir au planning de Harly"
+        }
+      },
+      "teamDefaults": {
+        "title": "Notifications par défaut de l’équipe",
+        "description": "Ce que les membres reçoivent pour tout ce qu’ils n’ont pas choisi eux-mêmes.",
+        "note": "Le choix d’un membre l’emporte toujours. Les réglages d’e-mail changent la façon d’écrire aux personnes, pas qui reçoit : équipe de recrutement, personnes citées et abonnés.",
+        "reset": "Revenir aux règles de Harly",
+        "saved": "Réglages d’équipe enregistrés.",
+        "conflict": "Quelqu’un d’autre a modifié ces réglages. Ils ont été rechargés ; refaites votre modification."
+      },
+      "follow": {
+        "label": "Suivre",
+        "followingLabel": "Suivi",
+        "mutedLabel": "En sourdine",
+        "follow": "Suivre",
+        "default": "Par défaut",
+        "mute": "Mettre en sourdine",
+        "mutedKeeps": "La sourdine ne coupe ni les mentions, attributions, demandes de retour, approbations, invitations à des entretiens, problèmes d’envoi, demandes de confidentialité ni les notifications qui vous sont adressées. Suivre ne donne jamais accès.",
+        "failed": "Impossible d’enregistrer.",
+        "jobMuted": "Vous avez mis en sourdine une offre à laquelle ce candidat a postulé.",
+        "jobFollowed": "Vous suivez une offre à laquelle ce candidat a postulé.",
+        "job": {
+          "following": "Vous suivez cette offre : vous en êtes informé, et recevez des e-mails selon vos réglages.",
+          "muted": "Vous avez mis cette offre en sourdine.",
+          "default": "Aucun choix : vous êtes informé si cela vous concerne."
+        },
+        "candidate": {
+          "following": "Vous suivez ce candidat : vous en êtes informé, et recevez des e-mails selon vos réglages.",
+          "muted": "Vous avez mis ce candidat en sourdine.",
+          "default": "Aucun choix : vous êtes informé si cela vous concerne."
+        },
+        "because": {
+          "job": {
+            "team": "Vous êtes informé parce que vous faites partie de l’équipe de recrutement de cette offre.",
+            "owner": "Vous êtes informé parce que vous êtes responsable d’une candidature sur cette offre."
+          },
+          "candidate": {
+            "owner": "Vous êtes informé parce que vous êtes responsable de sa candidature.",
+            "team": "Vous êtes informé parce que vous faites partie de l’équipe de recrutement."
+          }
         }
       }
     },
@@ -13616,6 +13783,104 @@
         "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé.",
         "startedBy": "{action} (lancée par {name})",
         "formerMember": "un ancien membre"
+      }
+    },
+    "feedback": {
+      "title": "Avis",
+      "sections": {
+        "label": "Sections des tâches",
+        "tasks": "Tâches",
+        "feedback": "Avis"
+      },
+      "views": {
+        "label": "Quelles demandes",
+        "owed": "À donner",
+        "asked": "Mes demandes",
+        "all": "Tout le monde"
+      },
+      "filters": {
+        "due": "Échéance",
+        "overdue": "En retard",
+        "job": "Poste",
+        "reviewer": "Évaluateur"
+      },
+      "summary": "{total, plural, one {# demande} other {# demandes}}, {overdue, plural, one {dont # en retard} other {dont # en retard}}",
+      "empty": {
+        "owed": "Vous n’avez aucun avis à donner.",
+        "asked": "Aucune de vos demandes n’est en attente.",
+        "all": "Aucun avis n’est en attente.",
+        "filtered": "Aucune demande ne correspond à ces filtres.",
+        "clear": "Effacer les filtres",
+        "hint": "Une demande quitte cette liste dès que l’évaluation est envoyée ou que la candidature est close.",
+        "filteredHint": "Modifiez ou effacez les filtres pour en voir davantage."
+      },
+      "reviewAll": "{count, plural, one {Examiner # candidature} other {Examiner # candidatures}}",
+      "loadMore": "Charger plus",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger d’autres demandes.",
+      "row": {
+        "overdue": "{days, plural, =0 {En retard} one {# jour de retard} other {# jours de retard}}",
+        "interview": "Entretien",
+        "request": "Examen de la candidature",
+        "due": "échéance le {date}",
+        "askedBy": "Demandé par {name}",
+        "onPanel": "Vous faisiez partie du jury",
+        "waitingOn": "En attente de {name}",
+        "waitingOnYou": "En attente de vous",
+        "reminders": "{count, plural, one {# rappel envoyé} other {# rappels envoyés}}",
+        "give": "Donner un avis",
+        "openKit": "Ouvrir le kit d’entretien",
+        "giveFor": "Donner un avis sur {name}",
+        "remind": "Relancer",
+        "remindFor": "Relancer {name} au sujet de {candidate}",
+        "reminded": "{name} a été relancé.",
+        "remindedAt": "Relancé {when}",
+        "justReminded": "Relancé ces dernières 24 heures",
+        "spent": "Plus de relance possible",
+        "failed": {
+          "recently": "{name} a déjà été relancé ces dernières 24 heures.",
+          "spent": "{name} a reçu toutes les relances.",
+          "unreachable": "{name} ne peut plus voir cette personne.",
+          "notFound": "Cette demande n’est plus ouverte.",
+          "notAllowed": "Vous n’avez pas le droit de relancer.",
+          "error": "La relance n’a pas pu être envoyée."
+        },
+        "cancel": "Annuler la demande",
+        "cancelFor": "Annuler la demande à {name} au sujet de {candidate}",
+        "cancelTitle": "Annuler cette demande ?",
+        "cancelDescription": "{name} n’aura plus d’avis à donner sur {candidate}.",
+        "cancelConfirm": "Annuler la demande"
+      },
+      "selection": {
+        "ask": "Demander un avis",
+        "copyLink": "Copier le lien d’examen"
+      },
+      "share": {
+        "copyLink": "Copier le lien d’examen",
+        "copied": "Lien d’examen copié.",
+        "accessHint": "Le lien ne donne aucun accès : chacun ne voit que ce que son rôle permet.",
+        "tooMany": "Un lien d’examen contient au plus {max} personnes.",
+        "copyFailed": "Impossible de copier le lien."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Demander un avis sur # candidature} other {Demander un avis sur # candidatures}}",
+        "description": "Chaque personne choisie reçoit une seule notification pour l’ensemble.",
+        "tooMany": "Choisissez au plus {max} candidatures.",
+        "who": "Qui doit répondre",
+        "loading": "Chargement…",
+        "nobodyToAsk": "Personne d’autre ne peut donner d’avis sur ces candidatures.",
+        "note": "Note (facultative)",
+        "notePlaceholder": "Faut-il les recevoir en entretien ?",
+        "due": "Échéance",
+        "cancel": "Annuler",
+        "send": "Envoyer la demande",
+        "resultTitle": "Demandé pour {done} sur {requested}",
+        "reason": {
+          "notFound": "Introuvable ou hors de votre accès.",
+          "closed": "La candidature est close.",
+          "nobody": "Aucune des personnes choisies ne peut donner d’avis dessus.",
+          "partly": "Sans demande pour : {names}"
+        }
       }
     }
   },
@@ -15815,6 +16080,9 @@
         "title": "{candidateName} a annulé son entretien",
         "body": "Pour {job}. Le créneau est de nouveau libre."
       },
+      "unavailable": {
+        "title": "Une notification sur une fiche que vous ne pouvez plus ouvrir"
+      },
       "interviewNoTimesLeft": {
         "title": "Plus de créneaux pour {candidateName}",
         "body": "Pour {job}. Élargissez la période ou ajoutez des intervieweurs."
@@ -15830,6 +16098,14 @@
       "interviewSyncFailed": {
         "title": "Échec du lien ou du calendrier pour {candidateName}",
         "body": "Pour {job}. Harly n’essaie plus. Vérifiez l’entretien."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} a demandé votre avis sur {count, plural, one {# candidature} other {# candidatures}}",
+        "body": "Ouvrez-les dans un même examen."
+      },
+      "feedbackReminder": {
+        "title": "{actor} attend votre avis sur {candidateName}",
+        "body": "{job}"
       },
       "webhookPaused": {
         "title": "Webhook suspendu",

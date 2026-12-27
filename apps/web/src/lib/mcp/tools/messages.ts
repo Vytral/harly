@@ -44,6 +44,12 @@ import {
   markNotificationUnread,
 } from "@/features/notifications/actions";
 import { getUnreadNotificationCount, listNotifications } from "@/features/notifications/data";
+import {
+  getMyNotificationPreferences,
+  setSubscription,
+  updateMyNotificationPreferences,
+  type NotificationPreferencesPatch,
+} from "@/features/comms/preferences";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requireApplicationPermission, requireCandidatePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -901,6 +907,73 @@ const updateNotificationsTool = defineMcpTool({
   },
 });
 
+const getPreferencesTool = defineMcpTool({
+  name: "messages_get_notification_preferences",
+  title: "Get my notification preferences",
+  description: `The signed-in user's notification choices by category, the workspace defaults that apply where they chose nothing, the options allowed, and the digest, quiet hours and time zone settings. ${readNotes}`,
+  group: "messages",
+  scope: "messages:read",
+  permission: null,
+  annotations: READ,
+  input: z.object({}),
+  async run() {
+    return getMyNotificationPreferences();
+  },
+});
+
+const setPreferencesTool = defineMcpTool({
+  name: "messages_set_notification_preferences",
+  title: "Change my notification preferences",
+  description:
+    "Change the signed-in user's own notification settings. Absent fields stay as they are. `categories` REPLACES every stored category choice, so read them first and send them all; a category left out follows the workspace default again. Email modes: now, batch, digest, off, only those listed in `options`. Minutes are minutes of the local day; digestDays uses 0 for Sunday; null goes back to the built-in value.",
+  group: "messages",
+  scope: "messages:send",
+  permission: null,
+  annotations: LOCAL_WRITE,
+  input: z.object({
+    categories: z
+      .record(z.string(), z.object({ inApp: z.boolean().optional(), email: z.enum(["now", "batch", "digest", "off"]).optional() }))
+      .optional()
+      .describe("Every category choice to keep, by category key, e.g. {\"mentions\":{\"email\":\"now\"}}."),
+    digestMinute: z.number().int().min(0).max(1439).optional().describe("Digest time, minutes after local midnight."),
+    digestDays: z.array(z.number().int().min(0).max(6)).min(1).max(7).nullable().optional().describe("Days a digest may leave, 0 is Sunday; null is every day."),
+    quietStart: z.number().int().min(0).max(1439).nullable().optional().describe("Start of quiet hours, minutes after local midnight; send with quietEnd."),
+    quietEnd: z.number().int().min(0).max(1439).nullable().optional().describe("End of quiet hours; send with quietStart."),
+    timezone: z.string().max(64).nullable().optional().describe("IANA time zone; null uses the profile's or the workspace's."),
+  }),
+  async run(input) {
+    // The data function validates categories and the quiet hours pair.
+    return updateMyNotificationPreferences(input as NotificationPreferencesPatch);
+  },
+});
+
+const setFollowTool = defineMcpTool({
+  name: "messages_set_follow",
+  title: "Follow or mute a job or candidate",
+  description:
+    "Follow or mute one job or one candidate for the signed-in user; state null goes back to the default. Muting does not silence mentions, assignments, feedback requests, approvals or interview invitations. Following never grants access to a record.",
+  group: "messages",
+  scope: "messages:send",
+  permission: null,
+  annotations: LOCAL_WRITE,
+  input: z.object({
+    jobId: z.uuid().optional().describe("The job; give this or candidateId."),
+    candidateId: z.uuid().optional().describe("The candidate; give this or jobId."),
+    state: z.enum(["following", "muted"]).nullable().describe("following, muted, or null for the default."),
+  }),
+  async run(input) {
+    if (Boolean(input.jobId) === Boolean(input.candidateId)) {
+      throw new McpToolError("Provide jobId or candidateId, not both.", "invalid_input");
+    }
+    await setSubscription(
+      input.jobId
+        ? { jobId: input.jobId, state: input.state }
+        : { candidateId: input.candidateId!, state: input.state },
+    );
+    return { state: input.state };
+  },
+});
+
 // ---------------------------------------------------------------- delivery log
 
 const deliveryLogTool = defineMcpTool({
@@ -983,6 +1056,9 @@ export const messagesTools: McpToolDefinition[] = [
   deleteTemplateTool,
   listNotificationsTool,
   updateNotificationsTool,
+  getPreferencesTool,
+  setPreferencesTool,
+  setFollowTool,
   deliveryLogTool,
   retryDeliveryTool,
   cancelDeliveryTool,

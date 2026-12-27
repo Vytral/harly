@@ -14,10 +14,12 @@ export function ReviewSummary({
   summary,
   onReviewSkipped,
   onExit,
+  onAskFeedback,
 }: {
   summary: Record<Outcome, number>;
   onReviewSkipped: () => void;
   onExit: () => void;
+  onAskFeedback?: () => void;
 }) {
   const t = useTranslations("features.reviewSession.summary");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -39,6 +41,11 @@ export function ReviewSummary({
         {summary.skipped > 0 ? (
           <Button variant="outline" onClick={onReviewSkipped}>
             {t("reviewSkipped")}
+          </Button>
+        ) : null}
+        {onAskFeedback ? (
+          <Button variant="outline" onClick={onAskFeedback}>
+            {t("secondOpinion")}
           </Button>
         ) : null}
         <Button onClick={onExit}>{t("done")}</Button>

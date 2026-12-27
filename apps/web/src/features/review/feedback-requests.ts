@@ -117,6 +117,41 @@ async function loadApplicationTarget(
   };
 }
 
+/**
+ * One open request per person and application: asking again refreshes it. The
+ * last reminder time stays, so asking again does not allow a second one today.
+ */
+export async function upsertFeedbackRequest(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    applicationId: string;
+    userId: string;
+    requestedById: string;
+    note: string | null;
+    dueAt: Date;
+    now: Date;
+  },
+): Promise<string> {
+  const { now, ...values } = input;
+  const [row] = await tx
+    .insert(interviewFeedbackRequests)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [interviewFeedbackRequests.applicationId, interviewFeedbackRequests.userId],
+      targetWhere: sql`${interviewFeedbackRequests.interviewId} is null and ${interviewFeedbackRequests.status} = 'pending'`,
+      set: {
+        dueAt: input.dueAt,
+        note: input.note,
+        requestedById: input.requestedById,
+        reminderCount: 0,
+        updatedAt: now,
+      },
+    })
+    .returning({ id: interviewFeedbackRequests.id });
+  return row!.id;
+}
+
 /** Who can be asked: active members who may give feedback and can see the job. */
 export async function listFeedbackReviewerOptions(input: {
   workspaceId: string;
@@ -208,49 +243,15 @@ export async function requestApplicationFeedback(
 
   await db.transaction(async (tx) => {
     for (const reviewerId of reviewerIds) {
-      // A second ask of someone with an open request refreshes it.
-      const [open] = await tx
-        .select({ id: interviewFeedbackRequests.id })
-        .from(interviewFeedbackRequests)
-        .where(
-          and(
-            eq(interviewFeedbackRequests.workspaceId, input.workspaceId),
-            eq(interviewFeedbackRequests.applicationId, application.id),
-            eq(interviewFeedbackRequests.userId, reviewerId),
-            isNull(interviewFeedbackRequests.interviewId),
-            eq(interviewFeedbackRequests.status, "pending"),
-          ),
-        )
-        .for("update")
-        .limit(1);
-      const requestId = open
-        ? (
-            await tx
-              .update(interviewFeedbackRequests)
-              .set({
-                dueAt,
-                note,
-                requestedById: input.actorUserId,
-                remindedAt: null,
-                reminderCount: 0,
-                updatedAt: now,
-              })
-              .where(eq(interviewFeedbackRequests.id, open.id))
-              .returning({ id: interviewFeedbackRequests.id })
-          )[0]!.id
-        : (
-            await tx
-              .insert(interviewFeedbackRequests)
-              .values({
-                workspaceId: input.workspaceId,
-                applicationId: application.id,
-                userId: reviewerId,
-                requestedById: input.actorUserId,
-                note,
-                dueAt,
-              })
-              .returning({ id: interviewFeedbackRequests.id })
-          )[0]!.id;
+      const requestId = await upsertFeedbackRequest(tx, {
+        workspaceId: input.workspaceId,
+        applicationId: application.id,
+        userId: reviewerId,
+        requestedById: input.actorUserId,
+        note,
+        dueAt,
+        now,
+      });
 
       await notify(
         {

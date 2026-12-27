@@ -24,11 +24,8 @@ import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
 import { resolveInterviewZone } from "./email-queue";
-import {
-  createDueFeedbackRequests,
-  listOverdueFeedbackRequests,
-  nudgeOverdueFeedback,
-} from "./feedback-requests";
+import { nudgeOverdueFeedback } from "./feedback-delivery";
+import { createDueFeedbackRequests, listOverdueFeedbackRequests } from "./feedback-requests";
 import { loadInterviewPeople } from "./participants";
 import { interviewModeTitle, interviewTypeTitle } from "./shared";
 
@@ -265,77 +262,10 @@ export async function chaseInterviewFeedback(
   let nudged = 0;
   for (const request of overdue) {
     try {
-      await nudgeOverdueFeedback(request, now);
-      // Feedback a teammate asked for from the profile is nudged in the app only;
-      // the reminder email is written around an interview.
-      const mode =
-        request.userEmail && request.interviewId && request.interviewType && request.scheduledAt
-          ? await feedbackEmailMode(request)
-          : "off";
-      if (mode !== "off" && request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
-        const tl = await getTranslations("labels.interviews");
-        const outboxId = await enqueueTeamEmail({
-          workspaceId: request.workspaceId,
-          userId: request.userId,
-          mode,
-          kind: "interview.interviewer",
-          about: {
-            type: "interview.feedback_due",
-            applicationId: request.applicationId,
-            candidateId: request.candidateId,
-          },
-          payload: {
-            recipientEmail: request.userEmail,
-            recipientName: request.userName ?? undefined,
-            action: "feedback_due",
-            candidateName: request.candidateName,
-            companyName: await companyName(request.workspaceId),
-            jobTitle: request.jobTitle,
-            interviewType: interviewTypeTitle(tl, request.interviewType),
-            interviewTypeId: request.interviewType,
-            scheduledAt: request.scheduledAt.toISOString(),
-            interviewId: request.interviewId,
-            candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
-          },
-          dedupeKey: `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
-        });
-        if (outboxId) {
-          await processEmailOutbox({ ids: [outboxId], workspaceId: request.workspaceId });
-        }
-      }
-      nudged += 1;
+      if (await nudgeOverdueFeedback(request, now)) nudged += 1;
     } catch (error) {
       log.error(error, "feedback nudge failed");
     }
   }
   return { feedbackRequests, nudged };
-}
-
-async function companyName(workspaceId: string): Promise<string> {
-  const [row] = await db
-    .select({ name: organization.name })
-    .from(organization)
-    .where(eq(organization.id, workspaceId))
-    .limit(1);
-  return row?.name ?? "";
-}
-
-async function feedbackEmailMode(request: {
-  workspaceId: string;
-  applicationId: string;
-  userId: string;
-}) {
-  const { team } = await decide({
-    workspaceId: request.workspaceId,
-    actorUserId: null,
-    surface: "system",
-    event: {
-      kind: "team",
-      type: "feedback.due",
-      applicationId: request.applicationId,
-      recipients: [request.userId],
-      panel: [request.userId],
-    },
-  });
-  return team[0]?.email.mode ?? "off";
 }

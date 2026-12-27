@@ -2,6 +2,7 @@ import { activityRailSection } from "./activity-rail";
 import { availabilitySection } from "./availability";
 import { demoPortalSection } from "./demo-portal";
 import { duplicatesSection } from "./duplicates";
+import { followSection } from "./follow";
 import { followUpsSection } from "./follow-ups";
 import { referSection } from "./refer";
 import { summarySection } from "./summary";
@@ -22,6 +23,7 @@ export type { CandidatePageContext, CandidatePageRegion } from "./types";
 export const candidateProfilePageSections = [
   tagsSection,
   referSection,
+  followSection,
   demoPortalSection,
   duplicatesSection,
   summarySection,

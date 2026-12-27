@@ -331,6 +331,8 @@
       "email_received": "Candidate replied",
       "evaluation_completed": "AI evaluation ready",
       "feedback_requested": "Feedback requested",
+      "feedback_requested_many": "Feedback requested on several candidates",
+      "feedback_reminder": "Reminder: your feedback is needed",
       "interview_feedback_due": "Feedback overdue",
       "interview_scheduled": "Interview scheduled",
       "interview_rescheduled": "Interview rescheduled",

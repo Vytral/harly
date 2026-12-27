@@ -331,6 +331,8 @@
       "email_received": "Kandidaat heeft gereageerd",
       "evaluation_completed": "AI-beoordeling klaar",
       "feedback_requested": "Feedback gevraagd",
+      "feedback_requested_many": "Feedback gevraagd over meerdere sollicitaties",
+      "feedback_reminder": "Herinnering: je feedback is nodig",
       "interview_feedback_due": "Feedback te laat",
       "interview_scheduled": "Gesprek gepland",
       "interview_rescheduled": "Gesprek verzet",
