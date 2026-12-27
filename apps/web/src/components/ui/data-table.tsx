@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { EMPTY_SELECTION, selectionReducer, type SelectionAction } from "@/components/ui/selection";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useFocusAfterDialogs } from "@/components/ui/use-focus-after-dialogs";
 import { cn } from "@/lib/utils";
 
 /**
@@ -193,6 +194,8 @@ export function FilterChip({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         size="sm"
+        // A combobox takes no name from its content.
+        aria-label={`${label}: ${display}`}
         data-active={active || undefined}
         className={cn(chipBase, "w-auto", active && "border-near-ink", className)}
       >
@@ -305,6 +308,13 @@ export const columnPriority = {
 
 const ROW_CONTROL_SELECTOR = "a, button, input, select, textarea, label, [role='menuitem']";
 
+/** Not for controls in the row, nor for what they render through a portal. */
+function activateRow(event: React.MouseEvent<HTMLElement>, activate: () => void) {
+  const target = event.target as Element;
+  if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROL_SELECTOR)) return;
+  activate();
+}
+
 /**
  * A row whose whole surface opens the record (mouse only: give the row a real
  * link for keyboard and screen-reader users). Clicks on controls inside the
@@ -324,16 +334,7 @@ export function DataTableRow({
   return (
     <tr
       data-state={selected ? "selected" : undefined}
-      onClick={
-        onActivate
-          ? (event) => {
-              const target = event.target as Element;
-              if (!event.currentTarget.contains(target)) return;
-              if (target.closest(ROW_CONTROL_SELECTOR)) return;
-              onActivate();
-            }
-          : undefined
-      }
+      onClick={onActivate ? (event) => activateRow(event, onActivate) : undefined}
       className={cn(dataTr, onActivate && "cursor-pointer", className)}
     >
       {children}
@@ -382,19 +383,39 @@ export function BulkActionBar({
     const timer = setTimeout(() => setMounted(false), 140);
     return () => clearTimeout(timer);
   }, [count, mounted]);
+  // Where focus was before it entered the bar, which goes away with the selection.
+  const cameFrom = useRef<HTMLElement | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (count > 0 || !mounted) return;
+    const active = document.activeElement;
+    if (active === document.body || bar.current?.contains(active)) {
+      if (cameFrom.current?.isConnected) cameFrom.current.focus();
+    }
+  }, [count, mounted]);
   if (!mounted) return null;
   const open = count > 0;
   return (
+    <>
+    {/* On a phone the bar is tall: leave room to scroll the last row above it. */}
+    <div aria-hidden data-shell-chrome className="h-48 sm:hidden" />
     <div
       data-shell-chrome
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+var(--tabbar-offset,0px))] z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-offset,0px)+0.75rem)] z-40 flex justify-center px-4 sm:bottom-[calc(var(--tabbar-offset,0px)+1.5rem)]"
     >
       <div
+        ref={bar}
         role="toolbar"
         aria-label={t("bulkActions")}
         data-state={open ? "open" : "closed"}
+        onFocus={(event) => {
+          const from = event.relatedTarget;
+          if (from instanceof HTMLElement && !event.currentTarget.contains(from) && !from.closest("[role='dialog'], [role='alertdialog'], [role='menu']")) {
+            cameFrom.current = from;
+          }
+        }}
         className={cn(
-          "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-[22px] bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
+          "pointer-events-auto flex max-h-[40dvh] max-w-full flex-wrap items-center gap-1 overflow-y-auto rounded-[22px] bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
           open
             ? "animate-in fade-in slide-in-from-bottom-2 duration-200"
             : "pointer-events-none animate-out fade-out slide-out-to-bottom-2 fill-mode-forwards duration-[140ms] motion-reduce:invisible",
@@ -416,6 +437,7 @@ export function BulkActionBar({
         </BulkAction>
       </div>
     </div>
+    </>
   );
 }
 
@@ -453,6 +475,8 @@ export type Selection = {
   /** Send the filter instead of ids to the server while this is true. */
   allMatching: boolean;
   selectAllMatching(): void;
+  /** Exactly these rows, which may have been loaded since the last render. */
+  select(ids: readonly string[]): void;
   /** Ready for `BulkActionBar`; undefined unless `total` was given. */
   selectAll: SelectAllMatching | undefined;
 };
@@ -487,6 +511,7 @@ export function useSelection(
     clear: () => dispatch({ type: "clear" }),
     allMatching: state.allMatching,
     selectAllMatching,
+    select: (next) => dispatch({ type: "select", ids: next }),
     selectAll:
       total === undefined
         ? undefined
@@ -517,6 +542,8 @@ export type DataTableProps<Row> = {
   rowLabel(row: Row): string;
   /** A real link around the first column. */
   rowHref?(row: Row): Route;
+  /** A click anywhere on the row that is not on a control (mouse only). */
+  onRowClick?(row: Row): void;
   columns: Column<Row>[];
   selection?: Selection;
   sort?: Sort;
@@ -539,6 +566,7 @@ export function DataTable<Row>({
   rowId,
   rowLabel,
   rowHref,
+  onRowClick,
   columns,
   selection,
   sort,
@@ -553,6 +581,17 @@ export function DataTable<Row>({
   const t = useTranslations("ui.dataTable");
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(-1);
+  useFocusAfterDialogs(root);
+
+  // "Load more" leaves with the last page; the keyboard stays at the end of the list.
+  const backToTop = useRef<HTMLButtonElement>(null);
+  const askedForMore = useRef(false);
+  const hasMore = loadMore?.hasMore ?? false;
+  useEffect(() => {
+    if (hasMore || !askedForMore.current) return;
+    askedForMore.current = false;
+    if (document.activeElement === document.body) backToTop.current?.focus({ preventScroll: true });
+  }, [hasMore]);
 
   /** The row as laid out at this width: the table or the mobile list. */
   const rowElement = useCallback((position: number) => {
@@ -617,7 +656,8 @@ export function DataTable<Row>({
         </div>
       ) : (
         <>
-          <div className={cn("overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
+          {/* `relative` keeps screen-reader-only header text inside the scroll box. */}
+          <div className={cn("relative overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
             <table aria-label={label} className={dataTable}>
               <thead>
                 <tr>
@@ -675,7 +715,8 @@ export function DataTable<Row>({
                       data-state={selected ? "selected" : undefined}
                       tabIndex={-1}
                       onFocus={() => setIndex(position)}
-                      className={cn(dataTr, "outline-none focus-visible:bg-row-wash")}
+                      onClick={onRowClick ? (event) => activateRow(event, () => onRowClick(row)) : undefined}
+                      className={cn(dataTr, "outline-none focus-visible:bg-row-wash", onRowClick && "cursor-pointer")}
                     >
                       {selection ? (
                         <td className={cn(dataTd, "w-12")}>
@@ -736,7 +777,12 @@ export function DataTable<Row>({
                     data-row-index={position}
                     tabIndex={-1}
                     onFocus={() => setIndex(position)}
-                    className={cn("flex items-start gap-3 px-4 py-3", selection?.isSelected(id) && "bg-lime-wash")}
+                    onClick={onRowClick ? (event) => activateRow(event, () => onRowClick(row)) : undefined}
+                    className={cn(
+                      "flex items-start gap-3 px-4 py-3",
+                      onRowClick && "cursor-pointer",
+                      selection?.isSelected(id) && "bg-lime-wash",
+                    )}
                   >
                     {selection ? (
                       <SelectionCheckbox
@@ -774,13 +820,16 @@ export function DataTable<Row>({
               // Stays focusable while loading so keyboard users keep their place.
               aria-disabled={loadMore.loading || undefined}
               onClick={() => {
-                if (!loadMore.loading) loadMore.onLoadMore();
+                if (loadMore.loading) return;
+                askedForMore.current = true;
+                loadMore.onLoadMore();
               }}
             >
               {loadMore.loading ? t("loadingMore") : t("loadMore")}
             </Button>
           ) : null}
           <Button
+            ref={backToTop}
             type="button"
             variant="ghost"
             size="sm"

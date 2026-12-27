@@ -372,16 +372,18 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await invite();
       await invite({}, { fixture: other, userId: second });
       await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:%'`);
-      // The sweep covers every workspace, those of suites running beside this
-      // one included: one place for each, so the first one's second has none.
-      const [{ workspaces }] = (await db.execute(
-        sql`select count(distinct "workspace_id")::int as "workspaces" from "interview_invitations" where "status" = 'open'`,
-      )) as unknown as [{ workspaces: number }];
-      await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: workspaces });
-      const reminded = async (workspaceId: string) =>
-        (await outbox("interview.invitation", workspaceId)).filter((entry) => (entry.payload as { reminder?: boolean }).reminder).length;
-      expect(await reminded(other.workspaceId)).toBe(1);
-      expect(await reminded(fx.workspaceId)).toBe(1);
+      await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: 1_000 });
+      const remindedAt = async (workspaceId: string) =>
+        (await outbox("interview.invitation", workspaceId))
+          .filter((entry) => (entry.payload as { reminder?: boolean }).reminder)
+          .map((entry) => entry.createdAt.getTime())
+          .sort((a, b) => a - b);
+      const mine = await remindedAt(fx.workspaceId);
+      const [theirs, ...more] = await remindedAt(other.workspaceId);
+      expect(more).toEqual([]);
+      expect(mine).toHaveLength(2);
+      // The other workspace has its turn before this one has its second.
+      expect(theirs).toBeLessThan(mine[1]!);
     });
   });
 

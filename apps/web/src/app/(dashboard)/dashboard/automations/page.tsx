@@ -38,14 +38,14 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AutomationsPage({
   searchParams,
 }: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (isDemoMode()) {
     return <AutomationsDemo />;
   }
 
   const workspace = await requirePagePermission("automations:manage");
-  const params = (await searchParams) ?? {};
+  const params = await searchParams;
   const one = (key: string) => {
     const value = params[key];
     return (Array.isArray(value) ? value[0] : value) || undefined;
