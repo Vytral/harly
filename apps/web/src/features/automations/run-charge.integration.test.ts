@@ -104,6 +104,8 @@ describe.skipIf(!runPipelineIntegration)("the per-minute charge of a triggered r
     const created = await create("one");
     if (created.kind !== "created") throw new Error("not created");
     expect(await charged()).toBe(1);
+    // Due by this process's clock too, which may trail the database's.
+    await db.update(workflowRuns).set({ nextAttemptAt: new Date(Date.now() - 1_000) }).where(eq(workflowRuns.id, created.runId));
     await dispatchDueWorkflowRuns();
     expect(await statusOf(created.runId)).toBe("succeeded");
     expect(await charged()).toBe(1);
