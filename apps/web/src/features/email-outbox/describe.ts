@@ -18,6 +18,10 @@ const KIND_KEYS: Record<string, string> = {
   "interview.scheduled": "interviewScheduled",
   "interview.rescheduled": "interviewRescheduled",
   "interview.canceled": "interviewCanceled",
+  "interview.invitation": "interviewInvitation",
+  "interview.reminder": "interviewReminder",
+  "interview.link.ready": "interviewLinkReady",
+  "interview.times.needed": "interviewTimesNeeded",
   "offer.extended": "offerExtended",
   "offer.reminder": "offerReminder",
   "offer.withdrawn": "offerWithdrawn",
@@ -30,6 +34,7 @@ const KIND_KEYS: Record<string, string> = {
   "candidate.bulk": "candidateBulk",
   "application.repeated.candidate": "applicationAlreadyReceived",
   "candidate.entry.link": "candidateFirstEntryLink",
+  "application.draft.candidate": "applicationDraftLink",
   "team.digest": "teamDigest",
 };
 

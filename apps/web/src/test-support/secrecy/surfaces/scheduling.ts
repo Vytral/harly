@@ -24,6 +24,8 @@ async function invitations(world: World) {
   const { db, interviewInvitations } = await import("@harly/db");
   return db
     .select({
+      status: interviewInvitations.status,
+      moves: interviewInvitations.rescheduleCount,
       note: interviewInvitations.candidateNote,
       zone: interviewInvitations.candidateTimeZone,
     })
@@ -41,7 +43,75 @@ export const invitationEmailSurface = defineSurface({
   observe: async (world) => (await world.deliver()).filter(isInvitationMail),
 });
 
+/** What the cron jobs do to a candidate's invitations without anyone asking. */
+const upkeepSurface = defineSurface({
+  name: "invitation reminders, expiry and unfinished bookings",
+  covers: { emails: ["interview.invitation", "interview.scheduled", "interview.link.ready"] },
+  reveals: "after",
+  acts: true,
+  observe: async (world) => {
+    await forgetRateLimits();
+    const { and, eq } = await import("drizzle-orm");
+    const { db, interviewInvitations, interviews, notifications } = await import("@harly/db");
+    const { completeBookingEffects, sendLinkReadyEmails } = await import("@/features/interviews/effects-sweep");
+    const { expireInvitations, remindUnbookedInvitations } = await import("@/features/scheduling/upkeep");
+    const only = { workspaceId: world.workspaceId };
+    const mine = eq(interviewInvitations.workspaceId, world.workspaceId);
+    const earlier = new Set((await world.deliver()).map(key));
+    const fresh = async () => (await world.deliver()).filter((mail) => !earlier.has(key(mail)));
+
+    const open = await db.select().from(interviewInvitations).where(and(mine, eq(interviewInvitations.status, "open")));
+    const reminded = await remindUnbookedInvitations({ only });
+    const effects = await completeBookingEffects({ only });
+    // The provider makes the link after that confirmation has gone.
+    await fresh();
+    await db
+      .update(interviews)
+      .set({ meetLink: "https://meet.example.test/room", jitsiRoom: "room" })
+      .where(and(eq(interviews.id, world.ids.interview), eq(interviews.status, "scheduled")));
+    await db.update(interviews).set({ source: "self_booked" }).where(eq(interviews.id, world.ids.interview));
+    const linkReady = await sendLinkReadyEmails({ only });
+    const mail = await fresh();
+
+    const expired = await expireInvitations({ only, now: new Date(Date.now() + 11 * 86_400_000) });
+    const seen = await page(world.bookingToken);
+    const told = (
+      await db.select({ type: notifications.type }).from(notifications).where(eq(notifications.workspaceId, world.workspaceId))
+    ).filter((notice) => notice.type === "interview.invitation_expired");
+    // The surfaces after this one find the link as it was.
+    for (const invitation of open) {
+      await db
+        .update(interviewInvitations)
+        .set({ status: "open" })
+        .where(and(eq(interviewInvitations.id, invitation.id), eq(interviewInvitations.status, "expired")));
+    }
+    return { reminded, effects, linkReady, mail, expired, seen, told };
+  },
+});
+
+/** What is on file and what left because of one press on a booked interview. */
+async function booking(world: World, act: (seen: { interviewId: string; startsAt: string }) => Promise<unknown>) {
+  await forgetRateLimits();
+  const { asc, eq } = await import("drizzle-orm");
+  const { db, interviews } = await import("@harly/db");
+  const [interview] = await db.select().from(interviews).where(eq(interviews.id, world.ids.interview));
+  const earlier = new Set((await world.deliver()).map(key));
+  const result = await act({ interviewId: interview!.id, startsAt: interview!.scheduledAt.toISOString() });
+  return {
+    result,
+    after: await page(world.bookedToken),
+    invitations: await invitations(world),
+    interviews: await db
+      .select({ scheduledAt: interviews.scheduledAt, status: interviews.status })
+      .from(interviews)
+      .where(eq(interviews.workspaceId, world.workspaceId))
+      .orderBy(asc(interviews.scheduledAt)),
+    mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
+  };
+}
+
 export const schedulingSurfaces: Surface[] = [
+  upkeepSurface,
   defineSurface({
     name: "booking page and its times",
     covers: { routes: ["schedule/[token]/page.tsx"] },
@@ -99,6 +169,58 @@ export const schedulingSurfaces: Surface[] = [
           // Only what the portal would show: a held rejection's notice is dated ahead.
           .where(and(eq(candidatePortalNotifications.workspaceId, world.workspaceId), portalNotificationIsVisible()))
           .orderBy(asc(candidatePortalNotifications.createdAt)),
+        mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
+      };
+    },
+  }),
+  defineSurface({
+    name: "moving a booked interview",
+    covers: { actions: ["app/schedule/[token]/actions#rescheduleSlotAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      const { loadPublicInvitation } = await import("@/features/scheduling/public");
+      const { rescheduleSlotAction } = await import("@/app/schedule/[token]/actions");
+      await forgetRateLimits();
+      const seen = await loadPublicInvitation(world.bookedToken);
+      const offered = seen.state === "booked" ? seen.change.slots : [];
+      // A closed link is still pressed, with a time the page no longer offers.
+      const to = offered.at(-1) ?? new Date(Date.now() + 3 * 86_400_000).toISOString();
+      return {
+        offered,
+        ...(await booking(world, (held) =>
+          rescheduleSlotAction(world.bookedToken, { ...held, to, timeZone: "America/New_York", reason: "Dentist" }),
+        )),
+      };
+    },
+  }),
+  defineSurface({
+    name: "asking the team for a change",
+    covers: { actions: ["app/schedule/[token]/actions#askForChangeAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      const { askForChangeAction } = await import("@/app/schedule/[token]/actions");
+      return booking(world, (held) => askForChangeAction(world.bookedToken, { ...held, note: "Friday?" }));
+    },
+  }),
+  defineSurface({
+    name: "cancelling and booking again",
+    covers: { actions: ["app/schedule/[token]/actions#cancelSlotAction"] },
+    reveals: "after",
+    acts: true,
+    observe: async (world) => {
+      const { bookSlotAction, cancelSlotAction } = await import("@/app/schedule/[token]/actions");
+      const { loadPublicInvitation } = await import("@/features/scheduling/public");
+      const canceled = await booking(world, (held) => cancelSlotAction(world.bookedToken, { ...held, reason: "Not now" }));
+      await forgetRateLimits();
+      const seen = await loadPublicInvitation(world.bookedToken);
+      const startsAt = seen.state === "open" ? seen.slots.at(-1)! : new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const earlier = new Set((await world.deliver()).map(key));
+      return {
+        canceled,
+        rebooked: await bookSlotAction(world.bookedToken, { startsAt, timeZone: "Europe/Madrid" }),
+        page: await page(world.bookedToken),
         mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
       };
     },

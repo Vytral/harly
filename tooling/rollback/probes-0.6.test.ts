@@ -208,6 +208,14 @@ describe("previous release on a newer database", () => {
       return { deliveriesToPausedEndpoint: await count(sql`select count(*) n from webhook_deliveries where endpoint_id = ${u("903")}`) };
     });
 
+    await probe("api.selfBookedInterview", async () => {
+      const { eq } = await import("drizzle-orm");
+      const { interviews } = await import("@harly/db");
+      const { serializeInterview } = await import("@/features/interviews/serialize");
+      const [interview] = await db.select().from(interviews).where(eq(interviews.id, u("801")));
+      return serializeInterview(interview!).source;
+    });
+
     await probe("cron.interviewSync", async () => {
       const { claimDueInterviewSyncs } = await import("@/lib/interviews/sync-ledger");
       const { retryInterviewSyncForWorkspace } = await import("@/features/interviews/sync-retry");

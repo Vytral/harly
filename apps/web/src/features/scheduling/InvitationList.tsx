@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ const TONES: Record<InvitationStaffState, StatusPillTone> = {
   booked: "success",
   expired: "neutral",
   revoked: "neutral",
+  canceled: "warning",
   on_hold: "warning",
   closed: "neutral",
 };
@@ -41,7 +43,8 @@ export function InvitationList({
   const [editing, setEditing] = useState<InvitationView>();
   const [revoking, setRevoking] = useState<InvitationView>();
   const [busy, setBusy] = useState<string>();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const timeZone = useViewerTimeZone();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
 
   async function act(id: string, work: () => Promise<void>) {
     setBusy(id);
@@ -90,6 +93,9 @@ export function InvitationList({
                           expires: date.format(new Date(invitation.expiresAt)),
                         })}
                   </p>
+                  {invitation.rescheduleCount > 0 ? (
+                    <p className="text-sm text-soft-ink">{t("movedByCandidate", { count: invitation.rescheduleCount })}</p>
+                  ) : null}
                   {invitation.note ? (
                     <p className="whitespace-pre-line text-sm text-near-ink [overflow-wrap:anywhere]">
                       {t("candidateNote", { note: invitation.note })}

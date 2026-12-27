@@ -1,3 +1,4 @@
+import { DATABASE_PARAMS } from "@/lib/sanitize-error";
 import "server-only";
 
 import { HIDDEN_EVALUATION_NOTE, hiddenScoreApplicationIds } from "@/features/evaluations/blind";
@@ -430,13 +431,10 @@ const resolveAutomationResourcesInputSchema = z.object({
 });
 
 function safeAutomationToolError(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message.slice(0, 600);
-  }
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string" && message.trim())
-      return message.slice(0, 600);
+  // Read by the model and kept in the conversation: no database values in it.
+  const message = (error as { message?: unknown } | null)?.message;
+  if (typeof message === "string" && message.trim()) {
+    return message.replace(DATABASE_PARAMS, "").slice(0, 600);
   }
   return "The automation operation failed without a recoverable diagnostic.";
 }

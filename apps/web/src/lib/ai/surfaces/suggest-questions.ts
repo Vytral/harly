@@ -1,6 +1,7 @@
 import "server-only";
 
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 import { z } from "zod";
 
 import {
@@ -8,9 +9,8 @@ import {
   withOutputLanguage,
   wrapUntrusted,
 } from "@/lib/ai/prompts/guardrails";
+import { meteredModel } from "@/lib/ai/metered";
 import type { AiModelConfig } from "@/lib/ai/providers";
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
 
 const SYSTEM_PROMPT =
   "You help an interviewer prepare. For each criterion, propose up to 3 open, " +
@@ -34,24 +34,21 @@ export async function suggestQuestionsWithAI(
     criteria: Array<{ key: string; label: string; guidance: string | null }>;
     workspaceId: string;
     userId: string;
+    jobId: string;
   },
 ): Promise<z.infer<typeof schema>["items"]> {
-  const { output, usage } = await generateText({
-    model: getModel(config),
+  const { output } = await generateText({
+    model: meteredModel(config, {
+      surface: "suggest-questions",
+      workspaceId: input.workspaceId,
+      userId: input.userId,
+      jobId: input.jobId,
+    }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the criteria"),
     prompt: wrapUntrusted("CRITERIA", JSON.stringify({ job: input.title, criteria: input.criteria }), {
       maxChars: 8000,
     }),
     output: Output.object({ schema }),
-  });
-  recordAiUsage({
-    surface: "suggest-questions",
-    provider: config.provider,
-    modelId: config.modelId,
-    workspaceId: input.workspaceId,
-    userId: input.userId,
-    promptTokens: usage?.inputTokens ?? 0,
-    completionTokens: usage?.outputTokens ?? 0,
   });
   return output.items;
 }

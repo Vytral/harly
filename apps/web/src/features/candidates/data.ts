@@ -21,7 +21,8 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { getTranslations } from "@/i18n/server";
+import { getLocale, getTranslations } from "@/i18n/server";
+import { normalizeTimeZone } from "@/features/reports/window";
 import { db, effectiveStageKind } from "@harly/db";
 import {
   activityEvents,
@@ -50,6 +51,7 @@ import {
   offers,
   signatureEnvelopes,
   user as authUsers,
+  workspaceSettings,
 } from "@harly/db";
 import type {
   CandidateEducationEntry,
@@ -253,6 +255,8 @@ export type CandidateAiEvaluationItem = {
   id: string;
   applicationId: string;
   source: "ai" | "rules";
+  /** The rules scored it because the monthly AI token limit was reached. */
+  aiLimited?: boolean;
   engineVersion: string;
   rubricVersion: string;
   evidenceCoverage: number | null;
@@ -1274,6 +1278,7 @@ export async function getCandidateProfile(candidateId: string) {
       updatedAt: aiEvaluations.updatedAt,
       impactHighlightsSnapshot: aiEvaluations.impactHighlightsSnapshot,
       criterionDetailsSnapshot: aiEvaluations.criterionDetailsSnapshot,
+      evaluationMetadataSnapshot: aiEvaluations.evaluationMetadataSnapshot,
     })
     .from(aiEvaluations)
     .where(
@@ -1288,6 +1293,9 @@ export async function getCandidateProfile(candidateId: string) {
   const hiddenEvaluations = await hiddenScoreApplicationIds(
     actor,
     aiEvaluationRows.map((row) => row.applicationId),
+  );
+  const limitedByAiLimit = new Set(
+    aiEvaluationRows.filter((row) => (row.evaluationMetadataSnapshot as { aiLimitReached?: boolean } | null)?.aiLimitReached).map((row) => row.id),
   );
   const shownEvaluationIds = aiEvaluationRows
     .map((row) => row.applicationId)
@@ -1524,6 +1532,26 @@ export async function getCandidateProfile(candidateId: string) {
   const tl = await getTranslations("labels.candidates.activity");
   const ilt = await getTranslations("labels.interviews");
   const tv = await getTranslations("features.evaluationView");
+  // When an interview the candidate moved was and is, on the workspace's clock.
+  const interviewClock = visibleEvents.some((event) => event.type.startsWith("interview."))
+    ? new Intl.DateTimeFormat(await getLocale(), {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        // Named, so nobody reads the workspace's clock as their own.
+        timeZoneName: "short",
+        timeZone: normalizeTimeZone(
+          (
+            await db
+              .select({ timeZone: workspaceSettings.timezone })
+              .from(workspaceSettings)
+              .where(eq(workspaceSettings.organizationId, workspace.id))
+          )[0]?.timeZone,
+        ),
+      })
+    : null;
   const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
@@ -1714,6 +1742,7 @@ export async function getCandidateProfile(candidateId: string) {
         "interview.no_show": tl("interviewNoShow"),
         "interview.confirmed": tl("interviewConfirmed"),
         "interview.reschedule_requested": tl("interviewRescheduleRequested"),
+        "interview.effects_failed": tl("interviewEffectsFailed"),
       };
       const meta = isRecord(event.metadata) ? event.metadata : null;
       const interviewType =
@@ -1731,12 +1760,28 @@ export async function getCandidateProfile(candidateId: string) {
         ? interviewModeLabel(interviewMode, ilt)
         : null;
       const suffix = [typeLabel, modeLabel].filter(Boolean).join(" · ");
+      const byCandidate = meta?.via === "candidate";
+      if (byCandidate && event.type === "interview.rescheduled") {
+        interviewLabels["interview.rescheduled"] = tl("interviewMovedByCandidate");
+      }
+      if (byCandidate && event.type === "interview.canceled") {
+        interviewLabels["interview.canceled"] = tl("interviewCanceledByCandidate");
+      }
+      const at = (value: unknown) =>
+        typeof value === "string" && interviewClock ? interviewClock.format(new Date(value)) : null;
+      const from = at(meta?.from);
+      const to = at(meta?.to);
+      const history = [
+        from && to ? tl("interviewMovedFromTo", { from, to }) : from,
+        textFromMetadata(event.metadata, "candidateReason"),
+      ].filter(Boolean);
       return {
         id: event.id,
         type: event.type,
         label: suffix
           ? tl("labelWithDetail", { label: interviewLabels[event.type] ?? event.type, detail: suffix })
           : (interviewLabels[event.type] ?? event.type),
+        detail: history.join(" · ") || null,
         actorName: event.actorName,
         createdAt: event.createdAt,
       };
@@ -2013,6 +2058,7 @@ export async function getCandidateProfile(candidateId: string) {
       id: row.id,
       applicationId: row.applicationId,
       source: (row.source === "rules" ? "rules" : "ai") as "ai" | "rules",
+      aiLimited: limitedByAiLimit.has(row.id),
       engineVersion: row.engineVersion,
       rubricVersion: row.rubricVersion,
       ...(scoreFacts.get(row.applicationId) ?? {

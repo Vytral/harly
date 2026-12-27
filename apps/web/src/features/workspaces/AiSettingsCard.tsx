@@ -205,6 +205,23 @@ export function AiSettingsCard({
         </SettingRows>
       </Card>
 
+      <Card id="ai-usage" className="gap-0 overflow-hidden p-0">
+        <div className="p-6">
+          <SectionHeader
+            icon={GaugeIcon}
+            title={t("usageTitle")}
+            description={t("usageDescription")}
+            action={
+              canEdit ? (
+                <Button asChild variant="outline">
+                  <Link href={"/settings/ai/usage" as Route}>{t("usageOpen")}</Link>
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      </Card>
+
       {/* Supported providers */}
       <Card id="ai-providers" className="gap-4">
         <div className="px-6">
@@ -326,7 +343,8 @@ function AutoScoreFeatureCard({
   const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.autoScore);
 
-  const disabled = !status.enabled || !status.hasApiKey || !canEdit;
+  // The rules evaluate without a provider, so this needs edit rights only.
+  const disabled = !canEdit;
 
   function toggle(next: boolean) {
     setOptimistic(next);
@@ -346,7 +364,7 @@ function AutoScoreFeatureCard({
       <SettingRow
         icon={<GaugeIcon />}
         title={t("autoScore")}
-        description={t("autoScoreDescription")}
+        description={status.enabled && status.hasApiKey ? t("autoScoreDescription") : t("autoScoreRulesDescription")}
         control={
           <Switch id="ai-auto-score"
           checked={optimistic}
@@ -355,9 +373,7 @@ function AutoScoreFeatureCard({
               aria-label={t("autoScore")}
           />
         }
-      >
-        <LockedHint status={status} />
-      </SettingRow>
+      />
   );
 }
 

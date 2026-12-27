@@ -1,6 +1,7 @@
 import "server-only";
 
-import { Output, generateText } from "ai";
+import { Output } from "ai";
+import { generateText } from "@/lib/ai/generate";
 import { z } from "zod";
 
 import {
@@ -9,8 +10,7 @@ import {
   wrapUntrusted,
 } from "@/lib/ai/prompts/guardrails";
 import type { AiModelConfig } from "@/lib/ai/providers";
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 
 const SYSTEM_PROMPT =
   "You help a recruiter write the scoring criteria for one job. Propose 4 to 10 " +
@@ -50,10 +50,10 @@ export type ProposedCriterion = z.infer<typeof proposalSchema>["criteria"][numbe
 
 export async function suggestCriteriaWithAI(
   config: AiModelConfig,
-  input: { title: string; text: string; workspaceId: string; userId: string },
+  input: { title: string; text: string; workspaceId: string; userId: string; jobId?: string },
 ): Promise<ProposedCriterion[]> {
-  const { output, usage } = await generateText({
-    model: getModel(config),
+  const { output } = await generateText({
+    model: meteredModel(config, { surface: "suggest-criteria", workspaceId: input.workspaceId, userId: input.userId, jobId: input.jobId }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt: wrapUntrusted("JOB_POSTING", `${input.title}\n\n${input.text}`, { maxChars: 8000 }),
     output: Output.object({
@@ -61,15 +61,6 @@ export async function suggestCriteriaWithAI(
       name: "scoring_criteria",
       description: "Proposed scoring criteria for one job.",
     }),
-  });
-  recordAiUsage({
-    surface: "suggest-criteria",
-    provider: config.provider,
-    modelId: config.modelId,
-    workspaceId: input.workspaceId,
-    userId: input.userId,
-    promptTokens: usage?.inputTokens ?? 0,
-    completionTokens: usage?.outputTokens ?? 0,
   });
   if (!output) throw new Error("AI returned no criteria.");
   return output.criteria;

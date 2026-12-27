@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistant",
             "keywords": "assistant name, chatbot avatar, Harly AI, powered by"
+          },
+          "usage": {
+            "title": "AI usage and cost",
+            "keywords": "tokens, spend, consumption, price, usage by job"
+          },
+          "monthlyLimit": {
+            "title": "Monthly AI token limit",
+            "keywords": "budget, cap, quota, warning"
+          },
+          "parallelRequests": {
+            "title": "Parallel AI requests",
+            "keywords": "concurrency, speed, local model"
+          },
+          "testModel": {
+            "title": "Test the AI model",
+            "keywords": "connection, Ollama, local, check"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Say what needs to change when you reject a job.",
       "invalidInput": "That request was not valid. Refresh the page and try again.",
       "notPermitted": "You do not have permission to do that.",
-      "lastRecruiter": "A job needs at least one recruiter. Add another recruiter before removing or changing this one."
+      "lastRecruiter": "A job needs at least one recruiter. Add another recruiter before removing or changing this one.",
+      "aiLimitReached": "The monthly AI token limit is reached. An administrator can raise it under Settings, AI, Usage."
     },
     "lifecycle": {
       "reasons": {
@@ -3668,6 +3685,21 @@
         "expiredBody": "Links work for 7 days. You can ask for a new one at the same email address.",
         "renew": "Send me a new link",
         "signInInstead": "Sign in another way"
+      },
+      "resumeDraft": {
+        "validTitle": "Continue your application",
+        "validBody": "Your draft for {job} at {company}, saved on {date}.",
+        "validNote": "This link works once. If this was not you, close this page.",
+        "submit": "Continue",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link opens the draft once. You can ask for a new one at the same email address.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "You can ask for a new one at the same email address.",
+        "renew": "Send me a new link",
+        "openForm": "Open the application form",
+        "closedTitle": "This job no longer accepts applications",
+        "closedBody": "Your draft for {job} at {company} was never sent. It will be deleted on {date}.",
+        "closedSubmit": "Delete the draft now"
       }
     }
   },
@@ -4342,6 +4374,76 @@
           "cancel": "Cancel",
           "hired": "{name} was hired.",
           "failed": "Could not hire the candidate."
+        }
+      },
+      "drafts": {
+        "offline": "You're offline. What you type stays on this device; send it when you're back online.",
+        "offlineNotKept": "You're offline. Keep this page open and send when you're back online.",
+        "sentElsewhere": "You already sent this application from another tab. There is no need to send it again.",
+        "linkFailed": "We could not open the saved draft here. Ask for a new link with “Save and finish later”.",
+        "restored": "We restored what you typed on {date}. Check it before you send.",
+        "restoredFromLink": "This is the draft you saved on {date}. Check it before you send.",
+        "resumeMissing": "Your resume file is no longer available. Choose it again.",
+        "changed": {
+          "title": "The form changed since then",
+          "questions": "These questions are worded differently now, so answer them again: {questions}",
+          "removed": "{count, plural, one {# question you answered is no longer asked.} other {# questions you answered are no longer asked.}}",
+          "required": "Now required: {fields}",
+          "consent": "The privacy text was updated. Read it again before you agree."
+        },
+        "startOver": "Delete it and start over",
+        "pending": {
+          "title": "An application was started on this device",
+          "body": "It was last changed on {date}. If it is yours, enter the email address you used. If it is not, delete it.",
+          "email": "Email address you used",
+          "wrong": "That is not the address in this draft.",
+          "continue": "Continue"
+        },
+        "keptNotice": "So that a reload does not lose your answers, they are kept in this browser for up to 7 days.",
+        "notKeptNotice": "Nothing is kept on this device. A reload empties the form.",
+        "dontKeep": "Shared computer: keep nothing on this device",
+        "uploadLater": "The upload did not finish. The file stays selected and is sent with your application.",
+        "uploading": "Uploading your resume: {percent} %",
+        "uploadLabel": "Resume upload",
+        "submitOffline": "You're offline, so nothing was sent. Send again when you're back online.",
+        "submitLost": "The connection was lost. Send again: it will not create a second application.",
+        "ai": {
+          "notice": "Your resume is read by an AI provider to fill in this form.",
+          "without": "Read it without AI"
+        },
+        "review": {
+          "title": "Check what was read from your resume",
+          "readByAi": "An AI provider read these details and may have made mistakes. Nothing is filled in until you accept.",
+          "readByRules": "These details were read without AI, with simple text rules. Nothing is filled in until you accept.",
+          "use": "Use {field}",
+          "kept": "What you typed stays as it is: {fields}.",
+          "alsoSent": "Also sent with your application:",
+          "years": "{years}+ years of experience",
+          "remove": "Remove {value}",
+          "accept": "Use these details",
+          "discard": "Don't use them",
+          "announce": "Details were read from your resume. Check them before using them.",
+          "chip": "From your resume",
+          "undo": "Undo autofill"
+        },
+        "later": {
+          "title": "Save and finish later",
+          "body": "We keep a draft for 14 days and email a link that works once to {email}. Your consent, voluntary self-identification answers and photo are not saved, and the company does not see drafts.",
+          "submit": "Email me a link",
+          "sending": "Saving…",
+          "sent": "If {email} can receive it, a link is on its way. It can take a few minutes. After several requests, use the newest email.",
+          "offline": "No connection. Nothing was saved on the server; try again when you're online.",
+          "errors": {
+            "closed": "This job no longer accepts applications.",
+            "invalid": "The draft could not be saved. Check your name and email.",
+            "captcha": "Complete the verification at the end of the form, then try again.",
+            "busy": "Too many requests. Try again in an hour.",
+            "unavailable": "Links cannot be emailed right now."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {# thing left to fill in} other {# things left to fill in}}",
+          "ready": "Everything required is filled in"
         }
       }
     },
@@ -5477,7 +5579,9 @@
         "updated": "Updated <time></time>",
         "criteriaWithEvidence": "{backed} of {total} criteria backed by evidence",
         "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation.",
-        "disqualifier": "Disqualifier"
+        "disqualifier": "Disqualifier",
+        "scoredAtLimit": "Monthly AI limit reached: scored by the rules.",
+        "limitedByAiLimit": "Scored by the rules because the monthly AI token limit was reached. Check it yourself before deciding."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
@@ -8821,9 +8925,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Up to {max} applications at a time; {count} are selected.",
-        "limitNotice": "{count} applications are selected. Move, hire, reject and reactivate take up to {max} at a time.",
-        "ownerLimitNotice": "Assigning an owner takes up to {max}.",
-        "keepFirst": "Keep the first {max} selected",
         "notShown": "{count, plural, one {# not shown on screen} other {# not shown on screen}}",
         "notReopenable": "Only rejected or withdrawn applications can be reactivated."
       },
@@ -9066,7 +9167,7 @@
         "couldNotLoad": "Could not load more candidates. Try again.",
         "selectAllMatching": "Select all {count} matching",
         "selectLimit": "{count} match. Up to {max} can be selected at a time.",
-        "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time.",
+        "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time here; the list view reaches everyone.",
         "filteredDragHint": "Filtered view: a card you drop onto another goes next to it, and hidden candidates keep their order. A card dropped at the bottom goes to the end of the column, or after the last one shown if more are not loaded.",
         "partialDragHint": "Columns are partly loaded: a card dropped at the bottom goes right after the last one shown."
       }
@@ -10349,6 +10450,21 @@
           "webhooks_off": "Webhooks turned off",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased"
+        },
+        "notices": {
+          "automationPaused": "Automation \"{name}\" is paused until you upgrade again ({kind, select, trigger {trigger {detail}} reentryLimit {re-entry limit} step {step {detail}} action {action {detail}} actionVersion {action {detail} version} waitMode {wait mode {detail}} waitKind {wait kind {detail}} waitEvent {wait event {detail}} operator {operator {detail}} field {condition field {detail}} other {{detail}}}).",
+          "importsCancelled": "{count, plural, one {# unfinished import is cancelled. After upgrading again, run it again: nothing is added twice.} other {# unfinished imports are cancelled. After upgrading again, run them again: nothing is added twice.}}",
+          "receivedEmail": "0.6 cannot turn off the application confirmation email: new applicants will receive it again.",
+          "teamSender": "0.6 sends candidate email under the member's name, not the team name.",
+          "preferences": "0.6 ignores personal notification preferences: team members may receive email they had turned off.",
+          "bookingLinks": "{count, plural, one {# open booking link will not work until you upgrade again.} other {# open booking links will not work until you upgrade again.}}",
+          "candidateLinks": "{count, plural, one {# candidate email link will not work until you upgrade again.} other {# candidate email links will not work until you upgrade again.}}",
+          "bulkOperations": "{count, plural, one {# unfinished bulk operation stops until you upgrade again.} other {# unfinished bulk operations stop until you upgrade again.}}",
+          "recordsSetAside": "{count, plural, one {# record about a candidate is set aside in the database schema harly_rollback. 0.6 data exports do not include it. Erasing or anonymising a person removes theirs, it is deleted after {days} days, and if you will not upgrade again, discard it now (harly downgrade discard).} other {# records about candidates are set aside in the database schema harly_rollback. 0.6 data exports do not include them. Erasing or anonymising a person removes theirs, they are deleted after {days} days, and if you will not upgrade again, discard them now (harly downgrade discard).}}",
+          "skippedChanged": "{record}: changed or removed while on 0.6",
+          "skippedErased": "{record}: the candidate was erased or anonymised",
+          "skippedNewer": "{record}: a newer row took its place",
+          "skippedParent": "{record}: its parent was deleted"
         }
       }
     },
@@ -10439,7 +10555,11 @@
         "endpointProxyOnly": "Use this for a gateway or proxy (LiteLLM, Azure API Management) or a model server such as Ollama, LM Studio or vLLM.",
         "endpointProviderProxy": "Use this for your own proxy or gateway in front of {provider}. Hosts outside {provider}'s own domain are rejected; pick OpenAI-compatible for those.",
         "onWithModel": "On",
-        "onWithHeuristics": "On (heuristics)"
+        "onWithHeuristics": "On (heuristics)",
+        "autoScoreRulesDescription": "Scores every new application as it arrives, with the built-in rules while no model is on.",
+        "usageTitle": "Usage and limits",
+        "usageDescription": "Tokens by month, job and model, the monthly limit and a model test.",
+        "usageOpen": "View usage"
       },
       "assistantBrandingCard": {
         "saved": "Assistant saved",
@@ -11871,9 +11991,42 @@
         "noteSent": "Sent. The team will get back to you.",
         "noteFailed": "Your message was not sent. Try again.",
         "bookedTitle": "Your interview is booked",
-        "bookedBody": "We have emailed you the confirmation. To change it, reply to that email.",
+        "bookedBody": "We have emailed you the confirmation. Keep that email: its link brings you back here.",
         "downloadCalendar": "Download calendar file",
-        "googleCalendar": "Add to Google Calendar"
+        "googleCalendar": "Add to Google Calendar",
+        "movedNotice": "Your interview was moved. We are emailing you the new time.",
+        "changed": "This interview changed meanwhile. This is how it stands now.",
+        "whereYouAre": "Where you are now: {date}",
+        "changeHeading": "Change or cancel",
+        "changeUntil": "You can change it until {date}.",
+        "movesLeft": "{count, plural, one {You can move it # more time.} other {You can move it # more times.}}",
+        "chooseAnother": "Choose another time",
+        "cancelInterview": "Cancel interview",
+        "askTeam": "Send the team a note",
+        "askLabel": "What should change?",
+        "moveBody": "Your current time stays booked until you confirm a new one. The team is told, and your calendar entry is updated.",
+        "noOtherTimes": "There are no other times right now. Your interview stays as it is.",
+        "keepTime": "Keep the current time",
+        "reasonLabel": "Reason (optional, only the hiring team sees it)",
+        "changeFailed": "Something went wrong. Nothing was changed. Try again.",
+        "cancelTitle": "Cancel this interview?",
+        "cancelBodyRebook": "Your time is freed and the team is told. You can then choose a new time on this page.",
+        "cancelBodyFinal": "Your time is freed and the team is told. You will not be able to choose a new time on this page; you can send the team a note.",
+        "cancelConfirm": "Yes, cancel the interview",
+        "cancelling": "Cancelling…",
+        "keepInterview": "Keep the interview",
+        "cancelledTitle": "Your interview is cancelled",
+        "cancelledBody": "To arrange another time, send the team a note.",
+        "cancelledChoose": "Your interview was cancelled. You can choose a new time below.",
+        "refused": {
+          "not_allowed": "The time cannot be changed on this page.",
+          "too_late": "It is too close to the interview to change the time here.",
+          "limit": "This link does not allow moving the interview again."
+        },
+        "cancelRefused": {
+          "not_allowed": "It cannot be cancelled on this page.",
+          "too_late": "It is too close to the interview to cancel it here."
+        }
       },
       "invitations": {
         "tabsLabel": "Calendar views",
@@ -11922,7 +12075,8 @@
           "expired": "Expired",
           "revoked": "Revoked",
           "on_hold": "On hold (rejection pending)",
-          "closed": "No longer open"
+          "closed": "No longer open",
+          "canceled": "Cancelled by the candidate"
         },
         "fields": {
           "application": "Application",
@@ -11957,7 +12111,8 @@
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
           "failed": "Something went wrong. Try again."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}"
       }
     },
     "candidateFilters": {
@@ -12339,7 +12494,8 @@
         "add": "Add selected ({count})",
         "dismiss": "Dismiss",
         "not_configured": "No AI provider is configured. These suggestions come from the job posting.",
-        "failed": "The AI provider did not answer. These suggestions come from the job posting."
+        "failed": "The AI provider did not answer. These suggestions come from the job posting.",
+        "limit": "The monthly AI limit is reached. These suggestions come from the posting text only."
       },
       "copy": {
         "open": "Copy from another job",
@@ -12455,7 +12611,8 @@
           "application_answer": "Application answer",
           "profile": "Profile"
         },
-        "notInMaterial": "The quoted text was not found in the application."
+        "notInMaterial": "The quoted text was not found in the application.",
+        "limitReached": "The monthly AI limit is reached, so this preview used the rules."
       },
       "model": {
         "intro": "The job, criteria and candidate material exactly as an evaluation sends them. Read only. Random markers around candidate text differ on every call.",
@@ -12468,6 +12625,10 @@
         "twoCalls": "A second request may follow, with some criteria, their quotes and the surrounding text, to check that each quote supports its verdict.",
         "instructions": "Instructions",
         "request": "Request {number} of {total}"
+      },
+      "defaultNames": {
+        "experience": "Experience",
+        "education": "Education"
       }
     },
     "comms": {
@@ -13350,6 +13511,128 @@
         "keptTitle": "Kept by the undo"
       }
     },
+    "aiUsage": {
+      "title": "AI usage and limits",
+      "back": "Back to AI settings",
+      "intro": "Tokens used by this workspace. Months start at midnight in {timeZone}.",
+      "thisMonth": "This month against the limit",
+      "usedOfLimit": "{used} of {limit} tokens ({percent}%)",
+      "noLimit": "No monthly limit is set. Nothing is refused.",
+      "levelOk": "{left} tokens left. Owners and admins are told at {percent}%.",
+      "levelClose": "Close to the limit: {left} tokens left.",
+      "levelReached": "The limit is reached. New AI calls are refused until next month or until you raise it.",
+      "byMonth": "Tokens in the last 12 months",
+      "month": "Month",
+      "tokens": "Tokens",
+      "detailOf": "Detail for {month}",
+      "calls": "{count, plural, one {# model call} other {# model calls}}",
+      "evaluations": "Evaluations made",
+      "evaluationsSplit": "{ai} by the model, {rules} by the rules",
+      "atLimitCount": "Scored by rules at the limit",
+      "atLimitCountHint": "Marked on the candidate, to be checked by a person",
+      "secondCheck": "Second check of the evidence",
+      "secondCheckHint": "{percent}% of this month’s tokens",
+      "estimatedNote": "{tokens} of these tokens are estimated: the provider did not report usage (usual with local models).",
+      "reservedNote": "{tokens} tokens are held for calls that have not reported back (still running, cancelled or interrupted). They count towards the limit.",
+      "noUsage": "No AI calls in this month.",
+      "bySurface": "By feature",
+      "feature": "Feature",
+      "byModel": "By model",
+      "model": "Model",
+      "listPrice": "List price",
+      "notPriced": "Not priced",
+      "priceNote": "Estimated from the public list price of hosted models, not your invoice. Discounts, caching and taxes are not included. Local models and custom endpoints have no price here.",
+      "byJob": "By job",
+      "job": "Job",
+      "otherJobs": "Other jobs (deleted, outside your access, or below the top 10)",
+      "noJob": "Not tied to a job",
+      "callsHead": "Calls",
+      "atLimitTitle": "What happens at the limit",
+      "atLimitIntro": "Work already started finishes, so a month can end slightly above the limit.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Automatic evaluation",
+          "effect": "New applications are scored by the rules, marked as such and flagged for a person. A stored AI evaluation is not replaced."
+        },
+        "manualEvaluation": {
+          "name": "Evaluate button",
+          "effect": "The same, and the person who clicked is told why."
+        },
+        "runs": {
+          "name": "Re-evaluation runs",
+          "effect": "Pause and wait. Resume them after raising the limit or next month."
+        },
+        "automations": {
+          "name": "Automation scoring step",
+          "effect": "The step fails with the reason in the run history. No score is written."
+        },
+        "previews": {
+          "name": "Criteria previews and suggestions",
+          "effect": "Show the rules result and say the limit is reached."
+        },
+        "chat": {
+          "name": "Assistant chat",
+          "effect": "A new message is answered with a notice that the limit is reached."
+        },
+        "writing": {
+          "name": "Drafts, summaries, suggestions and matching",
+          "effect": "Do nothing and say why. You can still write it yourself."
+        },
+        "resumes": {
+          "name": "Reading resumes",
+          "effect": "The built-in parser reads them. Candidates notice nothing."
+        },
+        "duplicates": {
+          "name": "Automatic duplicate check",
+          "effect": "Skipped for applications that arrive meanwhile."
+        },
+        "test": {
+          "name": "Model test",
+          "effect": "Still works, and its tokens are counted."
+        }
+      },
+      "surfaces": {
+        "score": "Evaluations",
+        "score_preview": "Criteria previews",
+        "score_support": "Second check of the evidence",
+        "score_support_preview": "Second check in previews",
+        "chat": "Assistant chat",
+        "candidate_email_draft": "Email drafts",
+        "mailbox_summary": "Thread summaries",
+        "mailbox_reply": "Reply suggestions",
+        "parse_resume": "Resume autofill",
+        "parse_resume_profile": "Resume profile",
+        "refine_scorecard": "Feedback wording",
+        "suggest-criteria": "Criteria suggestions",
+        "suggest-questions": "Interview question suggestions",
+        "suggest_scorecard_attributes": "Scorecard suggestions",
+        "summarize_notes": "Interview note summaries",
+        "detect_duplicates": "Duplicate detection",
+        "interview_brief": "Interview briefs",
+        "job_draft": "Job drafts",
+        "screening_questions": "Screening questions",
+        "pipeline_summary": "Pipeline headline",
+        "matching_embedding": "Candidate matching",
+        "connection_test": "Model tests"
+      },
+      "settings": {
+        "limit": "Monthly token limit",
+        "limitNone": "No limit",
+        "limitHelp": "Input and output tokens together. Empty means no limit. Owners and admins are notified at {percent}% and at the limit. Changing it applies to the next call.",
+        "parallel": "Parallel requests in re-evaluation runs",
+        "parallelDefault": "Provider default",
+        "parallelHelp": "From 1 to 64. Empty uses 1 for local and custom endpoints and 4 otherwise. Only re-evaluation runs are throttled by this.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Limits saved",
+        "testHelp": "Tests the saved model with a made-up person and two made-up criteria. No candidate or job data is sent.",
+        "test": "Test model",
+        "testing": "Testing…",
+        "testOk": "Works: {seconds} s for one evaluation.",
+        "testReports": "The provider reports token usage.",
+        "testNoUsage": "The provider reports no token usage, so it will be estimated."
+      }
+    },
     "bulk": {
       "actions": {
         "move": "Move to stage",
@@ -13411,7 +13694,8 @@
           "tag": "Tag {count, plural, one {# person} other {# people}}",
           "pool": "Add {count, plural, one {# person} other {# people}}",
           "email": "Email {count, plural, one {# person} other {# people}}"
-        }
+        },
+        "moveNeedsOneJob": "These people are not all in one job. Filter the list by job, or move them from that job's pipeline."
       },
       "error": {
         "notAllowed": "You are not allowed to do this.",
@@ -13468,7 +13752,9 @@
         "view": "View results",
         "dismiss": "Dismiss: {action}",
         "undoHint": "Undo puts applications back. It does not restore withdrawn offers or canceled interviews.",
-        "undoEmailSent": "Undo is not possible because an email has already been sent."
+        "undoEmailSent": "Undo is not possible because an email has already been sent.",
+        "startedBy": "{action} (started by {name})",
+        "formerMember": "a former member"
       }
     }
   },
@@ -14682,7 +14968,11 @@
         },
         "withdrewInPortal": "Withdrew in the portal",
         "withdrewInPortalBecause": "Withdrew in the portal ({reason})",
-        "emailChanged": "Changed their email in the portal"
+        "emailChanged": "Changed their email in the portal",
+        "interviewMovedByCandidate": "Candidate moved the interview",
+        "interviewCanceledByCandidate": "Candidate cancelled the interview",
+        "interviewMovedFromTo": "{from} to {to}",
+        "interviewEffectsFailed": "Booking could not be completed"
       },
       "origin": {
         "review": "Review queue",
@@ -14700,7 +14990,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first."
+        "noUsableMethod": "At least one sign-in method must stay enabled and usable. Enable password or access codes, or finish configuring email or OAuth first.",
+        "noWayForNewCandidates": "New candidates would have no way in: without outgoing email they cannot get a password. Keep access codes or a sign-in provider enabled, or set up email."
       },
       "applicationProgress": {
         "orgFallback": "The team",
@@ -15057,7 +15348,12 @@
         "candidateBulk": "Message to candidate",
         "applicationAlreadyReceived": "Repeated application notice",
         "candidateFirstEntryLink": "New sign-in link",
-        "teamDigest": "Team digest"
+        "teamDigest": "Team digest",
+        "applicationDraftLink": "Application draft link",
+        "interviewInvitation": "Booking invitation",
+        "interviewReminder": "Interview reminder",
+        "interviewLinkReady": "Interview link ready",
+        "interviewTimesNeeded": "Other times needed"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -15628,11 +15924,48 @@
         "title": "New resume from {name}",
         "body": "Existing evaluations were not run again."
       },
+      "aiLimitWarning": {
+        "title": "AI usage has passed {percent}% of this month’s limit"
+      },
+      "aiLimitReached": {
+        "title": "The monthly AI token limit is reached"
+      },
       "bulkFinished": {
         "title": "Bulk action finished: {done} of {total} done"
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} updated several applications for {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} stopped your bulk action. What was already done stays done."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} moved their interview",
+        "body": "For {job}. The new time is on their profile."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} moved an interview while a rejection is pending",
+        "body": "For {job}. It is cancelled once they hear of the rejection. Check the time."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} cancelled their interview",
+        "body": "For {job}. The time is free again."
+      },
+      "interviewNoTimesLeft": {
+        "title": "No times left for {candidateName}",
+        "body": "For {job}. Widen the window or add interviewers."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} did not book in time",
+        "body": "The invitation for {job} has expired."
+      },
+      "interviewEffectsFailed": {
+        "title": "Booking of {candidateName} is incomplete",
+        "body": "For {job}. The confirmation or the meeting link could not be created. Check the interview."
+      },
+      "interviewSyncFailed": {
+        "title": "Meeting link or calendar failed for {candidateName}",
+        "body": "For {job}. Harly stopped retrying. Check the interview."
       }
     },
     "onboarding": {
@@ -16922,7 +17255,9 @@
         "selfId": {
           "consentRequired": "Tick the box to share your self-identification answers, or leave those questions blank.",
           "invalidAnswer": "One of the self-identification answers is not a valid option."
-        }
+        },
+        "jobClosed": "This job no longer accepts applications, so nothing was sent.",
+        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off."
       },
       "validation": {
         "urlInvalid": "Enter a valid URL.",
@@ -17571,6 +17906,15 @@
         "activity": "Has activity since the import.",
         "other_records": "Has other records added since the import."
       }
+    },
+    "aiUsage": {
+      "limitReached": "The monthly AI token limit is reached. An administrator can raise it under Settings, AI, Usage.",
+      "evaluationKept": "The monthly AI token limit is reached, so the current AI evaluation was left as it is.",
+      "invalidLimits": "Enter a whole number above zero, and 1 to 64 parallel requests.",
+      "testRateLimited": "Too many tests. Try again in a few minutes.",
+      "testNotConfigured": "Turn on an AI provider first.",
+      "testFailed": "The model did not pass: {reason}",
+      "testNoReason": "no usable answer"
     },
     "interviewKits": {
       "errors": {

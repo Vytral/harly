@@ -3555,7 +3555,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .where(eq(documents.id, documentId));
     // The scheduler must also discover this terminal document state if the
     // finalize callback committed successfully but the wake-up was lost.
-    expect(await findDueWorkflowRuns(client!.db)).toEqual(
+    expect(await findDueWorkflowRuns(client!.db, 10_000)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: runId, engineVersion: 2 }),
       ]),
@@ -3677,7 +3677,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
     expect(expiryEvent?.eventType).toBe("envelope_expired");
     // The native expiry transaction may commit before its wake callback runs.
     // The normal scheduler/worker path must still claim and resume the run.
-    expect(await findDueWorkflowRuns(client!.db)).toEqual(
+    expect(await findDueWorkflowRuns(client!.db, 10_000)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: runId, engineVersion: 2 }),
       ]),

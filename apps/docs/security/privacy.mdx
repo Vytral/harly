@@ -37,6 +37,14 @@ affected records for deletion.
   </Step>
 </Steps>
 
+### Application drafts
+
+A candidate can ask for an [unfinished application](/product/career-page#unfinished-applications)
+to be stored and emailed to them. The draft and its resume are deleted after 14
+days by the `candidate-care` job, or when the application is sent. It is keyed by
+email address: deleting or anonymizing a candidate with that address removes it,
+and a candidate data export includes it. Your team has no other view of drafts.
+
 ### What anonymization removes
 
 Automatic enforcement anonymizes the candidate instead of deleting the record.
@@ -164,13 +172,25 @@ Candidates have the right to request a copy of their data or request deletion.
 The [candidate portal](/product/candidate-portal) surfaces both controls to
 candidates directly.
 
-The export helps you answer a request. It is not a guarantee of legal
-compliance: check what your law requires and add what Harly does not hold.
+### The portal download is not a full access response
 
-### What the export contains
+Candidates download their data from the portal by themselves, at once, and
+nobody reviews it first. It is not a guarantee of legal compliance.
 
-- The profile, applications and answers, files and parsed resume data, tags,
-  consents, talent pool consent entries, and synced messages.
+It leaves out what your team wrote for itself: notes, tags, mail between
+teammates with its attachments, and other files your team uploaded. The download
+says how many messages and files were left out.
+
+A **formal access request** can cover more. Depending on the law that applies to
+you, internal opinions such as tags, notes and mail about the person may have to
+be disclosed, in whole or in part. Do not answer one with the portal download
+alone: a person with the right permission has to collect the rest, review it for
+other people's data, and send it.
+
+### What the portal download contains
+
+- The profile, applications and answers, files and parsed resume data,
+  consents, talent pool consent entries, and mail to or from them.
 - Automated evaluations and their evidence, and your team's scorecards, criterion
   reviews and decisions. Criteria appear with their name and result. Reviewers
   appear as "team member". Comments, notes, decision reasons and the guidance
@@ -181,7 +201,7 @@ compliance: check what your law requires and add what Harly does not hold.
   automations that did not run for the candidate, and the source ids of imported
   records.
 
-While the email of a rejection is still waiting to be sent, the export does not
+While the email of a rejection is still waiting to be sent, the download does not
 reveal the rejection.
 
 Not included: internal notes, tasks, the activity timeline, security logs,
@@ -200,8 +220,13 @@ When a request comes in:
     delay to the requester with a reason.
   </Step>
   <Step title="Export or delete">
-    **Export:** From the candidate record, use **Export data**. Send the export
-    to the requester through a secure channel, not unencrypted email.
+    **Export:** Harly has no single button that builds a complete file for a
+    formal request. Collect it from the dashboard: the candidate's record
+    (profile, notes, tags, evaluations, documents and activity), their
+    conversations in the inbox, the candidates CSV (needs `candidates:export`,
+    and includes tags), and the consent report (needs `dsar:manage`). Remove
+    what concerns other people, note what you withheld and why, and send it
+    through a secure channel, not unencrypted email.
 
     **Delete:** From the candidate record, use **Delete candidate**. This
     removes the record, applications, files, and personal data, including queued
@@ -308,8 +333,8 @@ changes. Before enabling:
     privacy notice before collecting applications.
   </Step>
   <Step title="Review the usage log">
-    Open **Settings → AI → Usage** periodically to confirm only expected data
-    is being sent and no unexpected features are active.
+    Open **Settings → AI → Usage and limits** periodically to confirm that only
+    the features you expect are using the model.
   </Step>
 </Steps>
 

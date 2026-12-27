@@ -17,9 +17,12 @@ function ScorecardsSection({ context }: ProfileSectionProps) {
     <>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {scorecards.length === 0
-            ? t("noEvaluations")
-            : t("evaluationCount", { count: scorecards.length })}
+          {scorecards.length > 0
+            ? t("evaluationCount", { count: scorecards.length })
+            : // With hidden scorecards the list below says so; "nobody" would be false.
+              hiddenScorecardCount === 0
+              ? t("noEvaluations")
+              : null}
         </p>
         {focusedApplication ? (
           <EvaluationDialog

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -8,6 +8,10 @@ import {
   bulkOperations,
   candidates,
   db,
+  effectiveStageKind,
+  isTerminalStageKind,
+  jobStages,
+  jobs,
   user,
   type BulkOperation,
 } from "@harly/db";
@@ -15,21 +19,22 @@ import {
 import { prepareBulkEmail } from "@/features/candidates/bulk-email";
 import { decideMany, type DecideInput } from "@/features/comms/decide";
 import { isApplicationStatusHidden } from "@/features/comms/email-rules";
+import { notify } from "@/features/comms/notify";
 import { findUnavailableVariables } from "@/features/email-templates/interpolate";
 import { getRejectionTemplate, resolveRejectionReason } from "@/features/rejection-reasons/data";
-import { candidateScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
+import { actorHasPermission, candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
 import { loadResumeAnonymization } from "@/lib/ai/config";
 import { getWorkspaceEmailSender } from "@/lib/email";
 
-import { actionOf, mayRun } from "./actor";
+import { actionOf, mayRun, supervises } from "./actor";
 import { classify, moveDestination, upcomingInterviews, workspaceName, type Target, type TargetRef } from "./classify";
 import {
   inOperation,
   itemCounts,
+  findOperation,
   operationEmailSent,
   orderedId,
-  ownOperation,
   paramsOf,
   type ItemState,
   type StoredParams,
@@ -163,6 +168,45 @@ async function busyWith(workspaceId: string, candidateIds: readonly string[]) {
   return candidateIds.filter((id) => busy.has(id)).length;
 }
 
+/**
+ * The open stages a selection can be moved to, when every application in it
+ * belongs to one job; none otherwise.
+ */
+export async function moveStages(actor: WorkspaceSearchActor, input: unknown) {
+  const selection = bulkSelectionSchema.safeParse(input);
+  if (!selection.success || !mayRun(actor, "move")) return [];
+  const { refs, tooMany } = await resolveSelection(actor, "move", selection.data);
+  if (tooMany || refs.length === 0) return [];
+  const jobRows = await db
+    .selectDistinct({ jobId: applications.jobId })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, actor.workspaceId),
+        inArray(applications.id, refs.map((ref) => ref.applicationId!)),
+      ),
+    )
+    .limit(2);
+  if (jobRows.length !== 1) return [];
+  const stages = await db
+    .select()
+    .from(jobStages)
+    .innerJoin(jobs, eq(jobs.id, jobStages.jobId))
+    .where(
+      and(
+        eq(jobStages.workspaceId, actor.workspaceId),
+        eq(jobStages.jobId, jobRows[0]!.jobId),
+        isNull(jobStages.archivedAt),
+        isNull(jobs.deletedAt),
+        jobScopeSql(actor),
+      ),
+    )
+    .orderBy(asc(jobStages.order));
+  return stages.flatMap(({ job_stages: stage }) =>
+    isTerminalStageKind(effectiveStageKind(stage)) ? [] : [{ id: stage.id, name: stage.name }],
+  );
+}
+
 export async function previewBulk(
   actor: WorkspaceSearchActor,
   input: { params: unknown; selection: unknown },
@@ -234,6 +278,15 @@ async function createOperation(
   input: { action: BulkOperationAction; params: StoredParams; idempotencyKey: string; items: NewItem[] },
 ): Promise<{ id: string; created: boolean }> {
   const created = await db.transaction(async (tx) => {
+    // Two people may ask to undo one run at once: they queue here, one wins.
+    if (input.params.action === "undo") {
+      await tx
+        .select({ id: bulkOperations.id })
+        .from(bulkOperations)
+        .where(eq(bulkOperations.id, input.params.sourceId))
+        .for("update");
+      if (await findUndo(actor.workspaceId, input.params.sourceId, tx)) return null;
+    }
     const [operation] = await tx
       .insert(bulkOperations)
       .values({
@@ -275,7 +328,10 @@ async function createOperation(
     });
     return { id: created, created: true };
   }
-  const existing = await findByKey(actor, input.idempotencyKey);
+  const existing =
+    input.params.action === "undo"
+      ? await findUndo(actor.workspaceId, input.params.sourceId)
+      : await findByKey(actor, input.idempotencyKey);
   if (!existing) throw new Error("Bulk operation could not be created.");
   return { id: existing.id, created: false };
 }
@@ -354,18 +410,48 @@ const FINISHED: BulkOperationStatus[] = ["done", "failed", "canceled"];
 
 const undoKey = (operationId: string) => `undo:${operationId}`;
 
+/** The undo of a run, whoever asked for it. */
+async function findUndo(workspaceId: string, sourceId: string, database: Pick<typeof db, "select"> = db) {
+  const [row] = await database
+    .select({ id: bulkOperations.id })
+    .from(bulkOperations)
+    .where(
+      and(
+        eq(bulkOperations.workspaceId, workspaceId),
+        eq(bulkOperations.action, "undo"),
+        eq(bulkOperations.idempotencyKey, undoKey(sourceId)),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** An operation this person may see: their own, or any one if they supervise. */
+async function visibleOperation(actor: WorkspaceSearchActor, id: string) {
+  const operation = await findOperation(actor.workspaceId, id);
+  if (!operation) return null;
+  return operation.createdById === actor.userId || (await supervises(actor)) ? operation : null;
+}
+
 async function viewOf(actor: WorkspaceSearchActor, operation: BulkOperation): Promise<BulkOperationView> {
   const counts = await itemCounts(operation);
   let undo: BulkOperationView["undo"] = "none";
   if (
     UNDOABLE.has(operation.action) &&
+    mayRun(actor, actionOf({ action: "undo", sourceId: operation.id, sourceAction: operation.action as "move" })) &&
     FINISHED.includes(operation.status) &&
     counts.done > 0 &&
-    !(await findByKey(actor, undoKey(operation.id)))
+    !(await findUndo(actor.workspaceId, operation.id))
   ) {
     undo = (await operationEmailSent(operation)) ? "emailSent" : "available";
   }
+  const self = operation.createdById === actor.userId;
+  const [creator] =
+    !self && operation.createdById
+      ? await db.select({ name: user.name }).from(user).where(eq(user.id, operation.createdById)).limit(1)
+      : [];
   return {
+    startedBy: { self, name: creator?.name ?? null },
     id: operation.id,
     action: operation.action as BulkOperationAction,
     status: operation.status,
@@ -381,25 +467,33 @@ async function viewOf(actor: WorkspaceSearchActor, operation: BulkOperation): Pr
   };
 }
 
-/** The viewer's own operations still running or finished in the last day. */
+const LISTED_FOR_MS = 24 * 60 * 60_000;
+
+/**
+ * Operations still running or started in the last day: the viewer's own, and
+ * everyone's for a supervisor.
+ */
 export async function listBulk(actor: WorkspaceSearchActor): Promise<BulkOperationView[]> {
+  const everyone = await supervises(actor);
+  const active = inArray(bulkOperations.status, ["queued", "running"]);
   const rows = await db
     .select()
     .from(bulkOperations)
     .where(
       and(
         eq(bulkOperations.workspaceId, actor.workspaceId),
-        eq(bulkOperations.createdById, actor.userId),
-        gt(bulkOperations.createdAt, new Date(Date.now() - 24 * 60 * 60_000)),
+        everyone ? undefined : eq(bulkOperations.createdById, actor.userId),
+        or(active, gt(bulkOperations.createdAt, new Date(Date.now() - LISTED_FOR_MS))),
       ),
     )
-    .orderBy(desc(bulkOperations.createdAt))
-    .limit(5);
+    // What can still be stopped is never pushed off the list by what is over.
+    .orderBy(desc(sql`${active}`), desc(bulkOperations.createdAt))
+    .limit(10);
   return Promise.all(rows.map((row) => viewOf(actor, row)));
 }
 
 export async function getBulk(actor: WorkspaceSearchActor, id: string): Promise<BulkOperationView | null> {
-  const operation = await ownOperation(actor.workspaceId, actor.userId, id);
+  const operation = await visibleOperation(actor, id);
   return operation ? viewOf(actor, operation) : null;
 }
 
@@ -417,8 +511,9 @@ const LISTED_DONE = 200;
 
 /** Everyone who failed or was skipped, and the first of those done. */
 export async function getBulkRows(actor: WorkspaceSearchActor, id: string): Promise<BulkResultRow[]> {
-  const operation = await ownOperation(actor.workspaceId, actor.userId, id);
+  const operation = await visibleOperation(actor, id);
   if (!operation) return [];
+  const names = actorHasPermission(actor, "candidates:view");
   const read = (statuses: ("done" | "undone" | "skipped" | "failed")[], limit: number) =>
     db
       .select({
@@ -449,35 +544,67 @@ export async function getBulkRows(actor: WorkspaceSearchActor, id: string): Prom
   ];
   return rows.map((row) => ({
     id: row.id,
-    candidateId: row.candidateId,
-    name: row.candidateId ? `${row.firstName} ${row.lastName}`.trim() : "",
+    candidateId: names ? row.candidateId : null,
+    name: names && row.candidateId ? `${row.firstName} ${row.lastName}`.trim() : "",
     status: row.status === "failed" ? "failed" : row.status === "skipped" ? "skipped" : "done",
     reason: row.reason as BulkReason | null,
   }));
 }
 
-/** Stops before the next person. What is already done stays done. */
+/**
+ * Stops before the next person. What is already done stays done. Whoever
+ * supervises may stop anyone's run, and its author is told.
+ */
 export async function cancelBulk(actor: WorkspaceSearchActor, id: string): Promise<boolean> {
-  const rows = await db
+  const operation = await visibleOperation(actor, id);
+  if (!operation || !["queued", "running"].includes(operation.status)) return false;
+  const [stopped] = await db
     .update(bulkOperations)
     .set({ cancelRequestedAt: new Date() })
     .where(
       and(
-        eq(bulkOperations.workspaceId, actor.workspaceId),
-        eq(bulkOperations.createdById, actor.userId),
         eq(bulkOperations.id, id),
         inArray(bulkOperations.status, ["queued", "running"]),
+        isNull(bulkOperations.cancelRequestedAt),
       ),
     )
     .returning({ id: bulkOperations.id });
-  if (rows.length === 0) return false;
+  if (stopped) {
+    await logAuditEvent({
+      workspaceId: actor.workspaceId,
+      actorId: actor.userId,
+      action: "bulk_operation.stopped",
+      resourceType: "bulk_operation",
+      resourceId: id,
+      metadata: { bulkAction: operation.action, startedBy: operation.createdById },
+    });
+    if (operation.createdById && operation.createdById !== actor.userId) {
+      await tellAuthor(actor, id, operation.createdById);
+    }
+  }
   await finishIfCanceled(id);
   return true;
 }
 
+async function tellAuthor(actor: WorkspaceSearchActor, operationId: string, authorId: string) {
+  const [stopper] = await db.select({ name: user.name }).from(user).where(eq(user.id, actor.userId));
+  await notify({
+    workspaceId: actor.workspaceId,
+    actorUserId: actor.userId,
+    surface: "system",
+    event: { kind: "team", type: "operations", recipients: [authorId], ownRecord: true },
+    notificationType: "bulk.stopped",
+    href: `/dashboard/candidates?bulk=${operationId}`,
+    copy: { key: "bulkStopped", values: { actorName: stopper?.name ?? "" } },
+    dedupeKey: `bulk-stopped:${operationId}`,
+  });
+}
+
 export async function retryBulk(actor: WorkspaceSearchActor, id: string): Promise<boolean> {
-  const operation = await ownOperation(actor.workspaceId, actor.userId, id);
-  if (!operation || !mayRun(actor, actionOf(paramsOf(operation)))) return false;
+  const operation = await findOperation(actor.workspaceId, id);
+  // A retry runs as the author, so only they ask for it.
+  if (!operation || operation.createdById !== actor.userId) return false;
+  if (!mayRun(actor, actionOf(paramsOf(operation)))) return false;
   if ((await itemCounts(operation)).failed === 0) return false;
   return db.transaction(async (tx) => {
     const [claimed] = await tx
@@ -502,7 +629,7 @@ export async function undoBulk(
   actor: WorkspaceSearchActor,
   id: string,
 ): Promise<BulkOutcome<{ operationId: string }>> {
-  const source = await ownOperation(actor.workspaceId, actor.userId, id);
+  const source = await visibleOperation(actor, id);
   if (!source || !UNDOABLE.has(source.action) || !FINISHED.includes(source.status)) {
     return refuse("notFound");
   }
@@ -511,7 +638,7 @@ export async function undoBulk(
   if (!mayRun(actor, actionOf({ action: "undo", sourceId: id, sourceAction: action }))) {
     return refuse("notAllowed");
   }
-  const already = await findByKey(actor, undoKey(source.id));
+  const already = await findUndo(actor.workspaceId, source.id);
   if (already) return { ok: true, value: { operationId: already.id } };
   if (await operationEmailSent(source)) return refuse("emailSent");
 

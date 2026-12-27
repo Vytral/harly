@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
-import { aiUsageEvents, db, evaluationCriteria, workspaceSettings, type Job } from "@harly/db";
+import { aiUsageEvents, db, evaluationCriteria, type Job } from "@harly/db";
 
 import { aiEngineVersion, VERDICT_PROMPT_VERSION } from "@/features/evaluations/source-fields";
 import type { WorkspaceAiConfig } from "@/lib/ai/config";
+import { ESTIMATED_PREFIX, parseSurface } from "@/lib/ai/usage-surfaces";
 import {
   CRITERIA_PER_CALL,
   SUPPORT_CHECK_SURFACE,
@@ -96,13 +97,16 @@ export async function estimatePerApplication(input: {
       and(
         eq(aiUsageEvents.workspaceId, workspaceId),
         eq(aiUsageEvents.modelId, aiConfig.modelId),
-        inArray(aiUsageEvents.surface, ["score", SUPPORT_CHECK_SURFACE]),
+        inArray(
+          aiUsageEvents.surface,
+          ["score", SUPPORT_CHECK_SURFACE].flatMap((surface) => [surface, `${ESTIMATED_PREFIX}${surface}`]),
+        ),
       ),
     )
     .orderBy(desc(aiUsageEvents.createdAt))
     .limit(100);
   const average = (surface: string) => {
-    const rows = recent.filter((row) => row.surface === surface && Number(row.tokens) > 0);
+    const rows = recent.filter((row) => parseSurface(row.surface).surface === surface && Number(row.tokens) > 0);
     return rows.length ? rows.reduce((sum, row) => sum + Number(row.tokens), 0) / rows.length : null;
   };
   const scored = average("score");
@@ -128,30 +132,4 @@ export async function estimatePerApplication(input: {
     },
     basis: "assumed",
   };
-}
-
-export async function monthlyBudget(
-  workspaceId: string,
-  database: Pick<typeof db, "select"> = db,
-): Promise<{ limit: number; used: number; left: number } | null> {
-  const [settings] = await database
-    .select({ limit: workspaceSettings.aiMonthlyTokenLimit })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, workspaceId))
-    .limit(1);
-  if (!settings?.limit) return null;
-  const now = new Date();
-  const [usage] = await database
-    .select({
-      used: sql<string>`coalesce(sum(${aiUsageEvents.promptTokens} + ${aiUsageEvents.completionTokens}), 0)`,
-    })
-    .from(aiUsageEvents)
-    .where(
-      and(
-        eq(aiUsageEvents.workspaceId, workspaceId),
-        gte(aiUsageEvents.createdAt, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))),
-      ),
-    );
-  const used = Number(usage!.used);
-  return { limit: settings.limit, used, left: Math.max(0, settings.limit - used) };
 }

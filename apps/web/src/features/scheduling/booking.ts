@@ -61,7 +61,8 @@ function settled(context: InvitationContext | null, tokenVersion: number, now: D
   if (!context || context.invitation.tokenVersion !== tokenVersion) return { status: "closed" };
   const state = candidateInvitationState(context, now);
   if (state === "open") return null;
-  return state === "booked" ? { status: "booked", repeated: true } : { status: state };
+  if (state === "booked") return { status: "booked", repeated: true };
+  return { status: state === "cancelled" ? "closed" : state };
 }
 
 async function assigneeLoads(
@@ -181,6 +182,8 @@ function guardFor(input: {
           status: "booked",
           interviewId: interview.id,
           candidateTimeZone: input.timeZone,
+          // Set again once this booking's effects have run.
+          effectsCompletedAt: null,
           updatedAt: new Date(),
         })
         .where(and(eq(interviewInvitations.id, id), eq(interviewInvitations.status, "open")))

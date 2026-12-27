@@ -162,7 +162,9 @@
     "duration": "Duración",
     "join": "Unirse a la reunión",
     "details": "Detalles de la entrevista",
-    "message": "Mensaje de {company}"
+    "message": "Mensaje de {company}",
+    "manage": "Cambiar o cancelar esta entrevista",
+    "rebook": "Elegir una nueva hora"
   },
   "signatureInvitation": {
     "subject": "{company} te pidió que firmes {document}",
@@ -285,6 +287,12 @@
       "subject": "Tu nuevo enlace de acceso para {company}",
       "heading": "Aquí tienes tu nuevo enlace",
       "body": "Has pedido un enlace nuevo para ver tu candidatura en {company}. Si no lo has pedido, puedes ignorar este correo."
+    },
+    "resumeDraft": {
+      "subject": "Continúa tu candidatura para {job}",
+      "heading": "Termina tu candidatura",
+      "body": "Alguien, probablemente tú, guardó un borrador de candidatura para {job} en {company}. El enlace funciona una vez. Guardamos el borrador hasta el {date} y después lo borramos. No se ha enviado nada a la empresa. Si no fuiste tú, ignora este correo.",
+      "button": "Continuar tu candidatura"
     }
   },
   "teamDigest": {
@@ -366,10 +374,38 @@
       "webhook_received": "Webhook recibido",
       "criteria_published": "Criterios de evaluación publicados",
       "interview_booked": "Entrevista reservada por el candidato",
+      "interview_candidate_moved": "Entrevista cambiada por el candidato",
+      "interview_candidate_canceled": "Entrevista cancelada por el candidato",
+      "ai_budget_threshold": "Límite de tokens de IA casi o totalmente usado",
+      "bulk_stopped": "Un administrador detuvo la acción en lote",
       "bulk_completed": "Acción en lote terminada",
       "import_finished": "Importación terminada",
       "interview_times_needed": "Faltan horarios para la entrevista",
+      "interview_invitation_expired": "El enlace de reserva caducó sin usar",
+      "interview_effects_failed": "No se pudo preparar la entrevista",
       "update": "Novedad"
     }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Recordatorio: elige hora para tu entrevista en {company}",
+    "preview": "Elige hora para tu entrevista de {job}.",
+    "heading": "Elige una hora",
+    "body": "Hola {name}, todavía no has elegido hora para tu entrevista para el puesto de <strong>{job}</strong> en {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "El enlace de tu entrevista en {company}",
+    "preview": "El enlace de tu {type} el {when}.",
+    "heading": "Tu enlace está listo",
+    "body": "Hola {name}, este es el enlace de tu {type} para el puesto de <strong>{job}</strong> en {company}.",
+    "outro": "Guarda este correo para entrar en la llamada. El archivo adjunto actualiza tu calendario."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} necesita otros horarios de entrevista",
+    "preview": "{name} espera nuevos horarios para {job}.",
+    "heading": "Faltan horarios",
+    "greeting": "Hola {name}:",
+    "note": "{name} ha indicado que ninguno de los horarios ofrecidos para {job} le sirve. Su nota está en la invitación.",
+    "noSlots": "No quedan horarios que ofrecer a {name} para {job}. Amplía el plazo o añade entrevistadores.",
+    "action": "Abrir en Harly"
   }
 }

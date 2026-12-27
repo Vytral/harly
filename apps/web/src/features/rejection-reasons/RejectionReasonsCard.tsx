@@ -89,8 +89,8 @@ export function RejectionReasonsCard({
 
   return (
     <Card id="rejection-reasons" className="gap-0 p-0">
-      <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
-        <div className="flex min-w-0 items-start gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-5 pt-5 pb-3">
+        <div className="flex min-w-0 flex-1 basis-60 items-start gap-4">
           <IconTile icon={ListXIcon} />
           <div className="min-w-0">
             <h2 className="text-title font-semibold tracking-[-0.01em] text-near-ink">{t("title")}</h2>

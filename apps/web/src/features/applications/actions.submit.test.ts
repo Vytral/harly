@@ -22,6 +22,7 @@ vi.mock("@/features/applications/data", () => ({
   createPublicApplication: mocks.createPublicApplication,
   getPublicJobApplicationContext: mocks.getContext,
 }));
+vi.mock("@/features/applications/drafts/submitted", () => ({ clearDraftsAfterSubmit: vi.fn() }));
 vi.mock("@/features/applications/throttle", () => ({ enforceApplyThrottles: vi.fn(async () => undefined) }));
 vi.mock("@/lib/captcha", () => ({ CAPTCHA_RESPONSE_FIELDS: [], verifyCaptchaToken: vi.fn(async () => true) }));
 vi.mock("@/lib/honeypot", () => ({ HONEYPOT_FIELD: "_hp", isHoneypotTripped: () => false }));
@@ -37,16 +38,20 @@ vi.mock("@/lib/resume/extract-text", () => ({ extractResumeText: vi.fn() }));
 vi.mock("@/lib/storage-validation", () => ({ isWorkspaceStorageKey: () => true, maxResumeFileSize: 1 }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: vi.fn() }));
 vi.mock("@/lib/ai/surfaces/parse-resume", () => ({ parseResumeWithAI: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
-  getServerLogger: () => ({ child: () => ({ info: vi.fn() }) }),
-}));
+vi.mock("@/lib/logger", () => {
+  const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), child: () => logger };
+  return { createLogger: () => logger, getServerLogger: () => logger };
+});
 vi.mock("@/features/applications/resume-autofill", () => ({ extractResumeAutofillFields: vi.fn() }));
 vi.mock("@/i18n/server", () => ({
   getLocale: async () => "en",
   getTranslations: async () => (key: string) => key,
 }));
 
+import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+
 import { submitApplicationAction } from "./actions";
+import { formVersion } from "./drafts/content";
 
 const form = () => {
   const data = new FormData();
@@ -74,6 +79,19 @@ describe("submitApplicationAction", () => {
       expect(result).toEqual({ status: "success", message: "received" });
     },
   );
+
+  it("creates nothing when the form changed since the page was opened", async () => {
+    mocks.getContext.mockResolvedValue({
+      workspaceId: "ws-1",
+      keywords: [],
+      applicationConfig: { ...normalizeJobApplicationConfig({}), consentText: "v2" },
+    });
+    const data = form();
+    data.set("formVersion", formVersion(normalizeJobApplicationConfig({}), "v1"));
+    const result = await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, data);
+    expect(result).toEqual({ status: "error", message: "formChanged" });
+    expect(mocks.createPublicApplication).not.toHaveBeenCalled();
+  });
 
   it("still reports failures an applicant can act on", async () => {
     mocks.createPublicApplication.mockResolvedValue({ ok: false, code: "resumeRequired", message: "x" });

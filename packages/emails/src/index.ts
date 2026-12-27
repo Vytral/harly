@@ -26,6 +26,7 @@ export * from "./templates/InterviewReminder";
 export * from "./templates/InterviewInvitation";
 export * from "./templates/InterviewScheduled";
 export * from "./templates/InterviewTeamNotice";
+export * from "./templates/InterviewTimesNeeded";
 export * from "./templates/OfferExtended";
 export * from "./templates/OfferWithdrawn";
 export * from "./templates/ResetPassword";

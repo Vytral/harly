@@ -1,6 +1,8 @@
 {
   "email_kind:application.repeated.candidate": "rule:emails_held",
   "email_kind:candidate.entry.link": "rule:emails_held",
+  "email_kind:interview.link.ready": "rule:emails_held",
+  "email_kind:interview.times.needed": "rule:emails_held",
   "ai_evaluations.input_warnings": "ignored",
   "ai_evaluations.reviewed_at": "ignored",
   "ai_evaluations.reviewed_by_id": "ignored",
@@ -45,6 +47,7 @@
   "import_runs": "rule:import_credentials_erased",
   "integration_health.reminded_count": "ignored",
   "integration_health.state_changed_at": "ignored",
+  "interview_source:self_booked": "ignored",
   "interview_holds": "ignored",
   "interview_invitations": "warned",
   "interview_kits": "ignored",

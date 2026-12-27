@@ -1,5 +1,6 @@
 "use server";
 
+import { createLogger } from "@/lib/logger";
 import {
   ATTRIBUTION_FIELD_PREFIX,
   readAttribution,
@@ -43,6 +44,8 @@ import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeWithAI } from "@/lib/ai/surfaces/parse-resume";
 import { getServerLogger } from "@/lib/logger";
 import { enforceApplyThrottles } from "@/features/applications/throttle";
+import { formVersion } from "@/features/applications/drafts/content";
+import { clearDraftsAfterSubmit } from "@/features/applications/drafts/submitted";
 import {
   SELF_ID_CONSENT_FIELD,
   parseSelfIdAnswers,
@@ -55,6 +58,8 @@ import {
   type ResumeAutofillFields,
 } from "@/features/applications/resume-autofill";
 
+const log = createLogger("application-actions");
+
 const PARSE_LIMIT = 5;
 const PARSE_WINDOW_MS = 60_000;
 /**
@@ -65,7 +70,12 @@ const PUBLIC_AI_PARSE_DAILY_CAP = 300;
 const PUBLIC_AI_PARSE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type ParseResumeResult =
-  | { ok: true; fields: ResumeAutofillFields }
+  | {
+      ok: true;
+      fields: ResumeAutofillFields;
+      /** Who read the file: an AI provider, or Harly's own text rules. */
+      readBy: "ai" | "rules";
+    }
   | { ok: false };
 
 /**
@@ -78,6 +88,8 @@ export async function parseResumeAction(input: {
   fileName?: string;
   jobSlug?: string;
   workspaceSlug?: string;
+  /** The candidate asked for their file not to go to an AI provider. */
+  withoutAi?: boolean;
 }): Promise<ParseResumeResult> {
   const key = typeof input?.key === "string" ? input.key : "";
 
@@ -126,7 +138,7 @@ export async function parseResumeAction(input: {
 
     const jsonResume = parseJsonResume(buffer);
     if (jsonResume) {
-      return { ok: true, fields: jsonResumeToAutofillFields(jsonResume) };
+      return { ok: true, fields: jsonResumeToAutofillFields(jsonResume), readBy: "rules" };
     }
 
     const fileName = input.fileName ?? key.split("/").pop() ?? "resume";
@@ -144,7 +156,8 @@ export async function parseResumeAction(input: {
 
     // Public demo: this path is anonymous (no demo session, no Turnstile), so
     // keep it on the heuristic parser rather than the platform demo key.
-    aiConfig = isDemoMode() ? null : await getWorkspaceAiConfig(jobContext.workspaceId);
+    aiConfig =
+      isDemoMode() || input.withoutAi ? null : await getWorkspaceAiConfig(jobContext.workspaceId);
 
     if (aiConfig) {
       try {
@@ -166,10 +179,10 @@ export async function parseResumeAction(input: {
           workspaceId: jobContext.workspaceId,
         });
         ok = true;
-        return { ok: true, fields };
+        return { ok: true, fields, readBy: "ai" };
       } catch (error) {
         // Fall back to the heuristic , AI failures must never break apply.
-        console.error("AI resume parse failed; using heuristic", error);
+        log.error({ err: error }, "AI resume parse failed; using heuristic");
       } finally {
         // Attribution for the employer's public AI spend (IA-09): who consumed
         // the key, on which job, via which provider/model, and how long it took.
@@ -193,9 +206,9 @@ export async function parseResumeAction(input: {
     }
 
     const fields = extractResumeAutofillFields({ fileName, text, jobKeywords });
-    return { ok: true, fields };
+    return { ok: true, fields, readBy: "rules" };
   } catch (error) {
-    console.error("Failed to parse resume", error);
+    log.error({ err: error }, "Failed to parse resume");
     return { ok: false };
   }
 }
@@ -284,7 +297,7 @@ export async function submitApplicationAction(
   if (!jobContext) {
     return {
       status: "error",
-      message: t("failures.jobUnavailable"),
+      message: t("jobClosed"),
     };
   }
 
@@ -424,6 +437,17 @@ export async function submitApplicationAction(
     };
   }
 
+  // Sent by the hosted form. A page opened before the job or the privacy text
+  // changed must not submit what was written for the old one.
+  const version = formData.get("formVersion");
+  if (
+    typeof version === "string" &&
+    version &&
+    version !== formVersion(jobContext.applicationConfig, jobContext.applicationConfig.consentText)
+  ) {
+    return { status: "error", message: t("formChanged") };
+  }
+
   const consentGiven = formData.get("consentGiven") === "true";
   const [settings] = await db
     .select({ legalConfigured: workspaceSettings.legalConfigured })
@@ -497,6 +521,14 @@ export async function submitApplicationAction(
       };
     }
 
+    await clearDraftsAfterSubmit({
+      workspaceId: jobContext.workspaceId,
+      jobId: jobContext.id,
+      email: parsed.data.email,
+      handle: formData.get("draftHandle"),
+      created: result.ok,
+    });
+
     if (result.ok && selfId?.ok && selfId.demographics) {
       try {
         await recordSelfIdentification({
@@ -518,7 +550,7 @@ export async function submitApplicationAction(
       message: t("received"),
     };
   } catch (error) {
-    console.error("Failed to submit application", error);
+    log.error({ err: error }, "Failed to submit application");
 
     return {
       status: "error",

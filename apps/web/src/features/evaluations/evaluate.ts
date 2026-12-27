@@ -1,3 +1,4 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
@@ -25,6 +26,7 @@ import {
 } from "@/features/evaluations/service";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { logAiCandidateDecision } from "@/lib/ai/governance";
+import { AiLimitError, isAiLimitError } from "@/lib/ai/limit-error";
 import {
   judgeCandidateWithAI,
   scoreCandidateWithAI,
@@ -46,6 +48,8 @@ import {
   type VerdictNarrative,
 } from "@/lib/evaluation/verdicts";
 import { loadResumeDocument } from "@/lib/resume/load-resume-text";
+
+const log = createLogger("evaluations");
 
 /**
  * - `manual`, `auto` and `workflow` differ only in the timeline entry and in
@@ -89,6 +93,8 @@ export type EvaluationOutcome = {
   source: "ai" | "rules";
   /** A provider is configured but this result came from the rules. */
   aiFellBack: boolean;
+  /** ... because the workspace's monthly AI token limit was reached. */
+  aiLimitReached: boolean;
   score: number | null;
   /** Share (0-100) of the criteria weight that has a verdict; null without a version. */
   coverage: number | null;
@@ -255,6 +261,10 @@ async function sampleRow(database: typeof db, workspaceId: string, jobId: string
  * The one evaluation pipeline. The rules engine always runs; a configured
  * provider replaces its judgement and any provider failure falls back to it.
  * Returns null when the application is not in the workspace.
+ *
+ * At the monthly token limit: a run or an automation step gets `AiLimitError`
+ * (they wait or fail), a stored AI evaluation is never replaced by the rules
+ * (also `AiLimitError`), and everything else is scored by the rules and marked.
  */
 export async function evaluateApplication(
   input: EvaluateApplicationInput,
@@ -291,14 +301,23 @@ export async function evaluateApplication(
   const usage = {
     workspaceId,
     jobId: row.jobId,
+    grant: { admitted: false },
     // Previews are accounted apart from the evaluations that run on their own.
     surface: persist ? "score" : "score_preview",
     onRecorded: input.onUsage,
   };
-  const judged = rubric
-    ? await judgeAgainstVersion({ rubric, aiConfig, scoreInput, rules, usage, mode: evaluationMode })
-    : null;
-  const legacy = judged ? null : await scoreWithoutVersion({ aiConfig, scoreInput, rules, usage });
+  const judge = async (config: AiConfig) => {
+    const judged = rubric
+      ? await judgeAgainstVersion({ rubric, aiConfig: config, scoreInput, rules, usage, mode: evaluationMode })
+      : null;
+    return { judged, legacy: judged ? null : await scoreWithoutVersion({ aiConfig: config, scoreInput, rules, usage }) };
+  };
+  let limited = false;
+  const { judged, legacy } = await judge(aiConfig).catch((error) => {
+    if (!isAiLimitError(error) || trigger === "run" || trigger === "workflow") throw error;
+    limited = true;
+    return judge(null);
+  });
   // Warnings ask for a person; they never touch the score.
   const inputWarnings = checkContent([
     { source: "resume", text: resume.text },
@@ -308,7 +327,9 @@ export async function evaluateApplication(
   const source = judged?.source ?? legacy!.source;
   const result = judged?.result ?? legacy!.result;
   const ai = source === "ai" ? aiConfig : null;
+  // A person looks at what the rules scored in the model's place.
   const requiresHumanReview =
+    limited ||
     inputWarnings.length > 0 ||
     (judged
       ? judged.projection.requiresHumanReview
@@ -322,6 +343,7 @@ export async function evaluateApplication(
     changed: false,
     source,
     aiFellBack: Boolean(aiConfig) && source === "rules",
+    aiLimitReached: limited,
     score: result.score,
     coverage: judged?.projection.coverage ?? null,
     recommendation: result.recommendation,
@@ -373,8 +395,9 @@ export async function evaluateApplication(
           ...rules.metadata,
           rubricId: rubric.id,
           ...(ai ? { modelId: ai.modelId, promptVersion: VERDICT_PROMPT_VERSION } : {}),
+          ...(limited ? { aiLimitReached: true } : {}),
         }
-      : rules.metadata,
+      : { ...rules.metadata, ...(limited ? { aiLimitReached: true } : {}) },
     impactHighlightsSnapshot: rules.impactHighlights,
     usedResume: resume.text !== null,
     generatedById: input.actor?.id ?? null,
@@ -382,14 +405,19 @@ export async function evaluateApplication(
       ? { ...scoreInput, rubric: { id: rubric.id, version: rubric.version } }
       : scoreInput,
     lease: input.lease,
+    keepAiEvaluation: limited,
     database,
     activity: {
       actorId: input.actor?.id ?? null,
       jobTitle: row.jobTitle,
-      trigger:
-        trigger === "auto" ? { auto: true } : trigger === "workflow" ? { workflow: true } : undefined,
+      trigger: {
+        ...(trigger === "auto" ? { auto: true as const } : {}),
+        ...(trigger === "workflow" ? { workflow: true as const } : {}),
+        ...(limited ? { aiLimit: true as const } : {}),
+      },
     },
   });
+  if (persisted.keptAi) throw new AiLimitError();
   outcome.evaluationId = persisted.id;
   outcome.changed = persisted.changed;
 
@@ -415,7 +443,7 @@ export async function evaluateApplication(
         },
       },
       { parentRunId: input.parentRunId, database },
-    ).catch((error) => console.error("Failed to emit evaluation.completed", applicationId, error));
+    ).catch((error) => log.error({ err: error, applicationId }, "Failed to emit evaluation.completed"));
   }
 
   if (ai) {
@@ -456,10 +484,7 @@ type Usage = {
 
 /** Provider failures are never logged with the answer, which quotes the candidate. */
 function logFallback(error: unknown) {
-  console.warn(
-    "AI evaluation unavailable; falling back to deterministic rules",
-    error instanceof Error ? error.name : "unknown error",
-  );
+  log.warn({ err: error }, "AI evaluation unavailable; falling back to deterministic rules");
 }
 
 /** Jobs without published criteria: criteria derived from the job fields. */
@@ -474,6 +499,7 @@ async function scoreWithoutVersion(input: {
       const result = await scoreCandidateWithAI(input.aiConfig, input.scoreInput, input.usage);
       return { source: "ai" as const, result };
     } catch (error) {
+      if (isAiLimitError(error)) throw error;
       logFallback(error);
     }
   }
@@ -513,6 +539,7 @@ async function judgeAgainstVersion(input: {
       narrative = answer.narrativeStale ? undefined : answer;
       source = "ai";
     } catch (error) {
+      if (isAiLimitError(error)) throw error;
       logFallback(error);
     }
   }
