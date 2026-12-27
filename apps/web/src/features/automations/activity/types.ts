@@ -79,6 +79,8 @@ export type RunStepView = {
   finishedAt: string | null;
   attempts: { number: number; status: string; errorCode: string | null; startedAt: string }[];
   error: { code: string; category: string | null } | null;
+  /** Why a step that succeeded did nothing, or left people out. Codes and counts only. */
+  outcome: { skipped: string | null; noAccess: number; withheld: number } | null;
   condition: { tree: ConditionNode[]; matched: boolean | null } | null;
   wait: { kind: string; eventName: string | null; until: string | null; durationMs: number | null } | null;
   approval: {

@@ -16,6 +16,7 @@ import {
   domainEventOutbox,
   emailOutbox,
   emailSuppressions,
+  talentConsents,
   jobHiringTeam,
   member,
   notifications,
@@ -445,7 +446,7 @@ describe.runIf(runPipelineIntegration)("bulk operations", { timeout: 90_000 }, (
       companyName: "Company",
       senderName: "Sender",
     });
-    expect(composed.skipped).toEqual({ sample: 0, suppressed: 2, missingValue: 0 });
+    expect(composed.skipped).toEqual({ sample: 0, suppressed: 2, consentEnded: 0, missingValue: 0 });
     // A held rejection and a blocked address are one reason, told apart by nobody.
     expect(preview.skipped.map((s) => [s.reason, s.count])).toEqual([["cannotEmail", 2]]);
     await Promise.all([drain(id), drain(id)]);
@@ -462,6 +463,31 @@ describe.runIf(runPipelineIntegration)("bulk operations", { timeout: 90_000 }, (
     expect(queued.map((row) => (row.payload as { candidateId: string }).candidateId).sort()).toEqual(
       [made[2]!.candidateId, made[3]!.candidateId].sort(),
     );
+  });
+
+  it("leaves out whoever withdrew consent, unless an application of theirs is active", async () => {
+    const [active, closed] = await people(2);
+    await db.update(applications).set({ status: "withdrawn" }).where(eq(applications.id, closed!.applicationId));
+    for (const one of [active!, closed!]) {
+      await db.insert(talentConsents).values({
+        workspaceId: fixture.workspaceId,
+        candidateId: one.candidateId,
+        purpose: "talent_pool",
+        textVersion: "1",
+        textHash: "hash",
+        locale: "en",
+        source: "portal",
+        expiresAt: new Date(Date.now() + 3_600_000),
+        withdrawnAt: new Date(),
+      });
+    }
+    const selection = { kind: "ids", candidateIds: [active!.candidateId, closed!.candidateId] };
+    const email = { action: "email", subject: "News", body: "Hello" };
+    const actor = await actorFor(fixture.userId);
+    for (const [params, count] of [[email, 1], [{ ...email, talentPool: true }, 2]] as const) {
+      const preview = await service.previewBulk(actor, { params, selection });
+      expect(preview.ok && preview.value.skipped.map((s) => [s.reason, s.count])).toEqual([["consentEnded", count]]);
+    }
   });
 
   it("keeps a restricted role inside its jobs, from the preview to the result", async () => {

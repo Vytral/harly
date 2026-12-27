@@ -73,6 +73,8 @@ export type AutomationToolDescriptor = AnyActionHandler & {
   integrationRequirements: readonly string[];
   /** Whether running it can show or send something to the candidate. */
   candidateVisible: CandidateVisible<unknown>;
+  /** See `ActionDefinition.mergedOutput`. */
+  mergedOutput?: Readonly<Record<string, unknown>>;
 };
 
 export type AutomationToolManifest = Pick<

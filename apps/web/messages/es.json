@@ -3047,7 +3047,8 @@
       "notesHint": "Solo las ve tu equipo. Nunca se envían al candidato.",
       "notifyCandidate": "Avisar al candidato de los cambios",
       "notifyCandidateHint": "Solo se envía un nuevo horario, formato, lugar o enlace de reunión. Los demás cambios son internos.",
-      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio."
+      "stale": "Otra persona cambió esta entrevista mientras la editabas, así que no se ha guardado nada. El formulario muestra los datos actuales; vuelve a hacer tu cambio.",
+      "feedUnchecked": "{count, plural, one {No se pudo leer el calendario de # entrevistador, así que su hora está sin comprobar.} other {No se pudieron leer los calendarios de # entrevistadores, así que su hora está sin comprobar.}}"
     },
     "duplicates": {
       "tab": "Duplicados",
@@ -4871,7 +4872,28 @@
         "recordAndResume": "Registrar y reanudar",
         "cancel": "Cancelar",
         "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly.",
-        "occurrenceGone": "No se ejecutó: el motivo ya no se cumple, por ejemplo la candidatura salió de la etapa o la entrevista cambió de hora."
+        "occurrenceGone": "No se ejecutó: el motivo ya no se cumple, por ejemplo la candidatura salió de la etapa o la entrevista cambió de hora.",
+        "waitDateInvalid": "La fecha que se esperaba no es válida.",
+        "waitDateTooFar": "La fecha está a más de 180 días, demasiado para esperar.",
+        "missingValue": "El evento no traía un valor que este paso necesita.",
+        "outcome": {
+          "skipped": {
+            "candidate_unavailable": "Omitido: la candidatura se eliminó o anonimizó.",
+            "candidate_merged": "Omitido: la persona se fusionó con otro perfil.",
+            "application_closed": "Omitido: la candidatura ya no está activa.",
+            "already_owned": "Sin cambios: la candidatura ya tiene responsable.",
+            "no_eligible_member": "Sin asignar: nadie activo del grupo puede ver esta oferta.",
+            "no_eligible_reviewer": "No se pidió a nadie: nadie del grupo puede evaluar esta oferta.",
+            "no_interview": "No se pidió a nadie: la candidatura no tiene entrevista.",
+            "already_requested": "Nada nuevo: el feedback ya estaba pedido.",
+            "no_recipient": "Sin avisos: el grupo no tiene personas activas.",
+            "no_access": "Sin avisos: ninguna de esas personas puede abrir este registro.",
+            "private_text": "No se avisó a nadie: el texto repite criterios privados o cita condiciones de una oferta que estas personas no pueden ver.",
+            "already_invited": "No se envió nada: ya hay una invitación abierta de este tipo."
+          },
+          "noAccess": "{count, plural, one {# persona no podía abrir el registro y quedó fuera.} other {# personas no podían abrir el registro y quedaron fuera.}}",
+          "withheld": "{count, plural, one {# persona no lo recibió: el texto tiene criterios privados o condiciones de una oferta que no puede ver.} other {# personas no lo recibieron: el texto tiene criterios privados o condiciones de una oferta que no pueden ver.}}"
+        }
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5283,7 +5305,8 @@
           "recipientsHelp": "Déjalo vacío para firmar como candidato. Añade hasta diez destinatarios para firmar en orden. El siguiente firmante recibe la invitación solo cuando termina el anterior.",
           "secretRefsHelp": "Indica los nombres de los secretos. Nunca pegues el secreto en sí.",
           "toggleYes": "Sí",
-          "toggleNo": "No"
+          "toggleNo": "No",
+          "fixedTextOnly": "Texto fijo: no puede incluir datos de la persona candidata."
         },
         "delay": {
           "waitUntil": "Esperar hasta",
@@ -5292,7 +5315,8 @@
           "hours": "Horas",
           "localTime": "Hora local",
           "timeZone": "Zona horaria",
-          "workspaceZone": "Zona del espacio de trabajo si no se define otra"
+          "workspaceZone": "Zona del espacio de trabajo si no se define otra",
+          "untilDate": "Una fecha del evento"
         },
         "approval": {
           "whoCanApprove": "Quién puede aprobar",
@@ -5318,6 +5342,42 @@
           "resourceHelp": "Elige paquete para las cargas del portal, o documento para un paso de firma. Harly concilia ambos después de un reinicio.",
           "resource": "Recurso",
           "deadlineHours": "Plazo (horas)"
+        },
+        "until": {
+          "date": "Fecha que se espera",
+          "chooseDate": "Elige una fecha",
+          "dates": {
+            "interviewStart": "Inicio de la entrevista",
+            "offerExpiry": "Vencimiento de la oferta",
+            "offerStart": "Fecha de incorporación de la oferta",
+            "taskDue": "Fecha límite de la tarea",
+            "triggerMoment": "Cuando tocaba el disparador por tiempo"
+          },
+          "fixed": "Una fecha y hora concretas",
+          "otherField": "Otro campo del evento",
+          "fieldPath": "Ruta del campo, por ejemplo application.startsAt",
+          "offset": "Desplazamiento respecto a esa fecha",
+          "amount": "Cantidad",
+          "unit": "Unidad",
+          "direction": "Antes o después",
+          "hours": "Horas",
+          "days": "Días",
+          "before": "Antes",
+          "after": "Después",
+          "timeZone": "Zona horaria",
+          "helpZone": "La zona horaria solo se usa para fechas sin hora o sin zona: un día suelto empieza a las 00:00 allí.",
+          "helpDaylight": "El desplazamiento cuenta horas exactas. Al cambiar el horario de verano, «1 día antes» cae una hora antes o después en el reloj.",
+          "helpMoved": "La fecha se toma de lo que inició la ejecución. Si la entrevista o el plazo se cambian después, esta espera no se mueve.",
+          "helpLimits": "Una fecha ya pasada continúa al momento. Una espera de más de 180 días termina la ejecución con un error."
+        },
+        "team": {
+          "addMember": "Añadir una persona",
+          "removeMember": "Quitar a {name}",
+          "unknownMember": "Miembro",
+          "chooseInterviewType": "Elige un tipo de entrevista",
+          "archivedInterviewType": "Tipo de entrevista archivado",
+          "noInterviewTypes": "Aún no hay tipos de entrevista. Crea uno al invitar a alguien a reservar y elígelo aquí.",
+          "schedulingHelp": "Solo se invita en candidaturas activas. No se vuelve a enviar si ya hay una invitación abierta del mismo tipo."
         }
       },
       "WorkflowNode": {
@@ -5686,6 +5746,7 @@
         "sendToCount": "{count, plural, =0 {Enviar} one {Enviar a #} other {Enviar a #}}",
         "skippedSample": "{count} candidatos de muestra omitidos.",
         "skippedSuppressed": "{count} omitidos porque ahora no se les puede escribir.",
+        "skippedConsentEnded": "{count} omitidos porque su consentimiento para contactarles caducó o se retiró y no tienen ninguna postulación activa.",
         "skippedMissingValue": "{count} omitidos porque una variable no tiene valor para ellos."
       },
       "CandidateActionBar": {
@@ -6019,7 +6080,8 @@
         "sectionWhen": "Cuándo",
         "sectionPeople": "Entrevistadores",
         "sectionWhere": "Dónde",
-        "sectionMessages": "Mensajes"
+        "sectionMessages": "Mensajes",
+        "feedUnchecked": "{count, plural, one {No se pudo leer el calendario de # entrevistador, así que su hora está sin comprobar.} other {No se pudieron leer los calendarios de # entrevistadores, así que su hora está sin comprobar.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12068,7 +12130,6 @@
         "previewHint": "Para una entrevista de {minutes} minutos, con al menos 24 horas de antelación, en los próximos 14 días. Horas de {zone}.",
         "previewStale": "Guarda para actualizar esta lista.",
         "previewEmpty": "No hay ninguna hora reservable en los próximos 14 días.",
-        "calendarNotConnected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
         "existingUnchanged": "Las entrevistas ya programadas no cambian.",
         "reload": "Cargar la última versión",
         "saved": "Disponibilidad guardada.",
@@ -12098,6 +12159,11 @@
           "builtIn": "Usando el predeterminado de Harly: de lunes a viernes, de 9 a 17.",
           "reset": "Restaurar lunes a viernes, de 9 a 17",
           "noHours": "Elige al menos un día."
+        },
+        "calendar": {
+          "not_connected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
+          "feed": "No se ofrecen las horas ocupadas en el calendario conectado.",
+          "feed_unreadable": "No se pudo leer el calendario conectado, así que cuenta como sin comprobar."
         }
       },
       "public": {
@@ -12332,6 +12398,44 @@
         "jobLabel": "Tipo de entrevista por defecto del puesto",
         "noDefault": "Ninguno",
         "defaultFailed": "No se ha podido guardar. Inténtalo de nuevo."
+      },
+      "calendarFeed": {
+        "title": "Calendario por dirección privada",
+        "description": "Pega la dirección ICS privada de tu calendario para que Harly vea cuándo estás ocupado. Harly solo lee y guarda horas de inicio y fin, nunca títulos, personas ni lugares.",
+        "connected": "Hay un calendario conectado.",
+        "lastRead": "Última lectura: {when}.",
+        "neverRead": "Todavía no se ha leído.",
+        "problem": "La última comprobación falló: {reason}",
+        "notChecked": "Mientras no se pueda leer, tus horas cuentan como sin comprobar, no como libres: pasadas seis horas ya no se ofrecen horas contigo a los candidatos, salvo que un tipo de entrevista lo permita.",
+        "urlLabel": "Dirección ICS privada",
+        "replaceLabel": "Nueva dirección",
+        "urlHint": "Empieza por https o webcal. Quien la tenga puede leer tu calendario, por eso Harly la guarda cifrada y no vuelve a mostrarla.",
+        "add": "Añadir",
+        "replace": "Sustituir dirección",
+        "test": "Probar dirección",
+        "check": "Leer ahora",
+        "remove": "Quitar",
+        "confirmRemove": "¿Quitar? Pulsa otra vez",
+        "working": "Leyendo el calendario…",
+        "found": "{count, plural, =0 {Se ha leído el calendario. No hay horas ocupadas en las próximas 2 semanas.} one {# hueco ocupado en las próximas 2 semanas.} other {# huecos ocupados en las próximas 2 semanas.}}",
+        "saved": "Calendario guardado.",
+        "removed": "Calendario quitado.",
+        "unsupported": "Los calendarios por dirección privada no están disponibles en esta instalación.",
+        "errors": {
+          "invalid_url": "no es una dirección de calendario privada (https o webcal, sin nombre de usuario).",
+          "blocked_address": "la dirección apunta a una red privada o bloqueada.",
+          "unreachable": "el servidor no respondió.",
+          "rejected": "el servidor rechazó la petición. Puede que la dirección haya cambiado.",
+          "too_large": "el calendario supera los 5 MB.",
+          "not_calendar": "la dirección no devuelve un calendario.",
+          "malformed": "el archivo del calendario está dañado o incompleto.",
+          "unsupported": "el calendario usa una repetición o zona horaria que Harly no sabe leer.",
+          "too_complex": "el calendario tiene demasiados eventos o repeticiones.",
+          "forbidden": "no puedes cambiar esto.",
+          "rate_limited": "demasiados intentos. Espera un minuto.",
+          "not_found": "no hay ningún calendario que leer.",
+          "failed": "algo salió mal. Inténtalo de nuevo."
+        }
       }
     },
     "candidateFilters": {
@@ -14838,6 +14942,68 @@
           "aiDecide": {
             "label": "IA: decidir",
             "blurb": "No disponible. Las decisiones de contratación requieren una decisión humana explícita."
+          },
+          "assignOwner": {
+            "label": "Asignar responsable de la candidatura",
+            "blurb": "Pon un responsable a la candidatura, por turnos o según la carga.",
+            "fields": {
+              "strategy": "Cómo elegir",
+              "pool": "Elegir entre",
+              "members": "Personas, en orden de turno",
+              "onlyIfUnowned": "Solo si no tiene responsable"
+            },
+            "options": {
+              "strategy": {
+                "rotation": "Por turnos",
+                "least_loaded": "Quien tenga menos candidaturas activas"
+              },
+              "pool": {
+                "job_team": "El equipo de contratación de la oferta",
+                "members": "Personas concretas"
+              }
+            }
+          },
+          "requestFeedback": {
+            "label": "Pedir feedback",
+            "blurb": "Pide su opinión a quienes evalúan, con fecha límite.",
+            "fields": {
+              "reviewers": "A quién pedirlo",
+              "members": "Personas",
+              "dueInDays": "Días para responder",
+              "note": "Nota para quienes evalúan"
+            },
+            "options": {
+              "reviewers": {
+                "job_team": "El equipo de contratación de la oferta",
+                "interview_panel": "El panel de la entrevista",
+                "members": "Personas concretas"
+              }
+            },
+            "placeholders": {
+              "note": "¿En qué deben fijarse?"
+            }
+          },
+          "notifyTeam": {
+            "label": "Avisar al equipo",
+            "blurb": "Envía un aviso al responsable, al equipo de contratación o a personas concretas.",
+            "fields": {
+              "toOwner": "Responsable de la candidatura",
+              "toJobTeam": "Equipo de contratación de la oferta",
+              "members": "Personas concretas",
+              "title": "Título",
+              "body": "Mensaje"
+            },
+            "placeholders": {
+              "title": "Lista para decidir",
+              "body": "¿Qué debe hacer ahora el equipo?"
+            }
+          },
+          "sendSchedulingLink": {
+            "label": "Enviar enlace para agendar",
+            "blurb": "Invita a la persona candidata a reservar hora de entrevista.",
+            "fields": {
+              "templateId": "Tipo de entrevista"
+            }
           }
         },
         "fields": {
@@ -14989,7 +15155,12 @@
           "waitForEvent": "Esperar evento",
           "stopAutomation": "Detener automatización",
           "completeAutomation": "Completar automatización",
-          "triggerWhen": "Cuando {sentence}"
+          "triggerWhen": "Cuando {sentence}",
+          "waitUntilDate": "Esperar hasta una fecha",
+          "waitUntilDaysBefore": "{count, plural, one {Hasta # día antes de una fecha} other {Hasta # días antes de una fecha}}",
+          "waitUntilDaysAfter": "{count, plural, one {Hasta # día después de una fecha} other {Hasta # días después de una fecha}}",
+          "waitUntilHoursBefore": "{count, plural, one {Hasta # hora antes de una fecha} other {Hasta # horas antes de una fecha}}",
+          "waitUntilHoursAfter": "{count, plural, one {Hasta # hora después de una fecha} other {Hasta # horas después de una fecha}}"
         }
       },
       "bindings": {
@@ -15026,7 +15197,10 @@
           "meetingLink": "Enlace de la reunión",
           "canceledInterviewId": "ID de la entrevista cancelada",
           "offerId": "ID de la oferta",
-          "sentOfferId": "ID de la oferta enviada"
+          "sentOfferId": "ID de la oferta enviada",
+          "ownerId": "ID del responsable",
+          "requested": "Personas a las que se pidió",
+          "invitationId": "ID de la invitación"
         },
         "outputLabel": "{step} · {output}",
         "onAnotherBranch": "Este paso está en otra rama, así que puede que no se haya ejecutado.",
@@ -15052,7 +15226,9 @@
         "fillIn": "Completa {field}.",
         "automation": "Automatización",
         "timeThresholdRequired": "Elige cuánto antes o después de la fecha empieza.",
-        "runAgainInvalid": "Elige cada cuánto puede volver a ejecutarse."
+        "runAgainInvalid": "Elige cada cuánto puede volver a ejecutarse.",
+        "chooseMembers": "Elige al menos una persona, o escoge otro grupo.",
+        "chooseRecipients": "Elige a quién avisar: el responsable, el equipo de contratación o personas concretas."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Tu copia tiene “{title}”; la copia del servidor no.",
@@ -15191,7 +15367,10 @@
         "conditionFieldReplaced": "El campo de condición {field} no existe. Usa {replacement}.",
         "conditionFieldUnknown": "El campo de condición {field} no existe. Quita la condición.",
         "conditionValueMissing": "Elige un valor para la condición sobre {field}.",
-        "conditionOperatorUnsupported": "{field} no se puede comparar así. Elige otro operador."
+        "conditionOperatorUnsupported": "{field} no se puede comparar así. Elige otro operador.",
+        "untilRequired": "Elige la fecha que espera este paso.",
+        "untilInvalid": "Escribe la fecha como AAAA-MM-DD o con fecha y hora completas.",
+        "literalRequired": "Este campo solo admite texto fijo. Quita los datos del evento o de un paso anterior."
       },
       "lifecycle": {
         "stages": {
@@ -16448,6 +16627,14 @@
       "webhookPaused": {
         "title": "Webhook en pausa",
         "body": "Los envíos a {host} fallaban una y otra vez, así que Harly pausó el endpoint. Los eventos nuevos están en espera."
+      },
+      "feedbackRequestedByAutomation": {
+        "title": "Se pide tu feedback sobre {candidateName}",
+        "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly no puede leer tu calendario",
+        "body": "Tus horas cuentan como sin comprobar hasta que pueda. Abre tu cuenta para probar la dirección."
       }
     },
     "onboarding": {

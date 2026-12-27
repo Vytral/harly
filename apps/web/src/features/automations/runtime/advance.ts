@@ -51,7 +51,13 @@ export type AdvanceDecision =
       followedBy: Extract<WorkflowNode, { type: "action" }>[];
     }
   | { type: "condition"; node: Extract<WorkflowNode, { type: "condition" }> }
-  | { type: "wait"; node: Extract<WorkflowNode, { type: "delay" | "approval" | "wait" }>; resourceId?: string }
+  | {
+      type: "wait";
+      node: Extract<WorkflowNode, { type: "delay" | "approval" | "wait" }>;
+      resourceId?: string;
+      /** The value a `delay` until a date resolved to. */
+      until?: JsonValue;
+    }
   | { type: "finish"; status: "succeeded" | "completed_with_warnings" | "stopped" | "failed" | "uncertain" | "cancelled"; code?: string };
 
 /** No eval, prototype traversal, implicit coercion, or fallback for failed producers. */
@@ -165,6 +171,10 @@ export function advance(plan: CompiledPlan, snapshot: ExecutionSnapshot): Advanc
       const resourceId = resolveBinding(node.resourceId, snapshot, plan);
       if (typeof resourceId !== "string" || !resourceId.trim()) throw new Error("INVALID_WAIT_RESOURCE");
       return { type: "wait", node, resourceId };
+    }
+    if (node.type === "delay" && node.mode === "until") {
+      if (!node.until) throw new Error("MISSING_BINDING_VALUE");
+      return { type: "wait", node, until: resolveBinding(node.until, snapshot, plan) };
     }
     return { type: "wait", node };
   } catch (error) {

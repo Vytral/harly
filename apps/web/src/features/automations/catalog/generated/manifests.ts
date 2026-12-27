@@ -2056,5 +2056,453 @@ export const MANIFESTS: readonly AutomationToolManifestV2[] = [
         }
       }
     ]
+  },
+  {
+    "type": "assign_owner",
+    "version": 1,
+    "label": "Assign application owner",
+    "description": "Give the application an owner, in turns or by who has the fewest active applications. Only active members who can see the job are picked.",
+    "category": "candidate",
+    "effect": "internal_write",
+    "requiresPermission": "candidates:edit",
+    "requiredPermissions": [
+      "candidates:edit"
+    ],
+    "integrationRequirements": [],
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "assigned",
+      "ownerId",
+      "skipped"
+    ],
+    "inputs": [
+      {
+        "name": "strategy",
+        "type": "string",
+        "required": false,
+        "description": "rotation (default) or least_loaded.",
+        "enum": [
+          "rotation",
+          "least_loaded"
+        ],
+        "supportsBinding": false
+      },
+      {
+        "name": "pool",
+        "type": "string",
+        "required": false,
+        "description": "job_team (default) or members.",
+        "enum": [
+          "job_team",
+          "members"
+        ],
+        "supportsBinding": false
+      },
+      {
+        "name": "members",
+        "type": "array",
+        "required": false,
+        "description": "Member user IDs, when pool is members. Rotation follows this order.",
+        "resourceType": "member",
+        "supportsBinding": false
+      },
+      {
+        "name": "onlyIfUnowned",
+        "type": "boolean",
+        "required": false,
+        "description": "Default true: leave an application that already has an owner.",
+        "supportsBinding": false
+      },
+      {
+        "name": "applicationId",
+        "type": "string",
+        "required": false,
+        "description": "Application ID. Inferred from trigger if omitted.",
+        "format": "uuid",
+        "supportsBinding": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "applicationId",
+        "type": "string",
+        "nullable": false,
+        "description": "Application"
+      },
+      {
+        "path": "assigned",
+        "type": "boolean",
+        "nullable": false,
+        "description": "Whether the owner changed"
+      },
+      {
+        "path": "ownerId",
+        "type": "string",
+        "nullable": true,
+        "description": "Owner after the step"
+      },
+      {
+        "path": "skipped",
+        "type": "string",
+        "nullable": true,
+        "description": "Why nothing changed"
+      }
+    ],
+    "simulation": {
+      "mode": "fixture",
+      "scenarios": [
+        "success"
+      ]
+    },
+    "examples": [
+      {
+        "description": "Rotate new applications through the hiring team",
+        "input": {
+          "strategy": {
+            "kind": "literal",
+            "value": "rotation"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "notify_team",
+    "version": 1,
+    "label": "Notify the team",
+    "description": "Send an internal notice to the application owner, the job's hiring team or named members. Each person only gets it if they can open the record.",
+    "category": "messaging",
+    "effect": "internal_write",
+    "requiresPermission": "collab:write",
+    "requiredPermissions": [
+      "collab:write"
+    ],
+    "integrationRequirements": [],
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId",
+      "applicationId"
+    ],
+    "outputFields": [
+      "notified",
+      "noAccess",
+      "withheld",
+      "skipped"
+    ],
+    "inputs": [
+      {
+        "name": "toOwner",
+        "type": "boolean",
+        "required": false,
+        "description": "Notify the application owner.",
+        "supportsBinding": false
+      },
+      {
+        "name": "toJobTeam",
+        "type": "boolean",
+        "required": false,
+        "description": "Notify the job's hiring team.",
+        "supportsBinding": false
+      },
+      {
+        "name": "members",
+        "type": "array",
+        "required": false,
+        "description": "Member user IDs to notify.",
+        "resourceType": "member",
+        "supportsBinding": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true,
+        "description": "Notice title.",
+        "format": "template_string",
+        "maxLength": 160,
+        "supportsBinding": true
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "required": false,
+        "description": "Notice text.",
+        "format": "template_string",
+        "maxLength": 2000,
+        "supportsBinding": true
+      },
+      {
+        "name": "candidateId",
+        "type": "string",
+        "required": false,
+        "description": "Candidate ID. Inferred from trigger if omitted.",
+        "format": "uuid",
+        "supportsBinding": true
+      },
+      {
+        "name": "applicationId",
+        "type": "string",
+        "required": false,
+        "description": "Application ID. Inferred from trigger if omitted.",
+        "format": "uuid",
+        "supportsBinding": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "notified",
+        "type": "number",
+        "nullable": false,
+        "description": "People who got the notice"
+      },
+      {
+        "path": "noAccess",
+        "type": "number",
+        "nullable": false,
+        "description": "People left out because they cannot open the record"
+      },
+      {
+        "path": "withheld",
+        "type": "number",
+        "nullable": false,
+        "description": "People left out because the text repeats private scoring criteria, or quotes an offer they may not see"
+      },
+      {
+        "path": "skipped",
+        "type": "string",
+        "nullable": true,
+        "description": "Why nobody was notified"
+      }
+    ],
+    "simulation": {
+      "mode": "fixture",
+      "scenarios": [
+        "success"
+      ]
+    },
+    "examples": [
+      {
+        "description": "Tell the owner and the hiring team",
+        "input": {
+          "toOwner": {
+            "kind": "literal",
+            "value": true
+          },
+          "toJobTeam": {
+            "kind": "literal",
+            "value": true
+          },
+          "title": {
+            "kind": "literal",
+            "value": "{{candidate_full_name}} is ready for a decision"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "request_feedback",
+    "version": 1,
+    "label": "Request feedback",
+    "description": "Ask named reviewers, the job's hiring team or the interview panel for feedback on the application. Nobody with an open request is asked again.",
+    "category": "candidate",
+    "effect": "internal_write",
+    "requiresPermission": "collab:write",
+    "requiredPermissions": [
+      "collab:write"
+    ],
+    "integrationRequirements": [],
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "requested",
+      "alreadyOpen",
+      "noAccess",
+      "skipped"
+    ],
+    "inputs": [
+      {
+        "name": "reviewers",
+        "type": "string",
+        "required": false,
+        "description": "job_team (default), interview_panel or members.",
+        "enum": [
+          "members",
+          "job_team",
+          "interview_panel"
+        ],
+        "supportsBinding": false
+      },
+      {
+        "name": "members",
+        "type": "array",
+        "required": false,
+        "description": "Member user IDs, when reviewers is members.",
+        "resourceType": "member",
+        "supportsBinding": false
+      },
+      {
+        "name": "dueInDays",
+        "type": "number",
+        "required": false,
+        "description": "Days to answer, 1 to 60. Default 2.",
+        "supportsBinding": false
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "required": false,
+        "description": "Plain text shown to reviewers. It cannot use event data.",
+        "maxLength": 1000,
+        "supportsBinding": false
+      },
+      {
+        "name": "applicationId",
+        "type": "string",
+        "required": false,
+        "description": "Application ID. Inferred from trigger if omitted.",
+        "format": "uuid",
+        "supportsBinding": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "applicationId",
+        "type": "string",
+        "nullable": false,
+        "description": "Application"
+      },
+      {
+        "path": "requested",
+        "type": "number",
+        "nullable": false,
+        "description": "Reviewers asked"
+      },
+      {
+        "path": "alreadyOpen",
+        "type": "number",
+        "nullable": false,
+        "description": "Reviewers who already had an open request"
+      },
+      {
+        "path": "noAccess",
+        "type": "number",
+        "nullable": false,
+        "description": "Reviewers left out because they cannot see the job or give feedback"
+      },
+      {
+        "path": "skipped",
+        "type": "string",
+        "nullable": true,
+        "description": "Why nobody was asked"
+      }
+    ],
+    "simulation": {
+      "mode": "fixture",
+      "scenarios": [
+        "success"
+      ]
+    },
+    "examples": [
+      {
+        "description": "Ask the panel after an interview",
+        "input": {
+          "reviewers": {
+            "kind": "literal",
+            "value": "interview_panel"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "send_scheduling_link",
+    "version": 1,
+    "label": "Send scheduling link",
+    "description": "Invite the candidate to book an interview of one interview type, with Harly's own booking page. An open invitation for the same type is not sent twice.",
+    "category": "interviews",
+    "effect": "external_write",
+    "requiresPermission": "interviews:manage",
+    "requiredPermissions": [
+      "interviews:manage"
+    ],
+    "integrationRequirements": [],
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "invitationId",
+      "created",
+      "skipped"
+    ],
+    "inputs": [
+      {
+        "name": "templateId",
+        "type": "string",
+        "required": true,
+        "description": "Interview type ID.",
+        "format": "uuid",
+        "supportsBinding": false
+      },
+      {
+        "name": "applicationId",
+        "type": "string",
+        "required": false,
+        "description": "Application ID. Inferred from trigger if omitted.",
+        "format": "uuid",
+        "supportsBinding": true
+      }
+    ],
+    "outputs": [
+      {
+        "path": "applicationId",
+        "type": "string",
+        "nullable": false,
+        "description": "Application"
+      },
+      {
+        "path": "invitationId",
+        "type": "string",
+        "nullable": true,
+        "description": "Open or new invitation"
+      },
+      {
+        "path": "created",
+        "type": "boolean",
+        "nullable": false,
+        "description": "Whether this step created it"
+      },
+      {
+        "path": "skipped",
+        "type": "string",
+        "nullable": true,
+        "description": "Why no link was sent"
+      }
+    ],
+    "simulation": {
+      "mode": "fixture",
+      "scenarios": [
+        "success"
+      ]
+    },
+    "examples": [
+      {
+        "description": "Invite to a screening call",
+        "input": {
+          "templateId": {
+            "kind": "literal",
+            "value": "interview-type-uuid"
+          }
+        }
+      }
+    ]
   }
 ];
