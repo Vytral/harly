@@ -142,7 +142,11 @@ describe.skipIf(!runPipelineIntegration)("native signing under concurrency (data
     ]);
 
     expect(results.filter((result) => result.ok)).toHaveLength(1);
-    expect(results.find((result) => !result.ok)).toMatchObject({ ok: false, error: expect.stringMatching(/already sent for signature/) });
+    // The other is refused while the first is sending, or finds it already sent.
+    expect(results.find((result) => !result.ok)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/already sent for signature|not available for remote signing/),
+    });
     const envelopes = await db
       .select({ id: signatureEnvelopes.id })
       .from(signatureEnvelopes)
