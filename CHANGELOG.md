@@ -101,8 +101,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
-- Privacy: a candidate's own data download no longer includes mail between teammates kept in the same conversation. It says how many messages were left out.
-- AI provider problems with OpenAI, Anthropic and Google are recorded again, so Settings and the dashboard show a rejected key or an unknown model.
+- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, and files your team uploaded, were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. If someone asks for a full copy of their data, review what was left out by hand.
+- AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
+- **Privacy: a failed AI call no longer writes the request to the server log.** The request could contain a candidate's resume. If you keep old server logs, consider deleting them.
 - The Cloudflare Worker build fits under the 64 MiB limit again.
 - Links into editors no longer download the editor before it is opened.
 - Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.

@@ -346,6 +346,18 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       applicationId: world.ids.application,
       workspaceName: "Northwind",
     });
+    const { storeDraft } = await import("@/features/applications/drafts/server");
+    const draftId = randomUUID();
+    await storeDraft({
+      workspaceId: world.workspaceId,
+      jobId: world.ids.job,
+      draftId,
+      email: world.email,
+      content: { form: "x", savedAt: new Date().toISOString(), fields: {}, answers: {} } as never,
+      locale: "en",
+      create: true,
+    });
+    await queue("application.draft.candidate", { ...context, draftId, workspaceName: "Northwind" });
     await queue(
       "native.signature.invitation",
       buildInvitationPayload({
