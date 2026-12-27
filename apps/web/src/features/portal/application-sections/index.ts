@@ -6,6 +6,7 @@ import { offerSection } from "./offer";
 import { questionsSection } from "./questions";
 import { statusSection } from "./status";
 import { updatesSection } from "./updates";
+import { withdrawSection } from "./withdraw";
 
 export type { PortalApplicationContext, PortalApplicationRecord, PortalApplicationRegion } from "./types";
 
@@ -30,4 +31,5 @@ export const portalApplicationSections = [
   detailsSection,
   updatesSection,
   questionsSection,
+  withdrawSection,
 ];

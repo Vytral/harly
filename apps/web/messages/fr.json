@@ -3630,6 +3630,13 @@
       "replyRouting": "Routage des réponses",
       "jobCriteria": "Critères d’évaluation"
     },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "Confirmer votre adresse e-mail",
+        "title": "Confirmez votre adresse",
+        "invalid": "Ce lien n'est plus valide. Vous pouvez en demander un nouveau depuis votre profil."
+      }
+    },
     "candidateLinks": {
       "page": {
         "metadataTitle": "Votre lien",
@@ -4634,7 +4641,8 @@
         "rejectionHold": {
           "waiting": "En attente que le refus soit annoncé au candidat.",
           "cancelled": "Non exécuté : l’e-mail de refus a été annulé, le candidat n’est donc pas informé.",
-          "withdrawn": "Non exécuté : le refus a été annulé avant d’être annoncé au candidat."
+          "withdrawn": "Non exécuté : le refus a été annulé avant d’être annoncé au candidat.",
+          "candidateWithdrew": "Non exécuté : le candidat a retiré sa candidature après le démarrage."
         },
         "statusNames": {
           "running": "en cours",
@@ -6155,6 +6163,13 @@
           "educationEntries": "Formation",
           "experienceEntries": "Expérience professionnelle"
         }
+      },
+      "availabilityCard": {
+        "title": "Disponibilités",
+        "startDate": "Date de début au plus tôt",
+        "noticePeriod": "Préavis",
+        "interviewTimes": "Meilleurs créneaux d'entretien",
+        "note": "Indiqué par le candidat. Non utilisé pour l'évaluation."
       }
     },
     "careerPage": {
@@ -9020,7 +9035,8 @@
         "onlineProfiles": "Profils en ligne",
         "profileUpdated": "Profil mis à jour",
         "saving": "Enregistrement…",
-        "saveProfile": "Enregistrer le profil"
+        "saveProfile": "Enregistrer le profil",
+        "emailChangeHint": "Vous pouvez la changer sous Adresse e-mail, plus bas."
       },
       "portalSecurityCard": {
         "continueToPage": "Continuer vers la page que vous ouvriez",
@@ -9079,6 +9095,76 @@
         "sent": "Envoyé. {company} vous répondra ici.",
         "offline": "Votre message n’a pas pu être envoyé. Vérifiez votre connexion et réessayez. Votre texte est toujours là.",
         "closed": "Cette candidature est clôturée : il n’est plus possible d’envoyer de nouveaux messages à {company}."
+      },
+      "PortalWithdraw": {
+        "title": "Retirer votre candidature",
+        "intro": "Vous n'êtes plus intéressé ? Vous pouvez clore vous-même cette candidature.",
+        "open": "Retirer la candidature",
+        "dialogTitle": "Retirer cette candidature ?",
+        "dialogDescription": "{job} chez {company}. Voici ce qui se passe :",
+        "consequenceInterviews": "Les entretiens à venir sont annulés.",
+        "consequenceOffer": "L'offre qui attend votre réponse est close.",
+        "consequenceFinal": "Vous ne pouvez pas revenir en arrière. Seule l'entreprise {company} peut la rouvrir.",
+        "consequenceApplyAgain": "Vous pourrez postuler à nouveau plus tard.",
+        "reasonLabel": "Motif (facultatif)",
+        "reasonNone": "Je préfère ne pas le dire",
+        "noteLabel": "Ce que vous souhaitez dire à {company} (facultatif)",
+        "keep": "Garder ma candidature",
+        "confirm": "Retirer",
+        "withdrawing": "Retrait en cours…",
+        "done": "Votre candidature a été retirée. Vous pourrez postuler à nouveau plus tard.",
+        "reasons": {
+          "accepted_other_offer": "J'ai accepté une autre offre",
+          "not_right_role": "Le poste ne me convient pas",
+          "salary": "Salaire",
+          "location": "Lieu",
+          "timing": "Calendrier",
+          "personal": "Raisons personnelles",
+          "other": "Autre"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Votre CV",
+        "current": "{file}, envoyé le {date}",
+        "none": "Vous n'avez pas encore envoyé de CV.",
+        "hint": "PDF, Word ou texte, 10 Mo maximum. L'équipe est prévenue et les anciens fichiers sont conservés.",
+        "replace": "Remplacer le CV",
+        "add": "Envoyer un CV",
+        "uploading": "Envoi en cours…",
+        "sent": "Votre nouveau CV a été envoyé.",
+        "wrongType": "Choisissez un fichier PDF, Word ou texte.",
+        "tooLarge": "Le fichier dépasse 10 Mo.",
+        "uploadFailed": "Le fichier n'a pas pu être envoyé. Réessayez."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Disponibilités",
+        "startDate": "Date de début au plus tôt",
+        "noticePeriod": "Préavis",
+        "interviewTimes": "Meilleurs créneaux d'entretien",
+        "description": "Visible par l'équipe de recrutement. Jamais utilisé pour vous évaluer.",
+        "interviewTimesHint": "Par exemple : les matins en semaine.",
+        "save": "Enregistrer les disponibilités",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré."
+      },
+      "PortalEmailChangeCard": {
+        "title": "Adresse e-mail",
+        "current": "Vous vous connectez avec {email}.",
+        "pending": "En attente de confirmation de {email}. Consultez cette boîte.",
+        "cancel": "Annuler ce changement",
+        "newEmail": "Nouvelle adresse e-mail",
+        "hint": "Nous y envoyons un lien. Rien ne change tant que vous ne l'avez pas confirmé.",
+        "password": "Votre mot de passe actuel",
+        "send": "Envoyer le lien de confirmation",
+        "sending": "Envoi…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "Utiliser {email} pour vous connecter à votre compte chez {company}. Vous serez déconnecté partout.",
+        "confirm": "Confirmer cette adresse",
+        "confirming": "Confirmation…",
+        "done": "Votre adresse est désormais {email}. Connectez-vous avec elle.",
+        "signIn": "Se connecter",
+        "used": "C'est déjà fait. Connectez-vous à {company} avec votre nouvelle adresse."
       }
     },
     "publicJob": {
@@ -10192,7 +10278,9 @@
         "responseDaysTitle": "Délai de réponse par défaut (jours)",
         "responseDaysDescription": "Les candidats sont informés qu’ils auront des nouvelles dans ce délai, sauf si une étape en fixe un autre. Laissez vide pour ne rien promettre.",
         "responseDaysSaved": "Délai de réponse enregistré",
-        "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365."
+        "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365.",
+        "withdrawTitle": "Retirer une candidature",
+        "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l'offre en cours est close et vous êtes prévenu."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13555,7 +13643,19 @@
         "feedbackRequested": "Avis demandé",
         "feedbackRequestedFrom": "Avis demandé à {names}",
         "mergedDuplicate": "Profil en double {name} fusionné dans ce candidat",
-        "mergedDuplicateUnnamed": "Profil en double fusionné dans ce candidat"
+        "mergedDuplicateUnnamed": "Profil en double fusionné dans ce candidat",
+        "withdrawReasons": {
+          "accepted_other_offer": "a accepté une autre offre",
+          "not_right_role": "poste inadapté",
+          "salary": "salaire",
+          "location": "lieu",
+          "timing": "calendrier",
+          "personal": "raisons personnelles",
+          "other": "autre motif"
+        },
+        "withdrewInPortal": "Candidature retirée depuis le portail",
+        "withdrewInPortalBecause": "Candidature retirée depuis le portail ({reason})",
+        "emailChanged": "A changé son adresse e-mail depuis le portail"
       },
       "origin": {
         "review": "File de révision",
@@ -14473,6 +14573,16 @@
       "candidateResponseOverdue": {
         "title": "Date de réponse dépassée : {name}",
         "body": "La date annoncée au candidat pour {job} est passée."
+      },
+      "candidateWithdrew": {
+        "title": "{name} a retiré sa candidature pour {job}"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} s'est retiré de {job} (un refus était en attente)"
+      },
+      "candidateResumeUpdated": {
+        "title": "Nouveau CV de {name}",
+        "body": "Les évaluations existantes n'ont pas été relancées."
       }
     },
     "onboarding": {
@@ -15742,6 +15852,30 @@
         "closed": "Cette candidature n’accepte plus de nouveaux messages.",
         "rateLimited": "Vous avez envoyé plusieurs messages en peu de temps. Réessayez plus tard.",
         "subject": "Question sur le poste {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
+        "failed": "Cela n'a pas fonctionné. Réessayez.",
+        "invalid": "Vérifiez votre saisie.",
+        "withdraw_unavailable": "Cette candidature ne peut pas être retirée ici.",
+        "withdraw_changed": "La situation a changé depuis l'ouverture de la page. Vérifiez le statut actuel.",
+        "withdraw_accepted_offer": "Vous avez accepté une offre pour cette candidature. Contactez l'équipe de recrutement.",
+        "withdraw_signing": "Votre signature est en cours de confirmation : le retrait est impossible pour le moment.",
+        "withdraw_try_again": "Le service de signature n'a pas répondu. Réessayez dans quelques minutes.",
+        "withdraw_rate_limited": "Trop de tentatives. Réessayez demain.",
+        "resume_unavailable": "Vous pouvez remplacer votre CV tant qu'une candidature est ouverte.",
+        "resume_invalid": "Ce fichier n'a pas pu être lu comme un CV. Utilisez un PDF, Word ou texte de 10 Mo maximum.",
+        "resume_rate_limited": "Vous avez remplacé votre CV plusieurs fois aujourd'hui. Réessayez demain.",
+        "email_unavailable": "Votre adresse ne peut pas être changée ici.",
+        "email_invalid": "Saisissez une adresse e-mail valide.",
+        "email_same": "C'est déjà votre adresse.",
+        "email_password": "Le mot de passe est incorrect.",
+        "email_sign_in_again": "Par sécurité, déconnectez-vous, reconnectez-vous puis changez d'adresse.",
+        "email_signature_pending": "Un document attend votre signature. Signez-le d'abord ou contactez l'équipe.",
+        "email_rate_limited": "Trop de tentatives. Réessayez plus tard.",
+        "confirm_invalid": "Ce lien n'est plus valide.",
+        "confirm_unavailable": "Cette adresse ne peut pas être utilisée pour votre compte.",
+        "confirm_signature_pending": "Un document attend votre signature. Signez-le puis confirmez à nouveau."
       }
     },
     "applications": {

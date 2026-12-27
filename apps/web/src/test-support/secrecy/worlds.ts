@@ -103,6 +103,7 @@ export async function buildWorld(input: {
     candidateResponseDays: 30,
     candidatePortalEnabled: true,
     candidateMessagesEnabled: true,
+    candidateWithdrawEnabled: true,
   });
 
   async function addJob(label: string, title: string, jobSlug: string, publishedAt: Date) {

@@ -106,6 +106,10 @@ job.
 | View application status | Applications list |
 | See which stage an application is in | Application detail |
 | Ask the team a question and read the answers | Application detail, **Messages** (when enabled) |
+| Withdraw an application | Application detail (when enabled) |
+| Replace their resume while an application is open | Profile, **Your resume** |
+| Change the email they sign in with | Profile, **Email address** (needs outbound email) |
+| State an earliest start date, notice period and interview times | Profile, **Availability** |
 | Upload requested documents | Document requests section |
 | Download their uploaded documents | Documents section |
 | Choose the language of emails about their applications, interviews and offers | Profile, **Email language** |
@@ -170,6 +174,68 @@ needs the portal itself to be enabled.
 - Candidates can write while the application is open and for 30 days after it
   ends. A rejection whose email is still held back changes nothing they see.
 - Each candidate can send 10 messages an hour and 40 a day.
+
+## Withdrawing an application
+
+Turn it on in **Settings → Candidate portal → Withdraw an application**. It is
+on in workspaces created from 0.7.0 and off in existing ones.
+
+The candidate can give a reason and a note, both optional. When they confirm:
+
+- the application becomes **Withdrawn**, and their reason and note appear on the
+  candidate's timeline;
+- upcoming interviews are cancelled, with the usual cancellation email;
+- a draft or sent offer is withdrawn and its signature request revoked;
+- queued stage, rejection and automation emails for the application are
+  cancelled;
+- automation runs started before the withdrawal skip any step that would reach
+  the candidate or move the application. Runs started by the withdrawal itself,
+  and anything that happens afterwards, run as usual;
+- the application owner and interviewers, or the job's hiring team, are told.
+
+The candidate cannot undo it. Your team can reopen the application, and the
+candidate can apply to the job again.
+
+It is not offered once an application is hired, rejected or withdrawn, or after
+an offer was accepted. It is refused while the candidate's signature on an offer
+is being confirmed. While a rejection email is held back, the candidate can
+withdraw like anyone else: the rejection email is never sent, and the timeline
+and your notification say a rejection was pending.
+
+## Resume and availability
+
+A new resume is added to the candidate's files, where it becomes the one shown
+on their record. Earlier files are kept, the resume attached to each
+application stays as submitted, and no evaluation is run again. The owner of
+each open application, or the hiring team, gets an in-app notice. Uploads follow
+the same checks as the application form, up to 5 a day.
+
+Availability appears on the candidate's page for your team. It is never used for
+scoring.
+
+## Changing the email address
+
+The option appears when the workspace can send email. The candidate enters the
+new address and their password. Without a password, they must have signed in
+within the last 30 minutes. Nothing changes until they open the link sent to the
+new address and confirm; the link works once, for one hour. The old address is
+told when the change is requested and again when it is done.
+
+The page answers the same whether or not the new address already belongs to
+another candidate. In that case the address receives a notice without a link.
+
+After confirming:
+
+- the candidate is signed out everywhere, and sign-in links, access codes and
+  other links already sent stop working. Their password and passkeys stay;
+- queued email and the team's replies go to the new address, and an
+  unsubscribe follows it;
+- earlier portal messages stay visible;
+- calendar invitations already sent, past applications and connected systems
+  keep the old address. A later import of the old address creates a new record.
+
+The change is refused while a document is waiting for the candidate's
+signature. It allows three requests an hour.
 
 ## Privacy controls for candidates
 

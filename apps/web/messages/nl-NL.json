@@ -3630,6 +3630,13 @@
       "replyRouting": "Antwoordroutering",
       "jobCriteria": "Beoordelingscriteria"
     },
+    "portalEmailChange": {
+      "page": {
+        "metadataTitle": "E-mailadres bevestigen",
+        "title": "Bevestig je e-mailadres",
+        "invalid": "Deze link is niet meer geldig. Vraag een nieuwe aan in je profiel."
+      }
+    },
     "candidateLinks": {
       "page": {
         "metadataTitle": "Je link",
@@ -4634,7 +4641,8 @@
         "rejectionHold": {
           "waiting": "Wacht tot de kandidaat over de afwijzing is geïnformeerd.",
           "cancelled": "Niet uitgevoerd: de afwijzingsmail is geannuleerd, dus de kandidaat is niet geïnformeerd.",
-          "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd."
+          "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd.",
+          "candidateWithdrew": "Niet uitgevoerd: de kandidaat trok de sollicitatie in na de start."
         },
         "statusNames": {
           "running": "bezig",
@@ -6155,6 +6163,13 @@
           "educationEntries": "Opleiding",
           "experienceEntries": "Werkervaring"
         }
+      },
+      "availabilityCard": {
+        "title": "Beschikbaarheid",
+        "startDate": "Vroegste startdatum",
+        "noticePeriod": "Opzegtermijn",
+        "interviewTimes": "Beste momenten voor een gesprek",
+        "note": "Opgegeven door de kandidaat. Wordt niet gebruikt voor de beoordeling."
       }
     },
     "careerPage": {
@@ -9020,7 +9035,8 @@
         "onlineProfiles": "Online profielen",
         "profileUpdated": "Profiel bijgewerkt",
         "saving": "Opslaan…",
-        "saveProfile": "Profiel opslaan"
+        "saveProfile": "Profiel opslaan",
+        "emailChangeHint": "Wijzig het hieronder bij E-mailadres."
       },
       "portalSecurityCard": {
         "continueToPage": "Verder naar de pagina die je wilde openen",
@@ -9079,6 +9095,76 @@
         "sent": "Verstuurd. {company} antwoordt hier.",
         "offline": "Uw bericht kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw. Uw tekst staat er nog.",
         "closed": "Deze sollicitatie is gesloten. U kunt geen nieuwe berichten meer aan {company} sturen."
+      },
+      "PortalWithdraw": {
+        "title": "Je sollicitatie intrekken",
+        "intro": "Geen interesse meer? Je kunt deze sollicitatie zelf sluiten.",
+        "open": "Sollicitatie intrekken",
+        "dialogTitle": "Deze sollicitatie intrekken?",
+        "dialogDescription": "{job} bij {company}. Dit gebeurt er:",
+        "consequenceInterviews": "Geplande gesprekken worden geannuleerd.",
+        "consequenceOffer": "Het aanbod dat op je antwoord wacht, wordt gesloten.",
+        "consequenceFinal": "Je kunt dit niet ongedaan maken. Alleen {company} kan haar heropenen.",
+        "consequenceApplyAgain": "Je kunt later opnieuw solliciteren.",
+        "reasonLabel": "Reden (optioneel)",
+        "reasonNone": "Liever niet zeggen",
+        "noteLabel": "Wat je {company} wilt laten weten (optioneel)",
+        "keep": "Sollicitatie behouden",
+        "confirm": "Intrekken",
+        "withdrawing": "Bezig met intrekken…",
+        "done": "Je sollicitatie is ingetrokken. Je kunt later opnieuw solliciteren.",
+        "reasons": {
+          "accepted_other_offer": "Ik heb een ander aanbod geaccepteerd",
+          "not_right_role": "De functie past niet bij mij",
+          "salary": "Salaris",
+          "location": "Locatie",
+          "timing": "Timing",
+          "personal": "Persoonlijke redenen",
+          "other": "Anders"
+        }
+      },
+      "PortalResumeCard": {
+        "title": "Je cv",
+        "current": "{file}, verstuurd op {date}",
+        "none": "Je hebt nog geen cv gestuurd.",
+        "hint": "PDF, Word of tekst, maximaal 10 MB. Het team krijgt bericht en eerdere bestanden blijven bewaard.",
+        "replace": "Cv vervangen",
+        "add": "Cv uploaden",
+        "uploading": "Bezig met uploaden…",
+        "sent": "Je nieuwe cv is verstuurd.",
+        "wrongType": "Kies een PDF-, Word- of tekstbestand.",
+        "tooLarge": "Het bestand is groter dan 10 MB.",
+        "uploadFailed": "Het bestand kon niet worden geüpload. Probeer het opnieuw."
+      },
+      "PortalAvailabilityCard": {
+        "title": "Beschikbaarheid",
+        "startDate": "Vroegste startdatum",
+        "noticePeriod": "Opzegtermijn",
+        "interviewTimes": "Beste momenten voor een gesprek",
+        "description": "Zichtbaar voor het wervingsteam. Wordt nooit gebruikt om je te beoordelen.",
+        "interviewTimesHint": "Bijvoorbeeld: doordeweeks 's ochtends.",
+        "save": "Beschikbaarheid opslaan",
+        "saving": "Bezig met opslaan…",
+        "saved": "Opgeslagen."
+      },
+      "PortalEmailChangeCard": {
+        "title": "E-mailadres",
+        "current": "Je logt in met {email}.",
+        "pending": "Wacht op bevestiging van {email}. Kijk in die inbox.",
+        "cancel": "Deze wijziging annuleren",
+        "newEmail": "Nieuw e-mailadres",
+        "hint": "We sturen daar een link heen. Er verandert niets tot je die bevestigt.",
+        "password": "Je huidige wachtwoord",
+        "send": "Bevestigingslink sturen",
+        "sending": "Bezig met sturen…"
+      },
+      "PortalEmailChangeConfirm": {
+        "body": "{email} gebruiken om in te loggen bij {company}. Je wordt overal uitgelogd.",
+        "confirm": "Dit adres bevestigen",
+        "confirming": "Bezig met bevestigen…",
+        "done": "Je e-mailadres is nu {email}. Log daarmee in.",
+        "signIn": "Inloggen",
+        "used": "Al gedaan. Log bij {company} in met je nieuwe e-mailadres."
       }
     },
     "publicJob": {
@@ -10192,7 +10278,9 @@
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
-        "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in."
+        "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
+        "withdrawTitle": "Een sollicitatie intrekken",
+        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je krijgt bericht."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -13555,7 +13643,19 @@
         "feedbackRequested": "Feedback gevraagd",
         "feedbackRequestedFrom": "Feedback gevraagd aan {names}",
         "mergedDuplicate": "Dubbel profiel {name} samengevoegd met deze kandidaat",
-        "mergedDuplicateUnnamed": "Een dubbel profiel samengevoegd met deze kandidaat"
+        "mergedDuplicateUnnamed": "Een dubbel profiel samengevoegd met deze kandidaat",
+        "withdrawReasons": {
+          "accepted_other_offer": "ander aanbod geaccepteerd",
+          "not_right_role": "functie past niet",
+          "salary": "salaris",
+          "location": "locatie",
+          "timing": "timing",
+          "personal": "persoonlijke redenen",
+          "other": "andere reden"
+        },
+        "withdrewInPortal": "Ingetrokken via het portaal",
+        "withdrewInPortalBecause": "Ingetrokken via het portaal ({reason})",
+        "emailChanged": "E-mailadres gewijzigd via het portaal"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -14473,6 +14573,16 @@
       "candidateResponseOverdue": {
         "title": "Reactiedatum verstreken: {name}",
         "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
+      },
+      "candidateWithdrew": {
+        "title": "{name} heeft de sollicitatie voor {job} ingetrokken"
+      },
+      "candidateWithdrewPendingRejection": {
+        "title": "{name} trok zich terug bij {job} (er stond een afwijzing klaar)"
+      },
+      "candidateResumeUpdated": {
+        "title": "Nieuw cv van {name}",
+        "body": "Bestaande beoordelingen zijn niet opnieuw uitgevoerd."
       }
     },
     "onboarding": {
@@ -15742,6 +15852,30 @@
         "closed": "Voor deze sollicitatie zijn geen nieuwe berichten meer mogelijk.",
         "rateLimited": "U hebt in korte tijd meerdere berichten verstuurd. Probeer het later opnieuw.",
         "subject": "Vraag over {jobTitle}"
+      },
+      "selfService": {
+        "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "invalid": "Controleer wat je hebt ingevuld.",
+        "withdraw_unavailable": "Deze sollicitatie kan hier niet worden ingetrokken.",
+        "withdraw_changed": "Er is iets veranderd sinds je de pagina opende. Controleer de huidige status.",
+        "withdraw_accepted_offer": "Je hebt voor deze sollicitatie een aanbod geaccepteerd. Neem contact op met het wervingsteam.",
+        "withdraw_signing": "Je handtekening wordt bevestigd, dus intrekken kan nu niet.",
+        "withdraw_try_again": "De ondertekendienst reageerde niet. Probeer het over een paar minuten opnieuw.",
+        "withdraw_rate_limited": "Te veel pogingen. Probeer het morgen opnieuw.",
+        "resume_unavailable": "Je kunt je cv vervangen zolang een sollicitatie openstaat.",
+        "resume_invalid": "Het bestand kon niet als cv worden gelezen. Gebruik PDF, Word of tekst tot 10 MB.",
+        "resume_rate_limited": "Je hebt je cv vandaag al een paar keer vervangen. Probeer het morgen opnieuw.",
+        "email_unavailable": "Je e-mailadres kan hier niet worden gewijzigd.",
+        "email_invalid": "Vul een geldig e-mailadres in.",
+        "email_same": "Dat is al je e-mailadres.",
+        "email_password": "Het wachtwoord klopt niet.",
+        "email_sign_in_again": "Log voor je veiligheid uit, log opnieuw in en wijzig dan je e-mailadres.",
+        "email_signature_pending": "Er wacht een document op je handtekening. Teken dat eerst of vraag het team.",
+        "email_rate_limited": "Te veel pogingen. Probeer het later opnieuw.",
+        "confirm_invalid": "Deze link is niet meer geldig.",
+        "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
+        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
       }
     },
     "applications": {

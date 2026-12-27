@@ -32,6 +32,7 @@ export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person"
   "offer.withdrawn": "automated",
   "pipeline.rejected": "automated",
   "pipeline.stage": "automated",
+  "portal.email.change": "automated",
   "privacy.request.received": "automated",
   "report.scheduled": "staff",
 };

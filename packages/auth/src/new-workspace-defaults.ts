@@ -16,4 +16,6 @@ export const NEW_WORKSPACE_SETTINGS = {
   stageEmailPolicy: "ask",
   // Candidates can ask the team questions from the portal, once it is on.
   candidateMessagesEnabled: true,
+  // Candidates can withdraw their own application from the portal.
+  candidateWithdrawEnabled: true,
 } as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;

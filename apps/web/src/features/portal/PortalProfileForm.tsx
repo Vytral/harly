@@ -107,7 +107,14 @@ function IdentificationIcon({ className }: { className?: string }) {
   );
 }
 
-export function PortalProfileForm({ profile }: { profile: ProfileData }) {
+export function PortalProfileForm({
+  profile,
+  emailChangeable = false,
+}: {
+  profile: ProfileData;
+  /** The page offers to change the email further down. */
+  emailChangeable?: boolean;
+}) {
   const t = useTranslations("features.portal.portalProfileForm");
   const router = useRouter();
   const [form, setForm] = useState(profile);
@@ -158,7 +165,7 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
           </Field>
         </div>
 
-        <Field label={t("email")} hint={t("emailHint")}>
+        <Field label={t("email")} hint={emailChangeable ? t("emailChangeHint") : t("emailHint")}>
           <div className={readonlyClass}>{form.email}</div>
         </Field>
 

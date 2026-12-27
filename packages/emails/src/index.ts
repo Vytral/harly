@@ -9,6 +9,7 @@ export * from "./templates/ApplicationReceivedRecruiter";
 export * from "./templates/PortalMagicLink";
 export * from "./templates/CandidatePortalNotice";
 export * from "./templates/PrivacyRequestReceived";
+export * from "./templates/PortalEmailChange";
 export * from "./templates/PortalPasswordReset";
 export * from "./templates/CandidateRejected";
 export * from "./templates/CandidateStageUpdate";

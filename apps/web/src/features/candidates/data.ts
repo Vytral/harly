@@ -1,5 +1,6 @@
 import "server-only";
 
+import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
 import type { Support } from "@/lib/evaluation/support";
@@ -335,6 +336,16 @@ function textFromMetadata(value: unknown, key: string) {
 
   const entry = value[key];
   return typeof entry === "string" ? entry : null;
+}
+
+function candidateWithdrawalLabel(
+  metadata: unknown,
+  tl: (key: string, values?: Record<string, string>) => string,
+) {
+  const reason = WITHDRAW_REASONS.find((code) => code === textFromMetadata(metadata, "reasonCode"));
+  return reason
+    ? tl("withdrewInPortalBecause", { reason: tl(`withdrawReasons.${reason}`) })
+    : tl("withdrewInPortal");
 }
 
 /** Defensive mapping for the Phase 5 impact snapshot (AI rows carry null). */function toImpactHighlights(value: unknown): ImpactHighlightItem[] {
@@ -1582,6 +1593,16 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "candidate.email_changed") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("emailChanged"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "file.uploaded") {
       return {
         id: event.id,
@@ -1611,7 +1632,11 @@ export async function getCandidateProfile(candidateId: string) {
         label:
           textFromMetadata(event.metadata, "reason") === "hired_for_another_role"
             ? tl("withdrawnHiredElsewhere")
-            : tl("markedAsWithdrawn"),
+            : textFromMetadata(event.metadata, "via") === "candidate"
+              ? [candidateWithdrawalLabel(event.metadata, tl), textFromMetadata(event.metadata, "note")]
+                  .filter(Boolean)
+                  .join(": ")
+              : tl("markedAsWithdrawn"),
         actorName: event.actorName,
         createdAt: event.createdAt,
       };

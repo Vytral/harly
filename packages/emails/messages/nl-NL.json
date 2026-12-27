@@ -237,6 +237,33 @@
       "body": "Hallo {name}, laat weten hoe het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gegaan. Het team wacht erop."
     }
   },
+  "emailChange": {
+    "confirm": {
+      "subject": "Bevestig je nieuwe e-mailadres voor {company}",
+      "heading": "Bevestig je nieuwe e-mailadres",
+      "body": "Iemand wil dit adres gebruiken voor een kandidaataccount bij {company}. Open de link en bevestig. Hij werkt één keer, een uur lang.",
+      "button": "Dit adres bevestigen",
+      "notice": "Heb je dit niet gevraagd, negeer dan deze e-mail. Er verandert niets."
+    },
+    "unavailable": {
+      "subject": "Over je verzoek bij {company}",
+      "heading": "Dit adres kan niet worden gebruikt",
+      "body": "Iemand wilde dit adres gebruiken voor een kandidaataccount bij {company}. Dat kan niet voor dat account en er is niets veranderd.",
+      "notice": "Heb je dit niet gevraagd, dan kun je deze e-mail negeren."
+    },
+    "requested": {
+      "subject": "Wijziging van e-mailadres aangevraagd bij {company}",
+      "heading": "Wijziging van e-mailadres aangevraagd",
+      "body": "Er is gevraagd het e-mailadres van je kandidaataccount bij {company} te wijzigen in {email}. Er verandert niets tot dat adres is bevestigd.",
+      "notice": "Was jij dit niet, log dan in op het portaal, annuleer het verzoek in je profiel en wijzig je wachtwoord."
+    },
+    "changed": {
+      "subject": "Je e-mailadres bij {company} is gewijzigd",
+      "heading": "Je e-mailadres is gewijzigd",
+      "body": "Je kandidaataccount bij {company} gebruikt nu {email}. Je bent overal uitgelogd.",
+      "notice": "Was jij dit niet, neem dan direct contact op met {company}."
+    }
+  },
   "candidateNotice": {
     "button": "Je sollicitatie bekijken",
     "signsIn": "Met deze knop log je eenmalig in. Hij werkt 7 dagen. Stuur deze e-mail niet door.",

@@ -28,6 +28,7 @@ import { splitQuoted } from "@/lib/mail/quoted";
 import { bareAddress } from "@/lib/mail/send-canonical-email";
 import { enforcePersistentRateLimit } from "@/server/api/ratelimit";
 
+import { previousEmails } from "./email-history";
 import { asCandidateSees, portalNotificationIsVisible } from "./rejection-visibility";
 
 export const PORTAL_MESSAGE_MAX_LENGTH = 2000;
@@ -98,12 +99,12 @@ function isOpen(application: { status: string; updatedAt: Date }, now = new Date
 function isTheirs(
   row: { direction: string; messageId: string | null; fromEmail: string; toEmails: unknown },
   applicationId: string,
-  email: string,
+  /** Theirs now and before an email change, lowercased. */
+  addresses: ReadonlySet<string>,
 ) {
   if (isPortalMessageId(row.messageId, applicationId)) return true;
-  const own = email.trim().toLowerCase();
   const is = (address: unknown) =>
-    typeof address === "string" && bareAddress(address).toLowerCase() === own;
+    typeof address === "string" && addresses.has(bareAddress(address).toLowerCase());
   return row.direction === "inbound"
     ? is(row.fromEmail)
     : Array.isArray(row.toEmails) && row.toEmails.some(is);
@@ -139,10 +140,14 @@ export async function listPortalMessages(
     )
     .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.id))
     .limit(LISTED);
+  const addresses = new Set([
+    application.email.trim().toLowerCase(),
+    ...(await previousEmails(principal.workspaceId, principal.candidateId)),
+  ]);
   return {
     open: isOpen(application),
     messages: rows
-      .filter((row) => isTheirs(row, applicationId, application.email))
+      .filter((row) => isTheirs(row, applicationId, addresses))
       .reverse()
       .map((row) => ({
         id: row.id,

@@ -273,6 +273,7 @@ export function CandidatePortalCard({
   showHiringTeam,
   responseDays,
   candidateMessages,
+  candidateWithdraw,
   authConfig,
   authRequirements,
 }: {
@@ -292,6 +293,7 @@ export function CandidatePortalCard({
   showHiringTeam: boolean;
   responseDays: number | null;
   candidateMessages: boolean;
+  candidateWithdraw: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
   const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
@@ -308,6 +310,7 @@ export function CandidatePortalCard({
     showHiringTeam,
   );
   const [optimisticMessages, setOptimisticMessages] = useState(candidateMessages);
+  const [optimisticWithdraw, setOptimisticWithdraw] = useState(candidateWithdraw);
   const [toggling, startToggle] = useSafeToggle();
   const [savingUi, startSaveUi] = useSafeToggle();
 
@@ -333,6 +336,7 @@ export function CandidatePortalCard({
     showApplicationStatus: boolean;
     showHiringTeam: boolean;
     candidateMessages?: boolean;
+    candidateWithdraw?: boolean;
   }) {
     startSaveUi(async () => {
       const result = await savePortalUiOptionsAction(next);
@@ -340,6 +344,7 @@ export function CandidatePortalCard({
         setOptimisticStatus(showApplicationStatus);
         setOptimisticHiringTeam(showHiringTeam);
         setOptimisticMessages(candidateMessages);
+        setOptimisticWithdraw(candidateWithdraw);
         toast.error(result.error ?? t("updateFailed"));
         return;
       }
@@ -348,6 +353,16 @@ export function CandidatePortalCard({
       setOptimisticStatus(showApplicationStatus);
       setOptimisticHiringTeam(showHiringTeam);
       setOptimisticMessages(candidateMessages);
+      setOptimisticWithdraw(candidateWithdraw);
+    });
+  }
+
+  function toggleWithdraw(next: boolean) {
+    setOptimisticWithdraw(next);
+    saveUiOptions({
+      showApplicationStatus: optimisticStatus,
+      showHiringTeam: optimisticHiringTeam,
+      candidateWithdraw: next,
     });
   }
 
@@ -535,6 +550,21 @@ export function CandidatePortalCard({
                   aria-describedby="portal-messages-desc"
                   checked={optimisticMessages}
                   onCheckedChange={toggleMessages}
+                  disabled={!canEdit || savingUi}
+                />
+              }
+            />
+            <SettingRow
+              htmlFor="portal-withdraw"
+              descriptionId="portal-withdraw-desc"
+              title={t("withdrawTitle")}
+              description={t("withdrawDescription")}
+              control={
+                <Switch
+                  id="portal-withdraw"
+                  aria-describedby="portal-withdraw-desc"
+                  checked={optimisticWithdraw}
+                  onCheckedChange={toggleWithdraw}
                   disabled={!canEdit || savingUi}
                 />
               }
