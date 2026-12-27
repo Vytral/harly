@@ -134,10 +134,14 @@ export const assessmentLifecycle: CandidateLifecycle = {
         ...card,
         reviewer: "team member",
         criteria: (Array.isArray(criteria) ? criteria : []).map((criterion) => {
-          const { label, score } = (criterion ?? {}) as { label?: unknown; score?: unknown };
+          const { label, score, rating } = (criterion ?? {}) as {
+            label?: unknown;
+            score?: unknown;
+            rating?: unknown;
+          };
           return {
             label: typeof label === "string" ? label : null,
-            score: typeof score === "number" ? score : null,
+            score: typeof score === "number" ? score : typeof rating === "number" ? rating : null,
           };
         }),
       })),

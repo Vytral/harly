@@ -48,6 +48,7 @@ import { cancelCalBooking, rescheduleCalBooking } from "@/lib/cal/client";
 import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { getTranslations } from "@/i18n/server";
 
+import { interviewerNamesHidden } from "@/features/scheduling/names";
 import {
   changesWhatCandidateSees,
   touchesCalendarEvent,
@@ -98,6 +99,8 @@ export type DeliveryInput = {
   notifyCandidate: boolean;
   /** Zone from the request (dashboard time picker), when there is one. */
   requestedTimeZone?: string | null;
+  /** The zone the candidate chose for this booking; wins over their stored one. */
+  candidateTimeZone?: string | null;
   /** Booked on a page Harly does not run (Cal.com): no candidate email, no Harly video meeting, no candidate on the calendar event. */
   externalBooking?: boolean;
   /** Who made the change; a Cal.com webhook must not be echoed back to Cal.com. */
@@ -786,12 +789,18 @@ export async function runInterviewEffects(
     kind: kindForZone,
     interviewId: input.interview.id,
     requested: input.requestedTimeZone ?? null,
-    candidateTimeZone: context.candidateTimeZone,
+    candidateTimeZone: input.candidateTimeZone ?? context.candidateTimeZone,
     actorId: input.actorUserId,
     database,
   });
 
   const people = await loadInterviewPeople({
+    workspaceId: input.workspaceId,
+    interviewId: input.interview.id,
+    database,
+  });
+
+  const namesHidden = await interviewerNamesHidden({
     workspaceId: input.workspaceId,
     interviewId: input.interview.id,
     database,
@@ -811,8 +820,9 @@ export async function runInterviewEffects(
       // Providers write their link onto the row; read it back.
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       const attendees = [
-        // Cal.com already invited the candidate to its own event.
-        input.externalBooking ? null : context.candidateEmail,
+        // Cal.com already invited the candidate to its own event. Where names
+        // are hidden, the guest list would give them away: the email has the file.
+        input.externalBooking || namesHidden ? null : context.candidateEmail,
         ...people.map((person) => person.email),
       ].filter((email): email is string => Boolean(email));
       await syncGoogleEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
@@ -871,7 +881,9 @@ export async function runInterviewEffects(
         // never leave the workspace.
         candidateMessage: row.candidateMessage ?? undefined,
         replyTo,
-        interviewerName: people.find((p) => p.role === "lead")?.name ?? people[0]?.name ?? undefined,
+        interviewerName: namesHidden
+          ? undefined
+          : (people.find((p) => p.role === "lead")?.name ?? people[0]?.name ?? undefined),
       },
       input.actorUserId ?? undefined,
       timeZone,

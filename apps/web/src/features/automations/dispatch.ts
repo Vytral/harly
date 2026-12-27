@@ -68,56 +68,21 @@ const MAX_LINEAGE_DEPTH = 12;
 /** Run error of a published graph this release cannot read; the timeline translates it. */
 export const UNREADABLE_DEFINITION_CODE = "WORKFLOW_DEFINITION_UNREADABLE";
 
-/*
- * A running step holds a pooled transaction (the workspace's effect permit)
- * while it queries through the same pool, and admission waits for that row. A
- * burst of events (a bulk change) could take every connection that way and hang
- * the process, so starts and admissions are bounded. Not in Workers, where
- * requests cannot share promises and each has its own pool.
- */
-const MAX_CONCURRENT_STARTS = 4;
-let starting = 0;
-const queuedStarts: Array<() => void> = [];
-let admissions: Promise<unknown> = Promise.resolve();
-
-const sharesProcess = () => !("Cloudflare" in globalThis);
-
-/** A queued run that the process loses is still picked up by the scheduler. */
-function startWhenFree(run: () => Promise<unknown>) {
-  if (!sharesProcess()) return void run();
-  const go = () => {
-    starting += 1;
-    void new Promise((resolve) => resolve(run())).finally(() => {
-      starting -= 1;
-      queuedStarts.shift()?.();
-    });
-  };
-  if (starting < MAX_CONCURRENT_STARTS) go();
-  else queuedStarts.push(go);
-}
-
-function oneAdmissionAtATime<T>(admit: () => Promise<T>): Promise<T> {
-  if (!sharesProcess()) return admit();
-  const result = admissions.then(admit, admit);
-  admissions = result.catch(() => {});
-  return result;
-}
-
 function scheduleWorkflowRun(
   runId: string,
   meta: Record<string, unknown>,
   engineVersion: number,
   database: typeof db = db,
 ) {
-  const task = () =>
-    startWhenFree(() =>
-      (engineVersion === 2
+  const task = () => {
+    void (
+      engineVersion === 2
         ? runWorkflowV2(runId, { database })
         : runWorkflow(runId)
-      )?.catch((error) => {
-        log.error(error, "[automations] runWorkflow failed", meta);
-      }),
-    );
+    ).catch((error) => {
+      log.error(error, "[automations] runWorkflow failed", meta);
+    });
+  };
   try {
     after(task);
   } catch {
@@ -356,15 +321,13 @@ export async function dispatchWorkflowEvent(
 
     let deferUntil: Date | null = null;
     try {
-      const admission = await oneAdmissionAtATime(() =>
-        reserveRunAdmissionPolicy({
-          workspaceId,
-          workflowId: workflow.id,
-          maxRunsPerMinute: workflow.maxRunsPerMinute,
-          circuitOpenUntil: workflow.circuitOpenUntil,
-          database,
-        }),
-      );
+      const admission = await reserveRunAdmissionPolicy({
+        workspaceId,
+        workflowId: workflow.id,
+        maxRunsPerMinute: workflow.maxRunsPerMinute,
+        circuitOpenUntil: workflow.circuitOpenUntil,
+        database,
+      });
       if (!admission.ok) {
         deferUntil = admission.deferUntil;
         log.warn(

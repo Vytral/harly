@@ -1,21 +1,30 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bookmark,
   Briefcase,
   MoreHorizontal,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { removeFromPoolAction, bulkRemoveFromPoolAction } from "@/features/pool/actions";
-import type { PoolCandidate } from "@/features/pool/data";
+import type { PoolCandidate, PoolPage } from "@/features/pool/data";
+import { loadPoolPageAction } from "@/features/pool/page-actions";
+import {
+  parsePoolFilter,
+  POOL_FILTER_KEYS,
+  serializePoolFilter,
+  type PoolFilterKey,
+  type PoolSource,
+} from "@/features/pool/url-filters";
+import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
+import type { SavedViewItem } from "@/features/saved-views/shared";
 import { AssignToJobModal } from "@/features/pool/AssignToJobModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,16 +41,14 @@ import {
   BulkAction,
   BulkActionBar,
   DirectoryCard,
-  FilterBar,
-  FilterChip,
-  FilterCountButton,
-  SearchPill,
   TotalLine,
   dirTable,
   dirTd,
   dirTh,
   dirTr,
 } from "@/features/candidates/directory-chrome";
+import { Filters, type FilterDef } from "@/components/ui/filters";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
@@ -79,18 +86,87 @@ function recommendationLabel(t: PoolT, recommendation: string): string | undefin
 }
 
 type PoolViewProps = {
-  candidates: PoolCandidate[];
+  page: PoolPage;
+  /** The sources and tags that appear in the pool the viewer can see. */
+  facets: { sources: PoolSource[]; tags: string[] };
   openJobs?: Array<{ id: string; title: string; department: string | null; location: string | null }>;
+  savedViews: SavedViewItem[];
+  canShare: boolean;
 };
 
-export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
+/**
+ * The first page comes from the server render; "load more" appends to it. A
+ * refresh after an action reads the loaded rows again.
+ */
+function usePoolRows(first: PoolPage, search: string, couldNotLoad: string) {
+  const fresh = () => ({ source: first, search, rows: first.rows, cursor: first.nextCursor, stale: 0 });
+  const [state, setState] = useState(fresh);
+  if (state.source !== first) {
+    setState(
+      state.search === search && state.rows.length > first.rows.length
+        ? { ...state, source: first, stale: state.rows.length }
+        : fresh(),
+    );
+  }
+  const [loading, startLoading] = useTransition();
+
+  function load(cursor: string | undefined, limit?: number) {
+    startLoading(async () => {
+      try {
+        const page = await loadPoolPageAction({ search, cursor, limit });
+        setState((current) => {
+          if (current.search !== search) return current;
+          const before = cursor ? current.rows : [];
+          const seen = new Set(before.map((row) => row.poolEntryId));
+          return {
+            ...current,
+            rows: [...before, ...page.rows.filter((row) => !seen.has(row.poolEntryId))],
+            cursor: page.nextCursor,
+            stale: 0,
+          };
+        });
+      } catch {
+        toast.error(couldNotLoad);
+      }
+    });
+  }
+
+  const reread = useEffectEvent(() => {
+    if (state.stale) load(undefined, Math.min(state.stale, 500));
+  });
+  useEffect(() => reread(), [state.source]);
+
+  return {
+    rows: state.rows,
+    hasMore: state.cursor !== null,
+    loading,
+    loadMore: () => (state.cursor ? load(state.cursor) : undefined),
+  };
+}
+
+export function PoolView({ page, facets, openJobs = [], savedViews, canShare }: PoolViewProps) {
   const t = useTranslations("features.pool.PoolView");
   const locale = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<string>("all");
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const url = useUrlFilters<PoolFilterKey>(POOL_FILTER_KEYS);
+  const filter = useMemo(
+    () => parsePoolFilter(new URLSearchParams(searchParams.toString())),
+    [searchParams],
+  );
+  const search = serializePoolFilter(filter);
+  const list = usePoolRows(page, search, t("couldNotLoad"));
+  const filtered = list.rows;
+  const [selection, setSelection] = useState({ search, ids: new Set<string>() });
+  // A selection belongs to the rows it was made on.
+  if (selection.search !== search) setSelection({ search, ids: new Set() });
+  const selectedIds = selection.ids;
+  const setSelectedIds = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
+    setSelection((current) => ({
+      search: current.search,
+      ids: typeof next === "function" ? next(current.ids) : next,
+    }));
   const [assignModal, setAssignModal] = useState<{
     open: boolean;
     candidateId: string;
@@ -98,34 +174,6 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
     candidateEmail: string;
   }>({ open: false, candidateId: "", candidateName: "", candidateEmail: "" });
   const [bulkAssignModal, setBulkAssignModal] = useState(false);
-
-  // Extract unique sources from candidates
-  const allSources = useMemo(() => {
-    const sourceSet = new Set<string>();
-    for (const c of candidates) sourceSet.add(c.source);
-    return Array.from(sourceSet).sort();
-  }, [candidates]);
-
-  const filtered = useMemo(() => {
-    let result = candidates;
-
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (c) =>
-          c.firstName.toLowerCase().includes(q) ||
-          c.lastName.toLowerCase().includes(q) ||
-          c.email.toLowerCase().includes(q) ||
-          c.skills.some((s) => s.toLowerCase().includes(q)),
-      );
-    }
-
-    if (sourceFilter !== "all") {
-      result = result.filter((c) => c.source === sourceFilter);
-    }
-
-    return result;
-  }, [candidates, search, sourceFilter]);
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
@@ -186,7 +234,9 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
     });
   }
 
-  if (candidates.length === 0) {
+  const filtersActive = search !== "";
+
+  if (page.total === 0 && !filtersActive) {
     return (
       <EmptyState
         icon={Bookmark}
@@ -300,43 +350,51 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
     );
   }
 
-  const clearFilters = () => {
-    setSearch("");
-    setSourceFilter("all");
-  };
-  const filtersActive = Boolean(search) || sourceFilter !== "all";
   const allSelected = selectedIds.size === filtered.length && filtered.length > 0;
+
+  /** What is chosen is listed even when nothing in the pool matches it now. */
+  const options = (values: readonly string[], chosen: readonly string[], label: (value: string) => string) =>
+    [...new Set([...values, ...chosen])].map((value) => ({ value, label: label(value) }));
+  const filterDefs: FilterDef<PoolFilterKey>[] = [
+    {
+      key: "source",
+      label: t("sourceFilter"),
+      kind: "select",
+      multiple: true,
+      options: options(facets.sources, filter.source, (value) => sourceLabel(t, value)),
+    },
+    {
+      key: "tag",
+      label: t("tagFilter"),
+      kind: "select",
+      multiple: true,
+      options: options(facets.tags, filter.tag, (value) => value),
+    },
+    {
+      key: "skill",
+      label: t("skillFilter"),
+      kind: "select",
+      multiple: true,
+      optional: true,
+      options: options([], filter.skill, (value) => value),
+    },
+  ];
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <SavedViewsMenu surface="pool" views={savedViews} canShare={canShare} />
+      </div>
       <DirectoryCard>
-        <FilterBar>
-          <SearchPill
-            value={search}
-            onChange={setSearch}
-            placeholder={t("searchPlaceholder")}
-            label={t("searchLabel")}
-          />
-          <FilterCountButton count={sourceFilter !== "all" ? 1 : 0} onClear={clearFilters} />
-          <FilterChip
-            label={t("sourceFilter")}
-            value={sourceFilter}
-            onChange={setSourceFilter}
-            options={allSources}
-            labelMap={Object.fromEntries(
-              allSources.map((src) => [src, sourceLabel(t, src)]),
-            )}
-            allValue="all"
-          />
-          {filtersActive ? (
-            <Button variant="ghost" size="sm" className="rounded-full text-soft-ink" onClick={clearFilters}>
-              <X className="size-4" aria-hidden="true" />
-              {t("clear")}
-            </Button>
-          ) : null}
-        </FilterBar>
+        <Filters
+          search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder") }}
+          filters={filterDefs.filter((def) => def.key !== "skill" || filter.skill.length > 0)}
+          values={{ q: filter.q ? [filter.q] : [], source: filter.source, tag: filter.tag, skill: filter.skill }}
+          onChange={(key, value) => url.set(key, value)}
+          onClear={url.clear}
+        />
 
-        <TotalLine total={filtered.length} noun={t("nounSingular")} pluralNoun={t("nounPlural")} />
+        <TotalLine total={page.total} noun={t("nounSingular")} pluralNoun={t("nounPlural")} />
 
         {filtered.length === 0 ? (
           <EmptyState
@@ -345,7 +403,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
             title={t("noMatchTitle")}
             description={t("noMatchDescription")}
             action={
-              <Button variant="outline" size="sm" onClick={clearFilters}>
+              <Button variant="outline" size="sm" onClick={url.clear}>
                 {t("clearFilters")}
               </Button>
             }
@@ -474,6 +532,13 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
                 );
               })}
             </ul>
+            {list.hasMore ? (
+              <div className="flex justify-center border-t border-hairline p-3">
+                <Button variant="outline" size="sm" disabled={list.loading} onClick={list.loadMore}>
+                  {list.loading ? t("loading") : t("loadMore")}
+                </Button>
+              </div>
+            ) : null}
           </>
         )}
       </DirectoryCard>

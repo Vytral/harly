@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, inArray, isNull, SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type PoolEntry } from "@harly/db";
 import {
   candidates,
@@ -19,6 +19,8 @@ import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
 import { loadScoreFacts } from "@/features/evaluations/score-facts";
 import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
+import type { PoolFilter, PoolSource } from "@/features/pool/url-filters";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 
 export type PoolCandidate = {
@@ -45,32 +47,27 @@ export type PoolCandidate = {
   evaluationHidden?: boolean;
 };
 
-export async function listPoolCandidates(filters?: {
-  search?: string;
-  tags?: string[];
-  source?: string;
-  minExperience?: number;
-  maxExperience?: number;
-  skills?: string[];
-}): Promise<PoolCandidate[]> {
-  await requirePermission("candidates:view");
-  const actor = await resolveSearchActor();
-  const workspace = { id: actor.workspaceId };
-  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
-
+/** Active entries of live candidates the actor may see. */
+function activeEntries(actor: WorkspaceSearchActor): SQL[] {
   const conditions: SQL[] = [
-    eq(poolEntries.workspaceId, workspace.id),
+    eq(poolEntries.workspaceId, actor.workspaceId),
     isNull(poolEntries.removedAt),
     isNull(candidates.deletedAt),
   ];
   const visibleEntry = poolEntryScopeSql(actor);
   if (visibleEntry) conditions.push(visibleEntry);
+  return conditions;
+}
 
-  if (filters?.source) {
-    conditions.push(eq(poolEntries.source, filters.source as PoolEntry["source"]));
-  }
+const candidateOfEntry = (workspaceId: string) =>
+  and(
+    eq(poolEntries.candidateId, candidates.id),
+    eq(candidates.workspaceId, workspaceId),
+    isNull(candidates.deletedAt),
+  );
 
-  const rows = await db
+function selectEntries(workspaceId: string) {
+  return db
     .select({
       poolEntryId: poolEntries.id,
       candidateId: candidates.id,
@@ -87,21 +84,84 @@ export async function listPoolCandidates(filters?: {
       source: poolEntries.source,
       reason: poolEntries.reason,
       addedAt: poolEntries.addedAt,
+      // Keeps the microseconds a JS Date would drop, for the cursor.
+      position: sql<string>`to_char((${poolEntries.addedAt}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
     })
     .from(poolEntries)
-    .innerJoin(
-      candidates,
-      and(
-        eq(poolEntries.candidateId, candidates.id),
-        eq(candidates.workspaceId, workspace.id),
-        isNull(candidates.deletedAt),
-      ),
-    )
+    .innerJoin(candidates, candidateOfEntry(workspaceId))
+    .$dynamic();
+}
+
+type EntryRow = Awaited<ReturnType<typeof selectEntries>>[number];
+
+export async function listPoolCandidates(filters?: {
+  search?: string;
+  tags?: string[];
+  source?: string;
+  minExperience?: number;
+  maxExperience?: number;
+  skills?: string[];
+}): Promise<PoolCandidate[]> {
+  await requirePermission("candidates:view");
+  const actor = await resolveSearchActor();
+
+  const conditions = activeEntries(actor);
+  if (filters?.source) {
+    conditions.push(eq(poolEntries.source, filters.source as PoolEntry["source"]));
+  }
+  const rows = await selectEntries(actor.workspaceId)
     .where(and(...conditions))
     .orderBy(desc(poolEntries.addedAt));
+  let poolCandidates = await hydrate(actor, rows);
 
+  // Client-side filters for fields not easy to filter in SQL
+  if (filters?.search) {
+    const q = filters.search.toLowerCase();
+    poolCandidates = poolCandidates.filter(
+      (c) =>
+        c.firstName.toLowerCase().includes(q) ||
+        c.lastName.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q),
+    );
+  }
+
+  if (filters?.tags && filters.tags.length > 0) {
+    poolCandidates = poolCandidates.filter((c) =>
+      filters.tags!.some((t) => c.tags.includes(t)),
+    );
+  }
+
+  if (filters?.skills && filters.skills.length > 0) {
+    poolCandidates = poolCandidates.filter((c) =>
+      filters.skills!.some((s) =>
+        c.skills.some((cs) => cs.toLowerCase().includes(s.toLowerCase())),
+      ),
+    );
+  }
+
+  if (filters?.minExperience != null) {
+    poolCandidates = poolCandidates.filter(
+      (c) =>
+        c.experienceYears != null && c.experienceYears >= filters.minExperience!,
+    );
+  }
+
+  if (filters?.maxExperience != null) {
+    poolCandidates = poolCandidates.filter(
+      (c) =>
+        c.experienceYears != null && c.experienceYears <= filters.maxExperience!,
+    );
+  }
+
+  return poolCandidates;
+}
+
+/** Tags and the score of the entry's own job, for exactly these rows. */
+async function hydrate(actor: WorkspaceSearchActor, rows: EntryRow[]): Promise<PoolCandidate[]> {
+  const workspace = { id: actor.workspaceId };
   const candidateIds = rows.map((r) => r.candidateId);
   if (candidateIds.length === 0) return [];
+  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
 
   // Get tags for all pool candidates
   const tagsRows = await db
@@ -174,7 +234,7 @@ export async function listPoolCandidates(filters?: {
     }
   }
 
-  let poolCandidates: PoolCandidate[] = rows.map((row) => ({
+  return rows.map((row) => ({
     poolEntryId: row.poolEntryId,
     candidateId: row.candidateId,
     firstName: row.firstName,
@@ -202,47 +262,101 @@ export async function listPoolCandidates(filters?: {
       };
     })(),
   }));
+}
 
-  // Client-side filters for fields not easy to filter in SQL
-  if (filters?.search) {
-    const q = filters.search.toLowerCase();
-    poolCandidates = poolCandidates.filter(
-      (c) =>
-        c.firstName.toLowerCase().includes(q) ||
-        c.lastName.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q),
+export const POOL_PAGE_SIZE = 50;
+
+const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
+
+const skillsOf = sql`jsonb_array_elements_text(case when jsonb_typeof(${candidates.skills}) = 'array' then ${candidates.skills} else '[]'::jsonb end) as skill(value)`;
+
+function filterSql(actor: WorkspaceSearchActor, filter: PoolFilter): SQL[] {
+  const conditions = activeEntries(actor);
+  if (filter.q) {
+    const pattern = likePattern(filter.q.toLowerCase());
+    conditions.push(
+      or(
+        sql`lower(${candidates.firstName} || ' ' || ${candidates.lastName}) like ${pattern}`,
+        sql`lower(${candidates.email}) like ${pattern}`,
+        sql`exists (select 1 from ${skillsOf} where lower(skill.value) like ${pattern})`,
+      )!,
     );
   }
-
-  if (filters?.tags && filters.tags.length > 0) {
-    poolCandidates = poolCandidates.filter((c) =>
-      filters.tags!.some((t) => c.tags.includes(t)),
+  if (filter.source.length) conditions.push(inArray(poolEntries.source, filter.source));
+  if (filter.tag.length) {
+    conditions.push(
+      sql`exists (select 1 from ${candidateTags} where ${candidateTags.workspaceId} = ${actor.workspaceId} and ${candidateTags.candidateId} = ${candidates.id} and ${inArray(candidateTags.label, filter.tag)})`,
     );
   }
-
-  if (filters?.skills && filters.skills.length > 0) {
-    poolCandidates = poolCandidates.filter((c) =>
-      filters.skills!.some((s) =>
-        c.skills.some((cs) => cs.toLowerCase().includes(s.toLowerCase())),
-      ),
-    );
+  if (filter.skill.length) {
+    const wanted = sql.join(filter.skill.map((skill) => sql`${skill.toLowerCase()}`), sql`, `);
+    conditions.push(sql`exists (select 1 from ${skillsOf} where lower(skill.value) in (${wanted}))`);
   }
+  return conditions;
+}
 
-  if (filters?.minExperience != null) {
-    poolCandidates = poolCandidates.filter(
-      (c) =>
-        c.experienceYears != null && c.experienceYears >= filters.minExperience!,
-    );
-  }
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
-  if (filters?.maxExperience != null) {
-    poolCandidates = poolCandidates.filter(
-      (c) =>
-        c.experienceYears != null && c.experienceYears <= filters.maxExperience!,
-    );
-  }
+export type PoolPage = { rows: PoolCandidate[]; total: number; nextCursor: string | null };
 
-  return poolCandidates;
+/** One page of the pool, newest entry first; the next starts after its last entry. */
+export async function listPoolPage(
+  filter: PoolFilter,
+  { cursor, limit = POOL_PAGE_SIZE }: { cursor?: string; limit?: number } = {},
+): Promise<PoolPage> {
+  await requirePermission("candidates:view");
+  const actor = await resolveSearchActor();
+  const where = filterSql(actor, filter);
+  const after = cursor ? CURSOR.exec(cursor) : null;
+  if (cursor && !after) throw new Error("Invalid pool cursor");
+
+  const [found, [counted]] = await Promise.all([
+    selectEntries(actor.workspaceId)
+      .where(
+        and(
+          ...where,
+          after
+            ? sql`(${poolEntries.addedAt}, ${poolEntries.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
+            : undefined,
+        ),
+      )
+      .orderBy(desc(poolEntries.addedAt), desc(poolEntries.id))
+      .limit(limit + 1),
+    db
+      .select({ total: count() })
+      .from(poolEntries)
+      .innerJoin(candidates, candidateOfEntry(actor.workspaceId))
+      .where(and(...where)),
+  ]);
+
+  const page = found.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    rows: await hydrate(actor, page),
+    total: Number(counted?.total ?? 0),
+    nextCursor: found.length > limit && last ? `${last.position}_${last.poolEntryId}` : null,
+  };
+}
+
+/** The sources and tags the pool's filters offer: only what the actor can see. */
+export async function getPoolFacets(): Promise<{ sources: PoolSource[]; tags: string[] }> {
+  await requirePermission("candidates:view");
+  const actor = await resolveSearchActor();
+  const [sources, tags] = await Promise.all([
+    db
+      .selectDistinct({ value: poolEntries.source })
+      .from(poolEntries)
+      .innerJoin(candidates, candidateOfEntry(actor.workspaceId))
+      .where(and(...activeEntries(actor))),
+    db
+      .selectDistinct({ value: candidateTags.label })
+      .from(candidateTags)
+      .innerJoin(candidates, eq(candidates.id, candidateTags.candidateId))
+      .innerJoin(poolEntries, candidateOfEntry(actor.workspaceId))
+      .where(and(eq(candidateTags.workspaceId, actor.workspaceId), ...activeEntries(actor)))
+      .orderBy(asc(candidateTags.label)),
+  ]);
+  return { sources: sources.map((row) => row.value).sort(), tags: tags.map((row) => row.value) };
 }
 
 export async function isCandidateInPool(

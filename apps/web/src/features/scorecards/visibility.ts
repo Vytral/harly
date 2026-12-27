@@ -1,10 +1,14 @@
 import "server-only";
 
-import { and, eq, exists, isNull, or, type SQL } from "drizzle-orm";
+import { and, eq, exists, isNull, notInArray, or, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { db, scorecards, workspaceSettings } from "@harly/db";
+import { db, scorecards } from "@harly/db";
 
+import {
+  getBlindFeedbackMode,
+  owedFeedbackApplicationIds,
+} from "@/features/scorecards/blind-mode";
 import type { Permission } from "@/features/workspaces/permissions";
 
 /**
@@ -13,27 +17,17 @@ import type { Permission } from "@/features/workspaces/permissions";
  * own for that application, so one opinion cannot anchor the next. The check
  * lives here so the profile, MCP and AI readers agree.
  *
- * Always visible: your own scorecards, scorecards not tied to an application,
- * and everything for decision makers: the owner and admins (they hold every
- * permission) plus roles that edit jobs (recruiters and hiring managers). The
- * REST API is not filtered: a key is issued by an admin for a workspace-wide
- * integration.
+ * Always visible: your own scorecards and scorecards not tied to an
+ * application. Decision makers (the owner and admins, who hold every
+ * permission, plus roles that edit jobs) see everything, except in strict mode
+ * on the applications they still owe feedback on themselves. Strict mode holds
+ * the same applications back from everyone else too, even after an earlier
+ * scorecard. The REST API is not filtered: a key is issued by an admin for a
+ * workspace-wide integration.
  */
 
 /** Permission that marks a decision maker, who always sees all feedback. */
 export const SEES_ALL_FEEDBACK_PERMISSION: Permission = "jobs:edit";
-
-export async function getWorkspaceBlindFeedbackEnabled(
-  workspaceId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ enabled: workspaceSettings.blindFeedbackEnabled })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, workspaceId))
-    .limit(1);
-  // No settings row yet means the default: blind.
-  return row?.enabled ?? true;
-}
 
 /**
  * SQL predicate over `scorecards` limiting a read to what the viewer may see,
@@ -45,30 +39,40 @@ export async function scorecardVisibilitySql(viewer: {
   userId: string;
   permissions: readonly Permission[];
 }): Promise<SQL | undefined> {
-  if (viewer.permissions.includes(SEES_ALL_FEEDBACK_PERMISSION)) return undefined;
-  if (!(await getWorkspaceBlindFeedbackEnabled(viewer.workspaceId))) return undefined;
+  const mode = await getBlindFeedbackMode(viewer.workspaceId);
+  const decides = viewer.permissions.includes(SEES_ALL_FEEDBACK_PERMISSION);
+  if (mode === "off" || (mode === "standard" && decides)) return undefined;
+  const owed = mode === "strict" ? [...(await owedFeedbackApplicationIds(viewer))] : [];
+  if (decides && owed.length === 0) return undefined;
+  const notOwed = owed.length > 0 ? notInArray(scorecards.applicationId, owed) : undefined;
   const mine = alias(scorecards, "my_scorecards");
   return or(
     eq(scorecards.authorId, viewer.userId),
     isNull(scorecards.applicationId),
-    exists(
-      db
-        .select({ id: mine.id })
-        .from(mine)
-        .where(
-          and(
-            eq(mine.workspaceId, viewer.workspaceId),
-            eq(mine.applicationId, scorecards.applicationId),
-            eq(mine.authorId, viewer.userId),
+    decides
+      ? notOwed
+      : and(
+          notOwed,
+          exists(
+            db
+              .select({ id: mine.id })
+              .from(mine)
+              .where(
+                and(
+                  eq(mine.workspaceId, viewer.workspaceId),
+                  eq(mine.applicationId, scorecards.applicationId),
+                  eq(mine.authorId, viewer.userId),
+                ),
+              ),
           ),
         ),
-    ),
   );
 }
 
 /**
  * Pure form of the same rule for readers that already hold the rows (the
  * candidate profile). Returns the visible rows and how many were held back.
+ * `owed` is what `owedFeedbackApplicationIds` returns; only strict mode uses it.
  */
 export function splitVisibleScorecards<
   T extends { applicationId: string | null; authorId: string },
@@ -78,9 +82,12 @@ export function splitVisibleScorecards<
     userId: string;
     permissions: readonly Permission[];
     blindEnabled: boolean;
+    strict?: boolean;
+    owed?: ReadonlySet<string>;
   },
 ): { visible: T[]; hidden: number } {
-  if (!viewer.blindEnabled || viewer.permissions.includes(SEES_ALL_FEEDBACK_PERMISSION)) {
+  const decides = viewer.permissions.includes(SEES_ALL_FEEDBACK_PERMISSION);
+  if (!viewer.blindEnabled || (!viewer.strict && decides)) {
     return { visible: [...rows], hidden: 0 };
   }
   const submitted = new Set(
@@ -92,7 +99,8 @@ export function splitVisibleScorecards<
     (row) =>
       row.authorId === viewer.userId ||
       !row.applicationId ||
-      submitted.has(row.applicationId),
+      (!(viewer.strict && viewer.owed?.has(row.applicationId)) &&
+        (decides || submitted.has(row.applicationId))),
   );
   return { visible, hidden: rows.length - visible.length };
 }

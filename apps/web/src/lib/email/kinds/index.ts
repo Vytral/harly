@@ -9,6 +9,7 @@ import interviewScheduled from "./interview.scheduled";
 import interviewRescheduled from "./interview.rescheduled";
 import interviewCanceled from "./interview.canceled";
 import interviewReminder from "./interview.reminder";
+import interviewInvitation from "./interview.invitation";
 import interviewInterviewer from "./interview.interviewer";
 import nativeSignatureInvitation from "./native.signature.invitation";
 import nativeSignatureNotice from "./native.signature.notice";
@@ -37,6 +38,7 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     interviewRescheduled,
     interviewCanceled,
     interviewReminder,
+    interviewInvitation,
     interviewInterviewer,
     nativeSignatureInvitation,
     nativeSignatureNotice,

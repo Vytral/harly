@@ -96,6 +96,8 @@ export const bookingRulesSchema = z.strictObject({
     ] as const satisfies readonly MeetingProvider[])
     .default("auto"),
   location: z.string().trim().max(500).nullable().default(null),
+  /** What the candidate sees as the interview's name; NULL = the type. */
+  publicName: z.string().trim().max(120).nullable().default(null),
   candidateMessage: z.string().trim().max(2000).nullable().default(null),
   groups: groupsSchema,
   calendarOutagePolicy: z.enum(["hold_back", "use_harly"]).default("hold_back"),

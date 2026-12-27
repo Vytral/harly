@@ -164,7 +164,7 @@ export function OnboardingShell({
             </AnimatePresence>
 
             {error && (
-              <p className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             )}

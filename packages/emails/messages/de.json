@@ -237,6 +237,15 @@
       "body": "Hallo {name}, bitte teile mit, wie das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> gelaufen ist. Das Team wartet darauf."
     }
   },
+  "interviewInvitation": {
+    "subject": "Wähle einen Termin für dein Interview: {job} bei {company}",
+    "preview": "Wähle den Interviewtermin für {job}, der dir passt.",
+    "heading": "Wähle deinen Interviewtermin",
+    "body": "Hallo {name}, wir möchten dich für die Stelle <strong>{job}</strong> bei {company} kennenlernen. Wähle den Termin, der dir am besten passt.",
+    "interview": "Interview",
+    "action": "Termin wählen",
+    "until": "Dieser Link ist bis {date} gültig. Wenn kein passender Termin dabei ist, kannst du uns das auf derselben Seite mitteilen."
+  },
   "emailChange": {
     "confirm": {
       "subject": "Bestätige deine neue E-Mail-Adresse für {company}",
