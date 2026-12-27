@@ -8,9 +8,22 @@ import { apiContracts } from "./registry";
  * The published contract of every operation that shipped in 0.6.4. New optional
  * query filters are the only change allowed; anything else breaks a client.
  */
-const ADDED_QUERY_PARAMETERS: Record<string, string[]> = {};
+const ADDED_QUERY_PARAMETERS: Record<string, string[]> = {
+  listCandidates: ["email", "q", "updatedSince", "tag"],
+  listApplications: ["updatedSince", "stageId", "candidateId"],
+  listJobs: ["updatedSince"],
+};
 
-const ADDED_OPERATIONS = new Set<string>();
+const ADDED_OPERATIONS = new Set<string>([
+  "getCandidateFileContent",
+  "uploadCandidateFile",
+  "getApplicationAnswers",
+  "listMembers",
+  "listHiringTeam",
+  "putHiringTeamMember",
+  "removeHiringTeamMember",
+  "listRejectionReasons",
+]);
 
 function describeContract(contract: (typeof apiContracts)[number]) {
   const added = new Set(ADDED_QUERY_PARAMETERS[contract.operationId] ?? []);

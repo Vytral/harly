@@ -34,6 +34,23 @@ const applicationQuery = z.object({
   cursor: z.string().optional(),
   jobId: z.string().uuid().optional(),
   status: z.enum(["active", "hired", "rejected", "withdrawn"] as const satisfies readonly Application["status"][]).optional(),
+  updatedSince: z.iso.datetime({ offset: true }).optional(),
+  stageId: z.string().uuid().optional(),
+  candidateId: z.string().uuid().optional(),
+});
+
+const applicationAnswersSchema = z.object({
+  applicationId: z.string().uuid(),
+  coverLetter: z.string().nullable(),
+  answers: z.array(
+    z.object({
+      questionId: z.string().uuid(),
+      /** The question as the candidate saw it. */
+      label: z.string(),
+      type: z.string(),
+      answer: z.string(),
+    }),
+  ),
 });
 
 const bulkResultSchema = z.object({
@@ -68,6 +85,8 @@ export const listApplicationsContract = defineContract({
   path: "/api/v1/applications",
   operationId: "listApplications",
   summary: "List applications",
+  description:
+    "With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it.",
   tags: ["Applications"],
   auth: { scopes: ["applications:read"] },
   access: { records: "scoped" },
@@ -76,6 +95,28 @@ export const listApplicationsContract = defineContract({
     200: successEnvelopeSchema(z.array(applicationSchema)),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
+  },
+});
+
+export const getApplicationAnswersContract = defineContract({
+  method: "GET",
+  path: "/api/v1/applications/{id}/answers",
+  operationId: "getApplicationAnswers",
+  summary: "Get application answers",
+  description:
+    "The cover letter and the answers to the job's form questions. Self-identification answers and consent records are never included.",
+  tags: ["Applications"],
+  auth: { scopes: ["applications:read"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [{ from: "path", field: "id", resource: "application" }],
+  },
+  parameters: { path: applicationPath },
+  responses: {
+    200: successEnvelopeSchema(applicationAnswersSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
   },
 });
 
@@ -259,6 +300,7 @@ export const bulkApplicationsContract = defineContract({
 });
 
 export const applicationsContracts = [
+  getApplicationAnswersContract,
   listApplicationsContract,
   createApplicationContract,
   getApplicationContract,

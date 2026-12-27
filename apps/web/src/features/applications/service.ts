@@ -1,10 +1,12 @@
 import "server-only";
 
-import { and, desc, eq, exists, getTableColumns, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, getTableColumns, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
 import {
   db,
+  applicationAnswers,
+  applicationQuestions,
   applications,
   candidates,
   jobs,
@@ -31,6 +33,12 @@ import {
   type ActorAccess,
 } from "@/features/workspaces/actor-access";
 import { serializeApplication } from "./application-events";
+import {
+  updatedKey,
+  updatedSinceOrder,
+  updatedSinceWhere,
+  type UpdatedSince,
+} from "@/server/api/updated-since";
 
 /** Workspace-scoped application service for the REST API. */
 export { serializeApplication };
@@ -50,11 +58,19 @@ export async function listApplicationsForApi(input: {
   viewer: ActorAccess;
   jobId?: string;
   status?: Application["status"];
+  stageId?: string;
+  candidateId?: string;
+  /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
+  updatedSince?: UpdatedSince;
   cursor: Cursor | null;
   limit: number;
-}): Promise<Application[]> {
+}): Promise<Array<Application & { updatedKey?: string }>> {
+  const sync = input.updatedSince;
   return db
-    .select()
+    .select({
+      ...getTableColumns(applications),
+      ...(sync ? { updatedKey: updatedKey(applications.updatedAt) } : {}),
+    })
     .from(applications)
     .where(
       and(
@@ -86,10 +102,20 @@ export async function listApplicationsForApi(input: {
         ),
         input.jobId ? eq(applications.jobId, input.jobId) : undefined,
         input.status ? eq(applications.status, input.status) : undefined,
-        cursorWhere(input.cursor),
+        input.stageId ? eq(applications.currentStageId, input.stageId) : undefined,
+        input.candidateId
+          ? eq(applications.candidateId, input.candidateId)
+          : undefined,
+        sync
+          ? updatedSinceWhere(sync, applications.updatedAt, applications.id)
+          : cursorWhere(input.cursor),
       ),
     )
-    .orderBy(desc(applications.createdAt), desc(applications.id))
+    .orderBy(
+      ...(sync
+        ? updatedSinceOrder(applications.updatedAt, applications.id)
+        : [desc(applications.createdAt), desc(applications.id)]),
+    )
     .limit(input.limit + 1);
 }
 
@@ -138,6 +164,44 @@ export async function getApplicationForApi(input: {
     .limit(1);
   if (!application) throw ApiError.notFound("Application not found.");
   return application;
+}
+
+/**
+ * What the candidate wrote on the application form. Self-identification is kept
+ * in its own table and consent in the consent records; neither is read here, and
+ * the answers to consent questions are left out.
+ */
+export async function getApplicationAnswersForApi(input: {
+  workspaceId: string;
+  applicationId: string;
+}) {
+  const application = await getApplicationForApi(input);
+  const type = sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`;
+  const answers = await db
+    .select({
+      questionId: applicationAnswers.questionId,
+      label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
+      type,
+      answer: applicationAnswers.answer,
+    })
+    .from(applicationAnswers)
+    .innerJoin(
+      applicationQuestions,
+      eq(applicationQuestions.id, applicationAnswers.questionId),
+    )
+    .where(
+      and(
+        eq(applicationAnswers.workspaceId, input.workspaceId),
+        eq(applicationAnswers.applicationId, input.applicationId),
+        ne(type, "consent"),
+      ),
+    )
+    .orderBy(asc(applicationQuestions.order), asc(applicationAnswers.questionId));
+  return {
+    applicationId: application.id,
+    coverLetter: application.coverLetter,
+    answers,
+  };
 }
 
 /** A refused application, as the API error clients already know. */

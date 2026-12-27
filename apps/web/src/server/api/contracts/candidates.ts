@@ -6,6 +6,8 @@ import {
   candidateTagCreateSchema,
   candidateUpdateSchema,
 } from "@/server/api/schemas";
+import { resumeInputSchema } from "@/lib/mcp/tools/candidates/resume-input";
+import { maxResumeFileSize } from "@/lib/storage-validation";
 
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
@@ -65,9 +67,19 @@ const candidateTagPath = z.object({
   id: z.string().uuid(),
   tagId: z.string().uuid(),
 });
+const candidateFilePath = z.object({
+  id: z.string().uuid(),
+  fileId: z.string().uuid(),
+});
 const candidateQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().optional(),
+  // Empty values are refused: a find-or-create with a blank variable must not
+  // fall back to the whole directory.
+  email: z.string().trim().min(1).max(254).optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  updatedSince: z.iso.datetime({ offset: true }).optional(),
+  tag: z.string().trim().min(1).max(120).optional(),
 });
 
 export const listCandidatesContract = defineContract({
@@ -75,6 +87,8 @@ export const listCandidatesContract = defineContract({
   path: "/api/v1/candidates",
   operationId: "listCandidates",
   summary: "List candidates",
+  description:
+    "`email` matches the whole address and `q` any part of the name, email or headline, both ignoring case. `tag` matches a tag label and also needs the `tags:read` scope. With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it.",
   tags: ["Candidates"],
   auth: { scopes: ["candidates:read"] },
   access: { records: "scoped" },
@@ -313,6 +327,58 @@ export const listCandidateFilesContract = defineContract({
   },
 });
 
+export const getCandidateFileContentContract = defineContract({
+  method: "GET",
+  path: "/api/v1/candidates/{id}/files/{fileId}/content",
+  operationId: "getCandidateFileContent",
+  summary: "Download a candidate file",
+  description:
+    "Answers `302` with a `Location` that serves the file for 60 seconds. The link stops working early if the key is revoked or its creator can no longer see the candidate. Follow it at once and do not store it.",
+  tags: ["Candidates"],
+  auth: { scopes: ["files:read"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [{ from: "path", field: "id", resource: "candidate" }],
+  },
+  parameters: { path: candidateFilePath },
+  responses: {
+    302: { description: "Redirect to a short-lived download link." },
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+  },
+});
+
+export const uploadCandidateFileContract = defineContract({
+  method: "POST",
+  path: "/api/v1/candidates/{id}/files",
+  operationId: "uploadCandidateFile",
+  summary: "Upload a candidate file",
+  description:
+    "Attaches a resume (PDF, DOC, DOCX, TXT or JSON Resume, at most 10 MB) given as base64 or as a public https link. The content must match the file name. It is parsed like an upload from the dashboard. Sending a file the candidate already has returns that file with `200`.",
+  tags: ["Candidates"],
+  auth: { scopes: ["files:write"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [{ from: "path", field: "id", resource: "candidate" }],
+  },
+  idempotent: true,
+  parameters: { path: candidateIdPath },
+  requestBody: {
+    schema: resumeInputSchema,
+    maxBytes: Math.ceil((maxResumeFileSize * 4) / 3) + 64 * 1024,
+  },
+  responses: {
+    200: successEnvelopeSchema(fileSchema),
+    201: successEnvelopeSchema(fileSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
+  },
+});
+
 export const candidatesContracts = [
   listCandidatesContract,
   createCandidateContract,
@@ -325,4 +391,6 @@ export const candidatesContracts = [
   createCandidateTagContract,
   deleteCandidateTagContract,
   listCandidateFilesContract,
+  getCandidateFileContentContract,
+  uploadCandidateFileContract,
 ] as const;
