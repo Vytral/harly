@@ -386,6 +386,7 @@
       "interview_times_needed": "Créneaux d’entretien nécessaires",
       "interview_invitation_expired": "Lien de réservation expiré sans usage",
       "interview_effects_failed": "Échec de la préparation de l’entretien",
+      "interview_calendar_unreadable": "Flux d’agenda illisible",
       "update": "Nouveauté"
     }
   },
