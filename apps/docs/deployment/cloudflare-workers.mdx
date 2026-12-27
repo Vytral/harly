@@ -29,7 +29,9 @@ pnpm --filter web check:workers
 
 Run TypeScript validation as a separate command so Webpack can release memory first. Include the typecheck in release CI. The package check enforces Cloudflare’s 64 MiB uncompressed upload limit before deployment.
 
-The build ends with `cloudflare/optimize-bundle.mjs`, which stores code that Next.js repeats only once and replaces build machine paths, so the Worker has the same size from any checkout folder. It needs a Node.js heap of up to 4 GB and stops the build if the OpenNext output is not what it expects. Deploy what `build:workers` produced: running `opennextjs-cloudflare build` on its own skips this step and the result can exceed the limit.
+The build ends with `cloudflare/optimize-bundle.mjs`, which stores code that Next.js repeats only once and replaces build machine paths, so the Worker has the same size from any checkout folder. It needs a Node.js heap of up to 4 GB. If an updated dependency changes what it looks for, it leaves that part as built and prints a warning. Deploy what `build:workers` produced: running `opennextjs-cloudflare build` on its own skips this step and the result can exceed the limit.
+
+`check:workers` measures what Wrangler would upload and prints the room left under the limit, the largest parts and what changed since `apps/web/cloudflare/size-baseline.json`. It warns with less than 2 MiB left and fails above the limit; CI also fails with less than 512 KiB left. After a deliberate change in size, record a new baseline with `pnpm --filter web check:workers:baseline`.
 
 For a new or upgraded target, run the standard Harly migrator from a trusted Node environment with the destination PostgreSQL URL and required Harly runtime variables already in that process environment. This command obtains the same session lock as the container release migrator.
 
@@ -45,8 +47,20 @@ To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/c
 - Check `/api/health/ready`, claim the owner at `/setup`, and sign in.
 - Publish a test vacancy and submit a synthetic application with a CV. Check the private upload and download, image normalization, and PDF viewer.
 - Verify a dashboard update arrives through the realtime endpoint. Scheduled invocations seed the recurring Durable Object alarms. Check job records after an idle period and after redeploying the Worker.
-- Verify each integration you use. Custom outbound URLs, including generic webhooks and remote logos, require the Node deployment while Workers lacks the DNS pinning guarantee used by Harly. Verify IMAP, SMTP, and other third-party integrations in staging before using them in production.
-- Automatic candidate photos taken from a resume are not available on Workers, which cannot load the image library they use. Candidates keep their initials or a photo you upload, and the setting says so.
+- Verify the integrations you use in staging, including IMAP and SMTP, against [what does not work on Workers](#what-does-not-work-on-workers).
 - Monitor simultaneous PostgreSQL sessions, especially during scheduled work. Use a direct or session endpoint with sufficient capacity for peak concurrency.
+
+## What does not work on Workers
+
+Use the Docker or VPS deployment if you need any of these.
+
+- **AI providers.** Every AI request goes through a connection pinned to a checked address, which Workers cannot do, so the assistant and every other AI feature fail with "Custom outbound URLs require the Node.js deployment." The rest of Harly works without a provider.
+- **Other outbound connections that use that protection:** outgoing webhooks, HTTP and webhook steps in automations, DocuSeal, Cal.com, the Jitsi server check, a workspace logo or a resume given as a URL, and MCP clients that identify themselves with a metadata URL. Clients that register themselves work.
+- **Inbound automation webhooks.** Creating one fails, because validating its payload schema needs code generation, which Workers forbids.
+- **Photos taken from resumes.** The image library they use does not load on Workers. Candidates keep their initials or a photo you upload, and the setting says so.
+
+## What has not been verified on Cloudflare
+
+Harly's Worker build is tested in the local Workers runtime (`wrangler dev`) with a local PostgreSQL database and a stand-in for object storage. It has not been verified on Cloudflare itself: TLS to a managed database, Cloudflare Images, R2, the Durable Object scheduler over long periods, CPU and startup limits under real traffic, and email delivery through your provider. Check them in staging.
 
 For an existing installation, rehearse on a separate database and object store first. Back up PostgreSQL and uploads, preserve the existing application and encryption secrets, and plan a write freeze and rollback before changing the public hostname. Keep your existing deployment available until you have verified your workflows on Workers. See [the portable backup guide](/operations/backups).
