@@ -56,7 +56,7 @@ const isTimeZone = (zone: string) => {
   }
 };
 
-const categoriesSchema = z
+export const categoriesSchema = z
   .partialRecord(
     z.enum(NOTIFICATION_CATEGORIES),
     z.strictObject({
@@ -212,6 +212,7 @@ export async function setSubscription(input: z.input<typeof subscriptionSchema>)
           eq(candidates.id, target.candidateId),
           eq(candidates.workspaceId, organization.id),
           isNull(candidates.deletedAt),
+          isNull(candidates.anonymizedAt),
         ),
       )
       .limit(1);

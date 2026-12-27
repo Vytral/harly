@@ -10,6 +10,7 @@ import { useEnumLabels } from "@/lib/enum-labels";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   ArrowRightLeft,
+  CalendarClock,
   CheckCircle2,
   Mail,
   MoreHorizontal,
@@ -39,11 +40,14 @@ import type { PipelinePage } from "@/features/pipeline/pages";
 import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
 import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
+import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
 import { BulkRuns } from "@/features/bulk/BulkRuns";
 import type { BulkActionKind } from "@/features/bulk/types";
 import { reviewSessionHref } from "@/features/review-session/shared";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { ScheduleLauncher } from "@/features/scheduling/ScheduleLauncher";
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
 import { onFollowUpKey } from "@/features/tasks/follow-up-key";
 import { isOverSla } from "@/features/pipeline/sla";
@@ -94,6 +98,9 @@ type PipelineListProps = {
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
   canFollowUp?: boolean;
+  canAskFeedback?: boolean;
+  /** May schedule interviews (interviews:manage); the server checks again. */
+  canSchedule?: boolean;
 };
 
 export function PipelineList({
@@ -103,8 +110,11 @@ export function PipelineList({
   page,
   canAssignOwner,
   canFollowUp = true,
+  canAskFeedback = false,
+  canSchedule = false,
 }: PipelineListProps) {
   const [followUp, setFollowUp] = useState<PipelineApplication | null>(null);
+  const [scheduling, setScheduling] = useState<string | null>(null);
   useDeclaredShortcut("tasks.followUp");
   const router = useRouter();
   const confirm = useConfirm();
@@ -398,6 +408,10 @@ export function PipelineList({
   // Past what one request takes, the actions run in the background.
   const background = allMatching || selectedIds.length > MAX_BULK_APPLICATIONS;
 
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const tFeedback = useTranslations("features.feedback.selection");
+  const copyReviewLink = useCopyReviewLink();
+
   function clearSelection() {
     setEveryMatch(null);
     setSelected(new Set());
@@ -484,6 +498,18 @@ export function PipelineList({
         <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-2 duration-200 animate-in fade-in slide-in-from-top-1 sm:mx-5">
           <span className="text-sm font-medium text-near-ink">{t("selectedCount", { count: allMatching ? count : selectedIds.length })}</span>
           <div className="ml-auto flex flex-wrap gap-2">
+            {allMatching ? null : (
+              <>
+                {canAskFeedback ? (
+                  <Button size="sm" variant="outline" disabled={isPending} onClick={() => setAsking(selectedIds)}>
+                    {tFeedback("ask")}
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="outline" onClick={() => void copyReviewLink(selectedIds)}>
+                  {tFeedback("copyLink")}
+                </Button>
+              </>
+            )}
             {background ? (
               bulkButtons(["move", "reject", ...(canAssignOwner ? (["owner", "tag", "pool"] as const) : []), "email"])
             ) : (
@@ -688,6 +714,7 @@ export function PipelineList({
                     disabled={isPending}
                     hasAcceptedOffer={a.hasAcceptedOffer}
                     onFollowUp={canFollowUp && a.status === "active" ? () => setFollowUp(a) : undefined}
+                    onSchedule={canSchedule && a.status === "active" ? () => setScheduling(a.id) : undefined}
                     onMove={(stage) => moveToStage([a.id], stage)}
                     onStatus={(status) => void applyStatus([a.id], status)}
                   />
@@ -725,6 +752,15 @@ export function PipelineList({
           </div>
         ) : null}
       </div>
+
+      <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
+      {scheduling ? (
+        <ScheduleLauncher
+          applicationId={scheduling}
+          onClose={() => setScheduling(null)}
+          onScheduled={() => router.refresh()}
+        />
+      ) : null}
 
       <BulkDialog
         request={bulkRequest}
@@ -814,8 +850,10 @@ function RowActions({
   onMove,
   onStatus,
   onFollowUp,
+  onSchedule,
 }: {
   onFollowUp?: () => void;
+  onSchedule?: () => void;
   name: string;
   /** Hire is "Mark as hired" with an accepted offer, otherwise the explicit path. */
   hasAcceptedOffer: boolean;
@@ -832,6 +870,7 @@ function RowActions({
   const tStages = useTranslations("labels.pipeline.stages");
   const tGate = useTranslations("features.applications.gating");
   const tFollowUp = useTranslations("features.followUps");
+  const tDialog = useTranslations("features.scheduling.dialog");
   const active = status === "active";
   const reopenable = status === "rejected" || status === "withdrawn";
   return (
@@ -860,6 +899,12 @@ function RowActions({
             {t("sendEmail")}
           </Link>
         </DropdownMenuItem>
+        {onSchedule ? (
+          <DropdownMenuItem onSelect={onSchedule}>
+            <CalendarClock className="size-4" />
+            {tDialog("menu")}
+          </DropdownMenuItem>
+        ) : null}
         {onFollowUp ? (
           <DropdownMenuItem onSelect={onFollowUp}>
             <ClipboardPlus className="size-4" />

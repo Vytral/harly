@@ -7,7 +7,13 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
 
+import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDialog";
+import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChangesGuard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { scheduleInterview } from "@/features/interviews/actions";
+import { announceInvitationChange } from "@/features/scheduling/invitation-events";
+import { FreeTimes } from "@/features/scheduling/FreeTimes";
+import { InviteForm } from "@/features/scheduling/InviteToInterviewDialog";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
 import { availabilityQuery } from "@/features/interviews/availability-check";
@@ -73,6 +79,20 @@ type ProviderKey = (typeof PROVIDERS)[number];
 type TypeKey = (typeof TYPES)[number]["key"];
 type ModeKey = (typeof MODES)[number]["key"];
 
+const TABS = ["manual", "choose", "offer"] as const;
+type TabKey = (typeof TABS)[number];
+
+/** Values of an invitation booked on the candidate's behalf. */
+export type SchedulePrefill = {
+  invitationId: string;
+  type: TypeKey;
+  mode: ModeKey;
+  durationMins: number;
+  interviewerId: string;
+  panelIds: string[];
+  location: string;
+  candidateMessage: string;
+};
 
 export function ScheduleDialog({
   candidateId,
@@ -84,6 +104,10 @@ export function ScheduleDialog({
   members,
   cal,
   trigger,
+  open: controlled,
+  onOpenChange,
+  prefill,
+  onScheduled,
 }: {
   candidateId: string;
   workspaceId: string;
@@ -93,11 +117,24 @@ export function ScheduleDialog({
   applications: ScheduleApplicationOption[];
   members: ScheduleMemberOption[];
   cal: ScheduleCalConfig;
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Scheduling by hand in place of an open invitation, which this closes. */
+  prefill?: SchedulePrefill;
+  onScheduled?: () => void;
 }) {
   const t = useTranslations("features.candidates.scheduleDialog");
+  const td = useTranslations("features.scheduling.dialog");
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = onOpenChange ?? setOwn;
+  const [tab, setTab] = useState<TabKey>("manual");
+  // Invite tabs keep what was typed while another tab is in front.
+  const [visited, setVisited] = useState<TabKey[]>([]);
+  const [dirtyInvite, setDirtyInvite] = useState<TabKey[]>([]);
+  const [dirtyManual, setDirtyManual] = useState(false);
   // A rejected, hired or withdrawn application has no interview left to hold.
   const applications = useMemo(
     () => allApplications.filter(isSchedulable),
@@ -106,18 +143,18 @@ export function ScheduleDialog({
   const [applicationId, setApplicationId] = useState(
     applications[0]?.applicationId ?? "",
   );
-  const [type, setType] = useState<TypeKey>("screening");
-  const [mode, setMode] = useState<ModeKey>("video");
+  const [type, setType] = useState<TypeKey>(prefill?.type ?? "screening");
+  const [mode, setMode] = useState<ModeKey>(prefill?.mode ?? "video");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [durationMins, setDurationMins] = useState("45");
-  const [interviewerId, setInterviewerId] = useState("");
-  const [panelIds, setPanelIds] = useState<string[]>([]);
+  const [durationMins, setDurationMins] = useState(String(prefill?.durationMins ?? 45));
+  const [interviewerId, setInterviewerId] = useState(prefill?.interviewerId ?? "");
+  const [panelIds, setPanelIds] = useState<string[]>(prefill?.panelIds ?? []);
   const [title, setTitle] = useState("");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(prefill?.location ?? "");
   const [provider, setProvider] = useState<ProviderKey>("auto");
   const [notes, setNotes] = useState("");
-  const [candidateMessage, setCandidateMessage] = useState("");
+  const [candidateMessage, setCandidateMessage] = useState(prefill?.candidateMessage ?? "");
   const [sendEmail, setSendEmail] = useState(Boolean(candidateEmail.trim()));
   const [isPending, startTransition] = useTransition();
 
@@ -196,7 +233,36 @@ export function ScheduleDialog({
     toast.success(t("copiedBookingLink"));
   }
 
+  const dirty = dirtyManual || dirtyInvite.length > 0;
+  const { confirmDiscard, discardDialogProps } = useUnsavedChangesGuard(open && dirty);
+
+  function close() {
+    setOpen(false);
+    reset();
+  }
+
+  async function requestOpen(next: boolean) {
+    if (next) return setOpen(true);
+    if (!(await confirmDiscard())) return;
+    // An untouched dialog keeps nothing worth clearing.
+    if (dirty) close();
+    else {
+      setOpen(false);
+      setTab("manual");
+      setVisited([]);
+    }
+  }
+
+  const edit = <T,>(set: (value: T) => void) => (value: T) => {
+    setDirtyManual(true);
+    set(value);
+  };
+
   function reset() {
+    setTab("manual");
+    setVisited([]);
+    setDirtyInvite([]);
+    setDirtyManual(false);
     setType("screening");
     setMode("video");
     setDate("");
@@ -244,8 +310,11 @@ export function ScheduleDialog({
         notes: notes.trim() || null,
         candidateMessage: candidateMessage.trim() || null,
         sendEmail: sendEmail && hasCandidateEmail,
+        ...(prefill ? { invitationId: prefill.invitationId } : {}),
       });
       if (!result.success) {
+        // The invitation may have been booked or revoked meanwhile.
+        if (prefill) announceInvitationChange();
         toast.error(result.error ?? t("scheduleError"));
         return;
       }
@@ -253,14 +322,19 @@ export function ScheduleDialog({
       const emailNote = unshownEmailWarning(result);
       if (emailNote) toast.warning(emailNote);
       toast.success(t("scheduled"));
-      setOpen(false);
-      reset();
+      if (prefill) announceInvitationChange();
+      close();
       router.refresh();
+      onScheduled?.();
     });
   }
 
+  const invitable = applications.map(({ applicationId: id, jobTitle }) => ({ applicationId: id, jobTitle }));
+  invitable.sort((a, b) => Number(b.applicationId === applicationId) - Number(a.applicationId === applicationId));
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <>
+    <Dialog open={open} onOpenChange={requestOpen}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent size="lg" showCloseButton={!isPending}>
         <DialogHeader>
@@ -280,7 +354,48 @@ export function ScheduleDialog({
             {t("noApplicationsDescription")}
           </p>
         ) : (
-          <div className="space-y-5">
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              const next = value as TabKey;
+              setTab(next);
+              setVisited((seen) => (seen.includes(next) ? seen : [...seen, next]));
+            }}
+            className="min-w-0 gap-4"
+          >
+            {prefill ? (
+              <Callout>{td("onBehalf")}</Callout>
+            ) : (
+              <TabsList aria-label={td("tabsLabel")} className="grid !h-auto w-full grid-cols-1 sm:grid-cols-3">
+                {TABS.map((key) => (
+                  <TabsTrigger key={key} value={key} className="h-auto min-h-10 min-w-0 whitespace-normal py-1.5 leading-tight hyphens-auto">
+                    {td(`tabs.${key}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            )}
+            {(["choose", "offer"] as const).map((key) =>
+              visited.includes(key) ? (
+                <TabsContent key={key} value={key} forceMount className="min-w-0 data-[state=inactive]:hidden">
+                  <p className="mb-3 text-sm text-soft-ink">{td(`hint.${key}`)}</p>
+                  <InviteForm
+                    applications={invitable}
+                    offer={key === "offer"}
+                    onDirtyChange={(value) =>
+                      setDirtyInvite((tabs) =>
+                        value ? (tabs.includes(key) ? tabs : [...tabs, key]) : tabs.filter((t2) => t2 !== key),
+                      )
+                    }
+                    onDone={() => {
+                      close();
+                      router.refresh();
+                      onScheduled?.();
+                    }}
+                  />
+                </TabsContent>
+              ) : null,
+            )}
+            <TabsContent value="manual" forceMount className="min-w-0 space-y-5 data-[state=inactive]:hidden">
             {calLinkAvailable ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
                 <div className="min-w-0 flex-1 basis-56 space-y-0.5">
@@ -302,7 +417,7 @@ export function ScheduleDialog({
 
             {applications.length > 1 ? (
               <Field label={t("role")}>
-                <Select value={applicationId} onValueChange={setApplicationId}>
+                <Select value={applicationId} onValueChange={edit(setApplicationId)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -326,12 +441,14 @@ export function ScheduleDialog({
             <Field label={t("type")}>
               <SegmentedControl
                 aria-label={t("typeAriaLabel")}
+                // Five long names do not fit a phone in one row.
+                className="max-sm:!grid-cols-2"
                 options={TYPES.map((option) => ({
                   value: option.key,
                   label: t(`types.${option.labelKey}`),
                 }))}
                 value={type}
-                onValueChange={setType}
+                onValueChange={edit(setType)}
               />
             </Field>
 
@@ -341,28 +458,28 @@ export function ScheduleDialog({
                   <DatePicker
                     id="schedule-date"
                     value={date}
-                    onChange={setDate}
+                    onChange={edit(setDate)}
                   />
                 </Field>
                 <Field label={t("time")} htmlFor="schedule-time">
                   <TimeSelect
                     id="schedule-time"
                     value={time}
-                    onChange={setTime}
+                    onChange={edit(setTime)}
                   />
                 </Field>
                 <Field label={t("duration")} htmlFor="schedule-duration">
                   <Select
                     value={durationMins}
-                    onValueChange={setDurationMins}
+                    onValueChange={edit(setDurationMins)}
                   >
                     <SelectTrigger id="schedule-duration" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {DURATIONS.map((d) => (
-                        <SelectItem key={d} value={String(d)}>
-                          {t("minutes", { count: d })}
+                      {[...new Set([...DURATIONS, Number(durationMins)])].sort((a, b) => a - b).map((minutes) => (
+                        <SelectItem key={minutes} value={String(minutes)}>
+                          {t("minutes", { count: minutes })}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -381,15 +498,28 @@ export function ScheduleDialog({
               <InterviewerSelect
                 label={t("interviewer")}
                 value={interviewerId}
-                onChange={setInterviewerId}
+                onChange={edit(setInterviewerId)}
                 members={memberOptions}
               />
               <PanelSelect
                 members={memberOptions}
                 leadId={interviewerId}
                 value={panelIds}
-                onChange={setPanelIds}
+                onChange={edit(setPanelIds)}
               />
+              {open && tab === "manual" ? (
+                <FreeTimes
+                  applicationId={applicationId}
+                  userIds={[interviewerId, ...panelIds]}
+                  durationMins={Number(durationMins)}
+                  date={date}
+                  time={time}
+                  onPick={(pickedDate, pickedTime) => {
+                    edit(setDate)(pickedDate);
+                    setTime(pickedTime);
+                  }}
+                />
+              ) : null}
             </FormSection>
 
             <FormSection title={t("sectionWhere")}>
@@ -402,7 +532,7 @@ export function ScheduleDialog({
                     icon: m.icon,
                   }))}
                   value={mode}
-                  onValueChange={setMode}
+                  onValueChange={edit(setMode)}
                 />
               </Field>
               <div
@@ -414,7 +544,7 @@ export function ScheduleDialog({
                   <Field label={t("provider")} htmlFor="schedule-provider">
                     <Select
                       value={provider}
-                      onValueChange={(v) => setProvider(v as ProviderKey)}
+                      onValueChange={(v) => edit(setProvider)(v as ProviderKey)}
                     >
                       <SelectTrigger id="schedule-provider" className="w-full">
                         <SelectValue />
@@ -433,7 +563,7 @@ export function ScheduleDialog({
                   <Input
                     id="schedule-location"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => edit(setLocation)(e.target.value)}
                     placeholder={
                       mode === "onsite"
                         ? t("officeAddressPlaceholder")
@@ -446,7 +576,7 @@ export function ScheduleDialog({
                 <Input
                   id="schedule-title"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => edit(setTitle)(e.target.value)}
                   placeholder={t("titlePlaceholder")}
                 />
               </Field>
@@ -457,7 +587,7 @@ export function ScheduleDialog({
                 <Textarea
                   id="schedule-candidate-message"
                   value={candidateMessage}
-                  onChange={(e) => setCandidateMessage(e.target.value)}
+                  onChange={(e) => edit(setCandidateMessage)(e.target.value)}
                   placeholder={t("candidateMessagePlaceholder")}
                   className="min-h-16"
                 />
@@ -467,7 +597,7 @@ export function ScheduleDialog({
                 <Textarea
                   id="schedule-notes"
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={(e) => edit(setNotes)(e.target.value)}
                   placeholder={t("notesPlaceholder")}
                   className="min-h-16"
                 />
@@ -476,7 +606,7 @@ export function ScheduleDialog({
               <label className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
                 <Checkbox
                   checked={sendEmail}
-                  onCheckedChange={(checked) => setSendEmail(checked === true)}
+                  onCheckedChange={(checked) => edit(setSendEmail)(checked === true)}
                   disabled={!hasCandidateEmail}
                   className="mt-0.5"
                 />
@@ -490,11 +620,13 @@ export function ScheduleDialog({
                 </span>
               </label>
             </FormSection>
-          </div>
+            </TabsContent>
+          </Tabs>
         )}
 
+        {tab === "manual" ? (
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-hairline bg-pure-snow px-6 py-4">
-          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
+          <Button variant="outline" disabled={isPending} onClick={() => requestOpen(false)}>
             {t("cancel")}
           </Button>
           <Button onClick={submit} disabled={isPending || !hasApplication}>
@@ -505,8 +637,11 @@ export function ScheduleDialog({
                 : t("schedule")}
           </Button>
         </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
+    <UnsavedChangesDialog {...discardDialogProps} />
+    </>
   );
 }
 

@@ -104,7 +104,8 @@
       "markUnread": "Markeren als ongelezen",
       "markRead": "Markeren als gelezen",
       "deleteNotification": "Melding verwijderen",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "seeAll": "Alles bekijken"
     },
     "settingsNav": {
       "organization": "Organisatie",
@@ -888,6 +889,10 @@
           "resumePhoto": {
             "title": "De foto uit het cv gebruiken",
             "keywords": "foto uit het cv, cv-foto, foto van de kandidaat"
+          },
+          "interviewTypes": {
+            "title": "Gesprekstypen",
+            "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
           }
         },
         "portal": {
@@ -940,6 +945,10 @@
           "suppressions": {
             "title": "Onderdrukte adressen",
             "keywords": "bounces, geblokkeerde ontvangers, spamklacht, onderdrukkingslijst"
+          },
+          "teamNotifications": {
+            "title": "Standaardmeldingen voor het team",
+            "keywords": "meldingen, overzicht, gebundelde e-mail, team, standaard"
           }
         },
         "signature": {
@@ -3014,7 +3023,8 @@
       "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
-      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
     }
   },
   "candidateEmailPreference": {
@@ -3701,6 +3711,11 @@
         "closedBody": "Je concept voor {job} bij {company} is nooit verstuurd. Het wordt op {date} verwijderd.",
         "closedSubmit": "Concept nu verwijderen"
       }
+    },
+    "notifications": {
+      "title": "Meldingen",
+      "settings": "Kies wat je ontvangt",
+      "loading": "Meldingen laden"
     }
   },
   "ui": {
@@ -4159,7 +4174,8 @@
         "uploadPrepareFailed": "Het uploaden kon niet worden voorbereid.",
         "uploadRetryFailed": "Uploaden mislukt. Probeer het opnieuw.",
         "tabPreferences": "Voorkeuren",
-        "availabilityOff": "Niet beschikbaar"
+        "availabilityOff": "Niet beschikbaar",
+        "tabNotifications": "Meldingen"
       }
     },
     "applications": {
@@ -8508,18 +8524,33 @@
         "deleteAllTitle": "Alle meldingen verwijderen?",
         "deleteAllDescription": "Je hele inbox wordt leeggemaakt. Dit kan niet ongedaan worden gemaakt.",
         "deleteAll": "Alles verwijderen",
-        "caughtUpTitle": "Je bent helemaal bij",
-        "caughtUpHelp": "Vermeldingen en updates van je team komen hier terecht.",
         "filterLabel": "Meldingen filteren",
         "all": "Alles",
         "unread": "Ongelezen",
         "markAllRead": "Alles als gelezen markeren",
-        "actions": "Acties",
         "markUnread": "Markeren als ongelezen",
         "markRead": "Markeren als gelezen",
         "delete": "Verwijderen",
-        "noUnreadTitle": "Geen ongelezen meldingen",
-        "noUnreadHelp": "Kies “Alles” om eerdere meldingen te zien."
+        "mentions": "Vermeldingen",
+        "loadMore": "Oudere tonen",
+        "loadFailed": "Oudere meldingen konden niet worden geladen.",
+        "arrived": "Er zijn nieuwe meldingen binnen.",
+        "showArrived": "Tonen",
+        "actionsFor": "Acties voor “{title}”",
+        "empty": {
+          "all": {
+            "title": "Je bent helemaal bij",
+            "help": "Vermeldingen en updates van je team verschijnen hier."
+          },
+          "unread": {
+            "title": "Geen ongelezen meldingen",
+            "help": "Ga naar “Alle” om eerdere te zien."
+          },
+          "mentions": {
+            "title": "Nog geen vermeldingen",
+            "help": "Notities waarin je wordt vermeld, verschijnen hier."
+          }
+        }
       }
     },
     "offers": {
@@ -12076,7 +12107,8 @@
           "revoked": "Ingetrokken",
           "on_hold": "In de wacht (afwijzing volgt)",
           "closed": "Niet meer open",
-          "canceled": "Geannuleerd door de kandidaat"
+          "canceled": "Geannuleerd door de kandidaat",
+          "booked_by_team": "Door het team geboekt"
         },
         "fields": {
           "application": "Sollicitatie",
@@ -12110,9 +12142,87 @@
           "application_closed": "Voor deze sollicitatie of vacature zijn geen gesprekken meer mogelijk.",
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
-          "failed": "Er ging iets mis. Probeer het opnieuw."
+          "failed": "Er ging iets mis. Probeer het opnieuw.",
+          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
         },
-        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}"
+        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
+        "bookForThem": "Namens kandidaat boeken",
+        "offeredHeld": "{count, plural, one {# tijd voorgesteld en vastgehouden} other {# tijden voorgesteld en vastgehouden}}",
+        "offeredOnly": "{count, plural, one {# tijd voorgesteld} other {# tijden voorgesteld}}",
+        "peopleGone": "Niet meer in het team of geschorst: {names}. Wijzig de uitnodiging of trek haar in.",
+        "onHoldNote": "Een afwijzing is nog niet verstuurd. De link blijft werken tot de kandidaat is ingelicht.",
+        "revokeOnHold": "De afwijzing is nog niet naar deze kandidaat verstuurd. Nu intrekken sluit de link voordat die is ingelicht, en dat kan opvallen. Vastgehouden tijden komen vrij."
+      },
+      "dialog": {
+        "tabsLabel": "Manier van plannen",
+        "menu": "Gesprek plannen",
+        "tabs": {
+          "manual": "Zelf tijd kiezen",
+          "choose": "Kandidaat kiest",
+          "offer": "Tijden voorstellen"
+        },
+        "hint": {
+          "choose": "De kandidaat ziet alle vrije tijden en kiest er een. Daarna wordt het gesprek aangemaakt.",
+          "offer": "Kies maximaal tien tijden. De kandidaat kiest er een van."
+        },
+        "freeTimes": "Wanneer alle gekozen personen vrij zijn",
+        "choosePeople": "Kies een interviewer om vrije tijden te zien. Je kunt hierboven ook zelf een tijd invullen.",
+        "loading": "Vrije tijden zoeken…",
+        "loadFailed": "De vrije tijden konden niet worden geladen. Je kunt nog steeds een tijd invullen.",
+        "freeCount": "{count, plural, =0 {Geen vrije tijd in de komende vier weken} one {# vrije tijd in de komende vier weken} other {# vrije tijden in de komende vier weken}}",
+        "day": "Dag",
+        "timesOn": "Tijden op {date}",
+        "clockChange": "Op deze dag verzet de klok, daarom staat bij elke tijd de afwijking.",
+        "held": "Deze tijd is door een openstaande uitnodiging gereserveerd voor: {names}. Je kunt toch plannen.",
+        "timeZones": "Hetzelfde moment in elke tijdzone",
+        "you": "Jij",
+        "candidate": "Kandidaat",
+        "zoneUnknown": "Tijdzone onbekend",
+        "offeredCount": "Voorgestelde tijden ({count} van {max})",
+        "offeredNone": "Bekijk de beschikbare tijden en vink aan welke je voorstelt.",
+        "removeTime": "{time} verwijderen",
+        "hold": "Deze tijden vasthouden",
+        "holdHint": "De interviewers worden op deze tijden aan niemand anders aangeboden tot de kandidaat boekt, je de uitnodiging wijzigt of intrekt, of ze verloopt. Handmatig plannen blijft mogelijk.",
+        "onBehalf": "Je boekt namens de kandidaat. Plannen sluit de uitnodiging."
+      },
+      "types": {
+        "title": "Gesprekstypen",
+        "description": "Herbruikbare instellingen voor uitnodigingen: wie deelneemt, hoelang en wanneer tijden worden aangeboden. Een type wijzigen verandert verzonden uitnodigingen nooit.",
+        "add": "Type toevoegen",
+        "empty": "Nog geen gesprekstypen.",
+        "addStarters": "Drie starttypen toevoegen",
+        "startersHint": "Screening, technisch en eindgesprek. Jij staat als interviewer; pas dat per type aan.",
+        "starters": {
+          "screening": "Screeningsgesprek",
+          "technical": "Technisch gesprek",
+          "final": "Eindgesprek"
+        },
+        "minutes": "{count} min",
+        "usedBy": "standaard voor {jobs, plural, one {# vacature} other {# vacatures}} en {stages, plural, one {# fase} other {# fasen}}",
+        "peopleGone": "Iemand in dit type zit niet meer in het team of is geschorst. Bewerk het.",
+        "edit": "Bewerken",
+        "editNamed": "{name} bewerken",
+        "archive": "Archiveren",
+        "archiveNamed": "{name} archiveren",
+        "archiveTitle": "Dit gesprekstype archiveren?",
+        "archiveDescription": "Het kan niet meer worden gekozen en is geen standaard meer. Verzonden uitnodigingen blijven zoals ze zijn.",
+        "addTitle": "Nieuw gesprekstype",
+        "editTitle": "Gesprekstype bewerken",
+        "editorDescription": "Vult nieuwe uitnodigingen in. Verzonden uitnodigingen houden hun eigen kopie.",
+        "name": "Interne naam",
+        "save": "Type opslaan",
+        "stepMins": "Starttijd om de",
+        "provider": "Videolink",
+        "candidateChanges": "Wat de kandidaat na het boeken mag wijzigen",
+        "canReschedule": "Mag een andere tijd kiezen",
+        "canCancel": "Mag annuleren",
+        "maxReschedules": "Aantal keer verplaatsen",
+        "cutoffHours": "Geen wijzigingen binnen (uren ervoor)",
+        "stageLabel": "Gesprekstype in deze fase",
+        "followJob": "Zoals de vacature",
+        "jobLabel": "Standaard gesprekstype voor deze vacature",
+        "noDefault": "Geen",
+        "defaultFailed": "Opslaan is mislukt. Probeer het opnieuw."
       }
     },
     "candidateFilters": {
@@ -12295,7 +12405,8 @@
         "skipped": "{count} overgeslagen",
         "changed": "{count} door anderen gewijzigd",
         "reviewSkipped": "Overgeslagen beoordelen",
-        "done": "Klaar"
+        "done": "Klaar",
+        "secondOpinion": "Een tweede mening vragen"
       },
       "holdSetting": {
         "title": "Bedenktijd voor afwijzingen in beoordelingssessies",
@@ -12814,6 +12925,146 @@
           "rejection_not_told": "de afwijzingsmail is geannuleerd",
           "status_hidden": "deze werkruimte verbergt de status voor kandidaten",
           "not_applicable": "voor deze persoon verandert niets"
+        }
+      },
+      "preferences": {
+        "category": "Waar het over gaat",
+        "inApp": "In de app",
+        "email": "E-mail",
+        "on": "Aan",
+        "off": "Uit",
+        "alwaysOn": "Altijd aan",
+        "modes": {
+          "now": "Direct",
+          "batch": "Elk uur gebundeld",
+          "digest": "Dagelijks overzicht",
+          "off": "Geen e-mail",
+          "varies": "Verschilt"
+        },
+        "source": {
+          "workspace": "Standaard van de werkruimte: {value}",
+          "builtIn": "Standaard van Harly: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Vermeldingen",
+            "help": "Iemand vermeldt je in een notitie of een automatisering waarschuwt je. De e-mail over een vermelding wacht 5 minuten en vervalt als je die al hebt gelezen."
+          },
+          "assigned": {
+            "name": "Aan mij toegewezen",
+            "help": "Sollicitaties en taken die van jou worden, taken die vervallen en hiringteams waar je bij komt."
+          },
+          "new_applications": {
+            "name": "Nieuwe sollicitaties",
+            "help": "Iemand solliciteert op een vacature waarover je bericht krijgt."
+          },
+          "stage_outcome": {
+            "name": "Wijzigingen in fase en uitkomst",
+            "help": "Verplaatsingen, aanstellingen, afwijzingen, scorecards en andere wijzigingen bij kandidaten en vacatures."
+          },
+          "interviews": {
+            "name": "Sollicitatiegesprekken",
+            "help": "Geboekte, verplaatste of geannuleerde gesprekken, herinneringen en verzoeken om te verzetten."
+          },
+          "feedback": {
+            "name": "Feedback gevraagd",
+            "help": "Iemand vraagt om je feedback of die is te laat."
+          },
+          "candidate_replies": {
+            "name": "Reacties van kandidaten",
+            "help": "Berichten en reacties van kandidaten, intrekkingen en reacties die te laat zijn."
+          },
+          "approvals": {
+            "name": "Goedkeuringen",
+            "help": "Vacatures en aanbiedingen die op je goedkeuring wachten, en de antwoorden op je verzoeken."
+          },
+          "documents_offers": {
+            "name": "Documenten en aanbiedingen",
+            "help": "Verstuurde en beantwoorde aanbiedingen, documentverzoeken en handtekeningen."
+          },
+          "delivery_privacy": {
+            "name": "Bezorgproblemen en privacy",
+            "help": "Niet aangekomen e-mails, privacyverzoeken, mislukkende rapporten en afgeronde imports of bulkacties."
+          }
+        },
+        "locks": {
+          "interviews": "Uitnodigingen en wijzigingen voor gesprekken worden altijd gemaild: ze bevatten je agenda-item.",
+          "inApp": "Deze meldingen kun je in de app niet uitzetten: er een missen kan een wettelijke termijn of een kandidaat kosten."
+        },
+        "title": "Wat je ontvangt",
+        "description": "Kies hoe je over elk soort gebeurtenis hoort. Wat op standaard blijft, volgt je werkruimte of de regel van Harly.",
+        "builtInNote": "Een standaardinstelling voor e-mail geldt voor vacatures waarvan je in het hiringteam zit, voor wat jou noemt en voor wat je volgt. Je eigen keuze geldt voor alles waarover je een melding krijgt.",
+        "followNote": "Volg of demp een vacature of kandidaat met de knop op de eigen pagina.",
+        "resetAll": "Alles terug naar standaard",
+        "saved": "Meldingsinstellingen opgeslagen.",
+        "scheduler": {
+          "neverTitle": "Gebundelde e-mail en overzichten zijn niet ingesteld",
+          "neverBody": "De geplande taak die ze verstuurt (team-digests) is nog nooit uitgevoerd, dus ze worden niet aangeboden. Vraag het aan wie je Harly-installatie beheert.",
+          "stoppedTitle": "Gebundelde e-mail en overzichten worden niet verstuurd",
+          "stoppedBody": "De geplande taak team-digests is de afgelopen 30 minuten niet gelukt. Vastgehouden e-mail kan laat aankomen. Vraag het aan wie je Harly-installatie beheert."
+        },
+        "schedule": {
+          "title": "Wanneer e-mail aankomt",
+          "description": "Standaard van Harly: elke dag om 08:00 een overzicht, geen stille uren.",
+          "timeZone": "Tijdzone",
+          "zoneDefault": "Automatisch ({zone})",
+          "zoneOwn": "Jouw keuze: {zone}.",
+          "zoneFrom": {
+            "profile": "{zone} wordt gebruikt, uit je profiel.",
+            "workspace": "{zone} wordt gebruikt, de tijdzone van de werkruimte.",
+            "utc": "{zone} wordt gebruikt: je profiel en de werkruimte hebben geen tijdzone."
+          },
+          "digest": "Overzicht",
+          "digestHelp": "Eén e-mail met alles wat op je wacht. Is er niets te melden, dan wordt er niets verstuurd.",
+          "digestTime": "Versturen om",
+          "digestDays": "Op deze dagen",
+          "nextDigest": "Volgend overzicht: {when} ({zone}), als er iets te melden is.",
+          "quiet": "Stille uren",
+          "quietHelp": "E-mail die in deze uren zou aankomen, wacht tot ze voorbij zijn. E-mail over een gesprek binnen 24 uur wordt niet vastgehouden. Meldingen in de app veranderen niet. Vasthouden vereist de geplande taak; zonder die taak gaat e-mail direct de deur uit.",
+          "quietFrom": "Van",
+          "quietTo": "Tot",
+          "quietSame": "Stille uren moeten op verschillende tijden beginnen en eindigen.",
+          "reset": "Terug naar het schema van Harly"
+        }
+      },
+      "teamDefaults": {
+        "title": "Standaardmeldingen voor het team",
+        "description": "Wat leden krijgen voor alles wat ze niet zelf hebben gekozen.",
+        "note": "De eigen keuze van een lid gaat altijd voor. E-mailstandaarden veranderen hoe mensen e-mail krijgen, niet wie: ze gelden voor hiringteams, genoemde personen en volgers.",
+        "reset": "Terug naar de regels van Harly",
+        "saved": "Teamstandaarden opgeslagen.",
+        "conflict": "Iemand anders heeft deze standaarden gewijzigd. Ze zijn opnieuw geladen; voer je wijziging opnieuw door."
+      },
+      "follow": {
+        "label": "Volgen",
+        "followingLabel": "Gevolgd",
+        "mutedLabel": "Gedempt",
+        "follow": "Volgen",
+        "default": "Standaard",
+        "mute": "Dempen",
+        "mutedKeeps": "Dempen geldt niet voor vermeldingen, toewijzingen, feedbackverzoeken, goedkeuringen, uitnodigingen voor gesprekken, bezorgproblemen, privacyverzoeken of meldingen die aan jou gericht zijn. Volgen geeft nooit toegang.",
+        "failed": "Dit kon niet worden opgeslagen.",
+        "jobMuted": "Je hebt een vacature gedempt waarop deze kandidaat solliciteerde.",
+        "jobFollowed": "Je volgt een vacature waarop deze kandidaat solliciteerde.",
+        "job": {
+          "following": "Je volgt deze vacature: je krijgt meldingen en e-mail volgens je instellingen.",
+          "muted": "Je hebt deze vacature gedempt.",
+          "default": "Geen keuze gemaakt: je hoort ervan als het jou aangaat."
+        },
+        "candidate": {
+          "following": "Je volgt deze kandidaat: je krijgt meldingen en e-mail volgens je instellingen.",
+          "muted": "Je hebt deze kandidaat gedempt.",
+          "default": "Geen keuze gemaakt: je hoort ervan als het jou aangaat."
+        },
+        "because": {
+          "job": {
+            "team": "Je krijgt meldingen omdat je in het hiringteam van deze vacature zit.",
+            "owner": "Je krijgt meldingen omdat je eigenaar bent van een sollicitatie op deze vacature."
+          },
+          "candidate": {
+            "owner": "Je krijgt meldingen omdat je eigenaar bent van de sollicitatie.",
+            "team": "Je krijgt meldingen omdat je in het hiringteam zit."
+          }
         }
       }
     },
@@ -13755,6 +14006,104 @@
         "undoEmailSent": "Ongedaan maken kan niet omdat er al een e-mail is verzonden.",
         "startedBy": "{action} (gestart door {name})",
         "formerMember": "een voormalig lid"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Onderdelen van taken",
+        "tasks": "Taken",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Welke verzoeken",
+        "owed": "Van mij verwacht",
+        "asked": "Door mij gevraagd",
+        "all": "Iedereen"
+      },
+      "filters": {
+        "due": "Deadline",
+        "overdue": "Te laat",
+        "job": "Vacature",
+        "reviewer": "Beoordelaar"
+      },
+      "summary": "{total, plural, one {# verzoek} other {# verzoeken}}, {overdue, plural, one {waarvan # te laat} other {waarvan # te laat}}",
+      "empty": {
+        "owed": "Er wordt geen feedback van je verwacht.",
+        "asked": "Niets van wat je vroeg staat nog open.",
+        "all": "Er staat geen feedback open.",
+        "filtered": "Geen verzoek past bij deze filters.",
+        "clear": "Filters wissen",
+        "hint": "Een verzoek verdwijnt uit deze lijst zodra de beoordeling is ingediend of de sollicitatie is afgesloten.",
+        "filteredHint": "Pas de filters aan of wis ze om meer te zien."
+      },
+      "reviewAll": "{count, plural, one {# sollicitatie beoordelen} other {# sollicitaties beoordelen}}",
+      "loadMore": "Meer laden",
+      "loading": "Laden…",
+      "loadFailed": "Meer verzoeken laden is niet gelukt.",
+      "row": {
+        "overdue": "{days, plural, =0 {Te laat} one {# dag te laat} other {# dagen te laat}}",
+        "interview": "Gesprek",
+        "request": "Beoordeling van de sollicitatie",
+        "due": "deadline {date}",
+        "askedBy": "Gevraagd door {name}",
+        "onPanel": "Je zat in het gesprekspanel",
+        "waitingOn": "Wacht op {name}",
+        "waitingOnYou": "Wacht op jou",
+        "reminders": "{count, plural, one {# herinnering verstuurd} other {# herinneringen verstuurd}}",
+        "give": "Feedback geven",
+        "openKit": "Gesprekskit openen",
+        "giveFor": "Feedback geven over {name}",
+        "remind": "Nu herinneren",
+        "remindFor": "{name} herinneren aan {candidate}",
+        "reminded": "{name} heeft een herinnering gekregen.",
+        "remindedAt": "Herinnerd {when}",
+        "justReminded": "In de afgelopen 24 uur herinnerd",
+        "spent": "Geen herinneringen meer over",
+        "failed": {
+          "recently": "{name} is in de afgelopen 24 uur al herinnerd.",
+          "spent": "{name} heeft alle herinneringen gehad.",
+          "unreachable": "{name} kan deze persoon niet meer zien.",
+          "notFound": "Dit verzoek staat niet meer open.",
+          "notAllowed": "Je mag geen herinneringen sturen.",
+          "error": "De herinnering kon niet worden verstuurd."
+        },
+        "cancel": "Verzoek intrekken",
+        "cancelFor": "Verzoek aan {name} over {candidate} intrekken",
+        "cancelTitle": "Dit verzoek intrekken?",
+        "cancelDescription": "Van {name} wordt dan geen feedback over {candidate} meer verwacht.",
+        "cancelConfirm": "Intrekken"
+      },
+      "selection": {
+        "ask": "Feedback vragen",
+        "copyLink": "Beoordelingslink kopiëren"
+      },
+      "share": {
+        "copyLink": "Beoordelingslink kopiëren",
+        "copied": "Beoordelingslink gekopieerd.",
+        "accessHint": "De link geeft geen toegang: iedereen ziet alleen wat zijn rol toestaat.",
+        "tooMany": "Een beoordelingslink bevat maximaal {max} personen.",
+        "copyFailed": "De link kopiëren is niet gelukt."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Feedback vragen over # sollicitatie} other {Feedback vragen over # sollicitaties}}",
+        "description": "Iedere gekozen persoon krijgt één melding voor alles samen.",
+        "tooMany": "Kies maximaal {max} sollicitaties.",
+        "who": "Wie moet antwoorden",
+        "loading": "Laden…",
+        "nobodyToAsk": "Niemand anders kan feedback geven over deze sollicitaties.",
+        "note": "Notitie (optioneel)",
+        "notePlaceholder": "Moeten we hen uitnodigen voor een gesprek?",
+        "due": "Deadline",
+        "cancel": "Annuleren",
+        "send": "Verzoek versturen",
+        "resultTitle": "Gevraagd over {done} van {requested}",
+        "reason": {
+          "notFound": "Niet gevonden of buiten je toegang.",
+          "closed": "De sollicitatie is afgesloten.",
+          "nobody": "Geen van de gekozen personen kan hierover feedback geven.",
+          "partly": "Niet gevraagd: {names}"
+        }
       }
     }
   },
@@ -15951,6 +16300,9 @@
         "title": "{candidateName} heeft het gesprek geannuleerd",
         "body": "Voor {job}. De tijd is weer vrij."
       },
+      "unavailable": {
+        "title": "Een melding over een item dat je niet meer kunt openen"
+      },
       "interviewNoTimesLeft": {
         "title": "Geen tijden meer voor {candidateName}",
         "body": "Voor {job}. Verruim de periode of voeg interviewers toe."
@@ -15966,6 +16318,14 @@
       "interviewSyncFailed": {
         "title": "Link of agenda mislukt voor {candidateName}",
         "body": "Voor {job}. Harly probeert het niet meer. Controleer het gesprek."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} heeft om je feedback over {count, plural, one {# sollicitatie} other {# sollicitaties}} gevraagd",
+        "body": "Open ze als één beoordeling."
+      },
+      "feedbackReminder": {
+        "title": "{actor} wacht op je feedback over {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {
@@ -17359,7 +17719,9 @@
         "canceledBody": "Je sollicitatiegesprek is geannuleerd.",
         "candidateOverlap": "Deze kandidaat heeft op een overlappend tijdstip al een ander gesprek.",
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
-        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien."
+        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
+        "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
       },
       "apiSideEffects": {
         "notifications": {

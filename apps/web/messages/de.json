@@ -104,7 +104,8 @@
       "markUnread": "Als ungelesen markieren",
       "markRead": "Als gelesen markieren",
       "deleteNotification": "Benachrichtigung löschen",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "seeAll": "Alle ansehen"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -888,6 +889,10 @@
           "resumePhoto": {
             "title": "Foto aus dem Lebenslauf verwenden",
             "keywords": "Lebenslauffoto, Bild aus dem CV, Bewerberfoto"
+          },
+          "interviewTypes": {
+            "title": "Gesprächsarten",
+            "keywords": "Gesprächsvorlage, Terminplanung, Dauer, Panel, Selbstbuchung"
           }
         },
         "portal": {
@@ -940,6 +945,10 @@
           "suppressions": {
             "title": "Gesperrte Adressen",
             "keywords": "Bounces, blockierte Empfänger, Spam-Beschwerde, Sperrliste"
+          },
+          "teamNotifications": {
+            "title": "Standard-Benachrichtigungen für das Team",
+            "keywords": "Benachrichtigungen, Zusammenfassung, gebündelte E-Mail, Team, Standard"
           }
         },
         "signature": {
@@ -3014,7 +3023,8 @@
       "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
       "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
       "notifyCandidate": "Kandidat über Änderungen informieren",
-      "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern."
+      "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
+      "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor."
     }
   },
   "candidateEmailPreference": {
@@ -3701,6 +3711,11 @@
         "closedBody": "Dein Entwurf für {job} bei {company} wurde nie gesendet. Er wird am {date} gelöscht.",
         "closedSubmit": "Entwurf jetzt löschen"
       }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "settings": "Wähle, was bei dir ankommt",
+      "loading": "Benachrichtigungen werden geladen"
     }
   },
   "ui": {
@@ -4159,7 +4174,8 @@
         "uploadPrepareFailed": "Der Upload konnte nicht vorbereitet werden.",
         "uploadRetryFailed": "Upload fehlgeschlagen. Versuch es noch einmal.",
         "tabPreferences": "Einstellungen",
-        "availabilityOff": "Nicht verfügbar"
+        "availabilityOff": "Nicht verfügbar",
+        "tabNotifications": "Benachrichtigungen"
       }
     },
     "applications": {
@@ -8508,18 +8524,33 @@
         "deleteAllTitle": "Alle Benachrichtigungen löschen?",
         "deleteAllDescription": "Dein gesamter Posteingang wird geleert. Das lässt sich nicht rückgängig machen.",
         "deleteAll": "Alle löschen",
-        "caughtUpTitle": "Du bist auf dem Laufenden",
-        "caughtUpHelp": "Erwähnungen und Neuigkeiten aus deinem Team erscheinen hier.",
         "filterLabel": "Benachrichtigungen filtern",
         "all": "Alle",
         "unread": "Ungelesen",
         "markAllRead": "Alle als gelesen markieren",
-        "actions": "Aktionen",
         "markUnread": "Als ungelesen markieren",
         "markRead": "Als gelesen markieren",
         "delete": "Löschen",
-        "noUnreadTitle": "Keine ungelesenen Benachrichtigungen",
-        "noUnreadHelp": "Wechsle zu „Alle“, um frühere Benachrichtigungen zu sehen."
+        "mentions": "Erwähnungen",
+        "loadMore": "Ältere anzeigen",
+        "loadFailed": "Ältere Benachrichtigungen konnten nicht geladen werden.",
+        "arrived": "Neue Benachrichtigungen sind da.",
+        "showArrived": "Anzeigen",
+        "actionsFor": "Aktionen für „{title}“",
+        "empty": {
+          "all": {
+            "title": "Du bist auf dem neuesten Stand",
+            "help": "Erwähnungen und Neuigkeiten aus deinem Team erscheinen hier."
+          },
+          "unread": {
+            "title": "Keine ungelesenen Benachrichtigungen",
+            "help": "Wechsle zu „Alle“, um ältere zu sehen."
+          },
+          "mentions": {
+            "title": "Noch keine Erwähnungen",
+            "help": "Notizen, die dich erwähnen, erscheinen hier."
+          }
+        }
       }
     },
     "offers": {
@@ -12076,7 +12107,8 @@
           "revoked": "Widerrufen",
           "on_hold": "Zurückgestellt (Absage steht aus)",
           "closed": "Nicht mehr offen",
-          "canceled": "Selbst abgesagt"
+          "canceled": "Selbst abgesagt",
+          "booked_by_team": "Vom Team gebucht"
         },
         "fields": {
           "application": "Bewerbung",
@@ -12110,9 +12142,87 @@
           "application_closed": "Für diese Bewerbung oder Stelle sind keine Interviews mehr möglich.",
           "not_open": "Die Einladung ist nicht mehr offen. Ein gebuchtes Interview wird als Interview abgesagt.",
           "already_open": "Es gibt bereits eine andere offene Einladung dieses Typs.",
-          "failed": "Etwas ist schiefgelaufen. Versuche es erneut."
+          "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
+          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut."
         },
-        "movedByCandidate": "{count, plural, one {# Mal selbst verschoben} other {# Mal selbst verschoben}}"
+        "movedByCandidate": "{count, plural, one {# Mal selbst verschoben} other {# Mal selbst verschoben}}",
+        "bookForThem": "Für die Person buchen",
+        "offeredHeld": "{count, plural, one {# Zeit angeboten und blockiert} other {# Zeiten angeboten und blockiert}}",
+        "offeredOnly": "{count, plural, one {# Zeit angeboten} other {# Zeiten angeboten}}",
+        "peopleGone": "Nicht mehr im Team oder gesperrt: {names}. Ändere oder widerrufe die Einladung.",
+        "onHoldNote": "Eine Absage wurde noch nicht verschickt. Der Link funktioniert, bis die Person informiert ist.",
+        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben."
+      },
+      "dialog": {
+        "tabsLabel": "Art der Terminplanung",
+        "menu": "Gespräch planen",
+        "tabs": {
+          "manual": "Zeit selbst wählen",
+          "choose": "Bewerber:in wählt",
+          "offer": "Bestimmte Zeiten anbieten"
+        },
+        "hint": {
+          "choose": "Die Person sieht alle freien Zeiten und wählt eine aus. Dann wird das Gespräch angelegt.",
+          "offer": "Wähle bis zu zehn Zeiten aus. Die Person entscheidet sich für eine davon."
+        },
+        "freeTimes": "Wann alle Ausgewählten frei sind",
+        "choosePeople": "Wähle eine interviewende Person, um freie Zeiten zu sehen. Du kannst oben auch jede Zeit selbst eingeben.",
+        "loading": "Freie Zeiten werden gesucht …",
+        "loadFailed": "Die freien Zeiten konnten nicht geladen werden. Du kannst trotzdem eine Zeit eingeben.",
+        "freeCount": "{count, plural, =0 {Keine freie Zeit in den nächsten vier Wochen} one {# freie Zeit in den nächsten vier Wochen} other {# freie Zeiten in den nächsten vier Wochen}}",
+        "day": "Tag",
+        "timesOn": "Zeiten am {date}",
+        "clockChange": "An diesem Tag wird die Uhr umgestellt, daher steht bei jeder Zeit der Zeitunterschied.",
+        "held": "Diese Zeit ist durch eine offene Einladung reserviert für: {names}. Du kannst trotzdem planen.",
+        "timeZones": "Derselbe Zeitpunkt in jeder Zeitzone",
+        "you": "Du",
+        "candidate": "Bewerber:in",
+        "zoneUnknown": "Zeitzone nicht bekannt",
+        "offeredCount": "Angebotene Zeiten ({count} von {max})",
+        "offeredNone": "Prüfe die freien Zeiten und hake dann die an, die du anbieten möchtest.",
+        "removeTime": "{time} entfernen",
+        "hold": "Diese Zeiten blockieren",
+        "holdHint": "Die Interviewenden werden zu diesen Zeiten niemandem sonst angeboten, bis gebucht wird, du die Einladung änderst oder widerrufst oder sie abläuft. Manuelles Planen bleibt möglich.",
+        "onBehalf": "Du buchst für die Person. Mit dem Planen wird ihre Einladung geschlossen."
+      },
+      "types": {
+        "title": "Gesprächsarten",
+        "description": "Wiederverwendbare Vorgaben für Einladungen: wer teilnimmt, wie lange und wann Zeiten angeboten werden. Änderungen wirken sich nie auf verschickte Einladungen aus.",
+        "add": "Art hinzufügen",
+        "empty": "Noch keine Gesprächsarten.",
+        "addStarters": "Drei Startvorlagen anlegen",
+        "startersHint": "Erstgespräch, Fachgespräch und Abschlussgespräch. Du bist als interviewende Person eingetragen; passe jede Art an.",
+        "starters": {
+          "screening": "Erstgespräch",
+          "technical": "Fachgespräch",
+          "final": "Abschlussgespräch"
+        },
+        "minutes": "{count} Min.",
+        "usedBy": "Standard für {jobs, plural, one {# Stelle} other {# Stellen}} und {stages, plural, one {# Phase} other {# Phasen}}",
+        "peopleGone": "Jemand in dieser Art ist nicht mehr im Team oder gesperrt. Bitte bearbeiten.",
+        "edit": "Bearbeiten",
+        "editNamed": "{name} bearbeiten",
+        "archive": "Archivieren",
+        "archiveNamed": "{name} archivieren",
+        "archiveTitle": "Diese Gesprächsart archivieren?",
+        "archiveDescription": "Die Gesprächsart kann nicht mehr ausgewählt werden und ist kein Standard mehr. Verschickte Einladungen bleiben unverändert.",
+        "addTitle": "Neue Gesprächsart",
+        "editTitle": "Gesprächsart bearbeiten",
+        "editorDescription": "Füllt neue Einladungen vor. Verschickte Einladungen behalten ihre eigene Kopie.",
+        "name": "Interner Name",
+        "save": "Art speichern",
+        "stepMins": "Startzeiten im Abstand von",
+        "provider": "Videolink",
+        "candidateChanges": "Was nach der Buchung geändert werden darf",
+        "canReschedule": "Darf eine andere Zeit wählen",
+        "canCancel": "Darf absagen",
+        "maxReschedules": "Wie oft verschoben werden darf",
+        "cutoffHours": "Keine Änderungen ab (Stunden vorher)",
+        "stageLabel": "Gesprächsart in dieser Phase",
+        "followJob": "Wie bei der Stelle",
+        "jobLabel": "Standard-Gesprächsart für diese Stelle",
+        "noDefault": "Keine",
+        "defaultFailed": "Die Vorgabe konnte nicht gespeichert werden. Versuch es noch einmal."
       }
     },
     "candidateFilters": {
@@ -12295,7 +12405,8 @@
         "skipped": "{count} übersprungen",
         "changed": "{count} von anderen geändert",
         "reviewSkipped": "Übersprungene prüfen",
-        "done": "Fertig"
+        "done": "Fertig",
+        "secondOpinion": "Zweite Meinung einholen"
       },
       "holdSetting": {
         "title": "Rückgängig-Frist für Absagen in Prüfsitzungen",
@@ -12814,6 +12925,146 @@
           "rejection_not_told": "die Absage-E-Mail wurde abgebrochen",
           "status_hidden": "dieser Arbeitsbereich verbirgt den Bewerbungsstatus",
           "not_applicable": "für diese Person ändert sich nichts"
+        }
+      },
+      "preferences": {
+        "category": "Worum es geht",
+        "inApp": "In der App",
+        "email": "E-Mail",
+        "on": "An",
+        "off": "Aus",
+        "alwaysOn": "Immer an",
+        "modes": {
+          "now": "Sofort",
+          "batch": "Stündlich gebündelt",
+          "digest": "Tägliche Zusammenfassung",
+          "off": "Keine E-Mail",
+          "varies": "Je nach Fall"
+        },
+        "source": {
+          "workspace": "Standard des Workspace: {value}",
+          "builtIn": "Harly-Standard: {value}"
+        },
+        "categories": {
+          "mentions": {
+            "name": "Erwähnungen",
+            "help": "Jemand erwähnt dich in einer Notiz oder eine Automatisierung meldet sich bei dir. Die E-Mail zu einer Erwähnung wartet 5 Minuten und entfällt, wenn du sie schon gelesen hast."
+          },
+          "assigned": {
+            "name": "Mir zugewiesen",
+            "help": "Bewerbungen und Aufgaben, die an dich gehen, fällige Aufgaben und Hiring-Teams, in die du kommst."
+          },
+          "new_applications": {
+            "name": "Neue Bewerbungen",
+            "help": "Jemand bewirbt sich auf eine Stelle, zu der du Bescheid bekommst."
+          },
+          "stage_outcome": {
+            "name": "Änderungen an Phase und Ergebnis",
+            "help": "Verschiebungen, Einstellungen, Absagen, Scorecards und andere Änderungen an Kandidaten und Stellen."
+          },
+          "interviews": {
+            "name": "Interviews",
+            "help": "Gebuchte, verschobene oder abgesagte Interviews, Erinnerungen und Bitten um einen neuen Termin."
+          },
+          "feedback": {
+            "name": "Fälliges Feedback",
+            "help": "Jemand bittet dich um Feedback oder es ist überfällig."
+          },
+          "candidate_replies": {
+            "name": "Antworten von Kandidaten",
+            "help": "Nachrichten und Antworten von Kandidaten, Rückzüge und überfällige Antworten."
+          },
+          "approvals": {
+            "name": "Freigaben",
+            "help": "Stellen und Angebote, die auf deine Freigabe warten, und die Antworten auf deine Anfragen."
+          },
+          "documents_offers": {
+            "name": "Dokumente und Angebote",
+            "help": "Versendete und beantwortete Angebote, Dokumentanfragen und Unterschriften."
+          },
+          "delivery_privacy": {
+            "name": "Zustellprobleme und Datenschutz",
+            "help": "Nicht zugestellte E-Mails, Datenschutzanfragen, fehlschlagende Berichte sowie fertige Importe oder Sammelaktionen."
+          }
+        },
+        "locks": {
+          "interviews": "Einladungen und Änderungen zu Interviews kommen immer per E-Mail, denn darin steckt dein Kalendereintrag.",
+          "inApp": "Diese Hinweise lassen sich in der App nicht abschalten: Einen zu verpassen kann eine gesetzliche Frist oder einen Kandidaten kosten."
+        },
+        "title": "Was bei dir ankommt",
+        "description": "Wähle, wie du von den einzelnen Dingen erfährst. Was auf Standard bleibt, folgt deinem Workspace oder der Regel von Harly.",
+        "builtInNote": "Ein voreingestellter E-Mail-Wert gilt für Stellen, in deren Hiring-Team du bist, für das, was dich nennt, und für das, dem du folgst. Deine eigene Wahl gilt für alles, worüber du benachrichtigt wirst.",
+        "followNote": "Um einer Stelle oder einem Kandidaten zu folgen oder sie stummzuschalten, nutze den Button auf der jeweiligen Seite.",
+        "resetAll": "Alles auf Standard zurücksetzen",
+        "saved": "Benachrichtigungseinstellungen gespeichert.",
+        "scheduler": {
+          "neverTitle": "Gebündelte E-Mails und Zusammenfassungen sind nicht eingerichtet",
+          "neverBody": "Der geplante Job, der sie versendet (team-digests), ist noch nie gelaufen, deshalb werden sie nicht angeboten. Frag die Person, die deine Harly-Installation betreibt.",
+          "stoppedTitle": "Gebündelte E-Mails und Zusammenfassungen gehen nicht raus",
+          "stoppedBody": "Der geplante Job team-digests war in den letzten 30 Minuten nicht erfolgreich. Zurückgehaltene E-Mails kommen womöglich spät. Frag die Person, die deine Harly-Installation betreibt."
+        },
+        "schedule": {
+          "title": "Wann E-Mails ankommen",
+          "description": "Harly-Standard: Zusammenfassung täglich um 08:00, keine Ruhezeiten.",
+          "timeZone": "Zeitzone",
+          "zoneDefault": "Automatisch ({zone})",
+          "zoneOwn": "Deine Wahl: {zone}.",
+          "zoneFrom": {
+            "profile": "Verwendet wird {zone} aus deinem Profil.",
+            "workspace": "Verwendet wird {zone}, die Zeitzone des Workspace.",
+            "utc": "Verwendet wird {zone}: Weder dein Profil noch der Workspace haben eine Zeitzone."
+          },
+          "digest": "Zusammenfassung",
+          "digestHelp": "Eine E-Mail mit allem, was auf dich wartet. Gibt es nichts zu berichten, wird nichts gesendet.",
+          "digestTime": "Senden um",
+          "digestDays": "An diesen Tagen",
+          "nextDigest": "Nächste Zusammenfassung: {when} ({zone}), wenn es etwas zu berichten gibt.",
+          "quiet": "Ruhezeiten",
+          "quietHelp": "E-Mails, die in diese Zeit fallen, warten bis zu ihrem Ende. E-Mails zu einem Interview in weniger als 24 Stunden werden nicht zurückgehalten. Hinweise in der App bleiben unberührt. Zurückhalten braucht den geplanten Job; ohne ihn wird sofort gesendet.",
+          "quietFrom": "Von",
+          "quietTo": "Bis",
+          "quietSame": "Ruhezeiten müssen zu unterschiedlichen Zeiten beginnen und enden.",
+          "reset": "Zurück zum Harly-Zeitplan"
+        }
+      },
+      "teamDefaults": {
+        "title": "Standard-Benachrichtigungen für das Team",
+        "description": "Was Mitglieder für alles bekommen, was sie nicht selbst gewählt haben.",
+        "note": "Die eigene Wahl eines Mitglieds hat immer Vorrang. E-Mail-Standards ändern, wie jemand E-Mails bekommt, nicht wer: Empfänger bleiben Hiring-Teams, genannte Personen und Follower.",
+        "reset": "Zurück zu den Regeln von Harly",
+        "saved": "Team-Standards gespeichert.",
+        "conflict": "Jemand anderes hat diese Standards geändert. Der neue Stand ist geladen; nimm deine Änderung erneut vor."
+      },
+      "follow": {
+        "label": "Folgen",
+        "followingLabel": "Folge ich",
+        "mutedLabel": "Stumm",
+        "follow": "Folgen",
+        "default": "Standard",
+        "mute": "Stummschalten",
+        "mutedKeeps": "Stummschalten unterdrückt keine Erwähnungen, Zuweisungen, Feedback-Anfragen, Freigaben, Interview-Einladungen, Zustellprobleme, Datenschutzanfragen oder direkt an dich gerichtete Hinweise. Folgen gibt nie Zugriff.",
+        "failed": "Das konnte nicht gespeichert werden.",
+        "jobMuted": "Du hast eine Stelle stummgeschaltet, auf die sich diese Person beworben hat.",
+        "jobFollowed": "Du folgst einer Stelle, auf die sich diese Person beworben hat.",
+        "job": {
+          "following": "Du folgst dieser Stelle: Du wirst dazu benachrichtigt und bekommst E-Mails gemäß deinen Einstellungen.",
+          "muted": "Du hast diese Stelle stummgeschaltet.",
+          "default": "Nichts gewählt: Du erfährst davon, wenn es dich betrifft."
+        },
+        "candidate": {
+          "following": "Du folgst diesem Kandidaten: Du wirst zu ihm benachrichtigt und bekommst E-Mails gemäß deinen Einstellungen.",
+          "muted": "Du hast diesen Kandidaten stummgeschaltet.",
+          "default": "Nichts gewählt: Du erfährst davon, wenn es dich betrifft."
+        },
+        "because": {
+          "job": {
+            "team": "Du bekommst Bescheid, weil du im Hiring-Team dieser Stelle bist.",
+            "owner": "Du bekommst Bescheid, weil du eine Bewerbung auf diese Stelle betreust."
+          },
+          "candidate": {
+            "owner": "Du bekommst Bescheid, weil du die Bewerbung betreust.",
+            "team": "Du bekommst Bescheid, weil du im Hiring-Team bist."
+          }
         }
       }
     },
@@ -13755,6 +14006,104 @@
         "undoEmailSent": "Rückgängig machen ist nicht möglich, weil bereits eine E-Mail versendet wurde.",
         "startedBy": "{action} (gestartet von {name})",
         "formerMember": "einem früheren Mitglied"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Bereiche der Aufgaben",
+        "tasks": "Aufgaben",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Wessen Anfragen",
+        "owed": "Ich schulde",
+        "asked": "Von mir angefragt",
+        "all": "Alle"
+      },
+      "filters": {
+        "due": "Fälligkeit",
+        "overdue": "Überfällig",
+        "job": "Stelle",
+        "reviewer": "Bewertende Person"
+      },
+      "summary": "{total, plural, one {# Anfrage} other {# Anfragen}}, {overdue, plural, one {davon # überfällig} other {davon # überfällig}}",
+      "empty": {
+        "owed": "Du schuldest kein Feedback.",
+        "asked": "Von deinen Anfragen ist nichts offen.",
+        "all": "Es steht kein Feedback aus.",
+        "filtered": "Keine Anfrage passt zu diesen Filtern.",
+        "clear": "Filter zurücksetzen",
+        "hint": "Eine Anfrage verschwindet aus dieser Liste, sobald die Bewertung abgegeben oder die Bewerbung abgeschlossen ist.",
+        "filteredHint": "Ändere die Filter oder setze sie zurück, um mehr zu sehen."
+      },
+      "reviewAll": "{count, plural, one {# Bewerbung prüfen} other {# Bewerbungen prüfen}}",
+      "loadMore": "Mehr laden",
+      "loading": "Wird geladen…",
+      "loadFailed": "Weitere Anfragen konnten nicht geladen werden.",
+      "row": {
+        "overdue": "{days, plural, =0 {Überfällig} one {Seit # Tag überfällig} other {Seit # Tagen überfällig}}",
+        "interview": "Interview",
+        "request": "Prüfung der Bewerbung",
+        "due": "fällig am {date}",
+        "askedBy": "Angefragt von {name}",
+        "onPanel": "Du warst im Interviewteam",
+        "waitingOn": "Wartet auf {name}",
+        "waitingOnYou": "Wartet auf dich",
+        "reminders": "{count, plural, one {# Erinnerung gesendet} other {# Erinnerungen gesendet}}",
+        "give": "Feedback geben",
+        "openKit": "Interview-Kit öffnen",
+        "giveFor": "Feedback zu {name} geben",
+        "remind": "Jetzt erinnern",
+        "remindFor": "{name} an {candidate} erinnern",
+        "reminded": "{name} wurde erinnert.",
+        "remindedAt": "Erinnert {when}",
+        "justReminded": "In den letzten 24 Stunden erinnert",
+        "spent": "Keine Erinnerungen mehr übrig",
+        "failed": {
+          "recently": "{name} wurde in den letzten 24 Stunden schon erinnert.",
+          "spent": "{name} hat alle Erinnerungen erhalten.",
+          "unreachable": "{name} kann diese Person nicht mehr sehen.",
+          "notFound": "Diese Anfrage ist nicht mehr offen.",
+          "notAllowed": "Du darfst keine Erinnerungen senden.",
+          "error": "Die Erinnerung konnte nicht gesendet werden."
+        },
+        "cancel": "Anfrage zurückziehen",
+        "cancelFor": "Anfrage an {name} zu {candidate} zurückziehen",
+        "cancelTitle": "Diese Anfrage zurückziehen?",
+        "cancelDescription": "{name} schuldet dann kein Feedback mehr zu {candidate}.",
+        "cancelConfirm": "Zurückziehen"
+      },
+      "selection": {
+        "ask": "Feedback anfragen",
+        "copyLink": "Prüflink kopieren"
+      },
+      "share": {
+        "copyLink": "Prüflink kopieren",
+        "copied": "Prüflink kopiert.",
+        "accessHint": "Der Link gewährt keinen Zugriff: Jede Person sieht nur, was ihre Rolle erlaubt.",
+        "tooMany": "Ein Prüflink umfasst höchstens {max} Personen.",
+        "copyFailed": "Der Link konnte nicht kopiert werden."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Feedback zu # Bewerbung anfragen} other {Feedback zu # Bewerbungen anfragen}}",
+        "description": "Jede ausgewählte Person erhält eine einzige Benachrichtigung für alle.",
+        "tooMany": "Wähle höchstens {max} Bewerbungen.",
+        "who": "Wer soll antworten",
+        "loading": "Wird geladen…",
+        "nobodyToAsk": "Sonst kann niemand Feedback zu diesen Bewerbungen geben.",
+        "note": "Notiz (optional)",
+        "notePlaceholder": "Sollen wir sie zum Gespräch einladen?",
+        "due": "Fällig am",
+        "cancel": "Abbrechen",
+        "send": "Anfrage senden",
+        "resultTitle": "Zu {done} von {requested} angefragt",
+        "reason": {
+          "notFound": "Nicht gefunden oder außerhalb deines Zugriffs.",
+          "closed": "Die Bewerbung ist abgeschlossen.",
+          "nobody": "Keine der ausgewählten Personen kann dazu Feedback geben.",
+          "partly": "Nicht angefragt: {names}"
+        }
       }
     }
   },
@@ -15951,6 +16300,9 @@
         "title": "{candidateName} hat das Interview abgesagt",
         "body": "Für {job}. Der Termin ist wieder frei."
       },
+      "unavailable": {
+        "title": "Ein Hinweis zu einem Eintrag, den du nicht mehr öffnen kannst"
+      },
       "interviewNoTimesLeft": {
         "title": "Keine Termine mehr für {candidateName}",
         "body": "Für {job}. Erweitere den Zeitraum oder füge Interviewer hinzu."
@@ -15966,6 +16318,14 @@
       "interviewSyncFailed": {
         "title": "Link oder Kalender für {candidateName} fehlgeschlagen",
         "body": "Für {job}. Harly versucht es nicht mehr. Prüfe das Gespräch."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} hat dich um Feedback zu {count, plural, one {# Bewerbung} other {# Bewerbungen}} gebeten",
+        "body": "Öffne sie in einer gemeinsamen Prüfung."
+      },
+      "feedbackReminder": {
+        "title": "{actor} wartet auf dein Feedback zu {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {
@@ -17359,7 +17719,9 @@
         "canceledBody": "Dein Interview wurde abgesagt.",
         "candidateOverlap": "Dieser Kandidat hat bereits ein anderes Interview zu einer sich überschneidenden Zeit.",
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
-        "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen."
+        "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
+        "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht.",
+        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert."
       },
       "apiSideEffects": {
         "notifications": {
