@@ -1,3 +1,4 @@
+import { columnsExcept, tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -130,30 +131,35 @@ export const selfServiceLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: cascade("candidate_links_candidate_id_candidates_id_fk"),
       export: excluded("single-use secrets"),
+      accessExport: excluded("secrets: single-use links"),
     },
     application_drafts: {
       merge: BY_ADDRESS,
       anonymize: handled,
       erase: handled,
       export: handled,
+      accessExport: handled,
     },
     job_alert_subscriptions: {
       merge: BY_ADDRESS,
       anonymize: handled,
       erase: handled,
       export: handled,
+      accessExport: handled,
     },
     candidate_requests: {
       merge: FOLLOWS,
       anonymize: handled,
       erase: cascade("candidate_requests_application_id_applications_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     candidate_survey_invites: {
       merge: FOLLOWS,
       anonymize: handled,
       erase: cascade("candidate_survey_invites_application_id_applications_id_fk"),
       export: excluded("send schedule; its presence would reveal a held rejection"),
+      accessExport: excluded("work queue: the schedule for sending a survey"),
     },
     candidate_survey_responses: excludedFromAll("anonymous by design: nothing links a row to a person"),
     talent_consents: {
@@ -161,6 +167,7 @@ export const selfServiceLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: cascade("talent_consents_candidate_id_candidates_id_fk"),
       export: handled,
+      accessExport: handled,
     },
   },
   storageKeys: {
@@ -296,5 +303,40 @@ export const selfServiceLifecycle: CandidateLifecycle = {
       jobAlerts: alerts,
       applicationDrafts: drafts,
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, addresses, applicationIds } = context;
+    return [
+      tableSection(context, "candidateRequests", {
+        table: candidateRequests,
+        where: and(eq(candidateRequests.workspaceId, workspaceId), inArray(candidateRequests.applicationId, applicationIds)),
+      }),
+      tableSection(context, "talentConsents", {
+        table: talentConsents,
+        where: and(eq(talentConsents.workspaceId, workspaceId), eq(talentConsents.candidateId, candidateId)),
+      }),
+      tableSection(context, "jobAlerts", {
+        table: jobAlertSubscriptions,
+        where: byAddress(jobAlertSubscriptions, workspaceId, addresses),
+        columns: columnsExcept(jobAlertSubscriptions, "emailHash"),
+      }),
+      tableSection(context, "applicationDrafts", {
+        table: applicationDrafts,
+        where: byAddress(applicationDrafts, workspaceId, addresses),
+        columns: columnsExcept(applicationDrafts, "resumeKey", "emailHash"),
+        async files() {
+          if (addresses.length === 0) return [];
+          const rows = await db
+            .select({ id: applicationDrafts.id, key: applicationDrafts.resumeKey })
+            .from(applicationDrafts)
+            .where(byAddress(applicationDrafts, workspaceId, addresses));
+          return rows.flatMap((row) =>
+            row.key?.startsWith(`workspaces/${workspaceId}/`)
+              ? [{ entryId: row.id, storageKey: row.key, name: `draft-resume.${row.key.split(".").pop()}`, size: null }]
+              : [],
+          );
+        },
+      }),
+    ];
   },
 };

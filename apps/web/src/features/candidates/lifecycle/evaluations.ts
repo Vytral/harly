@@ -1,3 +1,4 @@
+import { columnsExcept, tableSection } from "./access-section";
 import "server-only";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -31,30 +32,35 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: cascade("ai_evaluations_candidate_id_candidates_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     ai_evaluation_revisions: {
       merge: FOLLOWS,
       anonymize: cascade("ai_evaluation_revisions_evaluation_id_ai_evaluations_id_fk"),
       erase: cascade("ai_evaluation_revisions_application_id_applications_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     evaluation_criterion_results: {
       merge: FOLLOWS,
       anonymize: cascade("evaluation_criterion_results_evaluation_id_ai_evaluations_id_fk"),
       erase: cascade("evaluation_criterion_results_evaluation_id_ai_evaluations_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     evaluation_jobs: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("evaluation_jobs_candidate_id_candidates_id_fk"),
       export: excluded("work queue"),
+      accessExport: excluded("work queue"),
     },
     candidate_embeddings: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("candidate_embeddings_candidate_id_candidates_id_fk"),
       export: excluded("derived search vector of data already exported"),
+      accessExport: excluded("derived search vector of data already exported"),
     },
     // Anonymization deletes the evaluation and keeps its reviews without the
     // note: criterion, verdicts, reviewer, version and date (evaluation_id
@@ -64,12 +70,14 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: cascade("evaluation_reviews_application_id_applications_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
     hiring_decisions: {
       merge: FOLLOWS,
       anonymize: handled,
       erase: cascade("hiring_decisions_application_id_applications_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
@@ -183,5 +191,34 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       aiEvaluationRevisions: revisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
       evaluationEvidence: sharedEvidence.map((row) => ({ ...row, rubricId: undefined })),
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds, privateRubricIds } = context;
+    const ofApplications = (table: typeof aiEvaluationRevisions | typeof evaluationReviews | typeof hiringDecisions) =>
+      and(eq(table.workspaceId, workspaceId), inArray(table.applicationId, applicationIds));
+    const theirEvaluations = db
+      .select({ id: aiEvaluations.id })
+      .from(aiEvaluations)
+      .where(and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, candidateId)));
+    return [
+      tableSection(context, "evaluations", {
+        table: aiEvaluations,
+        where: and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, candidateId)),
+      }),
+      tableSection(context, "evaluationRevisions", {
+        table: aiEvaluationRevisions,
+        where: ofApplications(aiEvaluationRevisions),
+        flags: (row) =>
+          privateRubricIds.has(String((row.snapshot as { rubricId?: unknown } | null)?.rubricId)) ? ["private_criteria"] : [],
+      }),
+      tableSection(context, "criterionResults", {
+        table: evaluationCriterionResults,
+        where: inArray(evaluationCriterionResults.evaluationId, theirEvaluations),
+        // A result names no version of its own; its evaluation does.
+        flags: () => (privateRubricIds.size > 0 ? ["private_criteria"] : []),
+      }),
+      tableSection(context, "criterionReviews", { table: evaluationReviews, where: ofApplications(evaluationReviews) }),
+      tableSection(context, "decisions", { table: hiringDecisions, where: ofApplications(hiringDecisions) }),
+    ];
   },
 };

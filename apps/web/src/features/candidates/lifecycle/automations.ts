@@ -1,3 +1,4 @@
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
@@ -19,6 +20,7 @@ const step: TableTreatments = {
   anonymize: byRetention,
   erase: handled,
   export: excluded("automation internals"),
+  accessExport: excluded("derived: automation internals; what they did is in the records and the activity"),
 };
 
 /** Automation runs, their log and the AI drafting jobs (design 06). */
@@ -30,6 +32,7 @@ export const automationsLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: handled,
       export: excluded("automation internals"),
+      accessExport: excluded("derived: automation internals; what they did is in the records and the activity"),
     },
     workflow_node_executions: step,
     workflow_node_attempts: step,
@@ -40,24 +43,28 @@ export const automationsLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: handled,
       export: excluded("delivery bookkeeping"),
+      accessExport: excluded("delivery bookkeeping"),
     },
     workflow_trigger_log: {
       merge: handled,
       anonymize: excluded("ids and reason codes only, pruned after 30 days"),
       erase: handled,
       export: handled,
+      accessExport: handled,
     },
     automation_ai_jobs: {
       merge: excluded("stored payload; it names the merged record, which redirects"),
       anonymize: byRetention,
       erase: handled,
       export: excluded("drafting input of a teammate"),
+      accessExport: excluded("work queue: stored drafting input"),
     },
     automation_ai_proposals: {
       merge: excluded("stored payload; it names the merged record, which redirects"),
       anonymize: byRetention,
       erase: handled,
       export: excluded("drafting output of a teammate"),
+      accessExport: excluded("derived: drafts a teammate has not applied"),
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
@@ -128,5 +135,17 @@ export const automationsLifecycle: CandidateLifecycle = {
         (row) => !(row.applicationId ? heldApplicationIds.has(row.applicationId) : heldApplicationIds.size > 0),
       ),
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds } = context;
+    return [
+      tableSection(context, "automationsNotRun", {
+        table: workflowTriggerLog,
+        where: and(
+          eq(workflowTriggerLog.workspaceId, workspaceId),
+          or(eq(workflowTriggerLog.candidateId, candidateId), inArray(workflowTriggerLog.applicationId, applicationIds)),
+        ),
+      }),
+    ];
   },
 };

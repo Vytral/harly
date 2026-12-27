@@ -1,6 +1,7 @@
+import { columnsExcept, flagsOf, inOrder, tableSection, version } from "./access-section";
 import "server-only";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -17,7 +18,8 @@ import {
 } from "@harly/db";
 
 import { candidateDocumentIds } from "./context";
-import { byRetention, cascade, excluded, handled, keptAsEvidence, type CandidateLifecycle, type CandidateRef, type Executor } from "./contract";
+import { byRetention, cascade, excluded, handled, keptAsEvidence, type CandidateLifecycle, type AccessSection, type CandidateRef, type Executor } from "./contract";
+import { workspaceStorageKeyFromUrl } from "./storage-key";
 
 const BY_DOCUMENT = excluded("belongs to a document, which is handled");
 
@@ -50,48 +52,56 @@ export const documentsLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: cascade("candidate_files_candidate_id_candidates_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     document_associations: {
       merge: handled,
       anonymize: cascade("document_associations_document_id_documents_id_fk"),
       erase: cascade("document_associations_document_id_documents_id_fk"),
       export: excluded("links; the candidate's files are exported"),
+      accessExport: excluded("links between records and documents; the documents are exported"),
     },
     documents: {
       merge: BY_DOCUMENT,
       anonymize: byRetention,
       erase: handled,
       export: excluded("the candidate's files are exported"),
+      accessExport: handled,
     },
     document_versions: {
       merge: BY_DOCUMENT,
       anonymize: cascade("document_versions_document_id_documents_id_fk"),
       erase: cascade("document_versions_document_id_documents_id_fk"),
       export: excluded("the candidate's files are exported"),
+      accessExport: handled,
     },
     document_requests: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("document_requests_candidate_id_candidates_id_fk"),
       export: excluded("internal checklist"),
+      accessExport: handled,
     },
     document_request_packages: {
       merge: handled,
       anonymize: excluded("status and dates only"),
       erase: cascade("document_request_packages_candidate_id_candidates_id_fk"),
       export: excluded("internal checklist"),
+      accessExport: excluded("derived: the status of requests that are listed one by one"),
     },
     saved_signatures: {
       merge: handled,
       anonymize: byRetention,
       erase: handled,
       export: excluded("the signature image itself"),
+      accessExport: handled,
     },
     signature_recipients: {
       merge: handled,
       anonymize: keptAsEvidence("signature evidence"),
       erase: keptAsEvidence("signature evidence"),
       export: excluded("signature evidence"),
+      accessExport: handled,
     },
   },
   storageKeys: {
@@ -224,5 +234,101 @@ export const documentsLifecycle: CandidateLifecycle = {
     // Other files of the team may hold their opinion: left out, and counted.
     const theirs = rows.filter((row) => row.uploadedById === null || resumes.has(row.fileUrl));
     return { files: theirs.map((row) => row.file), filesNotIncluded: rows.length - theirs.length };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds } = context;
+    const ref = { workspaceId, candidateId };
+    const fileRows = () =>
+      db
+        .select({ id: candidateFiles.id, name: candidateFiles.fileName, url: candidateFiles.fileUrl, size: candidateFiles.fileSize })
+        .from(candidateFiles)
+        .where(and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, candidateId)))
+        .orderBy(asc(candidateFiles.createdAt), asc(candidateFiles.id));
+    const theirDocuments = async () => {
+      const ids = await candidateDocumentIds(db, ref, applicationIds);
+      return and(eq(documents.workspaceId, workspaceId), inArray(documents.id, ids));
+    };
+    const documentFiles = async () => {
+      const where = await theirDocuments();
+      const [current, versions] = await Promise.all([
+        db.select({ id: documents.id, key: documents.storageKey, name: documents.originalName, size: documents.sizeBytes }).from(documents).where(where),
+        db
+          .select({ documentId: documentVersions.documentId, key: documentVersions.storageKey, number: documentVersions.versionNumber, size: documentVersions.sizeBytes })
+          .from(documentVersions)
+          .where(
+            and(
+              eq(documentVersions.workspaceId, workspaceId),
+              inArray(documentVersions.documentId, db.select({ id: documents.id }).from(documents).where(where)),
+            ),
+          )
+          .orderBy(asc(documentVersions.documentId), asc(documentVersions.versionNumber)),
+      ]);
+      const names = new Map(current.map((row) => [row.id, row.name]));
+      const found = new Map(current.map((row) => [row.key, { entryId: row.id, storageKey: row.key, name: row.name, size: row.size as number | null }]));
+      for (const row of versions) {
+        if (found.has(row.key)) continue;
+        found.set(row.key, { entryId: row.documentId, storageKey: row.key, name: `v${row.number} ${names.get(row.documentId)}`, size: row.size });
+      }
+      return [...found.values()];
+    };
+    const documentSection: AccessSection = {
+      key: "documents",
+      tables: ["documents", "document_versions"],
+      async list() {
+        const rows = await db
+          .select({ id: documents.id, updatedAt: documents.updatedAt })
+          .from(documents)
+          .where(await theirDocuments())
+          .orderBy(asc(documents.createdAt), asc(documents.id));
+        return rows.map((row) => ({ id: row.id, version: version(row.updatedAt), flags: flagsOf(context, row) }));
+      },
+      async load(ids) {
+        const rows = await db
+          .select(columnsExcept(documents, "storageKey", "workflowEffectId", "signatureEnvelopeId", "signatureUrl", "fieldsSnapshot"))
+          .from(documents)
+          .where(and(eq(documents.workspaceId, workspaceId), inArray(documents.id, [...ids])));
+        return inOrder(ids, rows.map((row) => ({ id: String(row.id), fields: row })));
+      },
+      files: documentFiles,
+    };
+    const signatures = () =>
+      db
+        .select({ id: savedSignatures.id, key: savedSignatures.storageKey, size: savedSignatures.sizeBytes, type: savedSignatures.mimeType })
+        .from(savedSignatures)
+        .where(candidateSignatures(ref));
+    return [
+      tableSection(context, "files", {
+        table: candidateFiles,
+        where: and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, candidateId)),
+        columns: columnsExcept(candidateFiles, "fileUrl", "contentHash"),
+        files: async () =>
+          (await fileRows()).flatMap((row) => {
+            const storageKey = workspaceStorageKeyFromUrl(workspaceId, row.url);
+            // A file kept elsewhere cannot be read; the export says so.
+            return [{ entryId: row.id, storageKey: storageKey ?? "", name: row.name, size: row.size }];
+          }),
+      }),
+      documentSection,
+      tableSection(context, "documentRequests", {
+        table: documentRequests,
+        where: and(
+          eq(documentRequests.workspaceId, workspaceId),
+          or(eq(documentRequests.candidateId, candidateId), inArray(documentRequests.applicationId, applicationIds)),
+        ),
+        columns: columnsExcept(documentRequests, "workflowEffectId"),
+      }),
+      tableSection(context, "savedSignatures", {
+        table: savedSignatures,
+        where: candidateSignatures(ref),
+        columns: columnsExcept(savedSignatures, "storageKey", "ownerId", "ownerType"),
+        files: async () =>
+          (await signatures()).map((row) => ({
+            entryId: row.id,
+            storageKey: row.key,
+            name: `signature.${row.type.includes("svg") ? "svg" : "png"}`,
+            size: row.size,
+          })),
+      }),
+    ];
   },
 };

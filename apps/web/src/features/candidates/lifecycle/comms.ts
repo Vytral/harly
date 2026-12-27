@@ -50,24 +50,28 @@ export const commsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: handled,
       export: excluded("delivery queue; correspondence is exported as messages"),
+      accessExport: excluded("work queue; it may hold sign-in links, and correspondence is exported as messages"),
     },
     notifications: {
       merge: excluded("staff notices; a link to the merged record redirects"),
       anonymize: handled,
       erase: handled,
       export: excluded("staff notices"),
+      accessExport: excluded("derived: notices to teammates about records that are exported"),
     },
     team_email_queue: {
       merge: handled,
       anonymize: handled,
       erase: cascade("team_email_queue_candidate_id_candidates_id_fk"),
       export: excluded("staff email waiting to be batched: ids only"),
+      accessExport: excluded("work queue of ids"),
     },
     subscriptions: {
       merge: handled,
       anonymize: excluded("which teammate follows the record: ids only"),
       erase: cascade("subscriptions_candidate_id_candidates_id_fk"),
       export: excluded("teammates' follow settings"),
+      accessExport: excluded("which teammate follows the record: not data about the candidate"),
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {

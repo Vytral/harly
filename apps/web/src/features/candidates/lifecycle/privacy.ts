@@ -1,8 +1,20 @@
+import { columnsExcept, tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
-import { activityEvents, candidateDemographics, consentRecords, db, dsarRequests } from "@harly/db";
+import {
+  activityEvents,
+  candidateDemographics,
+  consentRecords,
+  db,
+  dsarRequests,
+  emailSuppressions,
+  signatureEnvelopes,
+  signatureEvents,
+  signatureEvidenceEvents,
+  signatureRecipients,
+} from "@harly/db";
 
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
@@ -15,13 +27,60 @@ import {
   keptAsEvidence,
   type CandidateLifecycle,
   type TableTreatments,
+  type AccessContext,
 } from "./contract";
+
+/** Signature requests in which the candidate was a signer. */
+function signatureSections(context: AccessContext) {
+  const { workspaceId, candidateId, mergedIds, addresses } = context;
+  const signer = and(
+    eq(signatureRecipients.workspaceId, workspaceId),
+    or(
+      inArray(signatureRecipients.clientUserId, [candidateId, ...mergedIds]),
+      inArray(sql`lower(${signatureRecipients.email})`, addresses),
+    ),
+  );
+  const theirs = db.select({ id: signatureRecipients.envelopeId }).from(signatureRecipients).where(signer);
+  const theirRecipients = db.select({ id: signatureRecipients.id }).from(signatureRecipients).where(signer);
+  return [
+    tableSection(context, "signatureRequests", {
+      table: signatureEnvelopes,
+      where: and(eq(signatureEnvelopes.workspaceId, workspaceId), inArray(signatureEnvelopes.id, theirs)),
+      columns: columnsExcept(
+        signatureEnvelopes,
+        "providerEnvelopeId", "workflowEffectId", "lastEventKey", "lastReconciledAt", "nextReconcileAt",
+        "reconcileLockedUntil", "reconcileAttempts", "reconcileError", "fieldsSnapshot",
+      ),
+    }),
+    tableSection(context, "signatureRecipient", {
+      table: signatureRecipients,
+      where: signer,
+      // Never the signing link or its token hashes.
+      columns: columnsExcept(signatureRecipients, "providerRecipientId", "signingUrl", "previousTokenHashes", "clientUserId"),
+    }),
+    tableSection(context, "signatureEvents", {
+      table: signatureEvents,
+      where: and(eq(signatureEvents.workspaceId, workspaceId), inArray(signatureEvents.envelopeId, theirs)),
+      // The provider's own payload names every signer: only what happened and when.
+      columns: { eventType: signatureEvents.eventType, generatedAt: signatureEvents.generatedAt },
+    }),
+    tableSection(context, "signatureEvidence", {
+      table: signatureEvidenceEvents,
+      where: and(
+        eq(signatureEvidenceEvents.workspaceId, workspaceId),
+        inArray(signatureEvidenceEvents.recipientId, theirRecipients),
+      ),
+      columns: columnsExcept(signatureEvidenceEvents, "previousHash", "currentHash", "retentionExpiresAt"),
+    }),
+  ];
+}
 
 const EVIDENCE: TableTreatments = {
   merge: excluded("signature evidence is never rewritten"),
   anonymize: keptAsEvidence("signature evidence"),
   erase: keptAsEvidence("signature evidence"),
   export: excluded("signature evidence"),
+  accessExport: handled,
 };
 
 /** Consent, privacy requests, the timeline and what is kept as evidence. */
@@ -33,12 +92,14 @@ export const privacyLifecycle: CandidateLifecycle = {
       anonymize: keptAsEvidence("proof of the consent given"),
       erase: cascade("consent_records_candidate_id_candidates_id_fk"),
       export: handled,
+      accessExport: handled,
     },
     dsar_requests: {
       merge: handled,
       anonymize: keptAsEvidence("record of how a data request was handled"),
       erase: handled,
       export: excluded("the requests themselves"),
+      accessExport: handled,
     },
     candidate_deletion_jobs: excludedFromAll(
       "record of an erasure; an unfinished one blocks a merge and the key is set to null",
@@ -48,30 +109,35 @@ export const privacyLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: handled,
       export: excluded("internal timeline"),
+      accessExport: handled,
     },
     candidate_demographics: {
       merge: handled,
       anonymize: byRetention,
       erase: handled,
       export: excluded("voluntary self-identification, only reported in aggregate"),
+      accessExport: excluded("voluntary self-identification: the team never sees one person's answers"),
     },
     candidate_duplicate_dismissals: {
       merge: excluded("a merged record is never suggested again"),
       anonymize: excluded("ids only"),
       erase: cascade("candidate_duplicate_dismissals_candidate_a_id_candidates_id_fk"),
       export: excluded("duplicate review decisions"),
+      accessExport: excluded("derived: ids of a duplicate review decision"),
     },
     audit_logs: {
       merge: excluded("never rewritten"),
       anonymize: keptAsEvidence("who did what"),
       erase: keptAsEvidence("who did what"),
       export: excluded("internal security log"),
+      accessExport: excluded("security log of members' actions, with their sign-in details; the candidate's history is in the activity"),
     },
     email_suppressions: {
       merge: excluded("keyed by address"),
       anonymize: keptAsEvidence("keeps a do-not-mail decision enforceable"),
       erase: keptAsEvidence("keeps a do-not-mail decision enforceable"),
       export: excluded("delivery list keyed by address"),
+      accessExport: handled,
     },
     sample_data_items: excludedFromAll("ids of demo records"),
     signature_envelopes: EVIDENCE,
@@ -162,5 +228,35 @@ export const privacyLifecycle: CandidateLifecycle = {
         .where(and(eq(consentRecords.workspaceId, workspaceId), eq(consentRecords.candidateId, candidateId)))
         .orderBy(asc(consentRecords.createdAt)),
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds, mergedIds, addresses } = context;
+    return [
+      tableSection(context, "consents", {
+        table: consentRecords,
+        where: and(eq(consentRecords.workspaceId, workspaceId), eq(consentRecords.candidateId, candidateId)),
+      }),
+      tableSection(context, "privacyRequests", {
+        table: dsarRequests,
+        where: and(eq(dsarRequests.workspaceId, workspaceId), eq(dsarRequests.candidateId, candidateId)),
+      }),
+      tableSection(context, "activity", {
+        table: activityEvents,
+        where: and(
+          eq(activityEvents.workspaceId, workspaceId),
+          or(
+            and(eq(activityEvents.entityType, "candidate"), inArray(activityEvents.entityId, [candidateId, ...mergedIds])),
+            and(eq(activityEvents.entityType, "application"), inArray(activityEvents.entityId, applicationIds)),
+          ),
+        ),
+        flags: (row) => (context.heldApplicationIds.has(String(row.entityId)) ? ["held_rejection"] : []),
+      }),
+      tableSection(context, "emailSuppressions", {
+        table: emailSuppressions,
+        where: and(eq(emailSuppressions.workspaceId, workspaceId), inArray(sql`lower(${emailSuppressions.email})`, addresses)),
+        columns: columnsExcept(emailSuppressions, "outboxId"),
+      }),
+      ...signatureSections(context),
+    ];
   },
 };
