@@ -379,6 +379,8 @@
       "bulk_completed": "Bulk action finished",
       "import_finished": "Import finished",
       "interview_times_needed": "Interview times needed",
+      "interview_invitation_expired": "Booking link expired unused",
+      "interview_effects_failed": "Interview setup failed",
       "update": "Update"
     }
   },

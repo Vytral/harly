@@ -379,6 +379,8 @@
       "bulk_completed": "Acción en lote terminada",
       "import_finished": "Importación terminada",
       "interview_times_needed": "Faltan horarios para la entrevista",
+      "interview_invitation_expired": "El enlace de reserva caducó sin usar",
+      "interview_effects_failed": "No se pudo preparar la entrevista",
       "update": "Novedad"
     }
   },
