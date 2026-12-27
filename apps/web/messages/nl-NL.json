@@ -9833,7 +9833,8 @@
         "enabled": "Foto uit cv ingeschakeld",
         "disabled": "Foto uit cv uitgeschakeld",
         "title": "De foto uit het cv gebruiken",
-        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op uw server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
+        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op uw server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen.",
+        "unavailable": "Niet beschikbaar op Cloudflare Workers, dat deze afbeeldingen niet kan verwerken: kandidaten houden hun initialen of de foto die je uploadt."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Kon de instellingen voor handtekeningen bij aanbiedingen niet bijwerken.",
