@@ -169,6 +169,31 @@ their due date (in the app only, not by email). You can withdraw an open request
 from the same dialog. Asking someone again refreshes their open request.
 Requesting feedback needs the `collab:write` permission.
 
+## Who hears about a candidate
+
+Harly tells your team about candidates with in-app notifications and some
+emails. A new application, for example, is emailed to the job's hiring team, or
+to the workspace owners when the job has none, and owners and admins also get
+the in-app notification.
+
+Two rules apply to every one of these notices:
+
+- Only active members whose role can open the candidate or the job receive it.
+  Someone who was removed, or whose role or [job access](/security/access-control) no
+  longer covers the record, receives nothing. Queued emails are checked again
+  just before they are sent.
+- A member who is also the candidate receives nothing about their own
+  application. Harly compares their sign-in address with the address on the
+  candidate's profile and application, ignoring capital letters, surrounding
+  spaces and a `+tag`. It cannot recognize a member who applied with a
+  different address.
+
+People assigned to an interview keep receiving that interview's emails even if
+their role is limited to assigned jobs and they are not on the hiring team.
+
+Slack, Discord, Telegram and Outlook notifications go to the channel your
+workspace configured and are not filtered per person.
+
 ## Customize your pipeline
 
 Stages belong to each job. Select **Edit stages** on the pipeline to add,
