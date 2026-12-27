@@ -8,20 +8,19 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { CandidatesTable } from "@/features/candidates/CandidatesTable";
+import { toCandidateRows } from "@/features/candidates/directory-rows";
 import {
-  CandidatesTable,
-  type CandidateRow,
-} from "@/features/candidates/CandidatesTable";
+  parseCandidateFilter,
+  serializeCandidateFilter,
+} from "@/features/filters/candidate-filter";
 import {
   ImportCandidatesDrawer,
   type ImportSource,
 } from "@/features/candidates/import/ImportCandidatesDrawer";
 import {
-  listCandidateDirectory,
-  listCandidateDirectoryFacets,
+  listCandidateDirectoryPage,
   listTrashedCandidates,
-  type CandidateApplicationStatus,
-  type CandidateDirectoryFilters,
 } from "@/features/candidates/data";
 import { DirectoryTabs, PageTitleRow } from "@/features/candidates/directory-chrome";
 import { TrashCandidateActions } from "@/features/candidates/TrashCandidateActions";
@@ -40,45 +39,29 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, getRolePolicy, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
-import { formatRelative, formatShort } from "@/lib/date";
+import { formatRelative } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
-function appliedLabel(value: Date, locale: string) {
-  const days = Math.abs(Date.now() - value.getTime()) / 86_400_000;
-  return days < 30 ? formatRelative(value, locale) : formatShort(value, locale);
-}
-
 type CandidatesPageProps = {
-  searchParams: Promise<{
-    view?: string;
-    import?: string;
-    q?: string;
-    dept?: string;
-    role?: string;
-    stage?: string;
-    status?: string;
-    source?: string;
-    tag?: string;
-    /** `1`: only applications the viewer owns. */
-    mine?: string;
-    /** `1`: only active applications over their stage SLA. */
-    stalled?: string;
-    sort?: string;
-    page?: string;
-    /** `review`: the current user's review queue instead of the directory. */
-    queue?: string;
-    /** Set by auto-advance after the last queue item. */
-    done?: string;
-  }>;
+  /**
+   * The filter keys (`features/filters`), plus `view`, `import`, `queue` (the
+   * viewer's review queue instead of the directory) and `done` (set by
+   * auto-advance after the last queue item).
+   */
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function CandidatesPage({ searchParams }: CandidatesPageProps) {
   const t = await getTranslations("candidates.directory");
   const locale = await getLocale();
   await requirePagePermission("candidates:view");
-  const { view, import: importSource, q, dept, role, stage, status, source, tag, mine, stalled, sort, page: pageRaw, queue, done } = await searchParams;
-  const isQueue = queue === "review";
+  const params = await searchParams;
+  const first = (key: string) => [params[key]].flat()[0];
+  const view = first("view");
+  const importSource = first("import");
+  const done = first("done");
+  const isQueue = first("queue") === "review";
   const isTrash = !isQueue && view === "trash";
 const initialImportSource: ImportSource | undefined =
     importSource === "csv" ||
@@ -90,51 +73,15 @@ const initialImportSource: ImportSource | undefined =
       ? importSource
       : undefined;
 
-  const candidateStatus =
-    status === "active" ||
-    status === "hired" ||
-    status === "rejected" ||
-    status === "withdrawn"
-      ? status
-      : undefined;
-  const candidateSort: CandidateDirectoryFilters["sort"] =
-    sort === "oldest" || sort === "modified" || sort === "name"
-      ? sort
-      : "recent";
-
-  const directoryFilters = {
-    query: q,
-    department: dept,
-    role,
-    stage,
-    status: candidateStatus as CandidateApplicationStatus | undefined,
-    source,
-    tag,
-    mine: mine === "1",
-    overSla: stalled === "1",
-    sort: candidateSort,
-    page: Number.isFinite(Number(pageRaw)) ? Number(pageRaw) : 1,
-    pageSize: 50,
-  };
-  // An empty page of a filtered (or paged) list still needs its search box and
-  // filters; only a directory with nothing in it gets the first-run state.
-  const directoryNarrowed = Boolean(
-    q?.trim() ||
-      dept ||
-      role ||
-      stage ||
-      candidateStatus ||
-      source ||
-      tag ||
-      directoryFilters.mine ||
-      directoryFilters.overSla ||
-      directoryFilters.page > 1,
-  );
+  const filter = parseCandidateFilter(params);
+  const search = serializeCandidateFilter(filter);
+  // An empty filtered list still needs its search box and filters; only a
+  // directory with nothing in it gets the first-run state.
+  const directoryNarrowed = serializeCandidateFilter({ ...filter, sort: undefined }) !== "";
   const workspaceContext = await getWorkspaceContext();
   const policy = await getRolePolicy(workspaceContext.organization.id, workspaceContext.roleKey);
   const [
     directory,
-    facets,
     reviewQueue,
     trashed,
     emailTemplates,
@@ -145,14 +92,12 @@ const initialImportSource: ImportSource | undefined =
     canDelete,
     canExport,
     canEditCandidates,
+    canReadTasks,
     savedViews,
   ] = await Promise.all([
     isQueue
-      ? Promise.resolve({ rows: [], total: 0, page: 1, pageSize: 50, hasNextPage: false })
-      : listCandidateDirectory(directoryFilters),
-    isQueue
-      ? Promise.resolve({ departments: [], roles: [], stages: [], sources: [], tags: [] })
-      : listCandidateDirectoryFacets(),
+      ? Promise.resolve({ rows: [], moved: [], nextCursor: null, total: { value: 0, capped: false } })
+      : listCandidateDirectoryPage({ filter }),
     // The same source Home counts, so "Review queue · N" matches it.
     resolveSearchActor().then((actor) => getReviewQueue(actor)),
     // The trash is not filtered by job scope, so a role limited to specific jobs
@@ -166,40 +111,12 @@ const initialImportSource: ImportSource | undefined =
     can("candidates:delete"),
     can("candidates:export"),
     can("candidates:edit"),
+    can("tasks:read"),
     listMySavedViews("candidates"),
   ]);
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspaceContext.organization.id);
 
-  const rows: CandidateRow[] = directory.rows.map((candidate) => {
-    const applied = candidate.latestApplication?.appliedAt ?? null;
-    return {
-      id: candidate.id,
-      fullName: candidate.fullName,
-      email: candidate.email,
-      phone: candidate.phone,
-      avatarUrl: candidate.avatarUrl,
-      avatarFallbackSrcs: candidateAvatarFallbackSrcs(candidate.email, candidate.githubUrl, { gravatarEnabled }),
-      inPool: candidate.inPool,
-      hasOpenPrivacyRequest: candidate.hasOpenPrivacyRequest,
-      isReferred: candidate.isReferred,
-      isFeaturedReferral: candidate.isFeaturedReferral,
-      location: candidate.location,
-      role: candidate.latestApplication?.jobTitle ?? null,
-      department: candidate.latestApplication?.department ?? null,
-      stage: candidate.latestApplication?.currentStageName ?? null,
-      status: candidate.latestApplication?.status ?? null,
-      source: candidate.latestApplication?.source ?? null,
-      tags: candidate.tags,
-      appliedAt: applied ? applied.getTime() : null,
-      appliedLabel: applied ? appliedLabel(applied, locale) : null,
-      applicationId: candidate.latestApplication?.applicationId ?? null,
-      ownerId: candidate.latestApplication?.ownerId ?? null,
-      ownerName: candidate.latestApplication?.ownerName ?? null,
-      overSla: candidate.latestApplication?.overSla ?? false,
-      applications: candidate.applications,
-      updatedAt: candidate.updatedAt.getTime(),
-    };
-  });
+  const rows = await toCandidateRows(directory.rows, workspaceContext.organization.id);
 
   const QUEUE_LIST_LIMIT = 100;
   const queueItems = reviewQueue.items.slice(0, QUEUE_LIST_LIMIT);
@@ -242,7 +159,11 @@ const initialImportSource: ImportSource | undefined =
       <DirectoryTabs
         label={t("views")}
         items={[
-          { href: "/dashboard/candidates", label: t("all"), count: isQueue ? undefined : directory.total, active: !isTrash && !isQueue },
+          { href: "/dashboard/candidates", label: t("all"), count: isQueue
+              ? undefined
+              : directory.total.capped
+                ? `${new Intl.NumberFormat(locale).format(directory.total.value)}+`
+                : directory.total.value, active: !isTrash && !isQueue },
           {
             href: "/dashboard/candidates?queue=review",
             label: t("reviewQueue"),
@@ -355,15 +276,12 @@ const initialImportSource: ImportSource | undefined =
         />
       ) : (
         <CandidatesTable
-          // Not keyed by the text query or the page, which a search resets:
-          // searching while typing must keep focus.
-          key={JSON.stringify({ ...directoryFilters, query: undefined, page: undefined })}
           rows={rows}
-          pageInfo={{ page: directory.page, pageSize: directory.pageSize, total: directory.total, hasNextPage: directory.hasNextPage }}
-          filterOptions={facets}
-          initialFilters={{ query: q ?? "", dept: dept ?? "__all__", role: role ?? "__all__", stage: stage ?? "__all__", status: candidateStatus ?? "__all__", source: source ?? "__all__", tag: tag ?? "__all__", mine: mine === "1" ? "1" : "", stalled: stalled === "1" ? "1" : "", sort: candidateSort }}
+          nextCursor={directory.nextCursor}
+          total={directory.total}
+          search={search}
           emailTemplates={emailTemplates}
-          access={{ canReject, canDelete, canExport, canAssignOwner: canEditCandidates }}
+          access={{ canReject, canDelete, canExport, canAssignOwner: canEditCandidates, canReadTasks }}
         />
       )}
     </div>

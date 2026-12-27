@@ -7,7 +7,6 @@ import {
   and,
   desc,
   asc,
-  count,
   eq,
   inArray,
   isNotNull,
@@ -75,16 +74,23 @@ import {
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
-  directoryApplicationWhere,
-  directoryOrder,
-  directoryPredicates,
+  parseCandidateFilter,
+  type CandidateFilter,
+  type CandidateSort,
+} from "@/features/filters/candidate-filter";
+import {
   latestMatchingApplication,
-  type DirectoryQueryFilters,
-} from "@/features/candidates/directory-query";
+  listCandidateIds,
+  listCandidatePage,
+  type CandidateTotal,
+} from "@/features/filters/candidate-page";
+import { listCandidateFacet } from "@/features/filters/facets";
+import { applicationJoins, applicationWhere } from "@/features/filters/candidate-sql";
 import {
   getWorkspaceBlindFeedbackEnabled,
   splitVisibleScorecards,
 } from "@/features/scorecards/visibility";
+import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidates";
 import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
@@ -159,6 +165,10 @@ export type CandidateListItem = {
 };
 
 export type CandidateDirectoryFilters = {
+  /** A full multi-value filter; replaces the single-value fields below. */
+  filter?: CandidateFilter;
+  /** Every match up to this many, instead of a page. */
+  exportAll?: number;
   query?: string;
   department?: string;
   role?: string;
@@ -170,7 +180,7 @@ export type CandidateDirectoryFilters = {
   mine?: boolean;
   /** Only active applications past their stage's SLA. */
   overSla?: boolean;
-  sort?: "recent" | "oldest" | "modified" | "name";
+  sort?: CandidateSort;
   page?: number;
   pageSize?: number;
 };
@@ -190,6 +200,21 @@ export type CandidateDirectoryPage = {
   pageSize: number;
   hasNextPage: boolean;
 };
+
+export type CandidateDirectoryRow = CandidateDirectoryPage["rows"][number];
+
+export type CandidateDirectoryScreenPage = {
+  rows: CandidateDirectoryRow[];
+  /** Touched since the list was opened; may repeat rows already shown. */
+  moved: CandidateDirectoryRow[];
+  nextCursor: string | null;
+  total: CandidateTotal;
+};
+
+const DIRECTORY_PAGE_SIZE = 50;
+/** Most rows one screen read returns (reloading what "load more" had shown). */
+const MAX_DIRECTORY_PAGE = 500;
+const EXPORT_CHUNK = 1000;
 
 export type CandidateDirectoryFacets = {
   departments: string[];
@@ -659,92 +684,67 @@ export async function listCandidates() {
     }));
 }
 
-/**
- * Server-side candidate directory query. The legacy listCandidates function
- * remains for profile/agent consumers; the dashboard directory uses this
- * bounded path so filters, counts and pagination share one SQL predicate.
- */
-export async function listCandidateDirectory(
-  input: CandidateDirectoryFilters = {},
-): Promise<CandidateDirectoryPage> {
-  const actor = await requireCandidateReadActor();
+/** The rows of the directory for `ids`, in that order. */
+async function hydrateDirectoryRows(
+  actor: WorkspaceSearchActor,
+  filter: CandidateFilter,
+  candidateIds: string[],
+): Promise<CandidateDirectoryRow[]> {
+  if (candidateIds.length === 0) return [];
   const workspace = { id: actor.workspaceId };
-  const applicationScope = scopedApplicationJobPredicate(actor);
-  const pageSize = Math.min(Math.max(input.pageSize ?? 50, 10), 100);
-  const page = Math.max(Math.floor(input.page ?? 1), 1);
-  const filters: DirectoryQueryFilters = {
-    ...input,
-    query: input.query?.trim().replace(/\s+/g, " ").slice(0, 100) ?? "",
-  };
-
-  const latestApplication = latestMatchingApplication(
-    actor,
-    filters,
-    "latest_application",
-  );
-
+  const latestApplication = latestMatchingApplication(actor, filter, "latest_application", candidateIds);
   const applicationCounts = db
     .select({
       candidateId: applications.candidateId,
       value: sql<number>`count(*)::int`.as("value"),
     })
     .from(applications)
-    .where(and(eq(applications.workspaceId, workspace.id), applicationScope))
+    .where(
+      and(
+        eq(applications.workspaceId, workspace.id),
+        inArray(applications.candidateId, candidateIds),
+        scopedApplicationJobPredicate(actor),
+      ),
+    )
     .groupBy(applications.candidateId)
     .as("application_counts");
 
-  const where = and(...directoryPredicates(actor, filters, latestApplication));
+  const unordered = await db
+    .select({
+      id: candidates.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      email: candidates.email,
+      phone: candidates.phone,
+      location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
+      avatarUrl: candidates.avatarUrl,
+      githubUrl: candidates.githubUrl,
+      updatedAt: candidates.updatedAt,
+      applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
+      applicationId: latestApplication.id,
+      applicationJobId: applications.jobId,
+      applicationStatus: applications.status,
+      applicationSource: applications.source,
+      appliedAt: applications.appliedAt,
+      applicationOwnerId: applications.ownerId,
+      applicationOwnerName: authUsers.name,
+      applicationOverSla: sql<boolean>`${overSlaSql()}`,
+      jobTitle: jobs.title,
+      jobDepartment: jobs.department,
+      currentStageName: jobStages.name,
+    })
+    .from(candidates)
+    .leftJoin(latestApplication, eq(latestApplication.candidateId, candidates.id))
+    .leftJoin(applications, eq(applications.id, latestApplication.id))
+    .leftJoin(jobs, applicationJoins(actor).jobs)
+    .leftJoin(jobStages, applicationJoins(actor).jobStages)
+    .leftJoin(applicationCounts, eq(applicationCounts.candidateId, candidates.id))
+    .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
+    .where(and(eq(candidates.workspaceId, workspace.id), inArray(candidates.id, candidateIds)));
 
-  const [totalRow, rows] = await Promise.all([
-    db
-      .select({ total: count() })
-      .from(candidates)
-      .leftJoin(
-        latestApplication,
-        eq(latestApplication.candidateId, candidates.id),
-      )
-      .where(where),
-    db
-      .select({
-        id: candidates.id,
-        firstName: candidates.firstName,
-        lastName: candidates.lastName,
-        email: candidates.email,
-        phone: candidates.phone,
-        location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
-        avatarUrl: candidates.avatarUrl,
-        githubUrl: candidates.githubUrl,
-        updatedAt: candidates.updatedAt,
-        applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
-        applicationId: latestApplication.id,
-        applicationJobId: latestApplication.jobId,
-        applicationStatus: latestApplication.status,
-        applicationSource: latestApplication.source,
-        appliedAt: latestApplication.appliedAt,
-        applicationOwnerId: latestApplication.ownerId,
-        applicationOwnerName: authUsers.name,
-        applicationOverSla: latestApplication.overSla,
-        jobTitle: latestApplication.jobTitle,
-        jobDepartment: latestApplication.jobDepartment,
-        currentStageName: latestApplication.stageName,
-      })
-      .from(candidates)
-      .leftJoin(
-        latestApplication,
-        eq(latestApplication.candidateId, candidates.id),
-      )
-      .leftJoin(
-        applicationCounts,
-        eq(applicationCounts.candidateId, candidates.id),
-      )
-      .leftJoin(authUsers, eq(authUsers.id, latestApplication.ownerId))
-      .where(where)
-      .orderBy(...directoryOrder(filters.sort, latestApplication))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize),
-  ]);
+  const byId = new Map(unordered.map((row) => [row.id, row]));
+  const rows = candidateIds.flatMap((id) => byId.get(id) ?? []);
 
-  const candidateIds = rows.map((row) => row.id);
   const [tagRows, poolRows, privacyRows, referralRows, optionRows] = candidateIds.length
     ? await Promise.all([
         db
@@ -819,7 +819,7 @@ export async function listCandidateDirectory(
           )
           .where(
             and(
-              directoryApplicationWhere(actor, filters),
+              applicationWhere(actor, filter),
               inArray(applications.candidateId, candidateIds),
             ),
           )
@@ -856,8 +856,7 @@ export async function listCandidateDirectory(
     referralRows.filter((row) => row.featured).map((row) => row.candidateId),
   );
 
-  return {
-    rows: rows.map((row) => ({
+  return rows.map((row) => ({
       id: row.id,
       firstName: row.firstName,
       lastName: row.lastName,
@@ -891,68 +890,103 @@ export async function listCandidateDirectory(
             }
           : null,
       updatedAt: row.updatedAt,
-    })),
-    total: Number(totalRow[0]?.total ?? 0),
+    }));
+}
+
+/** One screenful of the directory: keyset paged, with a capped total. */
+export async function listCandidateDirectoryPage(input: {
+  filter: CandidateFilter;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<CandidateDirectoryScreenPage> {
+  const actor = await requireCandidateReadActor();
+  const page = await listCandidatePage(actor, input.filter, {
+    cursor: input.cursor,
+    limit: Math.min(Math.max(Math.floor(input.limit ?? DIRECTORY_PAGE_SIZE), 10), MAX_DIRECTORY_PAGE),
+  });
+  const rows = await hydrateDirectoryRows(actor, input.filter, [...page.ids, ...page.movedIds]);
+  const moved = new Set(page.movedIds);
+  return {
+    rows: rows.filter((row) => !moved.has(row.id)),
+    moved: rows.filter((row) => moved.has(row.id)),
+    nextCursor: page.nextCursor,
+    total: page.total,
+  };
+}
+
+/** The single-value input of the export action and the MCP directory. */
+function toCandidateFilter(input: CandidateDirectoryFilters): CandidateFilter {
+  if (input.filter) return input.filter;
+  return parseCandidateFilter({
+    q: input.query,
+    dept: input.department,
+    role: input.role,
+    stage: input.stage,
+    status: input.status,
+    source: input.source,
+    tag: input.tag,
+    mine: input.mine ? "1" : undefined,
+    stalled: input.overSla ? "1" : undefined,
+    sort: input.sort,
+  });
+}
+
+/**
+ * Positional (`page`) reads of the directory for the CSV export and MCP, built
+ * from the same filter SQL as the screen. `exportAll` returns every match up to
+ * `exportAll` rows in one consistent read, or none when there are more.
+ */
+export async function listCandidateDirectory(
+  input: CandidateDirectoryFilters = {},
+): Promise<CandidateDirectoryPage> {
+  const actor = await requireCandidateReadActor();
+  const filter = toCandidateFilter(input);
+
+  if (input.exportAll !== undefined) {
+    const found = await listCandidateIds(actor, filter, { max: input.exportAll + 1 });
+    const rows: CandidateDirectoryRow[] = [];
+    if (found.length <= input.exportAll) {
+      for (let start = 0; start < found.length; start += EXPORT_CHUNK) {
+        const ids = found.slice(start, start + EXPORT_CHUNK).map((row) => row.candidateId);
+        rows.push(...(await hydrateDirectoryRows(actor, filter, ids)));
+      }
+    }
+    const total =
+      found.length <= input.exportAll
+        ? found.length
+        : (await listCandidatePage(actor, filter, { limit: 1, count: "exact" })).total.value;
+    return { rows, total, page: 1, pageSize: rows.length, hasNextPage: false };
+  }
+
+  const pageSize = Math.min(Math.max(input.pageSize ?? DIRECTORY_PAGE_SIZE, 10), 100);
+  const page = Math.max(Math.floor(input.page ?? 1), 1);
+  const found = await listCandidatePage(actor, filter, {
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+    count: "exact",
+  });
+  return {
+    rows: await hydrateDirectoryRows(actor, filter, found.ids),
+    total: found.total.value,
     page,
     pageSize,
-    hasNextPage: page * pageSize < Number(totalRow[0]?.total ?? 0),
+    hasNextPage: page * pageSize < found.total.value,
   };
 }
 
 export async function listCandidateDirectoryFacets(): Promise<CandidateDirectoryFacets> {
   const actor = await requireCandidateReadActor();
-  const workspace = { id: actor.workspaceId };
-  const [departmentRows, roleRows, stageRows, sourceRows, tagRows] = await Promise.all([
-    db
-      .selectDistinct({ value: jobs.department })
-      .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), isNotNull(jobs.department), jobScopeSql(actor)))
-      .orderBy(asc(jobs.department)),
-    db
-      .selectDistinct({ value: jobs.title })
-      .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), jobScopeSql(actor)))
-      .orderBy(asc(jobs.title)),
-    db
-      .selectDistinct({ value: jobStages.name })
-      .from(jobStages)
-      .where(
-        and(
-          eq(jobStages.workspaceId, workspace.id),
-          isNull(jobStages.archivedAt),
-          jobScopeSql(actor)
-            ? inArray(jobStages.jobId, scopedJobIdsSubquery(actor))
-            : undefined,
-        ),
-      )
-      .orderBy(asc(jobStages.name)),
-    db
-      .selectDistinct({ value: applications.source })
-      .from(applications)
-      .innerJoin(jobs, and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt)))
-      .where(and(eq(applications.workspaceId, workspace.id), isNotNull(applications.source), jobScopeSql(actor)))
-      .orderBy(asc(applications.source)),
-    db
-      .selectDistinct({ value: candidateTags.label })
-      .from(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.workspaceId, workspace.id),
-          isNotNull(candidateTags.label),
-          candidateScopeSql(actor, candidateTags.candidateId),
-        ),
-      )
-      .orderBy(asc(candidateTags.label)),
-  ]);
-
-  const values = (rows: { value: string | null }[]) =>
-    rows.map((row) => row.value?.trim()).filter((value): value is string => Boolean(value));
+  const [departments, roles, stages, sources, tags] = await Promise.all(
+    (["dept", "role", "stage", "source", "tag"] as const).map(async (key) =>
+      (await listCandidateFacet(actor, key)).map((option) => option.value),
+    ),
+  );
   return {
-    departments: values(departmentRows),
-    roles: values(roleRows),
-    stages: values(stageRows),
-    sources: values(sourceRows),
-    tags: values(tagRows),
+    departments: departments!,
+    roles: roles!,
+    stages: stages!,
+    sources: sources!,
+    tags: tags!,
   };
 }
 

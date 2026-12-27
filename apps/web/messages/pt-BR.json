@@ -10872,6 +10872,45 @@
           "veteranStatus": "Condição de veterano"
         }
       }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# candidato} other {# candidatos}}",
+      "totalCapped": "{total}+ candidatos",
+      "pill": "{label}: {value}",
+      "remove": "Remover “{filter}”",
+      "tryRemoving": "Ninguém corresponde com “{filter}”. Tente sem esse filtro.",
+      "couldNotLoad": "Não foi possível carregar os candidatos. Tente novamente.",
+      "jobPosting": "Vaga",
+      "tagMode": "Correspondência de tags",
+      "tagModes": {
+        "any": "Qualquer tag",
+        "all": "Todas as tags"
+      },
+      "stageKind": "Tipo de etapa",
+      "stageKinds": {
+        "applied": "Inscrito",
+        "screening": "Triagem",
+        "interview": "Entrevista",
+        "offer": "Proposta",
+        "hired": "Contratado",
+        "rejected": "Reprovado",
+        "withdrawn": "Desistiu",
+        "custom": "Personalizada"
+      },
+      "ownerMe": "Eu",
+      "skill": "Habilidade",
+      "reason": "Motivo de reprovação",
+      "appliedFrom": "Inscrito a partir de",
+      "appliedTo": "Inscrito até",
+      "stageDaysOver": "Dias na etapa, no mínimo",
+      "contactedBefore": "Sem contato desde",
+      "followUp": "Acompanhamento",
+      "followUps": {
+        "due": "Vencido",
+        "set": "Agendado",
+        "none": "Nenhum"
+      },
+      "referred": "Indicado"
     }
   },
   "labels": {

@@ -10872,6 +10872,45 @@
           "veteranStatus": "Veteranenstatus"
         }
       }
+    },
+    "candidateFilters": {
+      "total": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
+      "totalCapped": "{total}+ Kandidaten",
+      "pill": "{label}: {value}",
+      "remove": "„{filter}“ entfernen",
+      "tryRemoving": "Mit „{filter}“ passt niemand. Versuche es ohne diesen Filter.",
+      "couldNotLoad": "Kandidaten konnten nicht geladen werden. Versuche es erneut.",
+      "jobPosting": "Stellenanzeige",
+      "tagMode": "Tag-Abgleich",
+      "tagModes": {
+        "any": "Beliebiger Tag",
+        "all": "Alle Tags"
+      },
+      "stageKind": "Phasentyp",
+      "stageKinds": {
+        "applied": "Beworben",
+        "screening": "Vorauswahl",
+        "interview": "Interview",
+        "offer": "Angebot",
+        "hired": "Eingestellt",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen",
+        "custom": "Benutzerdefiniert"
+      },
+      "ownerMe": "Ich",
+      "skill": "Fähigkeit",
+      "reason": "Ablehnungsgrund",
+      "appliedFrom": "Beworben ab",
+      "appliedTo": "Beworben bis",
+      "stageDaysOver": "Tage in der Phase, mindestens",
+      "contactedBefore": "Nicht kontaktiert seit",
+      "followUp": "Wiedervorlage",
+      "followUps": {
+        "due": "Fällig",
+        "set": "Geplant",
+        "none": "Keine"
+      },
+      "referred": "Empfohlen"
     }
   },
   "labels": {
