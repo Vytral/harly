@@ -146,6 +146,37 @@ async function applyToOffer(
 }
 
 /**
+ * Save the signed copy of a voided request, once: a copy an admin deletes later
+ * stays deleted.
+ */
+async function saveLateSignature(envelope: Envelope) {
+  const eventKey = `late-signature:${envelope.id}`;
+  const [done] = await db
+    .select({ id: signatureEvents.id })
+    .from(signatureEvents)
+    .where(and(eq(signatureEvents.workspaceId, envelope.workspaceId), eq(signatureEvents.eventKey, eventKey)));
+  if (done) return;
+  const saved = await persistSignedDocumentForEnvelope(envelope.workspaceId, envelope.providerEnvelopeId, envelope.id, "reconciliation");
+  if (!saved) {
+    log.warn({ submissionId: envelope.providerEnvelopeId }, "a voided request was signed; the signed copy is only at DocuSeal");
+    return;
+  }
+  const now = new Date();
+  await db
+    .insert(signatureEvents)
+    .values({
+      workspaceId: envelope.workspaceId,
+      envelopeId: envelope.id,
+      eventKey,
+      eventType: "late_signature_saved",
+      generatedAt: now,
+      payload: { documentId: saved },
+      processedAt: now,
+    })
+    .onConflictDoNothing();
+}
+
+/**
  * A request voided in Harly (or already known as withdrawn). The provider's
  * status never flows back into the documents: an open request is archived
  * there, and a signature that got in first is saved, because a signed document
@@ -170,8 +201,7 @@ async function settleVoidedEnvelope(
     state = await getSubmission(ctx, submissionId);
   }
   if (isSignedAtProvider(state)) {
-    const saved = await persistSignedDocumentForEnvelope(envelope.workspaceId, submissionId, envelope.id, "reconciliation");
-    if (!saved) log.warn({ submissionId }, "a voided request was signed; the signed copy is only at DocuSeal");
+    await saveLateSignature(envelope);
     await applyToOffer(envelope, state, "accepted", eventId);
   } else if (isClosedAtProvider(state)) {
     // Releases what waited for the request; documents of a voided one stay as they are.

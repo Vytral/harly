@@ -323,6 +323,33 @@ describe.skipIf(!runPipelineIntegration)("DocuSeal requests voided in Harly (dat
     expect((await read(envelope.id)).status).toBe("voided");
   });
 
+  it("leaves a saved late signature deleted when an admin deletes it", async () => {
+    const person = await addPerson();
+    const { envelope } = await addSentOffer(person);
+    await anonymize(person);
+    Object.assign(remote(envelope), { status: "completed", completed_at: new Date().toISOString() });
+    await reconcile(envelope.id);
+    const [copy] = await signedCopies(envelope.id);
+    // What deleting a document does.
+    await db.delete(t.signatureArtifacts).where(eq(t.signatureArtifacts.documentId, copy!.documentId!));
+    await db.delete(t.documents).where(eq(t.documents.id, copy!.documentId!));
+
+    expect(await reconcile(envelope.id)).toBe("succeeded");
+
+    expect(await candidateDocumentsOf(person)).toEqual([]);
+  });
+
+  it("does not touch a request again once retention has closed it", async () => {
+    const person = await addPerson();
+    const { envelope } = await addSentOffer(person);
+    await anonymize(person);
+    const closed = await read(envelope.id);
+
+    expect(await cleanAnonymizedCandidate(person.id, fx.workspaceId)).toBe("cleaned");
+
+    expect(await read(envelope.id)).toEqual(closed);
+  });
+
   it("saves a signed offer under the neutral name for an anonymized candidate", async () => {
     const person = await addPerson();
     const { envelope } = await addSentOffer(person);
