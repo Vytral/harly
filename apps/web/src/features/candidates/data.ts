@@ -2,6 +2,7 @@ import "server-only";
 
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
 import type { Support } from "@/lib/evaluation/support";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
@@ -1252,6 +1253,7 @@ export async function getCandidateProfile(candidateId: string) {
     .select({
       id: aiEvaluations.id,
       applicationId: aiEvaluations.applicationId,
+      rubricId: aiEvaluations.rubricId,
       source: aiEvaluations.source,
       engineVersion: aiEvaluations.engineVersion,
       rubricVersion: aiEvaluations.rubricVersion,
@@ -1969,7 +1971,7 @@ export async function getCandidateProfile(candidateId: string) {
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,
-    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
+    aiEvaluations: (await shareableEvaluationText(aiEvaluationRows, actor)).filter((row) => inProfileScope(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
       id: row.id,

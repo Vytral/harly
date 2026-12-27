@@ -12234,6 +12234,7 @@
         "offerExpired": "Offer expired",
         "scorecardSubmitted": "Scorecard submitted",
         "interviewNoShow": "Candidate did not show up",
+        "criteriaPublished": "Evaluation criteria published",
         "applicationOwnerChanged": "Application owner changed",
         "candidateTagAdded": "Candidate tag added",
         "candidateTagRemoved": "Candidate tag removed"
@@ -14326,6 +14327,31 @@
         "rubricNotFound": "Rubric not found.",
         "createRubricFailed": "Could not create evaluation rubric.",
         "knockoutNeedsRequired": "Knockout requires required importance (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Job not found.",
+          "forbidden": "You do not have permission to change these criteria.",
+          "conflict": "Someone else changed this draft. Reload to see their changes.",
+          "conflictBy": "{name} changed this draft. Reload to see their changes.",
+          "no_draft": "There is no draft to work with.",
+          "invalid": "Check the criteria and try again.",
+          "knockout_needs_required": "Only a required criterion can force a “No” recommendation.",
+          "unknown_question": "A criterion links to an application question this job does not have.",
+          "rate_limited": "Too many AI suggestions in a short time. Try again in a few minutes."
+        },
+        "warnings": {
+          "age": "This wording may refer to age.",
+          "graduation_year": "A graduation year can stand in for age.",
+          "gender": "This wording may refer to gender.",
+          "nationality": "This wording may refer to nationality or ethnic origin.",
+          "native_speaker": "“Native speaker” can stand in for national origin. Name the level of the language you need instead.",
+          "family": "This wording may refer to family status or pregnancy.",
+          "health": "This wording may refer to health or disability.",
+          "religion": "This wording may refer to religion.",
+          "appearance": "This wording may refer to physical appearance.",
+          "culture_fit": "“Culture fit” is subjective. Describe the behaviour you need instead."
+        }
       }
     },
     "matching": {

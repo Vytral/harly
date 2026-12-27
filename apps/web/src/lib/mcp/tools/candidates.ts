@@ -627,6 +627,7 @@ const candidatesCompare = defineMcpTool({
           appliedAt: iso(row.appliedAt),
           experienceYears: row.experienceYears,
           aiScore: row.score ?? null,
+          evidenceCoverage: row.evidenceCoverage ?? null,
           recommendation: row.recommendation ?? null,
           confidence: row.confidence ?? null,
           requiresHumanReview: row.requiresHumanReview ?? null,

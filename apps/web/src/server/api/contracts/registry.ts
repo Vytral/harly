@@ -1,4 +1,5 @@
 import { jobsContracts } from "./jobs";
+import { criteriaContracts } from "./criteria";
 import { candidatesContracts } from "./candidates";
 import { applicationsContracts } from "./applications";
 import { apiKeysContracts } from "./api-keys";
@@ -17,6 +18,7 @@ import type { RouteDefinition } from "./types";
 
 export const apiContracts: RouteDefinition[] = [
   ...jobsContracts,
+  ...criteriaContracts,
   ...candidatesContracts,
   ...applicationsContracts,
   ...apiKeysContracts,

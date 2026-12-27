@@ -12234,6 +12234,7 @@
         "offerExpired": "Offre expirée",
         "scorecardSubmitted": "Grille d’évaluation soumise",
         "interviewNoShow": "Le candidat ne s’est pas présenté",
+        "criteriaPublished": "Critères d’évaluation publiés",
         "applicationOwnerChanged": "Responsable de la candidature modifié",
         "candidateTagAdded": "Étiquette ajoutée au candidat",
         "candidateTagRemoved": "Étiquette retirée du candidat"
@@ -14326,6 +14327,31 @@
         "rubricNotFound": "Grille introuvable.",
         "createRubricFailed": "Impossible de créer la grille d’évaluation.",
         "knockoutNeedsRequired": "Le critère éliminatoire exige une importance « obligatoire » (« {key} »)."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Offre introuvable.",
+          "forbidden": "Vous n’avez pas le droit de modifier ces critères.",
+          "conflict": "Quelqu’un d’autre a modifié ce brouillon. Rechargez pour voir ses modifications.",
+          "conflictBy": "{name} a modifié ce brouillon. Rechargez pour voir ses modifications.",
+          "no_draft": "Aucun brouillon sur lequel travailler.",
+          "invalid": "Vérifiez les critères et réessayez.",
+          "knockout_needs_required": "Seul un critère indispensable peut imposer la recommandation « Non ».",
+          "unknown_question": "Un critère renvoie à une question de candidature que cette offre ne comporte pas.",
+          "rate_limited": "Trop de suggestions IA en peu de temps. Réessayez dans quelques minutes."
+        },
+        "warnings": {
+          "age": "Cette formulation peut faire référence à l’âge.",
+          "graduation_year": "L’année d’obtention d’un diplôme peut servir d’indice de l’âge.",
+          "gender": "Cette formulation peut faire référence au genre.",
+          "nationality": "Cette formulation peut faire référence à la nationalité ou à l’origine ethnique.",
+          "native_speaker": "« Langue maternelle » peut servir d’indice de l’origine nationale. Indiquez plutôt le niveau de langue nécessaire.",
+          "family": "Cette formulation peut faire référence à la situation familiale ou à la grossesse.",
+          "health": "Cette formulation peut faire référence à la santé ou au handicap.",
+          "religion": "Cette formulation peut faire référence à la religion.",
+          "appearance": "Cette formulation peut faire référence à l’apparence physique.",
+          "culture_fit": "L’« adéquation culturelle » est subjective. Décrivez plutôt le comportement attendu."
+        }
       }
     },
     "matching": {

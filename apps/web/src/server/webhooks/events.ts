@@ -20,7 +20,7 @@ export const ADDED_WEBHOOK_EVENTS = {
   "candidate.tag_added": { status: "live", label: "Candidate tag added" },
   "candidate.tag_removed": { status: "live", label: "Candidate tag removed" },
   "candidate.talent_consent_changed": { status: "planned", label: "Talent pool consent changed" },
-  "criteria.published": { status: "planned", label: "Evaluation criteria published" },
+  "criteria.published": { status: "live", label: "Evaluation criteria published" },
   "document_request.completed": { status: "planned", label: "Document request completed" },
   "email.delivery_failed": { status: "planned", label: "Email delivery failed" },
   "evaluation.reviewed": { status: "planned", label: "Evaluation reviewed" },

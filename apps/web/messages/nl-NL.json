@@ -12234,6 +12234,7 @@
         "offerExpired": "Aanbod verlopen",
         "scorecardSubmitted": "Beoordelingsformulier ingediend",
         "interviewNoShow": "Kandidaat is niet verschenen",
+        "criteriaPublished": "Beoordelingscriteria gepubliceerd",
         "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
         "candidateTagAdded": "Label aan kandidaat toegevoegd",
         "candidateTagRemoved": "Label van kandidaat verwijderd"
@@ -14326,6 +14327,31 @@
         "rubricNotFound": "Schema niet gevonden.",
         "createRubricFailed": "Beoordelingsschema kon niet worden aangemaakt.",
         "knockoutNeedsRequired": "Een knockout-criterium vereist het belang \"verplicht\" (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Vacature niet gevonden.",
+          "forbidden": "Je mag deze criteria niet wijzigen.",
+          "conflict": "Iemand anders heeft dit concept gewijzigd. Laad opnieuw om de wijzigingen te zien.",
+          "conflictBy": "{name} heeft dit concept gewijzigd. Laad opnieuw om de wijzigingen te zien.",
+          "no_draft": "Er is geen concept om mee te werken.",
+          "invalid": "Controleer de criteria en probeer het opnieuw.",
+          "knockout_needs_required": "Alleen een vereist criterium kan het advies ‘Nee’ afdwingen.",
+          "unknown_question": "Een criterium verwijst naar een sollicitatievraag die deze vacature niet heeft.",
+          "rate_limited": "Te veel AI-suggesties in korte tijd. Probeer het over een paar minuten opnieuw."
+        },
+        "warnings": {
+          "age": "Deze formulering kan naar leeftijd verwijzen.",
+          "graduation_year": "Een afstudeerjaar kan een aanwijzing voor leeftijd zijn.",
+          "gender": "Deze formulering kan naar geslacht verwijzen.",
+          "nationality": "Deze formulering kan naar nationaliteit of etnische afkomst verwijzen.",
+          "native_speaker": "‘Moedertaal’ kan een aanwijzing voor nationale herkomst zijn. Noem liever het taalniveau dat je nodig hebt.",
+          "family": "Deze formulering kan naar gezinssituatie of zwangerschap verwijzen.",
+          "health": "Deze formulering kan naar gezondheid of een beperking verwijzen.",
+          "religion": "Deze formulering kan naar religie verwijzen.",
+          "appearance": "Deze formulering kan naar uiterlijk verwijzen.",
+          "culture_fit": "‘Cultuurfit’ is subjectief. Beschrijf liever het gedrag dat je nodig hebt."
+        }
       }
     },
     "matching": {

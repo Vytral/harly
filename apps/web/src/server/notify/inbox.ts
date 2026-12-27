@@ -410,6 +410,8 @@ const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
   "application.owner_changed",
   "candidate.tag_added",
   "candidate.tag_removed",
+  // A new version of the scoring criteria is news for integrations.
+  "criteria.published",
 ]);
 
 /**

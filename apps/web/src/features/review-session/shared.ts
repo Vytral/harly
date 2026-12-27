@@ -132,6 +132,8 @@ export type ReviewCard = {
     score: number | null;
     recommendation: string | null;
     summary: string | null;
+    /** Share of the criteria weight with evidence (0-100). */
+    evidenceCoverage: number | null;
   } | null;
   /** A rejection withdraws it at once, so it cannot be held. */
   hasSentOffer: boolean;

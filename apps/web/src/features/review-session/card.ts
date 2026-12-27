@@ -22,6 +22,7 @@ import {
   user,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
 import { getWorkspaceTimeZone } from "@/features/reports/canonical";
@@ -156,7 +157,9 @@ export async function loadReviewCard(
         .limit(1),
       db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
+          evidenceCoverage: aiEvaluations.evidenceCoverage,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
         })
@@ -215,6 +218,7 @@ export async function loadReviewCard(
       getWorkspaceGravatarEnabled(workspaceId),
     ]);
 
+  const [shareable] = evaluation ? await shareableEvaluationText([evaluation], actor) : [];
   const current = stageRows.find((stage) => stage.id === application.currentStageId);
   if (!current) return null;
   const asStage = (stage: (typeof stageRows)[number]): ReviewStage => ({
@@ -276,7 +280,14 @@ export async function loadReviewCard(
       reasonLabel: other.status === "rejected" ? rejectionReasonLabel(reasonCode, reasons) : null,
     })),
     myScorecard: mine ?? null,
-    evaluation: evaluation ?? null,
+    evaluation: shareable
+      ? {
+          score: shareable.score,
+          evidenceCoverage: shareable.evidenceCoverage,
+          recommendation: shareable.recommendation,
+          summary: shareable.summary,
+        }
+      : null,
     hasSentOffer: Boolean(sentOffer),
     upcomingInterviews: upcoming.filter((item) => item.scheduledAt > new Date()).length,
     interviewToday: hasToday?.scheduledAt.toISOString() ?? null,

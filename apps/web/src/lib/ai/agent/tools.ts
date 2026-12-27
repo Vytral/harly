@@ -6,6 +6,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { aiEvaluations, applications, db, jobs, tasks } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import {
   getPipelineOverview,
   getCandidatesNeedingReview,
@@ -2303,9 +2304,11 @@ function buildReadTools(ctx: HarlyToolContext) {
         if (visible && !visible.has(applicationId)) {
           return { scored: false as const };
         }
-        const [row] = await db
+        const stored = await db
           .select({
+            rubricId: aiEvaluations.rubricId,
             score: aiEvaluations.score,
+            evidenceCoverage: aiEvaluations.evidenceCoverage,
             recommendation: aiEvaluations.recommendation,
             summary: aiEvaluations.summary,
             strengths: aiEvaluations.strengths,
@@ -2321,11 +2324,15 @@ function buildReadTools(ctx: HarlyToolContext) {
           )
           .orderBy(desc(aiEvaluations.updatedAt))
           .limit(1);
+        const [row] = await shareableEvaluationText(stored, {
+          permissions: ctx.permissions ?? (await getCurrentPermissions()),
+        });
 
         if (!row) return { scored: false as const };
         return {
           scored: true as const,
           score: row.score,
+          evidenceCoverage: row.evidenceCoverage,
           recommendation: row.recommendation,
           summary: clip(row.summary, 600),
           strengths: row.strengths,
@@ -2638,17 +2645,22 @@ function buildReadTools(ctx: HarlyToolContext) {
         const applicationIds = visible
           ? requestedApplicationIds.filter((id) => visible.has(id))
           : requestedApplicationIds;
-        const rows = await db
+        const stored = await db
           .select({
+            rubricId: aiEvaluations.rubricId,
             applicationId: aiEvaluations.applicationId,
             candidateId: aiEvaluations.candidateId,
             score: aiEvaluations.score,
+            evidenceCoverage: aiEvaluations.evidenceCoverage,
             recommendation: aiEvaluations.recommendation,
             summary: aiEvaluations.summary,
           })
           .from(aiEvaluations)
           .where(eq(aiEvaluations.workspaceId, ctx.workspaceId))
           .orderBy(desc(aiEvaluations.updatedAt));
+        const rows = await shareableEvaluationText(stored, {
+          permissions: ctx.permissions ?? (await getCurrentPermissions()),
+        });
 
         const byApp = new Map<string, (typeof rows)[number]>();
         for (const r of rows) {
@@ -2666,6 +2678,7 @@ function buildReadTools(ctx: HarlyToolContext) {
             applicationId: r.applicationId,
             candidateId: r.candidateId,
             score: r.score,
+            evidenceCoverage: r.evidenceCoverage,
             recommendation: r.recommendation,
             summary: clip(r.summary, 300),
           }));
