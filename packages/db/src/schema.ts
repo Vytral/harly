@@ -1794,6 +1794,12 @@ export const candidates = pgTable(
       { onDelete: "set null" },
     ),
     mergedAt: timestamp("merged_at", { withTimezone: true }),
+    // Last thing that happened with this person. NULL until written or
+    // backfilled; readers fall back to `updated_at`.
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
+    // Lower-cased skills, employers and titles for search. Personal data:
+    // cleared wherever the profile is wiped.
+    searchText: text("search_text"),
     ...timestamps(),
   },
   (table) => [
@@ -1828,6 +1834,9 @@ export const candidates = pgTable(
       table.anonymizedAt,
     ),
     index("candidates_skills_idx").using("gin", table.skills),
+    index("candidates_workspace_activity_idx")
+      .on(table.workspaceId, table.lastActivityAt.desc(), table.id.desc())
+      .where(sql`${table.deletedAt} is null`),
   ],
 );
 
@@ -3864,14 +3873,20 @@ export const savedViews = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // "candidates" or "pipeline".
+    // "candidates", "pipeline", "tasks" or "pool".
     surface: text("surface").notNull(),
     name: text("name").notNull(),
     // The URL query string without the leading "?".
     query: text("query").notNull(),
+    // NULL = private to its author.
+    visibility: text("visibility").$type<"private" | "workspace">(),
     ...timestamps(),
   },
   (table) => [
+    check(
+      "saved_views_visibility_check",
+      sql`${table.visibility} in ('private', 'workspace')`,
+    ),
     uniqueIndex("saved_views_user_surface_name_uidx").on(
       table.workspaceId,
       table.userId,
@@ -4951,9 +4966,21 @@ export const tasks = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     workflowEffectId: text("workflow_effect_id"),
+    // NULL = an ordinary task.
+    kind: text("kind").$type<"task" | "follow_up">(),
+    // What brings a follow-up due early.
+    wakeOn: text("wake_on").$type<"candidate_reply">(),
     ...timestamps(),
   },
   (table) => [
+    check("tasks_kind_check", sql`${table.kind} in ('task', 'follow_up')`),
+    check("tasks_wake_on_check", sql`${table.wakeOn} in ('candidate_reply')`),
+    index("tasks_owner_due_idx")
+      .on(table.workspaceId, table.ownerId, table.status, table.dueDate)
+      .where(sql`${table.deletedAt} is null`),
+    index("tasks_follow_up_application_idx")
+      .on(table.workspaceId, table.applicationId)
+      .where(sql`${table.kind} = 'follow_up' and ${table.deletedAt} is null`),
     index("tasks_workspace_idx").on(table.workspaceId),
     index("tasks_owner_idx").on(table.ownerId),
     index("tasks_workspace_status_idx").on(table.workspaceId, table.status),
@@ -7598,3 +7625,112 @@ export type InterviewTemplate = typeof interviewTemplates.$inferSelect;
 export type InterviewInvitation = typeof interviewInvitations.$inferSelect;
 export type InterviewHold = typeof interviewHolds.$inferSelect;
 export type CalendarBusyCacheRow = typeof calendarBusyCache.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Bulk operations (0.7.0). `params` can hold message text: purge after 90 days.
+// ---------------------------------------------------------------------------
+
+export const bulkOperations = pgTable(
+  "bulk_operations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    // NULL once the member is deleted: a pending operation then has no actor
+    // and must not run.
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").notNull(),
+    params: jsonb("params")
+      .$type<Record<string, unknown>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    status: text("status")
+      .$type<"queued" | "running" | "done" | "failed" | "canceled">()
+      .default("queued")
+      .notNull(),
+    total: integer("total").default(0).notNull(),
+    succeeded: integer("succeeded").default(0).notNull(),
+    failed: integer("failed").default(0).notNull(),
+    skipped: integer("skipped").default(0).notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockedBy: text("locked_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "bulk_operations_status_check",
+      sql`${table.status} in ('queued', 'running', 'done', 'failed', 'canceled')`,
+    ),
+    unique("bulk_operations_workspace_id_uq").on(table.workspaceId, table.id),
+    uniqueIndex("bulk_operations_idempotency_uidx").on(
+      table.workspaceId,
+      table.createdById,
+      table.idempotencyKey,
+    ),
+    index("bulk_operations_creator_idx").on(
+      table.workspaceId,
+      table.createdById,
+      table.createdAt,
+    ),
+    // Cross-workspace claim by the runner.
+    index("bulk_operations_due_idx").on(table.status, table.lockedAt),
+  ],
+);
+
+export const bulkOperationItems = pgTable(
+  "bulk_operation_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    operationId: uuid("operation_id").notNull(),
+    candidateId: uuid("candidate_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
+    status: text("status")
+      .$type<"pending" | "done" | "failed" | "skipped" | "undone">()
+      .default("pending")
+      .notNull(),
+    reasonCode: text("reason_code"),
+    // State before the change, for undo. Ids and enum values only.
+    previous: jsonb("previous").$type<{ stageId?: string; status?: string }>(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: "bulk_operation_items_operation_fk",
+      columns: [table.workspaceId, table.operationId],
+      foreignColumns: [bulkOperations.workspaceId, bulkOperations.id],
+    }).onDelete("cascade"),
+    check(
+      "bulk_operation_items_status_check",
+      sql`${table.status} in ('pending', 'done', 'failed', 'skipped', 'undone')`,
+    ),
+    uniqueIndex("bulk_operation_items_target_uidx").on(
+      table.operationId,
+      table.candidateId,
+      sql`coalesce(${table.applicationId}::text, '')`,
+    ),
+    index("bulk_operation_items_status_idx").on(
+      table.operationId,
+      table.status,
+      table.id,
+    ),
+    index("bulk_operation_items_candidate_idx").on(table.candidateId),
+  ],
+);
+
+export type BulkOperation = typeof bulkOperations.$inferSelect;
+export type BulkOperationItem = typeof bulkOperationItems.$inferSelect;
