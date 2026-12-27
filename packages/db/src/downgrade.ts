@@ -1,0 +1,504 @@
+/**
+ * The way back from this release to 0.6.x.
+ *
+ * `prepare` puts the database in a state the 0.6 code handles safely and writes
+ * every change to `harly_rollback.journal`; `restore` undoes exactly that after
+ * the upgrade back. Nothing here is a migration: the `harly_rollback` schema is
+ * created on demand and dropped by `restore`, so the drizzle chain (and an old
+ * image running `migrate`) never sees it.
+ *
+ * The constants below are what 0.6 understands and are frozen. Anything newer
+ * that is not listed counts as incompatible, so a new action, operator or email
+ * kind is held by default and nobody has to remember to register it.
+ */
+import type postgres from "postgres";
+
+type Sql = postgres.Sql;
+type Tx = postgres.TransactionSql;
+
+export const DOWNGRADE_TARGET = "0.6";
+
+const set = (values: string) => new Set(values.split(/\s+/).filter(Boolean));
+
+const OLD_TRIGGERS = set(`
+  application.created application.stage_changed application.status_changed application.hired
+  application.rejected application.withdrawn offer.accepted offer.declined scorecard.submitted
+  candidate.created candidate.updated interview.scheduled interview.rescheduled interview.completed
+  interview.canceled task.completed job.published document.signature_sent
+  document.signature_changed document.signature_voided evaluation.completed webhook.received`);
+
+const OLD_DOMAIN_EVENTS = [
+  ...OLD_TRIGGERS,
+  ...set(`candidate.referred candidate.referral_deleted interview.no_show job.updated job.closed
+    offer.created offer.sent offer.withdrawn offer.expired task.created task.updated task.deleted`),
+];
+
+const OLD_ACTIONS = set(`
+  move_stage set_status add_note add_tag remove_tag request_documents generate_document
+  send_document_for_signature send_email send_booking_link send_slack send_telegram send_discord
+  send_in_app_alert schedule_interview reschedule_interview cancel_interview create_offer send_offer
+  create_task erase_candidate_data http_request ai_score ai_summarize ai_decide`);
+
+const OLD_NODES = set("trigger condition action delay approval wait end");
+const OLD_DELAY_MODES = set("duration next_local");
+const OLD_WAIT_KINDS = set("event document_package");
+const OLD_OPERATORS = set(
+  "eq ne gt gte lt lte in not_in includes starts_with ends_with contains is_set is_empty match_any regex",
+);
+const OLD_FIELDS = set(`
+  ai.recommendation ai.score ai.summary application.currentStageId application.jobId
+  application.source application.stageKind application.status application.id application.createdAt
+  application.updatedAt candidate.email candidate.firstName candidate.headline candidate.lastName
+  candidate.location candidate.tagLabels candidate.id candidate.createdAt candidate.updatedAt
+  job.department job.employmentType job.experienceLevel job.location job.title job.workplaceType
+  job.id job.createdAt job.updatedAt`);
+
+export const OLD_EMAIL_KINDS = [
+  ...set(`offer.extended offer.reminder offer.withdrawn application.received.candidate
+    application.received.recruiter pipeline.stage pipeline.rejected interview.scheduled
+    interview.rescheduled interview.canceled interview.reminder interview.interviewer
+    native.signature.invitation native.signature.notice native.signature.otp report.scheduled
+    automation.email candidate.bulk privacy.request.received`),
+];
+
+const OLD_SYNC_PROVIDERS = ["google_calendar", "zoom", "microsoft_teams", "jitsi"];
+
+/** For the harness, which checks it against the old release itself. */
+export const OLD_VOCABULARY = {
+  triggers: [...OLD_TRIGGERS].sort(),
+  actions: [...OLD_ACTIONS].sort(),
+  operators: [...OLD_OPERATORS].sort(),
+};
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function conditionProblem(node: unknown): string | null {
+  if (!isObject(node)) return null;
+  if (node.type === "leaf") {
+    if (!OLD_OPERATORS.has(String(node.op))) return `operator ${String(node.op)}`;
+    const field = node.field;
+    if (isObject(field) && field.kind !== "literal" && field.kind !== "trigger") {
+      const name = `${String(field.kind)}.${String(field.path)}`;
+      if (!OLD_FIELDS.has(name)) return `condition field ${name}`;
+    }
+    return null;
+  }
+  const children = Array.isArray(node.children) ? node.children : [node.child];
+  return children.map(conditionProblem).find(Boolean) ?? null;
+}
+
+const actionProblem = (type: unknown) =>
+  OLD_ACTIONS.has(String(type)) ? null : `action ${String(type)}`;
+
+/** Why 0.6 could not run this published workflow correctly, or null. */
+export function workflowProblem(workflow: {
+  triggerEvent: string;
+  reentryPolicy: unknown;
+  conditions: unknown;
+  actions: unknown;
+  graph: unknown;
+}): string | null {
+  if (!OLD_TRIGGERS.has(workflow.triggerEvent)) return `trigger ${workflow.triggerEvent}`;
+  // 0.6 ignores the limit and would run it again for the same record.
+  if (workflow.reentryPolicy != null) return "re-entry limit";
+  const nodes = isObject(workflow.graph) && Array.isArray(workflow.graph.nodes) ? workflow.graph.nodes : [];
+  for (const node of nodes as Json[]) {
+    const type = String(node.type);
+    if (!OLD_NODES.has(type)) return `step ${type}`;
+    if (type === "action") {
+      if (Number(node.toolVersion ?? 1) > 1) return `action ${String(node.actionType)} version`;
+      const problem = actionProblem(node.actionType);
+      if (problem) return problem;
+    }
+    if (type === "delay" && node.mode != null && !OLD_DELAY_MODES.has(String(node.mode))) {
+      return `wait mode ${String(node.mode)}`;
+    }
+    if (type === "wait") {
+      if (!OLD_WAIT_KINDS.has(String(node.kind))) return `wait kind ${String(node.kind)}`;
+      if (node.eventName && !OLD_TRIGGERS.has(String(node.eventName))) return `wait event ${String(node.eventName)}`;
+    }
+    if (type === "condition") {
+      const trees = Array.isArray(node.tree) ? node.tree : [node.tree];
+      const problem = trees.map(conditionProblem).find(Boolean);
+      if (problem) return problem;
+    }
+  }
+  if (nodes.length === 0) {
+    const legacy = (Array.isArray(workflow.conditions) ? workflow.conditions : []).map(conditionProblem).find(Boolean)
+      ?? (Array.isArray(workflow.actions) ? (workflow.actions as Json[]) : []).map((a) => actionProblem(a.type)).find(Boolean);
+    if (legacy) return legacy;
+  }
+  return null;
+}
+
+export type DowngradeReport = {
+  state: "none" | "prepared" | "restored" | "dry-run";
+  preparedAt?: string;
+  /** Rows changed or held, by rule. */
+  changes: Record<string, number>;
+  /** What 0.6 will do differently and nothing here can prevent. */
+  warnings: string[];
+  /** Restore only: rows deliberately left out, with the reason. */
+  skipped: string[];
+};
+
+const report = (state: DowngradeReport["state"]): DowngradeReport => ({
+  state,
+  changes: {},
+  warnings: [],
+  skipped: [],
+});
+
+const count = (out: DowngradeReport, rule: string, by = 1) => {
+  if (by > 0) out.changes[rule] = (out.changes[rule] ?? 0) + by;
+};
+
+const ident = (name: string) => `"${name.replaceAll('"', '""')}"`;
+
+// Text, then cast in SQL. Drizzle replaces the JSON and date serialisers of a
+// client it wraps (the web app's, and `migrate`'s), so neither is used here.
+const json = (value: unknown) => JSON.stringify(value);
+
+async function journalExists(sql: Sql | Tx): Promise<boolean> {
+  const [row] = await sql`select to_regclass('harly_rollback.state') is not null as ok`;
+  return row!.ok === true;
+}
+
+/** True between `prepare` and `restore`; scheduled jobs must not run then. */
+export async function downgradePreparedAt(sql: Sql | Tx): Promise<Date | null> {
+  if (!(await journalExists(sql))) return null;
+  const [row] = await sql`select prepared_at from harly_rollback.state`;
+  return row ? new Date(row.prepared_at as string) : null;
+}
+
+/** Changes named columns of one row and remembers the values on both sides. */
+async function change(
+  tx: Tx,
+  out: DowngradeReport,
+  rule: string,
+  table: string,
+  key: string,
+  id: string,
+  values: Json,
+  options: { journal?: boolean } = {},
+) {
+  const columns = Object.keys(values);
+  const read = async () => {
+    const [row] = await tx.unsafe(
+      `select to_jsonb(t) as row from ${ident(table)} t where t.${ident(key)}::text = $1 for update`,
+      [id],
+    );
+    return Object.fromEntries(columns.map((c) => [c, (row!.row as Json)[c] ?? null]));
+  };
+  const before = await read();
+  await tx.unsafe(
+    `update ${ident(table)} t set (${columns.map(ident).join(",")}) = row(${columns.map((c) => `r.${ident(c)}`).join(",")})
+       from jsonb_populate_record(null::${ident(table)}, $1::text::jsonb) r where t.${ident(key)}::text = $2`,
+    [json(values), id],
+  );
+  if (options.journal !== false) {
+    await tx`insert into harly_rollback.journal (rule, op, tbl, key_column, key, before, after)
+      values (${rule}, 'update', ${table}, ${key}, ${id}, ${json(before)}::text::jsonb, ${json(await read())}::text::jsonb)`;
+  }
+  count(out, rule);
+}
+
+/** Every foreign key pointing at `table`. */
+async function referencesTo(tx: Tx, table: string) {
+  return tx<{ child: string; child_columns: string[]; parent_columns: string[]; on_delete: string }[]>`
+    select c.relname as child, con.confdeltype::text as on_delete,
+      (select array_agg(a.attname::text order by k.n) from unnest(con.conkey) with ordinality k(num, n)
+        join pg_attribute a on a.attrelid = con.conrelid and a.attnum = k.num) as child_columns,
+      (select array_agg(a.attname::text order by k.n) from unnest(con.confkey) with ordinality k(num, n)
+        join pg_attribute a on a.attrelid = con.confrelid and a.attnum = k.num) as parent_columns
+    from pg_constraint con join pg_class c on c.oid = con.conrelid
+    where con.contype = 'f' and con.confrelid = ${`public.${table}`}::regclass`;
+}
+
+/**
+ * Moves rows into the journal, with whatever the database would cascade to, so
+ * they can be put back exactly. Children are journalled first: restore replays
+ * backwards and recreates parents first.
+ */
+async function hold(
+  tx: Tx,
+  out: DowngradeReport,
+  rule: string,
+  table: string,
+  rows: Json[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  for (const fk of await referencesTo(tx, table)) {
+    if (fk.on_delete !== "c" && fk.on_delete !== "n") continue;
+    // Composite keys are (workspace_id, id): the last column identifies the row.
+    const childColumn = fk.child_columns.at(-1)!;
+    const parentColumn = fk.parent_columns.at(-1)!;
+    const values = rows.map((row) => String(row[parentColumn]));
+    const children = (
+      await tx.unsafe(
+        `select to_jsonb(t) as row from ${ident(fk.child)} t where t.${ident(childColumn)}::text = any($1::text[])`,
+        [values],
+      )
+    ).map((r) => r.row as Json);
+    if (children.length === 0) continue;
+    if (fk.on_delete === "c") await hold(tx, out, rule, fk.child, children);
+    else for (const child of children) await change(tx, out, rule, fk.child, "id", String(child.id), { [childColumn]: null });
+  }
+  for (const row of rows) {
+    await tx`insert into harly_rollback.journal (rule, op, tbl, before) values (${rule}, 'delete', ${table}, ${json(row)}::text::jsonb)`;
+    const keys = Object.keys(row).filter((k) => k === "id");
+    if (keys.length) await tx.unsafe(`delete from ${ident(table)} where id::text = $1`, [String(row.id)]);
+    else await tx.unsafe(`delete from ${ident(table)} t where to_jsonb(t) = $1::text::jsonb`, [json(row)]);
+    count(out, rule);
+  }
+}
+
+const rowsOf = (result: readonly Record<string, unknown>[]) => result.map((r) => r.row as Json);
+
+async function applyRules(tx: Tx, out: DowngradeReport) {
+  // 1. Automations 0.6 cannot parse. One of them blocks every event behind it.
+  const workflows = await tx`
+    select w.id, w.name, w.trigger_event, w.reentry_policy, w.conditions, w.actions, v.graph
+    from workflow_definitions w
+    left join workflow_definition_versions v on v.id = w.published_version_id
+    where w.enabled and w.status = 'published' and w.deleted_at is null`;
+  for (const w of workflows) {
+    const problem = workflowProblem({
+      triggerEvent: w.trigger_event,
+      reentryPolicy: w.reentry_policy,
+      conditions: w.conditions,
+      actions: w.actions,
+      graph: w.graph,
+    });
+    if (!problem) continue;
+    await change(tx, out, "automations_paused", "workflow_definitions", "id", w.id, { enabled: false });
+    out.warnings.push(`Automation "${w.name}" is paused until you upgrade again (${problem}).`);
+    const runs = await tx`select id from workflow_runs where workflow_id = ${w.id}
+      and engine_version = 2 and logical_status in ('queued', 'waiting', 'running')`;
+    for (const run of runs) {
+      await change(tx, out, "runs_parked", "workflow_runs", "id", run.id, {
+        next_attempt_at: "2100-01-01T00:00:00+00:00",
+        logical_status: "waiting",
+        locked_by: null,
+        locked_at: null,
+        lease_until: null,
+      });
+    }
+  }
+
+  // 2. "Never" and "ask first" for stage emails: 0.6 only knows the stage switch.
+  const stages = await tx`
+    select s.id, s.email_config from job_stages s
+    join jobs j on j.id = s.job_id
+    left join workspace_settings w on w.organization_id = j.workspace_id
+    where coalesce(s.email_mode, j.stage_email_mode, w.stage_email_policy) in ('never', 'ask')
+      and coalesce((s.email_config->>'candidateUpdatesEnabled')::boolean, true)`;
+  for (const stage of stages) {
+    await change(tx, out, "stage_emails_off", "job_stages", "id", stage.id, {
+      email_config: { ...(stage.email_config as Json), candidateUpdatesEnabled: false },
+    });
+  }
+
+  // 3. Queued email 0.6 would mark failed and never send.
+  await hold(tx, out, "emails_held", "email_outbox", rowsOf(await tx`
+    select to_jsonb(t) as row from email_outbox t
+    where status in ('pending', 'processing', 'failed') and kind <> all(${OLD_EMAIL_KINDS})`));
+
+  // 4. Events 0.6 would drop, and scoreless ones its conditions would misread.
+  await hold(tx, out, "events_held", "domain_event_outbox", rowsOf(await tx`
+    select to_jsonb(t) as row from domain_event_outbox t
+    where (
+        event_name <> all(${OLD_DOMAIN_EVENTS}) and created_at > now() - interval '7 days'
+        and (published_at is null or automations_dispatched_at is null)
+      ) or (
+        event_name = 'evaluation.completed' and automations_dispatched_at is null
+        and payload->'evaluation'->>'score' is null
+      )`));
+
+  // 5. Scoreless evaluations crash the 0.6 candidate profile. There is no score
+  //    that means "none", so the whole evaluation waits here.
+  await hold(tx, out, "evaluations_held", "ai_evaluations", rowsOf(await tx`
+    select to_jsonb(t) as row from ai_evaluations t
+    where score is null or recommendation::text = 'needs_information'`));
+  await hold(tx, out, "evaluation_jobs_held", "evaluation_jobs", rowsOf(await tx`
+    select to_jsonb(t) as row from evaluation_jobs t
+    where run_id is not null and status in ('pending', 'failed', 'running')`));
+
+  // 6. Calendar syncs for providers 0.6 would give up on.
+  await hold(tx, out, "syncs_held", "interview_syncs", rowsOf(await tx`
+    select to_jsonb(t) as row from interview_syncs t
+    where provider::text <> all(${OLD_SYNC_PROVIDERS}) and status in ('pending', 'failed')`));
+
+  // 7. A paused or filtered webhook would receive everything again.
+  const endpoints = await tx`select id, url from webhook_endpoints
+    where enabled and (paused_at is not null or filters is not null)`;
+  for (const endpoint of endpoints) {
+    await change(tx, out, "webhooks_off", "webhook_endpoints", "id", endpoint.id, { enabled: false });
+  }
+
+  // 8. 0.6 retention does not know talent consent and anonymisation is final.
+  const consenting = await tx`
+    select s.organization_id as id from workspace_settings s
+    where s.data_retention_enabled and exists (
+      select 1 from talent_consents c where c.workspace_id = s.organization_id
+        and c.withdrawn_at is null and c.superseded_at is null and c.expires_at > now())`;
+  for (const workspace of consenting) {
+    await change(tx, out, "retention_paused", "workspace_settings", "organization_id", workspace.id, {
+      data_retention_enabled: false,
+    });
+  }
+
+  // 9. 0.6 has no job that expires import credentials. Erased, not held.
+  const runs = await tx`select id from import_runs where credentials_ciphertext is not null`;
+  for (const run of runs) {
+    await change(tx, out, "import_credentials_erased", "import_runs", "id", run.id, {
+      credentials_ciphertext: null,
+      credentials_iv: null,
+      credentials_tag: null,
+      credentials_expire_at: null,
+    }, { journal: false });
+  }
+
+  // Rows keyed by an address only: 0.6 erasure cannot find them.
+  await tx`insert into harly_rollback.erasure_watch (candidate_id, email_md5)
+    select c.id, md5(lower(c.email)) from candidates c
+    where c.anonymized_at is null and (
+      exists (select 1 from application_drafts d where d.workspace_id = c.workspace_id and lower(d.email) = lower(c.email))
+      or exists (select 1 from job_alert_subscriptions a where a.workspace_id = c.workspace_id and lower(a.email) = lower(c.email)))`;
+
+  // What has no 0.6 equivalent.
+  const [gaps] = await tx`select
+    (select count(*) from workspace_settings where application_received_email = false)::int as received_off,
+    (select count(*) from workspace_settings where candidate_sender_mode = 'workspace')::int as team_sender,
+    (select count(*) from notification_preferences)::int as preferences,
+    (select count(*) from interview_invitations where status = 'open')::int as invitations,
+    (select count(*) from candidate_links where used_at is null and revoked_at is null and expires_at > now())::int as links,
+    (select count(*) from bulk_operations where status in ('queued', 'running'))::int as bulk`;
+  const warn = (n: number, message: string) => n > 0 && out.warnings.push(message);
+  warn(gaps!.received_off, "0.6 cannot turn off the application confirmation email: new applicants will receive it again.");
+  warn(gaps!.team_sender, "0.6 sends candidate email under the member's name, not the team name.");
+  warn(gaps!.preferences, "0.6 ignores personal notification preferences: team members may receive email they had turned off.");
+  warn(gaps!.invitations, `${gaps!.invitations} open booking links will not work until you upgrade again.`);
+  warn(gaps!.links, `${gaps!.links} candidate email links will not work until you upgrade again.`);
+  warn(gaps!.bulk, `${gaps!.bulk} unfinished bulk operations stop until you upgrade again.`);
+}
+
+class DryRun extends Error {}
+
+/** `check` runs every rule and rolls it back, so it reports exactly what `prepare` would do. */
+export async function prepareDowngrade(sql: Sql, options: { dryRun?: boolean } = {}): Promise<DowngradeReport> {
+  const out = report(options.dryRun ? "dry-run" : "prepared");
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtext('harly-downgrade'))`;
+      await tx.unsafe(`
+        create schema if not exists harly_rollback;
+        create table if not exists harly_rollback.state (id boolean primary key default true check (id), prepared_at timestamptz not null default now());
+        create table if not exists harly_rollback.journal (seq bigserial primary key, rule text not null, op text not null,
+          tbl text not null, key_column text, key text, before jsonb not null, after jsonb);
+        create table if not exists harly_rollback.erasure_watch (candidate_id uuid not null, email_md5 text not null)`);
+      await tx`insert into harly_rollback.state default values on conflict (id) do nothing`;
+      // Running it again holds whatever was written since, on top of the first pass.
+      await applyRules(tx, out);
+      if (options.dryRun) throw new DryRun();
+    });
+  } catch (error) {
+    if (!(error instanceof DryRun)) throw error;
+  }
+  return out;
+}
+
+/** Puts back everything `prepare` held, unless the person it belongs to was erased meanwhile. */
+export async function restoreDowngrade(sql: Sql): Promise<DowngradeReport> {
+  const out = report("restored");
+  await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext('harly-downgrade'))`;
+    if (!(await journalExists(tx))) {
+      out.state = "none";
+      return;
+    }
+    const entries = await tx`select * from harly_rollback.journal order by seq desc`;
+    for (const entry of entries) {
+      const table = ident(entry.tbl);
+      const before = entry.before as Json;
+      const what = `${entry.tbl} ${entry.key ?? before.id ?? ""} (${entry.rule})`;
+      if (entry.op === "update") {
+        const columns = Object.keys(before);
+        // Only if it still holds what prepare wrote: an edit made on 0.6 wins.
+        const changed = await tx.unsafe(
+          `update ${table} t set (${columns.map(ident).join(",")}) = row(${columns.map((c) => `r.${ident(c)}`).join(",")})
+             from jsonb_populate_record(null::${table}, $1::text::jsonb) r
+           where t.${ident(entry.key_column)}::text = $2 and to_jsonb(t) @> $3::text::jsonb returning 1`,
+          [json(before), entry.key, json(entry.after)],
+        );
+        if (changed.length === 0) out.skipped.push(`${what}: changed or removed while on ${DOWNGRADE_TARGET}`);
+        else count(out, entry.rule);
+        continue;
+      }
+      const [erased] = await tx`select 1 from candidates c
+        where c.anonymized_at is not null and (c.id::text = ${String(before.candidate_id ?? "")}
+          or c.id in (select candidate_id from applications where id::text = ${String(before.application_id ?? "")}))`;
+      if (erased) {
+        out.skipped.push(`${what}: the candidate was anonymised`);
+        continue;
+      }
+      // Email that waited more than three days is stale: keep it, do not send it.
+      const row =
+        entry.tbl === "email_outbox" && Date.now() - Date.parse(String(before.created_at)) > 72 * 3_600_000
+          ? { ...before, status: "cancelled", last_error: "Held while on an older version; review before retrying." }
+          : entry.tbl === "email_outbox"
+            ? { ...before, status: "pending", locked_at: null, locked_by: null }
+            : before;
+      const columns = (await tx`select attname as name from pg_attribute where attrelid = ${`public.${entry.tbl}`}::regclass
+        and attnum > 0 and not attisdropped and attgenerated = ''`).map((c) => ident(c.name)).join(",");
+      try {
+        const inserted = await tx.savepoint((sp) =>
+          sp.unsafe(
+            `insert into ${table} (${columns}) overriding system value
+             select ${columns} from jsonb_populate_record(null::${table}, $1::text::jsonb)
+             on conflict do nothing returning 1`,
+            [json(row)],
+          ),
+        );
+        if (inserted.length === 0) out.skipped.push(`${what}: a newer row took its place`);
+        else count(out, entry.rule);
+      } catch (error) {
+        // Foreign key: what it belonged to was deleted while on the old version.
+        if ((error as { code?: string }).code !== "23503") throw error;
+        out.skipped.push(`${what}: its parent was deleted`);
+      }
+    }
+    // Erasure done by 0.6 did not reach rows keyed by address alone.
+    for (const table of ["application_drafts", "job_alert_subscriptions"]) {
+      const gone = await tx.unsafe(
+        `delete from ${ident(table)} t using harly_rollback.erasure_watch e
+         where md5(lower(t.email)) = e.email_md5 and not exists (
+           select 1 from candidates c where c.id = e.candidate_id and c.anonymized_at is null) returning 1`,
+      );
+      count(out, `erased_${table}`, gone.length);
+    }
+    await tx.unsafe("drop schema harly_rollback cascade");
+  });
+  return out;
+}
+
+/**
+ * Whether an older release has run since `prepare`: its scheduler records
+ * successful runs, a prepared installation on this release records none. Used
+ * to restore by itself when the upgrade back migrates.
+ */
+export async function olderReleaseHasRun(sql: Sql): Promise<boolean> {
+  if (!(await journalExists(sql))) return false;
+  const [row] = await sql`select exists (select 1 from cron_runs
+    where status = 'succeeded' and created_at > (select prepared_at from harly_rollback.state)) as ran`;
+  return row!.ran === true;
+}
+
+export async function downgrade(sql: Sql, action: "status" | "check" | "prepare" | "restore"): Promise<DowngradeReport> {
+  if (action === "restore") return restoreDowngrade(sql);
+  if (action !== "status") return prepareDowngrade(sql, { dryRun: action === "check" });
+  const preparedAt = await downgradePreparedAt(sql);
+  return { ...report(preparedAt ? "prepared" : "none"), preparedAt: preparedAt?.toISOString() };
+}

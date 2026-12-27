@@ -71,8 +71,22 @@ export async function authorizeCron(
   const connection = await advisoryLockSql("cron").reserve();
   try {
     const rows = await connection`
-      select pg_try_advisory_lock(${keyHi}, ${keyLo}) as locked
+      select pg_try_advisory_lock(${keyHi}, ${keyLo}) as locked,
+        to_regclass('harly_rollback.state') is not null as prepared
     `;
+    // Jobs would act on data prepared for the older release, and their success
+    // rows would read as proof that it has run.
+    if (rows[0]?.prepared) {
+      await connection`select pg_advisory_unlock(${keyHi}, ${keyLo})`;
+      connection.release();
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: "Jobs are paused: this installation is prepared for a downgrade." },
+          { status: 503 },
+        ),
+      };
+    }
     if (!rows[0]?.locked) {
       connection.release();
       log.warn({ cron: key }, "cron already running; skipping overlap");

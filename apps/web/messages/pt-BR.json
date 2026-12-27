@@ -9457,6 +9457,31 @@
         "activeRequested": "{message} Solicitada {when}.",
         "activeDowntime": "{message} Solicitada {when}. O Harly ficará indisponível por alguns minutos; esta página se reconecta sozinha.",
         "cancelRequest": "Cancelar solicitação"
+      },
+      "downgradeCard": {
+        "title": "Voltar para a 0.6",
+        "description": "Prepare os dados antes de instalar uma versão 0.6. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
+        "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a versão anterior ou desfaça a preparação para continuar nesta.",
+        "check": "Ver o que mudaria",
+        "prepare": "Preparar para a 0.6",
+        "confirm": "Confirmar: pausar tarefas e preparar",
+        "restore": "Desfazer preparação",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Automações pausadas",
+          "runs_parked": "Execuções em espera",
+          "stage_emails_off": "E-mails de etapa desativados",
+          "emails_held": "E-mails na fila retidos",
+          "events_held": "Eventos retidos",
+          "evaluations_held": "Avaliações sem nota retidas",
+          "evaluation_jobs_held": "Reavaliações retidas",
+          "syncs_held": "Sincronizações de calendário retidas",
+          "webhooks_off": "Webhooks desativados",
+          "retention_paused": "Retenção de dados pausada",
+          "import_credentials_erased": "Credenciais de importação apagadas",
+          "erased_application_drafts": "Rascunhos de pessoas apagadas removidos",
+          "erased_job_alert_subscriptions": "Alertas de vagas de pessoas apagadas removidos"
+        }
       }
     },
     "workspaces": {
@@ -14771,6 +14796,10 @@
           "sameHours": "A janela precisa de uma hora de início diferente da hora de término.",
           "timezone": "Fuso horário desconhecido."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Somente proprietários do espaço podem fazer isso.",
+        "failed": "A ação falhou. Nada foi alterado."
       }
     },
     "people": {

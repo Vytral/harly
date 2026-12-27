@@ -9588,6 +9588,31 @@
         "activeRequested": "{message} Requested {when}.",
         "activeDowntime": "{message} Requested {when}. Harly will be unavailable for a few minutes; this page reconnects on its own.",
         "cancelRequest": "Cancel request"
+      },
+      "downgradeCard": {
+        "title": "Going back to 0.6",
+        "description": "Prepare the data before installing a 0.6 release. Nothing is deleted except import credentials, and upgrading again puts everything back.",
+        "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install the older release now, or undo the preparation to stay on this one.",
+        "check": "Check what would change",
+        "prepare": "Prepare for 0.6",
+        "confirm": "Confirm: pause jobs and prepare",
+        "restore": "Undo preparation",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Automations paused",
+          "runs_parked": "Automation runs waiting",
+          "stage_emails_off": "Stage emails turned off",
+          "emails_held": "Queued emails held",
+          "events_held": "Events held",
+          "evaluations_held": "Evaluations without a score held",
+          "evaluation_jobs_held": "Re-evaluations held",
+          "syncs_held": "Calendar syncs held",
+          "webhooks_off": "Webhooks turned off",
+          "retention_paused": "Data retention paused",
+          "import_credentials_erased": "Import credentials erased",
+          "erased_application_drafts": "Drafts of erased people removed",
+          "erased_job_alert_subscriptions": "Job alerts of erased people removed"
+        }
       }
     },
     "workspaces": {
@@ -14771,6 +14796,10 @@
           "sameHours": "The window needs a start hour that differs from its end hour.",
           "timezone": "Unknown time zone."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Only workspace owners can do this.",
+        "failed": "The action failed. Nothing was changed."
       }
     },
     "people": {

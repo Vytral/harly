@@ -1,9 +1,12 @@
+import { sql } from "@harly/db";
+import { downgrade } from "@harly/db/downgrade";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isDemoMode } from "@harly/config";
 
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { DowngradeCard } from "@/features/updates/DowngradeCard";
 import { getUpdateOverview } from "@/features/updates/data";
 import { AutoUpdateCard } from "@/features/updates/AutoUpdateCard";
 import { UpdatesPanel, type UpdateRequestView } from "@/features/updates/UpdatesPanel";
@@ -32,6 +35,7 @@ export default async function UpdatesSettingsPage() {
 
   const overview = await getUpdateOverview(organization.id);
   const { settings } = overview;
+  const prepared = (await downgrade(sql, "status")).state === "prepared";
   const t = await getTranslations("pages.settingsUpdates.page");
 
   return (
@@ -56,6 +60,7 @@ export default async function UpdatesSettingsPage() {
           timezone: settings.window.timezone,
         }}
       />
+      <DowngradeCard key={String(prepared)} prepared={prepared} />
       <AutoUpdateCard
         initial={{
           enabled: settings.enabled,

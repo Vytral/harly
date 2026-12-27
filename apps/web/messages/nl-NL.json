@@ -9457,6 +9457,31 @@
         "activeRequested": "{message} Aangevraagd {when}.",
         "activeDowntime": "{message} Aangevraagd {when}. Harly is een paar minuten niet beschikbaar. Deze pagina maakt zelf weer verbinding.",
         "cancelRequest": "Verzoek annuleren"
+      },
+      "downgradeCard": {
+        "title": "Terug naar 0.6",
+        "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
+        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "check": "Bekijk wat er verandert",
+        "prepare": "Klaarmaken voor 0.6",
+        "confirm": "Bevestigen: taken pauzeren en klaarmaken",
+        "restore": "Voorbereiding ongedaan maken",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Gepauzeerde automatiseringen",
+          "runs_parked": "Wachtende automatiseringsruns",
+          "stage_emails_off": "Uitgeschakelde fase-e-mails",
+          "emails_held": "Vastgehouden e-mails",
+          "events_held": "Vastgehouden gebeurtenissen",
+          "evaluations_held": "Vastgehouden beoordelingen zonder score",
+          "evaluation_jobs_held": "Vastgehouden herbeoordelingen",
+          "syncs_held": "Vastgehouden agendasynchronisaties",
+          "webhooks_off": "Uitgeschakelde webhooks",
+          "retention_paused": "Gepauzeerde bewaartermijnen",
+          "import_credentials_erased": "Gewiste inloggegevens voor import",
+          "erased_application_drafts": "Verwijderde concepten van gewiste personen",
+          "erased_job_alert_subscriptions": "Verwijderde vacaturemeldingen van gewiste personen"
+        }
       }
     },
     "workspaces": {
@@ -14771,6 +14796,10 @@
           "sameHours": "Het venster heeft een starttijd nodig die anders is dan de eindtijd.",
           "timezone": "Onbekende tijdzone."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Alleen eigenaren van de werkruimte kunnen dit doen.",
+        "failed": "De actie is mislukt. Er is niets gewijzigd."
       }
     },
     "people": {

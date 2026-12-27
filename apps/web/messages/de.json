@@ -9457,6 +9457,31 @@
         "activeRequested": "{message} Angefordert {when}.",
         "activeDowntime": "{message} Angefordert {when}. Harly ist einige Minuten nicht erreichbar; diese Seite verbindet sich automatisch wieder.",
         "cancelRequest": "Anfrage abbrechen"
+      },
+      "downgradeCard": {
+        "title": "Zurück zu 0.6",
+        "description": "Bereiten Sie die Daten vor, bevor Sie eine 0.6-Version installieren. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
+        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installieren Sie jetzt die ältere Version oder machen Sie die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "check": "Änderungen prüfen",
+        "prepare": "Für 0.6 vorbereiten",
+        "confirm": "Bestätigen: Aufgaben anhalten und vorbereiten",
+        "restore": "Vorbereitung rückgängig machen",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Angehaltene Automatisierungen",
+          "runs_parked": "Wartende Automatisierungsläufe",
+          "stage_emails_off": "Deaktivierte Phasen-E-Mails",
+          "emails_held": "Zurückgehaltene E-Mails",
+          "events_held": "Zurückgehaltene Ereignisse",
+          "evaluations_held": "Zurückgehaltene Bewertungen ohne Punktzahl",
+          "evaluation_jobs_held": "Zurückgehaltene Neubewertungen",
+          "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
+          "webhooks_off": "Deaktivierte Webhooks",
+          "retention_paused": "Angehaltene Datenaufbewahrung",
+          "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
+          "erased_application_drafts": "Entfernte Entwürfe gelöschter Personen",
+          "erased_job_alert_subscriptions": "Entfernte Jobbenachrichtigungen gelöschter Personen"
+        }
       }
     },
     "workspaces": {
@@ -14771,6 +14796,10 @@
           "sameHours": "Das Zeitfenster braucht eine Startstunde, die sich von der Endstunde unterscheidet.",
           "timezone": "Unbekannte Zeitzone."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Nur Eigentümer des Arbeitsbereichs können das tun.",
+        "failed": "Die Aktion ist fehlgeschlagen. Es wurde nichts geändert."
       }
     },
     "people": {
