@@ -186,6 +186,29 @@ async function chatPeople(tx: Tx, workspaceId: string, ids: readonly string[]): 
   }));
 }
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+
+/** Other candidates of the workspace whose id appears in the messages. */
+async function candidatesNamedIn(
+  tx: Tx,
+  ref: { candidateId: string; workspaceId: string },
+  messages: readonly ChatMessage[],
+): Promise<string[]> {
+  const ids = [...new Set(JSON.stringify(messages.map((message) => message.parts)).toLowerCase().match(UUID) ?? [])];
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .select({ id: candidates.id })
+    .from(candidates)
+    .where(
+      and(
+        eq(candidates.workspaceId, ref.workspaceId),
+        inArray(candidates.id, ids),
+        ne(candidates.id, ref.candidateId),
+      ),
+    );
+  return rows.map((row) => row.id);
+}
+
 /**
  * Idempotent: the candidate's link goes with the first pass. `foundIn` are
  * conversations that hold their ids without being linked to them.
@@ -229,10 +252,6 @@ export async function clearCandidateChats(
       );
     const otherIds = new Set(links.map((row) => row.id));
     if (conversation.candidateId && conversation.candidateId !== ref.candidateId) otherIds.add(conversation.candidateId);
-    if (otherIds.size === 0) {
-      await tx.delete(aiConversations).where(eq(aiConversations.id, conversation.id));
-      continue;
-    }
 
     const messages = await tx
       .select({ id: aiMessages.id, role: aiMessages.role, parts: aiMessages.parts })
@@ -240,6 +259,13 @@ export async function clearCandidateChats(
       .where(eq(aiMessages.conversationId, conversation.id))
       // Messages saved together share a time; the table order is what the screen shows.
       .orderBy(asc(aiMessages.createdAt), sql`ctid`);
+    // Chats saved before every candidate was linked, or about one who was in the
+    // trash then, name the others only in their messages.
+    for (const id of await candidatesNamedIn(tx, ref, messages)) otherIds.add(id);
+    if (otherIds.size === 0) {
+      await tx.delete(aiConversations).where(eq(aiConversations.id, conversation.id));
+      continue;
+    }
     const others = await chatPeople(tx, ref.workspaceId, [...otherIds]);
     // Without a name (an earlier anonymization erased it) nothing can be ruled out.
     const fromTheStart = conversation.candidateId === ref.candidateId || person.names.length === 0;

@@ -316,6 +316,32 @@ describe.skipIf(!runPipelineIntegration)("retention: evidence, chats and concurr
     expect(JSON.stringify(saved)).toContain("Tomas Ferreira is in the interview stage.");
   });
 
+  it("keeps a chat about others that never recorded who it was about", async () => {
+    const person = await addCandidate("Maria", "Delgado");
+    const other = await addCandidate("Tomas", "Ferreira");
+    const id = await addChat(
+      [person],
+      [
+        { role: "user", parts: [{ type: "text", text: "How is Tomas Ferreira doing?" }] },
+        {
+          role: "assistant",
+          parts: [
+            { type: "tool-candidateProfile", toolCallId: "c1", state: "output-available", input: { candidateId: other.id }, output: { name: "Tomas Ferreira" } },
+          ],
+        },
+        user("and Maria Delgado?"),
+        says("Maria Delgado is waiting."),
+      ],
+      "Candidates",
+    );
+
+    expect(await anonymize(person)).toBe("anonymized");
+
+    const after = await chat(id);
+    expect(after.map(isRemoved)).toEqual([false, false, true, true]);
+    expect(JSON.stringify(after)).not.toMatch(/delgado|maria/i);
+  });
+
   it("keeps a label other candidates share, and everything that names it", async () => {
     const person = await addCandidate();
     const other = await addCandidate("Tomas", "Ferreira");
