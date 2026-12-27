@@ -73,12 +73,6 @@
    "createdAt": "<time>"
   }
  ],
- "tags": [
-  {
-   "label": "mineword wrote this",
-   "createdAt": "<time>"
-  }
- ],
  "consents": [
   {
    "type": "data_processing",

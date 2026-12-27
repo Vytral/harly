@@ -24,7 +24,10 @@ vi.mock("@/lib/resume/extract-text", () => ({ extractResumeText: async () => ({ 
 vi.mock("@/lib/resume/json-resume", () => ({ parseJsonResume: () => null, jsonResumeToAutofillFields: vi.fn() }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: mocks.aiConfig }));
 vi.mock("@/lib/ai/surfaces/parse-resume", () => ({ parseResumeWithAI: mocks.fakeModel }));
-vi.mock("@/lib/logger", () => ({ getServerLogger: () => ({ child: () => ({ info: vi.fn() }) }) }));
+vi.mock("@/lib/logger", () => {
+  const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), child: () => logger };
+  return { createLogger: () => logger, getServerLogger: () => logger };
+});
 vi.mock("@/i18n/server", () => ({ getLocale: async () => "en", getTranslations: async () => (key: string) => key }));
 
 import { parseResumeAction } from "./actions";

@@ -24,8 +24,10 @@ function valueOrNull(value: unknown) {
 
 /**
  * Builds a portable, machine-readable copy of data relating to one candidate.
- * This deliberately excludes internal notes and staff identifiers: those can
- * contain third-party personal data and are not needed for data portability.
+ * It is the self-service download of the portal, handed over with nobody looking:
+ * internal notes, tags, mail between teammates and staff identifiers stay out.
+ * A formal access request is answered by a person, from the dashboard and its
+ * authorized exports, which keep all of that. Do not reuse this for it.
  */
 export async function buildCandidateDataExport(input: {
   candidateId: string;
@@ -90,7 +92,6 @@ export async function buildCandidateDataExport(input: {
   const {
     applications: exportedApplications,
     files,
-    tags,
     consents,
     aiEvaluations,
     aiEvaluationRevisions,
@@ -126,7 +127,6 @@ export async function buildCandidateDataExport(input: {
     },
     applications: exportedApplications,
     files,
-    tags,
     consents,
     aiEvaluations,
     aiEvaluationRevisions,

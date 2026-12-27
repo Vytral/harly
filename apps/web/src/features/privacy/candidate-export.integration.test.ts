@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { applications, candidateFiles, candidates, db, mailAttachments, mailMessages, mailThreads } from "@harly/db";
+import { applications, candidateFiles, candidates, candidateTags, db, mailAttachments, mailMessages, mailThreads } from "@harly/db";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
@@ -91,6 +91,8 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       }
     }
 
+    await db.insert(candidateTags).values({ workspaceId: fx.workspaceId, candidateId, label: `${INTERNAL} not a fit` });
+
     const file = (fileName: string, fileUrl: string, uploadedById: string | null) => ({
       workspaceId: fx.workspaceId,
       candidateId,
@@ -120,10 +122,11 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     ]);
   });
 
-  it("holds nothing of what teammates wrote to each other: text, addresses, subject or attachments", async () => {
+  it("holds nothing the team wrote for itself: tags, and the text, addresses, subject or attachments of its mail", async () => {
     const data = await build();
     expect(JSON.stringify(data)).not.toContain(INTERNAL);
     expect(candidateExportCsv(data)).not.toContain(INTERNAL);
+    expect(data).not.toHaveProperty("tags");
     // Their existence is not hidden.
     expect(data).toMatchObject({ messagesNotIncluded: 3, filesNotIncluded: 1 });
   });

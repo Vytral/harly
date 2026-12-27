@@ -1,6 +1,7 @@
 import "server-only";
 
-import { embed, cosineSimilarity as aiCosineSimilarity } from "ai";
+import { cosineSimilarity as aiCosineSimilarity } from "ai";
+import { embed } from "@/lib/ai/generate";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";

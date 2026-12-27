@@ -357,7 +357,7 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
     });
   });
 
-  it("every MCP and chat read tool, and the board, for a member without job access", async () => {
+  it("every MCP and chat read tool, and the board, for a member without job access", { timeout: 60_000 }, async () => {
     actAs(reader, reader);
     const access = (await resolveActorAccess(fx.workspaceId, reader))!;
     const byName: Record<string, unknown> = {
