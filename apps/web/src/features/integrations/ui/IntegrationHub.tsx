@@ -48,7 +48,7 @@ export async function IntegrationHub({ entries }: { entries: HubEntry[] }) {
         ))}
       </p>
       <p className="text-small text-soft-ink">
-        <Link href={"/settings/developers" as Route} className={link}>
+        <Link href={"/settings/developers#webhooks" as Route} className={link}>
           {t("webhooks")}
         </Link>
       </p>
