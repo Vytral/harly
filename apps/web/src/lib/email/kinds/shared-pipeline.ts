@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { z } from "zod";
 
 import { resolveEmailLocale } from "@harly/config/email-locale";
@@ -23,6 +23,7 @@ import {
   judgePipelineEmail,
   loadActorName,
   loadApplicationEmailState,
+  type ApplicationEmailState,
 } from "@/lib/email/application-email";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 
@@ -56,6 +57,123 @@ function splitName(full: string): { first: string; last: string } {
   if (parts.length === 0) return { first: "", last: "" };
   if (parts.length === 1) return { first: parts[0], last: "" };
   return { first: parts[0], last: parts.slice(1).join(" ") };
+}
+
+/** The parts of a queued payload the email is written from. */
+export type PipelineEmailContent = {
+  applicationId: string;
+  type?: "stage" | "rejected";
+  candidateName?: string;
+  jobTitle?: string;
+  stageName?: string;
+  workspaceName?: string;
+  templateId?: string | null;
+  recipientLocale?: string | null;
+};
+
+/**
+ * The subject and body of a stage update or rejection email, as delivery sends
+ * it. The move preview calls it too, so it shows the same email.
+ */
+export async function composePipelineEmail(input: {
+  workspaceId: string;
+  /** Whose name the `sender_name` variable takes. */
+  actorId: string | null;
+  payload: PipelineEmailContent;
+  application: Pick<ApplicationEmailState, "candidateStageName" | "companyName"> | null;
+}): Promise<{ subject: string; react: ReactElement }> {
+  const { workspaceId, payload, application } = input;
+  const isStage = payload.type === "stage";
+  const recipientLocale = resolveEmailLocale(payload.recipientLocale);
+  // Default stage names read in the candidate's language, as on the dashboard; custom names stay as written.
+  const stageName = stageLabel(
+    application?.candidateStageName ?? payload.stageName ?? "",
+    translatorFor(recipientLocale, "labels.pipeline.stages"),
+  );
+
+  const branding = await getWorkspaceEmailBranding(workspaceId);
+  const { first, last } = splitName(payload.candidateName ?? "");
+  const portalUrl = `${appBaseUrl()}/portal/applications/${payload.applicationId}`;
+  const workspaceName = payload.workspaceName ?? application?.companyName ?? "";
+  const templateType = isStage ? "stage_change" : "rejection";
+  const templateValues = {
+    candidate_first_name: first,
+    candidate_last_name: last,
+    candidate_full_name: payload.candidateName ?? "",
+    job_title: payload.jobTitle ?? "",
+    stage_name: isStage ? stageName : undefined,
+    company_name: workspaceName,
+    portal_link: portalUrl,
+    sender_name: (await loadActorName(input.actorId)) ?? workspaceName,
+  };
+
+  // A rejection can name its template (RejectDialog). `null` asks for the
+  // built-in email; an id that no longer exists falls back to the active one.
+  const chosenTemplateId = !isStage ? payload.templateId : undefined;
+  const chosen =
+    typeof chosenTemplateId === "string"
+      ? await renderRejectionTemplateById(
+          workspaceId,
+          chosenTemplateId,
+          templateValues,
+          recipientLocale,
+        )
+      : null;
+  const custom =
+    chosen ??
+    (chosenTemplateId === null
+      ? null
+      : await renderActiveEmailTemplate(
+          workspaceId,
+          templateType,
+          templateValues,
+          recipientLocale,
+        ));
+
+  const subject = custom
+    ? custom.subject
+    : isStage
+      ? candidateStageUpdateSubject({
+          jobTitle: payload.jobTitle ?? "",
+          stageName,
+          locale: recipientLocale,
+        })
+      : candidateRejectedSubject({
+          jobTitle: payload.jobTitle ?? "",
+          companyName: workspaceName,
+          locale: recipientLocale,
+        });
+
+  const brand = {
+    companyName: workspaceName,
+    companyLogoUrl: branding.logoUrl ?? undefined,
+    hideBranding: branding.hideBranding,
+    accentColor: branding.primaryColor ?? undefined,
+    socialLinks: branding.socialLinks,
+  };
+  const react = custom
+    ? createElement(CustomTemplateEmail, {
+        ...brand,
+        bodyHtml: custom.bodyHtml,
+        locale: recipientLocale,
+      })
+    : isStage
+      ? createElement(CandidateStageUpdate, {
+          ...brand,
+          candidateName: greetingName(payload.candidateName),
+          jobTitle: payload.jobTitle ?? "",
+          stageName,
+          portalUrl,
+          locale: recipientLocale,
+        })
+      : createElement(CandidateRejected, {
+          ...brand,
+          candidateName: greetingName(payload.candidateName),
+          jobTitle: payload.jobTitle ?? "",
+          portalUrl,
+          locale: recipientLocale,
+        });
+  return { subject, react };
 }
 
 /** `payload.type`, not the kind, decides which of the two emails is written. */
@@ -128,67 +246,12 @@ export function definePipelineKind(
       payload,
       { application },
     ) {
-      const isStage = payload.type === "stage";
-      const recipientLocale = resolveEmailLocale(payload.recipientLocale);
-      // Default stage names read in the candidate's language, as on the dashboard; custom names stay as written.
-      const stageName = stageLabel(
-        application?.candidateStageName ?? payload.stageName ?? "",
-        translatorFor(recipientLocale, "labels.pipeline.stages"),
-      );
-
-      const branding = await getWorkspaceEmailBranding(row.workspaceId);
-      const { first, last } = splitName(payload.candidateName ?? "");
-      const portalUrl = `${appBaseUrl()}/portal/applications/${payload.applicationId}`;
-      const workspaceName =
-        payload.workspaceName ?? application?.companyName ?? "";
-      const templateType = isStage ? "stage_change" : "rejection";
-      const templateValues = {
-        candidate_first_name: first,
-        candidate_last_name: last,
-        candidate_full_name: payload.candidateName ?? "",
-        job_title: payload.jobTitle ?? "",
-        stage_name: isStage ? stageName : undefined,
-        company_name: workspaceName,
-        portal_link: portalUrl,
-        sender_name: (await loadActorName(row.actorId)) ?? workspaceName,
-      };
-
-      // A rejection can name its template (RejectDialog). `null` asks for the
-      // built-in email; an id that no longer exists falls back to the active one.
-      const chosenTemplateId = !isStage ? payload.templateId : undefined;
-      const chosen =
-        typeof chosenTemplateId === "string"
-          ? await renderRejectionTemplateById(
-              row.workspaceId,
-              chosenTemplateId,
-              templateValues,
-              recipientLocale,
-            )
-          : null;
-      const custom =
-        chosen ??
-        (chosenTemplateId === null
-          ? null
-          : await renderActiveEmailTemplate(
-              row.workspaceId,
-              templateType,
-              templateValues,
-              recipientLocale,
-            ));
-
-      const pipelineSubject = custom
-        ? custom.subject
-        : isStage
-          ? candidateStageUpdateSubject({
-              jobTitle: payload.jobTitle ?? "",
-              stageName,
-              locale: recipientLocale,
-            })
-          : candidateRejectedSubject({
-              jobTitle: payload.jobTitle ?? "",
-              companyName: workspaceName,
-              locale: recipientLocale,
-            });
+      const { subject: pipelineSubject, react } = await composePipelineEmail({
+        workspaceId: row.workspaceId,
+        actorId: row.actorId,
+        payload,
+        application,
+      });
 
       const sendOptions = {
         to: payload.candidateEmail,
@@ -198,44 +261,9 @@ export function definePipelineKind(
           applicationId: payload.applicationId,
         })),
       };
-      const brand = {
-        companyName: workspaceName,
-        companyLogoUrl: branding.logoUrl ?? undefined,
-        hideBranding: branding.hideBranding,
-        accentColor: branding.primaryColor ?? undefined,
-        socialLinks: branding.socialLinks,
-      };
-
       let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
       try {
-        delivered = await send(
-          {
-            ...sendOptions,
-            react: custom
-              ? createElement(CustomTemplateEmail, {
-                  ...brand,
-                  bodyHtml: custom.bodyHtml,
-                  locale: recipientLocale,
-                })
-              : isStage
-                ? createElement(CandidateStageUpdate, {
-                    ...brand,
-                    candidateName: greetingName(payload.candidateName),
-                    jobTitle: payload.jobTitle ?? "",
-                    stageName,
-                    portalUrl,
-                    locale: recipientLocale,
-                  })
-                : createElement(CandidateRejected, {
-                    ...brand,
-                    candidateName: greetingName(payload.candidateName),
-                    jobTitle: payload.jobTitle ?? "",
-                    portalUrl,
-                    locale: recipientLocale,
-                  }),
-          },
-          row.actorId,
-        );
+        delivered = await send({ ...sendOptions, react }, row.actorId);
       } catch (error) {
         log.error(error, "pipeline email render/send failed");
       }
