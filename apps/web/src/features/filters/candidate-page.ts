@@ -160,14 +160,30 @@ async function selectRows(
 
 export type CandidateTotal = { value: number; capped: boolean };
 
-async function countMatching(where: SQL[], cap: number | null): Promise<CandidateTotal> {
-  const matching = db.select({ id: candidates.id }).from(candidates).where(and(...where));
-  const rows = db
+type Database = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function countMatching(
+  where: SQL[],
+  cap: number | null,
+  database: Database = db,
+): Promise<CandidateTotal> {
+  const matching = database.select({ id: candidates.id }).from(candidates).where(and(...where));
+  const rows = database
     .select({ value: sql<number>`count(*)::int` })
     .from((cap === null ? matching : matching.limit(cap + 1)).as("matching"));
   const [row] = await rows;
   const value = Number(row?.value ?? 0);
   return cap !== null && value > cap ? { value: cap, capped: true } : { value, capped: false };
+}
+
+/** The total the directory shows for a filter, capped as it shows it. */
+export async function countCandidates(
+  actor: WorkspaceSearchActor,
+  filter: CandidateFilter,
+  database: Database = db,
+): Promise<CandidateTotal> {
+  if (!actorHasPermission(actor, "candidates:view")) return { value: 0, capped: false };
+  return countMatching(candidateFilterSql(actor, filter), COUNT_CAP, database);
 }
 
 export type CandidateIdPage = {

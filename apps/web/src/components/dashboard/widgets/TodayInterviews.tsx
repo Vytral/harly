@@ -27,6 +27,8 @@ export function TodayInterviews({
   interviews: {
     total: number;
     date: string | null;
+    /** The viewer's zone: the day and the times shown are theirs. */
+    timeZone?: string;
     mine: boolean;
     items: TodayInterview[];
     unclosed: { total: number; items: TodayInterview[] };
@@ -37,7 +39,7 @@ export function TodayInterviews({
   const locale = useLocale();
   const t = useTranslations("shell.todayInterviews");
   const tReview = useTranslations("features.reviewSession.entry");
-  const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+  const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: interviews.timeZone });
   const { date } = interviews;
   const calendarHref = (date ? `/dashboard/calendars?date=${date}` : "/dashboard/calendars") as Route;
 
@@ -144,7 +146,7 @@ export function TodayInterviews({
                       </p>
                     </div>
                     <span className="shrink-0 text-xs tabular-nums text-soft-ink">
-                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(iv.scheduledAt))}
+                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: interviews.timeZone }).format(new Date(iv.scheduledAt))}
                     </span>
                   </Link>
                 </li>

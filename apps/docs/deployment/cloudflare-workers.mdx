@@ -44,6 +44,7 @@ To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/c
 - Publish a test vacancy and submit a synthetic application with a CV. Check the private upload and download, image normalization, and PDF viewer.
 - Verify a dashboard update arrives through the realtime endpoint. Scheduled invocations seed the recurring Durable Object alarms. Check job records after an idle period and after redeploying the Worker.
 - Verify each integration you use. Custom outbound URLs, including generic webhooks and remote logos, require the Node deployment while Workers lacks the DNS pinning guarantee used by Harly. Verify IMAP, SMTP, and other third-party integrations in staging before using them in production.
+- Automatic candidate photos taken from a resume are not available on Workers, which cannot load the image library they use. Candidates keep their initials or a photo you upload, and the setting says so.
 - Monitor simultaneous PostgreSQL sessions, especially during scheduled work. Use a direct or session endpoint with sufficient capacity for peak concurrency.
 
 For an existing installation, rehearse on a separate database and object store first. Back up PostgreSQL and uploads, preserve the existing application and encryption secrets, and plan a write freeze and rollback before changing the public hostname. Keep your existing deployment available until you have verified your workflows on Workers. See [the portable backup guide](/operations/backups).

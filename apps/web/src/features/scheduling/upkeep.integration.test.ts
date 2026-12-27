@@ -372,9 +372,18 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await invite();
       await invite({}, { fixture: other, userId: second });
       await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:%'`);
-      const sent = await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: 2 });
-      expect(sent).toBe(2);
-      expect((await outbox("interview.invitation", other.workspaceId)).filter((entry) => (entry.payload as { reminder?: boolean }).reminder)).toHaveLength(1);
+      await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: 1_000 });
+      const remindedAt = async (workspaceId: string) =>
+        (await outbox("interview.invitation", workspaceId))
+          .filter((entry) => (entry.payload as { reminder?: boolean }).reminder)
+          .map((entry) => entry.createdAt.getTime())
+          .sort((a, b) => a - b);
+      const mine = await remindedAt(fx.workspaceId);
+      const [theirs, ...more] = await remindedAt(other.workspaceId);
+      expect(more).toEqual([]);
+      expect(mine).toHaveLength(2);
+      // The other workspace has its turn before this one has its second.
+      expect(theirs).toBeLessThan(mine[1]!);
     });
   });
 

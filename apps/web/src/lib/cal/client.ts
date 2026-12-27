@@ -14,7 +14,7 @@ import { safeFetchHttp } from "@/lib/ssrf";
  */
 const BOOKINGS_API_VERSION = "2024-08-13";
 const WEBHOOKS_API_VERSION = "2024-08-13";
-const ME_API_VERSION = "2024-06-14";
+export const ME_API_VERSION = "2024-06-14";
 const EVENT_TYPES_API_VERSION = "2024-06-14";
 
 export const CAL_WEBHOOK_TRIGGERS = [

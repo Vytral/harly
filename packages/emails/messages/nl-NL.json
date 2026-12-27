@@ -388,7 +388,8 @@
       "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
       "update": "Nieuws",
-      "automation_team_notice": "Bericht van een automatisering"
+      "automation_team_notice": "Bericht van een automatisering",
+      "integration_needs_reconnect": "Een integratie vraagt aandacht"
     }
   },
   "interviewInvitationReminder": {

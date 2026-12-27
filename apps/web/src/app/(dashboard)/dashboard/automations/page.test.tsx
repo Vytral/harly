@@ -54,7 +54,7 @@ describe("Automations page demo branch", () => {
 
   it("shows fixed display-only examples without reading the shared workspace", async () => {
     isDemoMode.mockReturnValue(true);
-    const page = await AutomationsPage();
+    const page = await AutomationsPage({ searchParams: Promise.resolve({}) });
 
     expect((page as ReactElement).type).toBe(AutomationsDemo);
     expect(requirePagePermission).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("Automations page demo branch", () => {
     });
     listPendingWorkflowApprovals.mockResolvedValue([]);
 
-    const page = await AutomationsPage();
+    const page = await AutomationsPage({ searchParams: Promise.resolve({}) });
 
     expect(requirePagePermission).toHaveBeenCalledWith("automations:manage");
     expect(listWorkflows).toHaveBeenCalledWith("workspace-1");

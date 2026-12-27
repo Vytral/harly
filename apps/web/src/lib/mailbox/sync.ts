@@ -10,6 +10,8 @@ import { simpleParser } from "mailparser";
 import { getLocalUploadPath } from "@harly/storage";
 import { isAutomaticMail } from "@harly/emails";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
+import { sanitizeIntegrationError } from "@/features/integrations/health/model";
+import { recordIntegrationFailure, recordIntegrationSuccess } from "@/features/integrations/health/repository";
 
 import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
 
@@ -305,10 +307,16 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         throw error;
       }
       await db.update(mailboxes).set({ uidValidity, lastUid: highestUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));
+      await recordIntegrationSuccess(workspaceId, "mailbox");
     } finally { lock.release(); }
   } catch (error) {
-    const lastError = error instanceof Error ? error.message.slice(0, 1000) : "Mailbox synchronization failed";
+    const lastError = error instanceof Error ? sanitizeIntegrationError(error) : "Mailbox synchronization failed";
     await db.update(mailboxes).set({ lastError }).where(eq(mailboxes.id, config.id));
+    const refused = (error as { authenticationFailed?: boolean } | null)?.authenticationFailed;
+    await recordIntegrationFailure(workspaceId, "mailbox", error, {
+      ...(refused ? { kind: "auth" as const } : {}),
+      message: refused ? "The mail server refused the login" : "The mailbox could not be synchronised",
+    });
     throw error;
   } finally { await client.logout().catch(() => undefined); }
   return { imported, skipped };

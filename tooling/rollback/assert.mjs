@@ -49,14 +49,12 @@ const touched = [
   "000000000406",
   "forgotten@rollback",
   "000000000a06",
-  "70000000-0000-4000-8000-000000000904", // webhook dates back-dated by the probe
   "70000000-0000-4000-8000-000000000012", // edited on the old release
   "rollback-probe",
   "70000000-0000-4000-8000-000000000104", // anonymised on the old release
   "70000000-0000-4000-8000-000000000105", // erased on the old release
   "70000000-0000-4000-8000-000000000204",
   "70000000-0000-4000-8000-000000000205",
-  "70000000-0000-4000-8000-000000000903", // webhook dates back-dated by the probe
   "gone@rollback",
   "asked@rollback",
   "staged@rollback",
@@ -75,6 +73,11 @@ for (const [table, rows] of Object.entries(data.before)) {
     if (table === "workflow_definition_versions") {
       const twin = data.after[table].map(JSON.parse).find((r) => r.id === value.id);
       if (twin && JSON.stringify({ ...twin, content_hash: "" }) === JSON.stringify({ ...value, content_hash: "" })) continue;
+    }
+    // The probe back-dates webhooks; everything else on them, the secret above all, must be the same.
+    if (table === "webhook_endpoints") {
+      const twin = data.after[table].map(JSON.parse).find((r) => r.id === value.id);
+      if (twin && JSON.stringify({ ...twin, created_at: "" }) === JSON.stringify({ ...value, created_at: "" })) continue;
     }
     if (table === "import_runs" && value.credentials_ciphertext) continue;
     if (table === "interview_syncs" || table === "email_outbox") {
