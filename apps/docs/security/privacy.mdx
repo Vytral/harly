@@ -50,15 +50,17 @@ on, and before an upgrade that widens what it removes.
   chats about the candidate, and the copies held in the email queue,
   notifications, webhook deliveries, stored API results and activity details.
 - **Removed, the record stays:** what your team wrote. Candidate notes, task
-  titles and document request titles read "Redacted". Scorecard comments are
-  emptied and each criterion label reads "Redacted". Interview titles, locations,
-  notes, messages and briefs, feedback request notes, offer equity, notes,
-  decline reasons and approval comments, referral notes, talent pool reasons and
-  the data held by automation runs are emptied. Unfinished automation runs about
-  the candidate are cancelled.
-- **Kept for metrics:** authors, dates, scores, ratings, outcomes and the number
-  of records. The application's job, source, dates, outcome and rejection reason
-  code, its stage history, and the offered title and salary.
+  titles and document request titles read "Redacted". Scorecard comments and any
+  notes inside a criterion are removed. Interview titles, locations, notes,
+  messages and briefs, feedback request notes, offer notes, decline reasons and
+  approval comments, referral notes, talent pool reasons and the data held by
+  automation runs are emptied. Unfinished automation runs about the candidate
+  are cancelled.
+- **Kept for metrics:** authors, dates, scores, ratings, criterion names,
+  outcomes and the number of records. The application's job, source, dates,
+  outcome and rejection reason code, its stage history, and the offered title,
+  salary and equity. Criterion names and equity are free text, so they keep
+  whatever was typed into them.
 - **Kept as evidence:** consent records, the audit log, signature envelopes,
   signers and signature events, the notes on data-subject requests, and the email
   suppression list. These can name the candidate. Delete them by your own policy
@@ -72,7 +74,8 @@ A candidate with an open or hired application, or a document with a legal hold,
 is not anonymized.
 
 Candidates anonymized by an earlier version are cleaned up by later runs, in
-batches. When another candidate record or a teammate uses the same email address,
+batches. A run stops starting new candidates after about 20 seconds and leaves
+the rest for the next one, so a large backlog takes several runs. When another candidate record or a teammate uses the same email address,
 copies that can only be matched by that address are kept, because they could
 belong to the other person.
 
