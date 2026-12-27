@@ -11955,7 +11955,8 @@
         "delayStep": "a delay",
         "approvalStep": "an approval",
         "eventWaitStep": "an event wait",
-        "noConfiguredSteps": "no configured steps"
+        "noConfiguredSteps": "no configured steps",
+        "chosen": "the selected one"
       },
       "nodes": {
         "kind": {

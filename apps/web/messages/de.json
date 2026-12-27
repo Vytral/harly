@@ -11955,7 +11955,8 @@
         "delayStep": "eine Wartezeit",
         "approvalStep": "eine Freigabe",
         "eventWaitStep": "das Warten auf ein Ereignis",
-        "noConfiguredSteps": "keine konfigurierten Schritte"
+        "noConfiguredSteps": "keine konfigurierten Schritte",
+        "chosen": "das Ausgewählte"
       },
       "nodes": {
         "kind": {

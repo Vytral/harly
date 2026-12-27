@@ -11955,7 +11955,8 @@
         "delayStep": "een wachttijd",
         "approvalStep": "een goedkeuring",
         "eventWaitStep": "wachten op een gebeurtenis",
-        "noConfiguredSteps": "geen ingestelde stappen"
+        "noConfiguredSteps": "geen ingestelde stappen",
+        "chosen": "de gekozen waarde"
       },
       "nodes": {
         "kind": {

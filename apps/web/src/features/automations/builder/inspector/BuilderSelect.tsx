@@ -11,7 +11,7 @@ function renderOptions(children: ReactNode, encode: (value: string) => string): 
     if (child.type === "optgroup") {
       return (
         <SelectGroup key={child.props.label}>
-          <SelectLabel>{child.props.label}</SelectLabel>
+          <SelectLabel className="text-xs font-semibold uppercase tracking-wider">{child.props.label}</SelectLabel>
           {renderOptions(child.props.children, encode)}
         </SelectGroup>
       );
