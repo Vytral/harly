@@ -80,6 +80,7 @@ export function CandidateStickyHeader({
   return (
     <div ref={wrapperRef}>
       <div
+        data-shell-chrome
         className="fixed top-0 z-40 h-12 transition-all duration-150"
         style={rect ? { left: rect.left, width: rect.width } : { left: 0, width: 0 }}
         aria-hidden={!pinned}

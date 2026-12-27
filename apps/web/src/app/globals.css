@@ -600,8 +600,10 @@
 :root {
   --skeleton-sheen: rgba(255, 255, 255, 0.65);
 }
+@media screen {
 .dark {
   --skeleton-sheen: rgba(255, 255, 255, 0.07);
+}
 }
 
 @keyframes skeleton-sweep {
@@ -818,6 +820,7 @@
  * Dark mode , soft near-black, white-ink actions, lime unchanged (it glows).
  * Complete-enough for the shell + overview; per-screen QA lands in a later pass.
  */
+@media screen {
 .dark {
   color-scheme: dark;
 
@@ -919,6 +922,7 @@
   --sidebar-accent-foreground: var(--near-ink);
   --sidebar-border: var(--hairline-c);
   --sidebar-ring: var(--near-ink);
+}
 }
 
 /* ── Sidebar fluid collapse , premium bezier + text animation ── */
@@ -1225,5 +1229,78 @@ html body[data-scroll-locked] {
   [data-setting-highlight] {
     animation: none;
     outline: 3px solid var(--chartreuse-signal);
+  }
+}
+
+/* ── Dashboard frame ──────────────────────────────────────────────────────
+   `--tabbar-offset` is the room the phone's bottom bar takes: whatever is
+   pinned to the bottom of the screen sits above it. */
+:root {
+  --tabbar-height: 3.5rem;
+  --tabbar-offset: 0px;
+}
+
+@media (max-width: 767.98px) {
+  :root:has([data-tabbar]) {
+    --tabbar-offset: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  }
+}
+
+/* With the on-screen keyboard up, the bar would take what little is left. */
+@media (max-width: 767.98px) and (pointer: coarse) {
+  :root:has([data-tabbar]):has(
+      :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]), textarea, [contenteditable="true"]):focus
+    ) {
+    --tabbar-offset: 0px;
+  }
+  :root:has(
+      :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]), textarea, [contenteditable="true"]):focus
+    )
+    [data-tabbar] {
+    display: none;
+  }
+}
+
+/* A dialog covers the bar: nothing inside it needs to make room. */
+[role="dialog"],
+[role="alertdialog"] {
+  --tabbar-offset: 0px;
+}
+
+/* What gets focus or is scrolled to stops short of the sticky header and the
+   bottom bar. */
+:root:has([data-shell-header]) {
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: var(--tabbar-offset);
+}
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  :root:has([data-shell-header]) {
+    scroll-padding-top: 9.5rem;
+  }
+}
+@media (max-height: 500px) {
+  :root:has([data-shell-header]) {
+    scroll-padding-top: 3.5rem;
+  }
+}
+
+/* Says there is more of a scrolling row of links to the right. */
+[data-fade-end]:not(:focus-within) {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+@media print {
+  [data-shell-chrome],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  .shell-glow {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  #main-content {
+    max-width: none;
+    padding: 0 !important;
   }
 }

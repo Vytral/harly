@@ -3376,17 +3376,18 @@ export function HarlyAIPanel({
     <div
       ref={panelRef}
       role="dialog"
+      data-shell-chrome
       aria-modal="false"
       aria-label={assistant.name}
       className={cn(
-        "fixed bottom-[84px] left-3 right-3 z-50 w-auto text-sm leading-6 transition-[opacity,transform] duration-200 ease-out sm:left-auto sm:right-6 sm:w-[420px] motion-reduce:transition-none",
+        "fixed bottom-[calc(84px+var(--tabbar-offset,0px))] left-3 right-3 z-50 w-auto text-sm leading-6 transition-[opacity,transform] duration-200 ease-out sm:left-auto sm:right-6 sm:w-[420px] motion-reduce:transition-none",
         open
           ? "translate-y-0 opacity-100 pointer-events-auto"
           : "invisible translate-y-3 opacity-0 pointer-events-none",
       )}
       aria-hidden={!open}
     >
-      <Card className="relative flex h-[min(600px,calc(100dvh-7.5rem))] flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-pure-snow p-0 py-0 shadow-[var(--shadow-float)]">
+      <Card className="relative flex h-[min(600px,calc(100dvh-7.5rem-var(--tabbar-offset,0px)))] flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-pure-snow p-0 py-0 shadow-[var(--shadow-float)]">
         {/* Header */}
         <div className="shrink-0 border-b border-hairline px-3 pt-2.5 pb-2.5">
           <div className="flex items-center justify-between gap-2">
