@@ -73,6 +73,27 @@ on, and before an upgrade that widens what it removes.
 A candidate with an open or hired application, or a document with a legal hold,
 is not anonymized.
 
+Anonymization also revokes open interview invitations and clears the
+candidate's note and time zone, deletes the candidate's single-use links,
+application drafts, job alerts, talent consent entries, import staging rows and
+references to source systems, and removes decision reasons, review notes and the
+text of offer requests. Outcomes, verdicts and dates are kept.
+
+### Talent pool consent
+
+A live talent pool consent postpones automatic anonymization until it expires or
+is withdrawn. It does not postpone or block an erasure request, a legal hold, or
+a deletion that a person asks for. The proof of consent stays in the consent
+records.
+
+### Merging duplicate candidates
+
+A merge moves the duplicate's records to the candidate you keep and revokes the
+single-use links sent to either of them. Consent moves exactly as it was given,
+and the audit log entry of the merge names the grants that came from the
+duplicate. A merge never extends a talent pool consent: a withdrawal on either
+record ends an earlier grant on the other.
+
 Candidates anonymized by an earlier version are cleaned up by later runs, in
 batches. A run stops starting new candidates after about 20 seconds and leaves
 the rest for the next one, so a large backlog takes several runs. When another candidate record or a teammate uses the same email address,
@@ -84,6 +105,29 @@ belong to the other person.
 Candidates have the right to request a copy of their data or request deletion.
 The [candidate portal](/product/candidate-portal) surfaces both controls to
 candidates directly.
+
+The export helps you answer a request. It is not a guarantee of legal
+compliance: check what your law requires and add what Harly does not hold.
+
+### What the export contains
+
+- The profile, applications and answers, files and parsed resume data, tags,
+  consents, talent pool consent entries, and synced messages.
+- Automated evaluations and their evidence, and your team's scorecards, criterion
+  reviews and decisions. Criteria appear with their name and result. Reviewers
+  appear as "team member". Comments, notes, decision reasons and the guidance
+  written for a criterion are not included. When a criteria version has private
+  criteria, the commentary of an automated evaluation is left out as well,
+  because it can repeat that guidance.
+- Interview invitations, offer requests, application drafts, job alerts, the
+  automations that did not run for the candidate, and the source ids of imported
+  records.
+
+While the email of a rejection is still waiting to be sent, the export does not
+reveal the rejection.
+
+Not included: internal notes, tasks, the activity timeline, security logs,
+sign-in secrets and interviewers' calendars.
 
 When a request comes in:
 
@@ -102,8 +146,11 @@ When a request comes in:
     to the requester through a secure channel, not unencrypted email.
 
     **Delete:** From the candidate record, use **Delete candidate**. This
-    removes the record, applications, files, and personal data. It cannot be
-    undone. Confirm the candidate has no active legal hold before proceeding.
+    removes the record, applications, files, and personal data, including queued
+    email, automation and AI copies, application drafts and job alerts. It cannot
+    be undone. Confirm the candidate has no active legal hold before proceeding.
+    The audit log, signature envelopes and events, and the email suppression list
+    are kept and can name the candidate.
   </Step>
   <Step title="Record the outcome">
     Log the request, the action taken, the date, and the member who processed
