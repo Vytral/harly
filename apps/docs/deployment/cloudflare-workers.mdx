@@ -29,6 +29,8 @@ pnpm --filter web check:workers
 
 Run TypeScript validation as a separate command so Webpack can release memory first. Include the typecheck in release CI. The package check enforces Cloudflare’s 64 MiB uncompressed upload limit before deployment.
 
+The build ends with `cloudflare/optimize-bundle.mjs`, which stores code that Next.js repeats only once and replaces build machine paths, so the Worker has the same size from any checkout folder. It needs a Node.js heap of up to 4 GB and stops the build if the OpenNext output is not what it expects. Deploy what `build:workers` produced: running `opennextjs-cloudflare build` on its own skips this step and the result can exceed the limit.
+
 For a new or upgraded target, run the standard Harly migrator from a trusted Node environment with the destination PostgreSQL URL and required Harly runtime variables already in that process environment. This command obtains the same session lock as the container release migrator.
 
 ```bash
