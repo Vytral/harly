@@ -1,0 +1,446 @@
+[
+  {
+    "type": "move_stage",
+    "version": 1,
+    "label": "Move to stage",
+    "requiresPermission": "candidates:move",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "toStageId"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "set_status",
+    "version": 1,
+    "label": "Set status",
+    "requiresPermission": "candidates:edit",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "status"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "ai_score",
+    "version": 1,
+    "label": "Score candidate with AI",
+    "requiresPermission": "candidates:edit",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "score",
+      "recommendation",
+      "evaluationId"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "erase_candidate_data",
+    "version": 1,
+    "label": "Queue candidate data erasure",
+    "requiresPermission": "candidates:delete",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "deletionJobId",
+      "queued",
+      "status"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "add_note",
+    "version": 1,
+    "label": "Add candidate note",
+    "requiresPermission": "collab:write",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "noteId",
+      "candidateId"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "add_tag",
+    "version": 1,
+    "label": "Add candidate tag",
+    "requiresPermission": "candidates:edit",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "label"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "remove_tag",
+    "version": 1,
+    "label": "Remove candidate tag",
+    "requiresPermission": "candidates:edit",
+    "category": "candidate",
+    "effect": "internal_write",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "label"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "request_documents",
+    "version": 1,
+    "label": "Request documents",
+    "requiresPermission": "documents:manage",
+    "category": "documents",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "candidateId",
+      "packageId",
+      "primaryRequestId",
+      "requestIds",
+      "reused"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "generate_document",
+    "version": 1,
+    "label": "Generate document",
+    "requiresPermission": "documents:manage",
+    "category": "documents",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "documentId",
+      "documentVersionId",
+      "applicationId",
+      "candidateId",
+      "reused"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "send_document_for_signature",
+    "version": 1,
+    "label": "Send document for signature",
+    "requiresPermission": "documents:manage",
+    "category": "documents",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId"
+    ],
+    "outputFields": [
+      "documentId",
+      "documentRequestId",
+      "envelopeId",
+      "recipientId"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "schedule_interview",
+    "version": 1,
+    "label": "Schedule interview",
+    "requiresPermission": "interviews:manage",
+    "category": "interviews",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId",
+      "jobId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "scheduledAt",
+      "meetLink"
+    ],
+    "integrationRequirements": [
+      "meeting_provider"
+    ]
+  },
+  {
+    "type": "reschedule_interview",
+    "version": 1,
+    "label": "Reschedule interview",
+    "requiresPermission": "interviews:manage",
+    "category": "interviews",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "interviewId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "scheduledAt",
+      "meetingUrl"
+    ],
+    "integrationRequirements": [
+      "meeting_provider"
+    ]
+  },
+  {
+    "type": "cancel_interview",
+    "version": 1,
+    "label": "Cancel interview",
+    "requiresPermission": "interviews:manage",
+    "category": "interviews",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "interviewId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "status"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "create_offer",
+    "version": 1,
+    "label": "Create offer",
+    "requiresPermission": "offers:manage",
+    "category": "offers",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "offerId",
+      "applicationId",
+      "status"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "send_offer",
+    "version": 1,
+    "label": "Send offer",
+    "requiresPermission": "offers:manage",
+    "category": "offers",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "offerId"
+    ],
+    "outputFields": [
+      "offerId",
+      "status"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "create_task",
+    "version": 1,
+    "label": "Create task",
+    "requiresPermission": "tasks:write",
+    "category": "tasks",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId",
+      "jobId"
+    ],
+    "outputFields": [
+      "taskId"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "send_slack",
+    "version": 1,
+    "label": "Send Slack/Discord message",
+    "requiresPermission": "integrations:manage",
+    "category": "messaging",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider",
+      "queued"
+    ],
+    "integrationRequirements": [
+      "slack"
+    ]
+  },
+  {
+    "type": "send_telegram",
+    "version": 1,
+    "label": "Send Telegram message",
+    "requiresPermission": "integrations:manage",
+    "category": "messaging",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider"
+    ],
+    "integrationRequirements": [
+      "telegram"
+    ]
+  },
+  {
+    "type": "send_discord",
+    "version": 1,
+    "label": "Send Discord message",
+    "requiresPermission": "integrations:manage",
+    "category": "messaging",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider"
+    ],
+    "integrationRequirements": [
+      "discord"
+    ]
+  },
+  {
+    "type": "send_in_app_alert",
+    "version": 1,
+    "label": "Create in-app alert",
+    "requiresPermission": "collab:write",
+    "category": "messaging",
+    "effect": "internal_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "recipientUserId",
+      "notified"
+    ],
+    "integrationRequirements": []
+  },
+  {
+    "type": "send_email",
+    "version": 1,
+    "label": "Send email",
+    "requiresPermission": "collab:write",
+    "category": "messaging",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "outboxId",
+      "queued"
+    ],
+    "integrationRequirements": [
+      "email"
+    ]
+  },
+  {
+    "type": "send_booking_link",
+    "version": 1,
+    "label": "Send booking link",
+    "requiresPermission": "collab:write",
+    "category": "messaging",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId",
+      "applicationId"
+    ],
+    "outputFields": [
+      "outboxId",
+      "bookingUrl",
+      "queued"
+    ],
+    "integrationRequirements": [
+      "cal"
+    ]
+  },
+  {
+    "type": "http_request",
+    "version": 1,
+    "label": "HTTP request",
+    "requiresPermission": "integrations:manage",
+    "category": "integrations",
+    "effect": "external_write",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "status",
+      "body"
+    ],
+    "integrationRequirements": []
+  }
+]

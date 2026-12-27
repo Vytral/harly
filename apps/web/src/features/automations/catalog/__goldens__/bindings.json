@@ -1,0 +1,754 @@
+[
+  {
+    "id": "candidate:firstName",
+    "group": "candidate",
+    "label": "firstName",
+    "example": "firstName",
+    "origin": "Candidate",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidate.firstName"
+    }
+  },
+  {
+    "id": "candidate:lastName",
+    "group": "candidate",
+    "label": "lastName",
+    "example": "lastName",
+    "origin": "Candidate",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidate.lastName"
+    }
+  },
+  {
+    "id": "candidate:email",
+    "group": "candidate",
+    "label": "email",
+    "example": "ada@example.com",
+    "origin": "Candidate",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidate.email"
+    }
+  },
+  {
+    "id": "candidate:location",
+    "group": "candidate",
+    "label": "location",
+    "example": "location",
+    "origin": "Candidate",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidate.location"
+    }
+  },
+  {
+    "id": "candidate:headline",
+    "group": "candidate",
+    "label": "headline",
+    "example": "headline",
+    "origin": "Candidate",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidate.headline"
+    }
+  },
+  {
+    "id": "application:status",
+    "group": "application",
+    "label": "status",
+    "example": "status",
+    "origin": "Application",
+    "binding": {
+      "kind": "trigger",
+      "path": "application.status"
+    }
+  },
+  {
+    "id": "application:currentStageId",
+    "group": "application",
+    "label": "currentStageId",
+    "example": "application_123",
+    "origin": "Application",
+    "binding": {
+      "kind": "trigger",
+      "path": "application.currentStageId"
+    }
+  },
+  {
+    "id": "application:jobId",
+    "group": "application",
+    "label": "jobId",
+    "example": "application_123",
+    "origin": "Application",
+    "binding": {
+      "kind": "trigger",
+      "path": "application.jobId"
+    }
+  },
+  {
+    "id": "application:source",
+    "group": "application",
+    "label": "source",
+    "example": "source",
+    "origin": "Application",
+    "binding": {
+      "kind": "trigger",
+      "path": "application.source"
+    }
+  },
+  {
+    "id": "job:title",
+    "group": "job",
+    "label": "title",
+    "example": "title",
+    "origin": "Job",
+    "binding": {
+      "kind": "trigger",
+      "path": "job.title"
+    }
+  },
+  {
+    "id": "job:department",
+    "group": "job",
+    "label": "department",
+    "example": "department",
+    "origin": "Job",
+    "binding": {
+      "kind": "trigger",
+      "path": "job.department"
+    }
+  },
+  {
+    "id": "job:location",
+    "group": "job",
+    "label": "location",
+    "example": "location",
+    "origin": "Job",
+    "binding": {
+      "kind": "trigger",
+      "path": "job.location"
+    }
+  },
+  {
+    "id": "job:employmentType",
+    "group": "job",
+    "label": "employmentType",
+    "example": "employmentType",
+    "origin": "Job",
+    "binding": {
+      "kind": "trigger",
+      "path": "job.employmentType"
+    }
+  },
+  {
+    "id": "job:workplaceType",
+    "group": "job",
+    "label": "workplaceType",
+    "example": "workplaceType",
+    "origin": "Job",
+    "binding": {
+      "kind": "trigger",
+      "path": "job.workplaceType"
+    }
+  },
+  {
+    "id": "trigger:jobId",
+    "group": "event",
+    "label": "jobId",
+    "example": "trigger_123",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "jobId"
+    }
+  },
+  {
+    "id": "trigger:toStageId",
+    "group": "event",
+    "label": "toStageId",
+    "example": "trigger_123",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "toStageId"
+    }
+  },
+  {
+    "id": "trigger:toStageName",
+    "group": "event",
+    "label": "toStageName",
+    "example": "toStageName",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "toStageName"
+    }
+  },
+  {
+    "id": "trigger:candidateId",
+    "group": "event",
+    "label": "candidateId",
+    "example": "trigger_123",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "candidateId"
+    }
+  },
+  {
+    "id": "trigger:applicationId",
+    "group": "event",
+    "label": "applicationId",
+    "example": "trigger_123",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "applicationId"
+    }
+  },
+  {
+    "id": "trigger:interview.id",
+    "group": "event",
+    "label": "interview.id",
+    "example": "trigger_123",
+    "origin": "Trigger payload",
+    "binding": {
+      "kind": "trigger",
+      "path": "interview.id"
+    }
+  },
+  {
+    "id": "output:a_move_stage:stageId",
+    "group": "earlierStep",
+    "label": "Move to stage · Stage ID",
+    "example": "stg_123",
+    "origin": "Move to stage",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_move_stage",
+      "path": "stageId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_set_status:status",
+    "group": "earlierStep",
+    "label": "Set status · Status",
+    "example": "hired",
+    "origin": "Set status",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_set_status",
+      "path": "status"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_add_tag:label",
+    "group": "earlierStep",
+    "label": "Add tag · Tag",
+    "example": "onboarding",
+    "origin": "Add tag",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_add_tag",
+      "path": "label"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_remove_tag:label",
+    "group": "earlierStep",
+    "label": "Remove tag · Removed tag",
+    "example": "onboarding",
+    "origin": "Remove tag",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_remove_tag",
+      "path": "label"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_request_documents:primaryRequestId",
+    "group": "earlierStep",
+    "label": "Request documents · Uploaded request ID",
+    "example": "req_123",
+    "origin": "Request documents",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_request_documents",
+      "path": "primaryRequestId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_request_documents:packageId",
+    "group": "earlierStep",
+    "label": "Request documents · Document package ID",
+    "example": "pkg_123",
+    "origin": "Request documents",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_request_documents",
+      "path": "packageId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_generate_document:documentId",
+    "group": "earlierStep",
+    "label": "Generate document · Generated document ID",
+    "example": "doc_123",
+    "origin": "Generate document",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_generate_document",
+      "path": "documentId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_generate_document:documentVersionId",
+    "group": "earlierStep",
+    "label": "Generate document · Document version ID",
+    "example": "ver_123",
+    "origin": "Generate document",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_generate_document",
+      "path": "documentVersionId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_document_for_signature:documentId",
+    "group": "earlierStep",
+    "label": "Send for signature · Signed document ID",
+    "example": "doc_123",
+    "origin": "Send for signature",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_document_for_signature",
+      "path": "documentId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_document_for_signature:envelopeId",
+    "group": "earlierStep",
+    "label": "Send for signature · Signature envelope ID",
+    "example": "env_123",
+    "origin": "Send for signature",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_document_for_signature",
+      "path": "envelopeId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_email:outboxId",
+    "group": "earlierStep",
+    "label": "Send email · Queued email ID",
+    "example": "mail_123",
+    "origin": "Send email",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_email",
+      "path": "outboxId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_booking_link:outboxId",
+    "group": "earlierStep",
+    "label": "Send booking link · Queued email ID",
+    "example": "mail_123",
+    "origin": "Send booking link",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_booking_link",
+      "path": "outboxId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_booking_link:bookingUrl",
+    "group": "earlierStep",
+    "label": "Send booking link · Booking URL",
+    "example": "https://cal.example.com/book",
+    "origin": "Send booking link",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_booking_link",
+      "path": "bookingUrl"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_slack:provider",
+    "group": "earlierStep",
+    "label": "Send chat message · Chat provider",
+    "example": "slack",
+    "origin": "Send chat message",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_slack",
+      "path": "provider"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_slack:queued",
+    "group": "earlierStep",
+    "label": "Send chat message · Queued",
+    "example": "true",
+    "origin": "Send chat message",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_slack",
+      "path": "queued"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_telegram:provider",
+    "group": "earlierStep",
+    "label": "Send Telegram · Chat provider",
+    "example": "telegram",
+    "origin": "Send Telegram",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_telegram",
+      "path": "provider"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_discord:provider",
+    "group": "earlierStep",
+    "label": "Send Discord · Chat provider",
+    "example": "discord",
+    "origin": "Send Discord",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_discord",
+      "path": "provider"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_in_app_alert:recipientUserId",
+    "group": "earlierStep",
+    "label": "Create in-app alert · Recipient user ID",
+    "example": "usr_123",
+    "origin": "Create in-app alert",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_in_app_alert",
+      "path": "recipientUserId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_in_app_alert:notified",
+    "group": "earlierStep",
+    "label": "Create in-app alert · Notified",
+    "example": "true",
+    "origin": "Create in-app alert",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_in_app_alert",
+      "path": "notified"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_schedule_interview:interviewId",
+    "group": "earlierStep",
+    "label": "Schedule interview · Interview ID",
+    "example": "int_123",
+    "origin": "Schedule interview",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_schedule_interview",
+      "path": "interviewId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_schedule_interview:meetLink",
+    "group": "earlierStep",
+    "label": "Schedule interview · Meeting link",
+    "example": "https://meet.example.com/abc",
+    "origin": "Schedule interview",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_schedule_interview",
+      "path": "meetLink"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_reschedule_interview:interviewId",
+    "group": "earlierStep",
+    "label": "Reschedule interview · Interview ID",
+    "example": "int_123",
+    "origin": "Reschedule interview",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_reschedule_interview",
+      "path": "interviewId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_reschedule_interview:meetingUrl",
+    "group": "earlierStep",
+    "label": "Reschedule interview · Meeting link",
+    "example": "https://meet.example.com/abc",
+    "origin": "Reschedule interview",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_reschedule_interview",
+      "path": "meetingUrl"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_cancel_interview:interviewId",
+    "group": "earlierStep",
+    "label": "Cancel interview · Canceled interview ID",
+    "example": "int_123",
+    "origin": "Cancel interview",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_cancel_interview",
+      "path": "interviewId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_create_offer:offerId",
+    "group": "earlierStep",
+    "label": "Create offer · Offer ID",
+    "example": "offer_123",
+    "origin": "Create offer",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_create_offer",
+      "path": "offerId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_send_offer:offerId",
+    "group": "earlierStep",
+    "label": "Send offer · Sent offer ID",
+    "example": "offer_123",
+    "origin": "Send offer",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_send_offer",
+      "path": "offerId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_create_task:taskId",
+    "group": "earlierStep",
+    "label": "Create task · Task ID",
+    "example": "tsk_123",
+    "origin": "Create task",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_create_task",
+      "path": "taskId"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_erase_candidate_data:result",
+    "group": "earlierStep",
+    "label": "Erase candidate data · Result",
+    "example": "ok",
+    "origin": "Erase candidate data",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_erase_candidate_data",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_http_request:status",
+    "group": "earlierStep",
+    "label": "HTTP request · HTTP status",
+    "example": "200",
+    "origin": "HTTP request",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_http_request",
+      "path": "status"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_http_request:body",
+    "group": "earlierStep",
+    "label": "HTTP request · Response body",
+    "example": "{\"ok\":true}",
+    "origin": "HTTP request",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_http_request",
+      "path": "body"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_ai_score:result",
+    "group": "earlierStep",
+    "label": "AI evaluation · Result",
+    "example": "ok",
+    "origin": "AI evaluation",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_ai_score",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_ai_summarize:result",
+    "group": "earlierStep",
+    "label": "AI: summarize · Result",
+    "example": "ok",
+    "origin": "AI: summarize",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_ai_summarize",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:a_ai_decide:result",
+    "group": "earlierStep",
+    "label": "AI: decide · Result",
+    "example": "ok",
+    "origin": "AI: decide",
+    "binding": {
+      "kind": "output",
+      "nodeId": "a_ai_decide",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:c:result",
+    "group": "earlierStep",
+    "label": "Condition rule · Result",
+    "example": "ok",
+    "origin": "Condition rule",
+    "binding": {
+      "kind": "output",
+      "nodeId": "c",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:d:result",
+    "group": "earlierStep",
+    "label": "Wait · Result",
+    "example": "ok",
+    "origin": "Wait",
+    "binding": {
+      "kind": "output",
+      "nodeId": "d",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:p:result",
+    "group": "earlierStep",
+    "label": "Approval · Result",
+    "example": "ok",
+    "origin": "Approval",
+    "binding": {
+      "kind": "output",
+      "nodeId": "p",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:w:result",
+    "group": "earlierStep",
+    "label": "Wait for event · Result",
+    "example": "ok",
+    "origin": "Wait for event",
+    "binding": {
+      "kind": "output",
+      "nodeId": "w",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  },
+  {
+    "id": "output:x:result",
+    "group": "earlierStep",
+    "label": "Wait for event · Result",
+    "example": "ok",
+    "origin": "Wait for event",
+    "binding": {
+      "kind": "output",
+      "nodeId": "x",
+      "path": "result"
+    },
+    "disabled": true,
+    "reason": "This step is on another branch, so it may not have run."
+  }
+]
