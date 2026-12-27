@@ -224,20 +224,17 @@ function readsPersonalData(filter: CandidateFilter, registry: readonly Candidate
 }
 
 /**
- * Predicates over `candidates` for a filter. Workspace and role scope come
- * first and are always present. Callers check `candidates:view`.
+ * What the filter itself asks about a candidate, without who may see whom. Only
+ * for a list with its own visibility rule (the talent pool), which adds that
+ * rule, the workspace and the live-record check itself.
  */
-export function candidateFilterSql(
+export function candidatePredicates(
   actor: WorkspaceSearchActor,
   filter: CandidateFilter,
   registry: readonly CandidateFilterField[] = candidateFilterFields,
 ): SQL[] {
   const joins = applicationJoins(actor);
   const predicates: (SQL | undefined)[] = [
-    eq(candidates.workspaceId, actor.workspaceId),
-    isNull(candidates.deletedAt),
-    // A restricted actor only sees candidates with an application in scope.
-    candidateScopeSql(actor, candidates.id),
     readsPersonalData(filter, registry) ? isNull(candidates.anonymizedAt) : undefined,
     filter.q?.trim() ? textSql(actor, filter.q) : undefined,
     hasApplicationFilters(filter) ||
@@ -285,4 +282,25 @@ export function candidateFilterSql(
     ...fieldPredicates(actor, filter, "candidate", registry),
   ];
   return predicates.filter((predicate): predicate is SQL => Boolean(predicate));
+}
+
+/**
+ * Predicates over `candidates` for a filter. Workspace and role scope come
+ * first and are always present. Callers check `candidates:view`.
+ */
+export function candidateFilterSql(
+  actor: WorkspaceSearchActor,
+  filter: CandidateFilter,
+  registry: readonly CandidateFilterField[] = candidateFilterFields,
+): SQL[] {
+  const visible: (SQL | undefined)[] = [
+    eq(candidates.workspaceId, actor.workspaceId),
+    isNull(candidates.deletedAt),
+    // A restricted actor only sees candidates with an application in scope.
+    candidateScopeSql(actor, candidates.id),
+  ];
+  return [
+    ...visible.filter((predicate): predicate is SQL => Boolean(predicate)),
+    ...candidatePredicates(actor, filter, registry),
+  ];
 }

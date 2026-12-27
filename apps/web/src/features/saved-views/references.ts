@@ -58,7 +58,7 @@ const PARAMS: Record<SavedViewSurface, Record<string, Lookup>> = {
     reason: "reason",
   },
   tasks: { owner: "owner" },
-  pool: { tag: "tag", skill: "skill" },
+  pool: { tag: "tag", skill: "skill", role: "role" },
 };
 
 /** Words the filters understand by themselves. */

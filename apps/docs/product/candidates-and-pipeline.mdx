@@ -642,7 +642,9 @@ When Harly shows possible duplicates on a candidate, a user with the
 fold the other profile into the one they're viewing (or the reverse, with
 **Keep ... instead**). The dialog first shows what moves, and asks you to choose
 a value for every profile field where the two profiles disagree. Skills are
-combined, and gaps in one profile are filled from the other.
+combined, and gaps in one profile are filled from the other. It also shows both
+records side by side and what will be lost, such as the duplicate's portal
+sessions, emailed links and open booking invitations.
 
 Everything the duplicate has moves to the survivor in one step: applications
 with their offers, interviews and scorecards, notes, files, messages and email
@@ -651,7 +653,10 @@ details, talent pool entries, referrals and documents. Harly refuses the merge,
 and tells you why, when:
 
 - both candidates have an application to the same job that is active or hired;
-- either has an open privacy request, or has already been anonymized;
+- either has an open privacy request or deletion, or has already been anonymized;
+- a document or signature of either is under a legal hold that was not released;
+- a background action still has one of them left to do;
+- a rejection email for either has not been sent yet (merge once it has);
 - you can't see one of them, or one of them has applications on jobs outside
   your role's scope.
 
@@ -663,14 +668,39 @@ the consent and privacy records move to the survivor and are kept. The other
 email address is not kept as an alias. A merge cannot be undone, and it's
 recorded on the survivor's timeline and in the audit log.
 
+### The Duplicates tab
+
+**Candidates → Duplicates** (needs `candidates:edit`) lists pairs that share an
+email address, phone number, LinkedIn or GitHub profile, or full name, and says
+which. Pairs with a shared email, phone or profile come first. **Not the same
+person** removes a pair for good; **Review merge** (needs `candidates:delete`
+too) opens the merge preview. The list shows at most 100 pairs; more appear as
+you work through them. Deleted and anonymized records are never listed, and a
+role limited to some jobs only compares the candidates it can see.
+
 ## Talent pool
 
 Candidates you want to revisit later can be kept in the talent pool rather than
 left in a closed job. Add them with a tag and a note describing why, and respect
 the retention period recorded in your [privacy settings](/security/privacy).
-The **Talent pool** list can be filtered by text, source and tag (several values
-at once); the filters are in the page address, and **Load more** brings the next
-candidates.
+The **Talent pool** list can be filtered by text, how the person entered the
+pool, consent, tag (any or all), applied role, application status, "last
+contacted before" and referrals; several values at once where it makes sense. The
+filters are in the page address, so you can save them as a view and share it with
+your team. **Load more** brings the next candidates.
+
+Select people, or choose **Select all** to act on everyone who matches, up to
+10,000 at a time, in the background:
+
+- **Email** (needs `collab:write`). Anyone whose talent pool consent expired or
+  was withdrawn is left out, and the review says how many. People who were never
+  asked for consent are not left out; filter by **Consent** if your policy
+  requires it. Consent is checked again when each email is queued.
+- **Add tag** and **Remove from talent pool** (need `candidates:edit`). Removing
+  keeps the candidate; you can add them again.
+- **Assign to job**, for up to 50 selected people.
+
+Those rows are marked **Consent ended**. Anonymized people never appear.
 
 ## Import candidates
 
