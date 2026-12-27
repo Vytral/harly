@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, KanbanSquare, Pencil } from "lucide-react";
+import { ArrowLeft, ExternalLink, KanbanSquare, ListChecks, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
@@ -261,6 +261,12 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
                   <JobShareButton url={publicUrl} title={job.title} workspaceSlug={workspace.slug} slug={job.slug} />
                 </>
               ) : null}
+              <Button asChild variant="outline" size="sm" className="w-full justify-start">
+                <Link href={`/dashboard/jobs/${job.id}/criteria` as Route}>
+                  <ListChecks className="size-4" />
+                  {t("criteria")}
+                </Link>
+              </Button>
               <JobStatusActions
                 job={job}
                 canPublish={canPublish}
