@@ -42,6 +42,15 @@ export type AssignOwnerInput = {
   ownerId: string | null;
   /** Set when a workflow step makes the change. */
   automationParentRunId?: string;
+  /** Default true. A bulk run sends one notice itself. */
+  notifyOwner?: boolean;
+  /** No per-application chat notice. */
+  quiet?: boolean;
+  /** Writes committed with the change; sees each application and its previous owner. */
+  inTransaction?: (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    changed: ReadonlyArray<{ id: string; ownerId: string | null }>,
+  ) => Promise<void>;
 };
 
 export type AssignOwnerResult = {
@@ -156,6 +165,7 @@ export async function assignApplicationOwners(
         .filter((row) => previous.get(row.id) !== input.ownerId)
         .map((row) => ({ ...row, ownerId: previous.get(row.id) ?? null }));
       if (changing.length === 0) return;
+      await input.inTransaction?.(tx, changing);
 
       await tx
         .update(applications)
@@ -201,7 +211,7 @@ export async function assignApplicationOwners(
 
       // Tell the new owner, never the person assigning to themselves, and only
       // about the applications they may open.
-      if (input.ownerId && input.ownerId !== input.actorUserId) {
+      if (input.notifyOwner !== false && input.ownerId && input.ownerId !== input.actorUserId) {
         const notice = {
           workspaceId: input.workspaceId,
           actorUserId: input.actorUserId,
@@ -255,6 +265,7 @@ export async function assignApplicationOwners(
   if (changing.length > 0) {
     await publishRecordEvents(events, {
       automationParentRunId: input.automationParentRunId,
+      quiet: input.quiet,
     });
     await logAuditEvent({
       workspaceId: input.workspaceId,

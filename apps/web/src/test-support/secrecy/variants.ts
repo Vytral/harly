@@ -57,6 +57,27 @@ const reject = (world: World, emailDelayHours: 1 | 4 | 24 = 24) =>
     rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours },
   });
 
+/** The same rejection made by a background run over a selection, then its undo. */
+async function bulkReject(world: World) {
+  const { memberActor } = await import("@/features/bulk/actor");
+  const { previewBulk, startBulk } = await import("@/features/bulk/service");
+  const { runBulkTick } = await import("@/features/bulk/worker");
+  const actor = (await memberActor(world.workspaceId, world.userId))!;
+  const params = { action: "reject", reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours: 24 };
+  const preview = await previewBulk(actor, { params, selection: { kind: "ids", applicationIds: [world.ids.application] } });
+  if (!preview.ok) throw new Error(preview.error);
+  const started = await startBulk(actor, {
+    params,
+    ids: preview.value.ids,
+    versions: preview.value.versions,
+    idempotencyKey: `secrecy-${world.workspaceId}`,
+  });
+  if (!started.ok) throw new Error(started.error);
+  await runBulkTick({ operationId: started.value.operationId });
+  await settle();
+  return { actor, operationId: started.value.operationId };
+}
+
 const pipelineRejection = (world: World) =>
   and(eq(emailOutbox.workspaceId, world.workspaceId), eq(emailOutbox.kind, "pipeline.rejected"));
 
@@ -163,6 +184,21 @@ export const variants: Variant[] = [
         reason: "the open link is revoked when the notice was due, so it is neither reminded nor expired",
       },
     ],
+  },
+  { name: "held, rejected by a background run", rejected: async (world) => void (await bulkReject(world)), told: true, phases: TOLD },
+  {
+    name: "background rejection undone",
+    rejected: async (world) => {
+      const { actor, operationId } = await bulkReject(world);
+      const { undoBulk } = await import("@/features/bulk/service");
+      const { runBulkTick } = await import("@/features/bulk/worker");
+      const undone = await undoBulk(actor, operationId);
+      if (!undone.ok) throw new Error(undone.error);
+      await runBulkTick({ operationId: undone.value.operationId });
+      await settle();
+    },
+    told: false,
+    phases: ["held", "swept"],
   },
   {
     name: "rejection undone",

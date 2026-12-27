@@ -28,6 +28,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
 - Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
+- Actions on many people: move, reject, set the owner, tag, add to the talent pool or email up to 10,000 people, including everyone who matches a filter. You review it first, see its progress, can stop it, get the reason for each person left out, and can undo moves and rejections until an email has gone out.
 - Saved views can be shared with the team, duplicated and set as your default, and now cover Tasks and Talent pool. A shared view never shows more than its reader could already see.
 - Per-job scoring criteria, with drafts, versions, private criteria, suggestions and a preview on past or made-up applications.
 - Evaluations show the evidence behind each criterion. A person can confirm or change a verdict with a note, and the reviewed score appears next to the automatic one.
@@ -65,7 +66,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
-- **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
+- **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
 - **Existing candidate portals change after the upgrade:** the confirmation email has a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
 - Interviewers who still owe feedback no longer see the automatic score of that application while blind feedback is on. People who can edit the job are exempt.
 - Every score is shown with its evidence coverage as a separate figure, also in the API, MCP, webhooks and automations. Below half of the criteria weight there is no score, and the reason is given. Missing information is never counted against a candidate.
@@ -73,6 +74,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
+- An action on many people notifies the team once instead of once per person. Webhooks and automations still get every change. Bulk email leaves out anyone whose rejection has not reached them yet.
 - Imports no longer start automations or webhooks unless you turn that on for the import.
 - **Import candidates** opens a page instead of a side panel, and CSV files can hold up to 50,000 rows (20 MB). Imported people do not count as new applicants until someone moves them. Reports still include them.
 - A talent pool consent that is still valid postpones automatic anonymization.

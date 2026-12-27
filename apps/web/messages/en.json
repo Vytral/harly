@@ -5261,7 +5261,7 @@
         "previewStale": "You changed the email after this preview. Preview it again to send.",
         "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
         "skippedSample": "{count} sample candidates skipped.",
-        "skippedSuppressed": "{count} skipped because their address bounced or opted out.",
+        "skippedSuppressed": "{count} skipped because they cannot be emailed right now.",
         "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {
@@ -13001,6 +13001,127 @@
         "keptReason": "Kept: {reason}",
         "keptTitle": "Kept by the undo"
       }
+    },
+    "bulk": {
+      "actions": {
+        "move": "Move to stage",
+        "reject": "Reject",
+        "owner": "Set owner",
+        "tag": "Add tag",
+        "pool": "Add to talent pool",
+        "email": "Email"
+      },
+      "dialog": {
+        "chooseHint": "Nothing changes until you have reviewed it.",
+        "reviewHint": "This runs in the background. You can stop it while it runs.",
+        "review": "Review",
+        "back": "Back",
+        "cancel": "Cancel",
+        "loading": "Loading…",
+        "stage": "Stage",
+        "chooseStage": "Choose a stage",
+        "owner": "Owner",
+        "chooseOwner": "Choose a person",
+        "noOwner": "No owner",
+        "tag": "Tag",
+        "reason": "Reason",
+        "chooseReason": "Choose a reason",
+        "note": "Internal note (optional)",
+        "sendEmail": "Email the candidates",
+        "template": "Email template",
+        "builtIn": "Harly's built-in email",
+        "startFromTemplate": "Start from a template",
+        "chooseTemplate": "Choose a template",
+        "subject": "Subject",
+        "message": "Message",
+        "variablesHint": "Variables such as {example} are filled in for each person.",
+        "eligible": "Applies to {eligible, number} of {total, number} selected",
+        "skipped": "{count, number} left out: {reason}",
+        "show": "Show names",
+        "andMore": "and {count, number} more",
+        "includeSentOffers": "Also reject the {count, plural, one {# person} other {# people}} with a sent offer. Their offer is withdrawn.",
+        "emailCandidates": "Email {count, plural, one {# candidate} other {# candidates}}",
+        "emailSend": "{count, plural, one {# candidate is emailed, at most once.} other {# candidates are emailed, each at most once.}}",
+        "emailNone": "Nobody is emailed.",
+        "emailDelay": "Emails leave after {hours, plural, one {# hour} other {# hours}}.",
+        "emailBlocked": "{count, plural, one {# address is blocked and will not receive it.} other {# addresses are blocked and will not receive it.}}",
+        "interviews": "{count, plural, one {# upcoming interview is canceled.} other {# upcoming interviews are canceled.}}",
+        "busy": "{count, plural, one {# person is} other {# people are}} also in another action that is still running.",
+        "sampleFor": "Email for {name}",
+        "title": {
+          "move": "Move to another stage",
+          "reject": "Reject applications",
+          "owner": "Set owner",
+          "tag": "Add a tag",
+          "pool": "Add to talent pool",
+          "email": "Email candidates"
+        },
+        "confirm": {
+          "move": "Move {count, plural, one {# application} other {# applications}}",
+          "reject": "Reject {count, plural, one {# application} other {# applications}}",
+          "owner": "Set owner on {count, plural, one {# application} other {# applications}}",
+          "tag": "Tag {count, plural, one {# person} other {# people}}",
+          "pool": "Add {count, plural, one {# person} other {# people}}",
+          "email": "Email {count, plural, one {# person} other {# people}}"
+        }
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do this.",
+        "invalidInput": "Check the details and try again.",
+        "tooMany": "This takes at most 10,000 people at a time. Narrow the filter.",
+        "nothingToDo": "There is nobody this applies to.",
+        "noEmailSender": "Email is not set up for this workspace.",
+        "variableUnavailable": "The message uses a variable that a bulk email cannot fill in.",
+        "notFound": "That action is no longer available.",
+        "emailSent": "Undo is not possible: an email has already been sent.",
+        "generic": "Something went wrong. Try again."
+      },
+      "reason": {
+        "notFound": "no longer available to you",
+        "noApplication": "no application",
+        "anonymized": "data erased",
+        "merged": "merged into another profile",
+        "changed": "changed since you reviewed it",
+        "closed": "application already closed",
+        "alreadyRejected": "already rejected",
+        "alreadyThere": "already in that stage",
+        "otherJob": "in another job",
+        "sentOffer": "has a sent offer",
+        "sentOfferDelay": "has a sent offer, so the email cannot be delayed",
+        "signingOffer": "has an offer out for signature: reject them one at a time",
+        "alreadyOwner": "already the owner",
+        "ownerNoAccess": "the new owner cannot see that job",
+        "alreadyTagged": "already has the tag",
+        "alreadyInPool": "already in the talent pool",
+        "cannotEmail": "cannot be emailed right now",
+        "missingValue": "a variable in the message has no value",
+        "sameCandidate": "another application of theirs is included",
+        "emailSent": "an email has already been sent",
+        "notAllowed": "you are no longer allowed to do this",
+        "canceled": "stopped before this one",
+        "invalidStage": "that stage is no longer available",
+        "emailRule": "stage emails are turned off",
+        "conflict": "changed at the same moment by someone else",
+        "error": "could not be completed"
+      },
+      "runs": {
+        "region": "Background actions",
+        "label": {
+          "move": "Moving applications",
+          "reject": "Rejecting applications",
+          "owner": "Setting owners",
+          "tag": "Adding a tag",
+          "pool": "Adding to talent pool",
+          "email": "Emailing candidates",
+          "undo": "Undoing"
+        },
+        "finished": "{done, number} done, {skipped, number} left out, {failed, number} failed",
+        "stopped": "Stopped. {done, number} done, {skipped, number} left out, {failed, number} failed",
+        "view": "View results",
+        "dismiss": "Dismiss: {action}",
+        "undoHint": "Undo puts applications back. It does not restore withdrawn offers or canceled interviews.",
+        "undoEmailSent": "Undo is not possible because an email has already been sent."
+      }
     }
   },
   "labels": {
@@ -15099,6 +15220,12 @@
       "candidateResumeUpdated": {
         "title": "New resume from {name}",
         "body": "Existing evaluations were not run again."
+      },
+      "bulkFinished": {
+        "title": "Bulk action finished: {done} of {total} done"
+      },
+      "bulkApplicationsUpdated": {
+        "title": "{actorName} updated several applications for {jobTitle}"
       },
       "interviewNoTimesLeft": {
         "title": "No times left for {candidateName}",
