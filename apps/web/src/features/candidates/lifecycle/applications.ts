@@ -5,7 +5,6 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   applicationAnswers,
   applicationQuestions,
-  applications,
   db,
 } from "@harly/db";
 

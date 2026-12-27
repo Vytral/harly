@@ -71,7 +71,7 @@
    "other: kept"
   ],
   "automation_ai_jobs": [
-   "mine: updated error=null input={} result=null",
+   "mine: updated error=null input={} result=null status=\"cancelled\"",
    "other: kept"
   ],
   "automation_ai_proposals": [

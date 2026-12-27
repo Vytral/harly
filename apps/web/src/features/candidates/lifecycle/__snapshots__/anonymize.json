@@ -10,7 +10,7 @@
  ],
  "tables": {
   "activity_events": [
-   "mine: inserted entity_id=\"mine.candidate\" entity_type=\"candidate\" metadata={\"reason\":\"data_retention\",\"thresholdMonths\":12,\"documentsDeleted\":1,\"redactionVersion\":3} type=\"candidate.anonymized\" workspace_id=\"WS\"",
+   "mine: inserted entity_id=\"mine.candidate\" entity_type=\"candidate\" metadata={\"reason\":\"data_retention\",\"retainedReasons\":{},\"thresholdMonths\":12,\"documentsDeleted\":1,\"redactionVersion\":3,\"documentsRetained\":0} type=\"candidate.anonymized\" workspace_id=\"WS\"",
    "mine: updated metadata={\"noteId\":\"mine.note\"}",
    "mine: updated metadata={} x2",
    "other: kept x3"
@@ -70,7 +70,7 @@
    "other: kept"
   ],
   "automation_ai_jobs": [
-   "mine: updated error=null input={} result=null",
+   "mine: updated error=null input={} result=null status=\"cancelled\"",
    "other: kept"
   ],
   "automation_ai_proposals": [

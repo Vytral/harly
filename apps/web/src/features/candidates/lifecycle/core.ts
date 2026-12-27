@@ -5,7 +5,6 @@ import { and, eq } from "drizzle-orm";
 import { candidates } from "@harly/db";
 
 import { handled, type CandidateLifecycle, type Executor, type CandidateRef } from "./contract";
-import { workspaceStorageKeyFromUrl } from "./storage-key";
 
 async function avatarOf(executor: Executor, ref: CandidateRef) {
   const [row] = await executor

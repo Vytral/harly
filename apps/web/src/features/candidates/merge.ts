@@ -45,7 +45,7 @@ import {
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
 import type { PersistedDomainEvent } from "@/server/events/emit";
-import { persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
+import { publishRecordEvents } from "@/server/events/record-events";
 
 import {
   conflictingFields,

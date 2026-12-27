@@ -114,6 +114,7 @@
    "gaps": [],
    "criteria": [],
    "usedResume": false,
+   "inputWarnings": null,
    "createdAt": "<time>",
    "updatedAt": "<time>"
   }
