@@ -132,6 +132,16 @@ export const variants: Variant[] = [
     phases: ["held", "swept"],
   },
   {
+    name: "rejected again after an undo",
+    rejected: async (world) => {
+      await reject(world);
+      await transition(world, { kind: "reactivate", sendEmail: false });
+      await reject(world);
+    },
+    told: true,
+    phases: ["held", "before", "after"],
+  },
+  {
     name: "second application",
     world: { secondApplication: true },
     rejected: (world) => reject(world),

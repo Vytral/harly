@@ -42,13 +42,17 @@ type NoticeRow = {
   application_status: string;
 };
 
+/** The shared connection, or the transaction of a change in progress. */
+type Executor = Pick<typeof db, "execute">;
+
 /** The delayed email of each rejected application, if its rejection had one. */
 export async function rejectionNotices(
   workspaceId: string,
   applicationIds: readonly string[],
+  executor: Executor = db,
 ): Promise<Map<string, NoticeRow>> {
   if (applicationIds.length === 0) return new Map();
-  const notices = (await db.execute(sql`
+  const notices = (await executor.execute(sql`
     select e."entity_id" as "application_id",
       case
         when o."status" = 'sent' then false
@@ -86,6 +90,62 @@ export async function rejectionNotices(
 }
 
 /**
+ * The "last update" the candidate keeps seeing on applications whose rejection
+ * was undone before they heard of it, for as long as nothing else changed them.
+ */
+async function datesBeforeUndoneRejections(
+  workspaceId: string,
+  rows: readonly PortalApplicationState[],
+  executor: Executor = db,
+): Promise<Map<string, Date>> {
+  if (rows.length === 0) return new Map();
+  const undone = (await executor.execute(sql`
+    select "entity_id" as "application_id",
+      "metadata"->>'undoneAt' as "undone_at",
+      "metadata"->>'candidateUpdatedAt' as "candidate_updated_at"
+    from "activity_events"
+    where "workspace_id" = ${workspaceId}
+      and "entity_type" = 'application'
+      and "type" = 'application.reactivated'
+      and "entity_id" in (${sql.join(rows.map((row) => sql`${row.id}::uuid`), sql`, `)})
+      and "metadata"->>'undoneAt' is not null
+  `)) as unknown as Array<{ application_id: string; undone_at: string; candidate_updated_at: string }>;
+  const updatedAt = new Map(rows.map((row) => [row.id, row.updatedAt.getTime()]));
+  return new Map(
+    undone
+      .filter((entry) => updatedAt.get(entry.application_id) === Date.parse(entry.undone_at))
+      .map((entry) => [entry.application_id, new Date(entry.candidate_updated_at)]),
+  );
+}
+
+/** The application's "last update" as the candidate currently sees it, before a change to it. */
+export async function updatedAtTheCandidateSees(
+  workspaceId: string,
+  application: PortalApplicationState,
+  executor: Executor,
+): Promise<Date> {
+  const dates = await datesBeforeUndoneRejections(workspaceId, [application], executor);
+  return dates.get(application.id) ?? application.updatedAt;
+}
+
+/**
+ * To note on the reactivation that undoes a rejection, when the candidate has
+ * not heard of it and the application returns to the stage it was in: the date
+ * to keep showing them. Null otherwise.
+ */
+export async function dateToRestoreOnUndo(
+  workspaceId: string,
+  application: PortalApplicationState,
+  toStageId: string | null,
+  executor: Executor,
+): Promise<Date | null> {
+  const notice = (await rejectionNotices(workspaceId, [application.id], executor)).get(application.id);
+  if (!notice?.held) return null;
+  const stageBefore = notice.stage_changed ? notice.from_stage_id : application.currentStageId;
+  return stageBefore === toStageId ? new Date(notice.previous_updated_at) : null;
+}
+
+/**
  * The applications as the candidate may see them. Pass every portal read of an
  * application's status, stage or last update through this.
  */
@@ -97,9 +157,15 @@ export async function asCandidateSees<T extends PortalApplicationState>(
     workspaceId,
     rows.filter((row) => row.status === "rejected").map((row) => row.id),
   );
-  if (byApplication.size === 0) return [...rows];
+  const restored = await datesBeforeUndoneRejections(
+    workspaceId,
+    rows.filter((row) => row.status === "active"),
+  );
+  if (byApplication.size === 0 && restored.size === 0) return [...rows];
 
   return rows.map((row) => {
+    const before = restored.get(row.id);
+    if (before) return { ...row, updatedAt: before };
     const notice = byApplication.get(row.id);
     if (!notice || row.status !== "rejected") return row;
     if (!notice.held) {
