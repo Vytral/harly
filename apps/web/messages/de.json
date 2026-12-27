@@ -14599,6 +14599,7 @@
         "candidateNotFoundInTrash": "Kandidat im Papierkorb nicht gefunden.",
         "legalHoldBlocksErase": "Für diesen Kandidaten liegen Dokumente unter rechtlicher Aufbewahrungspflicht vor. Er kann noch nicht gelöscht werden.",
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
+        "eraseBusy": "Für diese Person läuft noch eine Automatisierung. Versuchen Sie es in einigen Minuten erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
         "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",

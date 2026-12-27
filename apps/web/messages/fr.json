@@ -14599,6 +14599,7 @@
         "candidateNotFoundInTrash": "Candidat introuvable dans la corbeille.",
         "legalHoldBlocksErase": "Ce candidat a des documents sous blocage juridique et ne peut pas encore être effacé.",
         "eraseStorageFailed": "Impossible d’effacer tous les fichiers stockés du candidat. Réessayez.",
+        "eraseBusy": "Une automatisation est encore en cours pour ce candidat. Réessayez dans quelques minutes.",
         "signatureProviderUnreachable": "Impossible de joindre le prestataire de signature externe. Réessayez.",
         "cancelSignatureFailed": "Impossible d’annuler toutes les demandes de signature externes. Réessayez.",
         "cancelInterviewFailed": "Impossible d’annuler toutes les ressources d’entretien externes. Réessayez.",

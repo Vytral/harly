@@ -497,9 +497,22 @@ export async function clearExtendedCandidateData(
       .set({ simulation: null, updatedAt: keep(automationAiProposals.updatedAt) })
       .where(stillMentions("automationAiProposals"));
   }
-  if (matches.workflowRuns.length > 0) {
-    await clearAutomationRuns(tx, ref, terms, stillMentions("workflowRuns"));
-  }
+  // Also the runs that say in their subject columns who they are about.
+  await clearAutomationRuns(
+    tx,
+    ref,
+    terms,
+    or(
+      matches.workflowRuns.length > 0 ? stillMentions("workflowRuns") : undefined,
+      and(
+        eq(workflowRuns.workspaceId, workspaceId),
+        or(
+          eq(workflowRuns.candidateId, candidateId),
+          applicationIds.length > 0 ? inArray(workflowRuns.applicationId, [...applicationIds]) : undefined,
+        ),
+      ),
+    )!,
+  );
   // The sender's id for an inbound webhook can be their address.
   if (person.emails.length > 0) {
     await tx

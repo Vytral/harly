@@ -14599,6 +14599,7 @@
         "candidateNotFoundInTrash": "No se encontró el candidato en la papelera.",
         "legalHoldBlocksErase": "Este candidato tiene documentos bajo retención legal y todavía no se pueden borrar.",
         "eraseStorageFailed": "No se pudieron borrar todos los archivos almacenados del candidato. Inténtalo de nuevo.",
+        "eraseBusy": "Todavía se está ejecutando una automatización sobre este candidato. Vuelve a intentarlo en unos minutos.",
         "signatureProviderUnreachable": "No se pudo conectar con el proveedor de firma externo. Inténtalo de nuevo.",
         "cancelSignatureFailed": "No se pudieron cancelar todas las solicitudes de firma externas. Inténtalo de nuevo.",
         "cancelInterviewFailed": "No se pudieron cancelar todos los recursos de entrevista externos. Inténtalo de nuevo.",

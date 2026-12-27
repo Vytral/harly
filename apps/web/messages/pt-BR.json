@@ -14599,6 +14599,7 @@
         "candidateNotFoundInTrash": "Candidato não encontrado na lixeira.",
         "legalHoldBlocksErase": "Este candidato tem documentos sob retenção legal e ainda não pode ser apagado.",
         "eraseStorageFailed": "Não foi possível apagar todos os arquivos armazenados do candidato. Tente novamente.",
+        "eraseBusy": "Uma automação ainda está em execução para este candidato. Tente novamente em alguns minutos.",
         "signatureProviderUnreachable": "Não foi possível acessar o provedor de assinatura externo. Tente novamente.",
         "cancelSignatureFailed": "Não foi possível cancelar todas as solicitações de assinatura externas. Tente novamente.",
         "cancelInterviewFailed": "Não foi possível cancelar todos os recursos de entrevista externos. Tente novamente.",

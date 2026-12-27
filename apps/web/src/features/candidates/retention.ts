@@ -16,7 +16,7 @@ import {
 
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
-import { workspaceStorageKeyFromUrl } from "./data";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 import {
   candidateCopyStorageKeys,
   candidateOwnedIds,
@@ -49,9 +49,23 @@ export type RetentionOutcome =
   | "anonymized"
   | "skipped_blocking_status"
   | "skipped_legal_hold"
+  | "skipped_talent_consent"
+  | "skipped_merged"
   | "failed";
 
 type DueCandidate = { id: string; workspaceId: string; thresholdMonths: number };
+
+/**
+ * A talent consent that is neither withdrawn, superseded nor expired moves the
+ * automatic retention date. It blocks nothing a person asks for.
+ */
+function hasLiveTalentConsent(candidateId: SQL): SQL {
+  return sql`exists (
+    select 1 from "talent_consents" tc
+    where tc."candidate_id" = ${candidateId} and tc."withdrawn_at" is null
+      and tc."superseded_at" is null and tc."expires_at" > now()
+  )`;
+}
 
 /**
  * Candidates whose last activity is older than their workspace's retention
@@ -77,6 +91,7 @@ export async function findDueCandidatesForRetention(
     where ws."data_retention_enabled" = true
       and c."deleted_at" is null
       and c."anonymized_at" is null
+      and not ${hasLiveTalentConsent(sql`c."id"`)}
       and not exists (
         select 1 from "applications" a2
         where a2."candidate_id" = c."id" and a2."status" in ('active', 'hired')
@@ -130,7 +145,11 @@ const openOrHired = (candidateId: SQL) => sql`exists (
  */
 async function lockCandidate(tx: Tx, candidateId: string, workspaceId: string) {
   const [candidate] = await tx
-    .select({ anonymizedAt: candidates.anonymizedAt, avatarUrl: candidates.avatarUrl })
+    .select({
+      anonymizedAt: candidates.anonymizedAt,
+      mergedIntoId: candidates.mergedIntoId,
+      avatarUrl: candidates.avatarUrl,
+    })
     .from(candidates)
     .where(and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId)))
     .for("update");
@@ -178,11 +197,17 @@ export async function anonymizeCandidateForRetention(
     const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
     return await db.transaction(async (tx) => {
       const candidate = await lockCandidate(tx, candidateId, workspaceId);
+      // A merged record is an empty stub: its data belongs to the survivor now.
+      if (candidate?.mergedIntoId) return "skipped_merged" as const;
       if (!candidate || candidate.anonymizedAt) {
         throw new Error("Candidate was already anonymized or removed.");
       }
       const blocked = await blockedBy(tx, candidateId);
       if (blocked) return blocked;
+      const [consent] = (await tx.execute(
+        sql`select ${hasLiveTalentConsent(sql`${candidateId}::uuid`)} as "live"`,
+      )) as unknown as Array<{ live: boolean }>;
+      if (consent!.live) return "skipped_talent_consent" as const;
 
       const ref = { candidateId, workspaceId };
       const owned = await candidateOwnedIds(tx, ref);
@@ -233,6 +258,10 @@ export async function anonymizeCandidateForRetention(
           skills: [],
           educationEntries: [],
           experienceEntries: [],
+          searchText: null,
+          earliestStartDate: null,
+          noticePeriod: null,
+          interviewAvailability: null,
           anonymizedAt: now,
           updatedAt: now,
         })

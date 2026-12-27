@@ -1,0 +1,94 @@
+import "server-only";
+
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+
+import { db, interviewHolds, interviewInvitations } from "@harly/db";
+
+import { cascade, excluded, handled, type CandidateLifecycle } from "./contract";
+import { keep } from "./values";
+
+const INVITATIONS_FK = "interview_invitations_application_context_fk";
+
+/** Self-booking invitations (design 02). */
+export const schedulingLifecycle: CandidateLifecycle = {
+  domain: "scheduling",
+  tables: {
+    interview_invitations: {
+      // ON UPDATE CASCADE: moving the application carries them.
+      merge: cascade(INVITATIONS_FK),
+      anonymize: handled,
+      erase: cascade(INVITATIONS_FK),
+      export: handled,
+    },
+    interview_holds: {
+      merge: excluded("reserves interviewer time, no candidate column"),
+      anonymize: handled,
+      erase: cascade("interview_holds_invitation_fk"),
+      export: excluded("interviewers' reserved time"),
+    },
+  },
+  async anonymize({ tx, workspaceId, candidateId }) {
+    const mine = and(
+      eq(interviewInvitations.workspaceId, workspaceId),
+      eq(interviewInvitations.candidateId, candidateId),
+    );
+    const revoked = await tx
+      .update(interviewInvitations)
+      .set({
+        status: "revoked",
+        closeReason: "application_closed",
+        // Every link already sent stops working.
+        tokenVersion: sql`${interviewInvitations.tokenVersion} + 1`,
+        updatedAt: keep(interviewInvitations.updatedAt),
+      })
+      .where(and(mine, eq(interviewInvitations.status, "open")))
+      .returning({ id: interviewInvitations.id });
+    if (revoked.length > 0) {
+      await tx.delete(interviewHolds).where(
+        and(
+          eq(interviewHolds.workspaceId, workspaceId),
+          inArray(interviewHolds.invitationId, revoked.map((row) => row.id)),
+        ),
+      );
+    }
+    await tx
+      .update(interviewInvitations)
+      .set({
+        candidateNote: null,
+        candidateTimeZone: null,
+        noteAt: null,
+        rules: sql`${interviewInvitations.rules} - 'candidateMessage'`,
+        updatedAt: keep(interviewInvitations.updatedAt),
+      })
+      .where(mine);
+  },
+  async export({ workspaceId, candidateId, heldApplicationIds }) {
+    const rows = await db
+      .select({
+        applicationId: interviewInvitations.applicationId,
+        status: interviewInvitations.status,
+        sentAt: interviewInvitations.createdAt,
+        expiresAt: interviewInvitations.expiresAt,
+        offeredSlots: interviewInvitations.offeredSlots,
+        timeZone: interviewInvitations.candidateTimeZone,
+        note: interviewInvitations.candidateNote,
+        noteAt: interviewInvitations.noteAt,
+      })
+      .from(interviewInvitations)
+      .where(
+        and(
+          eq(interviewInvitations.workspaceId, workspaceId),
+          eq(interviewInvitations.candidateId, candidateId),
+        ),
+      )
+      .orderBy(asc(interviewInvitations.createdAt), asc(interviewInvitations.id));
+    return {
+      interviewInvitations: rows.map((row) =>
+        // A held rejection may already have closed the invitation.
+        heldApplicationIds.has(row.applicationId) && row.status === "revoked"
+          ? { ...row, status: "open" }
+          : row,
+      ),
+    };
+  },
+};

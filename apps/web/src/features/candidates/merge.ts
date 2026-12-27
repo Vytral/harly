@@ -8,49 +8,31 @@ import {
   isNull,
   ne,
   not,
-  sql,
 } from "drizzle-orm";
 
 import { ApiError } from "@harly/api";
 import {
   activityEvents,
-  aiConversationCandidates,
-  aiConversations,
-  aiEvaluations,
   applications,
   candidateDeletionJobs,
-  candidateDemographics,
-  candidateEmbeddings,
   candidateFiles,
   candidateMessages,
   candidateNotes,
-  candidatePortalChallenges,
-  candidatePortalCodes,
-  candidatePortalCredentials,
-  candidatePortalMagicLinks,
   candidatePortalNotifications,
   candidatePortalPasskeys,
-  candidatePortalSessions,
   candidateReferrals,
   candidateTags,
   candidates,
   consentRecords,
   db,
   documentAssociations,
-  documentRequestPackages,
-  documentRequests,
   dsarRequests,
-  evaluationJobs,
   interviews,
   jobs,
   jobStages,
-  mailIdempotencyKeys,
-  mailMessages,
   mailThreads,
   offers,
   poolEntries,
-  savedSignatures,
-  signatureRecipients,
   scorecards,
   tasks,
 } from "@harly/db";
@@ -63,7 +45,7 @@ import {
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
 import type { PersistedDomainEvent } from "@/server/events/emit";
-import { persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
+import { publishRecordEvents } from "@/server/events/record-events";
 
 import {
   conflictingFields,
@@ -72,6 +54,9 @@ import {
   type MergeFieldKey,
   type MergeProfile,
 } from "./merge-fields";
+import { applicationIdsOf } from "./lifecycle/context";
+import type { MergeContext } from "./lifecycle/contract";
+import { mergeDomains } from "./lifecycle/registry";
 
 /**
  * Merge a duplicate candidate into the one that survives.
@@ -188,9 +173,18 @@ const PROFILE_COLUMNS = {
   educationEntries: candidates.educationEntries,
   experienceEntries: candidates.experienceEntries,
   anonymizedAt: candidates.anonymizedAt,
+  earliestStartDate: candidates.earliestStartDate,
+  noticePeriod: candidates.noticePeriod,
+  interviewAvailability: candidates.interviewAvailability,
 };
 
-type LoadedCandidate = MergeProfile & { id: string; anonymizedAt: Date | null };
+type LoadedCandidate = MergeProfile & {
+  id: string;
+  anonymizedAt: Date | null;
+  earliestStartDate: string | null;
+  noticePeriod: string | null;
+  interviewAvailability: string | null;
+};
 
 /** Both candidates, live and inside the actor's scope, or a single "not found". */
 async function loadPair(
@@ -501,162 +495,23 @@ export async function mergeCandidates(input: {
     const moved = await countMoves(tx, workspaceId, duplicateId);
     const now = new Date();
 
-    // Applications and the records that reference them by (application,
-    // candidate, job) change candidate in one statement: their composite
-    // foreign keys are checked at the end of it, never in between.
-    await tx.execute(sql`
-      with moved_applications as (
-        update applications set candidate_id = ${survivorId}, updated_at = ${now.toISOString()}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      ), moved_offers as (
-        update offers set candidate_id = ${survivorId}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      ), moved_interviews as (
-        update interviews set candidate_id = ${survivorId}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      )
-      select
-        (select count(*) from moved_applications) as applications,
-        (select count(*) from moved_offers) as offers,
-        (select count(*) from moved_interviews) as interviews
-    `);
-
-    // Rows that simply change owner.
-    await tx.update(scorecards).set({ candidateId: survivorId }).where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, duplicateId)));
-    await tx.update(aiEvaluations).set({ candidateId: survivorId }).where(and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, duplicateId)));
-    await tx.update(evaluationJobs).set({ candidateId: survivorId }).where(and(eq(evaluationJobs.workspaceId, workspaceId), eq(evaluationJobs.candidateId, duplicateId)));
-    await tx.update(candidateNotes).set({ candidateId: survivorId }).where(and(eq(candidateNotes.workspaceId, workspaceId), eq(candidateNotes.candidateId, duplicateId)));
-    await tx.update(candidateFiles).set({ candidateId: survivorId }).where(and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, duplicateId)));
-    await tx.update(candidateMessages).set({ candidateId: survivorId }).where(and(eq(candidateMessages.workspaceId, workspaceId), eq(candidateMessages.candidateId, duplicateId)));
-    await tx.update(mailThreads).set({ candidateId: survivorId }).where(and(eq(mailThreads.workspaceId, workspaceId), eq(mailThreads.candidateId, duplicateId)));
-    await tx.update(mailMessages).set({ candidateId: survivorId }).where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, duplicateId)));
-    await tx.update(mailIdempotencyKeys).set({ candidateId: survivorId }).where(and(eq(mailIdempotencyKeys.workspaceId, workspaceId), eq(mailIdempotencyKeys.candidateId, duplicateId)));
-    await tx.update(tasks).set({ candidateId: survivorId }).where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.candidateId, duplicateId)));
-    await tx.update(documentRequests).set({ candidateId: survivorId }).where(and(eq(documentRequests.workspaceId, workspaceId), eq(documentRequests.candidateId, duplicateId)));
-    await tx.update(documentRequestPackages).set({ candidateId: survivorId }).where(and(eq(documentRequestPackages.workspaceId, workspaceId), eq(documentRequestPackages.candidateId, duplicateId)));
-    // Consent and privacy history is evidence: it moves, never disappears.
-    await tx.update(consentRecords).set({ candidateId: survivorId }).where(and(eq(consentRecords.workspaceId, workspaceId), eq(consentRecords.candidateId, duplicateId)));
-    await tx.update(dsarRequests).set({ candidateId: survivorId }).where(and(eq(dsarRequests.workspaceId, workspaceId), eq(dsarRequests.candidateId, duplicateId)));
-    await tx.update(aiConversations).set({ candidateId: survivorId }).where(and(eq(aiConversations.workspaceId, workspaceId), eq(aiConversations.candidateId, duplicateId)));
-    await tx
-      .update(documentAssociations)
-      .set({ targetId: survivorId })
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspaceId),
-          eq(documentAssociations.targetType, "candidate"),
-          eq(documentAssociations.targetId, duplicateId),
-          // The survivor already holds the document: keep one association.
-          sql`not exists (select 1 from document_associations kept where kept.document_id = ${documentAssociations.documentId} and kept.target_type = 'candidate' and kept.target_id = ${survivorId})`,
-        ),
-      );
-    await tx
-      .delete(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspaceId),
-          eq(documentAssociations.targetType, "candidate"),
-          eq(documentAssociations.targetId, duplicateId),
-        ),
-      );
-    await tx
-      .update(savedSignatures)
-      .set({ ownerId: survivorId })
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspaceId),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, duplicateId),
-        ),
-      );
-    // Signature recipients record which candidate they were created for. The
-    // survivor now owns the offer, so the portal must see its signer as theirs.
-    // The provider's own copy (DocuSeal external_id) cannot change; the portal
-    // follows the merge pointer for that (see resolveMergedCandidateId).
-    await tx
-      .update(signatureRecipients)
-      .set({ clientUserId: survivorId })
-      .where(
-        and(
-          eq(signatureRecipients.workspaceId, workspaceId),
-          eq(signatureRecipients.clientUserId, duplicateId),
-        ),
-      );
-    // The duplicate's own timeline becomes part of the survivor's.
-    await tx
-      .update(activityEvents)
-      .set({ entityId: survivorId })
-      .where(
-        and(
-          eq(activityEvents.workspaceId, workspaceId),
-          eq(activityEvents.entityType, "candidate"),
-          eq(activityEvents.entityId, duplicateId),
-        ),
-      );
-
-    // Rows with one-per-candidate or one-per-label rules: keep the survivor's
-    // and move only what it does not already have.
-    await tx.execute(sql`
-      delete from candidate_tags dup using candidate_tags kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and lower(dup.label) = lower(kept.label)
-    `);
-    // For automations these are tags the survivor gained.
-    const movedTags = await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId))).returning({ id: candidateTags.id });
-    for (const tag of movedTags) {
-      tagEvents.push(await persistTagEvent(tx, "candidate.tag_added", { workspaceId, actorId: input.actorUserId, candidateId: survivorId, tagId: tag.id }));
-    }
-
-    await tx.execute(sql`
-      delete from candidate_referrals dup using candidate_referrals kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and dup.referred_by_id = kept.referred_by_id
-        and coalesce(dup.job_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(kept.job_id, '00000000-0000-0000-0000-000000000000'::uuid)
-    `);
-    await tx.update(candidateReferrals).set({ candidateId: survivorId }).where(and(eq(candidateReferrals.workspaceId, workspaceId), eq(candidateReferrals.candidateId, duplicateId)));
-
-    // A candidate sits in the talent pool once: the duplicate's open entry is
-    // closed when the survivor already has one.
-    await tx.execute(sql`
-      update pool_entries set removed_at = ${now.toISOString()}
-      where workspace_id = ${workspaceId} and candidate_id = ${duplicateId} and removed_at is null
-        and exists (select 1 from pool_entries kept where kept.workspace_id = ${workspaceId} and kept.candidate_id = ${survivorId} and kept.removed_at is null)
-    `);
-    await tx.update(poolEntries).set({ candidateId: survivorId }).where(and(eq(poolEntries.workspaceId, workspaceId), eq(poolEntries.candidateId, duplicateId)));
-
-    await tx.execute(sql`
-      delete from ai_conversation_candidates dup using ai_conversation_candidates kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and dup.conversation_id = kept.conversation_id
-    `);
-    await tx.update(aiConversationCandidates).set({ candidateId: survivorId }).where(eq(aiConversationCandidates.candidateId, duplicateId));
-
-    // Self-reported demographics and the embedding follow the profile that
-    // survives; the duplicate's copy is dropped when the survivor has its own.
-    await tx.execute(sql`
-      delete from candidate_demographics dup using candidate_demographics kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-    `);
-    await tx.update(candidateDemographics).set({ candidateId: survivorId }).where(and(eq(candidateDemographics.workspaceId, workspaceId), eq(candidateDemographics.candidateId, duplicateId)));
-    await tx.delete(candidateEmbeddings).where(and(eq(candidateEmbeddings.workspaceId, workspaceId), eq(candidateEmbeddings.candidateId, duplicateId)));
-
-    // Portal account: passkeys and notifications move; a password stays the
-    // survivor's when it has one. Sign-in sessions, codes and pending
-    // challenges are short-lived secrets for the duplicate's identity: dropped.
-    await tx.update(candidatePortalPasskeys).set({ candidateId: survivorId }).where(and(eq(candidatePortalPasskeys.workspaceId, workspaceId), eq(candidatePortalPasskeys.candidateId, duplicateId)));
-    await tx.update(candidatePortalNotifications).set({ candidateId: survivorId }).where(and(eq(candidatePortalNotifications.workspaceId, workspaceId), eq(candidatePortalNotifications.candidateId, duplicateId)));
-    await tx.execute(sql`
-      delete from candidate_portal_credentials dup using candidate_portal_credentials kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-    `);
-    await tx.update(candidatePortalCredentials).set({ candidateId: survivorId }).where(and(eq(candidatePortalCredentials.workspaceId, workspaceId), eq(candidatePortalCredentials.candidateId, duplicateId)));
-    await tx.delete(candidatePortalSessions).where(and(eq(candidatePortalSessions.workspaceId, workspaceId), eq(candidatePortalSessions.candidateId, duplicateId)));
-    await tx.delete(candidatePortalCodes).where(and(eq(candidatePortalCodes.workspaceId, workspaceId), eq(candidatePortalCodes.candidateId, duplicateId)));
-    await tx.delete(candidatePortalChallenges).where(eq(candidatePortalChallenges.candidateId, duplicateId));
-    await tx.delete(candidatePortalMagicLinks).where(and(eq(candidatePortalMagicLinks.workspaceId, workspaceId), sql`lower(${candidatePortalMagicLinks.email}) = lower(${pair.duplicate.email})`));
+    const applicationIds = async (candidateId: string) =>
+      applicationIdsOf(tx, { workspaceId, candidateId });
+    const context: MergeContext = {
+      tx,
+      workspaceId,
+      survivorId,
+      duplicateId,
+      duplicateEmail: pair.duplicate.email,
+      survivorApplicationIds: await applicationIds(survivorId),
+      duplicateApplicationIds: await applicationIds(duplicateId),
+      now,
+      audit: {},
+      actorId: input.actorUserId,
+      events: tagEvents,
+    };
+    // Everything the duplicate owns: each domain moves its own tables.
+    await mergeDomains(context);
 
     // Profile. The duplicate's identity is wiped first: its email must be free
     // before the survivor can take it.
@@ -682,6 +537,10 @@ export async function mergeCandidates(input: {
         skills: [],
         educationEntries: [],
         experienceEntries: [],
+        searchText: null,
+        earliestStartDate: null,
+        noticePeriod: null,
+        interviewAvailability: null,
         deletedAt: now,
         mergedIntoId: survivorId,
         mergedAt: now,
@@ -710,6 +569,10 @@ export async function mergeCandidates(input: {
         skills: profile.skills,
         educationEntries: profile.educationEntries as typeof candidates.$inferInsert.educationEntries,
         experienceEntries: profile.experienceEntries as typeof candidates.$inferInsert.experienceEntries,
+        // What only one of the two said about their availability is kept.
+        earliestStartDate: pair.survivor.earliestStartDate ?? pair.duplicate.earliestStartDate,
+        noticePeriod: pair.survivor.noticePeriod ?? pair.duplicate.noticePeriod,
+        interviewAvailability: pair.survivor.interviewAvailability ?? pair.duplicate.interviewAvailability,
         updatedAt: now,
       })
       .where(eq(candidates.id, survivorId));
@@ -735,7 +598,7 @@ export async function mergeCandidates(input: {
       },
     });
 
-    return { moved };
+    return { moved, audit: context.audit };
   });
 
   await publishRecordEvents(tagEvents);
@@ -749,7 +612,7 @@ export async function mergeCandidates(input: {
       ...audit,
       action: "candidate.merged",
       resourceId: survivorId,
-      metadata: { mergedCandidateId: duplicateId, moved: { ...result.moved } },
+      metadata: { mergedCandidateId: duplicateId, moved: { ...result.moved }, ...result.audit },
     }),
     logAuditEvent({
       ...audit,

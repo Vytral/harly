@@ -28,7 +28,8 @@ import {
   webhookDeliveries,
 } from "@harly/db";
 
-import { workspaceStorageKeyFromUrl } from "./data";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
+import { anonymizationStorageKeys, anonymizeDomains } from "./lifecycle/registry";
 import { candidateDocuments } from "./retention-documents";
 import {
   clearAssessmentText,
@@ -223,8 +224,14 @@ export async function candidateCopyStorageKeys(
       key?.startsWith(`workspaces/${ref.workspaceId}/`) ||
       key?.startsWith(`mailboxes/${ref.workspaceId}/`),
   );
+  const newer = await anonymizationStorageKeys({
+    ...ref,
+    executor,
+    applicationIds,
+    addresses: await addressesOnlyOf(executor, ref),
+  });
   return [
-    ...new Set([...snapshotKeys, ...attachmentKeys].filter((key): key is string => Boolean(key))),
+    ...new Set([...snapshotKeys, ...attachmentKeys, ...newer].filter((key): key is string => Boolean(key))),
   ];
 }
 
@@ -233,7 +240,7 @@ export async function candidateCopyStorageKeys(
  * address another candidate record also has, or a teammate who once applied, is
  * left out: deleting by it would remove mail that is not about this candidate.
  */
-async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[]> {
+export async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[]> {
   const rows = (await tx.execute(sql`
     with own as (
       select lower(c."email") as email from "candidates" c
@@ -296,7 +303,7 @@ async function deletedDocumentIdsOf(
  * Who the candidate is, for finding mentions of them: the ids of their records
  * and, while retention has not erased them yet, their addresses, phones and names.
  */
-async function personOf(
+export async function personOf(
   executor: Executor,
   ref: CandidateRef,
   relatedIds: readonly string[],
@@ -329,7 +336,7 @@ async function personOf(
 }
 
 /** Every id a stored copy may use for this candidate. */
-async function relatedRecordsOf(
+export async function relatedRecordsOf(
   executor: Executor,
   ref: CandidateRef,
   applicationIds: readonly string[],
@@ -569,4 +576,6 @@ export async function clearCandidateCopies(
     ref.payloads,
     person,
   );
+  // The tables each domain of `lifecycle/` clears on its own.
+  await anonymizeDomains({ tx, workspaceId, candidateId, applicationIds, addresses, relatedIds });
 }

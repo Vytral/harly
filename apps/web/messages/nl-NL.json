@@ -14599,6 +14599,7 @@
         "candidateNotFoundInTrash": "Kandidaat niet gevonden in de prullenbak.",
         "legalHoldBlocksErase": "Deze kandidaat heeft documenten onder juridische bewaarplicht en kan nog niet worden gewist.",
         "eraseStorageFailed": "Niet alle opgeslagen kandidaatbestanden konden worden gewist. Probeer het opnieuw.",
+        "eraseBusy": "Er loopt nog een automatisering voor deze kandidaat. Probeer het over een paar minuten opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",
         "cancelSignatureFailed": "Niet alle externe ondertekenverzoeken konden worden geannuleerd. Probeer het opnieuw.",
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",

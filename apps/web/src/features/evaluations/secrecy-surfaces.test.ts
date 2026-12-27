@@ -19,7 +19,7 @@ const READERS: Record<string, string> = {
   "features/candidates/actions.ts": "email draft: blanks text for `outside`",
   "features/candidates/ai-actions.ts": "reads application ids and versions only",
   "features/candidates/data.ts": "blanks text for members without jobs:view",
-  "features/candidates/merge.ts": "moves rows, returns nothing",
+  "features/candidates/lifecycle/evaluations.ts": "moves rows; export text is blanked, labels and results kept (12a)",
   "features/candidates/retention.ts": "deletes rows, returns nothing",
   "features/evaluations/reviews.ts": "writes reviews; refuses a member who cannot read the criteria",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
@@ -32,7 +32,6 @@ const READERS: Record<string, string> = {
   "features/pipeline/pages.ts": "blanks text for members without jobs:view",
   "features/pipeline/ranking.ts": "blanks text for members without jobs:view",
   "features/pool/data.ts": "scores only",
-  "features/privacy/candidate-export.ts": "blanks text, keeps labels and results (12a)",
   "features/review-session/card.ts": "blanks text for members without jobs:view",
   "features/sample-data/service.ts": "writes and deletes demo rows",
   "lib/ai/agent/tools.ts": "blanks text for members without jobs:view",
@@ -65,7 +64,8 @@ const REACHABLE = new Set([
   // Recomputes a reviewed score inside the pipeline: numbers only.
   "features/evaluations/score-facts.ts",
   "features/evaluations/shareable-text.ts",
-  "features/privacy/candidate-export.ts",
+  // The portal export reads through the lifecycle registry.
+  "features/candidates/lifecycle/evaluations.ts",
   // The REST criteria routes, for secret keys with access to the job.
   "features/evaluations/criteria.ts",
   "features/evaluations/published-criteria.ts",
