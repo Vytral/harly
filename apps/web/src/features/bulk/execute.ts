@@ -242,6 +242,25 @@ async function addToPool(job: Job) {
   });
 }
 
+async function removeFromPool(job: Job) {
+  const { operation, item } = job;
+  await db.transaction(async (tx) => {
+    await take(tx, job);
+    const removed = await tx
+      .update(poolEntries)
+      .set({ removedAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(
+          eq(poolEntries.workspaceId, operation.workspaceId),
+          eq(poolEntries.candidateId, item.candidateId),
+          isNull(poolEntries.removedAt),
+        ),
+      )
+      .returning({ id: poolEntries.id });
+    if (removed.length === 0) throw new LeftOut("notInPool");
+  });
+}
+
 async function queueEmail(job: Job) {
   const { operation, actor, item, recipient } = job;
   if (!recipient) throw new LeftOut("cannotEmail");
@@ -282,6 +301,7 @@ export async function runItem(job: Job): Promise<void> {
     if (params.action === "owner") await assignOwner(job, params.ownerId);
     else if (params.action === "tag") await addTag(job, params.label);
     else if (params.action === "pool") await addToPool(job);
+    else if (params.action === "poolRemove") await removeFromPool(job);
     else if (params.action === "email") await queueEmail(job);
     else await transition(job);
   } catch (error) {

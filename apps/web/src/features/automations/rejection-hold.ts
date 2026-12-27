@@ -34,6 +34,8 @@ type Run = {
   triggerPayload: unknown;
   sourceEventId?: string | null;
   startedAt?: Date;
+  /** Set on a retry or replay: the run it repeats. */
+  replayOfRunId?: string | null;
 };
 
 /**
@@ -86,6 +88,27 @@ async function candidateEmailOf(
   return candidate?.email ?? null;
 }
 
+async function originalRun(database: typeof db, workspaceId: string, run: Run): Promise<Run> {
+  let current = run;
+  for (let depth = 0; current.replayOfRunId && depth < MAX_ANCESTORS; depth += 1) {
+    const [previous] = await database
+      .select({
+        parentRunId: workflowRuns.parentRunId,
+        triggerEvent: workflowRuns.triggerEvent,
+        triggerPayload: workflowRuns.triggerPayload,
+        sourceEventId: workflowRuns.sourceEventId,
+        startedAt: workflowRuns.startedAt,
+        replayOfRunId: workflowRuns.replayOfRunId,
+      })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, workspaceId), eq(workflowRuns.id, current.replayOfRunId)))
+      .limit(1);
+    if (!previous) break;
+    current = previous;
+  }
+  return current;
+}
+
 /**
  * Whether the candidate withdrew this application after what started the run.
  * Work queued before that must not write to them or move their application
@@ -97,9 +120,12 @@ async function candidateWithdrewSince(
   applicationId: string,
   run: Run,
 ): Promise<boolean> {
+  // A retry is as old as what first caused it: retrying must not get around a
+  // withdrawal made since.
+  const origin = await originalRun(database, workspaceId, run);
   // Compared in the database, to its own precision: the events of the
   // withdrawal carry the same `now()` as its activity entry.
-  const startedAt = run.startedAt?.toISOString() ?? null;
+  const startedAt = origin.startedAt?.toISOString() ?? null;
   const rows = (await database.execute(sql`
     select 1 from "activity_events" a
     where a."workspace_id" = ${workspaceId}
@@ -109,7 +135,7 @@ async function candidateWithdrewSince(
       and a."metadata"->>'via' = 'candidate'
       and a."created_at" > coalesce(
         (select e."created_at" from "domain_event_outbox" e
-          where e."workspace_id" = ${workspaceId} and e."event_id"::text = ${run.sourceEventId ?? null}
+          where e."workspace_id" = ${workspaceId} and e."event_id"::text = ${origin.sourceEventId ?? null}
           limit 1),
         ${startedAt}::timestamptz
       )

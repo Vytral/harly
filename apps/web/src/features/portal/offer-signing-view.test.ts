@@ -41,7 +41,6 @@ vi.mock("@/lib/portal-auth", () => ({
 vi.mock("@/lib/portal-credentials", () => ({ findActiveCandidateByEmail: vi.fn() }));
 vi.mock("@/features/jobs/config", () => ({ normalizeJobApplicationConfig: vi.fn() }));
 vi.mock("@/features/jobs/visibility", () => ({ publicJobVisibilityConditions: vi.fn() }));
-vi.mock("@/features/portal/application-validation", () => ({ validatePortalApplication: vi.fn() }));
 vi.mock("@/features/applications/create-application", () => ({ createApplication: vi.fn() }));
 vi.mock("@/features/applications/data", () => ({ getApplicationConflictMessage: vi.fn() }));
 vi.mock("@/features/candidates/merged-pointer", () => ({

@@ -17,13 +17,13 @@ import { copyText } from "@/lib/utils";
 import { publicJobPath, type PublicBoardBase } from "@/lib/public-board-urls";
 
 import {
-  duplicateJobAction,
   getJobTrashImpactAction,
   restoreJobAction,
   trashJobAction,
 } from "./actions";
 import { getJobActionErrorKey } from "./action-errors";
 import { CloseJobDialog } from "./CloseJobDialog";
+import { DuplicateJobDialog } from "./DuplicateJobDialog";
 import { TrashJobDialog } from "./TrashJobDialog";
 import { jobTrashImpactIsEmpty, type JobTrashImpact } from "./lifecycle-constants";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,7 @@ export function JobActionsMenu({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [closeOpen, setCloseOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [trashImpact, setTrashImpact] = useState<JobTrashImpact | null>(null);
   const isPublic = status === "open";
 
@@ -130,20 +131,6 @@ export function JobActionsMenu({
     });
   }
 
-  function duplicate() {
-    startTransition(async () => {
-      const result = await duplicateJobAction(jobId);
-      if (!result.success || !result.jobId) {
-        const errorKey = getJobActionErrorKey(result.code);
-        toast.error(errorKey ? tErrors(errorKey) : t("duplicateError"));
-        return;
-      }
-      toast.success(t("duplicated"));
-      // The copy is a draft: open it in the editor to adjust it.
-      router.push(`/dashboard/jobs/${result.jobId}/edit`);
-    });
-  }
-
   return (
     <>
       <DropdownMenu>
@@ -179,7 +166,7 @@ export function JobActionsMenu({
             </>
           ) : null}
           {permissions.canCreate ? (
-            <DropdownMenuItem onClick={duplicate}>
+            <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}>
               <Copy />
               {t("duplicate")}
             </DropdownMenuItem>
@@ -202,6 +189,12 @@ export function JobActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <DuplicateJobDialog
+        open={duplicateOpen}
+        onOpenChange={setDuplicateOpen}
+        jobId={jobId}
+        jobTitle={jobTitle}
+      />
       <CloseJobDialog
         open={closeOpen}
         onOpenChange={setCloseOpen}

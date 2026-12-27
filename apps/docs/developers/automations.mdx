@@ -287,24 +287,63 @@ other workflows on the same event run as usual. Publish it again or upgrade.
 
 ## Reliability and run history
 
-Each run records:
-- The trigger event that fired it
-- The conditions that matched
-- The action configuration
+Each run records the event that started it, the steps it went through, every
+attempt of each step, and who approved what.
+
+The Automations page has three tabs:
+
+- **Automations**: the list, with each automation's last run and the runs that
+  failed in the last 7 days.
+- **Activity**: every run, newest first, 50 at a time. Filter by automation,
+  state, dates (in the workspace's time zone) and candidate.
+- **Needs attention**: failed and uncertain runs that nobody has dealt with,
+  grouped by automation and step. **Mark as dealt with** takes a run off the
+  list and records who did it and when. A run that is retried on the current
+  version leaves the list on its own.
+
+Open a run to see its steps: what each one did, what it waits for, who can
+approve it, how many attempts it took and, when it failed, what to do about it.
+The same view is in the run history of each automation. Run views do not show
+message texts, provider responses or secrets.
+
+A candidate outside your role scope appears as **Record outside your access**,
+and you cannot retry, approve or cancel those runs. A candidate who was erased,
+anonymized or deleted is not named.
+
+### Retrying a failed run
+
+| | Retry step | Retry with current version |
+| --- | --- | --- |
+| Runs | the same run again | a new run linked to the failed one |
+| Version | the one that failed | the published one |
+| Use it for | a temporary problem | an automation you have since fixed |
+
+A retry starts at the failed step. It does not send an email, call a webhook or
+move an application again for a step that already happened. Retrying with the
+current version copies the earlier steps only if they are identical in the
+published version; it is refused when a step before the failed one was changed,
+added, removed or reordered, when a step that already ran would no longer come
+first, or when the trigger event changed. An approval is asked for again when
+anything it covered changed.
+
+A retry is also refused when the person or record no longer exists, when the
+automation was deleted or turned off, or when the run was already retried.
+Delayed rejection emails, candidate withdrawals, the creator's permissions and
+the workspace limits apply to a retry as they do to any run. Two people
+retrying the same run get one retry.
+
+On **Needs attention** you can retry up to 100 runs at once. Each run is checked
+on its own, you get a result for each, and the audit log gets one entry. The
+retries start one second apart.
+
+### Unknown outcomes
 
 If an external provider times out after the request may have been accepted, the
-run stops as `uncertain` instead of retrying blindly. An authorized operator can
-open that step in run history, verify the provider, record success or failure,
-add a required reconciliation note, and optionally provide a provider reference
-and JSON output. The resolver updates the persisted attempt and resumes v2
-without calling the provider again; this decision is also written to the audit
-log.
-- The result (success, failure, or skipped)
-- The error message if it failed
-
-Open a workflow to see its run history. Retry transient failures from the run
-detail. Fix configuration failures before replaying — a misconfigured action
-retries successfully once you correct it.
+run stops as `uncertain` instead of retrying blindly, and it cannot be retried.
+Open the run, check what the step's own guidance says to check, record success
+or failure with a reconciliation note, and optionally add a provider reference
+and JSON output. Harly continues from what you recorded without calling the
+provider again, and writes the decision to the audit log.
 
 <Warning>
   Harly AI does not make a hiring decision from a chat response or silently

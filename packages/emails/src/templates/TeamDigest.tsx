@@ -94,6 +94,7 @@ const TYPES = new Set([
   "offer_declined",
   "privacy_request",
   "report_schedule_failing",
+  "webhook_paused",
   "scorecard_submitted",
   "task_assigned",
   "task_due",

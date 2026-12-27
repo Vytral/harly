@@ -142,6 +142,8 @@ export type ApplicationSubmission = {
     fileType?: string;
     fileSize?: number;
   } | null;
+  /** The resume is already one of the candidate's files: do not add it again. */
+  resumeOnFile?: boolean;
   /** `given` is the ticked checkbox (needed when the workspace has legal pages). */
   consent?: {
     given: boolean;
@@ -159,7 +161,12 @@ export type CreateApplicationInput = {
   /** Tracking parameters and referrer the candidate arrived with (public form). */
   attribution?: ApplicationAttribution | null;
   candidate:
-    | { kind: "existing"; candidateId: string }
+    | {
+        kind: "existing";
+        candidateId: string;
+        /** What a signed-in candidate sent in the form, for this application. */
+        form?: { values: ApplicationFormValues; saveToProfile: boolean };
+      }
     | { kind: "profile"; values: ApplicationFormValues };
   /** The person acting for the candidate (recruiter, API key owner); null when self-serve. */
   actorUserId?: string | null;
@@ -458,13 +465,16 @@ export async function createApplicationInTx(
 
   const pipelineOrder = await lockNextPipelineOrder(tx, workspaceId, firstStage.id);
 
-  const values = input.candidate.kind === "profile" ? input.candidate.values : null;
-  const educationEntries = values
+  const form = input.candidate.kind === "existing" ? input.candidate.form : undefined;
+  const values = input.candidate.kind === "profile" ? input.candidate.values : (form?.values ?? null);
+  // A section the job does not ask for keeps what the profile has.
+  const educationEntries = values && (!form || config.sections.profile.education.visibility !== "disabled")
     ? normalizeEducationEntries(values.educationEntries)
     : (candidate.educationEntries ?? []);
-  const experienceEntries = values
+  const experienceEntries = values && (!form || config.sections.profile.experience.visibility !== "disabled")
     ? normalizeExperienceEntries(values.experienceEntries)
     : (candidate.experienceEntries ?? []);
+  if (form) await writeBackToProfile(tx, candidate, form, config);
   const coverLetter = submission?.coverLetter ?? values?.coverLetter ?? null;
   const source = input.source ?? policy.source;
 
@@ -489,8 +499,8 @@ export async function createApplicationInTx(
       appliedAt: now,
       coverLetter,
       snapshot: {
-        firstName: candidate.firstName,
-        lastName: candidate.lastName,
+        firstName: form?.values.firstName ?? candidate.firstName,
+        lastName: form?.values.lastName ?? candidate.lastName,
         email: candidate.email,
         phone: values?.phone ?? candidate.phone ?? null,
         address: values ? (values.address ?? values.location ?? null) : (candidate.address ?? null),
@@ -512,7 +522,7 @@ export async function createApplicationInTx(
     .returning();
   if (!application) throw new Error("Application could not be created.");
 
-  if (verifiedResume) {
+  if (verifiedResume && !submission?.resumeOnFile) {
     await tx.insert(candidateFiles).values({
       workspaceId,
       candidateId: candidate.id,
@@ -731,6 +741,12 @@ export async function resolveApplicationCandidate(
       .for("key share")
       .limit(1);
     if (!candidate) return { ok: false, code: "candidateNotFound" };
+    // Their own session does not outlive an erasure request or anonymization.
+    if (input.candidate.form) {
+      if (candidate.anonymizedAt || (await hasDeletionJob(tx, workspaceId, candidate.id))) {
+        return { ok: false, code: "candidateNotFound" };
+      }
+    }
     return { ok: true, candidate: await fillLocale(tx, candidate, locale) };
   }
 
@@ -763,17 +779,9 @@ export async function resolveApplicationCandidate(
   if (existing) {
     // A profile with an erasure request, in any state, gets no new data: the
     // purge job would delete it together with the application.
-    const [deletionJob] = await tx
-      .select({ id: candidateDeletionJobs.id })
-      .from(candidateDeletionJobs)
-      .where(
-        and(
-          eq(candidateDeletionJobs.workspaceId, workspaceId),
-          eq(candidateDeletionJobs.candidateId, existing.id),
-        ),
-      )
-      .limit(1);
-    if (deletionJob) return { ok: false, code: "candidateNotFound" };
+    if (await hasDeletionJob(tx, workspaceId, existing.id)) {
+      return { ok: false, code: "candidateNotFound" };
+    }
 
     const live = await findLiveApplicationId(tx, {
       workspaceId,
@@ -808,6 +816,65 @@ export async function resolveApplicationCandidate(
     .returning();
   if (!created) throw new Error("Candidate could not be created.");
   return { ok: true, candidate: created };
+}
+
+async function hasDeletionJob(tx: Tx, workspaceId: string, candidateId: string) {
+  const [job] = await tx
+    .select({ id: candidateDeletionJobs.id })
+    .from(candidateDeletionJobs)
+    .where(
+      and(
+        eq(candidateDeletionJobs.workspaceId, workspaceId),
+        eq(candidateDeletionJobs.candidateId, candidateId),
+      ),
+    )
+    .limit(1);
+  return Boolean(job);
+}
+
+/**
+ * The hiring team reads these from the profile. A detail the profile lacks is
+ * added to it; one it already has changes only when the candidate asked.
+ */
+async function writeBackToProfile(
+  tx: Tx,
+  candidate: Candidate,
+  { values, saveToProfile }: { values: ApplicationFormValues; saveToProfile: boolean },
+  config: ReturnType<typeof normalizeJobApplicationConfig>,
+) {
+  const next: Partial<typeof candidates.$inferInsert> = {};
+  const text = [
+    ["firstName", values.firstName],
+    ["lastName", values.lastName],
+    ["phone", values.phone],
+    ["address", values.address],
+    ["headline", values.headline],
+    ["linkedinUrl", values.linkedinUrl],
+    ["githubUrl", values.githubUrl],
+    ["websiteUrl", values.websiteUrl],
+    ["avatarUrl", values.photoUrl],
+  ] as const;
+  for (const [column, value] of text) {
+    if (value && value !== candidate[column] && (saveToProfile || !candidate[column])) next[column] = value;
+  }
+  const { education, experience } = config.sections.profile;
+  if (education.visibility !== "disabled" && values.educationEntries.length > 0 &&
+      (saveToProfile || !candidate.educationEntries?.length)) {
+    next.educationEntries = normalizeEducationEntries(values.educationEntries);
+  }
+  if (experience.visibility !== "disabled" && values.experienceEntries.length > 0 &&
+      (saveToProfile || !candidate.experienceEntries?.length)) {
+    next.experienceEntries = normalizeExperienceEntries(values.experienceEntries);
+  }
+  if (values.skills?.length && !(candidate.skills as string[] | null)?.length) next.skills = values.skills;
+  if (values.experienceYears !== undefined && candidate.experienceYears === null) {
+    next.experienceYears = values.experienceYears;
+  }
+  if (Object.keys(next).length === 0) return;
+  await tx
+    .update(candidates)
+    .set({ ...next, updatedAt: new Date() })
+    .where(and(eq(candidates.id, candidate.id), eq(candidates.workspaceId, candidate.workspaceId)));
 }
 
 /**

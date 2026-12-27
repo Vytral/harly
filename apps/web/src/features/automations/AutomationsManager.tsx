@@ -33,14 +33,18 @@ import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { deadLeaves } from "./condition-fields";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
+import type { WorkflowStats } from "./activity/data";
+import { DateTime } from "./activity/ui/DateTime";
 import type { PendingWorkflowApproval } from "./data";
 
 export function AutomationsManager({
   initialWorkflows,
   initialApprovals,
+  stats = [],
 }: {
   initialWorkflows: SerializedWorkflow[];
   initialApprovals: PendingWorkflowApproval[];
+  stats?: WorkflowStats[];
 }) {
   const t = useTranslations("features.automations.AutomationsManager");
   const tl = useTranslations("labels.automations");
@@ -142,6 +146,7 @@ export function AutomationsManager({
           <WorkflowCard
             key={w.id}
             workflow={w}
+            stats={stats.find((entry) => entry.id === w.id)}
             onToggle={(enabled) => toggle(w.id, enabled, i)}
             onDelete={() =>
               setPendingDelete({ id: w.id, index: i, name: w.name })
@@ -197,13 +202,42 @@ function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
   );
 }
 
+/** Last run, recent failures, and whether Harly itself stopped it. */
+function WorkflowHealth({ stats }: { stats: WorkflowStats }) {
+  const t = useTranslations("features.automations.activity.health");
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-soft-ink">
+      <span>
+        {stats.lastRunAt ? (
+          <>
+            {t("lastRun")} <RelativeTime value={stats.lastRunAt} />
+          </>
+        ) : (
+          t("neverRun")
+        )}
+      </span>
+      {stats.failures > 0 ? (
+        <span className="text-danger-rust">{t("failures", { count: stats.failures })}</span>
+      ) : null}
+      {stats.pausedByHarly ? <span className="font-medium text-near-ink">{t("pausedByHarly")}</span> : null}
+      {stats.circuitOpenUntil ? (
+        <span className="font-medium text-near-ink">
+          {t("circuitOpen")} <DateTime value={stats.circuitOpenUntil} />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function WorkflowCard({
   workflow,
+  stats,
   onToggle,
   onDelete,
   disabled,
 }: {
   workflow: SerializedWorkflow;
+  stats?: WorkflowStats;
   onToggle: (enabled: boolean) => void;
   onDelete: () => void;
   disabled: boolean;
@@ -275,6 +309,7 @@ function WorkflowCard({
           {hasDeadCondition ? (
             <span className="mt-0.5 block text-xs text-danger-rust">{t("deadCondition")}</span>
           ) : null}
+          {stats ? <WorkflowHealth stats={stats} /> : null}
           <span className="mt-1 block text-xs text-quiet-mist">
             {t.rich("workflowMeta", {
               trigger: meta.label,

@@ -2659,6 +2659,29 @@
       "noDescription": "No description yet.",
       "applicationHint": "The questions candidates answer when they apply, and which fields are required.",
       "advancedHint": "Keywords, office photos and other settings for the job page."
+    },
+    "duplicateDialog": {
+      "title": "Duplicate “{title}”",
+      "description": "You get a new draft. The original job stays as it is.",
+      "copiedTitle": "Copied",
+      "notCopiedTitle": "Not copied",
+      "copied": {
+        "posting": "Posting text and job settings, including its stage email rule",
+        "stages": "Pipeline stages with their time limits, email rules, team notices and interview type",
+        "form": "Application form and questions",
+        "documents": "Document requirements",
+        "kits": "Interview kits",
+        "criteria": "Evaluation criteria, as an unpublished draft. Private criteria stay private."
+      },
+      "notCopied": {
+        "people": "People: candidates, applications and the hiring team. You become its recruiter.",
+        "links": "Public address, booking links and anything already sent",
+        "history": "History: interviews, scores, offers, tasks and approvals",
+        "publication": "Publication and closing date",
+        "automations": "Automations set up for the original job"
+      },
+      "cancel": "Cancel",
+      "confirm": "Duplicate job"
     }
   },
   "emailPreference": {
@@ -3028,6 +3051,21 @@
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
       "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
+    },
+    "duplicates": {
+      "tab": "Duplicates",
+      "title": "Possible duplicates",
+      "description": "Profiles that share an email, phone, profile link or full name.",
+      "count": "{count, plural, one {# pair to review} other {# pairs to review}}",
+      "countMore": "The {count} strongest pairs. More appear as you resolve these.",
+      "notSame": "Not the same person",
+      "notSameFor": "Not the same person: {first} and {second}",
+      "review": "Review merge",
+      "reviewFor": "Review merge of {first} and {second}",
+      "dismissed": "This pair will not be suggested again.",
+      "emptyTitle": "No duplicates to review",
+      "emptyDescription": "New pairs show up here when two profiles share an identity.",
+      "added": "Added {date}"
     }
   },
   "candidateEmailPreference": {
@@ -3662,7 +3700,8 @@
       "replyRouting": "Reply routing",
       "jobCriteria": "Scoring criteria",
       "jobInterviewKits": "Interview kits",
-      "interviewKit": "Interview kit"
+      "interviewKit": "Interview kit",
+      "automationRun": "Automation run"
     },
     "portalEmailChange": {
       "page": {
@@ -4463,6 +4502,28 @@
           "left": "{count, plural, one {# thing left to fill in} other {# things left to fill in}}",
           "ready": "Everything required is filled in"
         }
+      },
+      "profileReuse": {
+        "title": "Filled in from your profile",
+        "reused": "We reused: {items}.",
+        "name": "Name",
+        "changes": "You can change any of it for this application. Details your profile is missing are added to it.",
+        "openProfile": "Open your profile",
+        "emailFixed": "The address you signed in with. You can change it on your profile.",
+        "photo": "Your profile photo is used unless you upload another.",
+        "submitted": "Your application was sent.",
+        "viewApplication": "See your application",
+        "resume": {
+          "using": "Using {name}, which you uploaded on {date}.",
+          "uploadNew": "Upload a new one",
+          "skip": "Apply without a resume",
+          "useProfile": "Use {name} from your profile instead",
+          "replacing": "This new file is added to your profile and becomes your current resume."
+        },
+        "save": {
+          "label": "Also update my profile with my changes",
+          "hint": "The hiring team reads the details on your profile. Left off, your changes are kept with this application only and your profile stays as it is."
+        }
       }
     },
     "automations": {
@@ -4758,8 +4819,6 @@
         "loadingRuns": "Loading runs",
         "emptyTitle": "No activity yet",
         "emptyDescription": "This automation will record its run history here once it is published and triggered by incoming events.",
-        "triggerLabel": "trigger:",
-        "retryRun": "Retry run",
         "cancelRun": "Cancel run",
         "noStepsRecorded": "No steps recorded.",
         "attempts": "{count, plural, one {# attempt recorded} other {# attempts recorded}}",
@@ -4768,20 +4827,6 @@
           "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
           "withdrawn": "Not run: the rejection was undone before the candidate was told.",
           "candidateWithdrew": "Not run: the candidate withdrew the application after this run started."
-        },
-        "statusNames": {
-          "running": "running",
-          "succeeded": "succeeded",
-          "failed": "failed",
-          "deadLetter": "dead letter",
-          "skipped": "skipped",
-          "cancelled": "cancelled",
-          "waiting": "waiting",
-          "retrying": "retrying",
-          "completedWithWarnings": "completed with warnings",
-          "stopped": "stopped",
-          "uncertain": "uncertain",
-          "queued": "queued"
         },
         "statusBadges": {
           "running": "Running",
@@ -4805,18 +4850,13 @@
           "running": "Running",
           "noStatus": "No status"
         },
-        "uncertainFallback": "External effect needs reconciliation.",
-        "stepFailedFallback": "Step failed.",
-        "replay": "Replay",
         "approve": "Approve",
         "reject": "Reject",
         "reassignApproval": "Reassign approval",
-        "selectMembers": "Select one or more members",
         "reassign": "Reassign",
         "reassigned": "Approval assignees updated.",
         "reassignFailed": "Could not reassign approval.",
         "reconcile": "Reconcile",
-        "reconcileHint": "Record the provider outcome without sending the action again",
         "unknownOutcome": "Provider outcome is unknown",
         "unknownOutcomeHelp": "Check the provider first. This records the result and never sends the action again.",
         "result": "Result",
@@ -5375,6 +5415,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Nothing was sent or changed."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Automation views",
+          "automations": "Automations",
+          "activity": "Activity",
+          "attention": "Needs attention"
+        },
+        "activity": {
+          "title": "Activity",
+          "description": "Every run of every automation, newest first.",
+          "empty": "Nothing has run yet",
+          "emptyDescription": "Runs appear here once a published automation is triggered."
+        },
+        "attention": {
+          "title": "Needs attention",
+          "description": "Runs that failed or ended with an unknown result, until someone deals with them.",
+          "empty": "Everything that ran, finished",
+          "emptyDescription": "Failed and uncertain runs appear here."
+        },
+        "filters": {
+          "automation": "Automation",
+          "state": "State",
+          "from": "From",
+          "to": "To",
+          "person": "Filter by candidate",
+          "anyone": "Any candidate"
+        },
+        "states": {
+          "running": "Running",
+          "waiting": "Waiting",
+          "succeeded": "Succeeded",
+          "failed": "Failed",
+          "uncertain": "Uncertain",
+          "cancelled": "Cancelled",
+          "stopped": "Stopped"
+        },
+        "subject": {
+          "restricted": "Record outside your access",
+          "removed": "Record no longer available",
+          "none": "No record"
+        },
+        "kinds": {
+          "action": "Step",
+          "condition": "Condition",
+          "delay": "Delay",
+          "approval": "Approval",
+          "wait": "Wait",
+          "trigger": "Trigger",
+          "end": "End"
+        },
+        "list": {
+          "label": "Runs",
+          "actions": "Actions for the selected runs",
+          "select": "Select the run of {automation}: {subject}",
+          "selectAll": "Select all shown",
+          "selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+          "retry": "Retry selected",
+          "acknowledge": "Mark as dealt with",
+          "acknowledged": "Dealt with",
+          "acknowledgedBy": "Dealt with by {name}",
+          "acknowledgedToast": "{count, plural, =0 {Nothing left to mark} one {# run marked as dealt with} other {# runs marked as dealt with}}",
+          "stoppedAt": "Stopped at: {step}",
+          "group": "{count, plural, one {# run} other {# runs}} of {automation} stopped at {step}",
+          "filteredEmpty": "No runs match these filters",
+          "filteredEmptyDescription": "Try a wider date range or another automation.",
+          "clearFilters": "Clear filters",
+          "loadMore": "Load more",
+          "loading": "Loading…"
+        },
+        "health": {
+          "lastRun": "Last run",
+          "neverRun": "Never run",
+          "failures": "{count, plural, one {# failed run in 7 days} other {# failed runs in 7 days}}",
+          "pausedByHarly": "Paused by Harly after repeated failures",
+          "circuitOpen": "External actions paused by Harly until"
+        },
+        "detail": {
+          "back": "Back to activity",
+          "version": "Version {version}",
+          "took": "Took {duration}",
+          "openCandidate": "Open candidate",
+          "openAutomation": "Open automation",
+          "retryOf": "This retries an earlier run",
+          "retriedAs": "Retried as a new run",
+          "steps": "Steps",
+          "keyboardHint": "Press j and k to move between steps, o to open or close one, and Esc to go back.",
+          "condition": "Checked whether {condition}",
+          "conditionMatched": "It matched.",
+          "conditionNotMatched": "It did not match.",
+          "waitsForTime": "Waits for a set time.",
+          "waitsForEvent": "Waits for: {event}",
+          "waitsForDocuments": "Waits for the requested documents.",
+          "until": "Until",
+          "approvers": "Can be approved by: {names}",
+          "approvedBy": "Approved by {name}",
+          "rejectedBy": "Rejected by {name}",
+          "formerMember": "a former member",
+          "code": "Code: {code}",
+          "cancelRequested": "Cancellation requested"
+        },
+        "uncertain": {
+          "title": "Harly does not know whether a step happened",
+          "body": "It cannot be retried, because that could do it twice. Check below, then record what happened on the step."
+        },
+        "checks": {
+          "email": "Check the candidate’s messages and your email provider to see whether it was sent.",
+          "chat": "Check the channel to see whether the message arrived.",
+          "request": "Check the receiving system to see whether it got the request.",
+          "record": "Check the application’s history to see whether it changed.",
+          "other": "Check the record or service this step writes to."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "The person this automation runs as may not do this.",
+            "fix": "Give them the permission or access, or publish the automation as someone who has it."
+          },
+          "setup": {
+            "what": "The step is not set up correctly.",
+            "fix": "Edit the step, publish, then retry with the current version."
+          },
+          "unknownStep": {
+            "what": "This version of Harly does not know the step.",
+            "fix": "Update Harly, or replace the step and publish."
+          },
+          "recipient": {
+            "what": "The recipient is missing or not allowed.",
+            "fix": "Choose another recipient in the step and publish."
+          },
+          "scoreApproval": {
+            "what": "A score may not reject anyone without a person’s approval.",
+            "fix": "Add an approval step before it and publish."
+          },
+          "circuitOpen": {
+            "what": "Harly paused external actions after repeated failures.",
+            "fix": "Fix the cause, wait for the pause to end, then retry."
+          },
+          "rateLimited": {
+            "what": "A limit on external actions was reached.",
+            "fix": "Wait a minute and retry."
+          },
+          "integration": {
+            "what": "The connected service did not accept the step.",
+            "fix": "Check the connection in Settings and what the step sends, then retry."
+          },
+          "provider": {
+            "what": "The other service did not answer or refused.",
+            "fix": "Check that it is working, then retry."
+          },
+          "missingRecord": {
+            "what": "Something the step needs was not there.",
+            "fix": "Check the record, or add a condition so the step only runs when it exists."
+          },
+          "confirmedFailed": {
+            "what": "Someone confirmed that the step did not happen.",
+            "fix": "Retry when the cause is fixed."
+          },
+          "unknownOutcome": {
+            "what": "The result of this step is unknown.",
+            "fix": "Check what happened and record it."
+          },
+          "unreadable": {
+            "what": "This version of Harly cannot read the automation.",
+            "fix": "Publish it again or update Harly."
+          },
+          "other": {
+            "what": "The step failed.",
+            "fix": "Check the record and the step’s settings, then retry. The code helps your administrator find it in the logs."
+          }
+        },
+        "retry": {
+          "same": "Retry step",
+          "current": "Retry with current version",
+          "confirm": "Retry",
+          "confirmSame": "The run continues from the failed step, on the version it ran before. Steps that already happened are not repeated.",
+          "confirmCurrent": "A new run uses the published version. Unchanged steps that already happened are carried over, not repeated.",
+          "queued": "Retry queued"
+        },
+        "refusal": {
+          "notFailed": "Only a failed run can be retried.",
+          "uncertain": "A step has an unknown result. Retrying could do it twice; record what happened first.",
+          "alreadyRetried": "This run has already been retried.",
+          "workflowDeleted": "The automation was deleted.",
+          "workflowOff": "The automation is off or has no published version.",
+          "recordGone": "The person or record was erased, anonymized or deleted.",
+          "recordMerged": "This candidate was merged into another. Retry with the current version.",
+          "outsideAccess": "This run is about a record outside your access.",
+          "changedBefore": "The automation changed before the failed step, so a new run could repeat or skip something.",
+          "triggerChanged": "The automation now starts on a different event.",
+          "noFailedStep": "There is no failed step to continue from.",
+          "notRetryable": "This step cannot be retried as it is.",
+          "occurrenceGone": "What started this run is no longer true.",
+          "legacy": "This run cannot move to the current version. Retry the step instead.",
+          "effectRepeats": "Replaying would repeat a step that already happened."
+        },
+        "bulk": {
+          "title": "{count, plural, one {Retry # run?} other {Retry # runs?}}",
+          "description": "Runs that cannot be retried are left as they are, with the reason.",
+          "modeLabel": "Version to use",
+          "current": "Current version",
+          "currentHint": "Use this after fixing the automation.",
+          "same": "Same version",
+          "sameHint": "Use this after a temporary problem.",
+          "cancel": "Cancel",
+          "start": "{count, plural, one {Retry # run} other {Retry # runs}}",
+          "working": "Retrying…",
+          "resultTitle": "Retried {done} of {total}"
+        },
+        "bulkLimit": "Choose between 1 and {count} runs.",
+        "bulkItemFailed": "Could not retry this run.",
+        "requestFailed": "Something went wrong. Try again."
       }
     },
     "candidates": {
@@ -6256,6 +6507,30 @@
           "experienceYears": "Years of experience",
           "educationEntries": "Education",
           "experienceEntries": "Work experience"
+        },
+        "blockers": {
+          "sameCandidate": "Choose two different candidates.",
+          "anonymized": "A candidate whose data was anonymized cannot be merged.",
+          "openPrivacyRequest": "One of them has an open privacy request or deletion. Finish it before merging.",
+          "sameJob": "Both have an application in progress for {job}. Reject or withdraw one first.",
+          "outOfScope": "One of them has applications on jobs you cannot access, so you cannot merge them.",
+          "legalHold": "Documents of one of them are under a legal hold. Release it before merging.",
+          "bulkRunning": "A background action is still working on one of them. Wait for it to finish, or stop it.",
+          "rejectionPending": "A rejection email for one of them has not been sent yet. Merge after it is sent.",
+          "alreadyMerged": "These records were already merged. Reload the page."
+        },
+        "stays": "Stays",
+        "goes": "Merged into it",
+        "noApplications": "No applications",
+        "lostTitle": "What is lost",
+        "losses": {
+          "profile": "The separate record of {name} ({email}) and the details you do not keep below",
+          "sessions": "{count, plural, one {# portal session is signed out} other {# portal sessions are signed out}}",
+          "password": "Its portal password: the one of the record that stays is kept",
+          "links": "{count, plural, one {# emailed link stops working} other {# emailed links stop working}}",
+          "invitations": "{count, plural, one {# open booking invitation is withdrawn. Send a new one.} other {# open booking invitations are withdrawn. Send new ones.}}",
+          "tags": "{count, plural, one {# repeated tag} other {# repeated tags}}",
+          "poolEntry": "Its talent pool entry: the other one stays"
         }
       },
       "availabilityCard": {
@@ -7049,7 +7324,7 @@
         "deleteEndpointDescription": "Harly stops sending events to <code>{url}</code> and its delivery history is removed. This can't be undone.",
         "deleteEndpoint": "Delete endpoint",
         "rotateSecretTitle": "Rotate the signing secret?",
-        "rotateSecretDescription": "The old secret stops working immediately. Update your server with the new one right away, or it will reject Harly's requests.",
+        "rotateSecretDescription": "You get a new secret, shown once. While both are valid, Harly keeps signing with the old one and adds a second header signed with the new one.",
         "rotateSecret": "Rotate secret",
         "newSigningSecret": "New signing secret",
         "endpointCreated": "Endpoint created",
@@ -7063,7 +7338,8 @@
           "active": "Active",
           "paused": "Paused",
           "failing": "Failing",
-          "new": "Waiting for first event"
+          "new": "Waiting for first event",
+          "off": "Off"
         },
         "noDeliveriesYet": "No deliveries yet",
         "lastDelivered": "Last delivered {at}",
@@ -7134,7 +7410,58 @@
         "statusFailed": "Failed",
         "attempts": "{count, plural, one {# attempt} other {# attempts}}",
         "nextAutomaticRetry": "Next automatic retry {when}",
-        "retry": "Retry"
+        "retry": "Retry",
+        "overlapLegend": "Keep the old secret for",
+        "overlap": {
+          "h24": "24 hours (recommended)",
+          "h1": "1 hour",
+          "h168": "7 days",
+          "h0": "Not at all: it stops working now (if it leaked)"
+        },
+        "rotationTitle": "The old secret stops signing {when}",
+        "rotationBody": "Until then, check the new secret against <code>X-Harly-Signature-256-New</code>. Afterwards it signs <code>X-Harly-Signature-256</code>.",
+        "retireOldSecret": "Retire the old secret now",
+        "oldSecretRetired": "Old secret retired",
+        "turnOff": "Turn off (events are not kept)",
+        "turnOn": "Turn on",
+        "endpointTurnedOff": "Endpoint turned off",
+        "endpointTurnedOn": "Endpoint turned on",
+        "pausedTitle": "Paused {when}",
+        "pausedBody": "{count, plural, =0 {Nothing is waiting. New events queue until you resume.} one {# delivery is waiting. New events queue until you resume.} other {# deliveries are waiting. New events queue until you resume.}}",
+        "resume": "Resume",
+        "resumeAndReplay": "Resume and replay failed",
+        "resumedAndReplayed": "{count, plural, =0 {Resumed} one {Resumed. # delivery queued again} other {Resumed. # deliveries queued again}}",
+        "onlyFor": "Only for: {list}",
+        "anotherJob": "A job you cannot see",
+        "filterTitle": "Only for some jobs (optional)",
+        "filterHelp": "Choose jobs or departments, or nothing for all. Events that are not about a job, such as a new candidate, are always sent.",
+        "filterJobs": "Only these jobs",
+        "filterDepartments": "Only these departments",
+        "filterNoJobs": "There are no jobs yet.",
+        "showExample": "Show example",
+        "hideExample": "Hide example",
+        "searchLabel": "Search deliveries",
+        "searchPlaceholder": "Record, event or delivery ID, status code or error",
+        "search": "Search",
+        "statusFilter": "Filter by status",
+        "eventFilter": "Filter by event",
+        "anyStatus": "Any status",
+        "anyEvent": "Any event",
+        "statusWaiting": "Waiting",
+        "noMatches": "No matching deliveries",
+        "noMatchesHint": "Change the search or the filters.",
+        "loadOlder": "Show older deliveries",
+        "replayMark": "Replay",
+        "replayFailedSince": "Replay what failed in the",
+        "replayFailed": "Replay failed",
+        "period": {
+          "h1": "last hour",
+          "h24": "last 24 hours",
+          "h168": "last 7 days",
+          "h720": "last 30 days"
+        },
+        "replayQueued": "{count, plural, =0 {Nothing to replay} one {# delivery queued again} other {# deliveries queued again}}{skipped, plural, =0 {} one {. # could no longer be sent} other {. # could no longer be sent}}",
+        "replayQueuedMore": "{count} deliveries queued again. There are more: replay again in a moment."
       }
     },
     "documentTemplates": {
@@ -9055,12 +9382,9 @@
         },
         "couldNotRemove": "Could not remove from pool.",
         "removed": "Removed from pool.",
-        "couldNotRemoveCandidates": "Could not remove candidates.",
-        "bulkRemoved": "Removed {count, plural, one {# candidate} other {# candidates}} from pool.",
         "emptyTitle": "No candidates in pool",
         "emptyDescription": "Add candidates to the pool from their profile or the candidates list to keep them available for future jobs.",
         "notScored": "Not scored",
-        "addedOn": "Added {date}",
         "actionsFor": "Actions for {name}",
         "viewProfile": "View profile",
         "assignToJob": "Assign to Job",
@@ -9071,8 +9395,6 @@
         "noMatchTitle": "No candidates match these filters",
         "noMatchDescription": "Try a different name, email, skill, or source.",
         "clearFilters": "Clear filters",
-        "selectAll": "Select all candidates",
-        "selectCandidate": "Select {name}",
         "headers": {
           "candidate": "Candidate",
           "skills": "Skills",
@@ -9082,15 +9404,20 @@
           "actions": "Actions"
         },
         "remove": "Remove",
-        "nounSingular": "candidate",
-        "nounPlural": "candidates",
         "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
-        "browseCandidates": "Browse candidates",
         "tagFilter": "Tag",
         "skillFilter": "Skill",
         "loadMore": "Load more",
         "loading": "Loading…",
-        "couldNotLoad": "Couldn't load more candidates."
+        "couldNotLoad": "Couldn't load more candidates.",
+        "tableLabel": "Talent pool",
+        "consentEnded": "Consent ended",
+        "consentFilter": "Consent",
+        "consents": {
+          "live": "Current",
+          "ended": "Expired or withdrawn",
+          "none": "Never asked"
+        }
       }
     },
     "portal": {
@@ -9105,25 +9432,6 @@
         "resetLink": "Password reset link",
         "expires": "(expires {date})",
         "copy": "Copy"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Resume",
-        "resumeHint": "Upload your resume (PDF, DOC, DOCX, TXT, or JSON Resume, max 10MB)",
-        "clickToUpload": "Click to upload resume",
-        "remove": "Remove",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Upload a PDF, DOC, DOCX, TXT, or JSON Resume.",
-        "resumeTooLarge": "Resume must be 10MB or smaller.",
-        "uploadFailed": "Failed to upload resume. Please try again.",
-        "questionsHeading": "Application questions",
-        "agreeDefault": "I agree",
-        "disagreeDefault": "I do not agree",
-        "selectOption": "Select an option",
-        "consent": "I agree to the processing of my personal data for this application.",
-        "applicationSubmitted": "Application submitted!",
-        "submitting": "Submitting…",
-        "submit": "Submit application",
-        "consentNotice": "By applying you agree that this company will process your application data to evaluate you for this role."
       },
       "PortalApplicationRow": {
         "applied": "Applied {date}",
@@ -13703,7 +14011,8 @@
         "owner": "Set owner",
         "tag": "Add tag",
         "pool": "Add to talent pool",
-        "email": "Email"
+        "email": "Email",
+        "poolRemove": "Remove from talent pool"
       },
       "dialog": {
         "chooseHint": "Nothing changes until you have reviewed it.",
@@ -13748,7 +14057,8 @@
           "owner": "Set owner",
           "tag": "Add a tag",
           "pool": "Add to talent pool",
-          "email": "Email candidates"
+          "email": "Email candidates",
+          "poolRemove": "Remove from talent pool"
         },
         "confirm": {
           "move": "Move {count, plural, one {# application} other {# applications}}",
@@ -13756,7 +14066,8 @@
           "owner": "Set owner on {count, plural, one {# application} other {# applications}}",
           "tag": "Tag {count, plural, one {# person} other {# people}}",
           "pool": "Add {count, plural, one {# person} other {# people}}",
-          "email": "Email {count, plural, one {# person} other {# people}}"
+          "email": "Email {count, plural, one {# person} other {# people}}",
+          "poolRemove": "Remove {count, plural, one {# person} other {# people}}"
         },
         "moveNeedsOneJob": "These people are not all in one job. Filter the list by job, or move them from that job's pipeline."
       },
@@ -13797,7 +14108,9 @@
         "invalidStage": "that stage is no longer available",
         "emailRule": "stage emails are turned off",
         "conflict": "changed at the same moment by someone else",
-        "error": "could not be completed"
+        "error": "could not be completed",
+        "notInPool": "not in the talent pool",
+        "consentEnded": "consent to be contacted expired or withdrawn"
       },
       "runs": {
         "region": "Background actions",
@@ -13808,7 +14121,8 @@
           "tag": "Adding a tag",
           "pool": "Adding to talent pool",
           "email": "Emailing candidates",
-          "undo": "Undoing"
+          "undo": "Undoing",
+          "poolRemove": "Removing from talent pool"
         },
         "finished": "{done, number} done, {skipped, number} left out, {failed, number} failed",
         "stopped": "Stopped. {done, number} done, {skipped, number} left out, {failed, number} failed",
@@ -15754,7 +16068,10 @@
           "scorecardSubmitted": "Someone submits or updates interview feedback.",
           "applicationOwnerChanged": "An application is assigned to another owner or unassigned.",
           "candidateTagAdded": "A tag is added to a candidate. The event carries ids only.",
-          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only."
+          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only.",
+          "criteriaPublished": "New scoring criteria are published for a job.",
+          "evaluationReviewed": "Someone confirms or changes a verdict.",
+          "evaluationRunCompleted": "A re-evaluation run finishes."
         }
       }
     },
@@ -16139,6 +16456,10 @@
         "title": "{actor} is waiting for your feedback on {candidateName}",
         "body": "{job}"
       },
+      "webhookPaused": {
+        "title": "Webhook paused",
+        "body": "Deliveries to {host} kept failing, so Harly paused the endpoint. New events are waiting."
+      },
       "hiddenName": "[name hidden]"
     },
     "onboarding": {
@@ -16352,9 +16673,6 @@
         "runNotFound": "Workflow run not found.",
         "runNoLongerRunning": "This run is no longer running.",
         "runChangedDuringCancel": "This run changed while it was being cancelled.",
-        "noRetryableStep": "This run has no failed step that can be retried.",
-        "onlyFailedV2Retryable": "Only failed v2 runs can be retried.",
-        "onlyFailedRetryable": "Only failed runs can be retried.",
         "invalidStepIndex": "The step index is not valid.",
         "noImmutableGraph": "This v2 run has no saved graph version to replay.",
         "graphVersionUnavailable": "The saved v2 graph version is unavailable.",
@@ -17272,16 +17590,10 @@
         "esignUnavailable": "Electronic signing is not available for this offer.",
         "esignTemporarilyUnavailable": "Electronic signing is temporarily unavailable.",
         "offerAlreadySigned": "You have already signed this offer. We are confirming your signature.",
-        "offerNoLongerWaiting": "This offer is no longer waiting for your signature."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Resume is required.",
-        "resumeInvalid": "Resume upload is invalid.",
-        "questionRequired": "This question is required.",
-        "consentRequired": "You must agree to continue with your application.",
-        "minLength": "Enter at least {min} characters.",
-        "invalidUrl": "Enter a valid URL.",
-        "invalidOption": "Select a valid option."
+        "offerNoLongerWaiting": "This offer is no longer waiting for your signature.",
+        "sessionChanged": "You are signed in as someone else now. Reload the page before you apply.",
+        "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+        "resumeGone": "The resume on your profile can't be used. Upload it again."
       },
       "auth": {
         "registerInvalid": "Check your name, email and password.",
@@ -17906,8 +18218,15 @@
         "rotateSecretFailed": "Could not rotate the secret.",
         "loadDeliveriesFailed": "Could not load deliveries.",
         "replayDeliveryFailed": "Could not replay the delivery.",
-        "endpointPaused": "This endpoint is paused. Resume it to send a test event.",
-        "sendTestFailed": "Could not send the test event."
+        "endpointPaused": "This endpoint is turned off. Turn it on to send a test event.",
+        "sendTestFailed": "Could not send the test event.",
+        "unknownJob": "A job in the filter no longer exists. Remove it and save again.",
+        "rotationInProgress": "A rotation is still in progress. Retire the old secret first.",
+        "notSubscribed": "This endpoint no longer asks for this event.",
+        "bodyRemoved": "The body of this delivery is no longer kept, so it cannot be sent again.",
+        "subjectErased": "The person this delivery is about has been erased, so it is not sent again.",
+        "endpointOff": "This endpoint is turned off. Turn it on first.",
+        "tooMany": "Too many replays at once. Wait a few minutes and try again."
       }
     },
     "security": {

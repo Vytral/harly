@@ -19,7 +19,7 @@ const FILES = [
     .filter((name) => name.endsWith(".tsx"))
     .map((name) => join(__dirname, "sections", name)),
   resolve(__dirname, "../candidates/AddCandidateDrawer.tsx"),
-  resolve(__dirname, "../portal/JobApplyForm.tsx"),
+  resolve(__dirname, "../applications/ApplyForm.tsx"),
 ];
 
 function lookup(path: string): unknown {

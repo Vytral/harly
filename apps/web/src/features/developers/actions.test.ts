@@ -23,11 +23,16 @@ vi.mock("@/features/developers/data", () => ({
   deleteWebhookEndpoint: vi.fn(),
   getWebhookEndpoint: vi.fn(),
   listWebhookDeliveries: vi.fn(),
-  replayWebhookDelivery: vi.fn(),
   revokeApiKey: vi.fn(),
   rotateWebhookSecret: vi.fn(),
   serializeDelivery: vi.fn(),
   updateWebhookEndpoint: vi.fn(),
+}));
+
+vi.mock("@/features/developers/delivery-log", () => ({
+  replayFailedWebhookDeliveries: vi.fn(),
+  replayWebhookDelivery: vi.fn(),
+  searchWebhookDeliveries: vi.fn(),
 }));
 
 import { createApiKeyAction } from "./actions";

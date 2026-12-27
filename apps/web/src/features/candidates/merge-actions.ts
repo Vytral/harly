@@ -10,17 +10,22 @@ import { createLogger } from "@/lib/logger";
 
 import { MERGE_FIELDS } from "./merge-fields";
 import {
-  blockerMessage,
+  MergeRefused,
   mergeCandidates,
   previewCandidateMerge,
+  type MergeBlocker,
   type MergePreview,
 } from "./merge";
 
 const log = createLogger("candidate-merge");
 
-type Failure = { success: false; error: string };
+/** `blocker` is why a merge was refused; the screen says it in the reader's words. */
+type Failure = { success: false; error: string; blocker?: MergeBlocker };
 
 function failure(error: unknown, fallback: string): Failure {
+  if (error instanceof MergeRefused) {
+    return { success: false, error: error.message, blocker: error.blocker };
+  }
   if (error instanceof Error && !(error instanceof ApiError && error.status >= 500)) {
     return { success: false, error: error.message };
   }
@@ -34,7 +39,7 @@ const pairSchema = z.object({ survivorId: z.uuid(), duplicateId: z.uuid() });
 export async function previewCandidateMergeAction(input: {
   survivorId: string;
   duplicateId: string;
-}): Promise<{ success: true; preview: MergePreview; blockerMessages: string[] } | Failure> {
+}): Promise<{ success: true; preview: MergePreview } | Failure> {
   const parsed = pairSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Invalid request." };
   try {
@@ -44,7 +49,7 @@ export async function previewCandidateMergeAction(input: {
       actorUserId: user.id,
       ...parsed.data,
     });
-    return { success: true, preview, blockerMessages: preview.blockers.map(blockerMessage) };
+    return { success: true, preview };
   } catch (error) {
     return failure(error, "Could not prepare the merge.");
   }

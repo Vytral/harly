@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import type { Route } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { isDemoMode } from "@harly/config";
 import { enumLabels } from "@/lib/enum-labels";
 
 import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
@@ -12,15 +13,15 @@ import {
   candidates,
   db,
   jobs,
-  workspaceSettings,
 } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
-import { JobApplyForm } from "@/features/portal/JobApplyForm";
-import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+import { ApplyForm } from "@/features/applications/ApplyForm";
+import { getPortalJobApplicationContext } from "@/features/applications/data";
+import { readApplyProfile } from "@/features/portal/apply";
+import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
-import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
   MapPinIcon,
@@ -74,7 +75,6 @@ export default async function JobDetailPage({ params }: PageProps) {
   const [job] = await db
     .select({
       id: jobs.id,
-      applicationConfig: jobs.applicationConfig,
       title: jobs.title,
       description: jobs.description,
       department: jobs.department,
@@ -97,16 +97,6 @@ export default async function JobDetailPage({ params }: PageProps) {
     .limit(1);
 
   if (!job) redirect("/portal/jobs" as Route);
-
-  // The same privacy text the hosted form shows and records.
-  const [legal] = await db
-    .select({
-      legalConfigured: workspaceSettings.legalConfigured,
-      consentCheckboxText: workspaceSettings.consentCheckboxText,
-    })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, session.workspaceId))
-    .limit(1);
 
   const existingApplications = await db
     .select({
@@ -137,23 +127,17 @@ export default async function JobDetailPage({ params }: PageProps) {
     (application) => application.status !== "rejected",
   );
 
-  const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
-  const questions = applicationConfig.questions.map(
-    (question) => ({
-      id: question.id,
-      key: question.id,
-      label: question.label,
-      type: question.type,
-      required: question.required,
-      minLength: question.minLength ?? null,
-      placeholder: question.placeholder ?? null,
-      options: question.options ?? [],
-      description: question.description ?? null,
-      optionDescriptions: question.optionDescriptions ?? [],
-      agreeLabel: question.agreeLabel ?? null,
-      disagreeLabel: question.disagreeLabel ?? null,
-    }),
-  );
+  const [context, profile] = existingApp
+    ? [null, null]
+    : await Promise.all([
+        getPortalJobApplicationContext({
+          jobId: job.id,
+          workspaceId: session.workspaceId,
+          locale: await getLocale(),
+        }),
+        readApplyProfile(session),
+      ]);
+  const aiConfig = context && !isDemoMode() ? await getWorkspaceAiConfig(session.workspaceId) : null;
 
   const salary = formatSalary(t, job.salaryMin, job.salaryMax, job.currency, job.salaryPeriod);
 
@@ -217,16 +201,33 @@ export default async function JobDetailPage({ params }: PageProps) {
             </Link>
           </div>
         ) : (
-          <JobApplyForm
-            jobId={job.id}
-            questions={questions}
-            resumeVisibility={applicationConfig.sections.profile.resume.visibility}
-            legalConfigured={legal?.legalConfigured === true}
-            consentText={resolveApplicationConsentText({
-              legalConfigured: legal?.legalConfigured,
-              consentCheckboxText: legal?.consentCheckboxText,
-            })}
-          />
+          context && profile ? (
+            // The portal has no career theme: its own ink, which follows dark mode.
+            <div
+              style={
+                {
+                  "--board-primary": "var(--foreground)",
+                  "--board-primary-contrast": "var(--background)",
+                } as React.CSSProperties
+              }
+            >
+            <ApplyForm
+              portal={{ jobId: job.id, ...profile }}
+              aiResumeReading={Boolean(aiConfig)}
+              jobSlug={context.slug}
+              workspaceSlug={context.workspaceSlug}
+              applicationConfig={context.applicationConfig}
+              companyName={context.workspaceName}
+              selfIdForm={context.selfIdForm}
+              notices={context.notices}
+              legalConfigured={context.applicationConfig.legalConfigured}
+              consentCheckboxText={context.consentCheckboxText}
+              legalPages={context.legalPages}
+              legalBasePath={`/board/${context.workspaceSlug}/legal`}
+              phoneCountry={context.country}
+            />
+            </div>
+          ) : null
         )}
       </div>
     </PortalShell>

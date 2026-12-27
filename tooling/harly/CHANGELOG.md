@@ -5,6 +5,7 @@
 ### Added
 
 - `harly downgrade status`, `check`, `prepare`, `restore` and `discard` prepare a 0.7 installation to go back to 0.6, and put everything back when you upgrade again.
+- New installations list `WEBHOOK_DELIVERY_RETENTION_DAYS` in their environment file.
 
 ### Changed
 

@@ -2447,13 +2447,13 @@ function buildReadTools(ctx: HarlyToolContext) {
       }),
       execute: async ({ search }) => {
         const [candidates, stats] = await Promise.all([
-          listPoolCandidates(search ? { search } : undefined),
+          listPoolCandidates(search ? { search } : {}, { limit: 20 }),
           getPoolStats(),
         ]);
         return {
           total: stats.total,
           bySource: stats.bySource,
-          candidates: candidates.slice(0, 20).map((c) => ({
+          candidates: candidates.map((c) => ({
             candidateId: c.candidateId,
             name: `${c.firstName} ${c.lastName}`,
             avatarUrl: c.avatarUrl,

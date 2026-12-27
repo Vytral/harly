@@ -32,5 +32,6 @@ export {
   taskUpdateSchema,
   webhookCreateSchema,
   webhookDeliveryReplaySchema,
+  webhookBulkReplaySchema,
   webhookUpdateSchema,
 } from "@harly/validators";
