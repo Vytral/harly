@@ -4427,6 +4427,28 @@
           "left": "{count, plural, one {Encore # élément à remplir} other {Encore # éléments à remplir}}",
           "ready": "Tous les champs obligatoires sont remplis"
         }
+      },
+      "profileReuse": {
+        "title": "Rempli à partir de votre profil",
+        "reused": "Nous avons repris : {items}.",
+        "name": "Nom",
+        "changes": "Vous pouvez tout modifier pour cette candidature. Les informations absentes de votre profil y sont ajoutées.",
+        "openProfile": "Ouvrir votre profil",
+        "emailFixed": "L’adresse avec laquelle vous êtes connecté. Vous pouvez la changer dans votre profil.",
+        "photo": "La photo de votre profil est utilisée, sauf si vous en importez une autre.",
+        "submitted": "Votre candidature a été envoyée.",
+        "viewApplication": "Voir votre candidature",
+        "resume": {
+          "using": "Utilisation de {name}, importé le {date}.",
+          "uploadNew": "En importer un nouveau",
+          "skip": "Postuler sans CV",
+          "useProfile": "Utiliser plutôt {name} de votre profil",
+          "replacing": "Ce nouveau fichier est ajouté à votre profil et devient votre CV actuel."
+        },
+        "save": {
+          "label": "Mettre aussi à jour mon profil avec mes changements",
+          "hint": "L’équipe de recrutement lit les informations de votre profil. Si l’option reste désactivée, vos changements ne sont conservés qu’avec cette candidature et votre profil reste tel quel."
+        }
       }
     },
     "automations": {
@@ -8924,25 +8946,6 @@
         "resetLink": "Lien de réinitialisation du mot de passe",
         "expires": "(expire le {date})",
         "copy": "Copier"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "CV",
-        "resumeHint": "Importez votre CV (PDF, DOC ou DOCX, 10 Mo max.)",
-        "clickToUpload": "Cliquez pour importer votre CV",
-        "remove": "Retirer",
-        "fileSize": "{size} Mo",
-        "invalidResumeType": "Importez un CV au format PDF, DOC ou DOCX.",
-        "resumeTooLarge": "Le CV doit faire 10 Mo maximum.",
-        "uploadFailed": "Échec de l’import du CV. Veuillez réessayer.",
-        "questionsHeading": "Questions de candidature",
-        "agreeDefault": "J’accepte",
-        "disagreeDefault": "Je n’accepte pas",
-        "selectOption": "Sélectionnez une option",
-        "consent": "J’accepte le traitement de mes données personnelles pour cette candidature.",
-        "applicationSubmitted": "Candidature envoyée !",
-        "submitting": "Envoi en cours…",
-        "submit": "Envoyer la candidature",
-        "consentNotice": "En postulant, vous acceptez que cette entreprise traite les données de votre candidature pour évaluer votre profil pour ce poste."
       },
       "PortalApplicationRow": {
         "applied": "Candidature le {date}",
@@ -16711,16 +16714,10 @@
         "esignUnavailable": "La signature électronique n’est pas disponible pour cette offre.",
         "esignTemporarilyUnavailable": "La signature électronique est temporairement indisponible.",
         "offerAlreadySigned": "Vous avez déjà signé cette offre. Nous confirmons votre signature.",
-        "offerNoLongerWaiting": "Cette offre n’attend plus votre signature."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Le CV est obligatoire.",
-        "resumeInvalid": "Le CV envoyé n’est pas valide.",
-        "questionRequired": "Cette question est obligatoire.",
-        "consentRequired": "Vous devez accepter pour continuer votre candidature.",
-        "minLength": "Saisissez au moins {min} caractères.",
-        "invalidUrl": "Saisissez une URL valide.",
-        "invalidOption": "Sélectionnez une option valide."
+        "offerNoLongerWaiting": "Cette offre n’attend plus votre signature.",
+        "sessionChanged": "Vous êtes maintenant connecté avec un autre compte. Rechargez la page avant de postuler.",
+        "tooManyAttempts": "Trop de tentatives. Attendez une minute puis réessayez.",
+        "resumeGone": "Le CV de votre profil ne peut pas être utilisé. Importez-le de nouveau."
       },
       "auth": {
         "registerInvalid": "Vérifiez votre nom, votre e-mail et votre mot de passe.",

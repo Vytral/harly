@@ -4427,6 +4427,28 @@
           "left": "{count, plural, one {Falta # item para preencher} other {Faltam # itens para preencher}}",
           "ready": "Tudo o que é obrigatório está preenchido"
         }
+      },
+      "profileReuse": {
+        "title": "Preenchido com o seu perfil",
+        "reused": "Reaproveitamos: {items}.",
+        "name": "Nome",
+        "changes": "Você pode mudar qualquer dado para esta candidatura. O que faltar no seu perfil é acrescentado a ele.",
+        "openProfile": "Abrir seu perfil",
+        "emailFixed": "O endereço com que você entrou. Você pode alterá-lo no seu perfil.",
+        "photo": "A foto do seu perfil é usada, a menos que você envie outra.",
+        "submitted": "Sua candidatura foi enviada.",
+        "viewApplication": "Ver sua candidatura",
+        "resume": {
+          "using": "Usando {name}, que você enviou em {date}.",
+          "uploadNew": "Enviar um novo",
+          "skip": "Me candidatar sem currículo",
+          "useProfile": "Usar {name} do seu perfil",
+          "replacing": "Este novo arquivo é adicionado ao seu perfil e passa a ser seu currículo atual."
+        },
+        "save": {
+          "label": "Atualizar também meu perfil com as minhas mudanças",
+          "hint": "A equipe de recrutamento lê os dados do seu perfil. Se ficar desativado, suas mudanças ficam só nesta candidatura e seu perfil continua como está."
+        }
       }
     },
     "automations": {
@@ -8924,25 +8946,6 @@
         "resetLink": "Link de redefinição de senha",
         "expires": "(expira em {date})",
         "copy": "Copiar"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Currículo",
-        "resumeHint": "Envie seu currículo (PDF, DOC ou DOCX, máx. 10 MB)",
-        "clickToUpload": "Clique para enviar o currículo",
-        "remove": "Remover",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Envie um currículo em PDF, DOC ou DOCX.",
-        "resumeTooLarge": "O currículo deve ter no máximo 10 MB.",
-        "uploadFailed": "Não foi possível enviar o currículo. Tente novamente.",
-        "questionsHeading": "Perguntas da candidatura",
-        "agreeDefault": "Concordo",
-        "disagreeDefault": "Não concordo",
-        "selectOption": "Selecione uma opção",
-        "consent": "Concordo com o tratamento dos meus dados pessoais para esta candidatura.",
-        "applicationSubmitted": "Candidatura enviada!",
-        "submitting": "Enviando…",
-        "submit": "Enviar candidatura",
-        "consentNotice": "Ao se candidatar, você concorda que esta empresa tratará os dados da sua candidatura para avaliar você para esta vaga."
       },
       "PortalApplicationRow": {
         "applied": "Candidatura em {date}",
@@ -16711,16 +16714,10 @@
         "esignUnavailable": "A assinatura eletrônica não está disponível para esta proposta.",
         "esignTemporarilyUnavailable": "A assinatura eletrônica está temporariamente indisponível.",
         "offerAlreadySigned": "Você já assinou esta oferta. Estamos confirmando sua assinatura.",
-        "offerNoLongerWaiting": "Esta proposta não aguarda mais sua assinatura."
-      },
-      "applicationValidation": {
-        "resumeRequired": "O currículo é obrigatório.",
-        "resumeInvalid": "O envio do currículo é inválido.",
-        "questionRequired": "Esta pergunta é obrigatória.",
-        "consentRequired": "Você precisa concordar para continuar sua candidatura.",
-        "minLength": "Digite pelo menos {min} caracteres.",
-        "invalidUrl": "Informe uma URL válida.",
-        "invalidOption": "Selecione uma opção válida."
+        "offerNoLongerWaiting": "Esta proposta não aguarda mais sua assinatura.",
+        "sessionChanged": "Agora você está conectado com outra conta. Recarregue a página antes de se candidatar.",
+        "tooManyAttempts": "Muitas tentativas. Espere um minuto e tente de novo.",
+        "resumeGone": "Não é possível usar o currículo do seu perfil. Envie-o novamente."
       },
       "auth": {
         "registerInvalid": "Confira seu nome, e-mail e senha.",

@@ -4427,6 +4427,28 @@
           "left": "{count, plural, one {Nog # veld in te vullen} other {Nog # velden in te vullen}}",
           "ready": "Alle verplichte velden zijn ingevuld"
         }
+      },
+      "profileReuse": {
+        "title": "Ingevuld vanuit je profiel",
+        "reused": "We hebben overgenomen: {items}.",
+        "name": "Naam",
+        "changes": "Je kunt alles aanpassen voor deze sollicitatie. Gegevens die in je profiel ontbreken, worden daar toegevoegd.",
+        "openProfile": "Je profiel openen",
+        "emailFixed": "Het adres waarmee je bent ingelogd. Je kunt het in je profiel wijzigen.",
+        "photo": "Je profielfoto wordt gebruikt, tenzij je een andere uploadt.",
+        "submitted": "Je sollicitatie is verstuurd.",
+        "viewApplication": "Je sollicitatie bekijken",
+        "resume": {
+          "using": "We gebruiken {name}, geüpload op {date}.",
+          "uploadNew": "Een nieuw cv uploaden",
+          "skip": "Solliciteren zonder cv",
+          "useProfile": "Toch {name} uit je profiel gebruiken",
+          "replacing": "Dit nieuwe bestand wordt aan je profiel toegevoegd en is dan je huidige cv."
+        },
+        "save": {
+          "label": "Ook mijn profiel bijwerken met mijn wijzigingen",
+          "hint": "Het wervingsteam leest de gegevens in je profiel. Laat je dit uit, dan blijven je wijzigingen alleen bij deze sollicitatie en blijft je profiel zoals het is."
+        }
       }
     },
     "automations": {
@@ -8924,25 +8946,6 @@
         "resetLink": "Link voor wachtwoordreset",
         "expires": "(verloopt op {date})",
         "copy": "Kopiëren"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Cv",
-        "resumeHint": "Upload je cv (PDF, DOC of DOCX, maximaal 10 MB)",
-        "clickToUpload": "Klik om je cv te uploaden",
-        "remove": "Verwijderen",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Upload een cv in PDF, DOC of DOCX.",
-        "resumeTooLarge": "Het cv mag maximaal 10 MB zijn.",
-        "uploadFailed": "Het cv uploaden is mislukt. Probeer het opnieuw.",
-        "questionsHeading": "Sollicitatievragen",
-        "agreeDefault": "Ik ga akkoord",
-        "disagreeDefault": "Ik ga niet akkoord",
-        "selectOption": "Kies een optie",
-        "consent": "Ik ga akkoord met de verwerking van mijn persoonsgegevens voor deze sollicitatie.",
-        "applicationSubmitted": "Sollicitatie verstuurd!",
-        "submitting": "Versturen…",
-        "submit": "Sollicitatie versturen",
-        "consentNotice": "Door te solliciteren ga je ermee akkoord dat dit bedrijf je sollicitatiegegevens verwerkt om je voor deze functie te beoordelen."
       },
       "PortalApplicationRow": {
         "applied": "Gesolliciteerd op {date}",
@@ -16711,16 +16714,10 @@
         "esignUnavailable": "Elektronisch ondertekenen is niet beschikbaar voor dit aanbod.",
         "esignTemporarilyUnavailable": "Elektronisch ondertekenen is tijdelijk niet beschikbaar.",
         "offerAlreadySigned": "Je hebt dit aanbod al ondertekend. We bevestigen je handtekening.",
-        "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Cv is verplicht.",
-        "resumeInvalid": "Het uploaden van je cv is ongeldig.",
-        "questionRequired": "Deze vraag is verplicht.",
-        "consentRequired": "Je moet akkoord gaan om door te gaan met je sollicitatie.",
-        "minLength": "Vul minimaal {min} tekens in.",
-        "invalidUrl": "Voer een geldige URL in.",
-        "invalidOption": "Selecteer een geldige optie."
+        "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening.",
+        "sessionChanged": "Je bent nu met een ander account ingelogd. Laad de pagina opnieuw voordat je solliciteert.",
+        "tooManyAttempts": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+        "resumeGone": "Het cv in je profiel kan niet worden gebruikt. Upload het opnieuw."
       },
       "auth": {
         "registerInvalid": "Controleer je naam, e-mailadres en wachtwoord.",

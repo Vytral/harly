@@ -4427,6 +4427,28 @@
           "left": "{count, plural, one {Falta # dato por completar} other {Faltan # datos por completar}}",
           "ready": "Todo lo obligatorio está completo"
         }
+      },
+      "profileReuse": {
+        "title": "Completado con tu perfil",
+        "reused": "Hemos reutilizado: {items}.",
+        "name": "Nombre",
+        "changes": "Puedes cambiar cualquier dato para esta postulación. Lo que falte en tu perfil se añade a él.",
+        "openProfile": "Abrir tu perfil",
+        "emailFixed": "La dirección con la que iniciaste sesión. Puedes cambiarla en tu perfil.",
+        "photo": "Se usa la foto de tu perfil, salvo que subas otra.",
+        "submitted": "Tu postulación se ha enviado.",
+        "viewApplication": "Ver tu postulación",
+        "resume": {
+          "using": "Se usará {name}, que subiste el {date}.",
+          "uploadNew": "Subir uno nuevo",
+          "skip": "Postularme sin currículum",
+          "useProfile": "Usar {name} de tu perfil",
+          "replacing": "Este archivo nuevo se añade a tu perfil y pasa a ser tu currículum actual."
+        },
+        "save": {
+          "label": "Actualizar también mi perfil con mis cambios",
+          "hint": "El equipo de selección lee los datos de tu perfil. Si lo dejas desactivado, tus cambios se guardan solo con esta postulación y tu perfil queda como está."
+        }
       }
     },
     "automations": {
@@ -8924,25 +8946,6 @@
         "resetLink": "Enlace para restablecer la contraseña",
         "expires": "(caduca el {date})",
         "copy": "Copiar"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "CV",
-        "resumeHint": "Sube tu CV (PDF, DOC o DOCX, máximo 10 MB)",
-        "clickToUpload": "Haz clic para subir tu CV",
-        "remove": "Quitar",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Sube un CV en PDF, DOC o DOCX.",
-        "resumeTooLarge": "El CV debe pesar 10 MB o menos.",
-        "uploadFailed": "No se pudo subir el CV. Inténtalo de nuevo.",
-        "questionsHeading": "Preguntas de la postulación",
-        "agreeDefault": "Acepto",
-        "disagreeDefault": "No acepto",
-        "selectOption": "Selecciona una opción",
-        "consent": "Acepto el tratamiento de mis datos personales para esta postulación.",
-        "applicationSubmitted": "¡Postulación enviada!",
-        "submitting": "Enviando…",
-        "submit": "Enviar postulación",
-        "consentNotice": "Al postularte aceptas que esta empresa trate los datos de tu postulación para evaluarte para este puesto."
       },
       "PortalApplicationRow": {
         "applied": "Postulado el {date}",
@@ -16711,16 +16714,10 @@
         "esignUnavailable": "La firma electrónica no está disponible para esta oferta.",
         "esignTemporarilyUnavailable": "La firma electrónica no está disponible temporalmente.",
         "offerAlreadySigned": "Ya firmaste esta oferta. Estamos confirmando tu firma.",
-        "offerNoLongerWaiting": "Esta oferta ya no está pendiente de tu firma."
-      },
-      "applicationValidation": {
-        "resumeRequired": "El currículum es obligatorio.",
-        "resumeInvalid": "El currículum no es válido.",
-        "questionRequired": "Esta pregunta es obligatoria.",
-        "consentRequired": "Debes aceptar para continuar con tu postulación.",
-        "minLength": "Escribe al menos {min} caracteres.",
-        "invalidUrl": "Introduce una URL válida.",
-        "invalidOption": "Selecciona una opción válida."
+        "offerNoLongerWaiting": "Esta oferta ya no está pendiente de tu firma.",
+        "sessionChanged": "Ahora tienes la sesión iniciada con otra cuenta. Recarga la página antes de postularte.",
+        "tooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar.",
+        "resumeGone": "No podemos usar el currículum de tu perfil. Súbelo de nuevo."
       },
       "auth": {
         "registerInvalid": "Revisa tu nombre, tu correo y tu contraseña.",

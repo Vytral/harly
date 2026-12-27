@@ -11,7 +11,6 @@ import { getLocale, getTranslations } from "@/i18n/server";
 import {
   applications,
   db,
-  jobs,
   offers,
   signatureRecipients,
 } from "@harly/db";
@@ -32,19 +31,7 @@ import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { findActiveCandidateByEmail } from "@/lib/portal-credentials";
 import { portalDestination, withPortalDestination } from "@/lib/portal-destination";
 import { createLogger } from "@/lib/logger";
-import { isHoneypotTripped } from "@/lib/honeypot";
-import { normalizeJobApplicationConfig } from "@/features/jobs/config";
-import {
-  validatePortalApplication,
-  type PortalApplicationValidationError,
-} from "@/features/portal/application-validation";
 import { magicLinkDelivery } from "@/features/portal/magic-link-delivery";
-import {
-  createApplication,
-  type CreateApplicationFailureCode,
-} from "@/features/applications/create-application";
-import { getApplicationConflictMessage } from "@/features/applications/data";
-import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { offerHasExpired } from "@/features/offers/core";
 import { resolveMergedCandidateId } from "@/features/candidates/merged-pointer";
@@ -66,13 +53,6 @@ export type SendMagicLinkResult = { ok: true } | { ok: false; error: string };
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-function applicationValidationMessage(
-  t: Translate,
-  error: PortalApplicationValidationError,
-): string {
-  if (error.code === "minLength") return t("minLength", { min: error.min });
-  return t(error.code);
-}
 
 // Used as the form's progressive-enhancement action. This ensures a submit
 // that happens before the client component hydrates is still handled by the
@@ -210,141 +190,6 @@ export async function signOutPortalAction(): Promise<void> {
   if (raw) {
     await deletePortalSession(raw);
     cookieStore.delete(PORTAL_SESSION_COOKIE);
-  }
-}
-
-type ApplyInput = {
-  jobId: string;
-  answers: Record<string, string>;
-  resumeKey?: string;
-  resumeFileName?: string;
-  resumeFileType?: string;
-  resumeFileSize?: number;
-  consentGiven?: boolean;
-  /** Hidden bot-trap field; real people never fill it. */
-  honeypot?: string;
-};
-
-export async function applyToJobAction(
-  input: ApplyInput,
-): Promise<{ ok: boolean; applicationId?: string; error?: string }> {
-  const t = await getTranslations("server.portal.actions");
-  if (isHoneypotTripped(input.honeypot)) {
-    return { ok: false, error: t("unauthorized") };
-  }
-  const tValidation = await getTranslations("server.portal.applicationValidation");
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-    if (!token) return { ok: false, error: t("unauthorized") };
-
-    const session = await resolvePortalSession(token);
-    if (!session) return { ok: false, error: t("unauthorized") };
-
-    // Same visibility rule as the career page: open, published, not expired.
-    const [job] = await db
-      .select({ id: jobs.id, applicationConfig: jobs.applicationConfig })
-      .from(jobs)
-      .where(
-        and(
-          eq(jobs.id, input.jobId),
-          eq(jobs.workspaceId, session.workspaceId),
-          publicJobVisibilityConditions(),
-        ),
-      )
-      .limit(1);
-    if (!job) return { ok: false, error: t("jobNotOpen") };
-
-    // The job's current form decides what is asked; a question removed from the
-    // form is never required again.
-    const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
-    const resumeKey = applicationConfig.sections.profile.resume.visibility === "disabled"
-      ? undefined
-      : input.resumeKey;
-    const validation = validatePortalApplication({
-      workspaceId: session.workspaceId,
-      resumeRequired:
-        applicationConfig.sections.profile.resume.visibility === "required",
-      resumeKey,
-      answers: input.answers,
-      questions: applicationConfig.questions.map((question) => ({
-        id: question.id,
-        key: question.id,
-        type: question.type,
-        required: question.required,
-        minLength: question.minLength ?? null,
-        options: question.options ?? [],
-      })),
-    });
-    if (!validation.ok) {
-      return { ok: false, error: applicationValidationMessage(tValidation, validation) };
-    }
-
-    const requestHeaders = await headers();
-    const ipAddress = clientIp(
-      new Request("http://harly.local", {
-        headers: {
-          "x-forwarded-for": requestHeaders.get("x-forwarded-for") ?? "",
-          "x-real-ip": requestHeaders.get("x-real-ip") ?? "",
-        },
-      }),
-    );
-
-    const outcome = await createApplication({
-      workspaceId: session.workspaceId,
-      jobId: job.id,
-      channel: "portal",
-      candidate: { kind: "existing", candidateId: session.candidateId },
-      submission: {
-        questionAnswers: validation.answers,
-        resume: resumeKey
-          ? {
-              key: resumeKey,
-              fileName: input.resumeFileName,
-              fileType: input.resumeFileType,
-              fileSize: input.resumeFileSize,
-            }
-          : null,
-        consent: {
-          given: input.consentGiven === true,
-          ipAddress,
-          userAgent: requestHeaders.get("user-agent") ?? null,
-        },
-      },
-      locale: await getLocale(),
-    });
-    if (!outcome.ok) {
-      return { ok: false, error: portalFailureMessage(t, outcome.code) };
-    }
-    return { ok: true, applicationId: outcome.application.id };
-  } catch (error) {
-    const conflict = getApplicationConflictMessage(error);
-    if (conflict) return { ok: false, error: conflict };
-    log.error(error, "applyToJobAction failed");
-    return { ok: false, error: t("submitFailed") };
-  }
-}
-
-function portalFailureMessage(
-  t: Translate,
-  code: CreateApplicationFailureCode,
-): string {
-  switch (code) {
-    case "jobNotFound":
-    case "jobNotOpen":
-      return t("jobNotOpen");
-    case "alreadyApplied":
-      return t("alreadyApplied");
-    case "notAccepting":
-      return t("pipelineNotConfigured");
-    case "resumeInvalid":
-    case "resumeRequired":
-      return t("resumeInvalid");
-    case "consentRequired":
-      return t("consentRequired");
-    case "candidateNotFound":
-    case "candidateBeingCreated":
-      return t("unauthorized");
   }
 }
 
