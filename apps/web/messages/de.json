@@ -12712,7 +12712,7 @@
           }
         },
         "locks": {
-          "interviews": "Einladungen und Änderungen zu Interviews kommen immer per E-Mail: Sie enthalten deinen Kalendereintrag.",
+          "interviews": "Einladungen und Änderungen zu Interviews kommen immer per E-Mail, denn darin steckt dein Kalendereintrag.",
           "inApp": "Diese Hinweise lassen sich in der App nicht abschalten: Einen zu verpassen kann eine gesetzliche Frist oder einen Kandidaten kosten."
         },
         "title": "Was bei dir ankommt",
@@ -12754,10 +12754,10 @@
       "teamDefaults": {
         "title": "Standard-Benachrichtigungen für das Team",
         "description": "Was Mitglieder für alles bekommen, was sie nicht selbst gewählt haben.",
-        "note": "Die eigene Wahl eines Mitglieds hat immer Vorrang. E-Mail-Standards ändern, wie jemand E-Mails bekommt, nicht wer: Sie erreichen Hiring-Teams, genannte Personen und Follower.",
+        "note": "Die eigene Wahl eines Mitglieds hat immer Vorrang. E-Mail-Standards ändern, wie jemand E-Mails bekommt, nicht wer: Empfänger bleiben Hiring-Teams, genannte Personen und Follower.",
         "reset": "Zurück zu den Regeln von Harly",
         "saved": "Team-Standards gespeichert.",
-        "conflict": "Jemand anderes hat diese Standards geändert. Sie wurden neu geladen; nimm deine Änderung erneut vor."
+        "conflict": "Jemand anderes hat diese Standards geändert. Der neue Stand ist geladen; nimm deine Änderung erneut vor."
       },
       "follow": {
         "label": "Folgen",
