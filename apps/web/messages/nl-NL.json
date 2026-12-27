@@ -2630,6 +2630,29 @@
       "noDescription": "Nog geen beschrijving.",
       "applicationHint": "De vragen die kandidaten beantwoorden bij het solliciteren en welke velden verplicht zijn.",
       "advancedHint": "Trefwoorden, kantoorfoto's en andere instellingen voor de vacaturepagina."
+    },
+    "duplicateDialog": {
+      "title": "‘{title}’ dupliceren",
+      "description": "Je krijgt een nieuw concept. De oorspronkelijke vacature blijft zoals die is.",
+      "copiedTitle": "Wordt gekopieerd",
+      "notCopiedTitle": "Wordt niet gekopieerd",
+      "copied": {
+        "posting": "Vacaturetekst en instellingen van de vacature, ook de regel voor fase-e-mails",
+        "stages": "Pijplijnfasen met hun termijnen, e-mailregels en gesprekstype",
+        "form": "Sollicitatieformulier en vragen",
+        "documents": "Vereiste documenten",
+        "kits": "Gespreksleidraden",
+        "criteria": "Beoordelingscriteria, als niet-gepubliceerd concept. Privécriteria blijven privé."
+      },
+      "notCopied": {
+        "people": "Mensen: kandidaten, sollicitaties, het hiringteam en teamleden die in fasemeldingen worden genoemd. Jij wordt de recruiter.",
+        "links": "Openbaar adres, boekingslinks en alles wat al is verstuurd",
+        "history": "Geschiedenis: gesprekken, scores, aanbiedingen, taken en goedkeuringen",
+        "publication": "Publicatie en sluitingsdatum",
+        "automations": "Automatiseringen die voor de oorspronkelijke vacature zijn ingesteld"
+      },
+      "cancel": "Annuleren",
+      "confirm": "Vacature dupliceren"
     }
   },
   "emailPreference": {
@@ -2998,6 +3021,21 @@
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
       "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+    },
+    "duplicates": {
+      "tab": "Dubbelen",
+      "title": "Mogelijke dubbelen",
+      "description": "Profielen met hetzelfde e-mailadres, telefoonnummer, profiellink of dezelfde volledige naam.",
+      "count": "{count, plural, one {# paar te bekijken} other {# paren te bekijken}}",
+      "countMore": "De {count} waarschijnlijkste paren. Er verschijnen er meer als je deze afhandelt.",
+      "notSame": "Niet dezelfde persoon",
+      "notSameFor": "Niet dezelfde persoon: {first} en {second}",
+      "review": "Samenvoegen bekijken",
+      "reviewFor": "Samenvoegen van {first} en {second} bekijken",
+      "dismissed": "Dit paar wordt niet meer voorgesteld.",
+      "emptyTitle": "Geen dubbelen om te bekijken",
+      "emptyDescription": "Nieuwe paren verschijnen hier als twee profielen identiteitsgegevens delen.",
+      "added": "Toegevoegd op {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6218,6 +6256,30 @@
           "experienceYears": "Jaren ervaring",
           "educationEntries": "Opleiding",
           "experienceEntries": "Werkervaring"
+        },
+        "blockers": {
+          "sameCandidate": "Kies twee verschillende kandidaten.",
+          "anonymized": "Een kandidaat van wie de gegevens zijn geanonimiseerd, kan niet worden samengevoegd.",
+          "openPrivacyRequest": "Voor een van beiden loopt een privacyverzoek of verwijdering. Rond dat eerst af.",
+          "sameJob": "Beiden hebben een lopende sollicitatie voor {job}. Wijs er eerst een af of trek die in.",
+          "outOfScope": "Een van beiden heeft sollicitaties op vacatures waar je geen toegang toe hebt, dus je kunt ze niet samenvoegen.",
+          "legalHold": "Documenten van een van beiden vallen onder een juridische bewaarplicht. Hef die op voordat je samenvoegt.",
+          "bulkRunning": "Een achtergrondactie is nog bezig met een van beiden. Wacht tot die klaar is of stop die.",
+          "rejectionPending": "Een afwijzingsmail voor een van beiden is nog niet verstuurd. Voeg samen nadat die is verzonden.",
+          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw."
+        },
+        "stays": "Blijft",
+        "goes": "Gaat erin op",
+        "noApplications": "Geen sollicitaties",
+        "lostTitle": "Wat verloren gaat",
+        "losses": {
+          "profile": "Het aparte profiel van {name} ({email}) en de gegevens die je hieronder niet behoudt",
+          "sessions": "{count, plural, one {# portaalsessie wordt afgemeld} other {# portaalsessies worden afgemeld}}",
+          "password": "Het portaalwachtwoord: dat van het profiel dat blijft, blijft gelden",
+          "links": "{count, plural, one {# gemailde link werkt niet meer} other {# gemailde links werken niet meer}}",
+          "invitations": "{count, plural, one {# open boekingsuitnodiging wordt ingetrokken. Stuur een nieuwe.} other {# open boekingsuitnodigingen worden ingetrokken. Stuur nieuwe.}}",
+          "tags": "{count, plural, one {# dubbel label} other {# dubbele labels}}",
+          "poolEntry": "Het talentpool-item: het andere blijft"
         }
       },
       "availabilityCard": {
@@ -8871,12 +8933,9 @@
         },
         "couldNotRemove": "Kon niet uit de talentenpool worden verwijderd.",
         "removed": "Verwijderd uit de talentenpool.",
-        "couldNotRemoveCandidates": "Kandidaten konden niet worden verwijderd.",
-        "bulkRemoved": "{count, plural, one {# kandidaat} other {# kandidaten}} uit de talentenpool verwijderd.",
         "emptyTitle": "Geen kandidaten in de talentenpool",
         "emptyDescription": "Voeg kandidaten vanuit hun profiel of de kandidatenlijst toe aan de pool om ze beschikbaar te houden voor toekomstige vacatures.",
         "notScored": "Niet beoordeeld",
-        "addedOn": "Toegevoegd op {date}",
         "actionsFor": "Acties voor {name}",
         "viewProfile": "Profiel bekijken",
         "assignToJob": "Toewijzen aan vacature",
@@ -8887,8 +8946,6 @@
         "noMatchTitle": "Geen kandidaten die aan deze filters voldoen",
         "noMatchDescription": "Probeer een andere naam, e-mail, vaardigheid of bron.",
         "clearFilters": "Filters wissen",
-        "selectAll": "Alle kandidaten selecteren",
-        "selectCandidate": "{name} selecteren",
         "headers": {
           "candidate": "Kandidaat",
           "skills": "Vaardigheden",
@@ -8898,15 +8955,20 @@
           "actions": "Acties"
         },
         "remove": "Verwijderen",
-        "nounSingular": "kandidaat",
-        "nounPlural": "kandidaten",
         "bulkCandidates": "{count, plural, one {# kandidaat} other {# kandidaten}}",
-        "browseCandidates": "Kandidaten bekijken",
         "tagFilter": "Label",
         "skillFilter": "Vaardigheid",
         "loadMore": "Meer laden",
         "loading": "Laden…",
-        "couldNotLoad": "Kon niet meer kandidaten laden."
+        "couldNotLoad": "Kon niet meer kandidaten laden.",
+        "tableLabel": "Talentpool",
+        "consentEnded": "Toestemming beëindigd",
+        "consentFilter": "Toestemming",
+        "consents": {
+          "live": "Geldig",
+          "ended": "Verlopen of ingetrokken",
+          "none": "Nooit gevraagd"
+        }
       }
     },
     "portal": {
@@ -13283,7 +13345,8 @@
         "owner": "Verantwoordelijke instellen",
         "tag": "Label toevoegen",
         "pool": "Aan talentpool toevoegen",
-        "email": "E-mailen"
+        "email": "E-mailen",
+        "poolRemove": "Uit de talentpool verwijderen"
       },
       "dialog": {
         "chooseHint": "Er verandert niets voordat je het hebt gecontroleerd.",
@@ -13328,7 +13391,8 @@
           "owner": "Verantwoordelijke instellen",
           "tag": "Een label toevoegen",
           "pool": "Aan de talentpool toevoegen",
-          "email": "Kandidaten e-mailen"
+          "email": "Kandidaten e-mailen",
+          "poolRemove": "Uit de talentpool verwijderen"
         },
         "confirm": {
           "move": "{count, plural, one {# sollicitatie} other {# sollicitaties}} verplaatsen",
@@ -13336,7 +13400,8 @@
           "owner": "Verantwoordelijke instellen voor {count, plural, one {# sollicitatie} other {# sollicitaties}}",
           "tag": "{count, plural, one {# persoon} other {# personen}} labelen",
           "pool": "{count, plural, one {# persoon} other {# personen}} toevoegen",
-          "email": "{count, plural, one {# persoon} other {# personen}} e-mailen"
+          "email": "{count, plural, one {# persoon} other {# personen}} e-mailen",
+          "poolRemove": "{count, plural, one {# persoon} other {# personen}} verwijderen"
         },
         "moveNeedsOneJob": "Deze personen horen niet allemaal bij één vacature. Filter de lijst op vacature, of verplaats ze vanuit de pipeline van die vacature."
       },
@@ -13377,7 +13442,9 @@
         "invalidStage": "die fase is niet meer beschikbaar",
         "emailRule": "fase-e-mails staan uit",
         "conflict": "op hetzelfde moment door iemand anders gewijzigd",
-        "error": "kon niet worden voltooid"
+        "error": "kon niet worden voltooid",
+        "notInPool": "zit niet in de talentpool",
+        "consentEnded": "toestemming voor contact verlopen of ingetrokken"
       },
       "runs": {
         "region": "Acties op de achtergrond",
@@ -13388,7 +13455,8 @@
           "tag": "Label toevoegen",
           "pool": "Aan talentpool toevoegen",
           "email": "Kandidaten e-mailen",
-          "undo": "Ongedaan maken"
+          "undo": "Ongedaan maken",
+          "poolRemove": "Uit talentpool verwijderen"
         },
         "finished": "{done, number} klaar, {skipped, number} overgeslagen, {failed, number} mislukt",
         "stopped": "Gestopt. {done, number} klaar, {skipped, number} overgeslagen, {failed, number} mislukt",

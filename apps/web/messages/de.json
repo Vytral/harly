@@ -2630,6 +2630,29 @@
       "noDescription": "Noch keine Beschreibung.",
       "applicationHint": "Die Fragen, die Kandidat:innen bei der Bewerbung beantworten, und welche Felder Pflicht sind.",
       "advancedHint": "Schlagwörter, Bürofotos und weitere Einstellungen für die Stellenseite."
+    },
+    "duplicateDialog": {
+      "title": "„{title}“ duplizieren",
+      "description": "Du bekommst einen neuen Entwurf. Die ursprüngliche Stelle bleibt, wie sie ist.",
+      "copiedTitle": "Wird kopiert",
+      "notCopiedTitle": "Wird nicht kopiert",
+      "copied": {
+        "posting": "Ausschreibungstext und Einstellungen der Stelle, auch die Regel für Phasen-E-Mails",
+        "stages": "Pipeline-Phasen mit Fristen, E-Mail-Regeln und Interviewart",
+        "form": "Bewerbungsformular und Fragen",
+        "documents": "Geforderte Dokumente",
+        "kits": "Interviewleitfäden",
+        "criteria": "Bewertungskriterien als unveröffentlichter Entwurf. Private Kriterien bleiben privat."
+      },
+      "notCopied": {
+        "people": "Personen: Kandidaten, Bewerbungen, das Hiring-Team und in Phasenhinweisen genannte Teammitglieder. Du wirst Recruiter der Stelle.",
+        "links": "Öffentliche Adresse, Buchungslinks und alles bereits Verschickte",
+        "history": "Verlauf: Interviews, Bewertungen, Angebote, Aufgaben und Freigaben",
+        "publication": "Veröffentlichung und Enddatum",
+        "automations": "Für die ursprüngliche Stelle eingerichtete Automatisierungen"
+      },
+      "cancel": "Abbrechen",
+      "confirm": "Stelle duplizieren"
     }
   },
   "emailPreference": {
@@ -2998,6 +3021,21 @@
       "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern."
+    },
+    "duplicates": {
+      "tab": "Dubletten",
+      "title": "Mögliche Dubletten",
+      "description": "Profile mit gleicher E-Mail, Telefonnummer, Profillink oder gleichem vollen Namen.",
+      "count": "{count, plural, one {# Paar zu prüfen} other {# Paare zu prüfen}}",
+      "countMore": "Die {count} wahrscheinlichsten Paare. Weitere erscheinen, wenn du diese bearbeitest.",
+      "notSame": "Nicht dieselbe Person",
+      "notSameFor": "Nicht dieselbe Person: {first} und {second}",
+      "review": "Zusammenführung prüfen",
+      "reviewFor": "Zusammenführung von {first} und {second} prüfen",
+      "dismissed": "Dieses Paar wird nicht mehr vorgeschlagen.",
+      "emptyTitle": "Keine Dubletten zu prüfen",
+      "emptyDescription": "Neue Paare erscheinen hier, wenn zwei Profile dieselben Identitätsdaten haben.",
+      "added": "Hinzugefügt am {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6218,6 +6256,30 @@
           "experienceYears": "Jahre Berufserfahrung",
           "educationEntries": "Ausbildung",
           "experienceEntries": "Berufserfahrung"
+        },
+        "blockers": {
+          "sameCandidate": "Wähle zwei verschiedene Kandidaten.",
+          "anonymized": "Ein Kandidat mit anonymisierten Daten kann nicht zusammengeführt werden.",
+          "openPrivacyRequest": "Für einen von beiden läuft eine Datenschutzanfrage oder Löschung. Schließe sie vor dem Zusammenführen ab.",
+          "sameJob": "Beide haben eine laufende Bewerbung für {job}. Lehne zuerst eine ab oder ziehe sie zurück.",
+          "outOfScope": "Einer von beiden hat Bewerbungen auf Stellen, auf die du keinen Zugriff hast. Du kannst sie nicht zusammenführen.",
+          "legalHold": "Dokumente von einem der beiden unterliegen einer rechtlichen Aufbewahrungssperre. Hebe sie vor dem Zusammenführen auf.",
+          "bulkRunning": "Eine Hintergrundaktion bearbeitet noch einen von beiden. Warte, bis sie fertig ist, oder stoppe sie.",
+          "rejectionPending": "Eine Absage-E-Mail an einen von beiden wurde noch nicht gesendet. Führe sie zusammen, nachdem sie verschickt ist.",
+          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu."
+        },
+        "stays": "Bleibt",
+        "goes": "Wird hineingeführt",
+        "noApplications": "Keine Bewerbungen",
+        "lostTitle": "Was verloren geht",
+        "losses": {
+          "profile": "Das eigene Profil von {name} ({email}) und die Angaben, die du unten nicht behältst",
+          "sessions": "{count, plural, one {# Portalsitzung wird abgemeldet} other {# Portalsitzungen werden abgemeldet}}",
+          "password": "Sein Portalpasswort: Es bleibt das des verbleibenden Profils",
+          "links": "{count, plural, one {# per E-Mail verschickter Link funktioniert nicht mehr} other {# per E-Mail verschickte Links funktionieren nicht mehr}}",
+          "invitations": "{count, plural, one {# offene Buchungseinladung wird zurückgezogen. Sende eine neue.} other {# offene Buchungseinladungen werden zurückgezogen. Sende neue.}}",
+          "tags": "{count, plural, one {# doppeltes Tag} other {# doppelte Tags}}",
+          "poolEntry": "Sein Talentpool-Eintrag: Der andere bleibt"
         }
       },
       "availabilityCard": {
@@ -8871,12 +8933,9 @@
         },
         "couldNotRemove": "Konnte nicht aus dem Pool entfernt werden.",
         "removed": "Aus dem Pool entfernt.",
-        "couldNotRemoveCandidates": "Kandidaten konnten nicht entfernt werden.",
-        "bulkRemoved": "{count, plural, one {# Kandidat} other {# Kandidaten}} aus dem Pool entfernt.",
         "emptyTitle": "Keine Kandidaten im Pool",
         "emptyDescription": "Füge Kandidaten über ihr Profil oder die Kandidatenliste zum Pool hinzu, um sie für künftige Stellen verfügbar zu halten.",
         "notScored": "Nicht bewertet",
-        "addedOn": "Hinzugefügt am {date}",
         "actionsFor": "Aktionen für {name}",
         "viewProfile": "Profil ansehen",
         "assignToJob": "Stelle zuweisen",
@@ -8887,8 +8946,6 @@
         "noMatchTitle": "Keine Kandidaten entsprechen diesen Filtern",
         "noMatchDescription": "Probiere einen anderen Namen, eine andere E-Mail, Fähigkeit oder Quelle.",
         "clearFilters": "Filter zurücksetzen",
-        "selectAll": "Alle Kandidaten auswählen",
-        "selectCandidate": "{name} auswählen",
         "headers": {
           "candidate": "Kandidat",
           "skills": "Fähigkeiten",
@@ -8898,15 +8955,20 @@
           "actions": "Aktionen"
         },
         "remove": "Entfernen",
-        "nounSingular": "Kandidat",
-        "nounPlural": "Kandidaten",
         "bulkCandidates": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
-        "browseCandidates": "Kandidat:innen durchsuchen",
         "tagFilter": "Tag",
         "skillFilter": "Fähigkeit",
         "loadMore": "Mehr laden",
         "loading": "Wird geladen…",
-        "couldNotLoad": "Weitere Bewerbungen konnten nicht geladen werden."
+        "couldNotLoad": "Weitere Bewerbungen konnten nicht geladen werden.",
+        "tableLabel": "Talentpool",
+        "consentEnded": "Einwilligung beendet",
+        "consentFilter": "Einwilligung",
+        "consents": {
+          "live": "Gültig",
+          "ended": "Abgelaufen oder widerrufen",
+          "none": "Nie erfragt"
+        }
       }
     },
     "portal": {
@@ -13283,7 +13345,8 @@
         "owner": "Zuständigkeit festlegen",
         "tag": "Schlagwort hinzufügen",
         "pool": "In den Talentpool",
-        "email": "E-Mail"
+        "email": "E-Mail",
+        "poolRemove": "Aus dem Talentpool entfernen"
       },
       "dialog": {
         "chooseHint": "Nichts ändert sich, bevor du es geprüft hast.",
@@ -13328,7 +13391,8 @@
           "owner": "Zuständigkeit festlegen",
           "tag": "Schlagwort hinzufügen",
           "pool": "Zum Talentpool hinzufügen",
-          "email": "Bewerbende anschreiben"
+          "email": "Bewerbende anschreiben",
+          "poolRemove": "Aus dem Talentpool entfernen"
         },
         "confirm": {
           "move": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} verschieben",
@@ -13336,7 +13400,8 @@
           "owner": "Zuständigkeit für {count, plural, one {# Bewerbung} other {# Bewerbungen}} festlegen",
           "tag": "{count, plural, one {# Person} other {# Personen}} markieren",
           "pool": "{count, plural, one {# Person} other {# Personen}} hinzufügen",
-          "email": "{count, plural, one {# Person} other {# Personen}} anschreiben"
+          "email": "{count, plural, one {# Person} other {# Personen}} anschreiben",
+          "poolRemove": "{count, plural, one {# Person} other {# Personen}} entfernen"
         },
         "moveNeedsOneJob": "Diese Personen gehören nicht alle zu einer Stelle. Filtere die Liste nach Stelle oder verschiebe sie in der Pipeline der Stelle."
       },
@@ -13377,7 +13442,9 @@
         "invalidStage": "diese Phase gibt es nicht mehr",
         "emailRule": "Phasen-E-Mails sind ausgeschaltet",
         "conflict": "gleichzeitig von jemand anderem geändert",
-        "error": "konnte nicht ausgeführt werden"
+        "error": "konnte nicht ausgeführt werden",
+        "notInPool": "nicht im Talentpool",
+        "consentEnded": "Einwilligung zur Kontaktaufnahme abgelaufen oder widerrufen"
       },
       "runs": {
         "region": "Aktionen im Hintergrund",
@@ -13388,7 +13455,8 @@
           "tag": "Schlagwort wird hinzugefügt",
           "pool": "Wird zum Talentpool hinzugefügt",
           "email": "Bewerbende werden angeschrieben",
-          "undo": "Wird rückgängig gemacht"
+          "undo": "Wird rückgängig gemacht",
+          "poolRemove": "Wird aus dem Talentpool entfernt"
         },
         "finished": "{done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
         "stopped": "Angehalten. {done, number} erledigt, {skipped, number} ausgenommen, {failed, number} fehlgeschlagen",
