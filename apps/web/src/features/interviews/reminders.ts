@@ -17,6 +17,8 @@ import {
   enqueueEmailOutbox,
   processEmailOutbox,
 } from "@/lib/email/outbox-processor";
+import { decide } from "@/features/comms/decide";
+import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
@@ -166,13 +168,29 @@ async function queueReminderEmails(
     ),
   );
   const panel = people.map((p) => p.name).filter((n): n is string => Boolean(n));
+  const { team } = await decide({
+    workspaceId,
+    actorUserId: null,
+    surface: "system",
+    event: {
+      kind: "team",
+      type: "interview.reminder",
+      applicationId: interview.applicationId,
+      recipients: people.map((p) => p.userId),
+      panel: people.map((p) => p.userId),
+    },
+  });
+  const modes = new Map(team.map((row) => [row.userId, row.email.mode]));
   for (const person of people) {
-    if (!person.email) continue;
+    const mode = modes.get(person.userId) ?? "off";
+    if (!person.email || mode === "off") continue;
     ids.push(
-      await enqueueEmailOutbox(
+      await enqueueTeamEmail({
         workspaceId,
-        "interview.interviewer",
-        {
+        userId: person.userId,
+        mode,
+        kind: "interview.interviewer",
+        payload: {
           recipientEmail: person.email,
           recipientName: person.name ?? undefined,
           recipientRole: person.role,
@@ -192,8 +210,8 @@ async function queueReminderEmails(
           revision: interview.updatedAt.getTime(),
           candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
         },
-        `interview:${interview.id}:reminder:${person.userId}:${scheduledAt}`,
-      ),
+        dedupeKey: `interview:${interview.id}:reminder:${person.userId}:${scheduledAt}`,
+      }),
     );
   }
   await processEmailOutbox({ ids, workspaceId });
@@ -214,12 +232,18 @@ export async function chaseInterviewFeedback(
       await nudgeOverdueFeedback(request, now);
       // Feedback a teammate asked for from the profile is nudged in the app only;
       // the reminder email is written around an interview.
-      if (request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
+      const mode =
+        request.userEmail && request.interviewId && request.interviewType && request.scheduledAt
+          ? await feedbackEmailMode(request)
+          : "off";
+      if (mode !== "off" && request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
         const tl = await getTranslations("labels.interviews");
-        const outboxId = await enqueueEmailOutbox(
-          request.workspaceId,
-          "interview.interviewer",
-          {
+        const outboxId = await enqueueTeamEmail({
+          workspaceId: request.workspaceId,
+          userId: request.userId,
+          mode,
+          kind: "interview.interviewer",
+          payload: {
             recipientEmail: request.userEmail,
             recipientName: request.userName ?? undefined,
             action: "feedback_due",
@@ -232,8 +256,8 @@ export async function chaseInterviewFeedback(
             interviewId: request.interviewId,
             candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
           },
-          `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
-        );
+          dedupeKey: `interview:${request.interviewId}:feedback-due:${request.userId}:${request.reminderCount + 1}`,
+        });
         await processEmailOutbox({ ids: [outboxId], workspaceId: request.workspaceId });
       }
       nudged += 1;
@@ -251,4 +275,24 @@ async function companyName(workspaceId: string): Promise<string> {
     .where(eq(organization.id, workspaceId))
     .limit(1);
   return row?.name ?? "";
+}
+
+async function feedbackEmailMode(request: {
+  workspaceId: string;
+  applicationId: string;
+  userId: string;
+}) {
+  const { team } = await decide({
+    workspaceId: request.workspaceId,
+    actorUserId: null,
+    surface: "system",
+    event: {
+      kind: "team",
+      type: "feedback.due",
+      applicationId: request.applicationId,
+      recipients: [request.userId],
+      panel: [request.userId],
+    },
+  });
+  return team[0]?.email.mode ?? "off";
 }

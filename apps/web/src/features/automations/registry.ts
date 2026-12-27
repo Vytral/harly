@@ -38,7 +38,7 @@ import { resolveEmailLocale } from "@harly/config/email-locale";
 
 import { decryptSecret } from "@/lib/crypto";
 import { createLogger } from "@/lib/logger";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { safeFetchWebhook } from "@/lib/ssrf";
 import {
@@ -2064,19 +2064,29 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
       return { success: false, error: "Alert links must resolve to an internal Harly path.", errorCode: "ALERT_INVALID_HREF" };
     }
 
-    await createNotification({
+    const { team } = await notify(
+      {
+        workspaceId: ctx.workspaceId,
+        // A workflow may alert the person it runs as, so nobody is left out as the actor.
+        actorUserId: null,
+        actorId: ctx.actorUserId,
+        surface: "automation",
+        event: {
+          kind: "team",
+          type: "automation.alert",
+          candidateId: target.candidateId ?? undefined,
+          recipients: [recipient.userId],
+        },
+        notificationType: "workflow.alert",
+        title: interpolateTemplate(input.title, values),
+        body: input.body === undefined ? undefined : interpolateTemplate(input.body, values),
+        href,
+        metadata: { source: "workflow", runId: ctx.runId },
+        dedupeKey: ctx.effectKey ?? randomUUID(),
+      },
       database,
-      workspaceId: ctx.workspaceId,
-      recipientIds: [recipient.userId],
-      actorId: ctx.actorUserId,
-      type: "workflow.alert",
-      title: interpolateTemplate(input.title, values),
-      body: input.body === undefined ? undefined : interpolateTemplate(input.body, values),
-      href,
-      metadata: { source: "workflow", runId: ctx.runId },
-      dedupeKey: ctx.effectKey,
-    });
-    return { success: true, data: { recipientUserId: recipient.userId, notified: true } };
+    );
+    return { success: true, data: { recipientUserId: recipient.userId, notified: team.length > 0 } };
   },
 };
 

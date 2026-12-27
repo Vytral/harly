@@ -15,9 +15,7 @@ import {
   candidates,
   consentRecords,
   db,
-  jobHiringTeam,
   jobs,
-  member as authMembers,
   organization,
   user as authUsers,
   workspaceSettings,
@@ -26,6 +24,7 @@ import {
   type CandidateEducationEntry,
   type CandidateExperienceEntry,
 } from "@harly/db";
+import { decide } from "@/features/comms/decide";
 import { normalizeEmailLocale, type EmailLocale } from "@harly/config/email-locale";
 
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
@@ -182,7 +181,13 @@ export type ApplicationReceivedEmail = {
   portalEnabled: boolean;
   applicationId: string;
   ownerEmails: string[];
-  ownerRecipients: Array<{ email: string; preferredEmailLocale: string | null }>;
+  ownerRecipients: Array<{
+    email: string;
+    preferredEmailLocale: string | null;
+    userId?: string;
+    /** Default `now`. */
+    mode?: "now" | "batch" | "digest";
+  }>;
 };
 
 /** What to run once the creating transaction has committed. */
@@ -580,7 +585,7 @@ export async function createApplicationInTx(
   }
 
   const recipients = policy.selfServe
-    ? await loadHiringTeamRecipients(tx, workspaceId, job.id)
+    ? await loadHiringTeamRecipients(tx, workspaceId, application.id)
     : [];
 
   // One canonical payload for every channel and every consumer (webhooks,
@@ -896,46 +901,35 @@ async function storeAnswers(
   if (answerRows.length > 0) await tx.insert(applicationAnswers).values(answerRows);
 }
 
+/**
+ * Who is emailed about a new application, and how: `decide()` applies the
+ * audience (hiring team, or owners without one), access and preferences.
+ */
 async function loadHiringTeamRecipients(
   tx: Tx,
   workspaceId: string,
-  jobId: string,
-): Promise<Array<{ email: string; preferredEmailLocale: string | null }>> {
-  // The "new application" email goes to the job's active hiring-team members,
-  // like the in-app notification. When the job has none, the active owners get
-  // it. Inactive or suspended members never receive candidate details.
-  const columns = {
-    email: authUsers.email,
-    preferredEmailLocale: authUsers.preferredEmailLocale,
-  };
-  const team = await tx
-    .selectDistinct(columns)
-    .from(jobHiringTeam)
-    .innerJoin(
-      authMembers,
-      and(
-        eq(authMembers.userId, jobHiringTeam.userId),
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.status, "active"),
-      ),
-    )
-    .innerJoin(authUsers, eq(authUsers.id, jobHiringTeam.userId))
-    .where(
-      and(
-        eq(jobHiringTeam.workspaceId, workspaceId),
-        eq(jobHiringTeam.jobId, jobId),
-      ),
-    );
-  if (team.length > 0) return team;
-  return tx
-    .select(columns)
-    .from(authMembers)
-    .innerJoin(authUsers, eq(authUsers.id, authMembers.userId))
-    .where(
-      and(
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.role, "owner"),
-        eq(authMembers.status, "active"),
-      ),
-    );
+  applicationId: string,
+): Promise<ApplicationReceivedEmail["ownerRecipients"]> {
+  const { team } = await decide(
+    {
+      workspaceId,
+      actorUserId: null,
+      surface: "system",
+      event: { kind: "team", type: "application.new", applicationId },
+    },
+    tx,
+  );
+  const modes = new Map(
+    team.flatMap((row) => (row.email.mode === "off" ? [] : [[row.userId, row.email.mode] as const])),
+  );
+  if (modes.size === 0) return [];
+  const rows = await tx
+    .select({
+      userId: authUsers.id,
+      email: authUsers.email,
+      preferredEmailLocale: authUsers.preferredEmailLocale,
+    })
+    .from(authUsers)
+    .where(inArray(authUsers.id, [...modes.keys()]));
+  return rows.map((row) => ({ ...row, mode: modes.get(row.userId)! }));
 }

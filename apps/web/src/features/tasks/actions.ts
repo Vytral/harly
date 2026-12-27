@@ -6,7 +6,8 @@ import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
-import { activityEvents, notifications, tasks } from "@harly/db";
+import { notify } from "@/features/comms/notify";
+import { activityEvents, tasks } from "@harly/db";
 import type { Permission } from "@/features/workspaces/permissions";
 import {
   getRolePolicy,
@@ -28,7 +29,6 @@ import {
 } from "@/server/events/emit";
 import { REALTIME_EVENTS } from "@/server/events/registry";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
-import { withNotificationCopy } from "@/features/notifications/copy";
 
 const log = createLogger("tasks");
 
@@ -204,19 +204,28 @@ export async function createTask(input: CreateTaskInput): Promise<{
       });
 
       if (data.ownerId !== user.id) {
-        await tx.insert(notifications).values({
-          workspaceId: workspace.id,
-          userId: data.ownerId,
-          actorId: user.id,
-          type: "task.assigned",
-          title: `New task: ${data.title}`,
-          body: `${user.name} assigned you a task.`,
-          href: "/dashboard/tasks",
-          metadata: withNotificationCopy(undefined, {
-            key: "taskAssigned",
-            values: { title: data.title, actor: user.name },
-          }),
-        });
+        await notify(
+          {
+            workspaceId: workspace.id,
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "assignment",
+              candidateId: data.candidateId ?? undefined,
+              applicationId: data.applicationId ?? undefined,
+              recipients: [data.ownerId],
+              ownRecord: true,
+            },
+            notificationType: "task.assigned",
+            title: `New task: ${data.title}`,
+            body: `${user.name} assigned you a task.`,
+            href: "/dashboard/tasks",
+            copy: { key: "taskAssigned", values: { title: data.title, actor: user.name } },
+            dedupeKey: `task-assigned:${created.id}`,
+          },
+          tx,
+        );
       }
 
       domainEvent = await persistDomainEvent(tx, {
@@ -406,19 +415,28 @@ export async function updateTask(
       });
 
       if (fields.ownerId && fields.ownerId !== user.id) {
-        await tx.insert(notifications).values({
-          workspaceId: workspace.id,
-          userId: fields.ownerId,
-          actorId: user.id,
-          type: "task.assigned",
-          title: "Task reassigned to you",
-          body: `${user.name} assigned you a task.`,
-          href: "/dashboard/tasks",
-          metadata: withNotificationCopy(undefined, {
-            key: "taskReassigned",
-            values: { actor: user.name },
-          }),
-        });
+        await notify(
+          {
+            workspaceId: workspace.id,
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "assignment",
+              candidateId: task.candidateId ?? undefined,
+              applicationId: task.applicationId ?? undefined,
+              recipients: [fields.ownerId],
+              ownRecord: true,
+            },
+            notificationType: "task.assigned",
+            title: "Task reassigned to you",
+            body: `${user.name} assigned you a task.`,
+            href: "/dashboard/tasks",
+            copy: { key: "taskReassigned", values: { actor: user.name } },
+            dedupeKey: `task-assigned:${task.id}:${task.updatedAt.getTime()}`,
+          },
+          tx,
+        );
       }
 
       domainEvent = await persistDomainEvent(tx, {

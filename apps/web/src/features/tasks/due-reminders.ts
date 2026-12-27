@@ -2,9 +2,9 @@ import "server-only";
 
 import { and, asc, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 
-import { db, notifications, tasks } from "@harly/db";
+import { db, tasks } from "@harly/db";
+import { notifyMany } from "@/features/comms/notify";
 
-import { withNotificationCopy } from "@/features/notifications/copy";
 
 /** Tasks that fell due longer ago than this are not announced (no backlog flood). */
 const LOOKBACK_DAYS = 7;
@@ -36,6 +36,7 @@ export async function notifyDueTasks(now = new Date()): Promise<DueReminderResul
       title: tasks.title,
       dueDate: tasks.dueDate,
       candidateId: tasks.candidateId,
+      applicationId: tasks.applicationId,
     })
     .from(tasks)
     .where(
@@ -52,34 +53,39 @@ export async function notifyDueTasks(now = new Date()): Promise<DueReminderResul
 
   if (dueTasks.length === 0) return { due: 0, notified: 0 };
 
-  const created = await db
-    .insert(notifications)
-    .values(
-      dueTasks.map((task) => {
+  let notified = 0;
+  for (const [workspaceId, own] of Map.groupBy(dueTasks, (task) => task.workspaceId)) {
+    const { created } = await notifyMany(
+      own.map((task) => {
         const dueDay = task.dueDate!.toISOString().slice(0, 10);
         const overdue = dueDay < today;
         return {
-          workspaceId: task.workspaceId,
-          userId: task.ownerId,
-          type: "task.due",
+          workspaceId,
+          actorUserId: null,
+          surface: "system" as const,
+          event: {
+            kind: "team" as const,
+            type: "assignment" as const,
+            candidateId: task.candidateId ?? undefined,
+            applicationId: task.applicationId ?? undefined,
+            recipients: [task.ownerId],
+            ownRecord: true,
+          },
+          notificationType: "task.due",
           title: overdue ? `Task overdue: ${task.title}` : `Task due today: ${task.title}`,
           body: overdue ? `This task was due on ${dueDay}.` : "This task is due today.",
-          href: task.candidateId
-            ? `/dashboard/candidates/${task.candidateId}`
-            : "/dashboard/tasks",
-          metadata: withNotificationCopy(
-            { taskId: task.id },
-            {
-              key: overdue ? "taskOverdue" : "taskDueToday",
-              values: { title: task.title, dueDate: dueDay },
-            },
-          ),
+          href: task.candidateId ? `/dashboard/candidates/${task.candidateId}` : "/dashboard/tasks",
+          metadata: { taskId: task.id },
+          copy: {
+            key: overdue ? "taskOverdue" : "taskDueToday",
+            values: { title: task.title, dueDate: dueDay },
+          },
           dedupeKey: `task-due:${task.id}:${dueDay}`,
         };
       }),
-    )
-    .onConflictDoNothing()
-    .returning({ id: notifications.id });
+    );
+    notified += created;
+  }
 
-  return { due: dueTasks.length, notified: created.length };
+  return { due: dueTasks.length, notified };
 }

@@ -7,16 +7,16 @@ import {
   activityEvents,
   db,
   documents,
-  notifications,
   signatureEnvelopes,
   signatureEvents,
   signatureRecipients,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { documentAutomationContext } from "@/lib/esign/document-automation-context";
 import { createLogger } from "@/lib/logger";
-import { withNotificationCopy, type NotificationCopy } from "@/features/notifications/copy";
+import { type NotificationCopy } from "@/features/notifications/copy";
 import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 import { insertNativeNotice, loadEnvelopeSender, loadEnvelopeSigners } from "./notices";
 import type { NativeSigningTarget } from "./remote";
@@ -106,19 +106,29 @@ export async function declineNativeSignature(
       ? { key: "signatureDeclinedWithReason", values: { name: target.name, documentName: target.documentName, reason } }
       : { key: "signatureDeclined", values: { name: target.name, documentName: target.documentName } };
     if (notifyUserId) {
-      await tx.insert(notifications).values({
-        workspaceId: target.workspaceId,
-        userId: notifyUserId,
-        actorId: null,
-        type: "document.signature_declined",
-        title: t("notificationTitle"),
-        body: reason
-          ? t("notificationBodyWithReason", { name: target.name, documentName: target.documentName, reason })
-          : t("notificationBody", { name: target.name, documentName: target.documentName }),
-        href: `/dashboard/documents/${target.documentId}`,
-        metadata: withNotificationCopy({ documentId: target.documentId }, copy),
-        dedupeKey: `sig-declined-${envelope.id}`,
-      }).onConflictDoNothing({ target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey] });
+      await notify(
+        {
+          workspaceId: target.workspaceId,
+          actorUserId: null,
+          surface: "portal",
+          event: {
+            kind: "team",
+            type: "documents_offers",
+            candidateId: (context.candidate as { id: string } | undefined)?.id,
+            audience: { members: [notifyUserId] },
+          },
+          notificationType: "document.signature_declined",
+          title: t("notificationTitle"),
+          body: reason
+            ? t("notificationBodyWithReason", { name: target.name, documentName: target.documentName, reason })
+            : t("notificationBody", { name: target.name, documentName: target.documentName }),
+          href: `/dashboard/documents/${target.documentId}`,
+          metadata: { documentId: target.documentId },
+          copy,
+          dedupeKey: `sig-declined-${envelope.id}`,
+        },
+        tx,
+      );
     }
     return { event, context, outboxIds, envelopeId: envelope.id };
   });

@@ -92,6 +92,11 @@ vi.mock("@/lib/email/application-email", async (importOriginal) => ({
   loadActorName: async () => "Rae Recruiter",
   loadTeamMemberEmailLocale: mocks.loadTeamMemberEmailLocale,
 }));
+// Who may still receive a team email is covered against the database in comms.
+vi.mock("@/features/comms/team-email-access", () => ({
+  TEAM_EMAIL_KINDS: new Set<string>(),
+  mayStillEmailMember: vi.fn(async () => true),
+}));
 vi.mock("@/server/notify/inbox", () => ({ notifyEmailDeliveryProblem: mocks.notifyEmailDeliveryProblem }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: mocks.insertCanonicalMessage }));
 vi.mock("@/features/email-templates/data", () => ({

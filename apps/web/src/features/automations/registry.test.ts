@@ -8,8 +8,8 @@ import { defaultSimulationFixture } from "./runtime/simulation-fixtures";
 
 const t = makeT("labels.automations");
 
-const { createNotification } = vi.hoisted(() => ({
-  createNotification: vi.fn().mockResolvedValue(undefined),
+const { notify } = vi.hoisted(() => ({
+  notify: vi.fn().mockResolvedValue({ team: [{ userId: "member-1" }] }),
 }));
 
 const { safeFetchWebhook } = vi.hoisted(() => ({
@@ -39,7 +39,7 @@ const { queueCandidateErasureForWorkflow } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@/server/notify/inbox", () => ({ createNotification }));
+vi.mock("@/features/comms/notify", () => ({ notify }));
 vi.mock("@/lib/ssrf", () => ({ safeFetchWebhook }));
 vi.mock("@/lib/email/outbox-processor", () => ({ enqueueEmailOutbox }));
 vi.mock("@/lib/cal/config", () => ({ getWorkspaceCalStatus }));
@@ -155,7 +155,7 @@ describe("workflow email recipients", () => {
 
 describe("automation action registry", () => {
   beforeEach(() => {
-    createNotification.mockClear();
+    notify.mockClear();
     safeFetchWebhook.mockReset();
     enqueueEmailOutbox.mockClear();
     getWorkspaceCalStatus.mockClear();
@@ -322,12 +322,15 @@ describe("automation action registry", () => {
     );
 
     expect(result).toMatchObject({ success: true, data: { recipientUserId: "member-1", notified: true } });
-    expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({
-      workspaceId: "workspace-1",
-      recipientIds: ["member-1"],
-      type: "workflow.alert",
-      dedupeKey: "workflow:run-1:node:alert",
-    }));
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-1",
+        event: expect.objectContaining({ recipients: ["member-1"] }),
+        notificationType: "workflow.alert",
+        dedupeKey: "workflow:run-1:node:alert",
+      }),
+      expect.anything(),
+    );
   });
 
   it("rejects an alert recipient outside the workspace", async () => {
@@ -345,7 +348,7 @@ describe("automation action registry", () => {
     );
 
     expect(result).toMatchObject({ success: false, errorCode: "ALERT_RECIPIENT_NOT_FOUND" });
-    expect(createNotification).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("reads Cal.com settings through the worker database seam", async () => {

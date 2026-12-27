@@ -11,13 +11,12 @@ import {
   db,
   interviews,
   jobHiringTeam,
-  notifications,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { getTranslations } from "@/i18n/server";
 import { loadInterviewPeople } from "@/features/interviews/participants";
 import { isValidTimeZone } from "@/lib/email/interview-time";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession, type PortalSession } from "@/lib/portal-auth";
 
 type Result =
@@ -182,30 +181,31 @@ export async function requestInterviewRescheduleAction(
         ),
       );
     const recipients = [...new Set([...people.map((p) => p.userId), ...team.map((m) => m.userId)])];
-    if (recipients.length > 0) {
-      await tx
-        .insert(notifications)
-        .values(
-          recipients.map((userId) => ({
-            workspaceId: session.workspaceId,
-            userId,
-            actorId: null,
-            type: "interview.reschedule_requested",
-            title: `${candidateName} asked to reschedule`,
-            body: note,
-            href: `/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
-            metadata: withNotificationCopy(
-              { interviewId: interview.id },
-              {
-                key: "interviewRescheduleRequested",
-                values: { candidateName, job: interview.title ?? "" },
-              },
-            ),
-            dedupeKey: `interview-reschedule-request:${interview.id}:${now.getTime()}`,
-          })),
-        )
-        .onConflictDoNothing();
-    }
+    await notify(
+      {
+        workspaceId: session.workspaceId,
+        actorUserId: null,
+        surface: "portal",
+        event: {
+          kind: "team",
+          type: "interview.update",
+          applicationId: interview.applicationId,
+          audience: { members: recipients },
+          panel: people.map((p) => p.userId),
+        },
+        notificationType: "interview.reschedule_requested",
+        title: `${candidateName} asked to reschedule`,
+        body: note,
+        href: `/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
+        metadata: { interviewId: interview.id },
+        copy: {
+          key: "interviewRescheduleRequested",
+          values: { candidateName, job: interview.title ?? "" },
+        },
+        dedupeKey: `interview-reschedule-request:${interview.id}:${now.getTime()}`,
+      },
+      tx,
+    );
     await tx.insert(activityEvents).values({
       workspaceId: session.workspaceId,
       actorId: null,

@@ -59,6 +59,7 @@ vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ error: vi.fn() }),
 }));
+vi.mock("@/features/comms/notify", () => ({ notify: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/webhooks/emit", () => ({
   emitWebhookEvent: vi.fn(),

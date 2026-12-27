@@ -90,6 +90,7 @@ import {
 } from "@/lib/email/interview-time";
 import { decryptSecret } from "@/lib/crypto";
 import { insertCanonicalMessage } from "@/lib/mail/canonical";
+import { mayStillEmailMember, TEAM_EMAIL_KINDS } from "@/features/comms/team-email-access";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { getPublicBoardLinks } from "@/lib/public-urls";
@@ -675,6 +676,9 @@ async function deliverRowOnce(
         suppressionScopeForKind(row.kind),
       );
       if (blocked) return failSuppressed(row, blocked.reason, database);
+    }
+    if (TEAM_EMAIL_KINDS.has(row.kind) && !(await mayStillEmailMember(row, database))) {
+      return cancelStaleInterviewEmail(row, "The member may no longer receive it.", database);
     }
     switch (row.kind) {
       case "offer.extended":
@@ -2264,7 +2268,7 @@ async function cancelStaleInterviewEmail(
       lockedBy: null,
     })
     .where(eq(emailOutbox.id, row.id));
-  log.info({ outboxRowId: row.id, kind: row.kind, reason }, "interview email dropped: stale");
+  log.info({ outboxRowId: row.id, kind: row.kind, reason }, "email dropped: stale");
   return "skipped";
 }
 
