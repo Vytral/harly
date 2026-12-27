@@ -87,7 +87,7 @@ describe("self-identification data stays apart", () => {
       .map((file) => path.relative(root, file))
       .sort();
     expect(readers).toEqual([
-      "features/candidates/merge.ts",
+      "features/candidates/lifecycle/privacy.ts",
       "features/compliance/self-id-store.ts",
       "features/reports/advanced.ts",
     ]);

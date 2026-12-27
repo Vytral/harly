@@ -18,7 +18,6 @@ import { readVerdictStatus } from "@/lib/evaluation/projection";
 
 import { cascade, excluded, handled, type CandidateLifecycle } from "./contract";
 import { exportedRevision, OMITTED_TEXT_NOTE, withoutCommentary } from "./evaluation-export";
-import { keep } from "./values";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
 

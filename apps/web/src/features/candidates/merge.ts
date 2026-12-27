@@ -8,7 +8,6 @@ import {
   isNull,
   ne,
   not,
-  sql,
 } from "drizzle-orm";
 
 import { ApiError } from "@harly/api";

@@ -40,7 +40,7 @@ import {
 } from "../retention";
 import { findCandidatePayloads } from "../retention-copies";
 import { declaredTables, undeclared } from "./coverage.test-support";
-import { LONG_AGO, seedCandidate } from "./seed.test-support";
+import { LONG_AGO, seedCandidate } from "./seed.test.fixtures";
 
 const word = () => `canary${randomUUID().replaceAll("-", "").slice(0, 12)}`;
 

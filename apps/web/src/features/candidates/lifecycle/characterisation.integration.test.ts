@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
-import * as t from "@harly/db";
 import { db } from "@harly/db";
 
 import {
@@ -33,7 +32,7 @@ import { permanentlyDeleteCandidate } from "../data";
 import { anonymizeCandidateForRetention } from "../retention";
 import { findCandidatePayloads } from "../retention-copies";
 import { buildCandidateDataExport } from "../../privacy/candidate-export";
-import { seedCandidate, seedDismissal, DATABASE_TABLES, type SeededCandidate } from "./seed.test-support";
+import { seedCandidate, seedDismissal, DATABASE_TABLES, type SeededCandidate } from "./seed.test.fixtures";
 
 type Row = Record<string, unknown>;
 
