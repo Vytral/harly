@@ -18,6 +18,11 @@ export type DraftStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export const localDraftKey = (workspaceSlug: string | undefined, jobSlug: string) =>
   `harly:apply-draft:${workspaceSlug ?? ""}/${jobSlug}`;
+/** A signed-in candidate's drafts are theirs alone, and end when they sign out. */
+const PORTAL_DRAFTS = "harly:apply-draft:portal:";
+export const portalDraftKey = (candidateId: string, workspaceSlug: string | undefined, jobSlug: string) =>
+  `${PORTAL_DRAFTS}${candidateId}/${workspaceSlug ?? ""}/${jobSlug}`;
+
 const tabKey = (key: string) => `${key}:tab`;
 const offKey = (key: string) => `${key}:off`;
 
@@ -52,6 +57,14 @@ export function writeLocalDraft(local: DraftStore, session: DraftStore, key: str
   quietly(() => {
     local.setItem(key, JSON.stringify(draft));
     session.setItem(tabKey(key), "1");
+  }, undefined);
+}
+
+export function clearPortalDrafts(local: Storage, session: Storage) {
+  quietly(() => {
+    for (const store of [local, session]) {
+      for (const key of Object.keys(store)) if (key.startsWith(PORTAL_DRAFTS)) store.removeItem(key);
+    }
   }, undefined);
 }
 

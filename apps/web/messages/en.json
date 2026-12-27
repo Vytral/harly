@@ -4460,6 +4460,28 @@
           "left": "{count, plural, one {# thing left to fill in} other {# things left to fill in}}",
           "ready": "Everything required is filled in"
         }
+      },
+      "profileReuse": {
+        "title": "Filled in from your profile",
+        "reused": "We reused: {items}.",
+        "name": "Name",
+        "changes": "You can change any of it for this application. Details your profile is missing are added to it.",
+        "openProfile": "Open your profile",
+        "emailFixed": "The address you signed in with. You can change it on your profile.",
+        "photo": "Your profile photo is used unless you upload another.",
+        "submitted": "Your application was sent.",
+        "viewApplication": "See your application",
+        "resume": {
+          "using": "Using {name}, which you uploaded on {date}.",
+          "uploadNew": "Upload a new one",
+          "skip": "Apply without a resume",
+          "useProfile": "Use {name} from your profile instead",
+          "replacing": "This new file is added to your profile and becomes your current resume."
+        },
+        "save": {
+          "label": "Also update my profile with my changes",
+          "hint": "The hiring team reads the details on your profile. Left off, your changes are kept with this application only and your profile stays as it is."
+        }
       }
     },
     "automations": {
@@ -9102,25 +9124,6 @@
         "resetLink": "Password reset link",
         "expires": "(expires {date})",
         "copy": "Copy"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Resume",
-        "resumeHint": "Upload your resume (PDF, DOC, DOCX, TXT, or JSON Resume, max 10MB)",
-        "clickToUpload": "Click to upload resume",
-        "remove": "Remove",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Upload a PDF, DOC, DOCX, TXT, or JSON Resume.",
-        "resumeTooLarge": "Resume must be 10MB or smaller.",
-        "uploadFailed": "Failed to upload resume. Please try again.",
-        "questionsHeading": "Application questions",
-        "agreeDefault": "I agree",
-        "disagreeDefault": "I do not agree",
-        "selectOption": "Select an option",
-        "consent": "I agree to the processing of my personal data for this application.",
-        "applicationSubmitted": "Application submitted!",
-        "submitting": "Submitting…",
-        "submit": "Submit application",
-        "consentNotice": "By applying you agree that this company will process your application data to evaluate you for this role."
       },
       "PortalApplicationRow": {
         "applied": "Applied {date}",
@@ -17268,16 +17271,10 @@
         "esignUnavailable": "Electronic signing is not available for this offer.",
         "esignTemporarilyUnavailable": "Electronic signing is temporarily unavailable.",
         "offerAlreadySigned": "You have already signed this offer. We are confirming your signature.",
-        "offerNoLongerWaiting": "This offer is no longer waiting for your signature."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Resume is required.",
-        "resumeInvalid": "Resume upload is invalid.",
-        "questionRequired": "This question is required.",
-        "consentRequired": "You must agree to continue with your application.",
-        "minLength": "Enter at least {min} characters.",
-        "invalidUrl": "Enter a valid URL.",
-        "invalidOption": "Select a valid option."
+        "offerNoLongerWaiting": "This offer is no longer waiting for your signature.",
+        "sessionChanged": "You are signed in as someone else now. Reload the page before you apply.",
+        "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+        "resumeGone": "The resume on your profile can't be used. Upload it again."
       },
       "auth": {
         "registerInvalid": "Check your name, email and password.",

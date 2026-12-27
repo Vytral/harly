@@ -4460,6 +4460,28 @@
           "left": "{count, plural, one {Noch # Angabe offen} other {Noch # Angaben offen}}",
           "ready": "Alle Pflichtangaben sind ausgefüllt"
         }
+      },
+      "profileReuse": {
+        "title": "Aus deinem Profil ausgefüllt",
+        "reused": "Übernommen: {items}.",
+        "name": "Name",
+        "changes": "Du kannst alles für diese Bewerbung ändern. Angaben, die in deinem Profil fehlen, werden dort ergänzt.",
+        "openProfile": "Dein Profil öffnen",
+        "emailFixed": "Die Adresse, mit der du angemeldet bist. Ändern kannst du sie in deinem Profil.",
+        "photo": "Dein Profilfoto wird verwendet, wenn du kein anderes hochlädst.",
+        "submitted": "Deine Bewerbung wurde gesendet.",
+        "viewApplication": "Deine Bewerbung ansehen",
+        "resume": {
+          "using": "Verwendet wird {name}, hochgeladen am {date}.",
+          "uploadNew": "Neuen hochladen",
+          "skip": "Ohne Lebenslauf bewerben",
+          "useProfile": "Stattdessen {name} aus deinem Profil verwenden",
+          "replacing": "Die neue Datei wird deinem Profil hinzugefügt und ist dann dein aktueller Lebenslauf."
+        },
+        "save": {
+          "label": "Meine Änderungen auch in mein Profil übernehmen",
+          "hint": "Das Team liest die Angaben in deinem Profil. Bleibt das aus, gelten deine Änderungen nur für diese Bewerbung und dein Profil bleibt, wie es ist."
+        }
       }
     },
     "automations": {
@@ -8971,25 +8993,6 @@
         "resetLink": "Link zum Zurücksetzen des Passworts",
         "expires": "(läuft ab am {date})",
         "copy": "Kopieren"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Lebenslauf",
-        "resumeHint": "Lade deinen Lebenslauf hoch (PDF, DOC oder DOCX, max. 10 MB)",
-        "clickToUpload": "Klicke, um den Lebenslauf hochzuladen",
-        "remove": "Entfernen",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Lade einen Lebenslauf als PDF, DOC oder DOCX hoch.",
-        "resumeTooLarge": "Der Lebenslauf darf höchstens 10 MB groß sein.",
-        "uploadFailed": "Lebenslauf konnte nicht hochgeladen werden. Bitte versuche es erneut.",
-        "questionsHeading": "Fragen zur Bewerbung",
-        "agreeDefault": "Ich stimme zu",
-        "disagreeDefault": "Ich stimme nicht zu",
-        "selectOption": "Option auswählen",
-        "consent": "Ich stimme der Verarbeitung meiner personenbezogenen Daten für diese Bewerbung zu.",
-        "applicationSubmitted": "Bewerbung gesendet!",
-        "submitting": "Wird gesendet…",
-        "submit": "Bewerbung senden",
-        "consentNotice": "Mit deiner Bewerbung stimmst du zu, dass dieses Unternehmen deine Bewerbungsdaten verarbeitet, um dich für diese Stelle zu beurteilen."
       },
       "PortalApplicationRow": {
         "applied": "Beworben am {date}",
@@ -17268,16 +17271,10 @@
         "esignUnavailable": "Elektronische Unterschrift ist für dieses Angebot nicht verfügbar.",
         "esignTemporarilyUnavailable": "Elektronische Unterschrift ist vorübergehend nicht verfügbar.",
         "offerAlreadySigned": "Du hast dieses Angebot bereits unterschrieben. Wir bestätigen gerade deine Unterschrift.",
-        "offerNoLongerWaiting": "Dieses Angebot wartet nicht mehr auf deine Unterschrift."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Lebenslauf ist erforderlich.",
-        "resumeInvalid": "Der Lebenslauf-Upload ist ungültig.",
-        "questionRequired": "Diese Frage ist erforderlich.",
-        "consentRequired": "Du musst zustimmen, um mit deiner Bewerbung fortzufahren.",
-        "minLength": "Gib mindestens {min} Zeichen ein.",
-        "invalidUrl": "Gib eine gültige URL ein.",
-        "invalidOption": "Wähle eine gültige Option."
+        "offerNoLongerWaiting": "Dieses Angebot wartet nicht mehr auf deine Unterschrift.",
+        "sessionChanged": "Du bist jetzt mit einem anderen Konto angemeldet. Lade die Seite neu, bevor du dich bewirbst.",
+        "tooManyAttempts": "Zu viele Versuche. Warte eine Minute und versuch es noch einmal.",
+        "resumeGone": "Der Lebenslauf aus deinem Profil kann nicht verwendet werden. Lade ihn erneut hoch."
       },
       "auth": {
         "registerInvalid": "Prüfe deinen Namen, deine E-Mail-Adresse und dein Passwort.",

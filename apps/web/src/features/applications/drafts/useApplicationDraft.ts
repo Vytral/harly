@@ -11,6 +11,7 @@ import {
   isKeepingOff,
   isSentMarker,
   localDraftKey,
+  portalDraftKey,
   markSent,
   readLocalDraft,
   sameAddress,
@@ -43,6 +44,7 @@ export function useApplicationDraft({
   consentText,
   content,
   onRestore,
+  owner,
 }: {
   jobSlug: string;
   workspaceSlug?: string;
@@ -52,8 +54,14 @@ export function useApplicationDraft({
   content: DraftContent;
   /** Fills only what is still empty. */
   onRestore: (content: DraftContent) => void;
+  /** The signed-in candidate the form was filled for. */
+  owner?: string;
 }) {
-  const key = localDraftKey(workspaceSlug, jobSlug);
+  const key = owner
+    ? portalDraftKey(owner, workspaceSlug, jobSlug)
+    : localDraftKey(workspaceSlug, jobSlug);
+  // What the profile filled in is not a draft: only a change to it is.
+  const [untouched] = useState(() => (owner ? JSON.stringify(content) : null));
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const [ready, setReady] = useState(false);
   const [keeping, setKeepingState] = useState(true);
@@ -117,7 +125,8 @@ export function useApplicationDraft({
         setLinkFailed(true);
       }
       const found = readLocalDraft(local, session, key);
-      if (found.mode === "auto") {
+      // Their own key and their own session: no need to ask whose it is.
+      if (found.mode === "auto" || (owner && found.mode === "ask")) {
         setLinkFailed(false);
         await restore(found.draft, "device");
       } else if (found.mode === "ask") {
@@ -125,7 +134,7 @@ export function useApplicationDraft({
       }
       setReady(true);
     })();
-  }, [jobSlug, workspaceSlug, key, restore]);
+  }, [jobSlug, workspaceSlug, key, owner, restore]);
 
   const json = JSON.stringify(content);
   useEffect(() => {
@@ -133,6 +142,11 @@ export function useApplicationDraft({
     const write = () => {
       const current = JSON.parse(json) as DraftContent;
       if (sent.current || isEmptyDraft(current)) return;
+      if (json === untouched) {
+        clearLocalDraft(window.localStorage, window.sessionStorage, key);
+        written.current = "";
+        return;
+      }
       // Someone else's draft waits for its owner; typing another address ends it.
       const email = current.fields.email?.trim() ?? "";
       if (pending) {
@@ -152,7 +166,7 @@ export function useApplicationDraft({
     flush.current = write;
     const timer = window.setTimeout(write, 400);
     return () => window.clearTimeout(timer);
-  }, [json, ready, keeping, pending, handle, key]);
+  }, [json, ready, keeping, pending, handle, key, untouched]);
 
   useEffect(() => {
     // A phone that is locked or switches apps may never run the timer.
@@ -161,6 +175,8 @@ export function useApplicationDraft({
     };
     const leaving = () => flush.current();
     const storage = (event: StorageEvent) => {
+      // Signed out in another tab: stop keeping what was just removed.
+      if (owner && event.key === key && event.newValue === null) sent.current = true;
       if (event.key === key && isSentMarker(event.newValue)) {
         sent.current = true;
         setSentElsewhere(true);
@@ -174,7 +190,7 @@ export function useApplicationDraft({
       window.removeEventListener("pagehide", leaving);
       window.removeEventListener("storage", storage);
     };
-  }, [key]);
+  }, [key, owner]);
 
   return {
     online,
