@@ -17,6 +17,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 **Candidates**
 
+- Members can add their calendar's private ICS address in their account, so Harly does not offer times when they are busy, without connecting Google or Microsoft. Only the start and end of events are read, and the address is stored encrypted. Not available on Cloudflare Workers. `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows calendar servers on a private network.
 - Candidates can choose their interview time from a link, in their own time zone, with no account or calendar provider needed. Invitations can be resent, changed, extended and revoked. No external calendar is read yet: only interviews in Harly and each person's availability block a time.
 - Candidates can ask the team questions from their application and read the answers in the portal, in the same conversation as email. On for new workspaces; existing ones turn it on in Settings > Candidate portal.
 - The portal can say what happens next and by when the candidate will hear. Set it per stage, with a default for the workspace. Nothing is shown until you do.
@@ -88,6 +89,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Scheduling an interview by hand warns when an interviewer's calendar address shows them busy or cannot be read.
 - **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
 - **Existing candidate portals change after the upgrade:** the confirmation email has a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
 - Interviewers who still owe feedback no longer see the automatic score of that application while blind feedback is on. People who can edit the job are exempt.
