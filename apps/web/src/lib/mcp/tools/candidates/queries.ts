@@ -22,6 +22,8 @@ import {
   user,
 } from "@harly/db";
 
+import { realStageMoveSql } from "@/features/pipeline/history-sql";
+
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
@@ -227,6 +229,7 @@ export async function stageHistoryForApplication(workspaceId: string, applicatio
       and(
         eq(applicationStageHistory.workspaceId, workspaceId),
         eq(applicationStageHistory.applicationId, applicationId),
+        realStageMoveSql("application_stage_history"),
       ),
     )
     .orderBy(desc(applicationStageHistory.createdAt))
