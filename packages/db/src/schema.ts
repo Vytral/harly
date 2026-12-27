@@ -6198,7 +6198,7 @@ export const workflowDefinitions = pgTable(
     // NULL = every matching event runs.
     reentryPolicy: jsonb("reentry_policy").$type<{
       scope: "application";
-      mode: "once" | "cooldown";
+      mode: "once" | "stage" | "cooldown";
       days?: number;
     }>(),
     // Time triggers fire only for thresholds crossed after this.

@@ -15,7 +15,9 @@
 import type { Action, ConditionNode, FieldRef, Operator, Trigger, WorkflowEvent } from "../schema";
 import type { WorkflowGraphV2, WorkflowNode } from "../definition/schema-v2";
 import { fieldDefinition } from "../condition-fields";
-import { actionMeta, operatorMeta, triggerMeta, type BuilderT } from "./catalog";
+import { actionMeta, camelCase, operatorMeta, triggerMeta, type BuilderT } from "./catalog";
+import { CATALOG } from "../catalog/generated/client";
+import { parseRunAgain, parseThreshold, RUN_AGAIN_KEY, THRESHOLD_KEY } from "../time/config";
 
 const BODY_PREVIEW = 60;
 
@@ -111,13 +113,30 @@ export function describeConditions(roots: ConditionNode[] | undefined, t: Builde
 
 /** Trigger phrase, with the filter appended when there is one. */
 export function describeTrigger(trigger: Trigger, t: BuilderT): string {
-  const phrase = triggerMeta(trigger.event as WorkflowEvent, t).phrase;
-  const filter = trigger.filter;
-  if (!filter || Object.keys(filter).length === 0) return phrase;
-  const parts = Object.entries(filter).map(([key, value]) =>
-    t("preview.filterIs", { key, value: describeValue(value, t) }),
-  );
-  return t("preview.triggerWhere", { trigger: phrase, filters: joinAnd(parts, t) });
+  const filter = trigger.filter ?? {};
+  let phrase = timePhrase(trigger, t) ?? triggerMeta(trigger.event as WorkflowEvent, t).phrase;
+  const parts = Object.entries(filter)
+    .filter(([key]) => key !== THRESHOLD_KEY && key !== RUN_AGAIN_KEY)
+    .map(([key, value]) => t("preview.filterIs", { key, value: describeValue(value, t) }));
+  if (parts.length > 0) {
+    phrase = t("preview.triggerWhere", { trigger: phrase, filters: joinAnd(parts, t) });
+  }
+  const again = parseRunAgain(filter[RUN_AGAIN_KEY]);
+  if (!again) return phrase;
+  return again.mode === "cooldown"
+    ? t("preview.runAgain.cooldown", { trigger: phrase, days: again.days ?? 1 })
+    : t(`preview.runAgain.${again.mode}`, { trigger: phrase });
+}
+
+/** "an application has been in its stage for 5 days", for a time trigger with its setting. */
+function timePhrase(trigger: Trigger, t: BuilderT): string | null {
+  const schedule = CATALOG.triggers.find((entry) => entry.id === trigger.event)?.schedule;
+  if (!schedule) return null;
+  const threshold = parseThreshold(trigger.filter?.[THRESHOLD_KEY], schedule);
+  if (!threshold) return null;
+  if (threshold.kind === "stageLimit") return t("preview.time.stageLimit");
+  const duration = t(`preview.duration.${threshold.unit}`, { count: threshold.amount });
+  return t(`preview.time.${camelCase(trigger.event)}`, { duration, count: threshold.amount });
 }
 
 /** One-line summary of an action's config, e.g. "move to Phone screen". */

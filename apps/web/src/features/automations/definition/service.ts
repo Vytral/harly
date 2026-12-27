@@ -39,6 +39,8 @@ import {
 } from "../publish-validation";
 import { listAutomaticEraseNodeIds } from "../erase-policy";
 import { assertMayAimSecrets } from "../secrets/guard";
+import { parseRunAgain, RUN_AGAIN_KEY } from "../time/config";
+import { TIME_TRIGGER_SOURCES } from "../time/sources";
 
 export type HydratedWorkflow = WorkflowDefinition & {
   draftRevision: number;
@@ -812,6 +814,16 @@ export async function publishDraft(input: {
     const triggerChanged =
       JSON.stringify(def.trigger) !== JSON.stringify(legacy.trigger) ||
       def.triggerEvent !== legacy.trigger.event;
+    const filter = legacy.trigger.filter ?? {};
+    // A new "run again" rule listens to nothing new.
+    const listensTo = (event: string, trigger: unknown) => {
+      const filters = { ...((trigger as { filter?: Record<string, unknown> } | null)?.filter ?? {}) };
+      delete filters[RUN_AGAIN_KEY];
+      return JSON.stringify([event, Object.entries(filters).sort()]);
+    };
+    const listensAsBefore =
+      def.publishedVersionId !== null &&
+      listensTo(def.triggerEvent, def.trigger) === listensTo(legacy.trigger.event, legacy.trigger);
     const [agg] = await tx
       .select({ latest: max(workflowDefinitionVersions.version) })
       .from(workflowDefinitionVersions)
@@ -865,6 +877,10 @@ export async function publishDraft(input: {
         publishedVersionId: versionRow.id,
         publishedById: input.publisherId,
         publishedAt,
+        // Database clock, as the events it is compared with.
+        timeActivatedAt: listensAsBefore ? (def.timeActivatedAt ?? def.publishedAt ?? sql`now()`) : sql`now()`,
+        nextScanAt: TIME_TRIGGER_SOURCES.has(legacy.trigger.event) ? sql`now()` : null,
+        reentryPolicy: parseRunAgain(filter[RUN_AGAIN_KEY]),
         // Every publish stores an immutable graph version consumed by worker v2.
         engineVersion: 2,
         triggerGeneration: triggerChanged

@@ -4712,7 +4712,8 @@
         "saving": "Wird gespeichert…",
         "recordAndResume": "Erfassen und fortsetzen",
         "cancel": "Abbrechen",
-        "unreadableDefinition": "Diese Harly-Version kann die veröffentlichte Automatisierung nicht lesen, daher wurde sie nicht ausgeführt. Veröffentliche sie erneut oder aktualisiere Harly."
+        "unreadableDefinition": "Diese Harly-Version kann die veröffentlichte Automatisierung nicht lesen, daher wurde sie nicht ausgeführt. Veröffentliche sie erneut oder aktualisiere Harly.",
+        "occurrenceGone": "Nicht ausgeführt: Der Anlass gilt nicht mehr, etwa weil die Bewerbung die Phase verlassen hat oder das Gespräch verschoben wurde."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5080,7 +5081,8 @@
           "hideSecret": "Ich habe es gespeichert. Secret ausblenden.",
           "defaultEndpointName": "Partner-Webhook",
           "onlyThisTag": "Nur dieses Tag",
-          "anyTag": "Beliebiges Tag"
+          "anyTag": "Beliebiges Tag",
+          "onTime": "Nach Zeit"
         },
         "action": {
           "action": "Aktion",
@@ -5204,6 +5206,54 @@
         "valueHelp": "Mindestens {min} Zeichen, in einer Zeile. Du kannst ihn später nicht mehr lesen.",
         "cancel": "Abbrechen",
         "save": "Speichern"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "Wie lange in derselben Phase?",
+          "applicationAgeReached": "Wie lange nach der Bewerbung?",
+          "interviewStartingSoon": "Wie lange vor dem Gespräch?",
+          "interviewTimePassed": "Wie lange nach Ende des Gesprächs?",
+          "interviewFeedbackOverdue": "Wie lange nach der Feedback-Frist?",
+          "offerExpiring": "Wie lange vor Ablauf des Angebots?",
+          "taskOverdue": "Wie lange nach Fälligkeit der Aufgabe?",
+          "documentRequestOverdue": "Wie lange nach der Frist für die Dokumente?"
+        },
+        "measure": "Was gemessen wird",
+        "fixedTime": "Eine feste Zahl von Tagen oder Stunden",
+        "stageLimit": "Das Zeitlimit der Phase",
+        "stageLimitHelp": "Das Limit, das auf dem Board „Keine Bewegung“ markiert: das der jeweiligen Phase, sonst 14 Tage.",
+        "amount": "Anzahl",
+        "unit": "Einheit",
+        "units": {
+          "hours": {
+            "after": "Stunden danach",
+            "before": "Stunden vorher"
+          },
+          "days": {
+            "after": "Tage danach",
+            "before": "Tage vorher"
+          }
+        },
+        "startsNow": "Es zählt nur, was nach dem Veröffentlichen fällig wird. Ein Tag sind 24 Stunden.",
+        "stage": "Nur in dieser Phase",
+        "anyStage": "Jede Phase",
+        "runAgain": {
+          "label": "Wie oft pro Bewerbung",
+          "always": "Jedes Mal",
+          "once": "Einmal pro Bewerbung",
+          "stage": "Einmal pro Aufenthalt in einer Phase",
+          "cooldown": "Erneut erst nach einigen Tagen",
+          "days": "Wartetage"
+        },
+        "preview": {
+          "check": "Zeig, was jetzt fällig ist",
+          "checking": "Wird geprüft…",
+          "unavailable": "Vervollständige die Einstellungen oben, um eine Zahl zu sehen. Du brauchst auch das Recht, Kandidaten zu sehen.",
+          "passed": "{count, plural, =0 {Heute ist nichts schon darüber hinaus.} one {# Bewerbung ist schon darüber hinaus. Beim Veröffentlichen läuft nichts für sie.} other {# Bewerbungen sind schon darüber hinaus. Beim Veröffentlichen läuft nichts für sie.}}",
+          "upcoming": "{count, plural, =0 {In den nächsten 7 Tagen wird nichts fällig.} one {# wird in den nächsten 7 Tagen fällig.} other {# werden in den nächsten 7 Tagen fällig.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "Nichts wurde gesendet oder geändert."
+        }
       }
     },
     "candidates": {
@@ -13414,6 +13464,46 @@
             "label": "Stelle geschlossen",
             "blurb": "Eine Stelle wird geschlossen: manuell, weil sie besetzt ist oder abgelaufen ist.",
             "phrase": "eine Stelle geschlossen wird"
+          },
+          "applicationStageIdle": {
+            "label": "Zeit in einer Phase",
+            "blurb": "Eine Bewerbung ist seit einer Weile in derselben Phase.",
+            "phrase": "eine Bewerbung in einer Phase liegen bleibt"
+          },
+          "applicationAgeReached": {
+            "label": "Zeit seit der Bewerbung",
+            "blurb": "Seit der Bewerbung ist eine bestimmte Zeit vergangen.",
+            "phrase": "nach einer Bewerbung Zeit vergeht"
+          },
+          "interviewStartingSoon": {
+            "label": "Vor einem Gespräch",
+            "blurb": "Ein Gespräch steht bevor.",
+            "phrase": "ein Gespräch bevorsteht"
+          },
+          "interviewTimePassed": {
+            "label": "Nach einem Gespräch",
+            "blurb": "Seit dem Ende eines Gesprächs ist Zeit vergangen.",
+            "phrase": "ein Gespräch zu Ende ist"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Feedback überfällig",
+            "blurb": "Das Feedback einer interviewenden Person ist überfällig.",
+            "phrase": "Feedback überfällig ist"
+          },
+          "offerExpiring": {
+            "label": "Angebot läuft bald ab",
+            "blurb": "Die Antwortfrist eines gesendeten Angebots rückt näher.",
+            "phrase": "ein Angebot bald abläuft"
+          },
+          "taskOverdue": {
+            "label": "Aufgabe überfällig",
+            "blurb": "Eine Aufgabe zu einer Bewerbung ist überfällig.",
+            "phrase": "eine Aufgabe überfällig ist"
+          },
+          "documentRequestOverdue": {
+            "label": "Dokumentanfrage überfällig",
+            "blurb": "Angeforderte Dokumente sind nicht rechtzeitig angekommen.",
+            "phrase": "eine Dokumentanfrage überfällig ist"
           }
         },
         "operators": {
@@ -13893,7 +13983,27 @@
         "approvalStep": "eine Freigabe",
         "eventWaitStep": "das Warten auf ein Ereignis",
         "noConfiguredSteps": "keine konfigurierten Schritte",
-        "chosen": "das Ausgewählte"
+        "chosen": "das Ausgewählte",
+        "time": {
+          "applicationStageIdle": "eine Bewerbung seit {duration} in ihrer Phase ist",
+          "applicationAgeReached": "seit einer Bewerbung {duration} vergangen sind",
+          "interviewStartingSoon": "ein Gespräch in {duration} beginnt",
+          "interviewTimePassed": "seit dem Ende eines Gesprächs {duration} vergangen sind",
+          "interviewFeedbackOverdue": "ein Feedback seit {duration} überfällig ist",
+          "offerExpiring": "ein gesendetes Angebot in {duration} abläuft",
+          "taskOverdue": "eine Aufgabe seit {duration} überfällig ist",
+          "documentRequestOverdue": "eine Dokumentanfrage seit {duration} überfällig ist",
+          "stageLimit": "eine Bewerbung das Zeitlimit ihrer Phase erreicht"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+          "days": "{count, plural, one {# Tag} other {# Tagen}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (einmal pro Bewerbung)",
+          "stage": "{trigger} (einmal pro Aufenthalt in einer Phase)",
+          "cooldown": "{trigger} (erneut erst nach {days, plural, one {# Tag} other {# Tagen}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -13937,7 +14047,8 @@
           "waitForDocumentUpload": "Auf Dokumenten-Upload warten",
           "waitForEvent": "Auf Ereignis warten",
           "stopAutomation": "Automatisierung stoppen",
-          "completeAutomation": "Automatisierung abschließen"
+          "completeAutomation": "Automatisierung abschließen",
+          "triggerWhen": "Wenn {sentence}"
         }
       },
       "bindings": {
@@ -13998,7 +14109,9 @@
       "validation": {
         "chooseEmailTemplate": "Wähle eine E-Mail-Vorlage oder schreibe einen Betreff und Text.",
         "fillIn": "Trage {field} ein.",
-        "automation": "Automatisierung"
+        "automation": "Automatisierung",
+        "timeThresholdRequired": "Wähle, wie lange vor oder nach dem Datum es startet.",
+        "runAgainInvalid": "Wähle, wie oft das erneut laufen darf."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Deine Kopie enthält „{title}“, die Serverkopie nicht.",

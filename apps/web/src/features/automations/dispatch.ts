@@ -12,7 +12,6 @@ import {
   isNull,
   lte,
   lt,
-  sql,
 } from "drizzle-orm";
 
 import {
@@ -32,9 +31,12 @@ import { isWorkflowEvent, WORKFLOW_EVENTS, type WorkflowEvent } from "./schema";
 import { runWorkflow } from "./engine";
 import { resumeWorkflowEventWaits, runWorkflowV2 } from "./runtime/worker";
 import { jsonValueSchema, workflowGraphV2Schema } from "./definition/schema-v2";
-import { matchesTriggerFilter } from "./conditions";
+import { mismatchedFilterKey } from "./conditions";
 import { AUTOMATIONS_ENABLED, legacyWorkflowDispatchDisabled } from "./status";
 import { findDueWorkflowRuns } from "./runtime/due-runs";
+import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
+import { targetFromTrigger } from "./catalog/support/runtime";
+import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
@@ -95,6 +97,8 @@ export type WorkflowDispatchOptions = {
   sourceEventId?: string;
   /** Monotonic outbox identity, used to order event-wait registration. */
   sourceEventSequence?: number;
+  /** When the event happened; read from the outbox when omitted. */
+  occurredAt?: Date;
   parentRunId?: string | null;
   /** Explicit database boundary for worker-originated domain events. */
   database?: typeof db;
@@ -130,19 +134,12 @@ export async function dispatchWorkflowEvent(
     );
     return false;
   }
-  if (parentLineage && parentLineage.depth >= MAX_LINEAGE_DEPTH) {
-    log.warn(
-      { workspaceId, parentRunId: options.parentRunId, event },
-      "[automations] lineage depth budget exhausted; event chain stopped",
-    );
-    return true;
-  }
-
   let sourceEventSequence = options.sourceEventSequence;
-  if (sourceEventSequence === undefined && options.sourceEventId) {
+  let occurredAt = options.occurredAt;
+  if (options.sourceEventId && (sourceEventSequence === undefined || !occurredAt)) {
     try {
       const [source] = await database
-        .select({ id: domainEventOutbox.id })
+        .select({ id: domainEventOutbox.id, createdAt: domainEventOutbox.createdAt })
         .from(domainEventOutbox)
         .where(
           and(
@@ -152,6 +149,7 @@ export async function dispatchWorkflowEvent(
         )
         .limit(1);
       if (typeof source?.id === "number") sourceEventSequence = source.id;
+      occurredAt ??= source?.createdAt;
     } catch {
       // The durable scheduler will scan the outbox for event waits even when
       // this best-effort fast-path lookup is unavailable.
@@ -160,33 +158,25 @@ export async function dispatchWorkflowEvent(
 
   // Event waits are resolved before creating new trigger runs. Each waiter
   // has its own durable fence; a matching event never mutates it directly.
-  await resumeWorkflowEventWaits(
-    {
-      workspaceId,
-      eventName: triggerEvent,
-      payload: data,
-      eventSequence: sourceEventSequence,
-    },
-    database,
-  );
+  if (!parentLineage || parentLineage.depth < MAX_LINEAGE_DEPTH) {
+    await resumeWorkflowEventWaits(
+      {
+        workspaceId,
+        eventName: triggerEvent,
+        payload: data,
+        eventSequence: sourceEventSequence,
+      },
+      database,
+    );
+  }
 
-  let workflows: Array<{
-    id: string;
-    trigger: unknown;
-    definitionVersion: number;
-    name: string;
-    description: string | null;
-    conditions: unknown;
-    actions: unknown;
-    createdById: string | null;
-    maxRunsPerMinute: number;
-    maxExternalActionsPerMinute: number;
-    circuitBreakerThreshold: number;
-    circuitBreakerCooldownSeconds: number;
-    circuitOpenUntil: Date | null;
-    engineVersion: number;
-    publishedVersionId: string | null;
-  }>;
+  let workflows: Array<
+    RunnableWorkflow & {
+      publishedVersionId: string | null;
+      publishedAt: Date | null;
+      timeActivatedAt: Date | null;
+    }
+  >;
   try {
     workflows = await database
       .select({
@@ -207,6 +197,9 @@ export async function dispatchWorkflowEvent(
         circuitOpenUntil: workflowDefinitions.circuitOpenUntil,
         engineVersion: workflowDefinitions.engineVersion,
         publishedVersionId: workflowDefinitions.publishedVersionId,
+        publishedAt: workflowDefinitions.publishedAt,
+        timeActivatedAt: workflowDefinitions.timeActivatedAt,
+        reentryPolicy: workflowDefinitions.reentryPolicy,
       })
       .from(workflowDefinitions)
       .where(
@@ -226,7 +219,52 @@ export async function dispatchWorkflowEvent(
     return false;
   }
 
+  // A workflow never acts on what happened before it started listening, so
+  // publishing does not replay events still waiting in the outbox.
+  if (occurredAt) {
+    workflows = workflows.filter((workflow) => {
+      const since = workflow.timeActivatedAt ?? workflow.publishedAt;
+      return !since || occurredAt >= since;
+    });
+  }
   if (workflows.length === 0) return true;
+
+  const skips: TriggerSkip[] = [];
+  const target = targetFromTrigger(data);
+  const skipped = (
+    workflowId: string,
+    reason: TriggerSkip["reason"],
+    records = target,
+    filterKey?: string,
+  ) => {
+    skips.push({
+      workflowId,
+      triggerEvent,
+      reason,
+      applicationId: records.applicationId,
+      candidateId: records.candidateId,
+      filterKey,
+      sourceEventId: options.sourceEventId ?? null,
+    });
+  };
+  /** Explains, never decides: a failed note does not fail the event. */
+  const flushSkips = async () => {
+    try {
+      await logTriggerSkips(database, workspaceId, skips.splice(0));
+    } catch (error) {
+      log.warn({ error, workspaceId, event }, "[automations] trigger log write failed");
+    }
+  };
+
+  if (parentLineage && parentLineage.depth >= MAX_LINEAGE_DEPTH) {
+    log.warn(
+      { workspaceId, parentRunId: options.parentRunId, event },
+      "[automations] lineage depth budget exhausted; event chain stopped",
+    );
+    for (const workflow of workflows) skipped(workflow.id, "depth_limit");
+    await flushSkips();
+    return true;
+  }
 
   const entry = TRIGGER_ENTRIES.get(triggerEvent);
   let payload = data;
@@ -249,6 +287,12 @@ export async function dispatchWorkflowEvent(
     });
     return false;
   }
+  const records = targetFromTrigger(payload);
+  const sourceEventId =
+    options.sourceEventId ??
+    (typeof data.eventId === "string" && data.eventId.length > 0
+      ? data.eventId
+      : null);
 
   for (const workflow of workflows) {
     const trigger = workflow.trigger as {
@@ -256,10 +300,13 @@ export async function dispatchWorkflowEvent(
     } | null;
     // Cheap filter check BEFORE creating the run row — avoid noise for
     // workflows scoped to a specific job/stage that this event doesn't match.
-    if (trigger?.filter && !matchesTriggerFilter(trigger.filter, matchData)) {
+    const mismatch = mismatchedFilterKey(trigger?.filter, matchData);
+    if (mismatch !== null) {
+      skipped(workflow.id, "filter_mismatch", records, mismatch);
       continue;
     }
     if (ancestors.has(workflow.id)) {
+      skipped(workflow.id, "loop_guard", records);
       log.warn(
         { workspaceId, workflowId: workflow.id, event },
         "[automations] anti-loop: the workflow caused this event itself",
@@ -312,48 +359,17 @@ export async function dispatchWorkflowEvent(
       return false;
     }
     if (reentrant) {
+      // A redelivery of an event that already has its run is not a loop.
+      const redelivered =
+        sourceEventId !== null &&
+        (await hasRunForEvent(workspaceId, workflow.id, sourceEventId, database).catch(() => false));
+      if (!redelivered) skipped(workflow.id, "loop_guard", records);
       log.warn(
         { workspaceId, workflowId: workflow.id, event },
         "[automations] anti-loop: skipping re-entrant run",
       );
       continue;
     }
-
-    let deferUntil: Date | null = null;
-    try {
-      const admission = await reserveRunAdmissionPolicy({
-        workspaceId,
-        workflowId: workflow.id,
-        maxRunsPerMinute: workflow.maxRunsPerMinute,
-        circuitOpenUntil: workflow.circuitOpenUntil,
-        database,
-      });
-      if (!admission.ok) {
-        deferUntil = admission.deferUntil;
-        log.warn(
-          {
-            workspaceId,
-            workflowId: workflow.id,
-            event,
-            code: admission.code,
-            deferUntil: deferUntil.toISOString(),
-          },
-          "[automations] run admission deferred (hard quota)",
-        );
-      }
-    } catch (error) {
-      log.error(error, "[automations] run admission check failed; deferring dispatch", {
-        workspaceId,
-        workflowId: workflow.id,
-        event,
-      });
-      return false;
-    }
-    const sourceEventId =
-      options.sourceEventId ??
-      (typeof data.eventId === "string" && data.eventId.length > 0
-        ? data.eventId
-        : null);
 
     try {
       let v2Version: { id: string; entryNodeId: string } | null = null;
@@ -403,62 +419,44 @@ export async function dispatchWorkflowEvent(
         }
         v2Version = { id: published.id, entryNodeId: graph.data.entryNodeId };
       }
-      const contextSnapshot =
-        workflow.engineVersion === 2 ? jsonValueSchema.parse(payload) : undefined;
-      const runId = randomUUID();
-      const [run] = await database
-        .insert(workflowRuns)
-        .values({
-          id: runId,
-          workspaceId,
-          workflowId: workflow.id,
-          triggerEvent,
-          triggerPayload: payload,
-          definitionVersion: workflow.definitionVersion,
-          definitionSnapshot: {
-            name: workflow.name,
-            description: workflow.description,
-            trigger: workflow.trigger,
-            conditions: workflow.conditions,
-            actions: workflow.actions,
-            createdById: workflow.createdById,
-            maxRunsPerMinute: workflow.maxRunsPerMinute,
-            maxExternalActionsPerMinute: workflow.maxExternalActionsPerMinute,
-            circuitBreakerThreshold: workflow.circuitBreakerThreshold,
-            circuitBreakerCooldownSeconds:
-              workflow.circuitBreakerCooldownSeconds,
-            circuitOpenUntil: workflow.circuitOpenUntil,
+      const created = await createTriggeredRun(database, {
+        workspaceId,
+        workflow,
+        version: v2Version,
+        triggerEvent,
+        payload,
+        context: workflow.engineVersion === 2 ? jsonValueSchema.parse(payload) : undefined,
+        sourceEventId,
+        applicationId: records.applicationId,
+        candidateId: records.candidateId,
+        parent: parentLineage
+          ? { runId: options.parentRunId!, rootRunId: parentLineage.rootRunId, depth: parentLineage.depth }
+          : null,
+        admit: true,
+      });
+      if (created.kind !== "created") continue;
+      if (created.deferUntil) {
+        log.warn(
+          {
+            workspaceId,
+            workflowId: workflow.id,
+            event,
+            code: created.admission && !created.admission.ok ? created.admission.code : undefined,
+            deferUntil: created.deferUntil.toISOString(),
           },
-          sourceEventId,
-          status: "running",
-          ...(workflow.engineVersion === 2 && v2Version
-            ? {
-                engineVersion: 2,
-                versionId: v2Version.id,
-                logicalStatus: "queued",
-                cursorNodeId: v2Version.entryNodeId,
-                contextSnapshot,
-              }
-            : {}),
-          parentRunId: options.parentRunId ?? null,
-          rootRunId: parentLineage?.rootRunId ?? runId,
-          lineageDepth: parentLineage ? parentLineage.depth + 1 : 0,
-          nextAttemptAt: deferUntil ?? sql`clock_timestamp()`,
-        })
-        .onConflictDoNothing()
-        .returning({ id: workflowRuns.id });
-
-      if (!run) continue;
+          "[automations] run admission deferred (hard quota)",
+        );
+        continue;
+      }
 
       // Best-effort execution; the run row is the safety net. A crash here
       // leaves the row 'running' for the cron to reclaim (T3).
-      if (deferUntil) continue;
       scheduleWorkflowRun(
-        run.id,
+        created.runId,
         {
           workspaceId,
           workflowId: workflow.id,
-          runId: run.id,
+          runId: created.runId,
         },
         workflow.engineVersion,
         database,
@@ -472,7 +470,28 @@ export async function dispatchWorkflowEvent(
       return false;
     }
   }
+  await flushSkips();
   return true;
+}
+
+async function hasRunForEvent(
+  workspaceId: string,
+  workflowId: string,
+  sourceEventId: string,
+  database: typeof db,
+): Promise<boolean> {
+  const [run] = await database
+    .select({ id: workflowRuns.id })
+    .from(workflowRuns)
+    .where(
+      and(
+        eq(workflowRuns.workspaceId, workspaceId),
+        eq(workflowRuns.workflowId, workflowId),
+        eq(workflowRuns.sourceEventId, sourceEventId),
+      ),
+    )
+    .limit(1);
+  return Boolean(run);
 }
 
 async function loadParentLineage(
@@ -622,6 +641,7 @@ export async function dispatchWorkflowEventsFromOutbox(
       {
         sourceEventId: row.eventId,
         sourceEventSequence: row.id,
+        occurredAt: row.createdAt,
         parentRunId: row.automationParentRunId,
       },
     ).catch((error) => {
@@ -843,13 +863,23 @@ export async function dispatchDueWorkflowRuns(limit = 50): Promise<{
         continue;
       }
       if (!admission.ok) {
-        await db
+        const [deferred] = await db
           .update(workflowRuns)
           .set({
             nextAttemptAt: admission.deferUntil,
             updatedAt: new Date(),
           })
-          .where(eq(workflowRuns.id, item.id));
+          .where(eq(workflowRuns.id, item.id))
+          .returning({
+            triggerEvent: workflowRuns.triggerEvent,
+            applicationId: workflowRuns.applicationId,
+            candidateId: workflowRuns.candidateId,
+          });
+        if (deferred) {
+          await logTriggerSkips(db, item.workspaceId, [
+            { workflowId: item.workflowId, reason: "deferred_quota", ...deferred },
+          ]).catch((error) => log.warn({ error }, "[automations] trigger log write failed"));
+        }
         log.warn(
           {
             runId: item.id,

@@ -4712,7 +4712,8 @@
         "saving": "Saving…",
         "recordAndResume": "Record and resume",
         "cancel": "Cancel",
-        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly."
+        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly.",
+        "occurrenceGone": "Not run: what this was started for is no longer so, for example the application left the stage or the interview moved."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5080,7 +5081,8 @@
           "hideSecret": "I saved it. Hide the secret.",
           "defaultEndpointName": "Partner webhook",
           "onlyThisTag": "Only this tag",
-          "anyTag": "Any tag"
+          "anyTag": "Any tag",
+          "onTime": "On a schedule"
         },
         "action": {
           "action": "Action",
@@ -5204,6 +5206,54 @@
         "valueHelp": "At least {min} characters, on one line. You will not be able to read it again.",
         "cancel": "Cancel",
         "save": "Save"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "How long in the same stage?",
+          "applicationAgeReached": "How long after applying?",
+          "interviewStartingSoon": "How long before the interview?",
+          "interviewTimePassed": "How long after the interview ends?",
+          "interviewFeedbackOverdue": "How long after the feedback is due?",
+          "offerExpiring": "How long before the offer expires?",
+          "taskOverdue": "How long after the task is due?",
+          "documentRequestOverdue": "How long after the documents are due?"
+        },
+        "measure": "What to measure",
+        "fixedTime": "A set number of days or hours",
+        "stageLimit": "The stage's own time limit",
+        "stageLimitHelp": "The limit that marks \"No movement\" on the board: each stage's own, or 14 days.",
+        "amount": "Amount",
+        "unit": "Unit",
+        "units": {
+          "hours": {
+            "after": "hours after",
+            "before": "hours before"
+          },
+          "days": {
+            "after": "days after",
+            "before": "days before"
+          }
+        },
+        "startsNow": "Only what comes due after you publish is acted on. A day counts as 24 hours.",
+        "stage": "Only in this stage",
+        "anyStage": "Any stage",
+        "runAgain": {
+          "label": "How often per application",
+          "always": "Every time",
+          "once": "Once per application",
+          "stage": "Once per stay in a stage",
+          "cooldown": "Again only after some days",
+          "days": "Days to wait"
+        },
+        "preview": {
+          "check": "See what is due now",
+          "checking": "Checking…",
+          "unavailable": "Finish the settings above to see a count. You also need permission to view candidates.",
+          "passed": "{count, plural, =0 {Nothing is past this moment today.} one {# application is already past it. Publishing will not run for it.} other {# applications are already past it. Publishing will not run for them.}}",
+          "upcoming": "{count, plural, =0 {Nothing comes due in the next 7 days.} one {# comes due in the next 7 days.} other {# come due in the next 7 days.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "Nothing was sent or changed."
+        }
       }
     },
     "candidates": {
@@ -13414,6 +13464,46 @@
             "label": "Job closed",
             "blurb": "A job closes, by hand, because it was filled or because it expired.",
             "phrase": "a job is closed"
+          },
+          "applicationStageIdle": {
+            "label": "Time in a stage",
+            "blurb": "An application has stayed in the same stage for a while.",
+            "phrase": "an application stays in a stage"
+          },
+          "applicationAgeReached": {
+            "label": "Time since applying",
+            "blurb": "A set time has passed since the candidate applied.",
+            "phrase": "time passes after an application"
+          },
+          "interviewStartingSoon": {
+            "label": "Before an interview",
+            "blurb": "An interview is coming up.",
+            "phrase": "an interview is coming up"
+          },
+          "interviewTimePassed": {
+            "label": "After an interview",
+            "blurb": "Some time has passed since an interview ended.",
+            "phrase": "an interview has ended"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Feedback overdue",
+            "blurb": "An interviewer's feedback is past its due date.",
+            "phrase": "feedback is overdue"
+          },
+          "offerExpiring": {
+            "label": "Offer about to expire",
+            "blurb": "A sent offer is close to its respond-by date.",
+            "phrase": "an offer is about to expire"
+          },
+          "taskOverdue": {
+            "label": "Task overdue",
+            "blurb": "A task about an application is past its due date.",
+            "phrase": "a task is overdue"
+          },
+          "documentRequestOverdue": {
+            "label": "Document request overdue",
+            "blurb": "Requested documents have not arrived in time.",
+            "phrase": "a document request is overdue"
           }
         },
         "operators": {
@@ -13893,7 +13983,27 @@
         "approvalStep": "an approval",
         "eventWaitStep": "an event wait",
         "noConfiguredSteps": "no configured steps",
-        "chosen": "the selected one"
+        "chosen": "the selected one",
+        "time": {
+          "applicationStageIdle": "an application has been in its stage for {duration}",
+          "applicationAgeReached": "{duration} have passed since someone applied",
+          "interviewStartingSoon": "an interview starts in {duration}",
+          "interviewTimePassed": "{duration} have passed since an interview ended",
+          "interviewFeedbackOverdue": "feedback is {duration} overdue",
+          "offerExpiring": "a sent offer expires in {duration}",
+          "taskOverdue": "a task is {duration} overdue",
+          "documentRequestOverdue": "a document request is {duration} overdue",
+          "stageLimit": "an application reaches its stage's time limit"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hour} other {# hours}}",
+          "days": "{count, plural, one {# day} other {# days}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (once per application)",
+          "stage": "{trigger} (once per stay in a stage)",
+          "cooldown": "{trigger} (again only after {days, plural, one {# day} other {# days}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -13937,7 +14047,8 @@
           "waitForDocumentUpload": "Wait for document upload",
           "waitForEvent": "Wait for event",
           "stopAutomation": "Stop automation",
-          "completeAutomation": "Complete automation"
+          "completeAutomation": "Complete automation",
+          "triggerWhen": "When {sentence}"
         }
       },
       "bindings": {
@@ -13998,7 +14109,9 @@
       "validation": {
         "chooseEmailTemplate": "Choose an email template or write a subject and body.",
         "fillIn": "Fill in {field}.",
-        "automation": "Automation"
+        "automation": "Automation",
+        "timeThresholdRequired": "Choose how long before or after the date this starts.",
+        "runAgainInvalid": "Choose how often this can run again."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Your copy has “{title}”; the server copy does not.",
