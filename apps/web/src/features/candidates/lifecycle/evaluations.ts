@@ -235,9 +235,10 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       aiEvaluationRevisions: revisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
       evaluationEvidence: sharedEvidence.map((row) => ({ ...row, rubricId: undefined })),
       // The criterion and its result: no notes, guidance or reviewer names.
-      criterionReviews: reviews.map(({ criterionKey, label, rubricLabel, ...review }) => ({
+      criterionReviews: reviews.map(({ label, rubricLabel, ...review }) => ({
         ...review,
-        criterion: label ?? rubricLabel ?? criterionKey,
+        // The key is internal, so a criterion without a stored name has none here.
+        criterion: label ?? rubricLabel ?? null,
         reviewer: "team member",
       })),
       decisions: decisions

@@ -80,10 +80,15 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
       const json = JSON.stringify(exported);
       expect(json).not.toContain(GUIDANCE);
       expect(json).not.toContain(userId);
-      const result = { key: "craft", label: "Craft", status: "partially_met", score: null };
+      const result = { label: "Craft", status: "partially_met", score: null };
       expect(exported.aiEvaluations![0]).toMatchObject({ summary: "", strengths: [], gaps: [], criteria: [result] });
       expect(exported.aiEvaluationRevisions![0]!.snapshot).toMatchObject({ summary: "", criteria: [result] });
-      expect(exported.evaluationEvidence![0]).toMatchObject({ label: "Craft", evidence: "I built the thing", missingReason: null });
+      expect(exported.evaluationEvidence![0]).toEqual({
+        evaluationId: expect.any(String),
+        label: "Craft",
+        status: "partially_met",
+        score: null,
+      });
     },
   );
 
