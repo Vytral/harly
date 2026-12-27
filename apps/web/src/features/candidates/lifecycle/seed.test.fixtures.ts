@@ -20,6 +20,8 @@ export type SeededCandidate = {
   ids: Record<string, string>;
 };
 
+// Queue rows are seeded as finished, so no worker of another test claims them.
+
 /**
  * One rejected candidate with a row in every table that is linked to a
  * candidate, an application, one of their records or one of their addresses.
@@ -224,7 +226,7 @@ export async function seedCandidate(
   await db.insert(t.evaluationCriterionResults).values({ evaluationId, criterionKey: "craft", label: "Craft", status: "met" });
   await db.insert(t.evaluationReviews).values({ ...inApp, evaluationId, criterionKey: "craft", action: "override", fromStatus: "met", toStatus: "partial", note: text, reviewerId: userId });
   await db.insert(t.hiringDecisions).values({ ...inApp, outcome: "do_not_proceed", rationale: text, rejectionReasonCode: "other", snapshot: json, decidedById: userId });
-  await db.insert(t.evaluationJobs).values({ ...own, applicationId, jobId: fx.jobId, dedupeKey: randomUUID() });
+  await db.insert(t.evaluationJobs).values({ ...own, applicationId, jobId: fx.jobId, dedupeKey: randomUUID(), status: "completed" });
   await db.insert(t.candidateEmbeddings).values({ ...own, model: "m", embedding: [0.1], sourceHash: "x" });
   await db.insert(t.candidateDemographics).values({ ...own, consentAt: LONG_AGO });
 
@@ -298,10 +300,10 @@ export async function seedCandidate(
   await db.insert(t.emailOutbox).values({ workspaceId, kind: "pipeline.rejected", status: "sent", payload: { to: email, text } });
   await db.insert(t.emailOutbox).values({ workspaceId, kind: "pipeline.rejected", status: "sent", payload: { subject: "columns only" }, candidateId, applicationId });
   const [endpoint] = await db.insert(t.webhookEndpoints).values({ workspaceId, url: "https://hooks.example.test", secretCiphertext: "x", secretIv: "x", secretTag: "x" }).returning();
-  const [delivery] = await db.insert(t.webhookDeliveries).values({ workspaceId, endpointId: endpoint!.id, event: "scorecard.created", payload: { candidateId, text }, lastError: text }).returning();
+  const [delivery] = await db.insert(t.webhookDeliveries).values({ workspaceId, endpointId: endpoint!.id, event: "scorecard.created", payload: { candidateId, text }, lastError: text, status: "failed" }).returning();
   await db.insert(t.webhookDeliveryAttempts).values({ workspaceId, deliveryId: delivery!.id, attempt: 1, status: "failed", responseBody: text, error: text, startedAt: LONG_AGO, finishedAt: LONG_AGO });
-  await db.insert(t.slackDeliveries).values({ workspaceId, event: "interview.scheduled", channelId: "c", payload: { interviewId, text } });
-  await db.insert(t.domainEventOutbox).values({ workspaceId, eventName: "note.added", eventVersion: 1, schemaVersion: 1, aggregateType: "candidate", aggregateId: candidateId, payload: json });
+  await db.insert(t.slackDeliveries).values({ workspaceId, event: "interview.scheduled", channelId: "c", status: "sent", payload: { interviewId, text } });
+  await db.insert(t.domainEventOutbox).values({ workspaceId, eventName: "note.added", eventVersion: 1, schemaVersion: 1, aggregateType: "candidate", aggregateId: candidateId, payload: json, publishedAt: new Date() });
 
   // Automations.
   const workflowId = id("workflow");
