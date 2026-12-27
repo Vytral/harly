@@ -6,8 +6,14 @@ import { getDocumentHubData } from "@/features/documents/data";
 import { countWorkflowsUsingTemplates, listWorkflowDocumentTemplates } from "@/features/document-templates/data";
 import { DocumentTemplatesManager } from "@/features/document-templates/DocumentTemplatesManager";
 import { can, requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.documents");
+}
 
 export default async function DocumentsPage({
   searchParams,

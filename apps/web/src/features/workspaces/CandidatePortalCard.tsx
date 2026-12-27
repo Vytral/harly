@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -35,6 +35,8 @@ import {
   LoaderCircleIcon,
   IdCardIcon,
 } from "lucide-react";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 // Inline SVG logos , no external deps
 function GoogleLogo({ className }: { className?: string }) {
@@ -87,9 +89,11 @@ function OAuthProviderSection({
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState(savedClientId);
   const [clientSecret, setClientSecret] = useState("");
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
   const t = useTranslations("features.workspaces.candidatePortalCard");
+
+  const markSaved = useDirtyValues([clientId, clientSecret]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -112,6 +116,7 @@ function OAuthProviderSection({
       }
       toast.success(t("providerConnected", { provider: label }));
       setClientSecret("");
+      markSaved();
       setOpen(false);
       router.refresh();
     });
@@ -143,6 +148,7 @@ function OAuthProviderSection({
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
       </div>
+          <SaveError failure={saveFailure} />
       <div className="flex items-center gap-2">
         {configured ? (
           <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
@@ -296,8 +302,8 @@ export function CandidatePortalCard({
   const [optimisticHiringTeam, setOptimisticHiringTeam] = useState(
     showHiringTeam,
   );
-  const [toggling, startToggle] = useTransition();
-  const [savingUi, startSaveUi] = useTransition();
+  const [toggling, startToggle] = useSafeToggle();
+  const [savingUi, startSaveUi] = useSafeToggle();
 
   const googleRedirect = `${appUrl}/api/portal/auth/callback/google`;
   const githubRedirect = `${appUrl}/api/portal/auth/callback/github`;
@@ -314,7 +320,7 @@ export function CandidatePortalCard({
       }
       toast.success(next ? t("portalEnabled") : t("portalDisabled"));
       router.refresh();
-    });
+    }, () => setOptimisticEnabled(!next));
   }
 
   function saveUiOptions(next: {
@@ -330,6 +336,9 @@ export function CandidatePortalCard({
         return;
       }
       router.refresh();
+    }, () => {
+      setOptimisticStatus(showApplicationStatus);
+      setOptimisticHiringTeam(showHiringTeam);
     });
   }
 

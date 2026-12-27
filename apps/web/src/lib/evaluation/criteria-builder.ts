@@ -3,6 +3,10 @@ import type { TextProvenance } from "./ats-parser";
 import type { RulesInput } from "./rules";
 import { resolveSkillConcept } from "./taxonomy/skill-concepts";
 import { normalizeJobTitle } from "./taxonomy/occupation-concepts";
+import {
+  criterionKeyFrom,
+  type EvaluationCriterionInput,
+} from "@/features/evaluations/rubric-schema";
 
 export interface StructuredCriterion {
   id: string;
@@ -229,4 +233,33 @@ export function buildStructuredCriteria(input: RulesInput): StructuredCriterion[
   }
 
   return criteria;
+}
+
+/**
+ * The implicit criteria in the shape the criteria editor saves, so a job's
+ * first draft starts from exactly what is being scored today.
+ */
+export function toDraftCriteria(criteria: StructuredCriterion[]): EvaluationCriterionInput[] {
+  const taken = new Set<string>();
+  return criteria.map((item) => {
+    const base = criterionKeyFrom(item.id);
+    let key = base;
+    for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
+    taken.add(key);
+    return {
+      key,
+      label: item.label.slice(0, 120),
+      type: item.type === "experience_duration" ? "experience_years" : item.type,
+      importance: item.importance,
+      weight: item.weight,
+      aliases: [],
+      minimumValue:
+        item.type !== "education" && item.minimumMonths !== undefined
+          ? Math.min(50, Math.round(item.minimumMonths / 12))
+          : null,
+      minimumEducationLevelRank: item.minimumEducationLevelRank ?? null,
+      isKnockout: item.isKnockout,
+      excluded: Boolean(item.excluded),
+    };
+  });
 }

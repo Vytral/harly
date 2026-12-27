@@ -35,6 +35,7 @@
         "pages": [
           "product/overview",
           "product/jobs",
+          "product/scoring-criteria",
           "product/candidates-and-pipeline",
           "product/interviews-and-scheduling",
           "product/offers-and-signatures",

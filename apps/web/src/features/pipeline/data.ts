@@ -30,6 +30,7 @@ import {
   user as authUsers,
   type StageKind,
 } from "@harly/db";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
@@ -84,6 +85,8 @@ export type PipelineApplication = {
   ownerName: string | null;
   ownerImage?: string | null;
   aiScore: number | null;
+  /** Share of the criteria weight with evidence (0-100). */
+  evidenceCoverage: number | null;
   evaluationSource: "ai" | "rules" | null;
   evaluationEngineVersion: string | null;
   aiRecommendation: Recommendation | null;
@@ -408,10 +411,12 @@ export async function getPipelineData(
         ownerName: authUsers.name,
         ownerImage: authUsers.image,
         aiScore: aiEvaluations.score,
+        evidenceCoverage: aiEvaluations.evidenceCoverage,
         evaluationSource: aiEvaluations.source,
         evaluationEngineVersion: aiEvaluations.engineVersion,
         aiRecommendation: aiEvaluations.recommendation,
         aiSummary: aiEvaluations.summary,
+        rubricId: aiEvaluations.rubricId,
         aiUsedResume: aiEvaluations.usedResume,
         hasAcceptedOffer: sql<boolean>`exists (
           select 1 from ${offers}
@@ -492,8 +497,9 @@ export async function getPipelineData(
     jobs: jobOptions,
     selectedJob,
     onHiringTeam: Boolean(teamRow),
-    applications: jobApplications.map(({ candidateGithubUrl, ...application }) => ({
+    applications: (await shareableEvaluationText(jobApplications, actor)).map(({ candidateGithubUrl, ...application }) => ({
       ...application,
+      rubricId: undefined,
       isFeaturedReferral: featuredReferralCandidateIds.has(application.candidateId),
       slaDays: effectiveSlaDays(stageSla.get(application.currentStageId)),
       evaluationSource:

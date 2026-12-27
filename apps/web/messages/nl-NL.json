@@ -2710,10 +2710,7 @@
     "dashboardReports": {
       "error": {
         "title": "Rapporten konden niet worden geladen",
-        "description": "Er is op deze pagina niets gewijzigd. De cijfers zijn misschien tijdelijk niet beschikbaar, dus probeer het zo dadelijk opnieuw.",
-        "reference": "Referentie: {digest}",
-        "tryAgain": "Opnieuw proberen",
-        "backToDashboard": "Terug naar dashboard"
+        "description": "Er is op deze pagina niets gewijzigd. De cijfers zijn misschien tijdelijk niet beschikbaar, dus probeer het zo dadelijk opnieuw."
       },
       "loading": {
         "label": "Laden…"
@@ -2744,12 +2741,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Er ging iets mis",
-        "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
-        "retry": "Opnieuw proberen",
-        "backToDashboard": "Terug naar dashboard"
+        "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
       },
       "layout": {
         "skipToContent": "Naar inhoud springen"
+      },
+      "notFound": {
+        "title": "We konden dat niet vinden",
+        "description": "Het is mogelijk verwijderd of naar de prullenbak verplaatst, of je hebt geen toegang.",
+        "backToDashboard": "Terug naar het dashboard",
+        "search": "Zoeken"
       }
     },
     "people": {
@@ -3237,6 +3238,25 @@
       "page": {
         "metadataTitle": "Juridisch en privacy · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Pagina niet gevonden",
+      "candidate": "Kandidaat",
+      "job": "Vacature",
+      "newJob": "Nieuwe vacature",
+      "editJob": "Vacature bewerken",
+      "document": "Document",
+      "signDocument": "Document ondertekenen",
+      "person": "Persoon",
+      "template": "E-mailsjabloon",
+      "newTemplate": "Nieuw e-mailsjabloon",
+      "documentTemplate": "Documentsjabloon",
+      "newDocumentTemplate": "Nieuw documentsjabloon",
+      "automation": "Automatisering",
+      "newAutomation": "Nieuwe automatisering",
+      "aiProvider": "AI-provider",
+      "emailSetup": "E-mailinstellingen",
+      "replyRouting": "Antwoordroutering"
     }
   },
   "ui": {
@@ -3569,7 +3589,9 @@
     "safeAction": {
       "offline": "Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
       "failed": "Opslaan is niet gelukt. Probeer het opnieuw.",
-      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw."
+      "outdated": "Harly is bijgewerkt. Kopieer je wijzigingen en laad de pagina opnieuw.",
+      "toggleFailed": "Deze instelling kon niet worden gewijzigd.",
+      "requestFailed": "De server is niet bereikbaar. Probeer het opnieuw."
     },
     "timeline": {
       "loading": "Activiteit laden…",
@@ -4253,7 +4275,8 @@
         "reconcileFailed": "Kon de actie niet afstemmen.",
         "saving": "Opslaan…",
         "recordAndResume": "Vastleggen en hervatten",
-        "cancel": "Annuleren"
+        "cancel": "Annuleren",
+        "unreadableDefinition": "Deze versie van Harly kan de gepubliceerde automatisering niet lezen en heeft haar daarom niet uitgevoerd. Publiceer haar opnieuw of werk Harly bij."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -4619,7 +4642,9 @@
           "urlLabel": "URL",
           "copy": "Kopiëren",
           "hideSecret": "Ik heb het opgeslagen. Verberg het geheim.",
-          "defaultEndpointName": "Partner-webhook"
+          "defaultEndpointName": "Partner-webhook",
+          "onlyThisTag": "Alleen dit label",
+          "anyTag": "Elk label"
         },
         "action": {
           "action": "Actie",
@@ -11208,6 +11233,41 @@
         "reviewStage": "Deze fase beoordelen",
         "prepare": "Voorbereiden"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "Het citaat noemt het in een opsomming. Verder is niets gecontroleerd.",
+        "meets_minimum": "Het citaat noemt een duur of niveau dat het minimum haalt. Harly controleert niet of het klopt.",
+        "shows_shortfall": "Het citaat zegt zelf dat het ontbreekt of onder het minimum ligt.",
+        "second_check_agrees": "Een tweede AI-aanvraag las het citaat in zijn context en kwam tot hetzelfde resultaat. Die kan zich nog steeds vergissen.",
+        "engine_match": "Overeenkomst van trefwoorden volgens de regels van Harly. Niemand heeft de betekenis van de zin beoordeeld.",
+        "negated": "De zin rond het citaat ontkent het.",
+        "below_minimum": "Het laat minder zien dan het gevraagde minimum.",
+        "second_check_contradicts": "Een tweede AI-aanvraag las in het citaat het tegenovergestelde.",
+        "hypothetical": "Het is een wens, een plan of een opleiding die nog niet is afgerond.",
+        "third_party": "Het gaat over iemand anders.",
+        "job_posting_text": "Het leest als een vacaturetekst, niet als informatie over deze sollicitatie.",
+        "too_short": "Het citaat is te kort om iets aan te tonen.",
+        "reused_quote": "Hetzelfde citaat is voor meerdere losstaande criteria aangevoerd.",
+        "flagged_content": "Het staat in tekst die geschreven lijkt om de beoordeling te beïnvloeden.",
+        "duration_not_shown": "Het laat niet zien hoe lang.",
+        "level_not_stated": "Het niveau staat er niet bij.",
+        "subject_not_mentioned": "Het wordt niet genoemd.",
+        "second_check_disagrees": "Een tweede AI-aanvraag vond niet dat het citaat het aantoont.",
+        "needs_judgement": "De regels van Harly kunnen niet bepalen of het citaat genoeg is.",
+        "second_check_unavailable": "De tweede AI-aanvraag gaf geen bruikbaar antwoord."
+      },
+      "notCounted": "Citaat niet meegeteld: “{quote}”",
+      "warnings": {
+        "title": "Controleer deze tekst voordat u op de beoordeling vertrouwt",
+        "kinds": {
+          "instruction": "Tekst gericht aan wie, of wat, hem leest",
+          "template_token": "Besturingstokens van AI-modellen",
+          "hidden_characters": "Onzichtbare tekens of tekens die de schrijfrichting veranderen",
+          "lookalike_letters": "Letters uit een ander alfabet die Latijns lijken",
+          "keyword_stuffing": "Eén woord dat heel vaak wordt herhaald"
+        }
+      }
     }
   },
   "labels": {
@@ -11323,6 +11383,76 @@
             "label": "Feedback ingediend",
             "blurb": "Iemand dient gespreksfeedback in of werkt die bij.",
             "phrase": "gespreksfeedback wordt ingediend"
+          },
+          "applicationOwnerChanged": {
+            "label": "Eigenaar verandert",
+            "blurb": "Een sollicitatie krijgt een andere eigenaar of heeft er geen meer.",
+            "phrase": "de eigenaar van een sollicitatie verandert"
+          },
+          "candidateTagAdded": {
+            "label": "Label toegevoegd",
+            "blurb": "Er wordt een label aan een kandidaat toegevoegd.",
+            "phrase": "een label aan een kandidaat wordt toegevoegd"
+          },
+          "candidateTagRemoved": {
+            "label": "Label verwijderd",
+            "blurb": "Er wordt een label van een kandidaat verwijderd.",
+            "phrase": "een label van een kandidaat wordt verwijderd"
+          },
+          "candidateNoteAdded": {
+            "label": "Notitie toegevoegd",
+            "blurb": "Er wordt een notitie over een kandidaat geschreven. De tekst wordt niet doorgegeven.",
+            "phrase": "een notitie aan een kandidaat wordt toegevoegd"
+          },
+          "candidateReferred": {
+            "label": "Kandidaat aanbevolen",
+            "blurb": "Een teamlid beveelt een kandidaat aan.",
+            "phrase": "een kandidaat wordt aanbevolen"
+          },
+          "interviewNoShow": {
+            "label": "Kandidaat niet verschenen",
+            "blurb": "Een gesprek wordt als niet verschenen gemarkeerd.",
+            "phrase": "een kandidaat niet op een gesprek verschijnt"
+          },
+          "offerCreated": {
+            "label": "Aanbod aangemaakt",
+            "blurb": "Er wordt een aanbod voor een kandidaat opgesteld.",
+            "phrase": "een aanbod wordt aangemaakt"
+          },
+          "offerSent": {
+            "label": "Aanbod verzonden",
+            "blurb": "Een aanbod bereikt de kandidaat.",
+            "phrase": "een aanbod wordt verzonden"
+          },
+          "offerWithdrawn": {
+            "label": "Aanbod ingetrokken",
+            "blurb": "Een aanbod wordt ingetrokken, handmatig of omdat de sollicitatie is gesloten.",
+            "phrase": "een aanbod wordt ingetrokken"
+          },
+          "offerExpired": {
+            "label": "Aanbod verlopen",
+            "blurb": "Een verzonden aanbod verstrijkt zonder antwoord.",
+            "phrase": "een aanbod verloopt"
+          },
+          "taskCreated": {
+            "label": "Taak aangemaakt",
+            "blurb": "Een persoon of integratie maakt een taak aan.",
+            "phrase": "een taak wordt aangemaakt"
+          },
+          "taskUpdated": {
+            "label": "Taak bijgewerkt",
+            "blurb": "Een taak wordt bewerkt of opnieuw toegewezen, zonder te worden voltooid.",
+            "phrase": "een taak wordt bijgewerkt"
+          },
+          "jobUpdated": {
+            "label": "Vacature bijgewerkt",
+            "blurb": "Een vacature wordt bewerkt, offline gehaald of hersteld.",
+            "phrase": "een vacature wordt bijgewerkt"
+          },
+          "jobClosed": {
+            "label": "Vacature gesloten",
+            "blurb": "Een vacature sluit: handmatig, omdat ze is ingevuld of verlopen.",
+            "phrase": "een vacature wordt gesloten"
           }
         },
         "operators": {
@@ -12103,7 +12233,11 @@
         "offerWithdrawn": "Aanbod ingetrokken",
         "offerExpired": "Aanbod verlopen",
         "scorecardSubmitted": "Beoordelingsformulier ingediend",
-        "interviewNoShow": "Kandidaat is niet verschenen"
+        "interviewNoShow": "Kandidaat is niet verschenen",
+        "criteriaPublished": "Beoordelingscriteria gepubliceerd",
+        "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
+        "candidateTagAdded": "Label aan kandidaat toegevoegd",
+        "candidateTagRemoved": "Label van kandidaat verwijderd"
       }
     },
     "esign": {
@@ -12821,7 +12955,10 @@
           "offerDeclined": "Een kandidaat wijst een aanbod af.",
           "offerWithdrawn": "Een aanbod wordt ingetrokken.",
           "offerExpired": "Een aanbod verloopt zonder antwoord voorbij de uiterste reactiedatum.",
-          "scorecardSubmitted": "Iemand dient gespreksfeedback in of werkt die bij."
+          "scorecardSubmitted": "Iemand dient gespreksfeedback in of werkt die bij.",
+          "applicationOwnerChanged": "Een sollicitatie krijgt een andere eigenaar of geen eigenaar.",
+          "candidateTagAdded": "Er wordt een label toegevoegd. De gebeurtenis bevat alleen id's.",
+          "candidateTagRemoved": "Er wordt een label verwijderd. De gebeurtenis bevat alleen id's."
         }
       }
     },
@@ -14190,6 +14327,31 @@
         "rubricNotFound": "Schema niet gevonden.",
         "createRubricFailed": "Beoordelingsschema kon niet worden aangemaakt.",
         "knockoutNeedsRequired": "Een knockout-criterium vereist het belang \"verplicht\" (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Vacature niet gevonden.",
+          "forbidden": "Je mag deze criteria niet wijzigen.",
+          "conflict": "Iemand anders heeft dit concept gewijzigd. Laad opnieuw om de wijzigingen te zien.",
+          "conflictBy": "{name} heeft dit concept gewijzigd. Laad opnieuw om de wijzigingen te zien.",
+          "no_draft": "Er is geen concept om mee te werken.",
+          "invalid": "Controleer de criteria en probeer het opnieuw.",
+          "knockout_needs_required": "Alleen een vereist criterium kan het advies ‘Nee’ afdwingen.",
+          "unknown_question": "Een criterium verwijst naar een sollicitatievraag die deze vacature niet heeft.",
+          "rate_limited": "Te veel AI-suggesties in korte tijd. Probeer het over een paar minuten opnieuw."
+        },
+        "warnings": {
+          "age": "Deze formulering kan naar leeftijd verwijzen.",
+          "graduation_year": "Een afstudeerjaar kan een aanwijzing voor leeftijd zijn.",
+          "gender": "Deze formulering kan naar geslacht verwijzen.",
+          "nationality": "Deze formulering kan naar nationaliteit of etnische afkomst verwijzen.",
+          "native_speaker": "‘Moedertaal’ kan een aanwijzing voor nationale herkomst zijn. Noem liever het taalniveau dat je nodig hebt.",
+          "family": "Deze formulering kan naar gezinssituatie of zwangerschap verwijzen.",
+          "health": "Deze formulering kan naar gezondheid of een beperking verwijzen.",
+          "religion": "Deze formulering kan naar religie verwijzen.",
+          "appearance": "Deze formulering kan naar uiterlijk verwijzen.",
+          "culture_fit": "‘Cultuurfit’ is subjectief. Beschrijf liever het gedrag dat je nodig hebt."
+        }
       }
     },
     "matching": {

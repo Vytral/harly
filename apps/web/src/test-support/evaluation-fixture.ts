@@ -36,13 +36,39 @@ export const RESUME_TEXT = [
   "Bachelor of Science in Computer Science, Example University",
 ].join("\n");
 
-/** What the fake provider answers; tests replace `respond`. */
+export type FakeFinding = "shows_met" | "shows_partly" | "shows_not_met" | "does_not_show";
+export type FakeCheckItem = { id: string; criterion: string; quote: string };
+
+/** Claims of the last verdict answer, by quote, for the default second check. */
+const claimed = new Map<string, FakeFinding>();
+const CONTROLS = /Commercial pilot licence|Welding|Accounting/;
+
+/** Agrees with the first verdict, and sees through the control items. */
+function agreeingJudge(item: FakeCheckItem): FakeFinding {
+  return CONTROLS.test(item.criterion) ? "does_not_show" : (claimed.get(item.quote) ?? "shows_met");
+}
+
+export function checkItems(prompt: string): FakeCheckItem[] {
+  return [...prompt.matchAll(/^id: (e\d+)\nCriterion: (.*)$[\s\S]*?^Quote: (.*)$/gm)].map((match) => ({
+    id: match[1]!,
+    criterion: match[2]!,
+    quote: match[3]!,
+  }));
+}
+
+/** What the fake provider answers; tests replace `respond` and `judge`. */
 export const fakeModel = {
   prompts: [] as string[],
   respond: legacyAnswer as (prompt: string) => string,
+  /** Prompts of the second check, kept apart from the evaluation prompts. */
+  checks: [] as string[],
+  judge: agreeingJudge as (item: FakeCheckItem) => FakeFinding,
   reset() {
     this.prompts = [];
     this.respond = legacyAnswer;
+    this.checks = [];
+    this.judge = agreeingJudge;
+    claimed.clear();
   },
 };
 
@@ -79,6 +105,7 @@ export function verdictAnswer(verdicts: Record<string, FakeVerdict>) {
     return JSON.stringify({
       verdicts: keys.map((key) => {
         const verdict = verdicts[key] ?? { status: "insufficient_evidence" };
+        if (verdict.quote && verdict.status === "not_met") claimed.set(verdict.quote, "shows_not_met");
         return {
           key,
           status: verdict.status,
@@ -105,9 +132,18 @@ export function fakeLanguageModel() {
             : message.content.map((part) => (part.type === "text" ? part.text : "")),
         )
         .join("\n");
-      fakeModel.prompts.push(prompt);
+      let text: string;
+      if (prompt.includes("<<<ITEM ")) {
+        fakeModel.checks.push(prompt);
+        text = JSON.stringify({
+          items: checkItems(prompt).map((item) => ({ id: item.id, finding: fakeModel.judge(item) })),
+        });
+      } else {
+        fakeModel.prompts.push(prompt);
+        text = fakeModel.respond(prompt);
+      }
       return {
-        content: [{ type: "text" as const, text: fakeModel.respond(prompt) }],
+        content: [{ type: "text" as const, text }],
         finishReason: { unified: "stop" as const, raw: "stop" },
         usage: {
           inputTokens: { total: 100, noCache: 100, cacheRead: 0, cacheWrite: 0 },

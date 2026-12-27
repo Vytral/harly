@@ -1,0 +1,90 @@
+---
+title: "Scoring criteria"
+description: "Decide what a job is scored on: draft, private criteria, publishing and versions."
+---
+
+Scoring criteria are the list a job's applications are evaluated against. Each
+job has its own.
+
+## Implicit criteria
+
+A job with nothing published is scored from its keywords, experience level,
+education and title, as before. These implicit criteria are the starting point of
+a first draft. Harly never publishes criteria on its own.
+
+## Draft and versions
+
+- A job has at most one **draft**, shared by the hiring team. If a colleague
+  saved it after you opened it, your save is refused so their work is not
+  overwritten.
+- **Publishing** turns the draft into a version, with an optional note. A
+  published version does not change. Before publishing, Harly counts the stored
+  scores that would be left on older criteria. It does not recalculate them.
+- **Restoring** an older version copies it into the draft. Publishing content
+  identical to an older version makes that version current again.
+- **Duplicating** a job copies its published criteria into the new job's draft.
+
+## What a criterion holds
+
+| Field | Meaning |
+| --- | --- |
+| Type | Skill, experience, education, language, certification, licence or work authorisation, location or availability, job title, or a judged criterion |
+| Must-have, weight | How much it counts |
+| "Recommend No if not met", disqualifier | Both are set by a person only, and only on a must-have |
+| Minimum, synonyms | Years of experience or degree level, and other wordings |
+| What to look for, rating anchors | Guidance for evaluators and the AI |
+| Assessed in | Application, interview, or both |
+| Application question | The question that answers it |
+| Private | Never shown to candidates |
+
+A job can have up to 30 criteria.
+
+## Private and public criteria
+
+Private criteria and all guidance stay with the hiring team: everyone who can view
+the job sees them, and a configured AI provider receives them when it evaluates an
+application. Harly does not put them in the career page, job feeds, structured
+data, the candidate portal, the public API, webhooks or AI email drafts. A data
+export a candidate requests includes private criterion names with their results.
+
+An AI's (or the rules engine's) summary, strengths, gaps and notes can restate a
+private label or guidance. When the version an application was evaluated on has a
+private criterion or any guidance:
+
+- members who cannot view jobs see the score, recommendation and evidence
+  coverage, without that text, in the app, in Harly AI chat and over MCP;
+- AI email drafts are written without it;
+- automations receive `ai.summary` (and strengths and gaps) empty, so a condition
+  on the summary does not match and nothing can copy it into an email or a
+  webhook;
+- a candidate's data export keeps each criterion's name and result, and leaves
+  out the free text and all guidance.
+
+Public criterion names are shown to candidates only when the published version
+opts in. Disqualifiers and guidance are never included.
+
+## Suggestions
+
+Harly can propose criteria from the lines of the job description, without AI.
+With an AI provider configured, it can also propose a list from the posting.
+Proposals are never must-haves and are not saved until someone saves the draft.
+
+## Wording warnings
+
+Harly warns when a criterion's wording may touch age, gender, nationality, native
+language, family status, health, religion, appearance or "culture fit", in
+English, Spanish, German, French, Dutch and Portuguese. It is a word list: it
+misses things, it can flag harmless wording, it never blocks, and it is not legal
+advice.
+
+## Permissions, API and MCP
+
+Viewing criteria needs access to the job (`jobs:view`); editing, publishing and
+discarding need `jobs:edit`.
+
+- REST: `GET /api/v1/jobs/{id}/criteria` (`jobs:read`),
+  `PUT /api/v1/jobs/{id}/criteria/draft` and
+  `POST /api/v1/jobs/{id}/criteria/publish` (`jobs:write`). Secret keys only.
+- MCP: `jobs_get_criteria`, `jobs_save_criteria_draft` and
+  `jobs_publish_criteria`, which previews the changes until it is confirmed.
+- Webhooks: `criteria.published` carries ids and the version number only.

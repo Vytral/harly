@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -29,6 +29,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type SSOProviderType = "oidc" | "saml";
 
@@ -39,10 +42,10 @@ export function SsoProviderDrawer({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [saving, startSave] = useTransition();
-  const [deleting, startDelete] = useTransition();
-  const [verifying, startVerify] = useTransition();
-  const [requestingVerification, startRequestVerification] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [deleting, startDelete] = useSafeRequest();
+  const [verifying, startVerify] = useSafeRequest();
+  const [requestingVerification, startRequestVerification] = useSafeRequest();
 
   // Common fields
   const [providerId, setProviderId] = useState(existingProvider?.providerId ?? "");
@@ -82,6 +85,14 @@ export function SsoProviderDrawer({
     setSamlPrivateKey("");
     setVerificationToken("");
   }
+
+  useRegisterDirty(
+    open &&
+      (providerId !== (existingProvider?.providerId ?? "") ||
+        issuer !== (existingProvider?.issuer ?? "") ||
+        domain !== (existingProvider?.domain ?? "") ||
+        [oidcClientId, oidcClientSecret, samlEntryPoint, samlCert, samlAudience, samlMetadata, samlPrivateKey].some(Boolean)),
+  );
 
   function handleOpenChange(next: boolean) {
     if (!next) reset();
@@ -142,16 +153,15 @@ export function SsoProviderDrawer({
         };
       }
 
-      let result;
       try {
         if (!isEditing) await ensureSensitiveActionReauth(tReauth);
-        result = isEditing
-          ? await updateSSOProviderAction({ ...input, providerId: existingProvider!.providerId })
-          : await registerSSOProviderAction(input);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t("errors.registerFailed"));
         return;
       }
+      const result = isEditing
+        ? await updateSSOProviderAction({ ...input, providerId: existingProvider!.providerId })
+        : await registerSSOProviderAction(input);
 
       if (!result.ok) {
         toast.error(result.error ?? t("errors.registerFailed"));
@@ -483,6 +493,8 @@ export function SsoProviderDrawer({
               )}
             </div>
           )}
+
+          <SaveError failure={saveFailure} />
 
           {/* Docs link */}
           <a

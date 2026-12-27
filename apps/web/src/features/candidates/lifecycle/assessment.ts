@@ -13,6 +13,8 @@ import {
   tasks,
 } from "@harly/db";
 
+import { persistTagEvent } from "@/server/events/record-events";
+
 import { cascade, excluded, handled, type CandidateLifecycle, type RemovalContext } from "./contract";
 import { keep, REDACTED } from "./values";
 
@@ -95,7 +97,7 @@ export const assessmentLifecycle: CandidateLifecycle = {
       export: excluded(INTERNAL),
     },
   },
-  async merge({ tx, workspaceId, survivorId, duplicateId, now }) {
+  async merge({ tx, workspaceId, survivorId, duplicateId, now, actorId, events }) {
     await tx.update(scorecards).set({ candidateId: survivorId }).where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, duplicateId)));
     await tx.update(candidateNotes).set({ candidateId: survivorId }).where(and(eq(candidateNotes.workspaceId, workspaceId), eq(candidateNotes.candidateId, duplicateId)));
     await tx.update(tasks).set({ candidateId: survivorId }).where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.candidateId, duplicateId)));
@@ -107,7 +109,11 @@ export const assessmentLifecycle: CandidateLifecycle = {
       where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
         and lower(dup.label) = lower(kept.label)
     `);
-    await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId)));
+    // For automations these are tags the survivor gained.
+    const movedTags = await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId))).returning({ id: candidateTags.id });
+    for (const tag of movedTags) {
+      events.push(await persistTagEvent(tx, "candidate.tag_added", { workspaceId, actorId, candidateId: survivorId, tagId: tag.id }));
+    }
 
     await tx.execute(sql`
       delete from candidate_referrals dup using candidate_referrals kept

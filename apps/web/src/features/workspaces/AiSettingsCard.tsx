@@ -64,6 +64,8 @@ import {
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 function providerLabel(id: string | null) {
   return id ? (getProvider(id)?.label ?? id) : null;
@@ -78,7 +80,7 @@ export function AiSettingsCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   function toggleEnabled(next: boolean) {
     if (!status.hasApiKey && next) {
@@ -321,7 +323,7 @@ function AutoScoreFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.autoScore);
 
   const disabled = !status.enabled || !status.hasApiKey || !canEdit;
@@ -337,7 +339,7 @@ function AutoScoreFeatureCard({
       }
       toast.success(next ? t("autoScoreEnabled") : t("autoScoreDisabled"));
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
@@ -368,7 +370,7 @@ function DuplicateCheckFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.duplicateCheck);
 
   const disabled = !status.enabled || !status.hasApiKey || !canEdit;
@@ -386,7 +388,7 @@ function DuplicateCheckFeatureCard({
         next ? t("duplicateDetectionEnabled") : t("duplicateDetectionDisabled"),
       );
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
@@ -417,7 +419,7 @@ function ResumeAnonymizationFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.resumeAnonymization);
 
   // Redaction is deterministic (no model call), so it only needs edit rights ,
@@ -437,7 +439,7 @@ function ResumeAnonymizationFeatureCard({
         next ? t("resumeAnonymizationEnabled") : t("resumeAnonymizationDisabled"),
       );
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
@@ -489,8 +491,8 @@ export function AiSettingsForm({
 
   const [catalog, setCatalog] = useState<ProviderModelsResult | null>(null);
   const [loadingModels, startLoadModels] = useTransition();
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [testResult, setTestResult] = useState<
     | { state: "ok"; model: string }
     | { state: "error"; message: string }
@@ -575,11 +577,14 @@ export function AiSettingsForm({
         setSaveError(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("aiSettingsSaved"));
       router.push("/settings/ai" as Route);
       router.refresh();
     });
   }
+
+  const markSaved = useDirtyValues([provider, modelId, apiKey, customEndpoint, enabled]);
 
   const showEndpointField = Boolean(info?.requiresBaseUrl || showCustomEndpoint);
 
@@ -818,6 +823,7 @@ export function AiSettingsForm({
             </p>
           )}
           {saveError ? <ErrorBanner title={t("couldntSave")}>{saveError}</ErrorBanner> : null}
+          <SaveError failure={saveFailure} />
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-hairline pt-5">

@@ -1302,6 +1302,132 @@ export const CATALOG: CatalogDto = {
       "id": "webhook.received",
       "tone": "job",
       "provides": []
+    },
+    {
+      "id": "application.owner_changed",
+      "tone": "stage",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "candidate.note_added",
+      "tone": "candidate",
+      "provides": [
+        "candidate"
+      ],
+      "filters": [],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "candidate.referred",
+      "tone": "candidate",
+      "provides": [
+        "candidate"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "candidate.tag_added",
+      "tone": "candidate",
+      "provides": [
+        "candidate"
+      ],
+      "filters": [
+        "tagLabel"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "candidate.tag_removed",
+      "tone": "candidate",
+      "provides": [
+        "candidate"
+      ],
+      "filters": [],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "interview.no_show",
+      "tone": "interview",
+      "provides": [
+        "interview",
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "job.closed",
+      "tone": "job",
+      "provides": [
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "job.updated",
+      "tone": "job",
+      "provides": [
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "offer.created",
+      "tone": "outcome",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "offer.expired",
+      "tone": "outcome",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "offer.sent",
+      "tone": "outcome",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "offer.withdrawn",
+      "tone": "outcome",
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "task.created",
+      "tone": "outcome",
+      "provides": [],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "task.updated",
+      "tone": "outcome",
+      "provides": [],
+      "noSelfTrigger": true
     }
   ],
   "fields": [

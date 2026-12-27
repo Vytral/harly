@@ -40,6 +40,8 @@ import { can, getRolePolicy, requirePagePermission } from "@/features/workspaces
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import { formatRelative } from "@/lib/date";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,10 @@ type CandidatesPageProps = {
    */
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.candidates");
+}
 
 export default async function CandidatesPage({ searchParams }: CandidatesPageProps) {
   const t = await getTranslations("candidates.directory");

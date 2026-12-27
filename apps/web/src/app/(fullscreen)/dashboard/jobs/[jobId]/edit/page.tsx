@@ -32,6 +32,8 @@ import {
 } from "@/features/jobs/approval";
 import { getWorkspaceTimeZoneForJobs } from "@/features/jobs/data";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,12 @@ type DashboardJobPageProps = {
     jobId: string;
   }>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ jobId: string }> }): Promise<Metadata> {
+  const { jobId } = await params;
+  return recordTitle("pages.titles.editJob", async () =>
+    (await can("jobs:view")) ? (await getDashboardJob(jobId))?.job.title : null);
+}
 
 export default async function DashboardJobEditPage({
   params,

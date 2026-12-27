@@ -4,6 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
+import { interceptPopState } from "@/lib/history-guard";
+
+const activeGuards = new Set<() => Promise<boolean>>();
+
+/**
+ * Ask every dirty form or editor on screen before a programmatic navigation
+ * (`router.push`), which no link click covers.
+ */
+export async function confirmLeave(): Promise<boolean> {
+  for (const guard of activeGuards) if (!(await guard())) return false;
+  return true;
+}
+
+type NavigationHistory = EventTarget & { currentEntry: { index: number } | null };
+
 /**
  * Guards a full-screen editor against losing unsaved work. Returns a
  * `confirmDiscard` helper plus dialog state for in-app exits so those can use
@@ -14,7 +29,10 @@ import { useRouter } from "next/navigation";
  *   only show their own generic prompt there);
  * - intercepts clicks on same-origin links anywhere in the document (app
  *   router navigations have no cancellable event), shows the styled dialog and
- *   only then navigates.
+ *   only then navigates;
+ * - undoes a Back or Forward press and repeats it once confirmed (needs the
+ *   Navigation API; older browsers leave without asking);
+ * - answers `confirmLeave` for programmatic navigation.
  *
  * Reusable by any focus-mode builder (career page, automations, job editor, …).
  */
@@ -66,7 +84,47 @@ export function useUnsavedChangesGuard(dirty: boolean) {
       event.preventDefault();
       event.stopPropagation();
       resolveRef.current = (ok) => {
-        if (ok) router.push(`${url.pathname}${url.search}${url.hash}` as Route);
+        if (!ok) return;
+        // A route handler is a full page load; the user has already answered.
+        if (url.pathname.startsWith("/api/")) {
+          window.removeEventListener("beforeunload", onBeforeUnload);
+          window.location.assign(url);
+        } else router.push(`${url.pathname}${url.search}${url.hash}` as Route);
+      };
+      setDialogOpen(true);
+    };
+
+    const navigation = (window as Window & { navigation?: NavigationHistory }).navigation;
+    let index = navigation?.currentEntry?.index;
+    let restoring = false;
+    let leaving = false;
+    // Hash links and filter changes move within the page: follow them.
+    const onEntryChange = (event: Event) => {
+      if ((event as Event & { navigationType?: string }).navigationType !== "traverse") {
+        index = navigation?.currentEntry?.index;
+      }
+    };
+    const onPopState = (event: PopStateEvent) => {
+      if (leaving) {
+        leaving = false;
+        return;
+      }
+      const next = navigation?.currentEntry?.index;
+      if (index === undefined || next === undefined) return;
+      const delta = index - next;
+      if (delta === 0 && !restoring) return;
+      // The router must not see the move, nor the step that undoes it.
+      event.stopImmediatePropagation();
+      if (delta === 0) {
+        restoring = false;
+        return;
+      }
+      restoring = true;
+      window.history.go(delta);
+      resolveRef.current = (ok) => {
+        if (!ok) return;
+        leaving = true;
+        window.history.go(-delta);
       };
       setDialogOpen(true);
     };
@@ -74,11 +132,17 @@ export function useUnsavedChangesGuard(dirty: boolean) {
     window.addEventListener("beforeunload", onBeforeUnload);
     // Capture phase so we run before next/link's own click handler.
     document.addEventListener("click", onClick, true);
+    const stopIntercepting = interceptPopState(onPopState);
+    navigation?.addEventListener("currententrychange", onEntryChange);
+    activeGuards.add(confirmDiscard);
     return () => {
+      activeGuards.delete(confirmDiscard);
+      stopIntercepting();
+      navigation?.removeEventListener("currententrychange", onEntryChange);
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, router]);
+  }, [dirty, router, confirmDiscard]);
 
   return {
     confirmDiscard,

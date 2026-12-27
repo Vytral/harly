@@ -3,7 +3,7 @@
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -31,6 +31,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export function ZoomConnectPanel({
   config,
@@ -52,10 +54,10 @@ export function ZoomConnectPanel({
   const isConnected = health
     ? health.connected
     : config.installationState === "installed";
-  const [testing, setTesting] = useState(false);
+  const [testing, startTest] = useSafeRequest();
   // Show the credentials form up-front only when nothing is configured yet.
   const [open, setOpen] = useState(!config.configured && !isConnected);
-  const [disconnecting, startDisconnect] = useTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
 
   const installUrl = `/api/integrations/zoom/install?ws=${workspaceId}`;
 
@@ -74,16 +76,16 @@ export function ZoomConnectPanel({
     });
   }
 
-  async function testConnection() {
-    setTesting(true);
-    const result = await testZoomConnectionAction();
-    setTesting(false);
-    if (result.success) {
-      toast.success(t("connectionWorking"));
-    } else {
-      toast.error(result.error ?? t("connectionTestFailed"));
-    }
-    router.refresh();
+  function testConnection() {
+    startTest(async () => {
+      const result = await testZoomConnectionAction();
+      if (result.success) {
+        toast.success(t("connectionWorking"));
+      } else {
+        toast.error(result.error ?? t("connectionTestFailed"));
+      }
+      router.refresh();
+    });
   }
 
   return (
@@ -197,7 +199,9 @@ function ZoomCredentialsForm({
   const t = useTranslations("features.workspaces.zoomConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([clientId, clientSecret]);
 
   // Save credentials, then go straight to OAuth. On return the workspace is
   // connected — no second click. A hard redirect (not router.push) so the
@@ -213,7 +217,11 @@ function ZoomCredentialsForm({
           return;
         }
       }
-      window.location.href = installUrl;
+      markSaved();
+      // After the guard has let go, or the browser would ask about unsaved changes.
+      setTimeout(() => {
+        window.location.href = installUrl;
+      });
     });
   }
 
@@ -353,6 +361,8 @@ function ZoomCredentialsForm({
           </p>
         ) : null}
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex justify-end">
         <Button onClick={saveAndConnect} disabled={saving || !canConnect}>

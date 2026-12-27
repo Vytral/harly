@@ -317,6 +317,7 @@ Turnstile key pair) to show a challenge on the public application form.
 | `AUTOMATION_PREVIEW_SECRET` | `BETTER_AUTH_SECRET` | Signs automation preview tokens. |
 | `AUTOMATIONS_DISABLE_V1_DISPATCH` | unset | Set to `1` to stop dispatching legacy (v1) automation workflows. |
 | `HARLY_ALLOW_LOCAL_LLM` | unset | Set to `1` to let workspaces point AI providers at local or LAN servers such as Ollama, LM Studio, or vLLM. |
+| `HARLY_AI_SUPPORT_CHECK` | unset | Set to `off` to skip the second AI call that checks whether a quote supports a verdict. Saves tokens; criteria Harly's rules cannot confirm then show No evidence. |
 | `HARLY_MODELS_DEV` | enabled | Set to `0` to use only the bundled model catalog and never contact the network. |
 | `HARLY_MODELS_DEV_TTL_HOURS` | `24` | How long the downloaded model catalog is cached. |
 | `HARLY_MODELS_DEV_URL` | `https://models.dev/api.json` | Alternative catalog URL; must be `https`. |

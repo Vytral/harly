@@ -3,8 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { NativeSignWorkspace } from "@/features/documents/NativeSignWorkspace";
 import { getDocumentAccess } from "@/features/documents/data";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.titles.signDocument");
+}
 
 export default async function NativeSignPage({ params }: { params: Promise<{ documentId: string }> }) {
   await requirePagePermission("documents:read");

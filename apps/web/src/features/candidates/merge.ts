@@ -44,6 +44,8 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
 
 import {
   conflictingFields,
@@ -470,6 +472,7 @@ export async function mergeCandidates(input: {
   const survivorId = input.survivorId;
   const duplicateId = input.duplicateId;
 
+  const tagEvents: PersistedDomainEvent[] = [];
   const result = await db.transaction(async (tx) => {
     const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
     // Keep applications still while the checks run, so a new application for
@@ -504,6 +507,8 @@ export async function mergeCandidates(input: {
       duplicateApplicationIds: await applicationIds(duplicateId),
       now,
       audit: {},
+      actorId: input.actorUserId,
+      events: tagEvents,
     };
     // Everything the duplicate owns: each domain moves its own tables.
     await mergeDomains(context);
@@ -596,6 +601,7 @@ export async function mergeCandidates(input: {
     return { moved, audit: context.audit };
   });
 
+  await publishRecordEvents(tagEvents);
   const audit = {
     workspaceId,
     actorId: input.actorUserId,

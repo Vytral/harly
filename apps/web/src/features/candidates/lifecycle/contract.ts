@@ -3,6 +3,8 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type { db } from "@harly/db";
 
+import type { PersistedDomainEvent } from "@/server/events/emit";
+
 /**
  * The candidate lifecycle registry. Each domain declares, in its own file,
  * what merge, anonymization, erasure and export do with its tables. A test
@@ -53,6 +55,10 @@ export type MergeContext = {
   now: Date;
   /** Added to the audit entry of the merge, which outlives both records. */
   audit: Record<string, unknown>;
+  /** Who merges. */
+  actorId: string;
+  /** Domain events persisted in the transaction, published after it commits. */
+  events: PersistedDomainEvent[];
 };
 
 /** Stored rows with no subject column, found by reading them. */

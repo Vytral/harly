@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
@@ -75,6 +75,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type WebhookView = {
   id: string;
@@ -138,7 +140,8 @@ export function WebhooksSection({
 }) {
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
-  const [pending, startTransition] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
+  const [, startTest] = useSafeRequest();
   const [formFor, setFormFor] = useState<WebhookView | "new" | null>(null);
   const [secretDialog, setSecretDialog] = useState<{ title: string; secret: string } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -149,15 +152,18 @@ export function WebhooksSection({
 
   function sendTest(hook: WebhookView) {
     setTests((prev) => ({ ...prev, [hook.id]: "running" }));
-    startTransition(async () => {
-      const result = await testWebhookAction(hook.id);
-      setTests((prev) => ({ ...prev, [hook.id]: result }));
-      router.refresh();
-    });
+    startTest(
+      async () => {
+        const result = await testWebhookAction(hook.id);
+        setTests((prev) => ({ ...prev, [hook.id]: result }));
+        router.refresh();
+      },
+      () => setTests((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hook.id))),
+    );
   }
 
   function setEnabled(hook: WebhookView, enabled: boolean) {
-    startTransition(async () => {
+    startToggle(async () => {
       const result = await updateWebhookAction({ id: hook.id, enabled });
       if (!result.ok) toast.error(result.error ?? t("updateEndpointFailed"));
       else {
@@ -562,7 +568,7 @@ function EndpointForm({
 }) {
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
   const [url, setUrl] = useState(editing?.url ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
   const [selected, setSelected] = useState<string[]>(editing?.events ?? []);
@@ -572,6 +578,8 @@ function EndpointForm({
   const groups = groupWebhookEvents(events, tEvents);
   const allValues = events.map((e) => e.value);
   const allState = selectionState(selected, allValues);
+
+  useDirtyValues([url, description, selected]);
 
   function submit() {
     setError(null);
@@ -721,6 +729,7 @@ function EndpointForm({
             {error}
           </p>
         ) : null}
+        <SaveError failure={saveFailure} />
       </div>
 
       <DialogFooter>
@@ -835,7 +844,7 @@ function DeliveriesDialog({ hook, onClose }: { hook: WebhookView | null; onClose
 function DeliveriesBody({ hook, onClose }: { hook: WebhookView; onClose: () => void }) {
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useSafeRequest();
   const [state, setState] = useState<
     { kind: "loading" } | { kind: "error"; message: string | null } | { kind: "ready"; rows: DeliveryRow[] }
   >({ kind: "loading" });
@@ -874,7 +883,7 @@ function DeliveriesBody({ hook, onClose }: { hook: WebhookView; onClose: () => v
       toast.success(t("retryQueued"));
       router.refresh();
       window.setTimeout(load, 1200);
-    });
+    }, () => setRetrying(null));
   }
 
   const summary = state.kind === "ready" ? summarizeDeliveries(state.rows) : null;

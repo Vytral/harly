@@ -33,6 +33,7 @@ import { getOwnProfileAction } from "@/features/people/actions";
 import { RealtimeProvider } from "@/components/dashboard/RealtimeProvider";
 import { RealtimePageSync } from "@/components/dashboard/RealtimePageSync";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+import { workspaceTitleTemplate } from "@/lib/page-title";
 
 /** Running version, read per request so it tracks the deployed image. */
 function runningVersion(): string | null {
@@ -44,6 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { organization } = await getWorkspaceContext();
   return {
     ...NOINDEX_METADATA,
+    title: workspaceTitleTemplate(organization.name),
     icons: {
       icon: organization.logo ?? "/favicon.svg",
     },

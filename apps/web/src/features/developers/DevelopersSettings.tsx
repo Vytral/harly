@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
@@ -39,6 +39,9 @@ import {
 import { EmbedSection } from "@/features/developers/EmbedSection";
 import type { EventOption } from "@/features/developers/webhook-ui";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 /** Message keys for API scopes , raw scope strings surface in a tooltip. */
 const SCOPE_KEYS = {
@@ -123,7 +126,8 @@ function ApiKeysSection({
   const t = useTranslations("features.developers.developersSettings");
   const locale = useLocale();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
+  const [revoking, startRevoke] = useSafeRequest();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<"secret" | "publishable">("secret");
@@ -135,6 +139,8 @@ function ApiKeysSection({
     () => (type === "publishable" ? publishableScopes : scopes),
     [type, scopes, publishableScopes],
   );
+
+  useRegisterDirty(showForm && (name !== "" || selectedScopes.length > 0));
 
   function toggleScope(scope: string) {
     setSelectedScopes((prev) =>
@@ -174,7 +180,7 @@ function ApiKeysSection({
 
   function revoke(id: string) {
     setRevokingId(id);
-    startTransition(async () => {
+    startRevoke(async () => {
       const result = await revokeApiKeyAction(id);
       if (!result.ok) {
         toast.error(result.error ?? t("toasts.revokeFailed"));
@@ -183,7 +189,7 @@ function ApiKeysSection({
       }
       toast.success(t("toasts.revoked"));
       router.refresh();
-    });
+    }, () => setRevokingId(null));
   }
 
   return (
@@ -272,6 +278,7 @@ function ApiKeysSection({
           >
             {pending && <LoaderCircleIcon className="size-4 animate-spin" />} {t("createKey")}
           </Button>
+          <SaveError failure={saveFailure} />
         </div>
       )}
 
@@ -349,10 +356,10 @@ function ApiKeysSection({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         variant="destructive"
-                        disabled={pending && revokingId === key.id}
+                        disabled={revoking && revokingId === key.id}
                         onClick={() => revoke(key.id)}
                       >
-                        {pending && revokingId === key.id && (
+                        {revoking && revokingId === key.id && (
                           <LoaderCircleIcon className="size-3.5 animate-spin" />
                         )}
                         {t("revokeKey")}

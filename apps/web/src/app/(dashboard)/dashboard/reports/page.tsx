@@ -14,12 +14,18 @@ import {
   getRolePolicy,
   requirePagePermission,
 } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
 type ReportsPageProps = {
   searchParams: Promise<{ range?: string }>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.reports");
+}
 
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const context = await requirePagePermission("reports:read");

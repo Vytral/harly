@@ -38,6 +38,7 @@ import {
   type ConditionContext,
   matchesTriggerFilter,
 } from "./conditions";
+import { TRIGGER_ENTRIES } from "./catalog/generated/triggers";
 import { type Trigger } from "./schema";
 import { validateWorkflowWebhookPayload } from "./webhook-schema";
 import { validateWebhookSimulationPayload } from "./webhook-simulation";
@@ -803,6 +804,34 @@ export async function previewWorkflowPayload(input: {
         )
         .limit(1)
     : [];
+
+  // Triggers with their own event shape; the others share the one below.
+  const sampleOf = TRIGGER_ENTRIES.get(input.trigger.event)?.sample;
+  if (sampleOf) {
+    const tags = await db
+      .select({ id: candidateTags.id, label: candidateTags.label })
+      .from(candidateTags)
+      .where(
+        and(
+          eq(candidateTags.workspaceId, context.organization.id),
+          eq(candidateTags.candidateId, candidate.id),
+        ),
+      )
+      .orderBy(asc(candidateTags.createdAt), asc(candidateTags.id));
+    return {
+      event: input.trigger.event,
+      workspaceId: context.organization.id,
+      ...sampleOf({
+        candidateId: candidate.id,
+        applicationId: application?.id ?? null,
+        jobId: application?.jobId ?? null,
+        jobTitle: application?.jobTitle ?? null,
+        actorUserId: context.user.id,
+        tags,
+        filter: input.trigger.filter ?? {},
+      }),
+    };
+  }
 
   const payload: Record<string, unknown> = {
     event: input.trigger.event,

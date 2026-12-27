@@ -1,6 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
@@ -16,6 +15,7 @@ import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
 import { SsoProviderDrawer } from "@/features/security/SsoProviderDrawer";
 import type { OAuthProviderConfig, OAuthProvider } from "@/features/security/actions";
 import type { SSOProviderConfig } from "@/features/security/sso-actions";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 function MicrosoftLogo({ className }: { className?: string }) {
   return (
@@ -63,7 +63,7 @@ export function SsoCard({
   existingConfigs: OAuthProviderConfig[];
   ssoProviders?: SSOProviderConfig[];
 }) {
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
   const t = useTranslations("features.security.ssoCard");
 
   function connect(provider: OAuthProvider) {

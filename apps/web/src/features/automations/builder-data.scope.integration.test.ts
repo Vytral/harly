@@ -96,6 +96,17 @@ describe.skipIf(!runPipelineIntegration)("automation builder: role scope (databa
     expect(await previewWorkflowPayload({ candidateId: fx.candidateAB, trigger })).toMatchObject({ jobId: fx.jobA });
   });
 
+  it("previews the newer triggers with ids only, inside the same scope", async () => {
+    actAs("scoped");
+    for (const event of ["candidate.note_added", "candidate.tag_added", "offer.sent", "application.owner_changed"] as const) {
+      await expect(previewWorkflowPayload({ candidateId: fx.candidateB, trigger: { event } })).rejects.toThrow("noCandidateToPreview");
+      const sample = await previewWorkflowPayload({ candidateId: fx.candidateAB, trigger: { event } });
+      expect(JSON.stringify(sample)).not.toContain(fx.jobB);
+      expect(JSON.stringify(sample)).not.toContain("Shared");
+      expect(JSON.stringify(sample)).not.toContain("@");
+    }
+  });
+
   it("shows everything to an unrestricted role and nobody to one that cannot view candidates", async () => {
     actAs("full");
     expect(await ids("candidates")).toEqual(expect.arrayContaining([fx.candidateA, fx.candidateB, fx.candidateAB]));

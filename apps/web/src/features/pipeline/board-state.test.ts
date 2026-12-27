@@ -72,6 +72,7 @@ function application(
     workspaceId: WORKSPACE,
     jobId: "job-1",
     jobTitle: "Engineer",
+    evidenceCoverage: null,
     candidateId: `cand-${id}`,
     currentStageId,
     pipelineOrder: 0,

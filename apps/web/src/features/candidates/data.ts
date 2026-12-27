@@ -1,6 +1,8 @@
 import "server-only";
 
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
+import type { Support } from "@/lib/evaluation/support";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
 import {
@@ -228,6 +230,8 @@ export type AiEvaluationCriterion = {
   lastEvidenceDate?: string;
   /** Phase 6 (§22.4): deterministic vs semantic provenance for review badges. */
   matchMethod?: string;
+  /** Whether the quote supports the verdict; only with published criteria. */
+  support?: Support;
 };
 
 export type ImpactHighlightItem = {
@@ -1214,6 +1218,7 @@ export async function getCandidateProfile(candidateId: string) {
     .select({
       id: aiEvaluations.id,
       applicationId: aiEvaluations.applicationId,
+      rubricId: aiEvaluations.rubricId,
       source: aiEvaluations.source,
       engineVersion: aiEvaluations.engineVersion,
       rubricVersion: aiEvaluations.rubricVersion,
@@ -1931,7 +1936,7 @@ export async function getCandidateProfile(candidateId: string) {
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,
-    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
+    aiEvaluations: (await shareableEvaluationText(aiEvaluationRows, actor)).filter((row) => inProfileScope(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
       id: row.id,

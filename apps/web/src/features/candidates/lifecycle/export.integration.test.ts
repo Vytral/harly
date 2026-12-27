@@ -25,7 +25,7 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
   });
 
   /** A published version with a fake private guidance, paraphrased by every free text. */
-  async function evaluated(isPrivate: boolean) {
+  async function evaluated(isPrivate: boolean, description: string | null = GUIDANCE) {
     const fx = await createPipelineFixture();
     fixtures.push(fx);
     const workspaceId = fx.workspaceId;
@@ -33,7 +33,7 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     const text = `Lacks the ${GUIDANCE}`;
     const rubricId = randomUUID();
     await db.insert(t.evaluationRubrics).values({ id: rubricId, workspaceId, jobId: fx.jobId, version: 1, status: "published", configHash: "x" });
-    await db.insert(t.evaluationCriteria).values({ rubricId, key: "craft", label: "Craft", type: "custom", weight: 1, description: GUIDANCE, isPrivate });
+    await db.insert(t.evaluationCriteria).values({ rubricId, key: "craft", label: "Craft", type: "custom", weight: 1, description, isPrivate });
     const criterion = { key: "craft", label: "Craft", status: "partially_met", score: null, evidence: "I built the thing", missing: text, matchMethod: text };
     const row = {
       workspaceId,
@@ -50,7 +50,7 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
       gaps: [text],
       criteria: [criterion],
       criterionDetailsSnapshot: [criterion] as never,
-      rubricSnapshot: { criteria: [{ key: "craft", label: "Craft", description: GUIDANCE }] } as never,
+      rubricSnapshot: { criteria: [{ key: "craft", label: "Craft", description }] } as never,
     };
     const [evaluation] = await db.insert(t.aiEvaluations).values(row).returning();
     await db.insert(t.aiEvaluationRevisions).values({ workspaceId, applicationId, evaluationId: evaluation!.id, revision: 1, snapshot: { ...row, generatedById: fx.userId } });
@@ -59,25 +59,27 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     return { exported: exported as Record<string, Array<Record<string, unknown>>>, userId: fx.userId };
   }
 
-  it("keeps names, results and the candidate's words, and nothing written from the guidance", async () => {
-    const { exported, userId } = await evaluated(true);
-    const json = JSON.stringify(exported);
-    expect(json).not.toContain(GUIDANCE);
-    expect(json).not.toContain(userId);
-    const result = { label: "Craft", status: "partial", score: null, evidence: "I built the thing" };
-    expect(exported.aiEvaluations![0]).toMatchObject({ summary: null, strengths: [], gaps: [], criteria: [result], textOmitted: OMITTED_TEXT_NOTE });
-    expect(exported.aiEvaluationRevisions![0]!.snapshot).toMatchObject({ summary: null, criteria: [result] });
-    expect(exported.evaluationEvidence![0]).toMatchObject({ label: "Craft", status: "partial", evidence: "I built the thing", missingReason: null });
-  });
+  const result = { label: "Craft", status: "partial", score: null, evidence: "I built the thing" };
 
-  it("keeps today's fields without private criteria, never the guidance itself", async () => {
-    const { exported, userId } = await evaluated(false);
+  it.each([true, false])(
+    "keeps names, results and the candidate's words, and nothing written from the guidance (private: %s)",
+    async (isPrivate) => {
+      // Guidance is internal whether or not the criterion itself is private.
+      const { exported, userId } = await evaluated(isPrivate);
+      const json = JSON.stringify(exported);
+      expect(json).not.toContain(GUIDANCE);
+      expect(json).not.toContain(userId);
+      expect(exported.aiEvaluations![0]).toMatchObject({ summary: "", strengths: [], gaps: [], criteria: [result], textOmitted: OMITTED_TEXT_NOTE });
+      expect(exported.aiEvaluationRevisions![0]!.snapshot).toMatchObject({ summary: "", criteria: [result] });
+      expect(exported.evaluationEvidence![0]).toMatchObject({ label: "Craft", status: "partial", evidence: "I built the thing", missingReason: null });
+    },
+  );
+
+  it("keeps today's fields when the version has no private criteria or guidance", async () => {
+    const { exported } = await evaluated(false, null);
     const text = `Lacks the ${GUIDANCE}`;
     expect(exported.aiEvaluations![0]).toMatchObject({ summary: text, strengths: [text], gaps: [text] });
     expect(exported.aiEvaluations![0]).not.toHaveProperty("textOmitted");
     expect(exported.evaluationEvidence![0]).toMatchObject({ status: "partially_met", missingReason: text });
-    const snapshot = exported.aiEvaluationRevisions![0]!.snapshot as { rubricSnapshot: unknown };
-    expect(snapshot.rubricSnapshot).toEqual({ criteria: [{ key: "craft", label: "Craft" }] });
-    expect(JSON.stringify(exported)).not.toContain(userId);
   });
 });

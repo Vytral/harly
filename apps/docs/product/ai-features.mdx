@@ -129,10 +129,11 @@ computes the score, the same way for the provider and for the built-in rules:
   without evidence gives **Needs information**, not Maybe or No. A partly met
   must-have rules out **Strong yes**.
 - **Disqualifiers** add nothing to the score. One that is found gives **No**.
-- **Verified quotes.** **Met**, **Partly met** and **Not met** need a quote from
-  the résumé, the application answers or the profile. A verdict whose quote
-  Harly cannot find becomes **No evidence**. The model cannot mark a must-have
-  or a disqualifier as not applicable.
+- **Quotes that hold up.** **Met**, **Partly met** and **Not met** need a quote
+  from the résumé, the application answers or the profile, and the quote has to
+  support the verdict. Otherwise the criterion becomes **No evidence** and a
+  person is asked to look. See [How quotes are checked](#how-quotes-are-checked).
+  The model cannot mark a must-have or a disqualifier as not applicable.
 - **Every criterion is sent**, including disqualifiers, minimums, synonyms and
   private guidance. Long lists are split into several requests.
 - **Fallback.** If the provider fails, times out, or its answer does not cover
@@ -142,6 +143,51 @@ computes the score, the same way for the provider and for the built-in rules:
 
 Each evaluation records the criteria version, engine, model and prompt version.
 No evaluation rejects anyone.
+
+#### How quotes are checked
+
+Finding a quote in the résumé only shows that the words are there. "Managed a
+cafe" does not show five years of Java. So each quote is checked in three steps:
+
+1. **Harly's rules**, in English, Spanish, German, French, Dutch and Portuguese.
+   They reject a quote when the sentence around it denies it ("no experience
+   in"), only wishes or plans it, is about somebody else, reads like the job
+   posting, shows less than the minimum years or level, or looks written to
+   influence the evaluation. They confirm only bare facts, such as a skills list
+   or "English: C1".
+2. **A second AI call** for everything else. It sees each criterion and its quote
+   with the surrounding lines, not the first verdict or the rest of the résumé.
+   It can confirm a verdict or withdraw it, never raise it. If it fails or gives
+   an unusable answer, the criterion becomes **No evidence**.
+3. **A person.** The evaluation keeps the quote, its surrounding text and why it
+   was or was not enough.
+
+Limits:
+
+- A supported quote is what the candidate wrote, not proof that it is true.
+- The rules cover common wording only. Unusual phrasing of a denial or a wish
+  reaches the second call, which can be wrong too. How often depends on your
+  model; Harly has not measured it for any model.
+- Some good quotes are withdrawn. Read **No evidence** as "look at this", not as
+  a failure.
+- **Without an AI provider**, or when it fails and the built-in rules score
+  instead, verdicts are keyword matches. The rules still reject denials, wishes
+  and text about somebody else, but nobody judges what a sentence means, and the
+  card says so.
+- **Cost.** The second call usually adds one request per evaluation, two at
+  most, recorded in token usage as `score_support`. Set
+  `HARLY_AI_SUPPORT_CHECK=off` to skip it: criteria the rules cannot confirm
+  then show **No evidence**, which is most of them.
+
+### Text written to steer the evaluation
+
+Every evaluation looks at the résumé, answers and profile for instructions aimed
+at a reader or a model, AI control tokens, invisible or direction-changing
+characters, look-alike letters from other alphabets and a word repeated many
+times. A finding asks for a person and never changes a score. Text flagged this
+way does not count as evidence for published criteria. Harly reads extracted
+text only, so it cannot detect text hidden by colour or size, such as white on
+white.
 
 ### Jobs without published criteria
 
@@ -324,6 +370,7 @@ for a feature you have not enabled or used.
 
 | Feature | What is sent to the provider | With candidate anonymization on |
 | --- | --- | --- |
+| Evidence check (only with published criteria) | Each criterion that needs it, with its minimum, synonyms and private guidance, the quote, the few lines around it and, for an application answer, the question. | Taken from the already redacted résumé and answers. |
 | Candidate scoring (on apply, manually, in bulk, or by an `ai_score` automation) | Job title, description, requirements, sector, experience level, education and keywords, plus the job's published scoring criteria with their minimums, synonyms and private guidance. Candidate headline, skills (up to 20), years of experience, résumé text (first 12,000 characters) and application answers (600 characters each). Candidate name and location are never sent. | Headline, résumé and answers are redacted. Job text is unchanged. |
 | Semantic matching (OpenAI embeddings only) | Job text. Candidate name, headline, skills, years of experience and résumé text, to build each candidate's vector | Candidate name is not included, and the headline and résumé are redacted. Location is never included. A vector built before the setting was turned on stays as it was until the candidate's record is next edited. |
 | Duplicate detection | Name, email, headline and skills of the candidate and of up to 10 similar candidates | Paused. Nothing is sent. |

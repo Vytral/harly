@@ -8,6 +8,7 @@ import type { ShortcutId } from "./catalog";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { openShortcutsHelp } from "./shortcut-ui-store";
 import { useShortcut } from "./useShortcut";
+import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
 
 const REVIEW_QUEUE_HREF = "/dashboard/candidates?queue=review";
 
@@ -35,7 +36,7 @@ function GoShortcut({
   enabled: boolean;
 }) {
   const router = useRouter();
-  useShortcut(id, () => router.push(href as Route), { enabled });
+  useShortcut(id, () => void confirmLeave().then((ok) => ok && router.push(href as Route)), { enabled });
   return null;
 }
 

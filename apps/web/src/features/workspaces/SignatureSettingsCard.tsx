@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import {
   Trash2,
   PenLineIcon,
@@ -14,7 +14,8 @@ import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { FormFooter } from "@/components/ui/form-footer";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Input } from "@/components/ui/input";
 import { saveSignatureSettings } from "./signature-settings-actions";
@@ -55,7 +56,7 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
   const [value, setValue] = useState(settings);
   const [saved, setSaved] = useState(settings);
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
 
   function toggle(key: keyof Settings) {
     setValue((current) => ({ ...current, [key]: !current[key] }));
@@ -83,7 +84,10 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
 
   return (
     <div className="space-y-6">
-      <Card className="gap-5 p-6">
+      <FormSection
+        id="signature"
+        title="Harly Signature"
+        header={
         <SectionHeader
           icon={PenLineIcon}
           title="Harly Signature"
@@ -94,127 +98,127 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
             </StatusPill>
           }
         />
+      }
+      action={save}
+      dirty={dirty}
+      saving={pending}
+      onDiscard={() => setValue(saved)}
+      error={saveFailure?.message}
+      className="gap-5 p-6"
+      footer={{ className: "-mx-6 -mb-6 border-t", saveLabel: t("saveSettings") }}
+    >
 
-        <SettingRows className="-mx-6 border-t border-hairline [&>[data-slot=setting-row]]:px-6">
-          {TOGGLES.map((item) => (
-            <SettingRow
-              key={item.key}
-              htmlFor={`signature-${item.key}`}
-              descriptionId={`signature-${item.key}-desc`}
-              title={t(`toggles.${item.key}.title`)}
-              description={t(`toggles.${item.key}.description`)}
-              control={
-                <Switch
-                  id={`signature-${item.key}`}
-                  aria-describedby={`signature-${item.key}-desc`}
-                  checked={value[item.key]}
-                  onCheckedChange={() => toggle(item.key)}
-                />
-              }
-            />
-          ))}
+      <SettingRows className="-mx-6 border-t border-hairline [&>[data-slot=setting-row]]:px-6">
+        {TOGGLES.map((item) => (
           <SettingRow
-            htmlFor="signature-otp"
-            descriptionId="signature-otp-desc"
-            title={t("requireOtp")}
-            description={t("requireOtpDescription")}
+            key={item.key}
+            htmlFor={`signature-${item.key}`}
+            descriptionId={`signature-${item.key}-desc`}
+            title={t(`toggles.${item.key}.title`)}
+            description={t(`toggles.${item.key}.description`)}
             control={
               <Switch
-                id="signature-otp"
-                aria-describedby="signature-otp-desc"
-                checked={value.signatureOtpEnabled}
-                onCheckedChange={() => toggle("signatureOtpEnabled")}
+                id={`signature-${item.key}`}
+                aria-describedby={`signature-${item.key}-desc`}
+                checked={value[item.key]}
+                onCheckedChange={() => toggle(item.key)}
               />
             }
           />
-          <SettingRow
-            htmlFor="signature-expiration"
-            descriptionId="signature-expiration-desc"
-            title={t("linkLifetime")}
-            description={t("linkLifetimeDescription")}
-            control={
-              <Input
-                id="signature-expiration"
-                aria-describedby="signature-expiration-desc"
-                className="w-24"
-                type="number"
-                min={3}
-                max={365}
-                value={Number.isNaN(value.signatureExpirationDays) ? "" : value.signatureExpirationDays}
-                onChange={(event) => setNumber("signatureExpirationDays", event.target.value)}
-              />
-            }
-          />
-          <SettingRow
-            htmlFor="signature-reminder-cadence"
-            descriptionId="signature-reminder-cadence-desc"
-            title={t("reminderCadence")}
-            description={t("reminderCadenceDescription")}
-            control={
-              <Input
-                id="signature-reminder-cadence"
-                aria-describedby="signature-reminder-cadence-desc"
-                className="w-24"
-                type="number"
-                min={0}
-                max={30}
-                value={Number.isNaN(value.signatureReminderCadenceDays) ? "" : value.signatureReminderCadenceDays}
-                onChange={(event) => setNumber("signatureReminderCadenceDays", event.target.value)}
-              />
-            }
-          />
-          <SettingRow
-            htmlFor="signature-max-reminders"
-            descriptionId="signature-max-reminders-desc"
-            title={t("maxReminders")}
-            description={t("maxRemindersDescription")}
-            control={
-              <Input
-                id="signature-max-reminders"
-                aria-describedby="signature-max-reminders-desc"
-                className="w-24"
-                type="number"
-                min={0}
-                max={10}
-                value={Number.isNaN(value.signatureMaxReminders) ? "" : value.signatureMaxReminders}
-                onChange={(event) => setNumber("signatureMaxReminders", event.target.value)}
-              />
-            }
-          />
-        </SettingRows>
-
-        <FormFooter
-          className="-mx-6 -mb-6 border-t"
-          dirty={dirty}
-          saving={pending}
-          saveLabel={t("saveSettings")}
-          onDiscard={() => setValue(saved)}
-          onSave={save}
+        ))}
+        <SettingRow
+          htmlFor="signature-otp"
+          descriptionId="signature-otp-desc"
+          title={t("requireOtp")}
+          description={t("requireOtpDescription")}
+          control={
+            <Switch
+              id="signature-otp"
+              aria-describedby="signature-otp-desc"
+              checked={value.signatureOtpEnabled}
+              onCheckedChange={() => toggle("signatureOtpEnabled")}
+            />
+          }
         />
-      </Card>
+        <SettingRow
+          htmlFor="signature-expiration"
+          descriptionId="signature-expiration-desc"
+          title={t("linkLifetime")}
+          description={t("linkLifetimeDescription")}
+          control={
+            <Input
+              id="signature-expiration"
+              aria-describedby="signature-expiration-desc"
+              className="w-24"
+              type="number"
+              min={3}
+              max={365}
+              value={Number.isNaN(value.signatureExpirationDays) ? "" : value.signatureExpirationDays}
+              onChange={(event) => setNumber("signatureExpirationDays", event.target.value)}
+            />
+          }
+        />
+        <SettingRow
+          htmlFor="signature-reminder-cadence"
+          descriptionId="signature-reminder-cadence-desc"
+          title={t("reminderCadence")}
+          description={t("reminderCadenceDescription")}
+          control={
+            <Input
+              id="signature-reminder-cadence"
+              aria-describedby="signature-reminder-cadence-desc"
+              className="w-24"
+              type="number"
+              min={0}
+              max={30}
+              value={Number.isNaN(value.signatureReminderCadenceDays) ? "" : value.signatureReminderCadenceDays}
+              onChange={(event) => setNumber("signatureReminderCadenceDays", event.target.value)}
+            />
+          }
+        />
+        <SettingRow
+          htmlFor="signature-max-reminders"
+          descriptionId="signature-max-reminders-desc"
+          title={t("maxReminders")}
+          description={t("maxRemindersDescription")}
+          control={
+            <Input
+              id="signature-max-reminders"
+              aria-describedby="signature-max-reminders-desc"
+              className="w-24"
+              type="number"
+              min={0}
+              max={10}
+              value={Number.isNaN(value.signatureMaxReminders) ? "" : value.signatureMaxReminders}
+              onChange={(event) => setNumber("signatureMaxReminders", event.target.value)}
+            />
+          }
+        />
+      </SettingRows>
+    </FormSection>
 
-      {value.savedSignaturesEnabled ? <SavedSignaturesCard /> : null}
-    </div>
-  );
+    {value.savedSignaturesEnabled ? <SavedSignaturesCard /> : null}
+  </div>
+);
 }
 
 function SavedSignaturesCard() {
-  const t = useTranslations("features.workspaces.savedSignaturesCard");
-  const [signatures, setSignatures] = useState<SavedSignature[]>([]);
-  const [loading, setLoading] = useState(true);
+const t = useTranslations("features.workspaces.savedSignaturesCard");
+const [signatures, setSignatures] = useState<SavedSignature[]>([]);
+const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    void listSavedSignatures()
-      .then((rows) => setSignatures(rows))
-      .finally(() => setLoading(false));
-  }, []);
+useEffect(() => {
+  void listSavedSignatures()
+    .then((rows) => setSignatures(rows))
+    .finally(() => setLoading(false));
+}, []);
 
-  function remove(id: string) {
-    if (!window.confirm(t("removeConfirm"))) return;
-    void deleteSavedSignature({ id }).then((result) => {
-      if (!result.ok) {
-        toast.error(result.error ?? t("deleteError"));
-        return;
+function remove(id: string) {
+  if (!window.confirm(t("removeConfirm"))) return;
+  void deleteSavedSignature({ id }).then((result) => {
+    if (!result.ok) {
+      toast.error(result.error ?? t("deleteError"));
+      return;
       }
       setSignatures((current) => current.filter((item) => item.id !== id));
       toast.success(t("removed"));

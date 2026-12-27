@@ -30,12 +30,14 @@ import {
   scoreCandidateWithAI,
   type ScoreCandidateInput,
 } from "@/lib/ai/surfaces/score-candidate";
+import { checkContent, type InputWarning } from "@/lib/evaluation/content-checks";
 import type { EvaluationMode } from "@/lib/evaluation/mode";
 import type { Recommendation, Verdict } from "@/lib/evaluation/projection";
 import {
   evaluateCandidateWithRulesAsync,
   RULES_EVALUATION_VERSION,
 } from "@/lib/evaluation/rules";
+import { checkRulesVerdicts } from "@/lib/evaluation/support";
 import {
   interviewOnlyVerdict,
   projectVerdicts,
@@ -87,6 +89,8 @@ export type EvaluationOutcome = {
   /** Per criterion, only with a version. */
   verdicts: Verdict[] | null;
   summary: string;
+  /** Text in the candidate's material that a person should look at. */
+  inputWarnings: InputWarning[];
 };
 
 /**
@@ -229,12 +233,20 @@ export async function evaluateApplication(
     ? await judgeAgainstVersion({ rubric, aiConfig, scoreInput, rules, usage, mode: evaluationMode })
     : null;
   const legacy = judged ? null : await scoreWithoutVersion({ aiConfig, scoreInput, rules, usage });
+  // Warnings ask for a person; they never touch the score.
+  const inputWarnings = checkContent([
+    { source: "resume", text: resume.text },
+    ...scoreInput.candidate.answers.map((a) => ({ source: "application_answer" as const, text: a.answer })),
+    { source: "profile", text: [row.headline ?? "", skills.join(", ")].join("\n") },
+  ]);
   const source = judged?.source ?? legacy!.source;
   const result = judged?.result ?? legacy!.result;
   const ai = source === "ai" ? aiConfig : null;
-  const requiresHumanReview = judged
-    ? judged.projection.requiresHumanReview
-    : sourceScopedEvaluationFields(source, rules, legacy!.result).requiresHumanReview;
+  const requiresHumanReview =
+    inputWarnings.length > 0 ||
+    (judged
+      ? judged.projection.requiresHumanReview
+      : sourceScopedEvaluationFields(source, rules, legacy!.result).requiresHumanReview);
 
   const outcome: EvaluationOutcome = {
     applicationId,
@@ -250,6 +262,7 @@ export async function evaluateApplication(
     rubric: rubric ? { id: rubric.id, version: rubric.version } : null,
     verdicts: judged?.verdicts ?? null,
     summary: result.summary,
+    inputWarnings,
   };
   if (!persist) return outcome;
 
@@ -277,7 +290,8 @@ export async function evaluateApplication(
           confidence: ai ? null : rules.confidence,
           requiresHumanReview,
         }
-      : sourceScopedEvaluationFields(source, rules, legacy!.result)),
+      : { ...sourceScopedEvaluationFields(source, rules, legacy!.result), requiresHumanReview }),
+    inputWarnings: inputWarnings.length > 0 ? inputWarnings : null,
     candidateFactsSnapshot: rules.candidateFacts,
     skillProfilesSnapshot: rules.skillProfiles,
     evaluationMetadataSnapshot: rubric
@@ -385,6 +399,18 @@ async function scoreWithoutVersion(input: {
   return { source: "rules" as const, result: input.rules.result };
 }
 
+function rulesMaterials(candidate: ScoreCandidateInput["candidate"]) {
+  return [
+    { source: "resume" as const, text: candidate.resumeText ?? "" },
+    ...candidate.answers.map((a) => ({
+      source: "application_answer" as const,
+      text: a.answer,
+      question: a.question,
+    })),
+    { source: "profile" as const, text: [candidate.headline ?? "", ...(candidate.skills ?? [])].join("\n") },
+  ];
+}
+
 async function judgeAgainstVersion(input: {
   rubric: PublishedRubric;
   aiConfig: AiConfig;
@@ -403,13 +429,19 @@ async function judgeAgainstVersion(input: {
       const answer = await judgeCandidateWithAI(input.aiConfig, input.scoreInput, asked, input.usage);
       const byKey = new Map(answer.verdicts.map((verdict) => [verdict.key, verdict]));
       verdicts = criteria.map((c) => byKey.get(c.key) ?? interviewOnlyVerdict(c.key));
-      narrative = answer;
+      narrative = answer.narrativeStale ? undefined : answer;
       source = "ai";
     } catch (error) {
       logFallback(error);
     }
   }
-  verdicts ??= rulesVerdicts(criteria, input.rules, input.scoreInput.candidate.experienceYears);
+  verdicts ??= checkRulesVerdicts({
+    criteria,
+    verdicts: rulesVerdicts(criteria, input.rules, input.scoreInput.candidate.experienceYears),
+    materials: rulesMaterials(input.scoreInput.candidate),
+    jobText: [input.scoreInput.job.description, input.scoreInput.job.requirements ?? ""].join("\n"),
+    referenceDate: input.scoreInput.referenceDate,
+  });
   return {
     source,
     verdicts,

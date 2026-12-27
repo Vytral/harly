@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -32,6 +32,8 @@ import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type EventOption = { value: string; label: string };
 
@@ -59,7 +61,7 @@ export function DiscordConnectPanel({
   // provider actually is discord.
   const isConnected = status.hasWebhook && status.provider === "discord";
   const [open, setOpen] = useState(isConnected);
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const statusTone = isConnected ? (status.enabled ? "success" : "neutral") : "neutral";
   const statusLabel = isConnected
@@ -197,10 +199,12 @@ function DiscordConnectForm({
       : events.map((e) => e.value),
   );
   const [enabled, setEnabled] = useState(connected ? status.enabled : true);
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
   const t = useTranslations("features.workspaces.discordConnectPanel");
+
+  const markSaved = useDirtyValues([webhookUrl, selected, enabled]);
 
   function toggleEvent(value: string) {
     setSelected((prev) =>
@@ -236,6 +240,7 @@ function DiscordConnectForm({
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
@@ -323,6 +328,8 @@ function DiscordConnectForm({
           control={<Switch id="discordconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         {connected ? (

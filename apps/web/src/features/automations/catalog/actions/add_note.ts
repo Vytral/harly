@@ -107,25 +107,43 @@ export default defineAction<z.infer<typeof addNoteSchema>>({
       .limit(1);
     if (existingNote) return { success: true, data: { noteId: existingNote.id, candidateId } };
 
-    const [note] = await database
-      .insert(candidateNotes)
-      .values({
-        workspaceId: ctx.workspaceId,
-        candidateId,
-        authorId: ctx.actorUserId,
-        body,
-        workflowEffectId: ctx.effectKey,
-      })
-      .returning({ id: candidateNotes.id });
+    const { persistNoteAddedEvent, publishRecordEvents } = await import("@/server/events/record-events");
+    const { note, events } = await database.transaction(async (tx) => {
+      const [note] = await tx
+        .insert(candidateNotes)
+        .values({
+          workspaceId: ctx.workspaceId,
+          candidateId,
+          authorId: ctx.actorUserId,
+          body,
+          workflowEffectId: ctx.effectKey,
+        })
+        .returning({ id: candidateNotes.id });
 
-    await database.insert(activityEvents).values({
-      workspaceId: ctx.workspaceId,
-      actorId: ctx.actorUserId,
-      entityType: "candidate",
-      entityId: candidateId,
-      type: "note.added",
-      metadata: { preview: body.slice(0, 100), source: "workflow" },
+      await tx.insert(activityEvents).values({
+        workspaceId: ctx.workspaceId,
+        actorId: ctx.actorUserId,
+        entityType: "candidate",
+        entityId: candidateId,
+        type: "note.added",
+        metadata: { preview: body.slice(0, 100), source: "workflow" },
+      });
+
+      const events = note
+        ? [
+            await persistNoteAddedEvent(tx, {
+              workspaceId: ctx.workspaceId,
+              actorId: ctx.actorUserId,
+              automationParentRunId: ctx.runId,
+              candidateId,
+              noteId: note.id,
+              mentionedUserIds: [],
+            }),
+          ]
+        : [];
+      return { note, events };
     });
+    await publishRecordEvents(events, { database, automationParentRunId: ctx.runId });
 
     return { success: true, data: { noteId: note?.id, candidateId } };
   },

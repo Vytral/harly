@@ -7,6 +7,8 @@ import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
 import { actorHasPermission } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 function parseMonthParam(raw: string | undefined): { year: number; month: number; param: string } {
   const now = new Date();
@@ -30,6 +32,10 @@ function parseDateParam(raw: string | undefined): { year: number; month: number;
 type CalendarsPageProps = {
   searchParams: Promise<{ month?: string; date?: string; view?: string; scope?: string }>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.calendar");
+}
 
 export default async function CalendarsPage({ searchParams }: CalendarsPageProps) {
   await requireAnyPagePermission(["interviews:manage", "interviews:feedback"]);

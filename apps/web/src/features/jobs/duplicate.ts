@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { Job } from "@harly/db";
 
+import { copyPublishedCriteriaAsDraft } from "@/features/evaluations/criteria";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 
@@ -21,7 +22,8 @@ export type DuplicateJobResult =
  * Copy a job's content (title suffixed "(copy)", description, sections, salary,
  * location, keywords, application form) into a new DRAFT. Candidates, custom
  * stages, the hiring team and the closing date are not copied: the copy gets
- * the default stages and the caller as recruiter. One implementation for the
+ * the default stages and the caller as recruiter. Published scoring criteria
+ * arrive as an unpublished draft. One implementation for the
  * dashboard and MCP.
  */
 export async function duplicateJob(input: {
@@ -57,6 +59,12 @@ export async function duplicateJob(input: {
       source: input.source,
       duplicatedFrom: source.job.id,
     },
+  });
+  await copyPublishedCriteriaAsDraft({
+    workspaceId: context.organization.id,
+    sourceJobId: source.job.id,
+    jobId: job.id,
+    userId: context.user.id,
   });
   revalidatePath("/dashboard/jobs");
   return { ok: true, job };
