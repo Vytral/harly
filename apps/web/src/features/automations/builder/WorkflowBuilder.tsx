@@ -119,6 +119,7 @@ export type BuilderDataProps = {
     payloadSchema: Record<string, unknown>;
   }[];
   defaultTimeZone: string;
+  interviewTypes?: { id: string; name: string }[];
   candidates: { id: string; name: string; email: string }[];
   /** The authenticated user's real display name, used by Harly AI greeting. */
   userName: string;

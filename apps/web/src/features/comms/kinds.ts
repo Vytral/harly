@@ -231,6 +231,12 @@ export const NOTIFICATION_KINDS = {
       "automation.needs_reconciliation",
     ],
   }),
+  /** "Notify the team" steps: a notice to the people the workflow names. */
+  "automation.team_notice": kind({
+    category: "mentions",
+    audience: "explicit",
+    types: ["automation.team_notice"],
+  }),
   "automation.alert": kind({
     category: "mentions",
     audience: "explicit",

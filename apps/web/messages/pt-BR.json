@@ -4712,7 +4712,28 @@
         "saving": "Salvando…",
         "recordAndResume": "Registrar e retomar",
         "cancel": "Cancelar",
-        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly."
+        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly.",
+        "waitDateInvalid": "A data aguardada não é válida.",
+        "waitDateTooFar": "A data está a mais de 180 dias, longe demais para esperar.",
+        "missingValue": "O evento não tinha um valor usado por esta etapa.",
+        "outcome": {
+          "skipped": {
+            "candidate_unavailable": "Ignorado: a pessoa candidata foi excluída ou anonimizada.",
+            "candidate_merged": "Ignorado: a pessoa foi mesclada a outro perfil.",
+            "application_closed": "Ignorado: a candidatura não está mais ativa.",
+            "already_owned": "Nada mudou: a candidatura já tem responsável.",
+            "no_eligible_member": "Ninguém atribuído: nenhum membro ativo do grupo pode ver esta vaga.",
+            "no_eligible_reviewer": "Ninguém consultado: ninguém do grupo pode avaliar esta vaga.",
+            "no_interview": "Ninguém consultado: a candidatura não tem entrevista.",
+            "already_requested": "Nada novo: o feedback já tinha sido pedido.",
+            "no_recipient": "Ninguém avisado: o grupo não tem membros ativos.",
+            "no_access": "Ninguém avisado: nenhuma dessas pessoas pode abrir este registro.",
+            "private_text": "Ninguém avisado: o texto repete critérios privados que essas pessoas não podem ler.",
+            "already_invited": "Nada enviado: já há um convite aberto desse tipo."
+          },
+          "noAccess": "{count, plural, one {# pessoa não podia abrir o registro e ficou de fora.} other {# pessoas não podiam abrir o registro e ficaram de fora.}}",
+          "withheld": "{count, plural, one {# pessoa não recebeu: o texto repete critérios privados.} other {# pessoas não receberam: o texto repete critérios privados.}}"
+        }
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5123,7 +5144,8 @@
           "recipientsHelp": "Deixe vazio para o candidato assinar. Adicione até dez destinatários para assinatura em ordem. O próximo signatário só é convidado depois que o anterior concluir.",
           "secretRefsHelp": "Informe os nomes dos segredos, nunca o valor do segredo.",
           "toggleYes": "Sim",
-          "toggleNo": "Não"
+          "toggleNo": "Não",
+          "fixedTextOnly": "Texto fixo: não pode incluir dados da pessoa candidata."
         },
         "delay": {
           "waitUntil": "Aguardar até",
@@ -5132,7 +5154,8 @@
           "hours": "Horas",
           "localTime": "Horário local",
           "timeZone": "Fuso horário",
-          "workspaceZone": "Fuso do espaço de trabalho, se não definido"
+          "workspaceZone": "Fuso do espaço de trabalho, se não definido",
+          "untilDate": "Uma data do evento"
         },
         "approval": {
           "whoCanApprove": "Quem pode aprovar",
@@ -5158,6 +5181,41 @@
           "resourceHelp": "Escolha pacote para envios no portal ou documento para uma etapa de assinatura. A Harly reconcilia os dois depois de uma reinicialização.",
           "resource": "Recurso",
           "deadlineHours": "Prazo (horas)"
+        },
+        "until": {
+          "date": "Data a aguardar",
+          "chooseDate": "Escolha uma data",
+          "dates": {
+            "interviewStart": "Início da entrevista",
+            "offerExpiry": "Validade da proposta",
+            "offerStart": "Data de início da proposta",
+            "taskDue": "Prazo da tarefa"
+          },
+          "fixed": "Data e hora fixas",
+          "otherField": "Outro campo do evento",
+          "fieldPath": "Caminho do campo, por exemplo application.startsAt",
+          "offset": "Deslocamento em relação à data",
+          "amount": "Quantidade",
+          "unit": "Unidade",
+          "direction": "Antes ou depois",
+          "hours": "Horas",
+          "days": "Dias",
+          "before": "Antes",
+          "after": "Depois",
+          "timeZone": "Fuso horário",
+          "helpZone": "O fuso só vale para datas sem hora ou fuso: um dia isolado começa às 00:00 nele.",
+          "helpDaylight": "O deslocamento conta horas exatas. Na mudança do horário de verão, “1 dia antes” cai uma hora antes ou depois no relógio.",
+          "helpMoved": "A data vem do que iniciou a execução. Se a entrevista ou o prazo mudar depois, esta espera não muda.",
+          "helpLimits": "Uma data já passada continua na hora. Uma espera de mais de 180 dias encerra a execução com erro."
+        },
+        "team": {
+          "addMember": "Adicionar pessoa",
+          "removeMember": "Remover {name}",
+          "unknownMember": "Membro",
+          "chooseInterviewType": "Escolha um tipo de entrevista",
+          "archivedInterviewType": "Tipo de entrevista arquivado",
+          "noInterviewTypes": "Ainda não há tipos de entrevista. Crie um ao convidar alguém para agendar e escolha-o aqui.",
+          "schedulingHelp": "Só candidaturas ativas são convidadas. Um convite aberto do mesmo tipo não é reenviado."
         }
       },
       "WorkflowNode": {
@@ -13807,6 +13865,68 @@
           "aiDecide": {
             "label": "IA: decidir",
             "blurb": "Indisponível. Decisões de contratação exigem uma decisão humana explícita."
+          },
+          "assignOwner": {
+            "label": "Atribuir responsável",
+            "blurb": "Dá um responsável à candidatura, em rodízio ou pela carga de trabalho.",
+            "fields": {
+              "strategy": "Como escolher",
+              "pool": "Escolher entre",
+              "members": "Pessoas, na ordem do rodízio",
+              "onlyIfUnowned": "Só se não tiver responsável"
+            },
+            "options": {
+              "strategy": {
+                "rotation": "Em rodízio",
+                "least_loaded": "Menos candidaturas ativas"
+              },
+              "pool": {
+                "job_team": "A equipe de contratação da vaga",
+                "members": "Pessoas específicas"
+              }
+            }
+          },
+          "requestFeedback": {
+            "label": "Pedir feedback",
+            "blurb": "Peça o parecer de quem avalia, com prazo.",
+            "fields": {
+              "reviewers": "A quem pedir",
+              "members": "Avaliadores",
+              "dueInDays": "Dias para responder",
+              "note": "Nota para quem avalia"
+            },
+            "options": {
+              "reviewers": {
+                "job_team": "A equipe de contratação da vaga",
+                "interview_panel": "O painel da entrevista",
+                "members": "Pessoas específicas"
+              }
+            },
+            "placeholders": {
+              "note": "No que devem prestar atenção?"
+            }
+          },
+          "notifyTeam": {
+            "label": "Avisar a equipe",
+            "blurb": "Envie um aviso ao responsável, à equipe de contratação ou a pessoas específicas.",
+            "fields": {
+              "toOwner": "Responsável pela candidatura",
+              "toJobTeam": "Equipe de contratação da vaga",
+              "members": "Pessoas específicas",
+              "title": "Título",
+              "body": "Mensagem"
+            },
+            "placeholders": {
+              "title": "Pronto para decisão",
+              "body": "O que a equipe deve fazer agora?"
+            }
+          },
+          "sendSchedulingLink": {
+            "label": "Enviar link de agendamento",
+            "blurb": "Convide a pessoa candidata a reservar um horário de entrevista.",
+            "fields": {
+              "templateId": "Tipo de entrevista"
+            }
           }
         },
         "fields": {
@@ -13937,7 +14057,12 @@
           "waitForDocumentUpload": "Aguardar envio de documento",
           "waitForEvent": "Aguardar evento",
           "stopAutomation": "Interromper automação",
-          "completeAutomation": "Concluir automação"
+          "completeAutomation": "Concluir automação",
+          "waitUntilDate": "Aguardar até uma data",
+          "waitUntilDaysBefore": "{count, plural, one {Até # dia antes de uma data} other {Até # dias antes de uma data}}",
+          "waitUntilDaysAfter": "{count, plural, one {Até # dia depois de uma data} other {Até # dias depois de uma data}}",
+          "waitUntilHoursBefore": "{count, plural, one {Até # hora antes de uma data} other {Até # horas antes de uma data}}",
+          "waitUntilHoursAfter": "{count, plural, one {Até # hora depois de uma data} other {Até # horas depois de uma data}}"
         }
       },
       "bindings": {
@@ -13974,7 +14099,10 @@
           "meetingLink": "Link da reunião",
           "canceledInterviewId": "ID da entrevista cancelada",
           "offerId": "ID da proposta",
-          "sentOfferId": "ID da proposta enviada"
+          "sentOfferId": "ID da proposta enviada",
+          "ownerId": "ID do responsável",
+          "requested": "Avaliadores consultados",
+          "invitationId": "ID do convite"
         },
         "outputLabel": "{step} · {output}",
         "onAnotherBranch": "Este passo está em outro ramo, então pode não ter sido executado.",
@@ -13998,7 +14126,9 @@
       "validation": {
         "chooseEmailTemplate": "Escolha um modelo de e-mail ou escreva um assunto e um texto.",
         "fillIn": "Preencha {field}.",
-        "automation": "Automação"
+        "automation": "Automação",
+        "chooseMembers": "Escolha pelo menos uma pessoa, ou outro grupo.",
+        "chooseRecipients": "Escolha quem avisar: o responsável, a equipe de contratação ou pessoas específicas."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Sua cópia tem “{title}”; a cópia do servidor não tem.",
@@ -14137,7 +14267,10 @@
         "conditionFieldReplaced": "O campo de condição {field} não existe. Use {replacement}.",
         "conditionFieldUnknown": "O campo de condição {field} não existe. Remova a condição.",
         "conditionValueMissing": "Escolha um valor para a condição em {field}.",
-        "conditionOperatorUnsupported": "{field} não pode ser comparado assim. Escolha outro operador."
+        "conditionOperatorUnsupported": "{field} não pode ser comparado assim. Escolha outro operador.",
+        "untilRequired": "Escolha a data que esta etapa aguarda.",
+        "untilInvalid": "Informe a data como AAAA-MM-DD ou com data e hora completas.",
+        "literalRequired": "Este campo aceita apenas texto fixo. Remova os dados do evento ou de uma etapa anterior."
       },
       "lifecycle": {
         "stages": {
@@ -15329,6 +15462,10 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} atualizou várias candidaturas de {jobTitle}"
+      },
+      "feedbackRequestedByAutomation": {
+        "title": "Seu feedback sobre {candidateName} foi pedido",
+        "body": "{job}"
       }
     },
     "onboarding": {

@@ -5,6 +5,14 @@
 import { hireWithoutOfferReasonSchema } from "@harly/validators";
 import { z } from "zod";
 
+/** A yes/no setting; the builder and MCP may send it as text. */
+export function flag(fallback: boolean) {
+  return z.preprocess(
+    (value) => (value === "true" ? true : value === "false" ? false : emptyToUndef(value)),
+    z.boolean().default(fallback),
+  );
+}
+
 export function emptyToUndef(value: unknown): unknown {
   if (typeof value === "string" && value.trim() === "") return undefined;
   return value;

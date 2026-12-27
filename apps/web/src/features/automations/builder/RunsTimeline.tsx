@@ -118,6 +118,10 @@ function RunRow({
     [REJECTION_HOLD_CODES.candidateWithdrew]: t("rejectionHold.candidateWithdrew"),
     // Kept in sync with `dispatch.ts`, which is server-only.
     WORKFLOW_DEFINITION_UNREADABLE: t("unreadableDefinition"),
+    // Kept in sync with `runtime/wait-until.ts`.
+    WAIT_DATE_INVALID: t("waitDateInvalid"),
+    WAIT_DATE_TOO_FAR: t("waitDateTooFar"),
+    MISSING_BINDING_VALUE: t("missingValue"),
   }[run.error ?? ""];
 
   function retry() {
@@ -324,6 +328,7 @@ function StepRow({
               : String((step.result as { error?: unknown }).error ?? step.errorCode ?? t("stepFailedFallback"))}
           </p>
         )}
+        {step.status === "succeeded" ? <StepOutcomeNote result={step.result} /> : null}
         {step.attemptCount && step.attemptCount > 1 ? (
           <p className="mt-0.5 text-[11px] text-soft-ink">{t("attempts", { count: step.attemptCount })}</p>
         ) : null}
@@ -613,6 +618,19 @@ function statusNameMap(t: Translator): Record<string, string> {
     uncertain: t("statusNames.uncertain"),
     queued: t("statusNames.queued"),
   };
+}
+
+/** Why a successful step did nothing, or left some people out. */
+function StepOutcomeNote({ result }: { result: unknown }) {
+  const t = useTranslations("features.automations.runsTimeline.outcome");
+  const data = (result as { data?: Record<string, unknown> } | null)?.data;
+  if (!data) return null;
+  const notes = [
+    typeof data.skipped === "string" && t.has(`skipped.${data.skipped}`) ? t(`skipped.${data.skipped}`) : null,
+    typeof data.noAccess === "number" && data.noAccess > 0 ? t("noAccess", { count: data.noAccess }) : null,
+    typeof data.withheld === "number" && data.withheld > 0 ? t("withheld", { count: data.withheld }) : null,
+  ].filter(Boolean);
+  return notes.length ? <p className="mt-0.5 text-xs text-soft-ink">{notes.join(" ")}</p> : null;
 }
 
 /** Type guard: a failed step's result often carries `{ error: string }`. */

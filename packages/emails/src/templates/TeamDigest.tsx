@@ -91,6 +91,7 @@ const TYPES = new Set([
   "task_due",
   "task_completed",
   "workflow_alert",
+  "automation_team_notice",
 ]);
 
 const GROUPS: [RegExp, string][] = [

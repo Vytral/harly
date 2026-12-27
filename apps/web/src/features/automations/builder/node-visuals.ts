@@ -172,6 +172,14 @@ export function nodeCaption(node: WorkflowNode, t: BuilderT): string {
         }
         return t("nodes.caption.waitHours", { hours });
       }
+      if (node.mode === "until") {
+        const hours = Math.round(Math.abs(node.offsetMs ?? 0) / 3600000);
+        const count = hours % 24 === 0 ? hours / 24 : hours;
+        if (!hours) return t("nodes.caption.waitUntilDate");
+        const unit = hours % 24 === 0 ? "Days" : "Hours";
+        const side = (node.offsetMs ?? 0) < 0 ? "Before" : "After";
+        return t(`nodes.caption.waitUntil${unit}${side}`, { count });
+      }
       if (node.mode === "next_local") {
         return t("nodes.caption.waitUntilLocalBusinessTime");
       }

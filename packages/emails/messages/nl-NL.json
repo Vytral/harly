@@ -369,7 +369,8 @@
       "bulk_completed": "Bulkactie afgerond",
       "import_finished": "Import afgerond",
       "interview_times_needed": "Tijden voor het gesprek nodig",
-      "update": "Nieuws"
+      "update": "Nieuws",
+      "automation_team_notice": "Bericht van een automatisering"
     }
   }
 }

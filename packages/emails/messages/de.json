@@ -369,7 +369,8 @@
       "bulk_completed": "Sammelaktion abgeschlossen",
       "import_finished": "Import abgeschlossen",
       "interview_times_needed": "Interviewtermine benötigt",
-      "update": "Neuigkeit"
+      "update": "Neuigkeit",
+      "automation_team_notice": "Mitteilung einer Automatisierung"
     }
   }
 }

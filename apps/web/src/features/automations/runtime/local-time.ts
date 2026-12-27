@@ -74,3 +74,22 @@ export function nextLocalDeadline(
   }
   throw new Error("INVALID_LOCAL_TIME_CONFIG");
 }
+
+/**
+ * A wall clock time in `timeZone`. One that daylight saving skips moves forward
+ * to the first that exists; one that happens twice resolves to either.
+ */
+export function zonedDateTime(value: ZonedWallClock, timeZone: string): Date {
+  for (let skipped = 0; skipped <= 180; skipped += 15) {
+    const wall = new Date(Date.UTC(value.year, value.month - 1, value.day, value.hour, value.minute + skipped, value.second));
+    const found = resolveWallClock(
+      {
+        year: wall.getUTCFullYear(), month: wall.getUTCMonth() + 1, day: wall.getUTCDate(),
+        hour: wall.getUTCHours(), minute: wall.getUTCMinutes(), second: wall.getUTCSeconds(),
+      },
+      timeZone,
+    );
+    if (found) return found;
+  }
+  throw new Error("INVALID_LOCAL_TIME_CONFIG");
+}

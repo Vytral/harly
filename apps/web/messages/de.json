@@ -4712,7 +4712,28 @@
         "saving": "Wird gespeichert…",
         "recordAndResume": "Erfassen und fortsetzen",
         "cancel": "Abbrechen",
-        "unreadableDefinition": "Diese Harly-Version kann die veröffentlichte Automatisierung nicht lesen, daher wurde sie nicht ausgeführt. Veröffentliche sie erneut oder aktualisiere Harly."
+        "unreadableDefinition": "Diese Harly-Version kann die veröffentlichte Automatisierung nicht lesen, daher wurde sie nicht ausgeführt. Veröffentliche sie erneut oder aktualisiere Harly.",
+        "waitDateInvalid": "Das Datum, auf das gewartet wird, ist ungültig.",
+        "waitDateTooFar": "Das Datum liegt mehr als 180 Tage entfernt, so lange wird nicht gewartet.",
+        "missingValue": "Dem Ereignis fehlte ein Wert, den dieser Schritt braucht.",
+        "outcome": {
+          "skipped": {
+            "candidate_unavailable": "Übersprungen: Die Person wurde gelöscht oder anonymisiert.",
+            "candidate_merged": "Übersprungen: Die Person wurde mit einem anderen Profil zusammengeführt.",
+            "application_closed": "Übersprungen: Die Bewerbung ist nicht mehr aktiv.",
+            "already_owned": "Nichts geändert: Die Bewerbung hat bereits eine verantwortliche Person.",
+            "no_eligible_member": "Nicht zugewiesen: Kein aktives Mitglied der Gruppe kann diese Stelle sehen.",
+            "no_eligible_reviewer": "Niemand gefragt: Niemand in der Gruppe darf zu dieser Stelle Feedback geben.",
+            "no_interview": "Niemand gefragt: Die Bewerbung hat kein Interview.",
+            "already_requested": "Nichts Neues: Das Feedback wurde bereits angefragt.",
+            "no_recipient": "Niemand benachrichtigt: Die Gruppe hat keine aktiven Mitglieder.",
+            "no_access": "Niemand benachrichtigt: Keine dieser Personen darf diesen Datensatz öffnen.",
+            "private_text": "Niemand benachrichtigt: Der Text wiederholt private Kriterien, die diese Personen nicht lesen dürfen.",
+            "already_invited": "Nichts gesendet: Eine Einladung dieses Typs ist bereits offen."
+          },
+          "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
+          "withheld": "{count, plural, one {# Person hat nichts erhalten: Der Text wiederholt private Kriterien.} other {# Personen haben nichts erhalten: Der Text wiederholt private Kriterien.}}"
+        }
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5123,7 +5144,8 @@
           "recipientsHelp": "Leer lassen, um als Kandidat:in zu unterschreiben. Füge bis zu zehn Empfänger für eine Unterschrift in fester Reihenfolge hinzu. Die nächste unterschreibende Person wird erst eingeladen, wenn die vorherige fertig ist.",
           "secretRefsHelp": "Nenne Secret-Namen, füge das Secret selbst nie ein.",
           "toggleYes": "Ja",
-          "toggleNo": "Nein"
+          "toggleNo": "Nein",
+          "fixedTextOnly": "Fester Text: ohne Daten über die Bewerbung."
         },
         "delay": {
           "waitUntil": "Warten bis",
@@ -5132,7 +5154,8 @@
           "hours": "Stunden",
           "localTime": "Lokale Uhrzeit",
           "timeZone": "Zeitzone",
-          "workspaceZone": "Zeitzone des Arbeitsbereichs, sofern nicht festgelegt"
+          "workspaceZone": "Zeitzone des Arbeitsbereichs, sofern nicht festgelegt",
+          "untilDate": "Ein Datum aus dem Ereignis"
         },
         "approval": {
           "whoCanApprove": "Wer freigeben kann",
@@ -5158,6 +5181,41 @@
           "resourceHelp": "Wähle Paket für Portal-Uploads oder Dokument für einen Unterschriftsschritt. Harly gleicht beide nach einem Neustart ab.",
           "resource": "Ressource",
           "deadlineHours": "Frist (Stunden)"
+        },
+        "until": {
+          "date": "Datum, auf das gewartet wird",
+          "chooseDate": "Datum wählen",
+          "dates": {
+            "interviewStart": "Beginn des Interviews",
+            "offerExpiry": "Ablauf des Angebots",
+            "offerStart": "Startdatum im Angebot",
+            "taskDue": "Fälligkeit der Aufgabe"
+          },
+          "fixed": "Festes Datum mit Uhrzeit",
+          "otherField": "Anderes Feld des Ereignisses",
+          "fieldPath": "Feldpfad, zum Beispiel application.startsAt",
+          "offset": "Abstand zu diesem Datum",
+          "amount": "Anzahl",
+          "unit": "Einheit",
+          "direction": "Davor oder danach",
+          "hours": "Stunden",
+          "days": "Tage",
+          "before": "Davor",
+          "after": "Danach",
+          "timeZone": "Zeitzone",
+          "helpZone": "Die Zeitzone gilt nur für Daten ohne Uhrzeit oder Zone: Ein bloßer Tag beginnt dort um 00:00 Uhr.",
+          "helpDaylight": "Der Abstand zählt genaue Stunden. Bei der Zeitumstellung liegt „1 Tag davor“ auf der Uhr eine Stunde früher oder später.",
+          "helpMoved": "Das Datum stammt aus dem, was den Lauf gestartet hat. Wird ein Interview oder eine Frist später verschoben, bleibt diese Wartezeit unverändert.",
+          "helpLimits": "Ein bereits vergangenes Datum geht sofort weiter. Mehr als 180 Tage Wartezeit beenden den Lauf mit einem Fehler."
+        },
+        "team": {
+          "addMember": "Mitglied hinzufügen",
+          "removeMember": "{name} entfernen",
+          "unknownMember": "Mitglied",
+          "chooseInterviewType": "Interviewtyp wählen",
+          "archivedInterviewType": "Archivierter Interviewtyp",
+          "noInterviewTypes": "Es gibt noch keine Interviewtypen. Lege beim Einladen zur Terminbuchung einen an und wähle ihn hier.",
+          "schedulingHelp": "Nur aktive Bewerbungen werden eingeladen. Eine offene Einladung desselben Typs wird nicht erneut gesendet."
         }
       },
       "WorkflowNode": {
@@ -13807,6 +13865,68 @@
           "aiDecide": {
             "label": "KI: entscheiden",
             "blurb": "Nicht verfügbar. Einstellungsentscheidungen erfordern eine ausdrückliche menschliche Entscheidung."
+          },
+          "assignOwner": {
+            "label": "Verantwortliche Person zuweisen",
+            "blurb": "Der Bewerbung eine verantwortliche Person geben, reihum oder nach Auslastung.",
+            "fields": {
+              "strategy": "Auswahlverfahren",
+              "pool": "Auswählen aus",
+              "members": "Mitglieder in Reihenfolge",
+              "onlyIfUnowned": "Nur ohne verantwortliche Person"
+            },
+            "options": {
+              "strategy": {
+                "rotation": "Reihum",
+                "least_loaded": "Wenigste aktive Bewerbungen"
+              },
+              "pool": {
+                "job_team": "Einstellungsteam der Stelle",
+                "members": "Bestimmte Mitglieder"
+              }
+            }
+          },
+          "requestFeedback": {
+            "label": "Feedback anfordern",
+            "blurb": "Bewertende mit Frist um Feedback bitten.",
+            "fields": {
+              "reviewers": "Wen fragen",
+              "members": "Bewertende",
+              "dueInDays": "Tage zum Antworten",
+              "note": "Notiz an die Bewertenden"
+            },
+            "options": {
+              "reviewers": {
+                "job_team": "Einstellungsteam der Stelle",
+                "interview_panel": "Das Interviewpanel",
+                "members": "Bestimmte Personen"
+              }
+            },
+            "placeholders": {
+              "note": "Worauf sollen sie achten?"
+            }
+          },
+          "notifyTeam": {
+            "label": "Team benachrichtigen",
+            "blurb": "Die verantwortliche Person, das Einstellungsteam oder bestimmte Mitglieder informieren.",
+            "fields": {
+              "toOwner": "Verantwortliche Person der Bewerbung",
+              "toJobTeam": "Einstellungsteam der Stelle",
+              "members": "Bestimmte Mitglieder",
+              "title": "Titel",
+              "body": "Nachricht"
+            },
+            "placeholders": {
+              "title": "Bereit für eine Entscheidung",
+              "body": "Was soll das Team als Nächstes tun?"
+            }
+          },
+          "sendSchedulingLink": {
+            "label": "Terminlink senden",
+            "blurb": "Die Bewerberin oder den Bewerber einladen, einen Interviewtermin zu buchen.",
+            "fields": {
+              "templateId": "Interviewtyp"
+            }
           }
         },
         "fields": {
@@ -13937,7 +14057,12 @@
           "waitForDocumentUpload": "Auf Dokumenten-Upload warten",
           "waitForEvent": "Auf Ereignis warten",
           "stopAutomation": "Automatisierung stoppen",
-          "completeAutomation": "Automatisierung abschließen"
+          "completeAutomation": "Automatisierung abschließen",
+          "waitUntilDate": "Bis zu einem Datum warten",
+          "waitUntilDaysBefore": "{count, plural, one {Bis # Tag vor einem Datum} other {Bis # Tage vor einem Datum}}",
+          "waitUntilDaysAfter": "{count, plural, one {Bis # Tag nach einem Datum} other {Bis # Tage nach einem Datum}}",
+          "waitUntilHoursBefore": "{count, plural, one {Bis # Stunde vor einem Datum} other {Bis # Stunden vor einem Datum}}",
+          "waitUntilHoursAfter": "{count, plural, one {Bis # Stunde nach einem Datum} other {Bis # Stunden nach einem Datum}}"
         }
       },
       "bindings": {
@@ -13974,7 +14099,10 @@
           "meetingLink": "Meeting-Link",
           "canceledInterviewId": "ID des abgesagten Vorstellungsgesprächs",
           "offerId": "Angebots-ID",
-          "sentOfferId": "ID des gesendeten Angebots"
+          "sentOfferId": "ID des gesendeten Angebots",
+          "ownerId": "ID der verantwortlichen Person",
+          "requested": "Angefragte Personen",
+          "invitationId": "Einladungs-ID"
         },
         "outputLabel": "{step} · {output}",
         "onAnotherBranch": "Dieser Schritt liegt auf einem anderen Pfad und wurde daher unter Umständen nicht ausgeführt.",
@@ -13998,7 +14126,9 @@
       "validation": {
         "chooseEmailTemplate": "Wähle eine E-Mail-Vorlage oder schreibe einen Betreff und Text.",
         "fillIn": "Trage {field} ein.",
-        "automation": "Automatisierung"
+        "automation": "Automatisierung",
+        "chooseMembers": "Wähle mindestens eine Person oder eine andere Gruppe.",
+        "chooseRecipients": "Wähle, wen du benachrichtigen willst: die verantwortliche Person, das Einstellungsteam oder bestimmte Mitglieder."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Deine Kopie enthält „{title}“, die Serverkopie nicht.",
@@ -14137,7 +14267,10 @@
         "conditionFieldReplaced": "Das Bedingungsfeld {field} gibt es nicht. Verwende {replacement}.",
         "conditionFieldUnknown": "Das Bedingungsfeld {field} gibt es nicht. Entferne die Bedingung.",
         "conditionValueMissing": "Wähle einen Wert für die Bedingung zu {field}.",
-        "conditionOperatorUnsupported": "{field} kann so nicht verglichen werden. Wähle einen anderen Operator."
+        "conditionOperatorUnsupported": "{field} kann so nicht verglichen werden. Wähle einen anderen Operator.",
+        "untilRequired": "Wähle das Datum, auf das dieser Schritt wartet.",
+        "untilInvalid": "Gib das Datum als JJJJ-MM-TT oder mit Datum und Uhrzeit an.",
+        "literalRequired": "Dieses Feld nimmt nur festen Text. Entferne die Daten aus dem Ereignis oder einem früheren Schritt."
       },
       "lifecycle": {
         "stages": {
@@ -15329,6 +15462,10 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} hat mehrere Bewerbungen für {jobTitle} geändert"
+      },
+      "feedbackRequestedByAutomation": {
+        "title": "Dein Feedback zu {candidateName} wird erbeten",
+        "body": "{job}"
       }
     },
     "onboarding": {

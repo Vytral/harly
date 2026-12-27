@@ -26,6 +26,8 @@ export type ActionContext = {
   triggerPayload: Record<string, unknown>;
   /** Stable idempotency key for this effect across process retries. */
   effectKey: string;
+  /** The graph step, for state that outlives one run. Unset in engine v1. */
+  nodeId?: string;
   /** Aborted when worker loses its fenced lease during provider I/O. */
   signal?: AbortSignal;
   /** Current run id, propagated to domain events caused by this action. */
@@ -127,7 +129,10 @@ export type ConfigFieldKind =
   | "secret-refs"
   | "keyval"
   | "document-list"
-  | "recipient-list";
+  | "recipient-list"
+  | "member-list"
+  | "interview-type"
+  | "number";
 
 /** One field of the action inspector. Its text lives in the message catalogs. */
 export type ConfigFieldSpec = {
@@ -140,6 +145,14 @@ export type ConfigFieldSpec = {
    * (usually template syntax or sample data) that is shown as-is.
    */
   placeholder?: true | string;
+  /** What an unset field means, shown as its value. */
+  defaultValue?: string;
+  /** Only shown while another field has this value. */
+  showWhen?: { key: string; value: string };
+  /** Fixed text: no variables and no data from the event or earlier steps. */
+  literalOnly?: boolean;
+  min?: number;
+  max?: number;
   /** Option values. `literal` keeps the value itself as the label (HTTP verbs). */
   options?: ReadonlyArray<{ value: string; literal?: true }>;
 };
@@ -186,6 +199,11 @@ export type ActionDefinition<Input = unknown> = {
     "label" | "description" | "targetPolicy" | "inputs" | "outputs" | "examples"
   >;
   ui: ActionUi;
+  /**
+   * Output of a step skipped because the candidate the run started for has since
+   * been merged into another profile. Without it the step fails.
+   */
+  mergedOutput?: Readonly<Record<string, unknown>>;
   publish?: {
     /** Records the trigger must guarantee, unless the matching id input is set. */
     requires?: readonly TriggerContext[];

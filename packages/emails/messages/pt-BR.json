@@ -369,7 +369,8 @@
       "bulk_completed": "Ação em lote concluída",
       "import_finished": "Importação concluída",
       "interview_times_needed": "Faltam horários para a entrevista",
-      "update": "Novidade"
+      "update": "Novidade",
+      "automation_team_notice": "Recado de uma automação"
     }
   }
 }
