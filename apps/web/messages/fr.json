@@ -1361,7 +1361,10 @@
       "signDocumentsBody": "{orgName} a besoin de votre signature pour {jobTitle}. Lisez les documents et signez-les.",
       "signDocuments": "Consulter et signer",
       "alsoWaiting": "Également en attente",
-      "dueBy": "À faire avant le {date}"
+      "dueBy": "À faire avant le {date}",
+      "bookingTitle": "Choisissez l’heure de votre entretien",
+      "bookingBody": "{orgName} vous a invité à un entretien pour {jobTitle} ({interview}). Choisissez le créneau qui vous convient.",
+      "chooseTime": "Choisir un créneau"
     },
     "nav": {
       "home": "Accueil",
@@ -11075,7 +11078,8 @@
         "enabled": "Photo du CV activée",
         "disabled": "Photo du CV désactivée",
         "title": "Utiliser la photo du CV",
-        "description": "Lorsqu’un candidat n’a pas importé de photo, utilise le portrait figurant dans son propre CV (PDF ou Word) comme image. L’image est lue sur votre serveur et rien n’est envoyé à des tiers. Les recruteurs peuvent supprimer ou remplacer la photo à tout moment."
+        "description": "Lorsqu’un candidat n’a pas importé de photo, utilise le portrait figurant dans son propre CV (PDF ou Word) comme image. L’image est lue sur votre serveur et rien n’est envoyé à des tiers. Les recruteurs peuvent supprimer ou remplacer la photo à tout moment.",
+        "unavailable": "Indisponible sur Cloudflare Workers, qui ne peut pas traiter ces images : les candidats gardent leurs initiales ou la photo que vous importez."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Impossible de mettre à jour les paramètres de signature des offres.",

@@ -1361,7 +1361,10 @@
       "signDocumentsBody": "{orgName} necesita tu firma para {jobTitle}. Lee los documentos y fírmalos.",
       "signDocuments": "Revisar y firmar",
       "alsoWaiting": "También pendiente",
-      "dueBy": "Vence el {date}"
+      "dueBy": "Vence el {date}",
+      "bookingTitle": "Elige la hora de tu entrevista",
+      "bookingBody": "{orgName} te ha invitado a una entrevista para {jobTitle} ({interview}). Elige la hora que te venga bien.",
+      "chooseTime": "Elegir hora"
     },
     "nav": {
       "home": "Inicio",
@@ -11075,7 +11078,8 @@
         "enabled": "Fotos del currículum activadas",
         "disabled": "Fotos del currículum desactivadas",
         "title": "Usar la foto del currículum",
-        "description": "Cuando un candidato no ha subido una foto, usa el retrato que aparece en su propio currículum (PDF o Word) como su imagen. La imagen se lee en tu servidor y no se envía nada a terceros. Los reclutadores pueden quitar o reemplazar la foto en cualquier momento."
+        "description": "Cuando un candidato no ha subido una foto, usa el retrato que aparece en su propio currículum (PDF o Word) como su imagen. La imagen se lee en tu servidor y no se envía nada a terceros. Los reclutadores pueden quitar o reemplazar la foto en cualquier momento.",
+        "unavailable": "No está disponible en Cloudflare Workers, que no puede procesar estas imágenes: los candidatos conservan sus iniciales o la foto que subas."
       },
       "harlySignConnectPanel": {
         "updateFailed": "No se pudo actualizar la configuración de firma de ofertas.",

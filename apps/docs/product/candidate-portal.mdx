@@ -134,6 +134,8 @@ job.
 | See which stage an application is in | Application detail |
 | Ask the team a question and read the answers | Application detail, **Messages** (when enabled) |
 | Withdraw an application | Application detail (when enabled) |
+| Choose an interview time they were invited to | Portal home (**Choose your interview time**) and application detail |
+| Move or cancel an interview they booked themselves | Application detail and portal home, within the [invitation's rules](/product/interviews-and-scheduling#changing-or-cancelling-a-booked-time) |
 | Replace their resume while an application is open | Profile, **Your resume** |
 | Change the email they sign in with | Profile, **Email address** (needs outbound email) |
 | State an earliest start date, notice period and interview times | Profile, **Availability** |
@@ -171,6 +173,15 @@ the dashboard show the profile, not the values stored with the application.
 Unfinished forms are kept in the candidate's browser only, separately for each
 person, and are removed when they send or sign out. The **Email me a link**
 option of the public form is not offered in the portal.
+
+## Last update
+
+The **Last update** date on an application counts only what the candidate can
+see: the application itself, a step or status shown to them, a portal message,
+an interview, an offer and a document request. Work on the team's side, such as
+assigning an owner, reordering a board or adding a note, does not move it, and
+a delayed rejection does not show in it. The `updatedAt` field in the API and
+webhooks is unchanged and still moves for any change.
 
 ## What happens next, and by when
 

@@ -100,13 +100,6 @@ export const sideEffectSurfaces: Surface[] = [
           .where(eq(candidatePortalNotifications.workspaceId, world.workspaceId));
         return { mail: mail!.total, portal: portal!.total };
       };
-      const { applications } = await import("@harly/db");
-      // An owner change moves the application's "last update", which a held
-      // rejection pins whatever the team does. Put it back for the surfaces after.
-      const [{ updatedAt }] = (await db
-        .select({ updatedAt: applications.updatedAt })
-        .from(applications)
-        .where(eq(applications.id, world.ids.application))) as [{ updatedAt: Date }];
       const before = await reaching();
       const [workflow] = await db
         .insert(workflowDefinitions)
@@ -144,7 +137,6 @@ export const sideEffectSurfaces: Surface[] = [
         if (!result.success) throw new Error(`${type}: ${result.error}`);
       }
       const after = await reaching();
-      await db.update(applications).set({ updatedAt }).where(eq(applications.id, world.ids.application));
       return { mail: after.mail - before.mail, portal: after.portal - before.portal };
     },
   }),

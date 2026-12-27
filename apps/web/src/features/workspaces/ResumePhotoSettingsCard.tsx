@@ -17,7 +17,14 @@ import { useSafeToggle } from "@/components/ui/use-safe-transition";
  * resume as their avatar when they have no photo. The image is read on the
  * server and nothing is sent to a third party.
  */
-export function ResumePhotoSettingsCard({ enabled }: { enabled: boolean }) {
+export function ResumePhotoSettingsCard({
+  enabled,
+  available,
+}: {
+  enabled: boolean;
+  /** False where this deployment cannot read photos out of resumes. */
+  available: boolean;
+}) {
   const t = useTranslations("features.workspaces.resumePhotoSettingsCard");
   const router = useRouter();
   const [pending, startToggle] = useSafeToggle();
@@ -45,14 +52,14 @@ export function ResumePhotoSettingsCard({ enabled }: { enabled: boolean }) {
         descriptionId="resume-photo-toggle-desc"
         align="start"
         title={t("title")}
-        description={t("description")}
+        description={available ? t("description") : `${t("description")} ${t("unavailable")}`}
         control={
           <Switch
             id="resume-photo-toggle"
             aria-describedby="resume-photo-toggle-desc"
-            checked={optimistic}
+            checked={available && optimistic}
             onCheckedChange={toggle}
-            disabled={pending}
+            disabled={!available || pending}
           />
         }
       />
