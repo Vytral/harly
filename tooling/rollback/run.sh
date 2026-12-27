@@ -41,6 +41,27 @@ old_release() { # $1 = result name
     { tail -40 "$OUT/$1.log"; exit 1; }
 }
 
+# The triggers prepare installs, then restore without them. No old release needed.
+second_database() {
+  export DATABASE_URL="$PG/${DB}_$1"
+  db create "$PG" "${DB}_$1"
+  (cd "$ROOT" && pnpm --filter @harly/db db:migrate:local >"$OUT/migrate.log" 2>&1)
+  db file "$ROOT/tooling/rollback/seed.sql"
+  db downgrade prepare >/dev/null
+}
+if [ "$MODE" != hazards ]; then
+  second_database triggers
+  db file "$ROOT/tooling/rollback/triggers.sql"
+  db drop "$PG" "${DB}_triggers"
+  second_database barrier
+  db file "$ROOT/tooling/rollback/erasure.sql"
+  db downgrade restore >/dev/null
+  db file "$ROOT/tooling/rollback/people.sql"
+  db drop "$PG" "${DB}_barrier"
+  export DATABASE_URL="$PG/$DB"
+  echo "triggers and restore barrier ok"
+fi
+
 if [ "$MODE" = hazards ]; then
   old_release hazards
   cat "$OUT/hazards.json"
@@ -63,8 +84,11 @@ db snapshot "$OUT/prepared.json"
 # The old release runs on a copy, so the round trip below only measures prepare + restore
 # plus whatever the old release itself wrote.
 old_release prepared
+db snapshot "$OUT/old.json"
+db file "$ROOT/tooling/rollback/people.sql" # gone as soon as 0.6 erased them
 db upgrade           # restores by itself: the old release has run
 db downgrade restore   # idempotent
+db file "$ROOT/tooling/rollback/people.sql"
 db snapshot "$OUT/after.json"
 db vocabulary "$OUT/vocabulary.json"
 node "$ROOT/tooling/rollback/assert.mjs" "$OUT"

@@ -27,11 +27,28 @@ const vocabulary = read("vocabulary");
 for (const list of ["triggers", "actions", "operators"]) {
   expect("vocabulary", (v) => JSON.stringify(v[list]) === JSON.stringify(vocabulary[list]), `${list} frozen in downgrade.ts differ from the old release`);
 }
+expect("privacy.manualAnonymize", (v) => v === "anonymized", "could not anonymise");
+expect("privacy.setAside", (v) => v === 0, "kept records about people the old release erased");
+expect("render.scoredAiCard", () => true, "crashed");
+expect("screen.webhooks", (v) => v > 0, "crashed");
+const old = read("old");
+for (const table of ["offers", "documents", "document_associations", "document_versions"]) {
+  if (JSON.stringify(old[table]) !== JSON.stringify(data.after[table])) failures.push(`restore touched ${table}`);
+}
+const evidence = (table, id) => data.after[table].some((r) => r.includes(id));
+if (!evidence("offers", "000000000a11") || !evidence("documents", "000000000a12")) failures.push("signed offer evidence is gone");
 expect("privacy.importCredential", (v) => v.expiredStillStored === 0, "kept an expired credential");
 
 // Row by row. The old release wrote too (moves, anonymisation, erasure), so a
 // difference is only accepted on the records the probes acted on.
 const touched = [
+  "000000000106", // anonymised on the old release
+  "000000000206",
+  "000000000405",
+  "000000000406",
+  "forgotten@rollback",
+  "000000000a06",
+  "70000000-0000-4000-8000-000000000904", // webhook dates back-dated by the probe
   "70000000-0000-4000-8000-000000000012", // edited on the old release
   "rollback-probe",
   "70000000-0000-4000-8000-000000000104", // anonymised on the old release

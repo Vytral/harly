@@ -82,6 +82,7 @@ import {
 import {
   assertPreparedForDowngrade,
   describeDowngrade,
+  discardDowngrade,
   downgradeActions,
   runDowngrade,
   type DowngradeAction,
@@ -427,7 +428,7 @@ const commandHelp: HelpEntry[] = [
   ["harly backup [directory] [--encrypt]", "Write a private rollback archive (`backup prune --keep N` removes old ones)"],
   ["harly restore <archive> [directory] --force", "Restore from an archive"],
   ["harly update [directory] [--to version]", "Update the install here to the current stable release"],
-  ["harly downgrade <status|check|prepare|restore> [directory]", "Make the data safe for 0.6 before going back, and undo it"],
+  ["harly downgrade <status|check|prepare|restore|discard> [directory]", "Make the data safe for 0.6 before going back, and undo it"],
   ...updaterHelp,
   ["harly uninstall [directory] [--remove-data]", "Stop and remove Harly"],
   ["harly deploy <railway|fly|digitalocean>", "Generate a cloud-platform config"],
@@ -2958,9 +2959,20 @@ async function resolveInstallDirectory(explicitDirectory?: string): Promise<stri
 }
 
 async function downgradeCommand() {
-  const action = (positionals[0] ?? "status") as DowngradeAction;
+  const requested = positionals[0] ?? "status";
+  if (requested === "discard") {
+    const directory = await resolveInstallDirectory(positionals[1]);
+    if (!yes && !(await confirm("Delete for good what was set aside for 0.7? Upgrading again will not bring it back."))) {
+      throw new CliError(interactive ? "Cancelled." : "--yes is required in non-interactive mode.", 2);
+    }
+    discardDowngrade(directory);
+    if (json) writeResult(resultOk("downgrade", "discard", {}));
+    else process.stdout.write("Set-aside data deleted.\n");
+    return;
+  }
+  const action = requested as DowngradeAction;
   if (!downgradeActions.includes(action)) {
-    throw new CliError(`${cliCommand("downgrade")} takes one of: ${downgradeActions.join(", ")}.`, 2);
+    throw new CliError(`${cliCommand("downgrade")} takes one of: ${downgradeActions.join(", ")}, discard.`, 2);
   }
   const directory = await resolveInstallDirectory(positionals[1]);
   if (action === "prepare") {

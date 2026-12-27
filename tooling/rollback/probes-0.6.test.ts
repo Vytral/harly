@@ -232,6 +232,30 @@ describe("previous release on a newer database", () => {
       await permanentlyDeleteCandidate(u("105"), {} as never);
       return { left: await count(sql`select count(*) n from candidates where id = ${u("105")}`) };
     });
+    await probe("privacy.manualAnonymize", async () => {
+      const { anonymizeCandidateForRetention } = await import("@/features/candidates/retention");
+      return anonymizeCandidateForRetention(u("106"), WS, 0);
+    });
+    await probe("privacy.setAside", async () => {
+      const [table] = await rows(sql`select to_regclass('harly_rollback.journal') is not null as ok`);
+      if (!table!.ok) return 0;
+      return count(sql`select count(*) n from harly_rollback.journal where before::text ~ '000000000105|000000000106|000000000205|000000000206|asked@rollback|forgotten@rollback'`);
+    });
+    await probe("render.scoredAiCard", async () => {
+      const { createElement } = await import("react");
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { AiScoreCard } = await import("@/features/candidates/AiScoreCard");
+      const { getCandidateProfile } = await import("@/features/candidates/data");
+      const profile = (await getCandidateProfile(u("102"))) as unknown as { aiEvaluations: never[] };
+      for (const variant of ["condensed", "full"] as const) {
+        renderToStaticMarkup(createElement(AiScoreCard, { applications: [{ id: u("202"), jobTitle: "x" }], evaluations: profile.aiEvaluations, aiConfigured: true, variant }));
+      }
+      return profile.aiEvaluations.length;
+    });
+    await probe("screen.webhooks", async () => {
+      const { listWebhookEndpoints } = await import("@/features/developers/data");
+      return (await listWebhookEndpoints(WS)).length;
+    });
     await probe("privacy.importCredential", async () => ({
       expiredStillStored: await count(sql`select count(*) n from import_runs where credentials_ciphertext is not null and credentials_expire_at < now()`),
     }));
