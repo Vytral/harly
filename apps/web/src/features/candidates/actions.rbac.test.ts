@@ -66,7 +66,7 @@ vi.mock("./data", () => ({
   trashCandidates: vi.fn(),
   listCandidateDirectory: vi.fn(),
 }));
-vi.mock("@/lib/csv", () => ({ toSafeCsv: vi.fn() }));
+vi.mock("@/lib/csv", () => ({ toSafeCsv: vi.fn((rows: string[][]) => rows.map((row) => row.join(",")).join("\n")) }));
 vi.mock("@/lib/storage-validation", () => ({
   allowedResumeContentTypes: new Set(),
   maxResumeFileSize: 1,
@@ -194,5 +194,15 @@ describe("candidate reject, delete and export permissions", () => {
     await expect(exportCandidateDirectoryAction({ mine: true, overSla: true, tag: "vip" })).resolves.toMatchObject({ success: true });
 
     expect(listCandidateDirectory).toHaveBeenCalledWith(expect.objectContaining({ mine: true, overSla: true, tag: "vip" }));
+  });
+
+  it("keeps the team's tags in the authorized export, unlike the candidate's own download", async () => {
+    mocks.requirePermission.mockResolvedValueOnce({ organization: { id: "ws" }, user: { id: "u", email: "u@example.test" } });
+    const row = { fullName: "Casey Doe", email: "casey@example.test", tags: ["not a fit", "remote"], latestApplication: null };
+    vi.mocked(listCandidateDirectory).mockResolvedValue({ rows: [row], total: 1, page: 1, pageSize: 100, hasNextPage: false } as never);
+
+    const result = await exportCandidateDirectoryAction({});
+
+    expect(result).toMatchObject({ success: true, csv: expect.stringContaining("not a fit; remote") });
   });
 });

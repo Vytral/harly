@@ -42,12 +42,16 @@ function identifier(value: unknown): string | null {
   return typeof value === "string" && IDENTIFIER.test(value) && !/^(sk|pk|key|xai|AIza)[-_]?/.test(value) ? value : null;
 }
 
+const ANSWERED = "The AI provider answered";
+
 /**
  * What is stored and shown about a failed AI call. Providers may quote the
  * request in their message, and the request holds candidate data, so only the
  * status and the provider's own codes are kept.
  */
 export function aiFailureMessage(error: unknown): string {
+  // Already emptied (scrub-error.ts): its message is this one.
+  if (error instanceof Error && error.message.startsWith(ANSWERED)) return error.message;
   const record = (error ?? {}) as { name?: unknown; code?: unknown; data?: unknown; cause?: { code?: unknown } };
   const outer = record.data as { error?: unknown; code?: unknown } | null | undefined;
   const detail = (outer?.error && typeof outer.error === "object" ? outer.error : outer) as
@@ -57,7 +61,7 @@ export function aiFailureMessage(error: unknown): string {
   const codes = [detail?.code, detail?.type, detail?.status, detail?.param].map(identifier).filter(Boolean);
   const status = statusOf(error);
   if (status !== null) {
-    return `The AI provider answered HTTP ${status}${codes.length ? ` (${[...new Set(codes)].join(", ")})` : ""}`;
+    return `${ANSWERED} HTTP ${status}${codes.length ? ` (${[...new Set(codes)].join(", ")})` : ""}`;
   }
   const reason = identifier(record.cause?.code) ?? identifier(record.code) ?? identifier(record.name);
   return `No usable answer from the AI provider${reason ? ` (${reason})` : ""}`;

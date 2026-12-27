@@ -1,5 +1,6 @@
 "use server";
 
+import { createLogger } from "@/lib/logger";
 import {
   ATTRIBUTION_FIELD_PREFIX,
   readAttribution,
@@ -56,6 +57,8 @@ import {
   extractResumeAutofillFields,
   type ResumeAutofillFields,
 } from "@/features/applications/resume-autofill";
+
+const log = createLogger("application-actions");
 
 const PARSE_LIMIT = 5;
 const PARSE_WINDOW_MS = 60_000;
@@ -179,7 +182,7 @@ export async function parseResumeAction(input: {
         return { ok: true, fields, readBy: "ai" };
       } catch (error) {
         // Fall back to the heuristic , AI failures must never break apply.
-        console.error("AI resume parse failed; using heuristic", error);
+        log.error({ err: error }, "AI resume parse failed; using heuristic");
       } finally {
         // Attribution for the employer's public AI spend (IA-09): who consumed
         // the key, on which job, via which provider/model, and how long it took.
@@ -205,7 +208,7 @@ export async function parseResumeAction(input: {
     const fields = extractResumeAutofillFields({ fileName, text, jobKeywords });
     return { ok: true, fields, readBy: "rules" };
   } catch (error) {
-    console.error("Failed to parse resume", error);
+    log.error({ err: error }, "Failed to parse resume");
     return { ok: false };
   }
 }
@@ -547,7 +550,7 @@ export async function submitApplicationAction(
       message: t("received"),
     };
   } catch (error) {
-    console.error("Failed to submit application", error);
+    log.error({ err: error }, "Failed to submit application");
 
     return {
       status: "error",

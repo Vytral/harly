@@ -1,3 +1,4 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
@@ -47,6 +48,8 @@ import {
   type VerdictNarrative,
 } from "@/lib/evaluation/verdicts";
 import { loadResumeDocument } from "@/lib/resume/load-resume-text";
+
+const log = createLogger("evaluations");
 
 /**
  * - `manual`, `auto` and `workflow` differ only in the timeline entry and in
@@ -440,7 +443,7 @@ export async function evaluateApplication(
         },
       },
       { parentRunId: input.parentRunId, database },
-    ).catch((error) => console.error("Failed to emit evaluation.completed", applicationId, error));
+    ).catch((error) => log.error({ err: error, applicationId }, "Failed to emit evaluation.completed"));
   }
 
   if (ai) {
@@ -481,10 +484,7 @@ type Usage = {
 
 /** Provider failures are never logged with the answer, which quotes the candidate. */
 function logFallback(error: unknown) {
-  console.warn(
-    "AI evaluation unavailable; falling back to deterministic rules",
-    error instanceof Error ? error.name : "unknown error",
-  );
+  log.warn({ err: error }, "AI evaluation unavailable; falling back to deterministic rules");
 }
 
 /** Jobs without published criteria: criteria derived from the job fields. */

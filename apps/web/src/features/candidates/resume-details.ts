@@ -1,3 +1,4 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
 import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
@@ -14,6 +15,8 @@ import {
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isWorkspaceStorageKey, maxResumeFileSize } from "@/lib/storage-validation";
 import { storage } from "@/lib/storage";
+
+const log = createLogger("resume-details");
 
 export type ParsedResumeDetails = {
   summary: string | null;
@@ -123,7 +126,7 @@ export async function parseCandidateFileDetails(input: {
       mimeType: input.fileType,
     });
     if (diagnostics.length > 0) {
-      console.warn("Resume extraction notes", { fileName: input.fileName, diagnostics });
+      log.warn({ diagnostics }, "Resume extraction notes");
     }
     if (!text.trim()) return empty;
 
@@ -155,7 +158,7 @@ export async function parseCandidateFileDetails(input: {
           educationItems: structured.education,
         };
       } catch (error) {
-        console.error("AI resume parse failed; using heuristic", error);
+        log.error({ err: error }, "AI resume parse failed; using heuristic");
       }
     }
 
@@ -173,7 +176,7 @@ export async function parseCandidateFileDetails(input: {
       educationItems: [],
     };
   } catch (error) {
-    console.error("Failed to parse candidate resume details", error);
+    log.error({ err: error }, "Failed to parse candidate resume details");
     return empty;
   }
 }

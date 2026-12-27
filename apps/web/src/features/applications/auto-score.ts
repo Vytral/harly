@@ -1,3 +1,4 @@
+import { storableError } from "@/lib/sanitize-error";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -83,7 +84,7 @@ export async function scheduleAutoScore(
     if (lease) {
       await markEvaluationJobFailed(
         lease,
-        error instanceof Error ? error.message : "Automatic evaluation failed.",
+        storableError(error, "Automatic evaluation failed."),
       );
     }
     console.error("Auto-score failed for application", applicationId, error);
@@ -139,7 +140,7 @@ export async function evaluateApplicationForWorkflow(input: {
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Candidate evaluation failed.",
+      error: storableError(error, "Candidate evaluation failed."),
     };
   }
 }
