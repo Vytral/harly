@@ -456,6 +456,57 @@ data is personal data, so:
   infrastructure code — review it before enabling.
 </Info>
 
+## Usage and the monthly limit
+
+**Settings → AI → Usage and limits** is for people who can edit workspace
+settings. It shows tokens for the last 12 months, and for one month by feature,
+model and job, how many evaluations were made, and what the second check of
+evidence cost. Jobs you cannot open are added up without their names. No
+candidate, criterion or message text appears there.
+
+Harly shows a price only for a hosted model whose public list price is in the
+model catalog, as an estimate and not your invoice. Local models, custom
+endpoints and unknown models show **Not priced**. When a provider reports no
+token usage, common with local models, Harly estimates it at four characters a
+token and says how much of the total is estimated.
+
+### Settings
+
+| Setting | Effect |
+| --- | --- |
+| Monthly token limit | Input and output tokens together. Empty means none, which is the default and what an upgraded installation has. A change applies to the next call. |
+| Parallel requests | 1 to 64, for re-evaluation runs only. Empty uses 1 for Ollama and OpenAI-compatible servers and 4 otherwise. |
+| Automatically score new applications | On **Settings → AI**. Works without a provider, using the built-in rules. |
+
+Owners and admins get an in-app notification when the month passes 80% of the
+limit and again when it is reached. The 80% level is fixed.
+
+**Test model** sends a made-up person and two made-up criteria to the saved
+model, never workspace data, and reports how long one evaluation takes and
+whether the provider reports token usage. It works with the month spent.
+
+### How the limit is enforced
+
+Before each call Harly reserves an estimate (the prompt plus up to 1,000 output
+tokens) and afterwards replaces it with what the provider reports. Work already
+started finishes (all calls of one evaluation or one chat message), so a month
+can end somewhat above the limit. If Harly stops in the middle of a call, or a
+call is cancelled, the estimate stays counted and is shown as held.
+
+| At the limit | What happens |
+| --- | --- |
+| Automatic evaluation | Scored by the rules, marked on the candidate and flagged for review. A stored AI evaluation is never replaced |
+| Evaluate button | The same, and the person is told why |
+| Re-evaluation run | Pauses. Resume it after raising the limit or next month |
+| Automation scoring step | Fails with the reason in the run history; no score is written |
+| Criteria preview and suggestions | Show the rules result and say the limit is reached |
+| Chat, drafts, summaries, suggestions, matching | Do not run, and say why |
+| Resume reading | The built-in parser is used |
+| Automatic duplicate check | Skipped for applications arriving meanwhile |
+
+Applications scored by the rules this way can be scored by the model later with
+**Rate the rest** on the pipeline.
+
 ## Turn off AI
 
 Disable individual features in **Settings → AI** without removing the provider.
