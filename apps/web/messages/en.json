@@ -14587,6 +14587,9 @@
         "invalidSettings": "Check the settings and try again.",
         "saveFailed": "Could not save the settings. Try again."
       }
+    },
+    "comms": {
+      "senderName": "Hiring team"
     }
   },
   "careerPagePresets": {

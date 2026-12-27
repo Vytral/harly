@@ -14587,6 +14587,9 @@
         "invalidSettings": "Verifique as configurações e tente novamente.",
         "saveFailed": "Não foi possível salvar as configurações. Tente novamente."
       }
+    },
+    "comms": {
+      "senderName": "Equipe de recrutamento"
     }
   },
   "careerPagePresets": {

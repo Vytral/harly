@@ -14587,6 +14587,9 @@
         "invalidSettings": "Vérifiez les paramètres et réessayez.",
         "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez."
       }
+    },
+    "comms": {
+      "senderName": "L’équipe de recrutement"
     }
   },
   "careerPagePresets": {

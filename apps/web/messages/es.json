@@ -14587,6 +14587,9 @@
         "invalidSettings": "Revisa la configuración e inténtalo de nuevo.",
         "saveFailed": "No se pudo guardar la configuración. Inténtalo de nuevo."
       }
+    },
+    "comms": {
+      "senderName": "Equipo de selección"
     }
   },
   "careerPagePresets": {

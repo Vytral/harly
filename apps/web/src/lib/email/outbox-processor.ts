@@ -12,6 +12,7 @@ import { sanitizeDeliveryError } from "@/lib/email/delivery-warning";
 import { OUTBOX_KINDS } from "@/lib/email/kinds";
 import { log } from "@/lib/email/kinds/shared";
 import type { CandidateRecipient, OutboxContext, OutboxKind, OutboxRow } from "@/lib/email/kinds/define";
+import { automatedCandidateMail } from "@/lib/email/candidate-sender";
 import { outboxMessageId } from "@/lib/email/message-id";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
@@ -389,6 +390,7 @@ async function sendRecorded(
     sendFailureDetail.delete(row.id);
     delivered = await sendWorkspaceEmail(row.workspaceId, options, actorUserId, {
       rethrowUnknownOutcome: true,
+      ...automatedCandidateMail(row.kind, row.payload),
       onFailure: (failure) => {
         sendFailureDetail.set(row.id, failure.detail);
       },

@@ -14587,6 +14587,9 @@
         "invalidSettings": "Controleer de instellingen en probeer het opnieuw.",
         "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw."
       }
+    },
+    "comms": {
+      "senderName": "Wervingsteam"
     }
   },
   "careerPagePresets": {
