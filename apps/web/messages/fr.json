@@ -988,6 +988,22 @@
           "assistant": {
             "title": "Assistant",
             "keywords": "nom de l’assistant, avatar du chatbot, Harly AI, personnaliser"
+          },
+          "usage": {
+            "title": "Utilisation et coût de l’IA",
+            "keywords": "jetons, dépenses, consommation, prix, usage par offre"
+          },
+          "monthlyLimit": {
+            "title": "Limite mensuelle de jetons IA",
+            "keywords": "budget, plafond, quota, alerte"
+          },
+          "parallelRequests": {
+            "title": "Requêtes IA parallèles",
+            "keywords": "concurrence, vitesse, modèle local"
+          },
+          "testModel": {
+            "title": "Tester le modèle d’IA",
+            "keywords": "connexion, Ollama, local, vérifier"
           }
         },
         "integrations": {
@@ -2443,7 +2459,8 @@
       "commentRequired": "Indiquez ce qui doit changer lorsque vous refusez un poste.",
       "invalidInput": "Cette requête n’était pas valide. Actualisez la page et réessayez.",
       "notPermitted": "Vous n’avez pas l’autorisation de faire cela.",
-      "lastRecruiter": "Un poste doit avoir au moins un recruteur. Ajoutez un autre recruteur avant de retirer ou de modifier celui-ci."
+      "lastRecruiter": "Un poste doit avoir au moins un recruteur. Ajoutez un autre recruteur avant de retirer ou de modifier celui-ci.",
+      "aiLimitReached": "La limite mensuelle de jetons IA est atteinte. Un administrateur peut la relever dans Réglages, IA, Utilisation."
     },
     "lifecycle": {
       "reasons": {
@@ -3667,6 +3684,21 @@
         "expiredBody": "Les liens sont valables 7 jours. Vous pouvez en demander un nouveau à la même adresse e-mail.",
         "renew": "M'envoyer un nouveau lien",
         "signInInstead": "Se connecter autrement"
+      },
+      "resumeDraft": {
+        "validTitle": "Continuez votre candidature",
+        "validBody": "Votre brouillon pour {job} chez {company}, enregistré le {date}.",
+        "validNote": "Ce lien ne fonctionne qu’une fois. Si ce n’était pas vous, fermez cette page.",
+        "submit": "Continuer",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Chaque lien ouvre le brouillon une seule fois. Vous pouvez en demander un nouveau à la même adresse.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Vous pouvez en demander un nouveau à la même adresse.",
+        "renew": "Envoyez-moi un nouveau lien",
+        "openForm": "Ouvrir le formulaire de candidature",
+        "closedTitle": "Cette offre n’accepte plus de candidatures",
+        "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
+        "closedSubmit": "Supprimer le brouillon maintenant"
       }
     }
   },
@@ -4341,6 +4373,76 @@
           "cancel": "Annuler",
           "hired": "Embauche de {name} enregistrée.",
           "failed": "Impossible d’embaucher le candidat."
+        }
+      },
+      "drafts": {
+        "offline": "Vous êtes hors ligne. Ce que vous saisissez reste sur cet appareil ; envoyez-le une fois reconnecté.",
+        "offlineNotKept": "Vous êtes hors ligne. Gardez cette page ouverte et envoyez une fois reconnecté.",
+        "sentElsewhere": "Vous avez déjà envoyé cette candidature depuis un autre onglet. Inutile de la renvoyer.",
+        "linkFailed": "Impossible d’ouvrir ici le brouillon enregistré. Demandez un nouveau lien avec « Enregistrer et terminer plus tard ».",
+        "restored": "Nous avons restauré votre saisie du {date}. Vérifiez-la avant d’envoyer.",
+        "restoredFromLink": "Voici le brouillon enregistré le {date}. Vérifiez-le avant d’envoyer.",
+        "resumeMissing": "Le fichier de votre CV n’est plus disponible. Sélectionnez-le à nouveau.",
+        "changed": {
+          "title": "Le formulaire a changé depuis",
+          "questions": "Ces questions sont désormais formulées autrement, répondez-y à nouveau : {questions}",
+          "removed": "{count, plural, one {# question à laquelle vous aviez répondu n’est plus posée.} other {# questions auxquelles vous aviez répondu ne sont plus posées.}}",
+          "required": "Désormais obligatoires : {fields}",
+          "consent": "Le texte sur la confidentialité a été mis à jour. Relisez-le avant d’accepter."
+        },
+        "startOver": "Supprimer et recommencer",
+        "pending": {
+          "title": "Une candidature a été commencée sur cet appareil",
+          "body": "Dernière modification le {date}. Si c’est la vôtre, saisissez l’adresse e-mail utilisée. Sinon, supprimez-la.",
+          "email": "Adresse e-mail utilisée",
+          "wrong": "Ce n’est pas l’adresse de ce brouillon.",
+          "continue": "Continuer"
+        },
+        "keptNotice": "Pour ne rien perdre en rechargeant la page, vos réponses sont conservées dans ce navigateur jusqu’à 7 jours.",
+        "notKeptNotice": "Rien n’est conservé sur cet appareil. Recharger la page vide le formulaire.",
+        "dontKeep": "Ordinateur partagé : ne rien conserver sur cet appareil",
+        "uploadLater": "Le téléversement n’a pas abouti. Le fichier reste sélectionné et sera envoyé avec votre candidature.",
+        "uploading": "Téléversement de votre CV : {percent} %",
+        "uploadLabel": "Téléversement du CV",
+        "submitOffline": "Vous êtes hors ligne : rien n’a été envoyé. Renvoyez une fois reconnecté.",
+        "submitLost": "La connexion a été perdue. Renvoyez : aucune seconde candidature ne sera créée.",
+        "ai": {
+          "notice": "Un fournisseur d’IA lit votre CV pour remplir ce formulaire.",
+          "without": "Le lire sans IA"
+        },
+        "review": {
+          "title": "Vérifiez ce qui a été lu dans votre CV",
+          "readByAi": "Un fournisseur d’IA a lu ces informations et peut s’être trompé. Rien n’est rempli tant que vous n’avez pas accepté.",
+          "readByRules": "Ces informations ont été lues sans IA, avec des règles simples. Rien n’est rempli tant que vous n’avez pas accepté.",
+          "use": "Utiliser {field}",
+          "kept": "Ce que vous avez saisi reste tel quel : {fields}.",
+          "alsoSent": "Également envoyé avec votre candidature :",
+          "years": "{years}+ ans d’expérience",
+          "remove": "Retirer {value}",
+          "accept": "Utiliser ces informations",
+          "discard": "Ne pas les utiliser",
+          "announce": "Des informations ont été lues dans votre CV. Vérifiez-les avant de les utiliser.",
+          "chip": "Tiré de votre CV",
+          "undo": "Annuler le remplissage automatique"
+        },
+        "later": {
+          "title": "Enregistrer et terminer plus tard",
+          "body": "Nous conservons un brouillon pendant 14 jours et envoyons à {email} un lien à usage unique. Votre consentement, vos réponses facultatives d’auto-identification et votre photo ne sont pas enregistrés, et l’entreprise ne voit pas les brouillons.",
+          "submit": "M’envoyer un lien",
+          "sending": "Enregistrement…",
+          "sent": "Si {email} peut le recevoir, un lien est en route. Cela peut prendre quelques minutes. Après plusieurs demandes, utilisez l’e-mail le plus récent.",
+          "offline": "Pas de connexion. Rien n’a été enregistré sur le serveur ; réessayez une fois connecté.",
+          "errors": {
+            "closed": "Cette offre n’accepte plus de candidatures.",
+            "invalid": "Impossible d’enregistrer le brouillon. Vérifiez votre nom et votre e-mail.",
+            "captcha": "Effectuez la vérification en bas du formulaire, puis réessayez.",
+            "busy": "Trop de demandes. Réessayez dans une heure.",
+            "unavailable": "Impossible d’envoyer des liens par e-mail pour le moment."
+          }
+        },
+        "footer": {
+          "left": "{count, plural, one {Encore # élément à remplir} other {Encore # éléments à remplir}}",
+          "ready": "Tous les champs obligatoires sont remplis"
         }
       }
     },
@@ -5345,7 +5447,9 @@
         "updated": "Mis à jour <time></time>",
         "criteriaWithEvidence": "{backed} sur {total} critères étayés par des éléments",
         "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
-        "disqualifier": "Critère éliminatoire"
+        "disqualifier": "Critère éliminatoire",
+        "scoredAtLimit": "Limite IA mensuelle atteinte : noté par les règles.",
+        "limitedByAiLimit": "Noté par les règles car la limite IA mensuelle était atteinte. Vérifiez avant de décider."
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Envoyer un e-mail à # candidat} other {Envoyer un e-mail à # candidats}}",
@@ -8558,9 +8662,6 @@
     "pipeline": {
       "bulkSelection": {
         "overLimit": "Jusqu’à {max} candidatures à la fois ; {count} sont sélectionnées.",
-        "limitNotice": "{count} candidatures sont sélectionnées. Déplacer, embaucher, refuser et réactiver acceptent jusqu’à {max} candidatures à la fois.",
-        "ownerLimitNotice": "L’attribution d’un responsable accepte jusqu’à {max} candidatures.",
-        "keepFirst": "Garder les {max} premières",
         "notShown": "{count, plural, one {# non affichée} other {# non affichées}}",
         "notReopenable": "Seules les candidatures refusées ou retirées peuvent être réactivées."
       },
@@ -8803,7 +8904,7 @@
         "couldNotLoad": "Impossible de charger plus de candidats. Réessayez.",
         "selectAllMatching": "Sélectionner les {count} résultats",
         "selectLimit": "{count} résultats. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
-        "selectedShown": "Les {shown} affichés sont sélectionnés. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
+        "selectedShown": "Les {shown} affichés sont sélectionnés. Ici, {max} au maximum à la fois ; la vue liste permet de tous les atteindre.",
         "filteredDragHint": "Vue filtrée : une carte déposée sur une autre se place à côté d’elle, et les candidats masqués gardent leur ordre. Une carte déposée en bas va à la fin de la colonne, ou après la dernière affichée s’il en reste à charger.",
         "partialDragHint": "Des colonnes sont chargées en partie : une carte déposée en bas se place juste après la dernière affichée."
       }
@@ -10086,6 +10187,21 @@
           "webhooks_off": "Webhooks désactivés",
           "retention_paused": "Conservation des données suspendue",
           "import_credentials_erased": "Identifiants d'importation effacés"
+        },
+        "notices": {
+          "automationPaused": "L’automatisation « {name} » est en pause jusqu’à la prochaine mise à niveau, car la version 0.6 ne prend pas en charge {kind, select, trigger {son déclencheur ({detail})} reentryLimit {sa limite de réentrée} step {l’une de ses étapes ({detail})} action {l’une de ses actions ({detail})} actionVersion {cette version d’une action ({detail})} waitMode {son mode d’attente ({detail})} waitKind {son type d’attente ({detail})} waitEvent {l’événement qu’elle attend ({detail})} operator {un opérateur de condition ({detail})} field {un champ de condition ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# importation inachevée est annulée. Après la nouvelle mise à niveau, relancez-la : rien n’est ajouté deux fois.} many {# importations inachevées sont annulées. Après la nouvelle mise à niveau, relancez-les : rien n’est ajouté deux fois.} other {# importations inachevées sont annulées. Après la nouvelle mise à niveau, relancez-les : rien n’est ajouté deux fois.}}",
+          "receivedEmail": "La version 0.6 ne peut pas désactiver l’e-mail de confirmation de candidature : les nouveaux candidats le recevront de nouveau.",
+          "teamSender": "La version 0.6 envoie les e-mails aux candidats sous le nom du membre, pas sous celui de l’équipe.",
+          "preferences": "La version 0.6 ignore les préférences personnelles de notification : des membres peuvent recevoir des e-mails qu’ils avaient désactivés.",
+          "bookingLinks": "{count, plural, one {# lien de réservation ouvert ne fonctionnera pas avant la nouvelle mise à niveau.} many {# liens de réservation ouverts ne fonctionneront pas avant la nouvelle mise à niveau.} other {# liens de réservation ouverts ne fonctionneront pas avant la nouvelle mise à niveau.}}",
+          "candidateLinks": "{count, plural, one {# lien envoyé par e-mail à un candidat ne fonctionnera pas avant la nouvelle mise à niveau.} many {# liens envoyés par e-mail aux candidats ne fonctionneront pas avant la nouvelle mise à niveau.} other {# liens envoyés par e-mail aux candidats ne fonctionneront pas avant la nouvelle mise à niveau.}}",
+          "bulkOperations": "{count, plural, one {# opération groupée inachevée est arrêtée jusqu’à la nouvelle mise à niveau.} many {# opérations groupées inachevées sont arrêtées jusqu’à la nouvelle mise à niveau.} other {# opérations groupées inachevées sont arrêtées jusqu’à la nouvelle mise à niveau.}}",
+          "recordsSetAside": "{count, plural, one {# enregistrement concernant des candidats est mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne l’incluent pas. Effacer ou anonymiser une personne supprime les siens ; il est supprimé après {days} jours et, si vous ne remettez pas à niveau, abandonnez-le maintenant (harly downgrade discard).} many {# enregistrements concernant des candidats sont mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne les incluent pas. Effacer ou anonymiser une personne supprime les siens ; ils sont supprimés après {days} jours et, si vous ne remettez pas à niveau, abandonnez-les maintenant (harly downgrade discard).} other {# enregistrements concernant des candidats sont mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne les incluent pas. Effacer ou anonymiser une personne supprime les siens ; ils sont supprimés après {days} jours et, si vous ne remettez pas à niveau, abandonnez-les maintenant (harly downgrade discard).}}",
+          "skippedChanged": "{record} : modifié ou supprimé pendant l’usage de la version 0.6",
+          "skippedErased": "{record} : le candidat a été effacé ou anonymisé",
+          "skippedNewer": "{record} : une ligne plus récente a pris sa place",
+          "skippedParent": "{record} : l’élément parent a été supprimé"
         }
       }
     },
@@ -10176,7 +10292,11 @@
         "endpointProxyOnly": "À utiliser pour une passerelle ou un proxy (LiteLLM, Azure API Management) ou pour un serveur de modèles comme Ollama, LM Studio ou vLLM.",
         "endpointProviderProxy": "À utiliser pour votre propre proxy ou passerelle devant {provider}. Les hôtes situés hors du domaine de {provider} sont refusés ; choisissez « Compatible OpenAI » pour ceux-là.",
         "onWithModel": "Activée",
-        "onWithHeuristics": "Activée (heuristiques)"
+        "onWithHeuristics": "Activée (heuristiques)",
+        "autoScoreRulesDescription": "Note chaque candidature à son arrivée, avec les règles intégrées tant qu’aucun modèle n’est actif.",
+        "usageTitle": "Utilisation et limites",
+        "usageDescription": "Jetons par mois, offre et modèle, limite mensuelle et test du modèle.",
+        "usageOpen": "Voir l’utilisation"
       },
       "assistantBrandingCard": {
         "saved": "Assistant enregistré",
@@ -11739,9 +11859,42 @@
         "noteSent": "Envoyé. L’équipe vous recontactera.",
         "noteFailed": "Votre message n’a pas été envoyé. Réessayez.",
         "bookedTitle": "Votre entretien est réservé",
-        "bookedBody": "Nous vous avons envoyé la confirmation par e-mail. Pour la modifier, répondez à cet e-mail.",
+        "bookedBody": "Nous vous avons envoyé la confirmation par e-mail. Conservez ce message : son lien vous ramène ici.",
         "downloadCalendar": "Télécharger le fichier d’agenda",
-        "googleCalendar": "Ajouter à Google Agenda"
+        "googleCalendar": "Ajouter à Google Agenda",
+        "movedNotice": "Votre entretien a été déplacé. Nous vous envoyons le nouvel horaire par e-mail.",
+        "changed": "Cet entretien a changé entre-temps. Voici où il en est.",
+        "whereYouAre": "Là où vous êtes actuellement : {date}",
+        "changeHeading": "Modifier ou annuler",
+        "changeUntil": "Vous pouvez le modifier jusqu’au {date}.",
+        "movesLeft": "{count, plural, one {Vous pouvez encore le déplacer # fois.} other {Vous pouvez encore le déplacer # fois.}}",
+        "chooseAnother": "Choisir un autre horaire",
+        "cancelInterview": "Annuler l’entretien",
+        "askTeam": "Envoyer un mot à l’équipe",
+        "askLabel": "Que faut-il changer ?",
+        "moveBody": "Votre horaire actuel reste réservé tant que vous n’en avez pas confirmé un autre. L’équipe est prévenue et votre agenda est mis à jour.",
+        "noOtherTimes": "Aucun autre horaire n’est disponible pour le moment. Votre entretien reste inchangé.",
+        "keepTime": "Garder l’horaire actuel",
+        "reasonLabel": "Motif (facultatif, visible uniquement par l’équipe de recrutement)",
+        "changeFailed": "Une erreur s’est produite. Rien n’a été modifié. Réessayez.",
+        "cancelTitle": "Annuler cet entretien ?",
+        "cancelBodyRebook": "Votre créneau est libéré et l’équipe est prévenue. Vous pourrez ensuite choisir un nouvel horaire sur cette page.",
+        "cancelBodyFinal": "Votre créneau est libéré et l’équipe est prévenue. Vous ne pourrez pas choisir un nouvel horaire sur cette page ; vous pouvez envoyer un mot à l’équipe.",
+        "cancelConfirm": "Oui, annuler l’entretien",
+        "cancelling": "Annulation…",
+        "keepInterview": "Garder l’entretien",
+        "cancelledTitle": "Votre entretien est annulé",
+        "cancelledBody": "Pour convenir d’un autre moment, envoyez un mot à l’équipe.",
+        "cancelledChoose": "Votre entretien a été annulé. Vous pouvez choisir un nouvel horaire ci-dessous.",
+        "refused": {
+          "not_allowed": "L’horaire ne peut pas être modifié sur cette page.",
+          "too_late": "L’entretien est trop proche pour changer l’horaire ici.",
+          "limit": "Ce lien ne permet pas de déplacer à nouveau l’entretien."
+        },
+        "cancelRefused": {
+          "not_allowed": "Il ne peut pas être annulé sur cette page.",
+          "too_late": "L’entretien est trop proche pour être annulé ici."
+        }
       },
       "invitations": {
         "tabsLabel": "Vues de l’agenda",
@@ -11790,7 +11943,8 @@
           "expired": "Expirée",
           "revoked": "Révoquée",
           "on_hold": "En suspens (refus en attente)",
-          "closed": "N’est plus ouverte"
+          "closed": "N’est plus ouverte",
+          "canceled": "Annulé par la personne candidate"
         },
         "fields": {
           "application": "Candidature",
@@ -11825,7 +11979,8 @@
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
           "failed": "Une erreur s’est produite. Réessayez."
-        }
+        },
+        "movedByCandidate": "{count, plural, one {Déplacé # fois par la personne candidate} other {Déplacé # fois par la personne candidate}}"
       }
     },
     "candidateFilters": {
@@ -12207,7 +12362,8 @@
         "add": "Ajouter la sélection ({count})",
         "dismiss": "Ignorer",
         "not_configured": "Aucun fournisseur d’IA configuré. Ces suggestions viennent de l’annonce.",
-        "failed": "Le fournisseur d’IA n’a pas répondu. Ces suggestions viennent de l’annonce."
+        "failed": "Le fournisseur d’IA n’a pas répondu. Ces suggestions viennent de l’annonce.",
+        "limit": "La limite IA mensuelle est atteinte. Ces suggestions viennent uniquement du texte de l’annonce."
       },
       "copy": {
         "open": "Copier d’un autre poste",
@@ -12323,7 +12479,8 @@
           "application_answer": "Réponse au formulaire",
           "profile": "Profil"
         },
-        "notInMaterial": "Le texte cité ne figure pas dans la candidature."
+        "notInMaterial": "Le texte cité ne figure pas dans la candidature.",
+        "limitReached": "La limite IA mensuelle est atteinte : cet aperçu utilise les règles."
       },
       "model": {
         "intro": "Le poste, les critères et le dossier exactement tels qu’une évaluation les envoie. Lecture seule. Les repères aléatoires autour du texte changent à chaque appel.",
@@ -12336,6 +12493,10 @@
         "twoCalls": "Une seconde requête peut suivre, avec certains critères, leurs citations et le texte autour, pour vérifier que chaque citation soutient son verdict.",
         "instructions": "Instructions",
         "request": "Requête {number} sur {total}"
+      },
+      "defaultNames": {
+        "experience": "Expérience",
+        "education": "Formation"
       }
     },
     "comms": {
@@ -13218,6 +13379,128 @@
         "keptTitle": "Ce qui a été conservé"
       }
     },
+    "aiUsage": {
+      "title": "Utilisation et limites de l’IA",
+      "back": "Retour aux réglages de l’IA",
+      "intro": "Jetons utilisés par cet espace de travail. Les mois commencent à minuit ({timeZone}).",
+      "thisMonth": "Ce mois-ci par rapport à la limite",
+      "usedOfLimit": "{used} jetons sur {limit} ({percent} %)",
+      "noLimit": "Aucune limite mensuelle n’est définie. Rien n’est refusé.",
+      "levelOk": "Il reste {left} jetons. Les propriétaires et administrateurs sont prévenus à {percent} %.",
+      "levelClose": "Proche de la limite : il reste {left} jetons.",
+      "levelReached": "La limite est atteinte. Les nouveaux appels à l’IA sont refusés jusqu’au mois prochain ou jusqu’à ce que vous l’augmentiez.",
+      "byMonth": "Jetons des 12 derniers mois",
+      "month": "Mois",
+      "tokens": "Jetons",
+      "detailOf": "Détail de {month}",
+      "calls": "{count, plural, one {# appel au modèle} other {# appels au modèle}}",
+      "evaluations": "Évaluations réalisées",
+      "evaluationsSplit": "{ai} par le modèle, {rules} par les règles",
+      "atLimitCount": "Notées par les règles à la limite",
+      "atLimitCountHint": "Signalées sur le candidat, à vérifier par une personne",
+      "secondCheck": "Seconde vérification des preuves",
+      "secondCheckHint": "{percent} % des jetons du mois",
+      "estimatedNote": "{tokens} de ces jetons sont estimés : le fournisseur n’a pas indiqué la consommation (fréquent avec les modèles locaux).",
+      "reservedNote": "{tokens} jetons sont réservés pour des appels sans retour (en cours, annulés ou interrompus). Ils comptent dans la limite.",
+      "noUsage": "Aucun appel à l’IA ce mois-ci.",
+      "bySurface": "Par fonction",
+      "feature": "Fonction",
+      "byModel": "Par modèle",
+      "model": "Modèle",
+      "listPrice": "Prix catalogue",
+      "notPriced": "Sans prix",
+      "priceNote": "Estimation à partir du prix public des modèles hébergés, pas votre facture. Remises, cache et taxes non inclus. Les modèles locaux et les points de terminaison personnalisés n’ont pas de prix.",
+      "byJob": "Par offre",
+      "job": "Offre",
+      "otherJobs": "Autres offres (supprimées, hors de votre accès ou au-delà des 10 premières)",
+      "noJob": "Non liés à une offre",
+      "callsHead": "Appels",
+      "atLimitTitle": "Que se passe-t-il à la limite",
+      "atLimitIntro": "Le travail commencé se termine : un mois peut finir légèrement au-dessus de la limite.",
+      "atLimit": {
+        "autoEvaluation": {
+          "name": "Évaluation automatique",
+          "effect": "Les nouvelles candidatures sont notées par les règles, signalées comme telles et à vérifier. Une évaluation IA existante n’est pas remplacée."
+        },
+        "manualEvaluation": {
+          "name": "Bouton d’évaluation",
+          "effect": "Pareil, et la personne qui a cliqué en connaît la raison."
+        },
+        "runs": {
+          "name": "Réévaluations groupées",
+          "effect": "Mises en pause. Reprenez-les après avoir relevé la limite ou le mois suivant."
+        },
+        "automations": {
+          "name": "Étape de notation d’une automatisation",
+          "effect": "L’étape échoue avec le motif dans l’historique. Aucune note n’est enregistrée."
+        },
+        "previews": {
+          "name": "Aperçus et suggestions de critères",
+          "effect": "Affichent le résultat des règles et signalent la limite atteinte."
+        },
+        "chat": {
+          "name": "Discussion avec l’assistant",
+          "effect": "Un nouveau message reçoit un avis de limite atteinte."
+        },
+        "writing": {
+          "name": "Brouillons, résumés, suggestions et rapprochement",
+          "effect": "Ne font rien et expliquent pourquoi. Vous pouvez toujours rédiger vous-même."
+        },
+        "resumes": {
+          "name": "Lecture des CV",
+          "effect": "L’analyseur intégré les lit. Les candidats ne remarquent rien."
+        },
+        "duplicates": {
+          "name": "Détection automatique des doublons",
+          "effect": "Ignorée pour les candidatures reçues entre-temps."
+        },
+        "test": {
+          "name": "Test du modèle",
+          "effect": "Fonctionne toujours, et ses jetons sont comptés."
+        }
+      },
+      "surfaces": {
+        "score": "Évaluations",
+        "score_preview": "Aperçus des critères",
+        "score_support": "Seconde vérification des preuves",
+        "score_support_preview": "Seconde vérification dans les aperçus",
+        "chat": "Discussion avec l’assistant",
+        "candidate_email_draft": "Brouillons d’e-mail",
+        "mailbox_summary": "Résumés de conversations",
+        "mailbox_reply": "Suggestions de réponse",
+        "parse_resume": "Remplissage à partir du CV",
+        "parse_resume_profile": "Profil à partir du CV",
+        "refine_scorecard": "Reformulation des retours",
+        "suggest-criteria": "Suggestions de critères",
+        "suggest-questions": "Suggestions de questions d’entretien",
+        "suggest_scorecard_attributes": "Suggestions pour la grille",
+        "summarize_notes": "Résumés de notes d’entretien",
+        "detect_duplicates": "Détection des doublons",
+        "interview_brief": "Fiches de préparation d’entretien",
+        "job_draft": "Brouillons d’offres",
+        "screening_questions": "Questions de présélection",
+        "pipeline_summary": "Résumé du pipeline",
+        "matching_embedding": "Rapprochement des candidats",
+        "connection_test": "Tests du modèle"
+      },
+      "settings": {
+        "limit": "Limite mensuelle de jetons",
+        "limitNone": "Aucune limite",
+        "limitHelp": "Jetons en entrée et en sortie cumulés. Vide signifie aucune limite. Les propriétaires et administrateurs sont prévenus à {percent} % et à la limite. Un changement s’applique dès l’appel suivant.",
+        "parallel": "Requêtes parallèles pendant les réévaluations",
+        "parallelDefault": "Valeur par défaut du fournisseur",
+        "parallelHelp": "De 1 à 64. Vide : 1 pour les modèles locaux et points de terminaison personnalisés, 4 sinon. Ne concerne que les réévaluations.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Limites enregistrées",
+        "testHelp": "Teste le modèle enregistré avec une personne et deux critères fictifs. Aucune donnée de candidat ou d’offre n’est envoyée.",
+        "test": "Tester le modèle",
+        "testing": "Test en cours…",
+        "testOk": "Fonctionne : {seconds} s par évaluation.",
+        "testReports": "Le fournisseur indique la consommation de jetons.",
+        "testNoUsage": "Le fournisseur n’indique pas la consommation ; elle sera estimée."
+      }
+    },
     "bulk": {
       "actions": {
         "move": "Changer d’étape",
@@ -13279,7 +13562,8 @@
           "tag": "Étiqueter {count, plural, one {# personne} other {# personnes}}",
           "pool": "Ajouter {count, plural, one {# personne} other {# personnes}}",
           "email": "Écrire à {count, plural, one {# personne} other {# personnes}}"
-        }
+        },
+        "moveNeedsOneJob": "Ces personnes ne relèvent pas toutes du même poste. Filtrez la liste par poste, ou déplacez-les depuis le pipeline de ce poste."
       },
       "error": {
         "notAllowed": "Vous n’êtes pas autorisé à faire cela.",
@@ -13336,7 +13620,9 @@
         "view": "Voir les résultats",
         "dismiss": "Masquer : {action}",
         "undoHint": "L’annulation remet les candidatures à leur place. Elle ne rétablit ni les offres retirées ni les entretiens annulés.",
-        "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé."
+        "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé.",
+        "startedBy": "{action} (lancée par {name})",
+        "formerMember": "un ancien membre"
       }
     }
   },
@@ -14625,7 +14911,10 @@
         },
         "withdrewInPortal": "Candidature retirée depuis le portail",
         "withdrewInPortalBecause": "Candidature retirée depuis le portail ({reason})",
-        "emailChanged": "A changé son adresse e-mail depuis le portail"
+        "emailChanged": "A changé son adresse e-mail depuis le portail",
+        "interviewMovedByCandidate": "La personne candidate a déplacé l’entretien",
+        "interviewCanceledByCandidate": "La personne candidate a annulé l’entretien",
+        "interviewMovedFromTo": "{from} vers {to}"
       },
       "origin": {
         "review": "File de révision",
@@ -14643,7 +14932,8 @@
     },
     "portal": {
       "authMethods": {
-        "noUsableMethod": "Au moins une méthode de connexion doit rester activée et utilisable. Activez le mot de passe ou les codes d’accès, ou terminez d’abord la configuration de l’e-mail ou d’OAuth."
+        "noUsableMethod": "Au moins une méthode de connexion doit rester activée et utilisable. Activez le mot de passe ou les codes d’accès, ou terminez d’abord la configuration de l’e-mail ou d’OAuth.",
+        "noWayForNewCandidates": "Les nouveaux candidats ne pourraient pas entrer : sans e-mail sortant, ils ne peuvent pas obtenir de mot de passe. Gardez les codes d’accès ou un fournisseur de connexion activé, ou configurez l’e-mail."
       },
       "applicationProgress": {
         "orgFallback": "L’équipe",
@@ -15000,7 +15290,8 @@
         "candidateBulk": "Message au candidat",
         "applicationAlreadyReceived": "Avis de candidature en double",
         "candidateFirstEntryLink": "Nouveau lien de connexion",
-        "teamDigest": "Récapitulatif d’équipe"
+        "teamDigest": "Récapitulatif d’équipe",
+        "applicationDraftLink": "Lien vers un brouillon de candidature"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -15571,11 +15862,32 @@
         "title": "Nouveau CV de {name}",
         "body": "Les évaluations existantes n'ont pas été relancées."
       },
+      "aiLimitWarning": {
+        "title": "L’utilisation de l’IA a dépassé {percent} % de la limite du mois"
+      },
+      "aiLimitReached": {
+        "title": "La limite mensuelle de jetons IA est atteinte"
+      },
       "bulkFinished": {
         "title": "Action groupée terminée : {done} sur {total}"
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} a mis à jour plusieurs candidatures pour {jobTitle}"
+      },
+      "bulkStopped": {
+        "title": "{actorName} a arrêté votre action groupée. Ce qui est déjà fait reste fait."
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} a déplacé son entretien",
+        "body": "Pour {job}. Le nouvel horaire figure sur son profil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} a déplacé un entretien alors qu’un refus est en attente",
+        "body": "Pour {job}. Il sera annulé dès que le refus lui aura été communiqué. Vérifiez l’horaire."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} a annulé son entretien",
+        "body": "Pour {job}. Le créneau est de nouveau libre."
       },
       "feedbackRequestedByAutomation": {
         "title": "Votre avis est demandé sur {candidateName}",
@@ -16872,7 +17184,9 @@
         "selfId": {
           "consentRequired": "Cochez la case pour partager vos réponses d’auto-identification, ou laissez ces questions vides.",
           "invalidAnswer": "L’une des réponses d’auto-identification n’est pas une option valide."
-        }
+        },
+        "jobClosed": "Cette offre n’accepte plus de candidatures : rien n’a été envoyé.",
+        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé."
       },
       "validation": {
         "urlInvalid": "Saisissez une URL valide.",
@@ -17521,6 +17835,15 @@
         "activity": "A de l’activité depuis l’importation.",
         "other_records": "A d’autres éléments ajoutés depuis l’importation."
       }
+    },
+    "aiUsage": {
+      "limitReached": "La limite mensuelle de jetons IA est atteinte. Un administrateur peut la relever dans Réglages, IA, Utilisation.",
+      "evaluationKept": "La limite mensuelle de jetons IA est atteinte : l’évaluation IA actuelle est conservée.",
+      "invalidLimits": "Saisissez un nombre entier supérieur à zéro et de 1 à 64 requêtes parallèles.",
+      "testRateLimited": "Trop de tests. Réessayez dans quelques minutes.",
+      "testNotConfigured": "Activez d’abord un fournisseur d’IA.",
+      "testFailed": "Le modèle a échoué au test : {reason}",
+      "testNoReason": "aucune réponse exploitable"
     },
     "interviewKits": {
       "errors": {

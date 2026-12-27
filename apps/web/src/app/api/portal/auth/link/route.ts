@@ -75,7 +75,18 @@ export async function POST(request: NextRequest) {
         metadata: { method: "first_entry_link" },
       });
     }
-    return redirectTo(outcome.redirectTo ?? page);
+    const response = redirectTo(outcome.redirectTo ?? page);
+    if (outcome.cookie) {
+      const { name, value, maxAge } = outcome.cookie;
+      response.cookies.set(name, value, {
+        maxAge,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: getHarlyPublicOrigin().startsWith("https:"),
+        path: "/",
+      });
+    }
+    return response;
   } catch (error) {
     log.error({ error }, "candidate link could not be redeemed");
     return redirectTo(page);

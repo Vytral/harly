@@ -162,7 +162,9 @@
     "duration": "Durée",
     "join": "Rejoindre la réunion",
     "details": "Détails de l’entretien",
-    "message": "Message de {company}"
+    "message": "Message de {company}",
+    "manage": "Modifier ou annuler cet entretien",
+    "rebook": "Choisir un nouvel horaire"
   },
   "signatureInvitation": {
     "subject": "{company} vous demande de signer {document}",
@@ -285,6 +287,12 @@
       "subject": "Votre nouveau lien de connexion pour {company}",
       "heading": "Voici votre nouveau lien",
       "body": "Vous avez demandé un nouveau lien pour consulter votre candidature chez {company}. Si ce n'est pas le cas, vous pouvez ignorer cet e-mail."
+    },
+    "resumeDraft": {
+      "subject": "Continuez votre candidature pour {job}",
+      "heading": "Terminez votre candidature",
+      "body": "Quelqu’un, sans doute vous, a enregistré un brouillon de candidature pour {job} chez {company}. Le lien fonctionne une fois. Nous conservons le brouillon jusqu’au {date}, puis nous le supprimons. Rien n’a été envoyé à l’entreprise. Si ce n’était pas vous, ignorez cet e-mail.",
+      "button": "Continuer la candidature"
     }
   },
   "teamDigest": {
@@ -366,6 +374,10 @@
       "webhook_received": "Webhook reçu",
       "criteria_published": "Critères d’évaluation publiés",
       "interview_booked": "Entretien réservé par le candidat",
+      "interview_candidate_moved": "Entretien déplacé par le candidat",
+      "interview_candidate_canceled": "Entretien annulé par le candidat",
+      "ai_budget_threshold": "Limite de jetons IA presque ou entièrement atteinte",
+      "bulk_stopped": "Action groupée arrêtée par un administrateur",
       "bulk_completed": "Action groupée terminée",
       "import_finished": "Import terminé",
       "interview_times_needed": "Créneaux d’entretien nécessaires",

@@ -125,3 +125,46 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     expect(await db.select().from(t.evaluationReviews).where(eq(t.evaluationReviews.id, review!.id))).toEqual([]);
   });
 });
+
+describe.skipIf(!runPipelineIntegration)("mail in a candidate's own download", () => {
+  let fx: PipelineFixture;
+  afterAll(async () => fx?.cleanup());
+
+  it("holds what they wrote and what was sent to them, not mail between teammates", async () => {
+    fx = await createPipelineFixture();
+    const { workspaceId } = fx;
+    const { candidateId, applicationId } = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const [candidate] = await db.select().from(t.candidates).where(eq(t.candidates.id, candidateId));
+    const theirs = candidate!.email;
+    const [thread] = await db
+      .insert(t.mailThreads)
+      .values({ workspaceId, candidateId, applicationId, source: "provider", subject: "Hi", normalizedSubject: "hi", participantEmail: theirs, lastMessageAt: new Date() })
+      .returning();
+    const mail = (message: { direction: "inbound" | "outbound"; fromEmail: string; toEmails: string[]; textBody: string; messageId?: string }) => ({
+      workspaceId,
+      threadId: thread!.id,
+      candidateId,
+      applicationId,
+      subject: "Hi",
+      receivedAt: new Date("2026-06-01T10:00:00Z"),
+      messageId: `<${randomUUID()}@example.test>`,
+      ...message,
+    });
+    await db.insert(t.mailMessages).values([
+      mail({ direction: "inbound", fromEmail: `Casey <${theirs.toUpperCase()}>`, toEmails: ["team@example.test"], textBody: "mine" }),
+      mail({ direction: "outbound", fromEmail: "team@example.test", toEmails: [theirs], textBody: "to me" }),
+      mail({ direction: "inbound", fromEmail: "colleague@example.test", toEmails: ["team@example.test"], textBody: "INTERNAL not convinced" }),
+      mail({ direction: "outbound", fromEmail: "team@example.test", toEmails: ["colleague@example.test"], textBody: "INTERNAL what do you think" }),
+      // Written in the portal before they changed address.
+      mail({ direction: "inbound", fromEmail: "old@example.test", toEmails: [], textBody: "from the portal", messageId: `<portal.${applicationId}.1@example.test>` }),
+    ]);
+
+    const exported = await buildCandidateDataExport({ candidateId, workspaceId });
+
+    expect(JSON.stringify(exported)).not.toContain("INTERNAL");
+    const messages = exported!.messages as { textBody: string }[];
+    expect(messages.map((message) => message.textBody).sort()).toEqual(["from the portal", "mine", "to me"]);
+    expect(exported).toMatchObject({ messagesNotIncluded: 2 });
+    expect(messages[0]).not.toHaveProperty("messageId");
+  });
+});

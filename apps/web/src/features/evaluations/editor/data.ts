@@ -125,6 +125,7 @@ export type PreviewResult = {
   recommendation: Recommendation;
   engine: "ai" | "rules";
   aiFellBack: boolean;
+  aiLimitReached: boolean;
   verdicts: PreviewVerdict[];
 };
 
@@ -173,6 +174,7 @@ export async function previewEvaluation(
     recommendation: outcome.recommendation,
     engine: outcome.source,
     aiFellBack: outcome.aiFellBack,
+    aiLimitReached: outcome.aiLimitReached,
     verdicts: outcome.verdicts.map((verdict) => {
       const support = verdict.support;
       const dropped = support && !verdict.quote ? support : null;

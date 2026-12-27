@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -22,17 +23,19 @@ function isStatusKey(value: string): value is StatusKey {
   return (STATUS_KEYS as readonly string[]).includes(value);
 }
 
-function formatTime(value: string | null, locale: string): string {
+function formatTime(value: string | null, locale: string, timeZone: string | undefined): string {
   if (!value) return "—";
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone,
   }).format(new Date(value));
 }
 
 export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
   const t = useTranslations("features.emailOutbox.deliveryLog");
   const locale = useLocale();
+  const timeZone = useViewerTimeZone();
   const [data, setData] = useState<DeliveryLogPage>(initial);
   const [filter, setFilter] = useState<OutboxFilter>("all");
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +125,7 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
             <tbody>
               {data.rows.map((row) => (
                 <tr key={row.id} className="border-t border-border align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.createdAt, locale)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.createdAt, locale, timeZone)}</td>
                   <td className="py-2 pr-3">
                     <div>{row.kindLabel}</div>
                     <div className="text-xs text-muted-foreground">{row.summary}</div>
@@ -135,8 +138,8 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
                   <td className="py-2 pr-3 max-w-[220px] break-words text-muted-foreground">
                     {row.lastError ?? "—"}
                   </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.nextRetryAt ?? row.sendAt, locale)}</td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.sentAt, locale)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.nextRetryAt ?? row.sendAt, locale, timeZone)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.sentAt, locale, timeZone)}</td>
                   <td className="py-2 whitespace-nowrap">
                     {row.canRetry ? (
                       <div className="flex gap-2">

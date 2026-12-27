@@ -333,6 +333,7 @@ export async function aiSuggestions(jobId: string): Promise<Record<string, strin
     criteria: criteria.map((c) => ({ key: c.key, label: c.label, guidance: c.description ?? null })),
     workspaceId,
     userId: context.user.id,
+    jobId,
   });
   const keys = new Set(criteria.map((criterion) => criterion.key));
   return Object.fromEntries(

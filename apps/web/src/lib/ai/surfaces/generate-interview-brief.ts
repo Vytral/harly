@@ -2,7 +2,7 @@ import "server-only";
 
 import { Output, generateText } from "ai";
 
-import { getModel } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import { interviewBriefSchema, type InterviewBrief } from "@/lib/ai/schemas";
 import type { AiModelConfig } from "@/lib/ai/providers";
@@ -128,7 +128,7 @@ export async function generateInterviewBriefWithAI(
     : null;
 
   const { output } = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "interview_brief" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt:
       `Generate an interview brief.\n\n## Candidate\n${candidateBlock}\n\n## Job\n${jobBlock}\n\n## Interview\n${interviewBlock}` +

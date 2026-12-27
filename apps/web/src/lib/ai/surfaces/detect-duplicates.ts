@@ -2,8 +2,7 @@ import "server-only";
 
 import { Output, generateText } from "ai";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import {
   duplicateCandidateSchema,
@@ -72,7 +71,7 @@ export async function detectDuplicatesWithAI(
     .join("\n---\n");
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "detect_duplicates" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate records"),
     prompt: `Check if any suspect is a duplicate of the target candidate.\n\n## Target\n${targetBlock}\n\n## Suspects\n${suspectsBlock}`,
     output: Output.object({
@@ -82,14 +81,6 @@ export async function detectDuplicatesWithAI(
     }),
   });
 
-  recordAiUsage({
-    workspaceId: config.healthWorkspaceId,
-    surface: "detect_duplicates",
-    provider: config.provider,
-    modelId: config.modelId,
-    promptTokens: result.usage.inputTokens ?? 0,
-    completionTokens: result.usage.outputTokens ?? 0,
-  });
 
   const output = result.output;
   if (!output) return { matches: [] };

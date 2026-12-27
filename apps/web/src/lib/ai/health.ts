@@ -43,7 +43,7 @@ export function aiHealthMiddleware(
   };
 
   return {
-    specificationVersion: "v3",
+    specificationVersion: "v4",
     wrapGenerate: async ({ doGenerate }) => {
       const startedAt = new Date();
       try {
@@ -86,7 +86,7 @@ export function aiHealthMiddleware(
 
 /** Wrap a model so its calls report to the workspace's AI health. */
 export function withAiHealth(model: LanguageModel, workspaceId: string | undefined): LanguageModel {
-  if (!workspaceId || typeof model === "string" || model.specificationVersion !== "v3") {
+  if (!workspaceId || typeof model === "string") {
     return model;
   }
   return wrapLanguageModel({ model, middleware: aiHealthMiddleware(workspaceId) });

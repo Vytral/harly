@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -10,12 +10,10 @@ import {
   candidates,
   db,
   interviews,
-  jobHiringTeam,
 } from "@harly/db";
-import { notify } from "@/features/comms/notify";
 
 import { getTranslations } from "@/i18n/server";
-import { loadInterviewPeople } from "@/features/interviews/participants";
+import { askToReschedule } from "@/features/interviews/reschedule-request";
 import { isValidTimeZone } from "@/lib/email/interview-time";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession, type PortalSession } from "@/lib/portal-auth";
 
@@ -31,8 +29,6 @@ const seenSchema = z.object({
   /** The start time on the candidate's screen: an answer is only for that time. */
   scheduledAt: z.iso.datetime(),
 });
-/** Within this long after a reschedule request, another one does not notify the team again. */
-const RESCHEDULE_REQUEST_QUIET_MS = 10 * 60_000;
 
 const requestSchema = seenSchema.extend({
   note: z.string().trim().max(1000).optional(),
@@ -149,71 +145,7 @@ export async function requestInterviewRescheduleAction(
     if (!seen) return null;
     const { interview, candidateName } = seen;
 
-    const now = new Date();
-    // A repeat request inside the quiet window keeps the latest note but tells
-    // nobody again, so a candidate cannot flood the hiring team with notifications.
-    const alreadyAsked =
-      interview.rescheduleRequestedAt !== null &&
-      now.getTime() - interview.rescheduleRequestedAt.getTime() < RESCHEDULE_REQUEST_QUIET_MS;
-    await tx
-      .update(interviews)
-      .set({
-        ...(alreadyAsked ? {} : { rescheduleRequestedAt: now }),
-        rescheduleRequestNote: note,
-        candidateConfirmedAt: null,
-      })
-      .where(eq(interviews.id, interview.id));
-    if (alreadyAsked) return interview;
-
-    const people = await loadInterviewPeople({
-      workspaceId: session.workspaceId,
-      interviewId: interview.id,
-      database: tx,
-    });
-    const team = await tx
-      .select({ userId: jobHiringTeam.userId })
-      .from(jobHiringTeam)
-      .where(
-        and(
-          eq(jobHiringTeam.workspaceId, session.workspaceId),
-          eq(jobHiringTeam.jobId, interview.jobId),
-          inArray(jobHiringTeam.role, ["recruiter", "hiring_manager"]),
-        ),
-      );
-    const recipients = [...new Set([...people.map((p) => p.userId), ...team.map((m) => m.userId)])];
-    await notify(
-      {
-        workspaceId: session.workspaceId,
-        actorUserId: null,
-        surface: "portal",
-        event: {
-          kind: "team",
-          type: "interview.update",
-          applicationId: interview.applicationId,
-          audience: { members: recipients },
-          panel: people.map((p) => p.userId),
-        },
-        notificationType: "interview.reschedule_requested",
-        title: `${candidateName} asked to reschedule`,
-        body: note,
-        href: `/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}`,
-        metadata: { interviewId: interview.id },
-        copy: {
-          key: "interviewRescheduleRequested",
-          values: { candidateName, job: interview.title ?? "" },
-        },
-        dedupeKey: `interview-reschedule-request:${interview.id}:${now.getTime()}`,
-      },
-      tx,
-    );
-    await tx.insert(activityEvents).values({
-      workspaceId: session.workspaceId,
-      actorId: null,
-      entityType: "application",
-      entityId: interview.applicationId,
-      type: "interview.reschedule_requested",
-      metadata: { interviewId: interview.id, via: "portal", note },
-    });
+    await askToReschedule(tx, { interview, candidateName, note, via: "portal" });
     return interview;
   });
   if (!requested) return { ok: false, error: t("changed"), stale: true };

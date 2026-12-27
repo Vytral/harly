@@ -2,8 +2,7 @@ import "server-only";
 
 import { Output, generateText } from "ai";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import {
   interviewNotesSummarySchema,
@@ -44,7 +43,7 @@ export async function summarizeInterviewNotesWithAI(
   );
   const notes = redactForAi(input.rawNotes, candidate.identity, anonymize);
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "summarize_notes" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the interview notes"),
     prompt:
       `Structure these interview notes.\n\n` +
@@ -60,14 +59,6 @@ export async function summarizeInterviewNotesWithAI(
     }),
   });
 
-  recordAiUsage({
-    workspaceId: config.healthWorkspaceId,
-    surface: "summarize_notes",
-    provider: config.provider,
-    modelId: config.modelId,
-    promptTokens: result.usage.inputTokens ?? 0,
-    completionTokens: result.usage.outputTokens ?? 0,
-  });
 
   const output = result.output;
   if (!output) throw new Error("AI returned no interview summary.");

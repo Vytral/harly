@@ -162,7 +162,9 @@
     "duration": "Dauer",
     "join": "Am Meeting teilnehmen",
     "details": "Details zum Interview",
-    "message": "Nachricht von {company}"
+    "message": "Nachricht von {company}",
+    "manage": "Interview ändern oder absagen",
+    "rebook": "Neuen Termin wählen"
   },
   "signatureInvitation": {
     "subject": "{company} bittet dich, {document} zu unterschreiben",
@@ -285,6 +287,12 @@
       "subject": "Dein neuer Anmeldelink für {company}",
       "heading": "Hier ist dein neuer Link",
       "body": "Du hast einen neuen Link angefordert, um deine Bewerbung bei {company} anzusehen. Falls nicht, kannst du diese E-Mail ignorieren."
+    },
+    "resumeDraft": {
+      "subject": "Setze deine Bewerbung für {job} fort",
+      "heading": "Schließe deine Bewerbung ab",
+      "body": "Jemand, wahrscheinlich du, hat einen Bewerbungsentwurf für {job} bei {company} gespeichert. Der Link funktioniert einmal. Wir behalten den Entwurf bis zum {date} und löschen ihn dann. An das Unternehmen wurde nichts gesendet. Wenn du das nicht warst, ignoriere diese E-Mail.",
+      "button": "Bewerbung fortsetzen"
     }
   },
   "teamDigest": {
@@ -366,6 +374,10 @@
       "webhook_received": "Webhook empfangen",
       "criteria_published": "Bewertungskriterien veröffentlicht",
       "interview_booked": "Interview selbst gebucht",
+      "interview_candidate_moved": "Interview selbst verschoben",
+      "interview_candidate_canceled": "Interview selbst abgesagt",
+      "ai_budget_threshold": "KI-Token-Limit fast oder ganz ausgeschöpft",
+      "bulk_stopped": "Sammelaktion von der Administration gestoppt",
       "bulk_completed": "Sammelaktion abgeschlossen",
       "import_finished": "Import abgeschlossen",
       "interview_times_needed": "Interviewtermine benötigt",
