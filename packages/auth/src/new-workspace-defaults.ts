@@ -18,7 +18,4 @@ export const NEW_WORKSPACE_SETTINGS = {
   candidateMessagesEnabled: true,
   // Candidates can withdraw their own application from the portal.
   candidateWithdrawEnabled: true,
-  // Nobody who owes feedback sees the others' or the automatic score first,
-  // decision makers included.
-  blindFeedbackStrict: true,
 } as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;

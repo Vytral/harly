@@ -31,6 +31,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Saved views can be shared with the team, duplicated and set as your default, and now cover Tasks and Talent pool. A shared view never shows more than its reader could already see.
 - Per-job scoring criteria, with drafts, versions, private criteria, suggestions and a preview on past or made-up applications.
 - Evaluations show the evidence behind each criterion. A person can confirm or change a verdict with a note, and the reviewed score appears next to the automatic one.
+- Scorecards can rate each of the job's published criteria, with evidence and "did not assess". Existing scorecards stay as they are.
+- Strict blind feedback, in Settings > Hiring process: people who can edit the job do not see others' feedback nor the automatic score either while they owe theirs. Off until you choose it.
 - Re-evaluate a job's applications after publishing criteria, with an estimate, progress, pause, resume and cancel. Publishing never starts it.
 - Warnings when a resume or an answer contains instructions to an AI, hidden characters or keyword stuffing. They do not change the score.
 
@@ -68,6 +70,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Every score is shown with its evidence coverage as a separate figure, also in the API, MCP, webhooks and automations. Below half of the criteria weight there is no score, and the reason is given. Missing information is never counted against a candidate.
 - With published criteria, a verdict is kept only if its quote supports it. This usually adds one AI request per evaluation.
 - Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
+- "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
 - Imports no longer start automations or webhooks unless you turn that on for the import.
 - A talent pool consent that is still valid postpones automatic anonymization.
