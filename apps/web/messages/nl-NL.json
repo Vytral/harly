@@ -1116,6 +1116,12 @@
       "consent": "Ik bevestig dat dit mijn handtekening is en ga ermee akkoord dit aanbod elektronisch te ondertekenen.",
       "signing": "Ondertekenen…",
       "sign": "Aanbod ondertekenen"
+    },
+    "expectation": {
+      "nextHeading": "Wat er nu gebeurt",
+      "whenHeading": "Wanneer je iets hoort",
+      "expectBy": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}. Je hoort naar verwachting uiterlijk {date} iets.",
+      "stillOpen": "Je sollicitatie staat nog open. Nieuws verschijnt op deze pagina."
     }
   },
   "accessTwoFactor": {
@@ -8344,6 +8350,17 @@
         "confirmAndEmail": "Verplaatsen en mailen",
         "moving": "Bezig met verplaatsen…"
       },
+      "CandidateStageFields": {
+        "nextStepLabel": "Wat de kandidaat leest",
+        "nextStepHelp": "Staat onder de voortgang als wat er nu gebeurt. Laat leeg om niets toe te voegen.",
+        "daysLabel": "Reageren binnen",
+        "daysUnit": "dagen",
+        "daysHelp": "Kandidaten horen dat ze zoveel dagen na het bereiken van de fase nieuws kunnen verwachten. Leeg gebruikt de standaard van het portaal, als die is ingesteld. In aanbodfasen verschijnt dit nadat op het aanbod is gereageerd.",
+        "useTimeLimit": "Tijdslimiet overnemen ({days})",
+        "previewLabel": "Voorbeeld voor de kandidaat",
+        "previewNothing": "Kandidaten zien geen extra tekst en geen datum.",
+        "previewStatusHidden": "Het portaal verbergt de sollicitatiestatus, dus kandidaten zien hier niets van."
+      },
       "paging": {
         "searchLabel": "Kandidaten zoeken",
         "searchPlaceholder": "Kandidaten zoeken…",
@@ -9767,7 +9784,11 @@
         "showStatusDescription": "Kandidaten zien in welke fase van de pipeline ze zitten, zoals \"Screening\" of \"Gesprek\".",
         "showTeamTitle": "Wervingsteam tonen",
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
-        "noSignInMethods": "Geen"
+        "noSignInMethods": "Geen",
+        "responseDaysTitle": "Standaard reactietijd (dagen)",
+        "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
+        "responseDaysSaved": "Reactietijd opgeslagen",
+        "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12705,7 +12726,7 @@
         "hiredBody": "Gefeliciteerd. {org} neemt contact met je op over je startdatum en onboarding.",
         "rejectedLabel": "Niet geselecteerd",
         "rejectedHeadline": "Je sollicitatie gaat niet verder",
-        "rejectedBody": "Bedankt voor je tijd. {org} heeft besloten deze sollicitatie niet verder te zetten. Je profiel blijft bewaard voor toekomstige functies.",
+        "rejectedBody": "Bedankt voor je tijd. {org} heeft besloten niet verder te gaan met deze sollicitatie.",
         "withdrawnLabel": "Ingetrokken",
         "withdrawnHeadline": "Sollicitatie ingetrokken",
         "withdrawnBody": "Deze sollicitatie is gesloten. Je kunt nog steeds solliciteren op andere open vacatures.",
@@ -12722,7 +12743,8 @@
         "appliedBody": "{org} heeft je sollicitatie ontvangen en beoordeelt die. Je hoort het hier en per e-mail.",
         "screeningBody": "{org} bekijkt je sollicitatie nu in meer detail. Je hoort het hier en per e-mail.",
         "interviewBody": "Je zit in de gespreksfase. {org} neemt contact met je op om het volgende gesprek te plannen of je op de hoogte te brengen.",
-        "offerBody": "{org} heeft je een aanbieding gestuurd. Lees die hieronder en reageer wanneer je er klaar voor bent."
+        "offerBody": "{org} heeft je een aanbieding gestuurd. Lees die hieronder en reageer wanneer je er klaar voor bent.",
+        "closedJobBody": "Voor deze functie kan niet meer worden gesolliciteerd. Je eigen sollicitatie bij {org} staat nog open."
       }
     },
     "careerPage": {
@@ -13564,6 +13586,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} heeft gevraagd om te verzetten",
         "body": "Die kan niet naar het gesprek voor {job}."
+      },
+      "candidateResponseOverdue": {
+        "title": "Reactiedatum verstreken: {name}",
+        "body": "De datum die de kandidaat voor {job} kreeg, is verstreken."
       }
     },
     "onboarding": {

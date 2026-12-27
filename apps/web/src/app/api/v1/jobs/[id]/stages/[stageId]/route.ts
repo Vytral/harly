@@ -30,6 +30,8 @@ export const PATCH = withApi(
           name: values.name,
           color: values.color,
           slaDays: values.slaDays,
+          candidateNextStep: values.candidateNextStep,
+          candidateResponseDays: values.candidateResponseDays,
           kind: values.kind,
           emailConfig: parseStageEmailConfig(values.emailConfig),
         },

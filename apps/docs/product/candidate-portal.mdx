@@ -67,6 +67,40 @@ data. It is optional and disabled until you enable it.
 | Request data export | Privacy controls |
 | Request account deletion | Privacy controls |
 
+## What happens next, and by when
+
+The application page, and the dashboard when nothing is waiting on the
+candidate, can say two things under the progress bar. Both are off until you
+write or set something, so upgrading changes neither.
+
+- **What happens next**: the text in **What the candidate reads** for the
+  stage, set in **Edit stages** on the job.
+- **When you'll hear**: "usually replies within N days. Expect news by
+  Tue, Jan 14". N is the stage's **Reply within**, or else **Default response
+  time (days)** in **Settings → Candidate portal**. The date counts calendar
+  days from when the candidate's current step began, in their time zone. The
+  stage time limit (SLA) is internal and never shown.
+
+The stage editor previews what a candidate entering the stage today would read.
+
+When the date passes, the candidate sees that the application is still open,
+with no date. They are not told it is late. The application owner, or the
+hiring team when there is no owner, gets one in-app notice instead. It needs the
+`candidate-care` scheduled job.
+
+No date or next step is shown when:
+
+- **Show application status** is off;
+- the application was hired, rejected or withdrawn;
+- an offer is waiting for the candidate's answer;
+- the job no longer takes applications. The portal then says so, and that the
+  candidate's own application is still open;
+- history does not record when the step began, as can happen with imported
+  applications past the first stage.
+
+While a rejection email is held back, the candidate sees exactly what they would
+see with the application still in progress.
+
 ## Privacy controls for candidates
 
 The portal exposes the privacy controls you have configured in

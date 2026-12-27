@@ -1,4 +1,6 @@
 import { emailRuleSection } from "./email-rule.fields";
+import { candidateNextStepSection } from "./candidate-next-step.fields";
+import { candidateResponseDaysSection } from "./candidate-response-days.fields";
 import { emailSection } from "./email.fields";
 import type { StageSection } from "./fields-types";
 import { publicNameSection } from "./public-name.fields";
@@ -10,7 +12,14 @@ export type { StageSection, StageSectionProps } from "./fields-types";
  * The stage settings a row of the stage editor shows below name, colour and
  * kind. How to add one, and the shared save contract: `./settings.ts`.
  */
-export const jobStageSections: readonly StageSection[] = [emailSection, emailRuleSection, publicNameSection, slaSection];
+export const jobStageSections: readonly StageSection[] = [
+  emailSection,
+  emailRuleSection,
+  publicNameSection,
+  slaSection,
+  candidateNextStepSection,
+  candidateResponseDaysSection,
+];
 
 export function visibleStageSections(region: StageSection["region"], stage: Parameters<NonNullable<StageSection["isVisible"]>>[0]) {
   return jobStageSections

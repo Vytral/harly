@@ -1116,6 +1116,12 @@
       "consent": "I confirm this is my signature and agree to sign this offer electronically.",
       "signing": "Signing…",
       "sign": "Sign offer"
+    },
+    "expectation": {
+      "nextHeading": "What happens next",
+      "whenHeading": "When you'll hear",
+      "expectBy": "{company} usually replies within {days, plural, one {# day} other {# days}}. Expect news by {date}.",
+      "stillOpen": "Your application is still open. Any update will appear on this page."
     }
   },
   "accessTwoFactor": {
@@ -8475,6 +8481,17 @@
         "confirmAndEmail": "Move and email",
         "moving": "Moving…"
       },
+      "CandidateStageFields": {
+        "nextStepLabel": "What the candidate reads",
+        "nextStepHelp": "Shown under their progress as what happens next. Leave it empty to add nothing.",
+        "daysLabel": "Reply within",
+        "daysUnit": "days",
+        "daysHelp": "Candidates are told to expect news this many days after entering the stage. Empty uses the portal default, if one is set. Offer stages show it once the offer is answered.",
+        "useTimeLimit": "Use the time limit ({days})",
+        "previewLabel": "Candidate preview",
+        "previewNothing": "Candidates see no extra text and no date.",
+        "previewStatusHidden": "The portal hides application status, so candidates see none of this."
+      },
       "paging": {
         "searchLabel": "Search candidates",
         "searchPlaceholder": "Search candidates…",
@@ -9898,7 +9915,11 @@
         "showStatusDescription": "Candidates can see which pipeline stage they are in, such as \"Screening\" or \"Interview\".",
         "showTeamTitle": "Show hiring team",
         "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy.",
-        "noSignInMethods": "None"
+        "noSignInMethods": "None",
+        "responseDaysTitle": "Default response time (days)",
+        "responseDaysDescription": "Candidates are told to expect news within this time, unless a stage sets its own. Leave empty to promise nothing.",
+        "responseDaysSaved": "Response time saved",
+        "responseDaysInvalid": "Enter a whole number of days from 1 to 365."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12705,7 +12726,7 @@
         "hiredBody": "Congratulations. {org} will be in touch about your start date and onboarding.",
         "rejectedLabel": "Not selected",
         "rejectedHeadline": "Not moving forward",
-        "rejectedBody": "Thank you for your time. {org} decided not to continue with this application. Your profile stays on file for future roles.",
+        "rejectedBody": "Thank you for your time. {org} decided not to continue with this application.",
         "withdrawnLabel": "Withdrawn",
         "withdrawnHeadline": "Application withdrawn",
         "withdrawnBody": "This application is closed. You can still apply to other open roles.",
@@ -12722,7 +12743,8 @@
         "appliedBody": "{org} has your application and is reviewing it. You'll hear back here and by email.",
         "screeningBody": "{org} is looking at your application in more detail. You'll hear back here and by email.",
         "interviewBody": "You're in the interviews. {org} will be in touch to schedule the next conversation or share an update.",
-        "offerBody": "{org} has sent you an offer. Read it below and reply when you're ready."
+        "offerBody": "{org} has sent you an offer. Read it below and reply when you're ready.",
+        "closedJobBody": "This role is no longer accepting new applications. Your own application with {org} is still open."
       }
     },
     "careerPage": {
@@ -13564,6 +13586,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} asked to reschedule",
         "body": "They can't make the {job} interview."
+      },
+      "candidateResponseOverdue": {
+        "title": "Response date passed: {name}",
+        "body": "The date given to the candidate for {job} has passed."
       }
     },
     "onboarding": {

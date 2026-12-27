@@ -264,9 +264,12 @@ describe.skipIf(!runPipelineIntegration)("automations and a delayed rejection (d
 
       it("writes to a teammate at once", async () => {
         const target = await rejected();
-        const before = (await emailsTo(teammate)).length;
-        await go(await start(target, [email({ toEmail: teammate })]));
-        expect(await emailsTo(teammate)).toHaveLength(before + 1);
+        const runId = await start(target, [email({ toEmail: teammate })]);
+        await go(runId);
+        // These workflows stay live, and other suites run the cron over the whole
+        // database: count only what this run sent.
+        const mine = (await emailsTo(teammate)).filter((row) => row.dedupeKey?.includes(runId));
+        expect(mine).toHaveLength(1);
       });
 
       it("behaves as before when the rejection is not delayed", async () => {

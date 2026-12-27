@@ -12,6 +12,7 @@ import {
   savePortalOAuthAction,
   disconnectPortalOAuthAction,
   savePortalUiOptionsAction,
+  saveCandidateResponseDaysAction,
 } from "@/features/workspaces/portal-settings-actions";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -270,6 +271,7 @@ export function CandidatePortalCard({
   appUrl,
   showApplicationStatus,
   showHiringTeam,
+  responseDays,
   authConfig,
   authRequirements,
 }: {
@@ -287,6 +289,7 @@ export function CandidatePortalCard({
   appUrl: string;
   showApplicationStatus: boolean;
   showHiringTeam: boolean;
+  responseDays: number | null;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
   const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
@@ -505,10 +508,65 @@ export function CandidatePortalCard({
                 />
               }
             />
+            <ResponseDaysRow saved={responseDays} disabled={!canEdit || !optimisticStatus} />
           </SettingRows>
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The response time told to candidates. Empty tells them nothing. */
+function ResponseDaysRow({ saved, disabled }: { saved: number | null; disabled: boolean }) {
+  const t = useTranslations("features.workspaces.candidatePortalCard");
+  const router = useRouter();
+  const [draft, setDraft] = useState(saved?.toString() ?? "");
+  const [saving, startSave] = useSafeToggle();
+
+  function commit() {
+    const raw = draft.trim();
+    const next = raw === "" ? null : Number(raw);
+    if (next === saved) return;
+    startSave(async () => {
+      const result = await saveCandidateResponseDaysAction(next);
+      if (!result.ok) {
+        setDraft(saved?.toString() ?? "");
+        toast.error(result.error ?? t("updateFailed"));
+        return;
+      }
+      toast.success(t("responseDaysSaved"));
+      router.refresh();
+    }, () => setDraft(saved?.toString() ?? ""));
+  }
+
+  return (
+    <SettingRow
+      htmlFor="portal-response-days"
+      descriptionId="portal-response-days-desc"
+      title={t("responseDaysTitle")}
+      description={t("responseDaysDescription")}
+      control={
+        <Input
+          id="portal-response-days"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={365}
+          aria-describedby="portal-response-days-desc"
+          value={draft}
+          disabled={disabled || saving}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commit();
+            }
+          }}
+          className="h-9 w-24"
+        />
+      }
+    />
   );
 }
 

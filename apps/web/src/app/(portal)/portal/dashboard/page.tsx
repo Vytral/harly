@@ -18,6 +18,7 @@ import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
+import { loadCandidateExpectations } from "@/features/portal/expectations-data";
 import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
 import { PortalMoreTasks, PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
@@ -115,6 +116,15 @@ export default async function PortalDashboardPage() {
   }
 
   const tProgress = await getTranslations("labels.portal.applicationProgress");
+  const expectation =
+    primary && !tasks[0]
+      ? (
+          await loadCandidateExpectations(session, [primary], (row) => ({
+            shown: row.offerShown,
+            pending: row.offerPending,
+          }))
+        ).get(primary.id)
+      : undefined;
   const waiting: PortalNextStepData | null = primary
     ? (() => {
         const progress = portalApplicationProgress({
@@ -127,10 +137,12 @@ export default async function PortalDashboardPage() {
           }),
           status: primary.status,
           showStages,
+          jobClosed: primary.jobStatus !== "open",
           orgName,
         }, tProgress);
         return {
           kind: "waiting",
+          expectation: expectation ? { ...expectation, now: new Date() } : null,
           headline: primary.status === "active" ? t("waitingTitle") : progress.headline,
           body:
             primary.status === "active"

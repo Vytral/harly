@@ -2,6 +2,8 @@ import type { jobStages } from "@harly/db";
 
 import type { StageEmailSetting } from "@/features/comms/policy";
 
+import { candidateNextStepSetting } from "./candidate-next-step";
+import { candidateResponseDaysSetting } from "./candidate-response-days";
 import { emailSetting, type StageEmailConfig } from "./email";
 import { emailRuleSetting, type StageEmailRuleChange } from "./email-rule";
 import { publicNameSetting } from "./public-name";
@@ -18,7 +20,14 @@ import { slaSetting } from "./sla";
  * fields to `./index.ts`, and the column to `features/pipeline/stage-copy.ts`.
  * The public API patch (`features/pipeline/service.ts`) is opt-in.
  */
-export const stageSettings = [emailSetting, emailRuleSetting, publicNameSetting, slaSetting] as const;
+export const stageSettings = [
+  emailSetting,
+  emailRuleSetting,
+  publicNameSetting,
+  slaSetting,
+  candidateNextStepSetting,
+  candidateResponseDaysSetting,
+] as const;
 
 /** What the editor holds for each section. */
 export type StageSettingValues = {
@@ -26,6 +35,8 @@ export type StageSettingValues = {
   emailMode: StageEmailSetting | null;
   publicName: string | null;
   slaDays: number | null;
+  candidateNextStep: string | null;
+  candidateResponseDays: number | null;
 };
 
 /** What one save may change. */
@@ -34,6 +45,8 @@ export type StageSettingPatch = {
   emailMode?: StageEmailRuleChange;
   publicName?: string | null;
   slaDays?: number | null;
+  candidateNextStep?: string | null;
+  candidateResponseDays?: number | null;
 };
 
 type Key = keyof StageSettingValues;
@@ -54,6 +67,8 @@ export function stageSettingInputShape() {
     emailMode: (typeof emailRuleSetting)["input"];
     publicName: (typeof publicNameSetting)["input"];
     slaDays: (typeof slaSetting)["input"];
+    candidateNextStep: (typeof candidateNextStepSetting)["input"];
+    candidateResponseDays: (typeof candidateResponseDaysSetting)["input"];
   };
 }
 

@@ -1116,6 +1116,12 @@
       "consent": "Ich bestätige, dass dies meine Unterschrift ist, und stimme zu, dieses Angebot elektronisch zu unterschreiben.",
       "signing": "Wird unterschrieben…",
       "sign": "Angebot unterschreiben"
+    },
+    "expectation": {
+      "nextHeading": "So geht es weiter",
+      "whenHeading": "Wann du Neues hörst",
+      "expectBy": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}. Neuigkeiten kommen voraussichtlich bis {date}.",
+      "stillOpen": "Deine Bewerbung ist weiterhin offen. Neuigkeiten erscheinen auf dieser Seite."
     }
   },
   "accessTwoFactor": {
@@ -8344,6 +8350,17 @@
         "confirmAndEmail": "Verschieben und E-Mail senden",
         "moving": "Wird verschoben…"
       },
+      "CandidateStageFields": {
+        "nextStepLabel": "Was Kandidaten lesen",
+        "nextStepHelp": "Erscheint unter dem Fortschritt als nächster Schritt. Leer lassen, um nichts hinzuzufügen.",
+        "daysLabel": "Antwort innerhalb von",
+        "daysUnit": "Tagen",
+        "daysHelp": "Kandidaten erfahren, dass sie so viele Tage nach Eintritt in die Phase Neues erwarten können. Leer nutzt die Portalvorgabe, falls gesetzt. In Angebotsphasen erscheint es, sobald das Angebot beantwortet ist.",
+        "useTimeLimit": "Zeitlimit übernehmen ({days})",
+        "previewLabel": "Vorschau für Kandidaten",
+        "previewNothing": "Kandidaten sehen weder zusätzlichen Text noch ein Datum.",
+        "previewStatusHidden": "Das Portal blendet den Bewerbungsstatus aus, Kandidaten sehen nichts davon."
+      },
       "paging": {
         "searchLabel": "Kandidaten suchen",
         "searchPlaceholder": "Kandidaten suchen…",
@@ -9767,7 +9784,11 @@
         "showStatusDescription": "Kandidaten sehen, in welcher Phase der Pipeline sie sich befinden, zum Beispiel „Screening“ oder „Vorstellungsgespräch“.",
         "showTeamTitle": "Einstellungsteam anzeigen",
         "showTeamDescription": "Zeigt Kandidaten Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
-        "noSignInMethods": "Keine"
+        "noSignInMethods": "Keine",
+        "responseDaysTitle": "Standard-Antwortzeit (Tage)",
+        "responseDaysDescription": "Kandidaten erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
+        "responseDaysSaved": "Antwortzeit gespeichert",
+        "responseDaysInvalid": "Gib eine ganze Zahl von 1 bis 365 Tagen ein."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12705,7 +12726,7 @@
         "hiredBody": "Herzlichen Glückwunsch. {org} meldet sich wegen deines Starttermins und des Onboardings bei dir.",
         "rejectedLabel": "Nicht ausgewählt",
         "rejectedHeadline": "Nicht weiter im Verfahren",
-        "rejectedBody": "Vielen Dank für deine Zeit. {org} hat sich entschieden, diese Bewerbung nicht weiterzuverfolgen. Dein Profil bleibt für künftige Stellen gespeichert.",
+        "rejectedBody": "Danke für deine Zeit. {org} hat entschieden, diese Bewerbung nicht weiterzuverfolgen.",
         "withdrawnLabel": "Zurückgezogen",
         "withdrawnHeadline": "Bewerbung zurückgezogen",
         "withdrawnBody": "Diese Bewerbung ist abgeschlossen. Du kannst dich weiterhin auf andere offene Stellen bewerben.",
@@ -12722,7 +12743,8 @@
         "appliedBody": "{org} hat deine Bewerbung erhalten und prüft sie. Du hörst von uns hier im Portal und per E-Mail.",
         "screeningBody": "{org} sieht sich deine Bewerbung genauer an. Du hörst von uns hier im Portal und per E-Mail.",
         "interviewBody": "Du bist im Interviewprozess. {org} meldet sich, um das nächste Gespräch zu vereinbaren oder dich über den Stand zu informieren.",
-        "offerBody": "{org} hat dir ein Angebot geschickt. Lies es unten und antworte, wenn du so weit bist."
+        "offerBody": "{org} hat dir ein Angebot geschickt. Lies es unten und antworte, wenn du so weit bist.",
+        "closedJobBody": "Für diese Stelle werden keine neuen Bewerbungen mehr angenommen. Deine Bewerbung bei {org} ist weiterhin offen."
       }
     },
     "careerPage": {
@@ -13564,6 +13586,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} bat um einen neuen Termin",
         "body": "Er oder sie kann nicht am Interview für {job} teilnehmen."
+      },
+      "candidateResponseOverdue": {
+        "title": "Antworttermin verstrichen: {name}",
+        "body": "Der dem Kandidaten genannte Termin für {job} ist verstrichen."
       }
     },
     "onboarding": {
