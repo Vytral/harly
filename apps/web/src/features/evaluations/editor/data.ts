@@ -14,6 +14,8 @@ import {
 } from "@harly/db";
 
 import { listJobOptions } from "@/features/jobs/data";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   requireApplicationPermission,
   requireJobPermission,
@@ -51,7 +53,7 @@ export type PreviewApplication = {
 };
 
 export async function listPreviewApplications(jobId: string): Promise<PreviewApplication[]> {
-  const { organization } = await requireJobPermission("jobs:edit", jobId);
+  const { organization, user } = await requireJobPermission("jobs:edit", jobId);
   await requireJobPermission("candidates:view", jobId);
   const rows = await db
     .select({
@@ -85,15 +87,23 @@ export async function listPreviewApplications(jobId: string): Promise<PreviewApp
     if (chosen.size >= PREVIEW_LIMIT) break;
     chosen.add(row);
   }
-  return [...chosen].slice(0, PREVIEW_LIMIT).map((row) => ({
+  const picked = [...chosen].slice(0, PREVIEW_LIMIT);
+  const hidden = await previewHidden(organization.id, user.id, picked.map((row) => row.applicationId));
+  return picked.map((row) => ({
     applicationId: row.applicationId,
     name: `${row.firstName} ${row.lastName}`.trim(),
     status: row.status,
     stage: row.stage,
-    score: row.score,
-    coverage: row.version === null ? null : row.coverage,
+    score: hidden.has(row.applicationId) ? null : row.score,
+    coverage: row.version === null || hidden.has(row.applicationId) ? null : row.coverage,
     version: row.version,
   }));
+}
+
+/** Strict blind review applies to the people who edit criteria too. */
+async function previewHidden(workspaceId: string, userId: string, applicationIds: string[]) {
+  const { permissions } = await resolveSearchActor();
+  return hiddenScoreApplicationIds({ workspaceId, userId, permissions }, applicationIds);
 }
 
 export type PreviewTarget = { applicationId: string } | { sampleText: string };
@@ -136,6 +146,8 @@ export async function previewEvaluation(
   const { organization, user } = await requireJobPermission("jobs:edit", jobId);
   if ("applicationId" in target) {
     await requireApplicationPermission("candidates:view", target.applicationId);
+    const hidden = await previewHidden(organization.id, user.id, [target.applicationId]);
+    if (hidden.size > 0) throw new CriteriaError("forbidden");
   }
   if (engine === "ai") {
     await enforceRateLimit(`ai:criteria-preview:${user.id}`, { limit: 20, windowMs: 10 * 60_000 });
