@@ -75,6 +75,19 @@ async function cancelInterview(world: World) {
   await settle();
 }
 
+/** The recruiter retires the step the application was in, or was rejected from. */
+async function archiveStep(world: World, from = "interview", into = "screening") {
+  const { archiveStage } = await import("@/features/pipeline/stage-lifecycle");
+  const stageId = (kind: string) => [...world.labels].find(([, label]) => label === `job stage ${kind}`)![0];
+  await archiveStage({
+    workspaceId: world.workspaceId,
+    jobId: world.ids.job,
+    actorUserId: world.userId,
+    stageId: stageId(from),
+    mergeIntoStageId: stageId(into),
+  });
+}
+
 export const variants: Variant[] = [
   { name: "held by hours", rejected: (world) => reject(world), told: true, phases: TOLD },
   {
@@ -143,6 +156,31 @@ export const variants: Variant[] = [
     },
     told: true,
     phases: ["held", "before", "after"],
+  },
+  {
+    name: "stage archived while held",
+    active: (world) => archiveStep(world),
+    rejected: async (world) => {
+      await reject(world);
+      await archiveStep(world);
+    },
+    told: true,
+    phases: ["held", "before", "after"],
+  },
+  {
+    // The step it moved into is retired too.
+    name: "stage archived twice while held",
+    active: async (world) => {
+      await archiveStep(world);
+      await archiveStep(world, "screening", "applied");
+    },
+    rejected: async (world) => {
+      await reject(world);
+      await archiveStep(world);
+      await archiveStep(world, "screening", "applied");
+    },
+    told: true,
+    phases: ["held", "after"],
   },
   {
     name: "second application",
