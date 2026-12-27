@@ -696,18 +696,20 @@ export type InboxItem = InboxEntry;
 const TASKS_SHOWN = 6;
 
 /**
- * My open tasks (pending or in progress): the total and the first few by
- * priority, then due date. "Today" is the viewer's.
+ * My open tasks (pending or in progress): the total, how many are overdue or
+ * due today, and the first few by priority, then due date. "Today" is the
+ * viewer's.
  */
 export const getMyDashboardTasks = cache(async () => {
   const actor = await widgetActor();
-  if (!actorHasPermission(actor, "tasks:read")) return { total: 0, items: [] };
+  if (!actorHasPermission(actor, "tasks:read")) return { total: 0, dueNow: 0, items: [] };
   const { organization: workspace, user: currentUser } = await getWorkspaceContext();
   const today = localDateKey(new Date(), await personTimeZone(workspace.id, currentUser.id));
   const mine = { q: "", owner: ["me"], priority: [], status: ["pending" as const, "in_progress" as const], due: [], kind: [] };
 
-  const [total, rows] = await Promise.all([
+  const [total, dueNow, rows] = await Promise.all([
     countTasks(actor, mine, today),
+    countTasks(actor, { ...mine, due: ["overdue" as const, "today" as const] }, today),
     db
       .select({
         id: tasks.id,
@@ -755,6 +757,7 @@ export const getMyDashboardTasks = cache(async () => {
 
   return {
     total,
+    dueNow,
     items: rows.map((r) => ({
       id: r.id,
       title: r.title,
