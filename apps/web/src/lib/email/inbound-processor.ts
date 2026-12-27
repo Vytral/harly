@@ -11,6 +11,11 @@ import {
   mailAttachments,
 } from "@harly/db";
 
+import {
+  afterInboundCandidateMessage,
+  onInboundCandidateMessage,
+  type InboundCandidateMessage,
+} from "@/features/candidate-messages/inbound";
 import { createLogger } from "@/lib/logger";
 import { validateMailboxAttachment } from "@/lib/mailbox/attachments";
 import { storage } from "@/lib/storage";
@@ -303,6 +308,19 @@ export async function processInboundEmail(
       body: textBody,
       createdAt: email.receivedAt,
     });
+  const inbound = (messageRowId: string, threadId: string): InboundCandidateMessage | null =>
+    candidateId
+      ? {
+          workspaceId,
+          candidateId,
+          applicationId,
+          threadId,
+          messageId: messageRowId,
+          channel: "provider",
+          receivedAt: email.receivedAt,
+          alreadyRead: false,
+        }
+      : null;
   const inserted = await insertCanonicalMessage({
     workspaceId,
     source: "legacy-webhook",
@@ -318,7 +336,16 @@ export async function processInboundEmail(
     fromEmail: email.from,
     toEmails: email.to,
     textBody,
+    ...(candidateId
+      ? {
+          onStored: (tx, stored) =>
+            onInboundCandidateMessage(inbound(stored.id, stored.threadId)!, tx),
+        }
+      : {}),
   });
+  // Before the attachments: if storing them fails, the retry finds a duplicate.
+  const message = inbound(inserted.messageId, inserted.threadId);
+  if (message && !inserted.duplicate) await afterInboundCandidateMessage(message);
 
   const attachmentScope = applicationId ?? candidateId ?? "unlinked";
   await persistInboundAttachments({
