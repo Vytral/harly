@@ -1251,16 +1251,16 @@
       "failed": "Niet geteld: {list}. Laad de pagina opnieuw om het nog eens te proberen.",
       "stalledList": "Tonen wie vastzit",
       "rows": {
-        "review": "te beoordelen",
-        "replies": "antwoorden van kandidaten openstaand",
-        "followUps": "follow-ups die nu moeten",
-        "interviews": "gesprekken vandaag",
-        "feedbackOwed": "feedback die je nog moet geven",
-        "feedbackAsked": "gevraagde feedback staat nog open",
-        "stalled": "personen zonder voortgang en zonder follow-up",
-        "offerApprovals": "aanbiedingen om goed te keuren",
-        "jobApprovals": "vacatures om goed te keuren",
-        "tasks": "taken die nu moeten"
+        "review": "{count, plural, one {te beoordelen} other {te beoordelen}}",
+        "replies": "{count, plural, one {antwoord van een kandidaat openstaand} other {antwoorden van kandidaten openstaand}}",
+        "followUps": "{count, plural, one {follow-up die nu moet} other {follow-ups die nu moeten}}",
+        "interviews": "{count, plural, one {gesprek vandaag} other {gesprekken vandaag}}",
+        "feedbackOwed": "{count, plural, one {feedback die je nog moet geven} other {feedback die je nog moet geven}}",
+        "feedbackAsked": "{count, plural, one {gevraagde feedback staat nog open} other {gevraagde feedback staat nog open}}",
+        "stalled": "{count, plural, one {persoon zonder voortgang en zonder follow-up} other {personen zonder voortgang en zonder follow-up}}",
+        "offerApprovals": "{count, plural, one {aanbieding om goed te keuren} other {aanbiedingen om goed te keuren}}",
+        "jobApprovals": "{count, plural, one {vacature om goed te keuren} other {vacatures om goed te keuren}}",
+        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}"
       },
       "actions": {
         "review": "Beoordelen",

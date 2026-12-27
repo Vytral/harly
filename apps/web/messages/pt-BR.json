@@ -1251,16 +1251,16 @@
       "failed": "Não foi possível contar: {list}. Recarregue para tentar de novo.",
       "stalledList": "Ver quem está parado",
       "rows": {
-        "review": "para revisar",
-        "replies": "respostas de candidatos para responder",
-        "followUps": "acompanhamentos pendentes",
-        "interviews": "entrevistas hoje",
-        "feedbackOwed": "feedbacks que você deve",
-        "feedbackAsked": "feedbacks que você pediu, ainda em aberto",
-        "stalled": "pessoas paradas, sem acompanhamento",
-        "offerApprovals": "propostas para aprovar",
-        "jobApprovals": "vagas para aprovar",
-        "tasks": "tarefas pendentes"
+        "review": "{count, plural, one {para revisar} other {para revisar}}",
+        "replies": "{count, plural, one {resposta de candidato para responder} other {respostas de candidatos para responder}}",
+        "followUps": "{count, plural, one {acompanhamento pendente} other {acompanhamentos pendentes}}",
+        "interviews": "{count, plural, one {entrevista hoje} other {entrevistas hoje}}",
+        "feedbackOwed": "{count, plural, one {feedback que você deve} other {feedbacks que você deve}}",
+        "feedbackAsked": "{count, plural, one {feedback que você pediu, ainda em aberto} other {feedbacks que você pediu, ainda em aberto}}",
+        "stalled": "{count, plural, one {pessoa parada, sem acompanhamento} other {pessoas paradas, sem acompanhamento}}",
+        "offerApprovals": "{count, plural, one {proposta para aprovar} other {propostas para aprovar}}",
+        "jobApprovals": "{count, plural, one {vaga para aprovar} other {vagas para aprovar}}",
+        "tasks": "{count, plural, one {tarefa pendente} other {tarefas pendentes}}"
       },
       "actions": {
         "review": "Revisar",

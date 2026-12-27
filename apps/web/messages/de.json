@@ -1251,16 +1251,16 @@
       "failed": "Nicht gezählt: {list}. Lade die Seite neu, um es erneut zu versuchen.",
       "stalledList": "Anzeigen, wer nicht vorankommt",
       "rows": {
-        "review": "zu prüfen",
-        "replies": "Antworten von Kandidaten offen",
-        "followUps": "Follow-ups fällig",
-        "interviews": "Gespräche heute",
-        "feedbackOwed": "Feedbacks, die du noch geben musst",
-        "feedbackAsked": "angefragte Feedbacks noch offen",
-        "stalled": "Personen ohne Fortschritt und ohne Follow-up",
-        "offerApprovals": "Angebote zur Freigabe",
-        "jobApprovals": "Stellen zur Freigabe",
-        "tasks": "fällige Aufgaben"
+        "review": "{count, plural, one {zu prüfen} other {zu prüfen}}",
+        "replies": "{count, plural, one {Antwort eines Kandidaten offen} other {Antworten von Kandidaten offen}}",
+        "followUps": "{count, plural, one {Follow-up fällig} other {Follow-ups fällig}}",
+        "interviews": "{count, plural, one {Gespräch heute} other {Gespräche heute}}",
+        "feedbackOwed": "{count, plural, one {Feedback, das du noch geben musst} other {Feedbacks, die du noch geben musst}}",
+        "feedbackAsked": "{count, plural, one {angefragtes Feedback noch offen} other {angefragte Feedbacks noch offen}}",
+        "stalled": "{count, plural, one {Person ohne Fortschritt und ohne Follow-up} other {Personen ohne Fortschritt und ohne Follow-up}}",
+        "offerApprovals": "{count, plural, one {Angebot zur Freigabe} other {Angebote zur Freigabe}}",
+        "jobApprovals": "{count, plural, one {Stelle zur Freigabe} other {Stellen zur Freigabe}}",
+        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}"
       },
       "actions": {
         "review": "Prüfen",

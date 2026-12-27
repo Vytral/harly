@@ -1251,16 +1251,16 @@
       "failed": "No se pudo contar: {list}. Recarga para intentarlo de nuevo.",
       "stalledList": "Ver quién está estancado",
       "rows": {
-        "review": "por revisar",
-        "replies": "respuestas de candidatos por contestar",
-        "followUps": "seguimientos pendientes",
-        "interviews": "entrevistas hoy",
-        "feedbackOwed": "feedback que debes",
-        "feedbackAsked": "feedback que pediste, sin recibir",
-        "stalled": "personas estancadas, sin seguimiento",
-        "offerApprovals": "ofertas por aprobar",
-        "jobApprovals": "puestos por aprobar",
-        "tasks": "tareas pendientes"
+        "review": "{count, plural, one {por revisar} other {por revisar}}",
+        "replies": "{count, plural, one {respuesta de un candidato por contestar} other {respuestas de candidatos por contestar}}",
+        "followUps": "{count, plural, one {seguimiento pendiente} other {seguimientos pendientes}}",
+        "interviews": "{count, plural, one {entrevista hoy} other {entrevistas hoy}}",
+        "feedbackOwed": "{count, plural, one {feedback que debes} other {feedback que debes}}",
+        "feedbackAsked": "{count, plural, one {feedback que pediste, sin recibir} other {feedback que pediste, sin recibir}}",
+        "stalled": "{count, plural, one {persona estancada, sin seguimiento} other {personas estancadas, sin seguimiento}}",
+        "offerApprovals": "{count, plural, one {oferta por aprobar} other {ofertas por aprobar}}",
+        "jobApprovals": "{count, plural, one {puesto por aprobar} other {puestos por aprobar}}",
+        "tasks": "{count, plural, one {tarea pendiente} other {tareas pendientes}}"
       },
       "actions": {
         "review": "Revisar",

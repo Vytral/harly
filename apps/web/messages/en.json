@@ -1251,16 +1251,16 @@
       "failed": "Could not count: {list}. Reload to try again.",
       "stalledList": "Show who is stalled",
       "rows": {
-        "review": "to review",
-        "replies": "candidate replies to answer",
-        "followUps": "follow-ups due",
-        "interviews": "interviews today",
-        "feedbackOwed": "feedback you owe",
-        "feedbackAsked": "feedback you asked for, still open",
-        "stalled": "stalled people, no follow-up set",
-        "offerApprovals": "offers to approve",
-        "jobApprovals": "jobs to approve",
-        "tasks": "tasks due"
+        "review": "{count, plural, one {to review} other {to review}}",
+        "replies": "{count, plural, one {candidate reply to answer} other {candidate replies to answer}}",
+        "followUps": "{count, plural, one {follow-up due} other {follow-ups due}}",
+        "interviews": "{count, plural, one {interview today} other {interviews today}}",
+        "feedbackOwed": "{count, plural, one {feedback you owe} other {feedback you owe}}",
+        "feedbackAsked": "{count, plural, one {feedback request of yours still open} other {feedback you asked for, still open}}",
+        "stalled": "{count, plural, one {stalled person, no follow-up set} other {stalled people, no follow-up set}}",
+        "offerApprovals": "{count, plural, one {offer to approve} other {offers to approve}}",
+        "jobApprovals": "{count, plural, one {job to approve} other {jobs to approve}}",
+        "tasks": "{count, plural, one {task due} other {tasks due}}"
       },
       "actions": {
         "review": "Review",

@@ -30,7 +30,7 @@ export function MyTodayList({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page text-near-ink">{t("title")}</h1>
+        <h2 className="text-lg font-semibold text-near-ink">{t("title")}</h2>
         <div className="flex flex-wrap gap-2">
           {interviews.length > 0 ? (
             <Button asChild>

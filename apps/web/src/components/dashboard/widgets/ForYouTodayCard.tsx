@@ -49,7 +49,7 @@ export function ForYouTodayCard({ work }: { work: Work }) {
           {work.rows.map((row) => {
             const Icon = ICONS[row.kind];
             const count = `${number.format(row.count)}${row.capped ? "+" : ""}`;
-            const label = t(`rows.${row.kind}`);
+            const label = t(`rows.${row.kind}`, { count: row.count });
             return (
               <li
                 key={row.kind}
@@ -83,7 +83,8 @@ export function ForYouTodayCard({ work }: { work: Work }) {
       {work.failed.length > 0 ? (
         <p role="status" className="px-5 pb-4 pt-2 text-[13px] text-soft-ink">
           {t("failed", {
-            list: new Intl.ListFormat(locale).format(work.failed.map((kind) => t(`rows.${kind}`))),
+            // The kinds, not a number: none was read.
+            list: new Intl.ListFormat(locale).format(work.failed.map((kind) => t(`rows.${kind}`, { count: 2 }))),
           })}
         </p>
       ) : null}

@@ -1251,16 +1251,16 @@
       "failed": "Impossible de compter : {list}. Rechargez pour réessayer.",
       "stalledList": "Voir qui n’avance pas",
       "rows": {
-        "review": "à examiner",
-        "replies": "réponses de candidats à traiter",
-        "followUps": "relances à faire",
-        "interviews": "entretiens aujourd’hui",
-        "feedbackOwed": "avis que vous devez donner",
-        "feedbackAsked": "avis demandés, toujours en attente",
-        "stalled": "personnes sans avancement, sans relance prévue",
-        "offerApprovals": "offres à approuver",
-        "jobApprovals": "postes à approuver",
-        "tasks": "tâches à échéance"
+        "review": "{count, plural, one {à examiner} other {à examiner}}",
+        "replies": "{count, plural, one {réponse d’un candidat à traiter} other {réponses de candidats à traiter}}",
+        "followUps": "{count, plural, one {relance à faire} other {relances à faire}}",
+        "interviews": "{count, plural, one {entretien aujourd’hui} other {entretiens aujourd’hui}}",
+        "feedbackOwed": "{count, plural, one {avis que vous devez donner} other {avis que vous devez donner}}",
+        "feedbackAsked": "{count, plural, one {avis demandé, toujours en attente} other {avis demandés, toujours en attente}}",
+        "stalled": "{count, plural, one {personne sans avancement, sans relance prévue} other {personnes sans avancement, sans relance prévue}}",
+        "offerApprovals": "{count, plural, one {offre à approuver} other {offres à approuver}}",
+        "jobApprovals": "{count, plural, one {poste à approuver} other {postes à approuver}}",
+        "tasks": "{count, plural, one {tâche à échéance} other {tâches à échéance}}"
       },
       "actions": {
         "review": "Examiner",

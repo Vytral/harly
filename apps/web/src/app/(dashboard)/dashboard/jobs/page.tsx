@@ -114,7 +114,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       <div
         role="tablist"
         aria-label={t("view")}
-        className="flex w-fit items-center gap-1.5"
+        className="flex w-fit flex-wrap items-center gap-1.5"
       >
         <Tab href="/dashboard/jobs" active={!isTrash && !isApproval}>
           {t("allJobs")}
@@ -199,7 +199,7 @@ function Tab({
       role="tab"
       aria-selected={active}
       className={cn(
-        "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+        "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
         active
           ? "bg-near-ink text-pure-snow"
           : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",

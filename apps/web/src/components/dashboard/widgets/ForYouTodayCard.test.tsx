@@ -20,6 +20,13 @@ describe("For you today", () => {
     expect(html).not.toContain("Nothing needs you");
   });
 
+  it("uses the singular for one", () => {
+    const html = render(
+      <ForYouTodayCard work={{ available: true, failed: [], rows: [{ kind: "followUps", count: 1, capped: false, href: "/dashboard/tasks" }] }} />,
+    );
+    expect(html).toContain("follow-up due<");
+  });
+
   it("says what belongs here when there is nothing", () => {
     const html = render(<ForYouTodayCard work={{ available: true, failed: [], rows: [] }} />);
     expect(html).toContain("Nothing needs you right now");
