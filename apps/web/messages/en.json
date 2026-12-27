@@ -1357,7 +1357,10 @@
       "signDocumentsBody": "{orgName} needs your signature for {jobTitle}. Read the documents and sign them.",
       "signDocuments": "Review and sign",
       "alsoWaiting": "Also waiting for you",
-      "dueBy": "Due {date}"
+      "dueBy": "Due {date}",
+      "bookingTitle": "Choose your interview time",
+      "bookingBody": "{orgName} invited you to an interview for {jobTitle} ({interview}). Pick the time that suits you.",
+      "chooseTime": "Choose a time"
     },
     "nav": {
       "home": "Home",
