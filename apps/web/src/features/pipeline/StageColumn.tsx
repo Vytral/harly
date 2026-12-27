@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import Link from "next/link";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -19,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reviewSessionHref } from "@/features/review-session/shared";
 import type { StageKind } from "@harly/db/stage-kind";
 
 import { isTerminalStage, kindOf, stageDisplayName } from "@/lib/stage-visuals";
@@ -101,6 +104,8 @@ export function StageColumn({
   const kind = kindOf(stage);
   const terminal = isTerminalStage(stage);
   const t = useTranslations("features.pipeline.StageColumn");
+  const tReview = useTranslations("features.reviewSession.entry");
+  const jobId = applications[0]?.jobId;
   const tStages = useTranslations("labels.pipeline.stages");
   const displayName = stageLabel(stageDisplayName(stage), tStages);
 
@@ -170,6 +175,13 @@ export function StageColumn({
               </svg>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-56">
+              {jobId && !terminal ? (
+                <DropdownMenuItem asChild className="gap-2.5">
+                  <Link href={reviewSessionHref({ kind: "stage", jobId, stageId: stage.id }) as Route}>
+                    {tReview("reviewStage")}
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className="gap-2.5"
                 disabled={totalCount === 0}

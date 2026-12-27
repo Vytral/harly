@@ -10921,6 +10921,162 @@
           "veteranStatus": "Condición de veterano"
         }
       }
+    },
+    "reviewSession": {
+      "title": "Sesión de revisión",
+      "loading": "Cargando la sesión",
+      "loadFailed": "No se pudo iniciar la revisión.",
+      "retry": "Reintentar",
+      "exit": "Salir",
+      "shortcuts": "Atajos de teclado",
+      "progress": "{current} de {total}",
+      "finished": "{total} de {total}",
+      "progressLabel": "Progreso de la sesión",
+      "capped": "Se muestran los primeros {shown} de {total}.",
+      "empty": "No hay nada que revisar aquí",
+      "saving": "Guardando…",
+      "status": {
+        "active": "Activa",
+        "hired": "Contratado",
+        "rejected": "Rechazada",
+        "withdrawn": "Retirada"
+      },
+      "tabs": {
+        "label": "Secciones de la ficha",
+        "resume": "Currículum",
+        "application": "Postulación",
+        "scorecard": "Evaluación"
+      },
+      "card": {
+        "missing": "Ya no puedes abrir a esta persona.",
+        "loadError": "No se pudo cargar a esta persona.",
+        "noResume": "Sin currículum",
+        "download": "Descargar {file}",
+        "experience": "Experiencia",
+        "skills": "Habilidades",
+        "applied": "Postuló el {date}",
+        "source": "Origen: {source}",
+        "interviewToday": "Entrevista hoy a las {time}",
+        "seenBefore": "Ya visto antes",
+        "seenItem": "{job} · {status} · {date}",
+        "answers": "Respuestas y carta de presentación",
+        "noAnswers": "Sin respuestas ni carta de presentación.",
+        "coverLetter": "Carta de presentación",
+        "evaluation": "Evaluación automática",
+        "evaluationScore": "Puntaje {score}/100",
+        "evaluationNote": "Generada a partir de la postulación. No decide nada.",
+        "scorecard": "Mi evaluación"
+      },
+      "actions": {
+        "advance": "Avanzar",
+        "advanceTo": "Avanzar a {stage}",
+        "move": "Mover…",
+        "reject": "Rechazar",
+        "followUp": "Hacer seguimiento",
+        "schedule": "Agendar",
+        "profile": "Perfil completo",
+        "skip": "Omitir",
+        "next": "Siguiente",
+        "previous": "Persona anterior",
+        "more": "Más acciones"
+      },
+      "email": {
+        "sendRejection": "Enviar el rechazo por correo",
+        "template": "Plantilla del correo de rechazo",
+        "builtIn": "Correo predeterminado de Harly",
+        "notifyMove": "Avisar por correo al avanzar o mover. Sale de inmediato.",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}",
+        "held": "{name} recibe el correo de rechazo en {duration}. Deshacer lo detiene.",
+        "now": "{name} recibe el correo de rechazo de inmediato. Deshacer no puede recuperarlo.",
+        "offerNow": "{name} recibe el correo de rechazo de inmediato, porque con él se retira la oferta enviada.",
+        "portalOnly": "Sin correo. {name} ve el rechazo en su portal de inmediato.",
+        "nothing": "Sin correo. {name} no recibe ningún mensaje y su portal no muestra cambios.",
+        "noAddressPortal": "{name} no tiene dirección de correo. Ve el rechazo en su portal de inmediato.",
+        "noAddressNothing": "{name} no tiene dirección de correo, así que no se envía nada y su portal no muestra cambios.",
+        "offer": "Esto también retira la oferta enviada de inmediato. Deshacer no puede restaurarla.",
+        "interviews": "{count, plural, one {# entrevista pendiente se cancela cuando se le haya avisado.} other {# entrevistas pendientes se cancelan cuando se le haya avisado.}}"
+      },
+      "reject": {
+        "title": "Rechazar a {name}",
+        "reason": "Motivo",
+        "hint": "Pulsa un número para elegir el motivo y luego Intro.",
+        "acknowledgeOffer": "Entiendo que la oferta se retira y no se puede restaurar",
+        "confirm": "Rechazar a {name}",
+        "cancel": "Cancelar"
+      },
+      "move": {
+        "title": "Mover a {name} a",
+        "cancel": "Cancelar"
+      },
+      "pill": {
+        "rejected": "Rechazaste a {name}.",
+        "moved": "Moviste a {name} a {stage}.",
+        "sendsAt": "El correo sale el {time}.",
+        "sentNow": "El correo salió de inmediato; Deshacer no puede recuperarlo.",
+        "noEmail": "No se envió ningún correo.",
+        "offer": "La oferta enviada se retiró y no se puede restaurar.",
+        "interviews": "{count, plural, one {Se canceló # entrevista.} other {Se cancelaron # entrevistas.}}"
+      },
+      "undo": {
+        "action": "Deshacer",
+        "done": "Deshecho. {name} está donde estaba.",
+        "stageGone": "Su etapa anterior ya no existe, así que está en otra etapa abierta.",
+        "portalSaw": "Puede que ya haya visto el rechazo en su portal.",
+        "offersLost": "La oferta retirada no se restaura.",
+        "interviewsLost": "{count, plural, one {# entrevista cancelada no se restaura.} other {# entrevistas canceladas no se restauran.}}",
+        "emailSent": "No se puede deshacer: el correo a {name} ya se envió. Si hace falta, reactívalo desde su perfil.",
+        "emailSending": "No se puede deshacer: el correo a {name} se está enviando ahora.",
+        "conflict": "No se puede deshacer: {name} cambió después de tu decisión.",
+        "notAllowed": "No puedes deshacer esto para {name}.",
+        "refused": "No se pudo deshacer la decisión sobre {name}. Revisa su perfil.",
+        "failed": "No pudimos confirmar que se deshizo. Revisa el perfil antes de seguir."
+      },
+      "notice": {
+        "offline": "Estás sin conexión. No se decidió nada; inténtalo cuando vuelvas.",
+        "lost": "Se cortó la conexión. Comprueba dónde está {name} antes de volver a decidir.",
+        "unknown": "No pudimos confirmar la decisión. Comprueba dónde está {name} antes de volver a decidir.",
+        "notAllowed": "No puedes hacer eso con esta persona.",
+        "refused": "Ese cambio no es posible ahora. La ficha se actualizó.",
+        "unsaved": "Guarda o descarta tu evaluación antes de continuar.",
+        "discard": "Descartar"
+      },
+      "banner": {
+        "movedBy": "{actor} cambió esto {when}.",
+        "movedByYou": "Ya cambiaste esto {when}.",
+        "movedBySomeone": "Esto cambió desde que empezaste.",
+        "now": "Ahora: {stage} · {status}.",
+        "keep": "Dejarlo así",
+        "decide": "Decidir igualmente",
+        "closed": "Esta postulación está cerrada: {status}."
+      },
+      "announce": {
+        "now": "Ahora revisas a {name}, {current} de {total}."
+      },
+      "summary": {
+        "title": "{count, plural, one {# revisado} other {# revisados}}",
+        "advanced": "{count} avanzados",
+        "moved": "{count} movidos",
+        "rejected": "{count} rechazados",
+        "skipped": "{count} omitidos",
+        "changed": "{count} cambiados por otras personas",
+        "reviewSkipped": "Revisar omitidos",
+        "done": "Listo"
+      },
+      "holdSetting": {
+        "title": "Tiempo para deshacer rechazos en sesiones de revisión",
+        "description": "Minutos que el correo de rechazo espera antes de salir. Vacío equivale a {default}. Con 0 sale de inmediato y no se puede deshacer. Máximo {max}. Los rechazos ya hechos conservan su hora.",
+        "unit": "minutos",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "invalid": "Ingresa un número entero de minutos entre 0 y {max}."
+      },
+      "entry": {
+        "start": "Empezar a revisar",
+        "reviewStage": "Revisar esta etapa",
+        "prepare": "Preparar"
+      }
     }
   },
   "labels": {

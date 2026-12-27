@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { candidateHref, REVIEW_ORIGIN } from "@/features/candidates/origin";
+import { StartReviewingLink } from "@/features/review-session/ReviewEntryLink";
 import type { ReviewQueueItem } from "@/features/review/queue";
 
 /**
@@ -23,6 +24,10 @@ export async function ReviewQueueList({ items }: { items: ReviewQueueItem[] }) {
   }
 
   return (
+    <div className="space-y-3">
+    <div className="flex justify-end">
+      <StartReviewingLink />
+    </div>
     <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
       <ol aria-label={t("queueLabel")} className="divide-y divide-hairline">
         {items.map((item, index) => (
@@ -69,5 +74,6 @@ export async function ReviewQueueList({ items }: { items: ReviewQueueItem[] }) {
         ))}
       </ol>
     </Card>
+    </div>
   );
 }
