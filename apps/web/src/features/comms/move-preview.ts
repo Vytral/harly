@@ -103,6 +103,10 @@ export async function previewMove(input: {
   applicationIds: readonly string[];
   toStageId: string;
   page?: number;
+  /** Who would be moving: what saying nothing does differs for MCP. */
+  surface?: "dashboard" | "mcp";
+  /** MCP reads every application at once, with no email sample. */
+  forAssistant?: boolean;
 }): Promise<MovePreview | null> {
   const { actor, toStageId } = input;
   const { workspaceId } = actor;
@@ -169,7 +173,7 @@ export async function previewMove(input: {
       movable.map((row) => ({
         workspaceId,
         actorUserId: actor.userId,
-        surface: "dashboard" as const,
+        surface: input.surface ?? ("dashboard" as const),
         choice,
         now,
         event: {
@@ -241,10 +245,11 @@ export async function previewMove(input: {
     ruleInForce({ ...(await getStageEmailRules(workspaceId, stage.jobId)), stage: stage.emailMode })
       .mode;
 
-  const pages = Math.max(1, Math.ceil(ids.length / PREVIEW_PAGE_SIZE));
+  const size = input.forAssistant ? MAX_BULK_APPLICATIONS : PREVIEW_PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(ids.length / size));
   const page = Math.min(Math.max(0, Math.trunc(input.page ?? 0)), pages - 1);
   const rows: MovePreviewRow[] = ids
-    .slice(page * PREVIEW_PAGE_SIZE, (page + 1) * PREVIEW_PAGE_SIZE)
+    .slice(page * size, (page + 1) * size)
     .map((applicationId) => {
       const row = byId.get(applicationId);
       const verdict = verdicts.get(applicationId);
@@ -261,7 +266,7 @@ export async function previewMove(input: {
       };
     });
 
-  const example = canSee
+  const example = canSee && !input.forAssistant
     ? changing.find((row) => verdicts.get(row.id)!.ifAsked === null)
     : undefined;
   let sample: MovePreview["sample"] = null;
