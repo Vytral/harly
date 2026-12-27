@@ -2,10 +2,9 @@
 
 Where Harly is going. What already shipped is in the [changelog](CHANGELOG.md)
 and the [documentation](https://docs.harly.dev); this page is only about what
-comes next. Localization (Spanish, Brazilian Portuguese, German, French and
-Dutch) and MCP client metadata compatibility shipped in 0.5.0.
+comes next.
 
-_Last reviewed: 2026-11-18. Current release: 0.5.2._
+_Last reviewed: 2026-12-26. Current release: 0.6.4._
 
 Plans change as we learn. Work in progress is tracked in
 [issues](https://github.com/Vytral/harly/issues) and
@@ -18,8 +17,8 @@ Ordered roughly by priority. Each item is done when the stated outcome works
 end to end, through the interface and the API.
 
 - **Interview self-scheduling.** A recruiter proposes slots from interviewer
-  availability, the candidate books one, and reminders go out through the
-  normal email path.
+  availability and the candidate books one in Harly, with the same invitations
+  and reminders as an interview a recruiter schedules.
 - **Career-page custom domains.** Serve a careers site from a verified domain
   with automatic TLS, with draft and publish for page changes.
 - **Rubric editor screens.** Creating and publishing versioned evaluation
@@ -27,17 +26,17 @@ end to end, through the interface and the API.
   gates). What remains is the dashboard editor: build, preview, version and
   publish a rubric without changing feedback recorded against an earlier
   version.
-- **Requisitions and custom fields.** Custom candidate and job fields, job
-  requisitions and offer approvals, with an auditable record of who approved
-  what.
-- **Import preview and merge.** Preview a CSV or ATS import, resume an
-  interrupted one, and merge duplicates instead of creating them.
+- **Requisitions and custom fields.** Custom candidate and job fields, and job
+  requisitions with an auditable record of who approved what.
+- **Import preview and merge.** Preview an ATS import before it writes
+  anything, as CSV imports already do, and merge duplicates during an import.
 - **Reusable templates.** Versioned job, interview-kit, scorecard, pipeline and
   automation templates that a team applies to new jobs.
-- **Saved views.** Per-user saved filters, report views and task queues.
+- **More saved views.** Saved views for reports and task queues, like the ones
+  the candidates directory and pipeline have.
 - **Language defaults for emails.** A default language for candidate emails
-  and messages at the workspace, job and offer level, so a French-speaking
-  team doesn't have to set each candidate's language by hand.
+  and messages at the workspace, job and offer level, for candidates who have
+  no language of their own, such as those added by hand or imported.
 - **Email and message settings.** One place to manage email defaults, default
   messages and templates, instead of spreading them across several settings
   screens.
@@ -46,8 +45,6 @@ end to end, through the interface and the API.
   automations; per-person preferences and a daily digest for the team; and
   internal follow-up the candidate never sees.
   ([proposal](docs/decisions/ADR-008-hiring-email-policy.md))
-- **Profile photo from the resume.** Extract the candidate's photo from the
-  CV when it has one, and let the recruiter keep or remove it.
 - **Wider API for automations.** More REST endpoints for tools like n8n and
   Zapier, starting with the job hiring team, so integrations can route and
   preprocess data themselves.
