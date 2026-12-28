@@ -48,6 +48,7 @@ export async function remindUnbookedInvitations(options: TickOptions = {}): Prom
         row_number() over (partition by inv."workspace_id" order by inv."expires_at") as "turn"
       from "interview_invitations" inv
       join "applications" a on a."id" = inv."application_id"
+      join "candidates" c on c."id" = inv."candidate_id" and c."deleted_at" is null
       cross join lateral (
         select count(*)::int as "due_count"
         from jsonb_array_elements_text(inv."rules"->'reminderDays') d
@@ -215,7 +216,10 @@ export async function expireInvitations(options: TickOptions = {}): Promise<numb
           .returning();
         if (!row) return null;
         await tx.delete(interviewHolds).where(eq(interviewHolds.invitationId, id));
-        await notifyExpired({ ...subjectOf(context), expiresAt: row.expiresAt }, tx);
+        // Nobody is told about a link of a candidate in the trash.
+        if (!context.candidate.deletedAt) {
+          await notifyExpired({ ...subjectOf(context), expiresAt: row.expiresAt }, tx);
+        }
         return persistDomainEvent(tx, {
           name: "interview_invitation.expired",
           workspaceId: row.workspaceId,

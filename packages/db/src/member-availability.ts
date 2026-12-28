@@ -6,6 +6,7 @@ import {
   calendarFeeds,
   interviewerAvailability,
   interviewerAvailabilityExceptions,
+  interviewHolds,
 } from "./schema";
 
 /**
@@ -40,4 +41,8 @@ export async function deleteMemberAvailability(
   await database
     .delete(calendarBusyCache)
     .where(and(eq(calendarBusyCache.workspaceId, workspaceId), eq(calendarBusyCache.userId, userId)));
+  // Times reserved in their name on open booking links.
+  await database
+    .delete(interviewHolds)
+    .where(and(eq(interviewHolds.workspaceId, workspaceId), eq(interviewHolds.userId, userId)));
 }

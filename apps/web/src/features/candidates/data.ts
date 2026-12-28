@@ -108,6 +108,7 @@ import {
   remainingExternalItems,
   type ExternalItem,
 } from "@/features/candidates/external-events";
+import { releaseHoldsOfRestored } from "@/features/scheduling/closed";
 import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
@@ -2320,6 +2321,7 @@ export async function restoreCandidate(
     .returning({ id: candidates.id });
 
   if (!candidate) return { ok: false, error: t("candidateNotFound") } as const;
+  await releaseHoldsOfRestored(workspace.id, candidateId);
   await forgetCandidateDeletion(workspace.id, candidateId);
   return { ok: true } as const;
 }

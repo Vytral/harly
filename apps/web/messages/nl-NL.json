@@ -6998,7 +6998,8 @@
           "legalHold": "Documenten van een van beiden vallen onder een juridische bewaarplicht. Hef die op voordat je samenvoegt.",
           "bulkRunning": "Een achtergrondactie is nog bezig met een van beiden. Wacht tot die klaar is of stop die.",
           "rejectionPending": "Een afwijzingsmail voor een van beiden is nog niet verstuurd. Voeg samen nadat die is verzonden.",
-          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw."
+          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw.",
+          "interviewOverlap": "Beide kandidaten hebben op hetzelfde moment een gesprek. Verplaats of annuleer er eerst een."
         },
         "stays": "Blijft",
         "goes": "Gaat erin op",
@@ -17443,7 +17444,11 @@
         "title": "{name} wil het aanbod accepteren",
         "body": "Bevestig dit bij het aanbod: {offerTitle}"
       },
-      "hiddenName": "[naam verborgen]"
+      "hiddenName": "[naam verborgen]",
+      "interviewerUnavailable": {
+        "title": "Gesprekspartner niet meer beschikbaar voor {candidateName}",
+        "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
+      }
     },
     "onboarding": {
       "checklist": {

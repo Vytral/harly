@@ -106,6 +106,7 @@ export type MergeBlocker =
   | { code: "rejectionPending" }
   | { code: "alreadyMerged" }
   | { code: "sameJob"; jobId: string; jobTitle: string }
+  | { code: "interviewOverlap" }
   | { code: "outOfScope" };
 
 export type MergeCandidateSummary = {
@@ -405,6 +406,17 @@ async function findBlockers(
       );
     if (Number(hidden?.total ?? 0) > 0) blockers.push({ code: "outOfScope" });
   }
+  // One person cannot be in two interviews: merged, one of them would be double booked.
+  const [overlap] = (await executor.execute(sql`
+    select 1 as "found" from interviews a join interviews b
+      on b.workspace_id = a.workspace_id and b.candidate_id = ${pair.duplicate.id} and b.status = 'scheduled'
+      and a.scheduled_at < b.scheduled_at + b.duration_mins * interval '1 minute'
+      and b.scheduled_at < a.scheduled_at + a.duration_mins * interval '1 minute'
+    where a.workspace_id = ${actor.workspaceId} and a.candidate_id = ${pair.survivor.id} and a.status = 'scheduled'
+      and greatest(a.scheduled_at + a.duration_mins * interval '1 minute', b.scheduled_at + b.duration_mins * interval '1 minute') > now()
+    limit 1
+  `)) as unknown as unknown[];
+  if (overlap) blockers.push({ code: "interviewOverlap" });
   return blockers;
 }
 
@@ -844,6 +856,8 @@ export function blockerMessage(blocker: MergeBlocker): string {
       return "These records were already merged.";
     case "sameJob":
       return `Both candidates have an application in progress for ${blocker.jobTitle}. Reject or withdraw one of them first.`;
+    case "interviewOverlap":
+      return "Both candidates have an interview scheduled at the same time. Move or cancel one of them first.";
     case "outOfScope":
       return "One of these candidates has applications on jobs you cannot access, so you cannot merge them.";
   }

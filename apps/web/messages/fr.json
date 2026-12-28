@@ -6998,7 +6998,8 @@
           "legalHold": "Des documents de l’un d’eux sont sous conservation légale. Levez-la avant de fusionner.",
           "bulkRunning": "Une action en arrière-plan traite encore l’un d’eux. Attendez qu’elle se termine ou arrêtez-la.",
           "rejectionPending": "Un e-mail de refus destiné à l’un d’eux n’est pas encore parti. Fusionnez après son envoi.",
-          "alreadyMerged": "Ces fiches ont déjà été fusionnées. Rechargez la page."
+          "alreadyMerged": "Ces fiches ont déjà été fusionnées. Rechargez la page.",
+          "interviewOverlap": "Les deux candidats ont un entretien prévu à la même heure. Déplacez ou annulez-en un d'abord."
         },
         "stays": "Conservé",
         "goes": "Fusionné dedans",
@@ -17443,7 +17444,11 @@
         "title": "{name} souhaite accepter l’offre",
         "body": "Confirmez-le sur l’offre : {offerTitle}"
       },
-      "hiddenName": "[nom masqué]"
+      "hiddenName": "[nom masqué]",
+      "interviewerUnavailable": {
+        "title": "Un intervieweur n'est plus disponible pour {candidateName}",
+        "body": "Pour {job}. Un membre du jury est parti ou suspendu. Vérifiez l'entretien."
+      }
     },
     "onboarding": {
       "checklist": {

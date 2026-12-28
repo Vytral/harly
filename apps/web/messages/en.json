@@ -6998,7 +6998,8 @@
           "legalHold": "Documents of one of them are under a legal hold. Release it before merging.",
           "bulkRunning": "A background action is still working on one of them. Wait for it to finish, or stop it.",
           "rejectionPending": "A rejection email for one of them has not been sent yet. Merge after it is sent.",
-          "alreadyMerged": "These records were already merged. Reload the page."
+          "alreadyMerged": "These records were already merged. Reload the page.",
+          "interviewOverlap": "Both candidates have an interview scheduled at the same time. Move or cancel one of them first."
         },
         "stays": "Stays",
         "goes": "Merged into it",
@@ -17443,7 +17444,11 @@
         "title": "{name} wants to accept the offer",
         "body": "Confirm it on the offer: {offerTitle}"
       },
-      "hiddenName": "[name hidden]"
+      "hiddenName": "[name hidden]",
+      "interviewerUnavailable": {
+        "title": "Interviewer no longer available for {candidateName}",
+        "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
+      }
     },
     "onboarding": {
       "checklist": {

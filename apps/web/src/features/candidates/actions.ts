@@ -92,6 +92,7 @@ import {
   type RejectApplicationsInput,
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
+import { releaseHoldsOfRestored } from "@/features/scheduling/closed";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   permanentlyDeleteCandidate,
@@ -949,6 +950,8 @@ export async function createCandidate(input: {
             })
             .returning();
       if (!created) throw new Error("Candidate could not be created.");
+      // Brought back from the trash, like a restore.
+      if (existing) await releaseHoldsOfRestored(workspace.id, existing.id, tx);
 
       const candidateEvent = await persistDomainEvent(tx, {
         name: existing ? "candidate.updated" : "candidate.created",

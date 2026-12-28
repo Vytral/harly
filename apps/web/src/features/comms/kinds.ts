@@ -141,6 +141,7 @@ export const NOTIFICATION_KINDS = {
       "interview.invitation_expired",
       "interview.effects_failed",
       "interview.calendar_unreadable",
+      "interview.interviewer_unavailable",
     ],
   }),
   /** The candidate is waiting for other times: emailed unless turned off. */
