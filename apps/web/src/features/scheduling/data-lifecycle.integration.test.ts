@@ -36,6 +36,7 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
 }));
 
 import { mergeCandidates } from "@/features/candidates/merge";
+import { updateMemberAccessAction } from "@/features/workspaces/actions";
 import { restoreCandidate, trashCandidate } from "@/features/candidates/data";
 import { buildCandidateDataExport } from "@/features/privacy/candidate-export";
 import { withoutPeople } from "@/lib/interviews/sync-ledger";
@@ -211,7 +212,8 @@ describe.skipIf(!runPipelineIntegration)("the life of scheduling data (database)
       const now = new Date();
       const old = await person();
       const recent = await person();
-      const [a, b] = await times();
+      const free = await times();
+      const [a, b] = [free[0], free[10]];
       const first = await invite(old.applicationId, [a!]);
       const second = await invite(recent.applicationId, [b!]);
       const lapsed = (id: string, days: number) =>
@@ -265,6 +267,20 @@ describe.skipIf(!runPipelineIntegration)("the life of scheduling data (database)
       await deleteMemberAvailability(db, fx.workspaceId, ana);
       expect(await holds(invitation.id)).toEqual([]);
       expect(await db.$count(calendarFeeds, eq(calendarFeeds.userId, ana))).toBe(0);
+    });
+
+    it.each([
+      ["suspended", 1],
+      ["inactive", 0],
+    ] as const)("who is %s loses what was read from their calendar", async (status, feeds) => {
+      const who = await person();
+      const [slot] = await times();
+      const invitation = await invite(who.applicationId, [slot!]);
+      await db.insert(calendarFeeds).values({ workspaceId: fx.workspaceId, userId: ana, urlCiphertext: "c", urlIv: "i", urlTag: "t" });
+      const [row] = await db.select({ id: member.id }).from(member).where(eq(member.userId, ana));
+      expect(await updateMemberAccessAction({ memberId: row!.id, status })).toEqual({ success: true });
+      expect(await holds(invitation.id)).toEqual([]);
+      expect(await db.$count(calendarFeeds, eq(calendarFeeds.userId, ana))).toBe(feeds);
     });
 
     it("has their future interviews told to the hiring team once, however many runs and however they left", async () => {

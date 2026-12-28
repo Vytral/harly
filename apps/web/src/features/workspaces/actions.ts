@@ -23,6 +23,7 @@ import {
   account as authAccounts,
   customRoles,
   deleteMemberAvailability,
+  eraseMemberCalendarData,
   invitation,
   member as authMembers,
   organization as authOrganizations,
@@ -945,7 +946,12 @@ export async function updateMemberAccessAction(input: {
       if (!manager) return { success: false, error: t("managerMustBeActive") };
     }
     await db.update(authMembers).set({ department: parsed.data.department?.trim() || null, region: parsed.data.region?.trim() || null, team: parsed.data.team?.trim() || null, managerMemberId, status: parsed.data.status, updatedAt: new Date() }).where(eq(authMembers.id, target.id));
-    if (parsed.data.status !== "active") await db.delete(authSessions).where(eq(authSessions.userId, target.userId));
+    if (parsed.data.status !== "active") {
+      await db.delete(authSessions).where(eq(authSessions.userId, target.userId));
+      await eraseMemberCalendarData(db, context.organization.id, target.userId, {
+        keepFeed: parsed.data.status === "suspended",
+      });
+    }
     await logAuditEvent({ workspaceId: context.organization.id, actorId: context.user.id, actorEmail: context.user.email, action: "member.access_profile_changed", resourceType: "member", resourceId: target.id, severity: parsed.data.status === "active" ? "info" : "warning", metadata: { department: parsed.data.department ?? null, region: parsed.data.region ?? null, team: parsed.data.team ?? null, managerMemberId, status: parsed.data.status } });
     revalidatePath("/settings/members");
     return { success: true };
