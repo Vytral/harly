@@ -21,6 +21,7 @@ import {
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { getTranslations } from "@/i18n/server";
 import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
@@ -183,6 +184,8 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
 export async function testOutlookAction(): Promise<OutlookActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "outlook");
+  if (limited) return { ok: false, error: limited };
   await auditIntegration(context, "outlook", "tested");
   const t = await getTranslations("server.workspaces.outlookSettingsActions");
   const config = await getWorkspaceOutlookConfig(context.organization.id);

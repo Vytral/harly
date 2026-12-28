@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState } from "react";
@@ -137,7 +137,7 @@ export function JitsiConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
+      <StatusRowSlot />
 
       {isConfigured ? (
         <Card className="overflow-hidden p-0">

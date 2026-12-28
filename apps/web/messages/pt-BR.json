@@ -2047,7 +2047,10 @@
       "recruiter": "Recrutador",
       "unassigned": "Sem responsável",
       "hires": "{hired} de {openings}",
-      "hired": "{hired}/{openings} contratados"
+      "hired": "{hired}/{openings} contratados",
+      "tableLabel": "Vagas",
+      "couldNotLoad": "Não foi possível carregar mais vagas. Tente novamente.",
+      "noMatchesDescription": "Tente outra busca ou remova um filtro."
     },
     "list": {
       "title": "Vagas",
@@ -11009,7 +11012,7 @@
         "settingsSaved": "Configurações do Discord salvas",
         "couldNotDisconnect": "Não foi possível desconectar.",
         "disconnectedToast": "Notificações do Discord desativadas",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "disconnect": "Desconectar"
       },
@@ -11075,8 +11078,6 @@
         "sendTestEmail": "Enviar e-mail de teste"
       },
       "esignConnectPanel": {
-        "connectionWorking": "A conexão com o DocuSeal está funcionando!",
-        "testFailed": "O teste de conexão com o DocuSeal falhou.",
         "connected": "Conectado",
         "notConnected": "Não conectado",
         "hideSettings": "Ocultar configurações",
@@ -11084,9 +11085,6 @@
         "connect": "Conectar",
         "encryptionWarning": "Não é possível armazenar o token da API do DocuSeal: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instância",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "editionNote": "Para enviar pelo Harly é necessário o DocuSeal Pro. Com a edição de código aberto, o teste de conexão funciona, mas o envio de propostas e documentos falha.",
         "webhook": "Webhook",
         "webhookInstructions": "Na sua instância do DocuSeal → Configurações → Webhooks, adicione este endpoint para os eventos <code>form.completed</code>, <code>form.declined</code> e <code>submission.*</code>. A URL contém apenas o seletor do espaço de trabalho.",
@@ -11116,8 +11114,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda desconectado",
         "disconnectFailed": "Não foi possível desconectar.",
-        "connectionWorking": "A conexão está funcionando!",
-        "testFailed": "O teste de conexão falhou.",
         "connected": "Conectado",
         "disabled": "Desativado",
         "notConnected": "Não conectado",
@@ -11129,10 +11125,7 @@
         "account": "Conta",
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
-        "notSelected": "Não selecionada",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão"
+        "notSelected": "Não selecionada"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Não foi possível carregar as agendas.",
@@ -11150,8 +11143,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet desconectado",
         "disconnectFailed": "Não foi possível desconectar.",
-        "connectionWorking": "A conexão está funcionando!",
-        "testFailed": "O teste de conexão falhou.",
         "connected": "Conectado",
         "disabled": "Desativado",
         "notConnected": "Não conectado",
@@ -11164,9 +11155,6 @@
         "meet": "Meet",
         "ready": "Pronto",
         "notEnabled": "Não ativado",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "description": "O Meet cria um link de vídeo para cada entrevista por vídeo agendada pelo Google Agenda. A escolha da agenda fica no cartão do Google Agenda.",
         "disconnect": "Desconectar",
         "manageCalendar": "Gerenciar agenda"
@@ -11495,7 +11483,10 @@
         "creating": "Criando…",
         "memberAdded": "{name} adicionado. Compartilhe a senha com segurança.",
         "createMemberFailed": "Não foi possível criar o membro.",
-        "memberColumn": "Membro"
+        "memberColumn": "Membro",
+        "roleOf": "Função de {name}",
+        "actionsColumn": "Ações",
+        "clearFilters": "Limpar filtros"
       },
       "modelCombobox": {
         "searchPlaceholder": "Buscar modelos ou digitar um ID…",
@@ -11515,19 +11506,14 @@
         "notConnected": "Não conectado",
         "disconnectFailed": "Não foi possível desconectar.",
         "disconnected": "Microsoft Teams desconectado",
-        "connectionWorking": "A conexão está funcionando!",
-        "connectionFailed": "O teste de conexão falhou.",
         "hideSettings": "Ocultar configurações",
         "manage": "Gerenciar",
         "connectMicrosoft": "Conectar Microsoft",
         "credentialsNotSet": "Credenciais não definidas",
         "credentialsHint": "Defina <code>MICROSOFT_CLIENT_ID</code> e <code>MICROSOFT_CLIENT_SECRET</code> no servidor para ativar o Microsoft Teams.",
         "accountLabel": "Conta",
-        "statusLabel": "Status",
         "ready": "Pronto",
         "notEnabled": "Não ativado",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "teamsDescription": "O Teams cria um link de reunião para cada entrevista por vídeo agendada pelo Outlook. A seleção de calendário fica no cartão do Outlook.",
         "disconnect": "Desconectar",
         "manageCalendar": "Gerenciar calendário"
@@ -11587,7 +11573,7 @@
           "enableTitle": "Ativar",
           "enableDescription": "Quando desativado, nenhuma notificação é enviada.",
           "disconnect": "Desconectar",
-          "sendTest": "Enviar teste"
+          "sendTest": "Enviar um e-mail de teste"
         }
       },
       "portalAuthMethodsSection": {
@@ -11855,7 +11841,7 @@
         "whenOffNoPosts": "Quando desativado, nenhuma mensagem é publicada.",
         "disconnect": "Desconectar",
         "testSent": "Mensagem de teste enviada ao Slack!",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "settingsSaved": "Configurações do Slack salvas",
         "recentDeliveries": "Entregas recentes",
@@ -11907,7 +11893,7 @@
         "whenOffNoMessages": "Quando desativado, nenhuma mensagem é enviada.",
         "testFailed": "Falha no teste.",
         "testSent": "Mensagem de teste enviada ao Telegram",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "settingsSaved": "Configurações do Telegram salvas",
         "disconnected": "Telegram desconectado",
@@ -11917,8 +11903,6 @@
         "couldNotSave": "Não foi possível salvar.",
         "couldNotDisconnect": "Não foi possível desconectar.",
         "disconnected": "Zoom desconectado",
-        "connectionWorking": "A conexão com o Zoom está funcionando",
-        "connectionTestFailed": "Falha no teste de conexão com o Zoom.",
         "connected": "Conectado",
         "notConnected": "Não conectado",
         "manage": "Gerenciar",
@@ -11928,8 +11912,6 @@
         "account": "Conta",
         "dashboard": "Painel",
         "zoomProfile": "Perfil do Zoom",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "disconnectZoom": "Desconectar o Zoom",
         "manageZoom": "Gerenciar o Zoom",
         "savedCredentialsDescription": "Suas credenciais estão salvas. Clique em Conectar para autorizar o Zoom ou cole novas credenciais para substituí-las.",

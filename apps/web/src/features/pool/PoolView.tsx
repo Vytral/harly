@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -45,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Filters, type FilterDef } from "@/components/ui/filters";
+import { usePagedRows } from "@/components/ui/use-paged-rows";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -96,56 +97,6 @@ type PoolViewProps = {
   canEmail: boolean;
 };
 
-/**
- * The first page comes from the server render; "load more" appends to it. A
- * refresh after an action reads the loaded rows again.
- */
-function usePoolRows(first: PoolPage, search: string, couldNotLoad: string) {
-  const fresh = () => ({ source: first, search, rows: first.rows, cursor: first.nextCursor, stale: 0 });
-  const [state, setState] = useState(fresh);
-  if (state.source !== first) {
-    setState(
-      state.search === search && state.rows.length > first.rows.length
-        ? { ...state, source: first, stale: state.rows.length }
-        : fresh(),
-    );
-  }
-  const [loading, startLoading] = useTransition();
-
-  function load(cursor: string | undefined, limit?: number) {
-    startLoading(async () => {
-      try {
-        const page = await loadPoolPageAction({ search, cursor, limit });
-        setState((current) => {
-          if (current.search !== search) return current;
-          const before = cursor ? current.rows : [];
-          const seen = new Set(before.map((row) => row.poolEntryId));
-          return {
-            ...current,
-            rows: [...before, ...page.rows.filter((row) => !seen.has(row.poolEntryId))],
-            cursor: page.nextCursor,
-            stale: 0,
-          };
-        });
-      } catch {
-        toast.error(couldNotLoad);
-      }
-    });
-  }
-
-  const reread = useEffectEvent(() => {
-    if (state.stale) load(undefined, Math.min(state.stale, 500));
-  });
-  useEffect(() => reread(), [state.source]);
-
-  return {
-    rows: state.rows,
-    hasMore: state.cursor !== null,
-    loading,
-    loadMore: () => (state.cursor ? load(state.cursor) : undefined),
-  };
-}
-
 export function PoolView({
   page,
   facets,
@@ -169,7 +120,11 @@ export function PoolView({
     [searchParams],
   );
   const search = serializePoolFilter(filter);
-  const list = usePoolRows(page, search, t("couldNotLoad"));
+  const list = usePagedRows(page, search, {
+    load: loadPoolPageAction,
+    rowId: (row) => row.poolEntryId,
+    couldNotLoad: t("couldNotLoad"),
+  });
   const rows = list.rows;
   const selection = useSelection(rows.map((row) => row.candidateId), {
     total: page.total,
@@ -287,12 +242,16 @@ export function PoolView({
     return (
       <Link
         href={`/dashboard/candidates/${candidate.candidateId}` as Route}
-        className="flex min-h-12 min-w-0 items-center gap-3 rounded-md py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+        className="flex min-h-12 min-w-0 max-w-[360px] items-center gap-3 rounded-md py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
       >
         <UserAvatar name={name} src={candidate.avatarUrl} fallbackSrcs={candidate.avatarFallbackSrcs} size="lg" />
         <span className="min-w-0">
-          <span className="block truncate text-[14.5px] font-medium text-near-ink">{name}</span>
-          <span className="block truncate text-[13px] text-soft-ink">{candidate.headline || candidate.email}</span>
+          <span className="block truncate text-[14.5px] font-medium text-near-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+            {name}
+          </span>
+          <span className="block truncate text-[13px] text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+            {candidate.headline || candidate.email}
+          </span>
         </span>
       </Link>
     );
@@ -354,6 +313,7 @@ export function PoolView({
     { id: "source", header: t("headers.source"), cell: renderSource },
     {
       id: "added",
+      sortKey: "added",
       header: t("headers.added"),
       priority: "md",
       cell: (candidate) => (
@@ -444,6 +404,8 @@ export function PoolView({
           rowId={(row) => row.candidateId}
           rowLabel={nameOf}
           columns={columns}
+          // Always newest first: announced, not chosen.
+          sort={{ key: "added", dir: "desc" }}
           selection={selection}
           loading={url.pending || list.loading}
           loadMore={{ hasMore: list.hasMore, loading: list.loading, onLoadMore: list.loadMore }}
@@ -524,11 +486,9 @@ export function PoolView({
         <AssignToJobModal
           open
           onOpenChange={(open) => {
-            if (!open) {
-              setAssign(null);
-              selection.clear();
-            }
+            if (!open) setAssign(null);
           }}
+          onAssigned={selection.clear}
           candidateId={assign.ids[0] ?? ""}
           candidateName={assign.name}
           candidateEmail={assign.email}

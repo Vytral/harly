@@ -18,6 +18,7 @@ import { integrationHealthKeyForSlug } from "@/features/integrations/health/regi
 import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
 import { getIntegrationHub } from "@/features/integrations/hub";
 import { IntegrationRow } from "@/features/integrations/ui/IntegrationRow";
+import { StatusRowProvider } from "@/features/integrations/ui/StatusRowSlot";
 import { CalConnectPanel } from "@/features/workspaces/CalConnectPanel";
 import { DiscordConnectPanel } from "@/features/workspaces/DiscordConnectPanel";
 import { EsignConnectPanel } from "@/features/workspaces/EsignConnectPanel";
@@ -98,6 +99,14 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   hcaptcha: HCaptchaLogo,
 };
 
+/** The integrations that are connected by signing in at the provider. */
+const OAUTH_INSTALL: Partial<Record<string, string>> = {
+  zoom: "zoom",
+  gcal: "google",
+  outlook: "outlook",
+  slack: "slack",
+};
+
 type DetailPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -144,6 +153,25 @@ export default async function IntegrationDetailPage({
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
   const tNav = await getTranslations("shell.settingsNav");
 
+  // Test, last problem and activity, the same for every provider.
+  const manifest = INTEGRATION_CATALOG.find((entry) =>
+    (entry.slugs as readonly string[]).includes(integration.slug),
+  );
+  const check = manifest
+    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
+    : undefined;
+  const signIn = manifest ? OAUTH_INSTALL[manifest.key] : undefined;
+  const statusRow =
+    check && check.state !== "not_connected" && !demoLocked ? (
+      <ul className="border-y border-hairline">
+        <IntegrationRow
+          entry={check}
+          onOwnPage
+          reconnectHref={canEdit && signIn ? `/api/integrations/${signIn}/install?ws=${organization.id}` : undefined}
+        />
+      </ul>
+    ) : null;
+
   const panel = await renderPanel(integration, {
     organizationId: organization.id,
     canEdit,
@@ -152,14 +180,6 @@ export default async function IntegrationDetailPage({
     health: healthKey ? statuses.health[healthKey] : undefined,
   });
 
-  // Test, last problem and activity, the same for every provider.
-  const manifest = INTEGRATION_CATALOG.find((entry) =>
-    (entry.slugs as readonly string[]).includes(integration.slug),
-  );
-  const check = manifest
-    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
-    : undefined;
-
   return (
     // The integration header carries the one way back to the catalogue.
     <div className="space-y-6">
@@ -167,7 +187,9 @@ export default async function IntegrationDetailPage({
         <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
       ) : null}
 
-      {panel ?? (
+      {panel ? (
+        <StatusRowProvider row={statusRow}>{panel}</StatusRowProvider>
+      ) : (
         <ComingSoon
           integration={integration}
           title={t("comingSoon")}
@@ -175,12 +197,6 @@ export default async function IntegrationDetailPage({
           backLabel={tNav("integrations")}
         />
       )}
-
-      {check && check.state !== "not_connected" && !demoLocked ? (
-        <ul className="border-t border-hairline">
-          <IntegrationRow entry={check} onOwnPage />
-        </ul>
-      ) : null}
     </div>
   );
 }
