@@ -34,6 +34,22 @@ import { explainNotRun, listWhyNotApplications } from "./why-not";
 
 const DAY = 86_400_000;
 
+/**
+ * The values of an answer that show a number. Names, ids and times are left out:
+ * made at random, they contain any short number sooner or later.
+ */
+function valuesShowing(answer: unknown, number: string): string[] {
+  const found: string[] = [];
+  JSON.stringify(answer, (key, value) => {
+    if (key === "at" || key === "subject") return undefined;
+    if ((typeof value === "string" || typeof value === "number") && new RegExp(`(^|\\W)${number}(\\W|$)`).test(String(value))) {
+      found.push(String(value));
+    }
+    return value;
+  });
+  return found;
+}
+
 describe.skipIf(!runPipelineIntegration)("explaining automations (database)", () => {
   let fx: AuthorizationFixture;
   let owner: string;
@@ -235,9 +251,10 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
     const hidden = await run(scoped(), { kind: "event", id: eventA }, graph);
     expect(hidden.steps.find((entry) => entry.nodeId === "check")).toMatchObject({ status: "hidden", clauses: [{ result: "hidden", found: { state: "hidden" } }] });
     expect(hidden.steps.find((entry) => entry.nodeId === "step")?.status).toBe("not_reached");
-    expect(JSON.stringify(hidden)).not.toContain("87");
+    expect(valuesShowing(hidden, "87")).toEqual([]);
     const seen = await run(boss(), { kind: "event", id: eventA }, graph);
     expect(seen.steps.find((entry) => entry.nodeId === "check")).toMatchObject({ status: "matched", clauses: [{ found: { text: "87" } }] });
+    expect(valuesShowing(seen, "87")).not.toEqual([]);
   });
 
   it("does not give offer terms to someone who does not manage offers", async () => {
