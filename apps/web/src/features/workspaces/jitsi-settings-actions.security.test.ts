@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(),
 }));
 
+vi.mock("@/features/integrations/send-test-limit", () => ({ testLimitMessage: async () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("drizzle-orm", () => ({ eq: vi.fn(() => "where") }));
 vi.mock("@harly/db", () => ({

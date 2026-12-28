@@ -83,7 +83,7 @@ export async function prepareInterviewScheduling(input: {
   }
   if (availability.feedBusy.length > 0) warnings.push("The interviewer's calendar is busy at this time.");
   if (availability.feedUnchecked.length > 0) {
-    warnings.push("The interviewer's calendar feed could not be read, so conflicts on it are unknown.");
+    warnings.push("A calendar of the interviewer could not be read, so conflicts on it are unknown.");
   }
   if (provider === "none") {
     warnings.push(input.meetingProvider === "external" ? "An explicit external meeting link is required." : "No requested video provider is connected; the interview can still be saved without a video link.");

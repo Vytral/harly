@@ -87,6 +87,7 @@ const INTERVIEW_STATUS_META = {
 
 function providerLabelFor(provider: string) {
   if (provider === "google_calendar") return "Google Calendar";
+  if (provider === "outlook_calendar") return "Outlook Calendar";
   if (provider === "microsoft_teams") return "Microsoft Teams";
   if (provider === "jitsi") return "Jitsi";
   return "Zoom";
@@ -479,6 +480,10 @@ export function InterviewCard({
                   Google Calendar
                 </a>
               </Button>
+            ) : interview.outlookEventId ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                Outlook Calendar
+              </span>
             ) : interview.status === "scheduled" ? (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-amber-400" />

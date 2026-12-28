@@ -2,24 +2,25 @@
 
 import { useMemo, useState, useTransition } from "react";
 import {
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
   Play,
   RotateCcw,
   Loader2,
-  Check,
-  Minus,
   FileCode,
   Info,
-  Clock,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
+import { Callout } from "@/components/ui/callout";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
 import type { Trigger } from "../schema";
-import type { DryRunScenario, DryRunStep } from "../builder-data";
+import type { DryRunScenario } from "../builder-data";
+import type { TestInput } from "../explain/dry-run";
+import { testWorkflowAction } from "../explain/server-actions";
+import type { TestResult } from "../explain/types";
+import { PastEventPicker } from "../explain/ui/PastEventPicker";
+import { TestResultView } from "../explain/ui/TestResultView";
 import type { WorkflowGraphV2 } from "../definition/schema-v2";
 import { outputPorts } from "../definition/ports";
 import { BuilderSelect } from "./inspector/BuilderSelect";
@@ -35,23 +36,23 @@ import { actionMeta, triggerMeta, type BuilderT } from "./catalog";
 import { ScopedSearchSelect } from "./inspector/ScopedSearchSelect";
 
 /**
- * The Test tab's panel: runs a dry-run against a sample candidate via
- * `dryRunWorkflowAction`. Shows the step-by-step resolution path
- * with business-level context, keeping low-level JSON/fixtures in advanced settings.
+ * The Test tab's panel: tests the draft or the published version against a past
+ * event, a candidate or sample data, and shows what each step would do and why.
  */
 export function DryRunPanel({
   trigger,
   graph,
   candidates,
   workflowId,
+  hasPublished = false,
   webhookEndpoints,
   preview,
-  run,
   onScenarioChange,
 }: {
   trigger: Trigger;
   graph: WorkflowGraphV2;
   workflowId?: string;
+  hasPublished?: boolean;
   webhookEndpoints: Array<{
     id: string;
     name: string;
@@ -64,36 +65,23 @@ export function DryRunPanel({
     error?: string;
     payload?: Record<string, unknown>;
   }>;
-  run: (input: {
-    graph: WorkflowGraphV2;
-    workflowId?: string;
-    candidateId?: string;
-    webhookPayload?: Record<string, unknown>;
-    scenario?: DryRunScenario;
-    fixtures?: Record<string, NodeOutcome>;
-    startedAt?: string;
-  }) => Promise<{
-    ok: boolean;
-    error?: string;
-    matched?: boolean;
-    triggerMatched?: boolean;
-    terminal?: string;
-    steps?: DryRunStep[];
-  }>;
   onScenarioChange?: (scenario: DryRunScenario) => void;
 }) {
   const [pending, startRun] = useTransition();
   const t = useTranslations("features.automations.dryRunPanel");
+  const te = useTranslations("features.automations.explain");
   const tl = useTranslations("labels.automations");
-  const locale = useLocale();
   const [candidateId, setCandidateId] = useState(candidates[0]?.id ?? "");
+  const [definition, setDefinition] = useState<"draft" | "published">("draft");
+  const [subject, setSubject] = useState<"event" | "candidate" | "sample">(candidates.length ? "candidate" : "sample");
+  const [eventId, setEventId] = useState("");
   const [webhookPayloadText, setWebhookPayloadText] = useState("{}\n");
   const [webhookPayloadError, setWebhookPayloadError] = useState<string | null>(
     null,
   );
   const [payload, setPayload] = useState<Record<string, unknown> | null>(null);
   const [scenario, setScenario] = useState<DryRunScenario>("success");
-  const [startedAt, setStartedAt] = useState("2026-01-05T09:00");
+  const [startedAt, setStartedAt] = useState("");
   const [lastRunFingerprint, setLastRunFingerprint] = useState<string | null>(
     null,
   );
@@ -143,13 +131,8 @@ export function DryRunPanel({
   );
 
   const [fixtureError, setFixtureError] = useState<string | null>(null);
-  const [result, setResult] = useState<{
-    matched: boolean;
-    triggerMatched: boolean;
-    terminal: string;
-    steps: DryRunStep[];
-    error?: string;
-  } | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const webhookTrigger = trigger.event === "webhook.received";
   const selectedEndpointId =
@@ -159,10 +142,6 @@ export function DryRunPanel({
   const selectedEndpoint = webhookEndpoints.find(
     (endpoint) => endpoint.id === selectedEndpointId,
   );
-
-  const selectedCandidate =
-    candidates.find((candidate) => candidate.id === candidateId) ??
-    candidates[0];
 
   const isGraphOutdated = Boolean(
     result && lastRunFingerprint && lastRunFingerprint !== graphFingerprint,
@@ -192,42 +171,35 @@ export function DryRunPanel({
       setResult(null);
       return;
     }
-    const virtualStart = new Date(startedAt);
-    if (!startedAt || !Number.isFinite(virtualStart.getTime())) {
+    const virtualStart = startedAt ? new Date(startedAt) : null;
+    if (virtualStart && !Number.isFinite(virtualStart.getTime())) {
       setFixtureError(t("invalidStart"));
       setResult(null);
       return;
     }
+    let chosen: TestInput["subject"];
+    if (webhookTrigger) chosen = { kind: "sample" };
+    else if (subject === "event") {
+      if (!eventId) return void setError(te("events.choose"));
+      chosen = { kind: "event", id: eventId };
+    } else if (subject === "candidate") chosen = { kind: "candidate", candidateId: candidateId || undefined };
+    else chosen = { kind: "sample" };
     setWebhookPayloadError(null);
     setFixtureError(null);
+    setError(null);
     startRun(async () => {
       setLastRunFingerprint(graphFingerprint);
-      const r = await run({
-        graph,
+      const response = await testWorkflowAction({
         workflowId,
-        candidateId: candidateId || undefined,
+        definition: definition === "published" ? { kind: "published" } : { kind: "draft", graph },
+        subject: chosen,
         webhookPayload,
         scenario,
         fixtures: parsed.fixtures,
-        startedAt: virtualStart.toISOString(),
+        startedAt: virtualStart?.toISOString(),
       });
-      if (r.ok) {
-        setResult({
-          matched: Boolean(r.matched),
-          triggerMatched: Boolean(r.triggerMatched),
-          terminal: r.terminal ?? "invalid",
-          steps: r.steps ?? [],
-          error: r.error,
-        });
-      } else {
-        setResult({
-          matched: false,
-          triggerMatched: false,
-          terminal: "invalid",
-          steps: [],
-          error: r.error ?? t("runFailed"),
-        });
-      }
+      setResult(response.ok ? response.result : null);
+      setError(response.ok ? null : response.error);
     });
   }
 
@@ -285,7 +257,7 @@ export function DryRunPanel({
   return (
     <div className="space-y-4">
       {/* Test Setup Card */}
-      <div className="rounded-2xl border border-border bg-pure-snow p-5 shadow-sm">
+      <div className="rounded-2xl border border-border bg-pure-snow p-4 shadow-sm sm:p-5">
         <div className="space-y-1.5 text-sm">
           <p className="text-soft-ink">
             <span className="font-semibold text-foreground">{t("triggerLabel")}</span>{" "}
@@ -297,53 +269,71 @@ export function DryRunPanel({
             <span className="font-semibold text-foreground">{t("simulationLabel")}</span>{" "}
             {t("simulationDescription")}
           </p>
-          {selectedCandidate ? (
-            <p className="text-xs text-soft-ink">
-              <span className="font-medium text-foreground">
-                {t("testingCandidate")}
-              </span>{" "}
-              {selectedCandidate.name}{" "}
-              <span className="text-soft-ink/80">({selectedCandidate.email})</span>
-            </p>
-          ) : (
-            <p className="text-xs text-soft-ink">
-              <span className="font-medium text-foreground">
-                {t("sampleCandidate")}
-              </span>{" "}
-              {t("syntheticSample")}
-            </p>
+        </div>
+
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {hasPublished ? (
+            <SegmentedControl
+              aria-label={te("setup.definition")}
+              value={definition}
+              onValueChange={(next) => {
+                setDefinition(next);
+                setResult(null);
+              }}
+              options={[
+                { value: "draft", label: te("setup.draft") },
+                { value: "published", label: te("setup.published") },
+              ]}
+              className="sm:max-w-md"
+            />
+          ) : null}
+          {webhookTrigger ? null : (
+            <>
+              <SegmentedControl
+                aria-label={te("setup.subject")}
+                value={subject}
+                onValueChange={(next) => {
+                  setSubject(next);
+                  setResult(null);
+                  setError(null);
+                  setPayload(null);
+                }}
+                options={[
+                  { value: "event", label: te("setup.event") },
+                  { value: "candidate", label: te("setup.candidate") },
+                  { value: "sample", label: te("setup.sample") },
+                ]}
+                className="sm:max-w-md"
+              />
+              {subject === "event" ? (
+                <PastEventPicker key={trigger.event} event={trigger.event} value={eventId} onChange={setEventId} />
+              ) : subject === "candidate" ? (
+                <div className="max-w-md space-y-1">
+                  <span className="block text-xs font-medium text-foreground">{t("testCandidate")}</span>
+                  <ScopedSearchSelect
+                    kind="candidates"
+                    value={candidateId}
+                    placeholder={t("mostRecentlyUpdated")}
+                    emptyLabel={t("mostRecentlyUpdated")}
+                    initialItems={candidates.map((candidate) => ({
+                      id: candidate.id,
+                      label: candidate.name,
+                      hint: candidate.email,
+                    }))}
+                    onChange={(id) => setCandidateId(id)}
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-soft-ink">{te("setup.sampleHint")}</p>
+              )}
+            </>
           )}
         </div>
 
         {/* Action Controls Bar */}
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="dry-run-candidate-select"
-              className="text-xs font-medium text-soft-ink shrink-0"
-            >
-              {t("testCandidate")}
-            </label>
-            <div className="min-w-56">
-              <ScopedSearchSelect
-                kind="candidates"
-                value={candidateId}
-                placeholder={t("mostRecentlyUpdated")}
-                emptyLabel={t("mostRecentlyUpdated")}
-                initialItems={candidates.map((candidate) => ({
-                  id: candidate.id,
-                  label: candidate.name,
-                  hint: candidate.email,
-                }))}
-                onChange={(id) => setCandidateId(id)}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-soft-ink shrink-0">
-              {t("scenario")}
-            </label>
+          <label className="flex items-center gap-2">
+            <span className="shrink-0 text-xs font-medium text-soft-ink">{t("scenario")}</span>
             <BuilderSelect
               value={scenario}
               onChange={(event) =>
@@ -356,18 +346,20 @@ export function DryRunPanel({
               <option value="action_failure">{t("scenarioActionFailure")}</option>
               <option value="uncertain_wait">{t("scenarioUncertainWait")}</option>
             </BuilderSelect>
-          </div>
+          </label>
 
-          <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handlePreview}
-              disabled={pending || (webhookTrigger && !selectedEndpoint)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-soft-kraft transition-colors duration-150 disabled:opacity-50"
-            >
-              <FileCode className="size-3.5 text-soft-ink" />
-              {webhookTrigger ? t("previewWebhook") : t("previewPayload")}
-            </button>
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            {webhookTrigger || subject === "candidate" ? (
+              <button
+                type="button"
+                onClick={handlePreview}
+                disabled={pending || (webhookTrigger && !selectedEndpoint)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-soft-kraft transition-colors duration-150 disabled:opacity-50"
+              >
+                <FileCode className="size-3.5 text-soft-ink" />
+                {webhookTrigger ? t("previewWebhook") : t("previewPayload")}
+              </button>
+            ) : null}
 
             <button
               type="button"
@@ -483,138 +475,8 @@ export function DryRunPanel({
         </div>
       ) : null}
 
-      {/* Immediate Simulation Results Section */}
-      {result && (
-        <section
-          role="status"
-          aria-label={t("resultsTitle")}
-          className="rounded-2xl border border-border bg-pure-snow p-5 shadow-sm space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-foreground">
-              {t("resultsTitle")}
-            </h3>
-            <span className="text-xs text-soft-ink">
-              {t("stepsEvaluated", { count: result.steps.length })}
-            </span>
-          </div>
-
-          {result.error ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-danger-rust/30 bg-danger-rust/5 p-3.5 text-xs text-danger-rust"
-            >
-              <XCircle className="size-4 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold">{t("errorTitle")}</p>
-                <p className="mt-0.5">{result.error}</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border p-3.5 text-xs font-medium transition-colors",
-                  result.triggerMatched &&
-                    result.terminal !== "failed" &&
-                    result.terminal !== "uncertain"
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-soft-ink/30 bg-soft-kraft/40 text-soft-ink",
-                )}
-              >
-                {result.triggerMatched &&
-                ["succeeded", "completed_with_warnings", "stopped"].includes(
-                  result.terminal,
-                ) ? (
-                  <CheckCircle2 className="size-4 shrink-0" />
-                ) : (
-                  <XCircle className="size-4 shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    {result.triggerMatched
-                      ? t("finished", { terminal: terminalLabel(t, result.terminal) })
-                      : t("triggerNotMatched")}
-                  </p>
-                  <p className="mt-0.5 text-[11px] opacity-90">
-                    {result.triggerMatched
-                      ? t("completedDescription")
-                      : t("notMatchedDescription")}
-                  </p>
-                </div>
-              </div>
-
-              {result.steps.length > 0 && (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-soft-kraft/10">
-                  {result.steps.map((step, idx) => (
-                    <div
-                      key={step.nodeId || idx}
-                      className="flex items-start gap-3 p-3 text-xs transition-colors hover:bg-soft-kraft/20"
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                          step.status === "skipped"
-                            ? "bg-soft-kraft text-quiet-mist"
-                            : step.status === "failed" ||
-                                step.status === "uncertain"
-                              ? "bg-danger-rust/15 text-danger-rust"
-                              : step.status === "needs_fixture"
-                                ? "bg-warning/20 text-warning"
-                                : "bg-success/20 text-success",
-                        )}
-                      >
-                        {step.status === "skipped" ? (
-                          <Minus className="size-3" />
-                        ) : step.status === "failed" ||
-                          step.status === "uncertain" ? (
-                          <AlertCircle className="size-3" />
-                        ) : (
-                          <Check className="size-3" />
-                        )}
-                      </span>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-foreground">
-                            {step.title}
-                          </p>
-                          <span
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] font-medium capitalize",
-                              step.status === "simulated" || step.status === "matched"
-                                ? "bg-success/15 text-success"
-                                : step.status === "skipped"
-                                  ? "bg-soft-kraft text-soft-ink"
-                                  : "bg-danger-rust/10 text-danger-rust",
-                            )}
-                          >
-                            {stepStatusLabel(t, step.status)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-soft-ink leading-relaxed">
-                          {step.detail}
-                        </p>
-                        {step.virtualTime && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[10px] text-quiet-mist">
-                            <Clock className="size-3" />
-                            <span>
-                              {t("virtualTime", {
-                                time: new Date(step.virtualTime).toLocaleString(locale),
-                              })}
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </section>
-      )}
+      {error ? <Callout tone="danger" title={t("errorTitle")}>{error}</Callout> : null}
+      {result ? <TestResultView result={result} /> : null}
 
       {/* Raw Payload Preview Output if triggered */}
       {payload && (
@@ -733,22 +595,6 @@ export function DryRunPanel({
 
 type Translator = ReturnType<typeof useTranslations>;
 
-function stepStatusLabel(t: Translator, status: DryRunStep["status"]): string {
-  switch (status) {
-    case "simulated":
-    case "matched":
-      return t("stepStatus.simulated");
-    case "failed":
-      return t("stepStatus.failed");
-    case "uncertain":
-      return t("stepStatus.uncertain");
-    case "skipped":
-      return t("stepStatus.skipped");
-    case "needs_fixture":
-      return t("stepStatus.needsFixture");
-  }
-}
-
 type FixtureDraft = {
   status: NodeOutcome["status"];
   outputText: string;
@@ -777,24 +623,6 @@ function toFixtureDraft(
         ? (outcome.providerRef ?? "")
         : "",
   };
-}
-
-const KNOWN_TERMINALS = [
-  "succeeded",
-  "completedWithWarnings",
-  "stopped",
-  "failed",
-  "uncertain",
-  "cancelled",
-  "needsFixture",
-  "invalid",
-] as const;
-
-function terminalLabel(t: Translator, terminal: string): string {
-  const key = terminal.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase());
-  return (KNOWN_TERMINALS as readonly string[]).includes(key)
-    ? t(`terminal.${key}`)
-    : terminal.replaceAll("_", " ");
 }
 
 function fixtureLabel(

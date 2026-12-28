@@ -201,6 +201,7 @@
      "mineword"
     ]
    },
+   "sentJobIds": [],
    "locale": null,
    "createdAt": "<time>",
    "confirmedAt": "<time>",

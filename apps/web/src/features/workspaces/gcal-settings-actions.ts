@@ -19,6 +19,7 @@ import {
   recordGCalCallFailure,
 } from "@/lib/gcal/config";
 import { listCalendars } from "@/lib/gcal/client";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { createLogger } from "@/lib/logger";
 import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 import { getTranslations } from "@/i18n/server";
@@ -154,6 +155,7 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "gcal");
+  await clearAccountCache(context.organization.id, "google");
   await abandonProviderSyncs({
     workspaceId: context.organization.id,
     provider: "google_calendar",
@@ -162,31 +164,4 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
   revalidatePath(SETTINGS_PATH);
   await auditIntegration(context, "gcal", "disconnected");
   return { ok: true };
-}
-
-/** Quick connectivity check , tries to list calendars. */
-export async function testGCalConnectionAction(): Promise<GCalActionResult> {
-  assertNotDemo();
-  const context = await requirePermission("integrations:manage");
-  await auditIntegration(context, "gcal", "tested");
-  const t = await getTranslations("server.workspaces.gcalSettingsActions");
-  const config = await getWorkspaceGCalConfig(context.organization.id);
-  if (!config) {
-    return { ok: false, error: t("notConnected") };
-  }
-
-  try {
-    await listCalendars(config.oauth2Client);
-    await recordIntegrationSuccess(context.organization.id, "gcal");
-    return { ok: true };
-  } catch (err) {
-    log.error(err, "testGCalConnectionAction failed");
-    const authFailure = googleAuthFailureMessage(err, t);
-    if (authFailure) {
-      await clearGCalToken(context.organization.id, err);
-      return { ok: false, error: authFailure };
-    }
-    await recordGCalCallFailure(context.organization.id, err);
-    return { ok: false, error: sanitizeIntegrationError(err) };
-  }
 }

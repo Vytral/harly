@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { getCareerPageData } from "@/features/career-page/data";
+import { getJobAlertForm } from "@/features/job-alerts/form-data";
 import { PublicCareerPage } from "@/features/career-page/PublicCareerPage";
 import { publicBoardMetadata } from "@/features/career-page/seo";
 import { isPortalEnabled } from "@/lib/portal-auth";
@@ -33,6 +34,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
   if (!data) notFound();
   const boardRoot = `/board/${workspaceSlug}`;
   const sandboxExpiry = isDemoMode() ? await getSandboxExpiry(data.workspace.id) : null;
+  const jobAlerts = await getJobAlertForm(data.workspace, data.jobs);
   const page = (
     <PublicCareerPage
       workspace={data.workspace}
@@ -40,6 +42,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
       config={data.config}
       boardRoot={boardRoot}
       portalEnabled={portalEnabled}
+      jobAlerts={jobAlerts}
     />
   );
   if (!sandboxExpiry) return page;

@@ -105,7 +105,10 @@
       "markRead": "Marquer comme lue",
       "deleteNotification": "Supprimer la notification",
       "delete": "Supprimer",
-      "seeAll": "Tout voir"
+      "seeAll": "Tout voir",
+      "loading": "Chargement des notifications",
+      "loadFailed": "Impossible de charger les notifications.",
+      "retry": "Réessayer"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -882,6 +885,14 @@
           "interviewTypes": {
             "title": "Types d’entretien",
             "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
+          },
+          "jobAlerts": {
+            "title": "Alertes emploi",
+            "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
+          },
+          "accommodationContact": {
+            "title": "Contact pour les aménagements",
+            "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
           }
         },
         "portal": {
@@ -1458,7 +1469,9 @@
       "rescheduleSend": "Envoyer la demande",
       "cancel": "Annuler",
       "actionFailed": "Une erreur s’est produite. Réessayez.",
-      "messageHeading": "Un message de l’équipe"
+      "messageHeading": "Un message de l’équipe",
+      "prepare": "Se préparer",
+      "prepareLabel": "Se préparer : {title}"
     },
     "profileCompletion": {
       "complete": "Votre profil est complet.",
@@ -1585,6 +1598,26 @@
       "answerLabel": "De l’équipe",
       "expiredAskBody": "La date limite est passée. Vous pouvez en demander une nouvelle à l’équipe.",
       "sendFailed": "L’envoi a échoué. Réessayez."
+    },
+    "interviewPrep": {
+      "back": "Retour à votre candidature",
+      "companyFallback": "l’entreprise",
+      "date": "Date et heure",
+      "duration": "Durée",
+      "format": "Format",
+      "where": "Lieu",
+      "people": "Avec",
+      "zone": "Les heures sont affichées dans votre fuseau horaire : {zone}",
+      "noLink": "Le lien de la réunion n’est pas encore disponible.",
+      "moved": "Cet entretien a été déplacé. Voici la nouvelle date et la nouvelle heure.",
+      "whatToExpect": "À quoi vous attendre",
+      "states": {
+        "in_progress": "Cet entretien est en cours.",
+        "past": "Cet entretien est passé.",
+        "completed": "Cet entretien est terminé.",
+        "canceled": "Cet entretien a été annulé.",
+        "no_show": "Cet entretien a été marqué comme manqué."
+      }
     }
   },
   "accessTwoFactor": {
@@ -2047,7 +2080,10 @@
       "recruiter": "Recruteur",
       "unassigned": "Non assigné",
       "hires": "{hired} sur {openings}",
-      "hired": "{hired}/{openings} embauchés"
+      "hired": "{hired}/{openings} embauchés",
+      "tableLabel": "Emplois",
+      "couldNotLoad": "Impossible de charger plus d’emplois. Réessayez.",
+      "noMatchesDescription": "Essayez une autre recherche ou retirez un filtre."
     },
     "list": {
       "title": "Emplois",
@@ -3131,7 +3167,7 @@
       "notifyCandidate": "Informer le candidat des modifications",
       "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes.",
       "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification.",
-      "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
+      "feedUnchecked": "{count, plural, one {L’agenda de # intervieweur n’a pas pu être lu : son horaire n’est pas vérifié.} other {Les agendas de # intervieweurs n’ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
     },
     "duplicates": {
       "tab": "Doublons",
@@ -3832,12 +3868,45 @@
         "closedTitle": "Cette offre n’accepte plus de candidatures",
         "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
         "closedSubmit": "Supprimer le brouillon maintenant"
+      },
+      "jobAlert": {
+        "validTitle": "Confirmez vos alertes emploi",
+        "validBody": "Recevez un e-mail hebdomadaire quand {company} a de nouveaux postes.",
+        "validNote": "Si vous n’avez rien demandé, fermez la page. Rien ne sera envoyé.",
+        "submit": "Confirmer",
+        "usedTitle": "Déjà confirmé",
+        "usedBody": "Vos alertes emploi de {company} sont activées.",
+        "manage": "Modifier les préférences",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Réabonnez-vous sur la page carrière pour en recevoir un nouveau.",
+        "openBoard": "Voir les postes ouverts"
       }
     },
     "notifications": {
       "title": "Notifications",
       "settings": "Choisir ce que vous recevez",
       "loading": "Chargement des notifications"
+    },
+    "jobAlerts": {
+      "title": "Vos alertes emploi",
+      "intro": "{company} écrit à {email} au plus une fois par semaine quand il y a de nouveaux postes.",
+      "pending": "{email} n’est pas encore confirmée. Utilisez le bouton dans l’e-mail de {company}.",
+      "confirmed": "Abonnement confirmé.",
+      "saved": "Préférences enregistrées.",
+      "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+      "departments": "Services",
+      "locations": "Lieux",
+      "save": "Enregistrer les préférences",
+      "unsubscribeHint": "En vous désabonnant, les alertes s’arrêtent aussitôt et votre adresse en est supprimée.",
+      "unsubscribe": "Me désabonner",
+      "openBoard": "Voir les postes ouverts",
+      "goneTitle": "Vous êtes désabonné",
+      "goneBody": "Plus aucune alerte emploi ne sera envoyée à cette adresse.",
+      "invalidTitle": "Ce lien n’est pas actif",
+      "invalidBody": "Aucune alerte n’y est associée. Vous pouvez vous réabonner sur la page carrière."
+    },
+    "portalInterviewPrep": {
+      "title": "Préparation de l’entretien"
     }
   },
   "ui": {
@@ -4982,10 +5051,7 @@
         "triggerLabel": "Déclencheur :",
         "triggerWithFilters": "{label} (avec les filtres configurés)",
         "simulationLabel": "Simulation :",
-        "simulationDescription": "Parcourt chaque étape avec des données de candidat fictives, sans modifier les données réelles. Aucun e-mail, webhook, tâche, réunion, document ni candidat n’est modifié.",
-        "testingCandidate": "Candidat testé :",
-        "sampleCandidate": "Candidat d’exemple :",
-        "syntheticSample": "Des données fictives sont utilisées, car l’espace de travail ne contient aucun candidat réel.",
+        "simulationDescription": "Montre ce que ferait chaque étape et pourquoi. Aucun e-mail, webhook, tâche, réunion, document ni candidat n’est modifié.",
         "testCandidate": "Candidat de test",
         "mostRecentlyUpdated": "Mis à jour le plus récemment",
         "scenario": "Scénario",
@@ -5008,25 +5074,11 @@
         "payloadHelp": "Saisissez un objet JSON de 32 Ko maximum. Le serveur revérifie le schéma.",
         "viewSchema": "Voir le schéma du contenu de l’endpoint",
         "outdated": "Les étapes du workflow ont changé après cette simulation. Relancez la simulation pour tester les dernières modifications.",
-        "resultsTitle": "Résultats de la simulation",
-        "stepsEvaluated": "{count, plural, one {# étape évaluée} other {# étapes évaluées}}",
         "errorTitle": "La simulation a rencontré une erreur",
-        "finished": "Simulation terminée : {terminal}.",
-        "triggerNotMatched": "L’événement d’exemple n’a pas passé le filtre du déclencheur.",
-        "completedDescription": "Chaque étape évaluée s’est terminée sans modifier les données réelles ni envoyer de messages en direct.",
-        "notMatchedDescription": "Les attributs du candidat simulé ne correspondent pas aux conditions définies sur ce déclencheur.",
-        "stepStatus": {
-          "simulated": "Simulée",
-          "failed": "Échec",
-          "uncertain": "Incertaine",
-          "skipped": "Ignorée",
-          "needsFixture": "Donnée de test manquante"
-        },
-        "virtualTime": "Heure virtuelle · {time}",
         "advancedSettings": "Paramètres avancés de simulation",
         "advancedSettingsBadge": "Heure virtuelle et données de test des étapes",
         "virtualStart": "Début virtuel",
-        "virtualStartHelp": "Définit l’horloge utilisée pour rendre les délais et les attentes en heure locale reproductibles dans le simulateur.",
+        "virtualStartHelp": "Laissez vide pour partir de l’heure de l’événement, ou de maintenant.",
         "stepOutcomes": "Résultats des étapes",
         "stepOutcomesDescription": "Choisissez la réponse de chaque étape simulée pour ce test. Aucun e-mail ni message réel n’est envoyé.",
         "resetFixtures": "Réinitialiser les données de test",
@@ -5050,7 +5102,6 @@
         "providerReferencePlaceholder": "ex. slack:message:demo-123",
         "evaluatedPayload": "Contenu de l’événement évalué",
         "dismiss": "Fermer",
-        "runFailed": "Impossible de lancer la simulation.",
         "invalidStart": "Choisissez une date et une heure de début virtuelles valides.",
         "previewFailed": "Impossible de prévisualiser le contenu.",
         "resultPayloadInvalid": "Le contenu du résultat pour « {label} » doit être du JSON valide.",
@@ -5059,17 +5110,7 @@
         "documentPackage": "Pack de documents",
         "eventWait": "Attente d’événement",
         "approval": "Approbation",
-        "wait": "Attente",
-        "terminal": {
-          "succeeded": "réussie",
-          "completedWithWarnings": "terminée avec avertissements",
-          "stopped": "arrêtée",
-          "failed": "échouée",
-          "uncertain": "incertaine",
-          "cancelled": "annulée",
-          "needsFixture": "réponse simulée requise",
-          "invalid": "invalide"
-        }
+        "wait": "Attente"
       },
       "triggerPanel": {
         "close": "Fermer",
@@ -5242,9 +5283,10 @@
         },
         "testView": {
           "title": "Simuler l’exécution du workflow",
-          "description": "Exécute ce chemin du workflow avec des données de candidat fictives. Aucun message ni e-mail n’est envoyé et aucune donnée réelle de candidat n’est modifiée."
+          "description": "Voyez ce que ferait chaque étape et pourquoi, avec un événement passé, un candidat ou des données fictives. Rien n’est envoyé ni modifié."
         },
-        "aiSurfaceFallback": "Éditeur d'automatisation"
+        "aiSurfaceFallback": "Éditeur d'automatisation",
+        "whyNot": "Pourquoi ne s’est-elle pas exécutée ?"
       },
       "WorkflowEdge": {
         "insertStepTitle": "Insérer une étape",
@@ -5623,7 +5665,8 @@
           "filteredEmptyDescription": "Essayez une période plus large ou une autre automatisation.",
           "clearFilters": "Effacer les filtres",
           "loadMore": "Charger plus",
-          "loading": "Chargement…"
+          "loading": "Chargement…",
+          "whyNot": "Pourquoi une automatisation ne s’est-elle pas exécutée ?"
         },
         "health": {
           "lastRun": "Dernière exécution",
@@ -5766,6 +5809,282 @@
         "bulkLimit": "Choisissez entre 1 et {count} exécutions.",
         "bulkItemFailed": "Impossible de relancer cette exécution.",
         "requestFailed": "Une erreur est survenue. Réessayez."
+      },
+      "explain": {
+        "setup": {
+          "definition": "Version à tester",
+          "draft": "Brouillon à l’écran",
+          "published": "Version publiée",
+          "subject": "Données de test",
+          "event": "Événement passé",
+          "candidate": "Un candidat",
+          "sample": "Données fictives",
+          "sampleHint": "Une personne, un poste et une candidature inventés. Aucune donnée de votre espace de travail n’est lue."
+        },
+        "events": {
+          "legend": "Choisissez un événement",
+          "empty": "Aucun événement de ce type que vous puissiez ouvrir.",
+          "more": "Afficher les événements plus anciens",
+          "kept": "Les événements sont conservés sept jours. Pour les déclencheurs temporels, les exécutions passées sont listées.",
+          "loading": "Chargement des événements",
+          "noRecord": "Événement sans candidat",
+          "choose": "Choisissez d’abord un événement."
+        },
+        "result": {
+          "title": "Résultat du test",
+          "testedPublished": "Version publiée {version} testée.",
+          "testedDraftDiffers": "Brouillon à l’écran testé. Il diffère de la version publiée.",
+          "testedDraftSame": "Brouillon à l’écran testé. Il correspond à la version publiée.",
+          "testedDraft": "Brouillon à l’écran testé. Rien n’est encore publié.",
+          "firstEngine": "Elle a été créée avec le premier moteur d’automatisation.",
+          "withEvent": "Avec l’événement du {at} : {name}.",
+          "withCandidate": "Avec la fiche actuelle de {name}.",
+          "withSample": "Avec des données fictives.",
+          "withWebhook": "Avec le corps de webhook que vous avez collé.",
+          "nothingDone": "Rien n’a été envoyé, enregistré ni décompté, et aucune IA n’a été appelée. Les valeurs sont lues dans vos données actuelles.",
+          "noticesTitle": "Avant de vous y fier",
+          "invalid": "Cette version ne peut pas s’exécuter",
+          "filterMatched": "Le filtre du déclencheur correspond.",
+          "filterNotMatched": "Le filtre du déclencheur ne correspond pas : aucune exécution ne démarrerait.",
+          "filter": "Filtre du déclencheur",
+          "conditions": "Conditions",
+          "until": "Reprendrait le {at}.",
+          "recipients": "Personnes : {names}",
+          "to": "À : {to}"
+        },
+        "status": {
+          "run": "S’exécuterait",
+          "skip": "Serait ignoré",
+          "fail": "Échouerait",
+          "wait": "Attendrait",
+          "stop": "S’arrêterait ici",
+          "matched": "Correspond",
+          "not_matched": "Ne correspond pas",
+          "not_reached": "Non atteint",
+          "hidden": "Masqué",
+          "needs_fixture": "Aucun résultat simulé"
+        },
+        "nodeTypes": {
+          "trigger": "Déclencheur",
+          "condition": "Condition",
+          "action": "Action",
+          "delay": "Attente",
+          "approval": "Approbation",
+          "wait": "Attente d’un événement",
+          "end": "Fin"
+        },
+        "terminal": {
+          "succeeded": "Elle se terminerait avec succès.",
+          "completed_with_warnings": "Elle se terminerait avec des avertissements.",
+          "stopped": "Elle s’arrêterait avant la fin.",
+          "failed": "Elle échouerait.",
+          "uncertain": "Une étape se terminerait sans résultat certain.",
+          "cancelled": "Elle serait annulée.",
+          "needs_fixture": "Le test s’est arrêté à une étape sans résultat simulé.",
+          "invalid": "Le test n’a pas pu être exécuté.",
+          "not_started": "Aucune exécution ne démarrerait."
+        },
+        "results": {
+          "yes": "Oui",
+          "no": "Non",
+          "unknown": "Indéterminé",
+          "hidden": "Masqué"
+        },
+        "found": {
+          "label": "Valeur trouvée : {value}",
+          "empty": "vide",
+          "missing_field": "ce champ n’existe pas",
+          "no_record": "l’exécution n’a pas cet élément",
+          "hidden": "masqué tant que vous n’avez pas envoyé votre avis",
+          "simulated": "{value} (défini par une étape précédente du test)"
+        },
+        "groups": {
+          "and": "Toutes ces conditions",
+          "or": "L’une de ces conditions",
+          "not": "Pas ceci"
+        },
+        "filterKeys": {
+          "jobId": "Poste",
+          "toStageId": "Nouvelle étape",
+          "toStageName": "Nom de la nouvelle étape",
+          "toStageKind": "Type de la nouvelle étape",
+          "stageId": "Étape",
+          "stageName": "Nom de l’étape",
+          "stageKind": "Type d’étape",
+          "fromStageId": "Étape précédente",
+          "tagLabel": "Étiquette",
+          "source": "Source",
+          "endpointId": "Point de terminaison du webhook"
+        },
+        "reasons": {
+          "no_application": "L’événement n’a aucune candidature pour cette étape.",
+          "no_candidate": "L’événement n’a aucun candidat pour cette étape.",
+          "recipient_not_allowed": "L’adresse n’est ni celle du candidat ni celle d’un membre de l’équipe.",
+          "no_address": "Aucune adresse e-mail disponible.",
+          "email_no_address": "Pas d’e-mail : aucune adresse.",
+          "email_policy_never": "Pas d’e-mail : la règle interdit d’écrire pour cette étape.",
+          "email_stage_off": "Pas d’e-mail : les messages sont désactivés pour cette étape.",
+          "email_not_forward": "Pas d’e-mail : le déplacement ne fait pas avancer la candidature.",
+          "email_offer_not_sent": "Pas d’e-mail : aucune offre n’a encore été envoyée.",
+          "email_needs_choice": "Pas d’e-mail : une personne doit choisir de l’envoyer.",
+          "email_caller_skipped": "Pas d’e-mail : l’étape est réglée pour ne pas en envoyer.",
+          "email_suppressed": "Pas d’e-mail : cette adresse figure sur la liste d’exclusion.",
+          "email_rejection_not_told": "Pas d’e-mail : le candidat ne doit pas apprendre un refus dont l’e-mail a été annulé.",
+          "email_not_applicable": "Aucun e-mail ne correspond à ce changement.",
+          "email_held": "L’e-mail est retenu jusqu’à l’envoi de l’avis de refus.",
+          "stage_email_sent": "Le candidat recevrait un e-mail.",
+          "chat_not_connected": "Aucune intégration de messagerie n’est connectée.",
+          "chat_would_post": "Le message serait publié dans le canal de l’espace de travail.",
+          "tag_already_there": "Le candidat a déjà cette étiquette.",
+          "tag_not_there": "Le candidat n’a pas cette étiquette.",
+          "stage_not_found": "L’étape visée n’existe pas pour ce poste.",
+          "stage_ambiguous": "Ce nom correspond à plusieurs étapes de ce poste.",
+          "already_in_stage": "La candidature est déjà à cette étape.",
+          "moves_to": "La candidature passerait à {stage}.",
+          "already_in_status": "La candidature a déjà ce statut.",
+          "creator_permission": "La personne au nom de laquelle elle s’exécute n’a pas le droit d’effectuer cette étape.",
+          "creator_scope": "Le rôle de cette personne ne couvre pas cet élément.",
+          "already_owned": "La candidature a déjà un responsable.",
+          "no_eligible_member": "Aucune personne éligible.",
+          "next_in_rotation": "La suivante dans la rotation.",
+          "one_of_eligible": "L’une de ces personnes serait choisie à l’exécution.",
+          "candidate_gone": "Le candidat a été supprimé ou anonymisé.",
+          "candidate_merged": "Le candidat a été fusionné avec un autre profil.",
+          "no_recipient": "Il n’y a personne à prévenir.",
+          "withheld_private": "{count, plural, one {# personne ne le recevrait pas : il cite des critères privés ou les conditions d’une offre.} other {# personnes ne le recevraient pas : il cite des critères privés ou les conditions d’une offre.}}",
+          "no_access": "Aucune d’elles ne peut ouvrir cet élément.",
+          "some_without_access": "{count, plural, one {# personne serait écartée : pas d’accès à cet élément.} other {# personnes seraient écartées : pas d’accès à cet élément.}}",
+          "recipient_not_member": "Le destinataire n’est pas membre de cet espace de travail.",
+          "recipient_no_access": "Le destinataire ne peut pas ouvrir ce candidat.",
+          "application_closed": "La candidature ou le poste est clos.",
+          "interview_panel": "Le jury du dernier entretien serait sollicité.",
+          "template_missing": "Le modèle n’existe plus.",
+          "email_incomplete": "L’e-mail n’a pas d’objet ou pas de texte.",
+          "cal_not_configured": "Cal.com n’a aucun lien de réservation utilisable.",
+          "secret_missing": "Secrets manquants : {names}.",
+          "secrets_hidden": "Les secrets ({names}) ne sont jamais lus lors d’un test.",
+          "interview_type_gone": "Ce type d’entretien n’existe plus.",
+          "already_invited": "Une invitation est déjà ouverte.",
+          "candidate_is_told": "Le candidat verrait cette étape.",
+          "no_interview": "Aucun entretien pour cette étape.",
+          "interview_canceled": "L’entretien est déjà annulé ou supprimé.",
+          "document_missing": "Le document n’existe plus.",
+          "no_offer": "Aucune offre pour cette étape.",
+          "offer_already_sent": "L’offre a déjà été envoyée.",
+          "erase_needs_approval": "L’effacement attendrait l’approbation d’une personne.",
+          "retention_disabled": "L’effacement automatique exige d’activer la conservation des données.",
+          "erase_permanent": "Les données du candidat seraient définitivement effacées.",
+          "ai_not_called": "Un test n’appelle jamais l’IA et ne consomme rien de votre quota.",
+          "action_unavailable": "Cette action ou sa version n’est pas disponible.",
+          "invalid_input": "L’étape est mal configurée ({field}).",
+          "outside_your_access": "Cette étape concerne un élément hors de votre accès.",
+          "target_invalid": "L’élément désigné par l’étape n’est pas disponible.",
+          "hold_waiting_for_rejection_notice": "L’étape attendrait que le candidat soit informé du refus.",
+          "hold_rejection_email_cancelled": "Ignoré : l’e-mail de refus a été annulé, rien ne doit révéler la décision.",
+          "hold_rejection_withdrawn": "Ignoré : le refus à l’origine a été annulé.",
+          "hold_candidate_withdrew": "Ignoré : le candidat a ensuite retiré sa candidature.",
+          "rate_limit_now": "La limite par minute des actions externes est atteinte en ce moment.",
+          "wait_date_invalid": "La date attendue est absente ou invalide.",
+          "wait_date_too_far": "La date est à plus de 180 jours.",
+          "wait_passed": "La date est passée : aucune attente.",
+          "approval_by": "Attend l’approbation de : {names}",
+          "waits_documents": "Attend les documents demandés.",
+          "waits_event": "Attend un événement : {event}",
+          "ends_stopped": "L’exécution se termine ici comme arrêtée.",
+          "ends_completed": "L’exécution se termine ici.",
+          "blind_feedback": "Cette condition lit une note automatique que vous ne pouvez pas voir avant d’envoyer votre avis : le test s’arrête ici.",
+          "simulated_failure": "Échec simulé, choisi dans les réglages du test.",
+          "workflow_not_published": "Non publiée : aucun événement réel ne la déclenche encore.",
+          "workflow_paused": "L’automatisation est en pause.",
+          "workspace_paused": "Toutes les automatisations de l’espace de travail sont en pause. Ce qui se passe entre-temps ne sera pas exécuté plus tard.",
+          "circuit_open": "Échecs répétés : elle attend avant de rappeler des services externes.",
+          "creator_gone": "La personne au nom de laquelle elle s’exécute n’a plus accès à l’espace de travail.",
+          "event_older_than_publication": "Cet événement précède la publication ou la dernière reprise : il ne démarrerait aucune exécution.",
+          "already_ran": "La règle de répétition l’empêche : elle s’est déjà exécutée pour cette candidature.",
+          "ran": "Elle s’est exécutée le {at}.",
+          "creator_not_allowed_run": "Une étape a été refusée : la personne n’y était pas autorisée.",
+          "run_waiting": "L’exécution est en attente.",
+          "run_queued": "L’exécution est en file d’attente et n’est pas terminée.",
+          "run_failed": "L’exécution n’a pas abouti.",
+          "condition_not_met": "Une condition n’était pas remplie : elle s’est arrêtée.",
+          "not_created_yet": "L’automatisation n’a été créée que le {at}.",
+          "never_published": "Elle n’a jamais été publiée.",
+          "published_later": "Elle n’a été publiée que le {at}.",
+          "event_before_publication": "L’événement du {event} précède la publication du {at}.",
+          "published": "Une version publiée le {at} était en vigueur.",
+          "definition_may_have_changed": "Elle a été modifiée depuis et l’ancienne définition n’a pas été conservée.",
+          "workspace_paused_then": "Toutes les automatisations de l’espace de travail étaient alors en pause.",
+          "workflow_paused_then": "L’automatisation était alors en pause.",
+          "pause_unknown": "Rien n’indique si elle était alors en pause.",
+          "was_on": "Elle était activée.",
+          "moment_not_reached": "Le moment attendu n’était pas arrivé, ne s’appliquait plus ou était passé avant que l’automatisation n’écoute.",
+          "event_never_happened": "L’événement déclencheur ne s’est pas produit pour cette personne.",
+          "events_not_kept": "Les événements sont conservés {days} jours : impossible de savoir s’il a eu lieu.",
+          "event_in_history": "L’historique montre qu’il a eu lieu le {at}.",
+          "event_recorded": "L’événement a eu lieu le {at}.",
+          "event_not_processed": "L’événement n’a pas encore été traité.",
+          "filter_mismatch": "Le filtre ne correspondait pas : {key} valait {found}, il attend {expected}.",
+          "filter_mismatch_rebuilt": "D’après l’historique, le filtre ne correspondait pas : {key} valait {found}, il attend {expected}.",
+          "filter_matches": "Le filtre du déclencheur correspondait.",
+          "filter_matches_rebuilt": "Le filtre correspond à l’historique ; les noms ont pu changer depuis.",
+          "log_filter_mismatch": "Le journal indique que le filtre ne correspondait pas ({key}).",
+          "log_loop_guard": "La protection anti-boucle l’a ignorée : l’événement venait d’elle-même ou trop tôt après une exécution.",
+          "log_depth_limit": "La chaîne d’automatisations à l’origine de l’événement était trop longue.",
+          "log_reentry": "La règle de répétition l’a ignorée.",
+          "log_deferred_quota": "Une limite d’exécution ou la pause après échecs l’a reportée.",
+          "log_action_held": "Une étape a été retenue à cause d’un refus différé ou d’un retrait.",
+          "circuit_open_then": "Les appels externes étaient alors suspendus après des échecs répétés.",
+          "creator_not_allowed_now": "Aujourd’hui, cette personne n’a pas l’accès ou le droit requis pour cet élément ou une étape.",
+          "log_expired": "Le journal des événements ignorés est conservé {days} jours : la raison n’est plus connue.",
+          "no_reason_recorded": "Rien d’enregistré ne l’explique. Avant la version 0.7.0, ce n’était pas journalisé.",
+          "event_before_listening": "L’événement du {event} précède la reprise de l’écoute le {at} : elle ne s’exécutera pas pour lui.",
+          "listening_restarted": "L’automatisation a repris l’écoute le {at}, après ceci. Si elle ou toutes les automatisations étaient en pause, ou si l’événement attendait encore, il a été ignoré. Impossible de savoir lequel de ces cas s’est produit.",
+          "run_closed_workspace_paused": "Une exécution attendait lorsque toutes les automatisations ont été mises en pause. Elle a été close à la reprise, sans que rien ne s’exécute.",
+          "log_workspace_paused": "Toutes les automatisations de l’espace de travail étaient en pause au traitement de l’événement : rien ne s’est exécuté.",
+          "log_before_activation": "L’événement précède le début de l’écoute (publication ou reprise) : rien ne s’est exécuté."
+        },
+        "whyNot": {
+          "title": "Pourquoi ne s’est-elle pas exécutée ?",
+          "description": "Choisissez une automatisation, une personne et le moment attendu. Harly répond à partir de ce qu’il a enregistré et des règles actuelles, et précise ce qu’il ne peut pas savoir.",
+          "automation": "Automatisation",
+          "person": "Candidat",
+          "personPlaceholder": "Rechercher un candidat",
+          "application": "Candidature",
+          "moment": "Quand l’attendiez-vous ?",
+          "momentHelp": "Laissez vide pour le plus récent.",
+          "submit": "Expliquer",
+          "checking": "Vérification…",
+          "choose": "Choisissez une automatisation et un candidat.",
+          "noAutomations": "Aucune automatisation pour le moment.",
+          "version": "Vérifié avec la version {version}.",
+          "todaysData": "Conditions évaluées avec les données actuelles : les valeurs de l’époque ne sont pas conservées.",
+          "openRun": "Ouvrir l’exécution"
+        },
+        "answers": {
+          "ran": "Elle s’est bien exécutée.",
+          "blocked": "Voici ce qui l’en a empêchée.",
+          "unknown": "La raison ne peut pas être établie avec certitude."
+        },
+        "checkStates": {
+          "ok": "Vérifié",
+          "blocked": "Bloqué",
+          "unknown": "Inconnu"
+        },
+        "errors": {
+          "workflowNotFound": "Automatisation introuvable.",
+          "notPublished": "Aucune version publiée pour le moment.",
+          "invalidDraft": "Le brouillon n’est pas valide.",
+          "noTrigger": "Aucun déclencheur.",
+          "saveBeforeWebhook": "Enregistrez l’automatisation et choisissez d’abord son point d’entrée.",
+          "endpointNotOwned": "Ce point d’entrée n’appartient pas à cette automatisation.",
+          "webhookInvalid": "Le corps du webhook n’est pas valide.",
+          "webhookMismatch": "Le corps ne respecte pas le schéma du point d’entrée.",
+          "noCandidateAccess": "Votre rôle ne permet pas d’ouvrir les candidats. Testez avec des données fictives.",
+          "eventUnavailable": "Cet événement n’est pas disponible.",
+          "candidateUnavailable": "Ce candidat n’est pas disponible.",
+          "invalidMoment": "Choisissez une date et une heure valides.",
+          "failed": "L’opération a échoué. Réessayez."
+        }
       }
     },
     "candidates": {
@@ -6164,7 +6483,7 @@
         "sectionPeople": "Intervieweurs",
         "sectionWhere": "Où",
         "sectionMessages": "Messages",
-        "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
+        "feedUnchecked": "{count, plural, one {L’agenda de # intervieweur n’a pas pu être lu : son horaire n’est pas vérifié.} other {Les agendas de # intervieweurs n’ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -6246,7 +6565,27 @@
         "deleted": "Candidat supprimé définitivement.",
         "deleteError": "Impossible de supprimer le candidat.",
         "confirmTitle": "Supprimer définitivement le candidat ?",
-        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible."
+        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible.",
+        "state": {
+          "retrying": "La suppression n’est pas terminée. Harly continue d’essayer.",
+          "blocked": "La suppression est en attente.",
+          "stopped": "Harly a cessé d’essayer de supprimer cette personne."
+        },
+        "remaining": "Encore présents dans d’autres services :",
+        "stillConnected": "connecté",
+        "connectedHint": "Harly supprime lui-même ce qui se trouve dans un service connecté. Si vous ne comptez pas reconnecter un service en panne, déconnectez-le d’abord dans Réglages > Intégrations.",
+        "tryAgain": "Réessayer",
+        "removedByHand": "Je les ai supprimés à la main",
+        "removedTitle": "Ont-ils été supprimés à la main ?",
+        "removedDescription": "Harly ne peut pas les supprimer car le service est déconnecté. Vérifiez qu’ils ont disparu et que les personnes invitées sont prévenues. Votre nom et cette liste sont inscrits dans le journal d’audit.",
+        "removalRecorded": "Enregistré. Vous pouvez maintenant supprimer le candidat.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# message} other {# messages}}",
@@ -6745,17 +7084,25 @@
         "title": "Page carrière",
         "exit": "Quitter",
         "viewLive": "Voir en ligne",
-        "publish": "Publier les modifications",
+        "publish": "Publier",
         "publishing": "Publication…",
-        "published": "Publiée",
-        "publishShortcutTitle": "Publier les modifications ({shortcut})",
         "publishedJustNow": "Publiée à l’instant",
         "status": {
           "never": "Pas encore publiée",
-          "dirty": "Modifications non publiées",
+          "dirty": "Modifications non enregistrées",
+          "draft": "Le brouillon a des modifications",
+          "saving": "Enregistrement…",
           "publishing": "Publication…",
           "live": "En ligne"
-        }
+        },
+        "saveDraft": "Enregistrer le brouillon",
+        "saveShort": "Enregistrer",
+        "savingDraft": "Enregistrement…",
+        "saveShortcutTitle": "Enregistrer le brouillon ({shortcut})",
+        "discard": "Abandonner le brouillon",
+        "preview": "Aperçu",
+        "previewTitle": "Ouvre le brouillon dans un nouvel onglet. Le lien expire après 24 heures.",
+        "savedJustNow": "Brouillon enregistré"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6765,9 +7112,9 @@
         },
         "devicePreview": "Aperçu {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {Corrigez # champ} other {Corrigez # champs}} pour publier",
+        "fixFields": "Corrigez d’abord {count, plural, one {# champ} other {# champs}}",
         "published": "Publiée. Votre page est en ligne.",
-        "publishFailed": "Échec de la publication. Réessayez.",
+        "publishFailed": "Publication impossible. Réessayez.",
         "linkInactive": "Les liens ne sont pas cliquables dans l’aperçu",
         "externalLinkDisabled": "Les liens externes sont désactivés dans l’aperçu",
         "jobPageNewTab": "Les pages de postes s’ouvrent telles qu’elles sont publiées, dans un nouvel onglet.",
@@ -6776,7 +7123,20 @@
         "previewMeta": "· {width} px de large · liens inactifs",
         "viewLabel": "Affichage",
         "edit": "Modifier",
-        "previewSize": "Taille de l’aperçu"
+        "previewSize": "Taille de l’aperçu",
+        "draftSaved": "Brouillon enregistré. La page en ligne n’a pas changé.",
+        "draftDiscarded": "Brouillon abandonné. Vous modifiez la page en ligne.",
+        "saveFailed": "Enregistrement impossible. Réessayez.",
+        "popupBlocked": "Votre navigateur a bloqué l’onglet d’aperçu. Autorisez les fenêtres surgissantes pour Harly et réessayez.",
+        "discardTitle": "Abandonner le brouillon ?",
+        "discardDescription": "L’éditeur revient à la page en ligne. Les liens d’aperçu de ce brouillon cessent de fonctionner.",
+        "discardConfirm": "Abandonner le brouillon",
+        "keepEditing": "Continuer à modifier",
+        "conflictTitle": "La page a changé pendant que vous la modifiiez",
+        "conflictDraftBy": "{name} a enregistré un brouillon le {date}. Rien de votre travail n’a été enregistré.",
+        "conflictOther": "Quelqu’un d’autre a publié ou abandonné des modifications. Rien de votre travail n’a été enregistré.",
+        "conflictOverwrite": "Remplacer par la mienne",
+        "conflictLoad": "Charger l’autre version"
       },
       "ContrastNotice": {
         "useReadableShade": "Utilisez une teinte lisible : {color}"
@@ -10651,7 +11011,8 @@
           "skippedChanged": "{record} : modifié ou supprimé pendant l’usage de la version 0.6",
           "skippedErased": "{record} : le candidat a été effacé ou anonymisé",
           "skippedNewer": "{record} : une ligne plus récente a pris sa place",
-          "skippedParent": "{record} : l’élément parent a été supprimé"
+          "skippedParent": "{record} : l’élément parent a été supprimé",
+          "teamNotice": "La 0.6 ignore les règles d'équipe de {count, plural, one {# étape de pipeline} other {# étapes de pipeline}} : personne n'est prévenu à cause d'elles. Les règles sont conservées."
         }
       }
     },
@@ -11009,7 +11370,7 @@
         "settingsSaved": "Paramètres Discord enregistrés",
         "couldNotDisconnect": "Impossible de déconnecter.",
         "disconnectedToast": "Notifications Discord désactivées",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "disconnect": "Déconnecter"
       },
@@ -11075,8 +11436,6 @@
         "sendTestEmail": "Envoyer un e-mail de test"
       },
       "esignConnectPanel": {
-        "connectionWorking": "La connexion DocuSeal fonctionne !",
-        "testFailed": "Le test de connexion DocuSeal a échoué.",
         "connected": "Connecté",
         "notConnected": "Non connecté",
         "hideSettings": "Masquer les paramètres",
@@ -11084,9 +11443,6 @@
         "connect": "Connecter",
         "encryptionWarning": "Impossible d’enregistrer le jeton d’API DocuSeal : le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez <code>AI_ENCRYPTION_KEY</code> (une clé de 32 octets encodée en base64) ou définissez <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instance",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "editionNote": "L’envoi depuis Harly nécessite DocuSeal Pro. Avec l’édition open source, le test de connexion réussit, mais l’envoi des offres et des documents échoue.",
         "webhook": "Webhook",
         "webhookInstructions": "Dans votre instance DocuSeal → Paramètres → Webhooks, ajoutez ce point de terminaison pour les événements <code>form.completed</code>, <code>form.declined</code> et <code>submission.*</code>. L’URL ne contient que le sélecteur d’espace de travail.",
@@ -11116,8 +11472,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda déconnecté",
         "disconnectFailed": "Impossible de déconnecter.",
-        "connectionWorking": "La connexion fonctionne !",
-        "testFailed": "Le test de connexion a échoué.",
         "connected": "Connecté",
         "disabled": "Désactivé",
         "notConnected": "Non connecté",
@@ -11130,9 +11484,7 @@
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
         "notSelected": "Non sélectionné",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion"
+        "outlookWrites": "Les nouveaux entretiens sont écrits dans le calendrier Outlook, comme choisi dans les réglages Outlook. Google Agenda reste lu pour les créneaux occupés."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Impossible de charger les agendas.",
@@ -11150,8 +11502,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet déconnecté",
         "disconnectFailed": "Impossible de déconnecter.",
-        "connectionWorking": "La connexion fonctionne !",
-        "testFailed": "Le test de connexion a échoué.",
         "connected": "Connecté",
         "disabled": "Désactivé",
         "notConnected": "Non connecté",
@@ -11164,9 +11514,6 @@
         "meet": "Meet",
         "ready": "Prêt",
         "notEnabled": "Non activé",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "description": "Meet crée un lien vidéo pour chaque entretien vidéo planifié via Google Agenda. Le choix de l’agenda se fait sur la carte Google Agenda.",
         "disconnect": "Déconnecter",
         "manageCalendar": "Gérer l’agenda"
@@ -11495,7 +11842,10 @@
         "creating": "Création…",
         "memberAdded": "{name} ajouté. Communiquez-lui son mot de passe de manière sécurisée.",
         "createMemberFailed": "Impossible de créer le membre.",
-        "memberColumn": "Membre"
+        "memberColumn": "Membre",
+        "roleOf": "Rôle de {name}",
+        "actionsColumn": "Actions",
+        "clearFilters": "Effacer les filtres"
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",
@@ -11515,19 +11865,14 @@
         "notConnected": "Non connecté",
         "disconnectFailed": "Impossible de déconnecter.",
         "disconnected": "Microsoft Teams déconnecté",
-        "connectionWorking": "La connexion fonctionne !",
-        "connectionFailed": "Échec du test de connexion.",
         "hideSettings": "Masquer les paramètres",
         "manage": "Gérer",
         "connectMicrosoft": "Connecter Microsoft",
         "credentialsNotSet": "Identifiants non définis",
         "credentialsHint": "Définissez <code>MICROSOFT_CLIENT_ID</code> et <code>MICROSOFT_CLIENT_SECRET</code> sur le serveur pour activer Microsoft Teams.",
         "accountLabel": "Compte",
-        "statusLabel": "Statut",
         "ready": "Prêt",
         "notEnabled": "Non activé",
-        "testing": "Test…",
-        "testConnection": "Tester la connexion",
         "teamsDescription": "Teams crée un lien de réunion pour chaque entretien vidéo planifié via Outlook. Le choix du calendrier se fait sur la carte Outlook.",
         "disconnect": "Déconnecter",
         "manageCalendar": "Gérer le calendrier"
@@ -11587,7 +11932,12 @@
           "enableTitle": "Activer",
           "enableDescription": "Désactivé, aucune notification n’est envoyée.",
           "disconnect": "Déconnecter",
-          "sendTest": "Envoyer un test"
+          "sendTest": "Envoyer un e-mail de test",
+          "writeTitle": "Écrire les entretiens dans ce calendrier",
+          "writeDescription": "Harly y crée, déplace et supprime l’événement de chaque entretien, et Outlook invite les participants.",
+          "writeInsteadOfGoogle": "Google Agenda est aussi connecté. Tant que cette option est active, les nouveaux entretiens sont écrits ici et non dans Google. Les événements déjà dans Google y restent.",
+          "personalAccount": "Il s’agit d’un compte Microsoft personnel. Il ne peut pas lire les disponibilités des collègues (seulement les siennes) ni créer de réunions Teams. Connectez un compte professionnel ou scolaire pour les deux.",
+          "accountUnknown": "Harly n’a pas pu déterminer s’il s’agit d’un compte professionnel ou personnel. Les disponibilités des collègues et les réunions Teams exigent un compte professionnel ou scolaire."
         }
       },
       "portalAuthMethodsSection": {
@@ -11855,7 +12205,7 @@
         "whenOffNoPosts": "Désactivé, aucun message n’est publié.",
         "disconnect": "Déconnecter",
         "testSent": "Message de test envoyé sur Slack !",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "settingsSaved": "Paramètres Slack enregistrés",
         "recentDeliveries": "Envois récents",
@@ -11907,7 +12257,7 @@
         "whenOffNoMessages": "Désactivé, aucun message n’est envoyé.",
         "testFailed": "Échec du test.",
         "testSent": "Message de test envoyé sur Telegram",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "settingsSaved": "Paramètres Telegram enregistrés",
         "disconnected": "Telegram déconnecté",
@@ -11917,8 +12267,6 @@
         "couldNotSave": "Enregistrement impossible.",
         "couldNotDisconnect": "Déconnexion impossible.",
         "disconnected": "Zoom déconnecté",
-        "connectionWorking": "La connexion à Zoom fonctionne",
-        "connectionTestFailed": "Échec du test de connexion à Zoom.",
         "connected": "Connecté",
         "notConnected": "Non connecté",
         "manage": "Gérer",
@@ -11928,8 +12276,6 @@
         "account": "Compte",
         "dashboard": "Tableau de bord",
         "zoomProfile": "Profil Zoom",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "disconnectZoom": "Déconnecter Zoom",
         "manageZoom": "Gérer Zoom",
         "savedCredentialsDescription": "Vos identifiants sont enregistrés. Cliquez sur Connecter pour autoriser Zoom, ou saisissez de nouveaux identifiants pour les remplacer.",
@@ -11992,6 +12338,19 @@
           "save_failed": "Impossible d'enregistrer la clé OpenRouter. Veuillez réessayer.",
           "encryption": "Le serveur n'a pas de clé de chiffrement utilisable."
         }
+      },
+      "memberCalendars": {
+        "title": "Consulter les agendas des intervieweurs pour proposer des créneaux",
+        "what": "Harly lit uniquement quand une personne est occupée (début et fin), jamais les titres ni les participants. La demande porte sur les intervieweurs actifs, avec l’adresse e-mail de leur compte Harly, et chacun peut refuser.",
+        "who": {
+          "gcal": "Lisibles : les collègues dont le compte Google connecté peut voir les disponibilités.",
+          "outlook": "Lisibles : les membres de votre organisation Microsoft qui partagent leurs disponibilités. Un compte personnel ne lit que son propre agenda."
+        },
+        "onConnect": "Activé d’emblée à la première connexion d’agenda d’un espace de travail.",
+        "turnOn": "Activer",
+        "turnedOn": "Les agendas sont désormais consultés.",
+        "turnedOff": "Les agendas ne sont plus consultés et ce qui a été lu est supprimé.",
+        "failed": "Enregistrement impossible."
       }
     },
     "search": {
@@ -12196,6 +12555,31 @@
           "disability": "Handicap",
           "veteranStatus": "Statut d’ancien combattant"
         }
+      },
+      "accommodation": {
+        "heading": "Besoin d’un aménagement ?",
+        "newTab": "(s’ouvre dans un nouvel onglet)",
+        "settings": {
+          "title": "Contact pour les aménagements",
+          "description": "Où les candidats demandent un aménagement. Affiché sur la page de leur entretien et avec la mention sur les aménagements du formulaire de candidature.",
+          "hint": "Harly se contente de l’afficher. Il ne reçoit aucune demande et n’en conserve rien. Laissez vide pour ne rien afficher.",
+          "text": "Texte pour les candidats",
+          "textPlaceholder": "Par exemple : si vous avez besoin d’un aménagement pour votre entretien, contactez-nous.",
+          "channel": "Contact par",
+          "channels": {
+            "none": "Aucun lien",
+            "email": "E-mail",
+            "phone": "Téléphone",
+            "url": "Page web"
+          },
+          "values": {
+            "email": "Adresse e-mail",
+            "phone": "Numéro de téléphone",
+            "url": "Adresse web (https)"
+          },
+          "saved": "Contact enregistré",
+          "saveFailed": "Impossible d’enregistrer le contact. Réessayez."
+        }
       }
     },
     "scheduling": {
@@ -12279,8 +12663,26 @@
         },
         "calendar": {
           "not_connected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
-          "feed": "Les horaires occupés dans le flux d'agenda connecté ne sont pas proposés.",
-          "feed_unreadable": "Le flux d'agenda connecté n'a pas pu être lu : il compte comme non vérifié."
+          "status": {
+            "ok": "{source} : les créneaux occupés ne sont pas proposés.",
+            "stale": "{source} : pas lu récemment, les derniers créneaux occupés sont utilisés.",
+            "unreadable": "{source} : lecture impossible, ce créneau n’est pas vérifié."
+          },
+          "source": {
+            "google": "Google Agenda",
+            "outlook": "Calendrier Outlook",
+            "ics_feed": "Flux d’agenda"
+          },
+          "fix": {
+            "account": "Partagez vos disponibilités avec le compte connecté à votre espace de travail, ou ajoutez un flux d’agenda ci-dessous.",
+            "feed": "Ouvrez le flux d’agenda ci-dessous et testez l’adresse."
+          }
+        },
+        "share": {
+          "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
+          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
+          "notShared": "{name} ne partage pas son agenda."
         }
       },
       "public": {
@@ -12362,7 +12764,7 @@
         "everyone": "Toutes ces personnes participent",
         "oneOf": "Plus une de ces personnes",
         "noTemplate": "Aucun type d’entretien",
-        "calendarUnknown": "Les créneaux occupés hors de Harly ne sont pas connus : aucun agenda externe n’est lu. Les horaires viennent des heures d’entretien et des entretiens dans Harly.",
+        "calendarNote": "Les créneaux occupés viennent de l’agenda de chaque personne lorsque la connexion de l’espace de travail peut le lire ou qu’elle a ajouté un flux d’agenda. Sinon, les horaires viennent uniquement des heures d’entretien et des entretiens dans Harly.",
         "checkTimes": "Vérifier les horaires disponibles",
         "previewCount": "{count, plural, one {# horaire disponible pour le candidat} other {# horaires disponibles pour le candidat}}",
         "previewNone": "Aucun horaire disponible. Élargissez la période, ajoutez des intervieweurs ou réduisez le préavis. Vous pouvez tout de même l’envoyer.",
@@ -12443,7 +12845,15 @@
         "offeredOnly": "{count, plural, one {# créneau proposé} other {# créneaux proposés}}",
         "peopleGone": "Plus dans l’équipe ou suspendus : {names}. Modifiez ou révoquez l’invitation.",
         "onHoldNote": "Un refus n’a pas encore été envoyé. Le lien reste actif tant que le candidat n’est pas informé.",
-        "revokeOnHold": "Le refus n’a pas encore été envoyé à ce candidat. Révoquer maintenant ferme le lien avant qu’il soit informé, ce qu’il peut remarquer. Les créneaux réservés sont libérés."
+        "revokeOnHold": "Le refus n’a pas encore été envoyé à ce candidat. Révoquer maintenant ferme le lien avant qu’il soit informé, ce qu’il peut remarquer. Les créneaux réservés sont libérés.",
+        "calendarUse": {
+          "calendar": "agenda vérifié",
+          "stale_calendar": "agenda pas lu récemment",
+          "harly_only_not_connected": "aucun agenda consulté : demandez à la personne d’ajouter un flux d’agenda dans son compte",
+          "harly_only_unreadable": "agenda illisible : demandez à la personne de partager ses disponibilités avec le compte connecté ou d’ajouter un flux d’agenda",
+          "held_back": "aucun créneau tant que l’agenda reste illisible"
+        },
+        "calendarNotShared": "ne partage pas son agenda"
       },
       "dialog": {
         "tabsLabel": "Mode de planification",
@@ -13090,7 +13500,7 @@
           "legacy": "Cela dépend de l'endroit d'où le déplacement est fait. C'est le fonctionnement actuel de votre espace de travail.",
           "ask": "Une mise à jour n'est envoyée que si quelqu'un le décide.",
           "automatic": "Les déplacements envoient la mise à jour après un court délai.",
-          "never": "Aucune mise à jour d'étape n'est envoyée."
+          "never": "Aucune mise à jour d'étape n'est envoyée, et aucun poste ni aucune étape ne peut en envoyer."
         },
         "legacyNotice": "Aucune règle n'a été choisie pour cet espace de travail. Rien ne change tant que vous n'en choisissez pas une et n'enregistrez pas. Ensuite, « Comme avant » ne sera plus disponible.",
         "delayLabel": "Délai avant l'envoi",
@@ -13125,7 +13535,7 @@
           "single": "Rien n'est envoyé et aucun écran ne propose l'e-mail. La raison est indiquée, avec un lien pour les personnes qui peuvent changer la règle.",
           "bulk": "Rien n'est envoyé. La confirmation explique pourquoi et ne propose pas d'e-mail.",
           "automations": "Les déplacements n'envoient rien, et une étape de déplacement ne peut pas passer outre.",
-          "api": "Les déplacements n'envoient rien. Une demande d'envoi est refusée."
+          "api": "Les déplacements n'envoient rien. Une demande d'envoi, ou de réglage d'un poste ou d'une étape pour envoyer, est refusée."
         },
         "always": {
           "forwardOnly": "Faire reculer un candidat n'envoie rien.",
@@ -13134,7 +13544,7 @@
           "reopen": "Rouvrir une candidature n'envoie rien, sauf si quelqu'un le choisit.",
           "assistant": "Les déplacements faits par l'assistant intégré n'envoient rien d'eux-mêmes.",
           "sendStep": "Une étape « Envoyer un e-mail » d'un workflow est un message distinct : cette règle ne l'arrête pas.",
-          "scheduled": "Une mise à jour déjà en attente d'envoi part même si vous changez la règle."
+          "scheduled": "Une mise à jour déjà en attente part même si vous changez la règle, sauf si vous choisissez « Ne jamais envoyer » : elle n'est alors pas envoyée."
         },
         "rejections": {
           "title": "Refus",
@@ -13142,14 +13552,19 @@
           "hold": "Un e-mail de refus peut être différé. Jusqu'à son échéance, le portail du candidat affiche la candidature comme avant et les e-mails de workflows qui la concernent attendent aussi. Rouvrir la candidature pendant ce temps annule l'e-mail de refus.",
           "review": "{minutes, plural, =0 {Les e-mails de refus d'une session d'examen sont envoyés immédiatement.} one {Les e-mails de refus d'une session d'examen sont retenus # minute.} other {Les e-mails de refus d'une session d'examen sont retenus # minutes.}}",
           "notHeld": "Les messages rédigés par une personne et les e-mails d'entretien, d'offre et de signature ne sont pas retenus. Les webhooks et les notifications de discussion à votre équipe ne sont pas différés.",
-          "reviewLink": "Modifier le délai des sessions d'examen"
+          "reviewLink": "Modifier le délai des sessions d'examen",
+          "defaults": "Par l'API et dans les workflows, refuser une candidature envoie l'e-mail sauf indication contraire. La déplacer vers une étape de refus n'en envoie aucun sauf si on le demande."
         },
         "overrides": {
           "title": "Postes et étapes avec leur propre règle",
           "summary": "Ont leur propre règle : {stages, plural, =0 {aucune étape} one {# étape} other {# étapes}} et {jobs, plural, =0 {aucun poste} one {# poste} other {# postes}}.",
-          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, même quand celle-ci est « Ne jamais envoyer ». Elles se règlent dans les étapes du pipeline du poste.",
+          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, sauf « Ne jamais envoyer » : si cette règle ou celle d'un poste le dit, rien en dessous ne peut envoyer. Elles se règlent dans les étapes du pipeline du poste.",
           "job": "Tout le poste : {rule}",
-          "stage": "Étape {stage} : {rule}"
+          "stage": "Étape {stage} : {rule}",
+          "notInEffect": {
+            "workspace": "Sans effet, car votre espace de travail n'envoie jamais.",
+            "job": "Sans effet, car ce poste n'envoie jamais."
+          }
         },
         "sender": {
           "title": "Expéditeur des e-mails aux candidats",
@@ -13183,12 +13598,24 @@
           "title": "Utiliser « {rule} » désormais ?",
           "ask": "Les déplacements par l'API, MCP et les automatisations n'écriront plus aux candidats. « Comme avant » ne sera plus disponible.",
           "automatic": "Glisser une carte sur le tableau enverra un e-mail sans demander, et les confirmations auront l'e-mail activé au départ. Les déplacements par l'API, MCP et les automatisations enverront après le délai. « Comme avant » ne sera plus disponible.",
-          "never": "Aucune mise à jour d'étape ne sera envoyée, sauf si un poste ou une étape a sa propre règle. « Comme avant » ne sera plus disponible.",
+          "never": "Aucune mise à jour d'étape ne sera envoyée, pas même par les postes et étapes qui ont leur propre règle. « Comme avant » ne sera plus disponible.",
           "confirm": "Changer la règle"
         },
         "saved": "Réglages des e-mails aux candidats enregistrés.",
         "conflict": "Quelqu'un d'autre a modifié ces réglages. Les valeurs actuelles sont affichées ; refaites votre modification.",
-        "invalid": "Vérifiez les valeurs et réessayez."
+        "invalid": "Vérifiez les valeurs et réessayez.",
+        "notCovered": {
+          "title": "Ce que « Ne jamais envoyer » n'arrête pas",
+          "rejections": "Les e-mails de refus, qui se décident à chaque refus.",
+          "written": "Les messages rédigés par une personne, y compris les e-mails à plusieurs candidats.",
+          "transactional": "Les e-mails d'entretien, d'offre et de signature, la confirmation de candidature et les liens de connexion au portail.",
+          "workflows": "Les étapes « Envoyer un e-mail » et les autres étapes de message des workflows."
+        },
+        "received": {
+          "title": "Confirmation de candidature",
+          "help": "L'e-mail qui confirme au candidat que sa candidature est arrivée. Avec le portail candidat, il contient aussi son accès.",
+          "repeat": "Une personne qui postule à nouveau au même poste reçoit toujours l'e-mail indiquant que sa candidature est déjà enregistrée."
+        }
       },
       "stageRule": {
         "jobLabel": "E-mails d'étape pour ce poste",
@@ -13207,7 +13634,16 @@
           "load": "Les règles d'e-mail d'étape n'ont pas pu être chargées.",
           "save": "La règle n'a pas pu être enregistrée. Réessayez.",
           "conflict": "Quelqu'un d'autre a modifié cette règle. La règle actuelle est affichée."
-        }
+        },
+        "notInEffect": {
+          "workspace": "« {rule} » est sans effet, car votre espace de travail n'envoie jamais.",
+          "job": "« {rule} » est sans effet, car ce poste n'envoie jamais."
+        },
+        "limit": {
+          "workspace": "Votre espace de travail n'envoie jamais : rien ne peut être envoyé ici.",
+          "job": "Ce poste n'envoie jamais : rien ne peut être envoyé ici."
+        },
+        "workspaceLink": "Ouvrir le réglage de l'espace de travail"
       },
       "movePreview": {
         "checking": "Vérification des personnes prévenues…",
@@ -13256,7 +13692,8 @@
           "rejection_not_told": "son e-mail de refus a été annulé",
           "status_hidden": "cet espace de travail masque le statut aux candidats",
           "not_applicable": "rien ne change pour cette personne"
-        }
+        },
+        "teamByRule": "{count, plural, one {# d'entre eux à cause de la règle d'équipe de cette étape.} other {# d'entre eux à cause de la règle d'équipe de cette étape.}}"
       },
       "preferences": {
         "category": "De quoi il s’agit",
@@ -13397,6 +13834,24 @@
             "team": "Vous êtes informé parce que vous faites partie de l’équipe de recrutement."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Prévenir aussi l'équipe",
+        "internal": "Interne. Le candidat n'est jamais prévenu.",
+        "neverSend": "« Ne jamais envoyer » concerne les e-mails aux candidats. Cela n'arrête pas ceci.",
+        "owner": "Responsable de la candidature",
+        "team": "Toute l'équipe de recrutement",
+        "roles": {
+          "recruiter": "Recruteurs",
+          "hiring_manager": "Responsables du recrutement",
+          "interviewer": "Intervieweurs"
+        },
+        "members": "Membres",
+        "loading": "Chargement des membres…",
+        "loadFailed": "Impossible de charger les membres. Fermez puis rouvrez.",
+        "delivery": "Chaque personne reçoit un avis dans Harly et, sauf choix contraire de sa part, un e-mail. Quand beaucoup de personnes sont déplacées à la fois, un seul e-mail les liste. Seuls ceux qui peuvent voir le candidat sont prévenus, jamais la personne qui l'a déplacé.",
+        "noScheduler": "La tâche des e-mails d'équipe n'a encore jamais tourné : seul l'avis dans Harly arrive pour l'instant.",
+        "summary": "{count, plural, =0 {Prévenir aussi l'équipe : personne de plus} one {Prévenir aussi l'équipe : # choix} other {Prévenir aussi l'équipe : # choix}}"
       }
     },
     "evaluationView": {
@@ -14522,6 +14977,129 @@
         "tested": "Testée",
         "attention": "Demandait votre attention",
         "recovered": "Fonctionne à nouveau"
+      }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Recevoir des alertes emploi",
+        "body": "Un e-mail par semaine quand il y a de nouveaux postes. Rien sinon.",
+        "email": "E-mail",
+        "submit": "M’abonner",
+        "sending": "Envoi…",
+        "choose": "Choisir des services ou des lieux",
+        "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+        "departments": "Services",
+        "locations": "Lieux",
+        "sent": "Consultez votre boîte de réception. Si cette adresse peut recevoir des alertes, nous lui avons envoyé un e-mail.",
+        "privacy": "Nous conservons votre e-mail, vos choix et votre langue uniquement pour envoyer ces alertes. Désabonnez-vous à tout moment et ils sont supprimés.",
+        "privacyLink": "Politique de confidentialité",
+        "inactive": "Aperçu : ce formulaire est inactif ici.",
+        "errors": {
+          "invalid": "Saisissez une adresse e-mail valide.",
+          "captcha": "Terminez la vérification et réessayez.",
+          "busy": "Trop de demandes. Réessayez plus tard.",
+          "unavailable": "Les alertes emploi ne sont pas disponibles pour le moment.",
+          "offline": "Envoi impossible. Vérifiez votre connexion et réessayez."
+        }
+      },
+      "settings": {
+        "title": "Alertes emploi",
+        "description": "Les visiteurs de votre page carrière peuvent demander un e-mail hebdomadaire sur les nouveaux postes, après avoir confirmé leur adresse.",
+        "subscribers": "{count, plural, one {# abonné confirmé.} other {# abonnés confirmés.}}",
+        "needsEmail": "Configurez d’abord un fournisseur d’e-mail. En attendant, le formulaire n’est pas affiché.",
+        "enabled": "Alertes emploi activées.",
+        "disabled": "Alertes emploi désactivées. Aucune ne sera envoyée.",
+        "updateFailed": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "commsLog": {
+      "title": "Journal des communications",
+      "description": "Tout ce qui a été envoyé à cette personne, ce qui attend l’envoi et ce qu’on a choisi de ne pas envoyer. Seule votre équipe le voit.",
+      "filter": "Filtrer par candidature",
+      "allApplications": "Toutes les candidatures",
+      "loading": "Chargement du journal des communications…",
+      "empty": "Rien n’a encore été envoyé à cette personne",
+      "emptyDescription": "Les e-mails, les avis du portail et les décisions de ne rien envoyer apparaissent ici.",
+      "showOlder": "Afficher les plus anciens",
+      "count": "{count, plural, one {# entrée affichée} other {# entrées affichées}}",
+      "linking": "Les anciens e-mails sont encore en cours de rattachement. Certains peuvent manquer.",
+      "completeSince": "Complet à partir du {date}. Les e-mails antérieurs n’apparaissent que si Harly a pu déterminer avec certitude à qui ils étaient destinés.",
+      "heldNotice": "Cette personne n’a pas encore été informée d’un refus. Évitez d’en parler avant le {date}.",
+      "sendsAt": "Envoi le {date}",
+      "by": "Par {name}",
+      "openDeliveryLog": "Ouvrir le journal de distribution",
+      "kind": {
+        "message": "Message",
+        "stage_email": "E-mail d’étape",
+        "portal_notice": "Avis du portail",
+        "application_received_candidate": "Candidature reçue",
+        "application_repeated_candidate": "Avis de candidature déjà envoyée",
+        "pipeline_stage": "Changement d’étape",
+        "pipeline_rejected": "Refus",
+        "offer_extended": "Offre",
+        "offer_reminder": "Rappel d’offre",
+        "offer_request_answered": "Réponse sur l’offre",
+        "offer_withdrawn": "Offre retirée",
+        "interview_scheduled": "Invitation à l’entretien",
+        "interview_rescheduled": "Entretien reporté",
+        "interview_canceled": "Entretien annulé",
+        "interview_reminder": "Rappel d’entretien",
+        "interview_link_ready": "Lien de l’entretien",
+        "interview_invitation": "Lien de réservation",
+        "candidate_bulk": "E-mail groupé",
+        "candidate_entry_link": "Lien de connexion au portail",
+        "portal_email_change": "Changement d’adresse e-mail",
+        "privacy_request_received": "Demande de confidentialité reçue",
+        "automation_email": "E-mail automatique",
+        "native_signature_invitation": "Demande de signature",
+        "native_signature_notice": "Avis de signature"
+      },
+      "state": {
+        "queued": "En file d’attente",
+        "scheduled": "Programmé",
+        "held": "Retenu",
+        "sent": "Envoyé",
+        "bounced": "Rejeté par le serveur",
+        "complained": "Signalé comme spam",
+        "failed": "Échec",
+        "cancelled": "Annulé",
+        "not_sent": "Non envoyé"
+      },
+      "reason": {
+        "policy_never": "La règle des e-mails d’étape est de ne jamais envoyer.",
+        "stage_off": "Les mises à jour aux candidats sont désactivées pour cette étape.",
+        "not_forward": "Le déplacement n’avançait pas dans le processus.",
+        "offer_not_sent": "Aucune offre n’avait encore été envoyée.",
+        "needs_choice": "Personne n’a choisi de l’envoyer.",
+        "caller_skipped": "La personne à l’origine du changement a choisi de ne pas l’envoyer.",
+        "not_applicable": "Harly n’envoie pas d’e-mail pour ce type de changement.",
+        "no_address": "Il n’y a pas d’adresse e-mail.",
+        "suppressed": "Cette adresse est sur la liste d’exclusion (désinscription, rejet ou plainte).",
+        "consent_ended": "Son consentement au vivier de talents a pris fin.",
+        "missing_value": "Le message utilisait une information absente pour cette personne.",
+        "unreachable": "Impossible de lui écrire (pas d’adresse, désinscrit ou refus en attente).",
+        "rejection_pending": "Un refus ne lui était pas encore parvenu, rien d’autre n’a été envoyé.",
+        "sample": "Les données d’exemple ne reçoivent jamais d’e-mail.",
+        "superseded": "La candidature a de nouveau changé avant l’envoi.",
+        "unknown_outcome": "Le serveur de messagerie n’a pas confirmé la remise.",
+        "delivery_failed": "Le fournisseur d’e-mail ne l’a pas accepté."
+      },
+      "sender": {
+        "automation": "une automatisation",
+        "api": "l’API",
+        "mcp": "un client IA (MCP)",
+        "assistant": "l’assistant Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Portail candidat"
+      },
+      "open": {
+        "thread": "Ouvrir la conversation",
+        "application": "Ouvrir la candidature",
+        "interview": "Ouvrir les entretiens",
+        "offer": "Ouvrir les offres"
       }
     }
   },
@@ -16199,7 +16777,9 @@
         "interviewReminder": "Rappel d’entretien",
         "interviewLinkReady": "Lien d’entretien prêt",
         "interviewTimesNeeded": "Nouveaux créneaux nécessaires",
-        "offerRequestAnswered": "Réponse à propos d’une offre"
+        "offerRequestAnswered": "Réponse à propos d’une offre",
+        "jobAlertConfirm": "Confirmation d’alerte emploi",
+        "jobAlertDigest": "Alerte emploi"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -16839,6 +17419,10 @@
         "title": "Harly ne peut pas lire votre flux d'agenda",
         "body": "En attendant, vos horaires comptent comme non vérifiés. Ouvrez votre compte pour tester l'adresse."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly ne peut pas lire votre agenda",
+        "body": "En attendant, vos horaires comptent comme non vérifiés. Partagez vos disponibilités avec le compte connecté ou ajoutez un flux d’agenda dans votre compte."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : à reconnecter",
         "body": "Harly ne peut plus se connecter. Reconnectez-le dans les paramètres."
@@ -16858,7 +17442,8 @@
       "candidateWantsToAccept": {
         "title": "{name} souhaite accepter l’offre",
         "body": "Confirmez-le sur l’offre : {offerTitle}"
-      }
+      },
+      "hiddenName": "[nom masqué]"
     },
     "onboarding": {
       "checklist": {
@@ -17359,7 +17944,9 @@
         "erasureNotReady": "Cette demande d’effacement n’est pas prête à être traitée.",
         "couldNotQueueErasure": "Impossible de mettre l’effacement en file d’attente.",
         "erasureInProgressOrBlocked": "Cet effacement est déjà en cours de traitement ou bloqué.",
-        "erasureInProgress": "Cet effacement est déjà en cours de traitement."
+        "erasureInProgress": "Cet effacement est déjà en cours de traitement.",
+        "erasureKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "erasureStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "Le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez AI_ENCRYPTION_KEY, ou définissez BETTER_AUTH_SECRET.",
@@ -17786,7 +18373,12 @@
         "bulkEmailNoRecipients": "Personne dans cette sélection ne peut recevoir l’e-mail : ce sont des données d’exemple, des désabonnés, ou une variable n’a pas de valeur pour eux.",
         "candidateInTrash": "Un candidat avec cet e-mail se trouve dans la corbeille.",
         "jobNotOpen": "Ce poste n’est pas ouvert aux candidatures. Publiez-le d’abord, ou ajoutez le candidat sans poste.",
-        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste."
+        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste.",
+        "deletionKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "deletionStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille.",
+        "removalConnected": "Ce service est connecté, Harly doit donc supprimer lui-même. Déconnectez-le d’abord s’il ne sera pas reconnecté.",
+        "removalNotRecorded": "Impossible de l’inscrire dans le journal d’audit, rien n’a donc été modifié.",
+        "removalNotFound": "Cette réunion ou cet événement ne figure plus dans la liste. Rechargez et vérifiez."
       },
       "validation": {
         "noteBodyRequired": "Le contenu de la note est obligatoire.",
@@ -18194,7 +18786,9 @@
         "noPermission": "Vous n’avez pas l’autorisation de modifier les paramètres.",
         "demoDisabled": "Cette action est désactivée dans la démo.",
         "invalidFields": "Certains champs sont invalides. Vérifiez-les et réessayez.",
-        "saveFailed": "Impossible d’enregistrer. Réessayez."
+        "saveFailed": "Impossible d’enregistrer. Réessayez.",
+        "noDraft": "Il n’y a aucun brouillon à afficher.",
+        "previewFailed": "Impossible de créer l’aperçu. Réessayez."
       },
       "seo": {
         "boardTitleFallback": "Carrières",
@@ -18261,7 +18855,11 @@
         "applicationClosed": "Cette candidature est refusée, embauchée ou retirée ; aucun entretien ne peut donc être planifié.",
         "calSyncFailed": "La réservation Cal.com n’a pas pu être mise à jour. Vérifiez-la dans Cal.com afin que le créneau et le candidat voient le bon horaire.",
         "invitationNotOpen": "Cette invitation n’est plus ouverte. Le candidat a peut-être déjà réservé.",
-        "changedMeanwhile": "Une autre personne a modifié cet entretien entre-temps : rien n’a été enregistré."
+        "changedMeanwhile": "Une autre personne a modifié cet entretien entre-temps : rien n’a été enregistré.",
+        "outlookNeedsReconnect": "Le calendrier Outlook doit être reconnecté. L’entretien a été enregistré sans événement d’agenda.",
+        "outlookNotConnected": "Le calendrier Outlook n’est pas connecté. L’entretien a été enregistré sans événement d’agenda.",
+        "outlookUpdateFailed": "Impossible de mettre à jour le calendrier Outlook. L’entretien a été enregistré et pourra être synchronisé plus tard.",
+        "meetNeedsGoogleCalendar": "Google Meet exige que les événements d’entretien soient dans Google Agenda, or ils sont écrits dans Outlook. L’entretien a été enregistré sans lien vidéo."
       },
       "apiSideEffects": {
         "notifications": {
@@ -18519,7 +19117,8 @@
         "kindChangeHistory": "Des candidatures sont déjà passées par cette étape, et les rapports s’appuient sur cet historique pour dater les embauches et les refus. Modifier son type vers un résultat final, ou depuis un résultat final, réécrirait cet historique. Créez une nouvelle étape du type souhaité et archivez celle-ci à la place.",
         "shapeNoActiveStage": "Le pipeline doit comporter au moins une étape active qui n’est ni pourvue, ni refusée, ni retirée, afin que les nouveaux candidats aient où entrer.",
         "shapeEmptyName": "Les noms d’étape ne peuvent pas être vides.",
-        "emailRuleChanged": "La règle d'e-mail de l'étape a changé pendant votre modification. Vérifiez-la et réessayez."
+        "emailRuleChanged": "La règle d'e-mail de l'étape a changé pendant votre modification. Vérifiez-la et réessayez.",
+        "teamNoticeChanged": "Les personnes prévenues à cette étape ont changé pendant votre modification. Vérifiez et réessayez."
       }
     },
     "mailbox": {
@@ -18763,7 +19362,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Vérifiez les paramètres et réessayez.",
-        "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez."
+        "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez.",
+        "accommodation": {
+          "email": "Saisissez une adresse e-mail valide.",
+          "phone": "Saisissez un numéro avec uniquement des chiffres, des espaces et + ( ) . -",
+          "url": "Saisissez une adresse web commençant par https://."
+        }
       }
     },
     "comms": {

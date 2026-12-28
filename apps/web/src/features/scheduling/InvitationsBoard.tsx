@@ -12,7 +12,7 @@ export function InvitationsBoard({ invitations }: { invitations: InvitationView[
   const router = useRouter();
   return (
     <div className="space-y-3">
-      <p className="text-sm text-soft-ink">{t("calendarUnknown")}</p>
+      <p className="text-sm text-soft-ink">{t("calendarNote")}</p>
       {invitations.length === 0 ? (
         <div className="rounded-[var(--radius-card)] bg-card p-8 text-center shadow-[var(--shadow-card)]">
           <h2 className="font-semibold text-near-ink">{t("emptyTitle")}</h2>

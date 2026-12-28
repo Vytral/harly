@@ -58,7 +58,7 @@ own scope:
 
 | Area | Examples |
 | --- | --- |
-| Candidates and pipeline | Search, create and update candidates, notes, tags, talent pools, move or reject applications, AI evaluation |
+| Candidates and pipeline | Search, create and update candidates, what was sent to them (`candidates_list_communications`, read only), notes, tags, talent pools, move or reject applications, AI evaluation |
 | Jobs | Create, edit and publish jobs, stages, application form, hiring team, approvals |
 | Messages | Read the inbox, draft or send email, send bulk email, templates, delivery log |
 | Interviews | Find availability, schedule, reschedule, interview briefs and summaries |
@@ -90,6 +90,12 @@ withdrawing, adding someone to a job, recording an offer decision and archiving 
 stage never email, and refuse `true`. Rejection emails follow `sendEmail` on
 `applications_reject`, whatever the rule. `jobs_get_email_policy` reads the rules
 of a job and `jobs_set_email_policy` changes them (permission to edit the job).
+**Never** is an upper limit: under it, setting a job or stage to send fails with
+`stage_email_rule_not_allowed`.
+
+`jobs_get_team_notices` and `jobs_set_team_notice` read and set who of the team
+is told at each stage (permission to edit the job to set). It is separate from
+candidate email: the candidate is never told.
 
 Moves made in the Harly dashboard (and by Harly's built-in assistant) are quiet
 unless the person chooses to email the candidate.

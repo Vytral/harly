@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 
 import { CareerPageBuilder } from "@/features/career-page/builder/CareerPageBuilder";
 import { getCareerPageData } from "@/features/career-page/data";
+import { getJobAlertForm } from "@/features/job-alerts/form-data";
+import { getCareerPageEditorState } from "@/features/career-page/draft";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getLegalSettingsData } from "@/features/workspaces/legal-settings-actions";
 import { VALID_LEGAL_SLUGS } from "@/features/legal/data";
@@ -20,8 +22,9 @@ export function generateMetadata(): Promise<Metadata> {
 
 export default async function CareerPagePage() {
   const { organization } = await requirePagePermission("settings:edit");
-  const [data, legalSettings, boardBase] = await Promise.all([
+  const [data, editor, legalSettings, boardBase] = await Promise.all([
     getCareerPageData(organization.slug),
+    getCareerPageEditorState(),
     getLegalSettingsData(),
     getPublicBoardBase(organization.slug),
   ]);
@@ -29,6 +32,8 @@ export default async function CareerPagePage() {
   if (!data) {
     notFound();
   }
+
+  const jobAlerts = await getJobAlertForm(data.workspace, data.jobs, { inert: true });
 
   const availableLegalPages = VALID_LEGAL_SLUGS.filter(
     (slug) => {
@@ -42,7 +47,11 @@ export default async function CareerPagePage() {
 
   return (
     <CareerPageBuilder
-      initialConfig={data.config}
+      initialConfig={editor.config}
+      initialDraft={editor.hasDraft}
+      initialVersion={editor.version}
+      published={data.config.template !== ""}
+      jobAlerts={jobAlerts}
       workspace={data.workspace}
       boardBase={boardBase}
       presetCopies={presetCopies()}

@@ -41,6 +41,7 @@ export type NotificationCategoryPreferences = Record<
 export type StageTeamNotice = {
   owner?: boolean;
   team?: boolean;
+  roles?: ("recruiter" | "hiring_manager" | "interviewer")[];
   userIds?: string[];
 };
 
@@ -992,6 +993,13 @@ export const workspaceSettings = pgTable("workspace_settings", {
   outlookRefreshTokenTag: text("outlook_refresh_token_tag"),
   outlookCalendarId: text("outlook_calendar_id"),
   outlookEvents: jsonb("outlook_events").default(sql`'[]'::jsonb`),
+  // Where new interview events are written. NULL = Google when connected.
+  calendarWriter: text("calendar_writer").$type<"google_calendar" | "outlook_calendar">(),
+  // Read interviewers' busy time through the workspace's Google or Microsoft
+  // connection. NULL = nobody has chosen yet, which reads nothing.
+  readMemberCalendars: boolean("read_member_calendars"),
+  // Job alerts on the career page. NULL = off.
+  jobAlertsEnabled: boolean("job_alerts_enabled"),
   // Zoom OAuth (per-workspace credentials). Token encrypted at rest (AES-256-GCM).
   zoomClientId: text("zoom_client_id"),
   zoomClientSecretCiphertext: text("zoom_client_secret_ciphertext"),
@@ -1178,6 +1186,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   check(
     "workspace_settings_ai_concurrency_check",
     sql`${table.aiConcurrency} between 1 and 64`,
+  ),
+  check(
+    "workspace_settings_calendar_writer_check",
+    sql`${table.calendarWriter} in ('google_calendar', 'outlook_calendar')`,
   ),
 ]);
 
@@ -4806,11 +4818,7 @@ export const interviewSyncs = pgTable(
     interviewId: uuid("interview_id")
       .notNull()
       .references(() => interviews.id, { onDelete: "cascade" }),
-    // The type leaves out `outlook_calendar`, which the database accepts, until
-    // the sync code handles it. Remove `$type` then.
-    provider: interviewSyncProviderEnum("provider")
-      .$type<"google_calendar" | "zoom" | "microsoft_teams" | "jitsi">()
-      .notNull(),
+    provider: interviewSyncProviderEnum("provider").notNull(),
     operation: interviewSyncOperationEnum("operation")
       .default("upsert")
       .notNull(),
@@ -8213,6 +8221,8 @@ export const jobAlertSubscriptions = pgTable(
       .$type<{ departments?: string[]; locations?: string[] }>()
       .default(sql`'{}'::jsonb`)
       .notNull(),
+    // Never the same job twice to the same person.
+    sentJobIds: jsonb("sent_job_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
     locale: text("locale"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),

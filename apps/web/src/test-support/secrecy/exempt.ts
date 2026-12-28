@@ -16,6 +16,7 @@ export const EXEMPT_ROUTES: Record<string, string> = {
   "api/portal/documents/presign/route.ts": "Upload address built from the request alone.",
   "api/public/v1/image/": "Image upload helpers built from the request alone.",
   "api/public/v1/resume/presign/route.ts": "Upload address built from the request alone.",
+  "api/public/job-alerts/": "Unsubscribes an address from job alerts; reads no candidate or application.",
 };
 
 export const EXEMPT_ACTIONS: Record<string, string> = {
@@ -49,4 +50,6 @@ export const EXEMPT_EMAILS: Record<string, string> = {
   "application.draft.candidate": "A link to an unsent draft, with the job title; reads no application.",
   "portal.email.change": "About the address of the account; reads no application.",
   "privacy.request.received": "Receipt for the candidate's own request.",
+  "job.alert.confirm": "To an address that typed itself into the career page; reads no candidate or application.",
+  "job.alert.digest": "Open jobs for a job alert subscriber; reads no candidate or application.",
 };

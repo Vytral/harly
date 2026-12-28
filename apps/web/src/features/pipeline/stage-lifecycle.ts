@@ -2,6 +2,9 @@ import "server-only";
 
 import { and, asc, count, eq, isNull, max, or, sql } from "drizzle-orm";
 
+import { RULE_NOT_ALLOWED_CODE } from "@/features/comms/email-rules-shared";
+import { assertTeamNoticeMembers } from "@/features/comms/team-notice-members";
+import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "@/features/comms/policy";
 import { isWorkspaceTemplate } from "@/features/scheduling/defaults";
 import { ApiError } from "@harly/api";
 import {
@@ -21,6 +24,7 @@ import {
   workflowDefinitions,
   workflowDefinitionVersions,
   workflowDrafts,
+  workspaceSettings,
   type JobStage,
   type PipelineShapeIssue,
   type StageKind,
@@ -33,6 +37,7 @@ import {
   parseStageEmailConfig,
   type StageEmailConfig,
 } from "@/features/pipeline/stage-editor/sections/email";
+import { teamNoticeSetting } from "@/features/pipeline/stage-editor/sections/team-notice";
 import {
   stageSettingWrites,
   type StageSettingPatch,
@@ -68,6 +73,9 @@ export type StagePatch = StageSettingPatch & {
   color?: string | null;
   kind?: StageKind;
 };
+
+export const TEAM_NOTICE_CONFLICT =
+  "Who is told at this stage changed while you were editing. Review it and try again.";
 
 export type ArchiveStageResult = {
   stage: JobStageSummary;
@@ -225,6 +233,29 @@ async function lockJob(tx: Tx, scope: JobScope): Promise<void> {
     )
     .for("update");
   if (!job) throw ApiError.notFound("Job not found.");
+}
+
+/** A stage cannot send where its job or the workspace never does. */
+async function assertStageEmailRuleAllowed(
+  tx: Tx,
+  scope: JobScope,
+  rule: StageEmailSetting | null,
+): Promise<void> {
+  const [row] = await tx
+    .select({ job: jobs.stageEmailMode, workspace: workspaceSettings.stageEmailPolicy })
+    .from(jobs)
+    .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, jobs.workspaceId))
+    .where(and(eq(jobs.id, scope.jobId), eq(jobs.workspaceId, scope.workspaceId)))
+    .limit(1);
+  const above = neverSendsAbove("stage", {
+    job: row?.job ?? null,
+    workspace: row?.workspace ?? null,
+  });
+  if (isRuleInEffect(rule, above)) return;
+  throw ApiError.unprocessable(
+    `Stage emails are set to never send by the ${above}, so this stage can only be "never" or follow it.`,
+    { code: RULE_NOT_ALLOWED_CODE, rule: "never", source: above },
+  );
 }
 
 async function loadStages(executor: Executor, scope: JobScope): Promise<JobStage[]> {
@@ -558,6 +589,15 @@ export async function updateStage(
     const settings = stageSettingWrites(patch, stage);
     if (settings.conflict) {
       throw ApiError.conflict("The stage email rule changed while you were editing. Review it and try again.");
+    }
+    if (patch.teamNotice) {
+      if (teamNoticeSetting.toColumn(patch.teamNotice, stage.teamNotice).conflict) {
+        throw ApiError.conflict(TEAM_NOTICE_CONFLICT);
+      }
+      await assertTeamNoticeMembers(tx, input.workspaceId, patch.teamNotice.to, stage.teamNotice);
+    }
+    if (patch.emailMode && patch.emailMode.to !== stage.emailMode) {
+      await assertStageEmailRuleAllowed(tx, input, patch.emailMode.to);
     }
     const changes: string[] = [];
     if (nextName !== stage.name) changes.push("name");

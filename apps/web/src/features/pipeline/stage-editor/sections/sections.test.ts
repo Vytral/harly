@@ -82,12 +82,14 @@ describe("stage settings shared save", () => {
     const ids = (kind: EditorStage["kind"]) => visibleStageSections("block", { kind } as EditorStage).map((section) => section.id);
     expect(ids("screening")).toEqual([
       "email-rule",
+      "team-notice",
       "public-name",
       "sla",
       "candidate-next-step",
       "candidate-response-days",
       "interview-type",
     ]);
-    expect(ids("hired")).toEqual(["public-name"]);
+    // Telling the team applies to outcomes too.
+    expect(ids("hired")).toEqual(["team-notice", "public-name"]);
   });
 });

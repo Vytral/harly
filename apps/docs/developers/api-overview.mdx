@@ -164,6 +164,11 @@ Use [webhooks](/developers/webhooks) to react to changes instead of polling
 every resource. See [API resource reference](/developers/api-reference) for
 the full scope and operation inventory.
 
+`GET /api/v1/candidates/{id}/communications` (scope `candidates:read`) answers
+what was sent to a candidate, what is waiting and what was deliberately not
+sent. It is read only, takes `applicationId`, `limit` and `cursor`, and returns
+no message bodies or candidate addresses.
+
 ## Try it
 
 The OpenAPI document at `/api/v1/openapi.json` is importable into Insomnia,
