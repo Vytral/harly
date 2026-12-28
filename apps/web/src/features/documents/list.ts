@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, exists, inArray, isNull, notExists, or, sql,
 import { z } from "zod";
 
 import { candidates, db, documentAccessMembers, documentAccessRoles, documentAssignments, documentAssociations, documents, jobs, user } from "@harly/db";
+import { DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
@@ -103,14 +104,12 @@ const nameOrFileSql = (needle: string) =>
 async function searchSql(actor: WorkspaceSearchActor, query: string): Promise<SQL> {
   const needle = query.toLowerCase();
   const t = await getTranslations("server.documents.data");
-  const types = ["candidate", "job", "application", "offer", "offer_letter", "offer_letter_superseded", "workspace"].filter(
-    (type) => type.includes(needle),
-  );
+  const types = DOCUMENT_TARGET_TYPES.filter((type) => type.includes(needle));
   return or(
     nameOrFileSql(needle),
     sql`exists (select 1 from ${user} where ${user.id} = ${documents.ownerId} and lower(${user.name}) like ${likePattern(needle)})`,
     types.length
-      ? exists(associationOf(actor.workspaceId, and(inArray(documentAssociations.targetType, types as never[]), visibleAssociationSql(actor))))
+      ? exists(associationOf(actor.workspaceId, and(inArray(documentAssociations.targetType, types), visibleAssociationSql(actor))))
       : undefined,
     // Documents with no association at all read "Workspace".
     t("workspaceAssociation").toLowerCase().includes(needle) ? notExists(associationOf(actor.workspaceId)) : undefined,
