@@ -22,27 +22,12 @@ const harlyVersion = (
 // (/embed/widget.js is loaded with <script>, which frame-ancestors never
 // affects), not through an iframe.
 //
-// Report-Only: the stricter script/frame policy. Next.js inlines bootstrap
-// scripts and our theme bootstrap is inline, so a nonce-based `script-src`
-// would need per-request nonces from proxy.ts and fully dynamic rendering.
-// Until then this only restricts script sources and frame targets to known
-// origins; violations show in the browser console without breaking anything.
-const isProd = process.env.NODE_ENV === "production";
-const embedHosts =
-  "https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com";
+// The stricter report-only policy depends on the operator's configuration, so
+// proxy.ts builds it at run time (src/lib/csp.ts).
 const contentSecurityPolicy = [
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-].join("; ");
-const contentSecurityPolicyReportOnly = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  `frame-src 'self' blob: ${embedHosts}`,
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'self'",
 ].join("; ");
 const workersBuild = process.env.HARLY_WORKERS_BUILD === "1";
 
@@ -154,10 +139,6 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value: contentSecurityPolicy,
-          },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: contentSecurityPolicyReportOnly,
           },
           {
             key: "Referrer-Policy",
