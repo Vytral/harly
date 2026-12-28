@@ -3878,7 +3878,8 @@
       "jobInterviewKits": "Guides d'entretien",
       "interviewKit": "Guide d'entretien",
       "automationRun": "Exécution d’automatisation",
-      "jobCompare": "Comparer les candidats"
+      "jobCompare": "Comparer les candidats",
+      "evaluationReport": "Rapport d’évaluation"
     },
     "portalEmailChange": {
       "page": {
@@ -15604,6 +15605,47 @@
         "not_found": "Cette candidature n'est plus disponible.",
         "failed": "La décision n'a pas pu être enregistrée. Réessayez."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Comportement des évaluations",
+      "subtitle": "Totaux des évaluations automatiques d’un poste, par version des critères. Aucun chiffre portant sur moins de {min} personnes n’est affiché.",
+      "back": "Rapports",
+      "job": "Poste",
+      "show": "Afficher",
+      "emptyTitle": "Aucune évaluation à présenter pour le moment",
+      "emptyDescription": "Le rapport se remplit dès que des candidatures à un poste ont été évaluées.",
+      "heldBack": "{count, plural, one {# évaluation est écartée tant que vous n’avez pas envoyé votre propre avis.} other {# évaluations sont écartées tant que vous n’avez pas envoyé votre propre avis.}}",
+      "byVersion": "Par version des critères",
+      "version": "Version",
+      "versionName": "Version {version}",
+      "unpublished": "Sans critères publiés",
+      "evaluated": "Personnes évaluées",
+      "tooFew": "Moins de {min}",
+      "noScore": "Sans note",
+      "coverage": "Couverture moyenne des preuves",
+      "insufficient": "Preuves insuffisantes",
+      "agreement": "Accord avec les recruteurs en entretien",
+      "overridden": "Verdicts modifiés par une personne",
+      "byRules": "Notées par des règles fixes",
+      "fellBack": "Exécutions d’IA remplacées par les règles",
+      "scores": "Notes",
+      "verdictsTitle": "Verdicts par critère",
+      "criterion": "Critère",
+      "agreementHint": "L’accord compare rempli ou non rempli avec la note moyenne des intervieweurs pour le même critère, au-dessus ou au-dessous du milieu de l’échelle.",
+      "reviewsTitle": "Relectures par une personne",
+      "passTitle": "Jusqu’où est allée chaque recommandation",
+      "recommendation": "Recommandation",
+      "people": "Personnes",
+      "reachedInterview": "Arrivées en entretien",
+      "notShown": "Non affiché",
+      "disclaimer": "Ce sont des décomptes descriptifs, et non la constatation d’un biais ou de son absence. Un tiret signifie que le chiffre porterait sur moins de {min} personnes, ou permettrait d’en déduire un qui le ferait.",
+      "reviewKinds": {
+        "confirmed": "Confirmés",
+        "raised": "Relevés",
+        "lowered": "Abaissés",
+        "other": "Autre changement"
+      },
+      "open": "Comportement des évaluations"
     }
   },
   "labels": {

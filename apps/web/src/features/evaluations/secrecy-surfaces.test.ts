@@ -41,6 +41,7 @@ const READERS: Record<string, string> = {
   "features/pool/data.ts": "scores only",
   "features/review-session/card.ts": "blanks text for members without jobs:view",
   "features/sample-data/service.ts": "writes and deletes demo rows",
+  "features/reports/evaluation/data.ts": "counts only; private criteria left out without jobs:view",
   "lib/ai/agent/tools.ts": "blanks text for members without jobs:view",
   "lib/ai/agent/write-actions.ts": "blanks text for members without jobs:view",
   "lib/mcp/tools/candidates/queries.ts": "blanks text for members without jobs:view",

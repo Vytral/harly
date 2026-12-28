@@ -3878,7 +3878,8 @@
       "jobInterviewKits": "Roteiros de entrevista",
       "interviewKit": "Roteiro de entrevista",
       "automationRun": "Execução de automação",
-      "jobCompare": "Comparar candidatos"
+      "jobCompare": "Comparar candidatos",
+      "evaluationReport": "Relatório de avaliação"
     },
     "portalEmailChange": {
       "page": {
@@ -15604,6 +15605,47 @@
         "not_found": "Essa candidatura não está mais disponível.",
         "failed": "Não foi possível salvar a decisão. Tente de novo."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Como as avaliações se comportam",
+      "subtitle": "Totais das avaliações automáticas de uma vaga, por versão dos critérios. Números sobre menos de {min} pessoas não são exibidos.",
+      "back": "Relatórios",
+      "job": "Vaga",
+      "show": "Mostrar",
+      "emptyTitle": "Ainda não há avaliações para apresentar",
+      "emptyDescription": "O relatório é preenchido quando candidaturas de uma vaga são avaliadas.",
+      "heldBack": "{count, plural, one {# avaliação fica de fora até você enviar seu próprio parecer.} other {# avaliações ficam de fora até você enviar seu próprio parecer.}}",
+      "byVersion": "Por versão dos critérios",
+      "version": "Versão",
+      "versionName": "Versão {version}",
+      "unpublished": "Sem critérios publicados",
+      "evaluated": "Pessoas avaliadas",
+      "tooFew": "Menos de {min}",
+      "noScore": "Sem pontuação",
+      "coverage": "Cobertura média de evidências",
+      "insufficient": "Evidência insuficiente",
+      "agreement": "Concordância com entrevistadores",
+      "overridden": "Vereditos alterados por uma pessoa",
+      "byRules": "Pontuadas por regras fixas",
+      "fellBack": "Execuções de IA que recorreram às regras",
+      "scores": "Pontuações",
+      "verdictsTitle": "Vereditos por critério",
+      "criterion": "Critério",
+      "agreementHint": "A concordância compara atende ou não atende com a nota média dos entrevistadores para o mesmo critério, acima ou abaixo do meio da escala.",
+      "reviewsTitle": "Revisões feitas por uma pessoa",
+      "passTitle": "Até onde cada recomendação chegou",
+      "recommendation": "Recomendação",
+      "people": "Pessoas",
+      "reachedInterview": "Chegaram a uma entrevista",
+      "notShown": "Não exibido",
+      "disclaimer": "São contagens descritivas, não uma constatação de viés ou da sua ausência. Um traço indica que o número trataria de menos de {min} pessoas, ou permitiria calcular um que trataria.",
+      "reviewKinds": {
+        "confirmed": "Confirmados",
+        "raised": "Elevados",
+        "lowered": "Rebaixados",
+        "other": "Outra mudança"
+      },
+      "open": "Como as avaliações se comportam"
     }
   },
   "labels": {

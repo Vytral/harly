@@ -184,6 +184,37 @@ withheld. The numbers come from the optional questions candidates answer under
 [voluntary self-identification](/product/jobs#voluntary-self-identification-and-notices);
 the report also says how many applicants answered at all.
 
+## How evaluations behave
+
+**Reports → How evaluations behave** (`/dashboard/reports/evaluation`, permission
+`reports:read`) describes the automatic evaluations of one job, one row per
+published [criteria version](/product/scoring-criteria):
+
+- how many people were evaluated, the share without a score and the average
+  evidence coverage;
+- the share of verdicts with not enough evidence, by criterion: a high share
+  usually means a criterion is badly worded or cannot be known from a resume;
+- agreement between the automatic verdict (met or not met) and the average of
+  interviewers' ratings of the same criterion;
+- how often a person confirmed, raised or lowered a verdict (the latest review
+  counts);
+- the share scored by the fixed rules, and the share of AI runs that fell back
+  to them (recorded from this release on);
+- the score distribution, and how many people with each recommendation reached
+  an interview or later.
+
+It counts each application's current evaluation. Scores retired because the
+material changed are not counted.
+
+A figure about fewer than five people is not shown, nor is a second figure from
+which it could be worked out. There are no date ranges, no export and no names.
+The report does not use voluntary self-identification answers. **These are
+descriptive counts, not a finding of bias or its absence.**
+
+Roles limited to some jobs see the report for those jobs only. Evaluations that
+blind feedback keeps from you are left out until you send your feedback, and
+private criteria need permission to view jobs.
+
 ## Export and API
 
 For custom analysis or dashboards outside Harly, use the API:
