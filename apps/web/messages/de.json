@@ -1267,7 +1267,8 @@
         "stalled": "{count, plural, one {Person ohne Fortschritt und ohne Follow-up} other {Personen ohne Fortschritt und ohne Follow-up}}",
         "offerApprovals": "{count, plural, one {Angebot zur Freigabe} other {Angebote zur Freigabe}}",
         "jobApprovals": "{count, plural, one {Stelle zur Freigabe} other {Stellen zur Freigabe}}",
-        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}"
+        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}",
+        "offerRequests": "{count, plural, one {Angebot mit offener Anfrage} other {Angebote mit offenen Anfragen}}"
       },
       "actions": {
         "review": "Prüfen",
@@ -1279,7 +1280,8 @@
         "stalled": "Öffnen",
         "offerApprovals": "Freigeben",
         "jobApprovals": "Freigeben",
-        "tasks": "Ansehen"
+        "tasks": "Ansehen",
+        "offerRequests": "Antworten"
       },
       "today": {
         "title": "Deine Gespräche heute",
@@ -1545,6 +1547,47 @@
       "whenHeading": "Wann du Neues hörst",
       "expectBy": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}. Neuigkeiten kommen voraussichtlich bis {date}.",
       "stillOpen": "Deine Bewerbung ist weiterhin offen. Neuigkeiten erscheinen auf dieser Seite."
+    },
+    "offerRequests": {
+      "askQuestion": "Eine Frage stellen",
+      "askTime": "Um mehr Zeit bitten",
+      "accept": "Ich möchte annehmen",
+      "acceptHint": "Sag dem Team, dass du annehmen möchtest. Es bestätigt das dann.",
+      "questionTitle": "Frage zu deinem Angebot",
+      "questionDescription": "Das Recruiting-Team liest deine Frage und antwortet hier und per E-Mail.",
+      "questionLabel": "Deine Frage",
+      "timeTitle": "Mehr Zeit für deine Antwort",
+      "timeDescription": "Die Frist ändert sich erst, wenn das Team zustimmt.",
+      "dayLabel": "Gewünschtes neues Datum",
+      "dayHelp": "Zwischen {min} und {max}.",
+      "reasonLabel": "Grund (optional)",
+      "acceptTitle": "Teile dem Team mit, dass du annehmen möchtest",
+      "acceptDescription": "Das ist weder eine Unterschrift noch ein Vertrag. Damit sagst du dem Team, dass du annehmen möchtest. Das Angebot gilt erst als angenommen, wenn das Team es bestätigt.",
+      "nameLabel": "Dein vollständiger Name",
+      "send": "Senden",
+      "sending": "Wird gesendet…",
+      "cancel": "Abbrechen",
+      "sent": "An das Team gesendet",
+      "listLabel": "Deine Anfragen zu diesem Angebot",
+      "kind": {
+        "deadline_extension": "Mehr Zeit bis {date}",
+        "offer_counter": "Deine Frage",
+        "offer_accept_intent": "Du möchtest annehmen"
+      },
+      "state": {
+        "open": "Das Team hat noch nicht geantwortet.",
+        "openDeadline": "Das Team hat noch nicht geantwortet. Die Frist ist weiterhin {date}.",
+        "approved": {
+          "deadline_extension": "Bewilligt. Dein Angebot zeigt die neue Frist.",
+          "offer_counter": "Das Team hat geantwortet.",
+          "offer_accept_intent": "Das Team hat deine Zusage bestätigt."
+        },
+        "declined": "Das Team konnte dem nicht zustimmen.",
+        "closed": "Geschlossen. Eine Antwort ist nicht mehr nötig."
+      },
+      "answerLabel": "Vom Team",
+      "expiredAskBody": "Die Frist ist abgelaufen. Du kannst das Team um eine neue bitten.",
+      "sendFailed": "Das Senden ist fehlgeschlagen. Versuche es erneut."
     }
   },
   "accessTwoFactor": {
@@ -2007,7 +2050,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Nicht zugewiesen",
       "hires": "{hired} von {openings}",
-      "hired": "{hired}/{openings} eingestellt"
+      "hired": "{hired}/{openings} eingestellt",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Weitere Jobs konnten nicht geladen werden. Versuch es noch einmal.",
+      "noMatchesDescription": "Versuch eine andere Suche oder entferne einen Filter."
     },
     "list": {
       "title": "Jobs",
@@ -8953,7 +8999,8 @@
           "withdrawn": "Zurückgezogen",
           "all": "Alle",
           "label": "Angebotsansichten",
-          "toApprove": "Wartet auf mich"
+          "toApprove": "Wartet auf mich",
+          "requests": "Anfragen"
         },
         "job": "Stelle",
         "owner": "Verantwortlich",
@@ -9007,6 +9054,35 @@
           "waiting": "Wartet auf Freigebende"
         },
         "emptyFilteredDescription": "Probiere eine andere Ansicht oder setze die Filter für Stelle und Verantwortliche zurück."
+      },
+      "requests": {
+        "title": "Anfragen der Person",
+        "kind": {
+          "deadline_extension": "Bittet um mehr Zeit bis {date}",
+          "offer_counter": "Frage zum Angebot",
+          "offer_accept_intent": "Möchte annehmen"
+        },
+        "typedName": "Eingegebener Name: {name}",
+        "status": {
+          "open": "Offen",
+          "approved": "Beantwortet",
+          "declined": "Abgelehnt",
+          "closed": "Geschlossen"
+        },
+        "decidedBy": "Von {name}",
+        "rejectionPending": "Diese Bewerbung ist abgelehnt, die Person weiß es noch nicht. Du kannst antworten oder ablehnen, aber weder verlängern noch bestätigen.",
+        "grant": "Mehr Zeit geben",
+        "reply": "Antworten",
+        "confirm": "Zusage bestätigen",
+        "refuse": "Ablehnen",
+        "grantDescription": "Die Antwortfrist wird auf den gewählten Tag verschoben (Zeitzone des Arbeitsbereichs). Die Person wird benachrichtigt.",
+        "replyDescription": "Die Person liest deine Nachricht im Portal und erhält sie per E-Mail.",
+        "confirmDescription": "Damit wird das Angebot als angenommen erfasst und die Person eingestellt, wie mit „Als angenommen markieren“.",
+        "dayLabel": "Neue Antwortfrist",
+        "messageLabel": "Nachricht an die Person",
+        "messageOptional": "Nachricht an die Person (optional)",
+        "cancel": "Abbrechen",
+        "done": "Antwort gesendet"
       }
     },
     "people": {
@@ -10818,7 +10894,7 @@
         "showTeamDescription": "Zeigt Bewerbenden Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
         "noSignInMethods": "Keine",
         "messagesTitle": "Fragen an das Team",
-        "messagesDescription": "Bewerbende können dir aus ihrer Bewerbung schreiben und deine Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet.",
+        "messagesDescription": "Bewerbende können dir aus ihrer Bewerbung schreiben und deine Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet. Außerdem können sie zu einem Angebot Fragen stellen, um mehr Zeit bitten und ohne elektronische Signatur mitteilen, dass sie annehmen möchten.",
         "responseDaysTitle": "Standard-Antwortzeit (Tage)",
         "responseDaysDescription": "Bewerbende erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
         "responseDaysSaved": "Antwortzeit gespeichert",
@@ -10939,7 +11015,7 @@
         "settingsSaved": "Discord-Einstellungen gespeichert",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnectedToast": "Discord-Benachrichtigungen deaktiviert",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "disconnect": "Trennen"
       },
@@ -11005,8 +11081,6 @@
         "sendTestEmail": "Test-E-Mail senden"
       },
       "esignConnectPanel": {
-        "connectionWorking": "Die DocuSeal-Verbindung funktioniert!",
-        "testFailed": "DocuSeal-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "hideSettings": "Einstellungen ausblenden",
@@ -11014,9 +11088,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Das DocuSeal-API-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instanz",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "editionNote": "Zum Senden aus Harly brauchst du DocuSeal Pro. Mit der Open-Source-Edition gelingt der Verbindungstest, aber das Senden von Angeboten und Dokumenten schlägt fehl.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
@@ -11046,8 +11117,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Kalender getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11059,10 +11128,7 @@
         "account": "Konto",
         "calendar": "Kalender",
         "primaryCalendar": "Hauptkalender",
-        "notSelected": "Nicht ausgewählt",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen"
+        "notSelected": "Nicht ausgewählt"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11080,8 +11146,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11094,9 +11158,6 @@
         "meet": "Meet",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "description": "Meet erstellt für jedes über Google Kalender geplante Videointerview einen Videolink. Die Kalenderauswahl befindet sich auf der Karte Google Kalender.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11425,7 +11486,10 @@
         "creating": "Wird angelegt…",
         "memberAdded": "{name} hinzugefügt. Teile das Passwort sicher mit der Person.",
         "createMemberFailed": "Mitglied konnte nicht angelegt werden.",
-        "memberColumn": "Mitglied"
+        "memberColumn": "Mitglied",
+        "roleOf": "Rolle von {name}",
+        "actionsColumn": "Aktionen",
+        "clearFilters": "Filter zurücksetzen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",
@@ -11445,19 +11509,14 @@
         "notConnected": "Nicht verbunden",
         "disconnectFailed": "Trennen nicht möglich.",
         "disconnected": "Microsoft Teams getrennt",
-        "connectionWorking": "Verbindung funktioniert!",
-        "connectionFailed": "Verbindungstest fehlgeschlagen.",
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Zugangsdaten nicht festgelegt",
         "credentialsHint": "Lege <code>MICROSOFT_CLIENT_ID</code> und <code>MICROSOFT_CLIENT_SECRET</code> auf dem Server fest, um Microsoft Teams zu aktivieren.",
         "accountLabel": "Konto",
-        "statusLabel": "Status",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "teamsDescription": "Teams erstellt für jedes über Outlook geplante Videointerview einen Meeting-Link. Die Kalenderauswahl findest du auf der Outlook-Karte.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11517,7 +11576,7 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test senden"
+          "sendTest": "Test-E-Mail senden"
         }
       },
       "portalAuthMethodsSection": {
@@ -11785,7 +11844,7 @@
         "whenOffNoPosts": "Wenn deaktiviert, werden keine Nachrichten gepostet.",
         "disconnect": "Trennen",
         "testSent": "Testnachricht an Slack gesendet!",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Slack-Einstellungen gespeichert",
         "recentDeliveries": "Letzte Zustellungen",
@@ -11837,7 +11896,7 @@
         "whenOffNoMessages": "Wenn deaktiviert, werden keine Nachrichten gesendet.",
         "testFailed": "Test fehlgeschlagen.",
         "testSent": "Testnachricht an Telegram gesendet",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Telegram-Einstellungen gespeichert",
         "disconnected": "Telegram getrennt",
@@ -11847,8 +11906,6 @@
         "couldNotSave": "Konnte nicht gespeichert werden.",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnected": "Zoom getrennt",
-        "connectionWorking": "Zoom-Verbindung funktioniert",
-        "connectionTestFailed": "Zoom-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "manage": "Verwalten",
@@ -11858,8 +11915,6 @@
         "account": "Konto",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom-Profil",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "disconnectZoom": "Zoom trennen",
         "manageZoom": "Zoom verwalten",
         "savedCredentialsDescription": "Deine Zugangsdaten sind gespeichert. Klicke auf Verbinden, um Zoom zu autorisieren, oder füge neue Zugangsdaten ein, um sie zu ersetzen.",
@@ -15744,7 +15799,9 @@
         "interviewMovedByCandidate": "Von der Bewerbungsperson verschoben",
         "interviewCanceledByCandidate": "Von der Bewerbungsperson abgesagt",
         "interviewMovedFromTo": "{from} auf {to}",
-        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden"
+        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden",
+        "offerRequestCreated": "Anfrage zum Angebot erhalten",
+        "offerRequestAnswered": "Anfrage zum Angebot beantwortet"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -16126,7 +16183,8 @@
         "interviewInvitation": "Buchungseinladung",
         "interviewReminder": "Gesprächserinnerung",
         "interviewLinkReady": "Gesprächslink verfügbar",
-        "interviewTimesNeeded": "Neue Termine nötig"
+        "interviewTimesNeeded": "Neue Termine nötig",
+        "offerRequestAnswered": "Antwort zu einem Angebot"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -16774,6 +16832,18 @@
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}} schlägt fehl",
         "body": "Die letzten Versuche von Harly haben nicht geklappt. In den Einstellungen siehst du, was zu tun ist."
       },
+      "candidateAskedForTime": {
+        "title": "{name} bittet um mehr Zeit",
+        "body": "Angebot: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} hat eine Frage zum Angebot",
+        "body": "Angebot: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} möchte das Angebot annehmen",
+        "body": "Bestätige es beim Angebot: {offerTitle}"
+      },
       "hiddenName": "[Name ausgeblendet]"
     },
     "onboarding": {
@@ -16900,6 +16970,10 @@
       "messageReceived": {
         "title": "Neue Nachricht von {company}",
         "body": "Öffne deine Bewerbung, um sie zu lesen."
+      },
+      "offerRequestAnswered": {
+        "title": "Das Team hat zu deinem Angebot geantwortet",
+        "body": "Öffne deine Bewerbung, um die Antwort zu {offerTitle} zu lesen."
       }
     },
     "enums": {
@@ -18036,6 +18110,15 @@
         "confirm_invalid": "Dieser Link ist nicht mehr gültig.",
         "confirm_unavailable": "Diese Adresse kann für dein Konto nicht verwendet werden.",
         "confirm_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe und bestätige dann erneut."
+      },
+      "offerRequests": {
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+        "invalid": "Prüfe deine Eingabe und versuche es erneut.",
+        "failed": "Deine Anfrage konnte nicht gesendet werden. Versuche es erneut.",
+        "unavailable": "Das ist bei diesem Angebot nicht möglich.",
+        "changed": "Dein Angebot hat sich geändert. Lade die Seite neu.",
+        "date": "Wähle ein Datum im angezeigten Zeitraum.",
+        "rate_limited": "Du hast heute schon mehrere Anfragen gesendet. Versuche es morgen erneut."
       }
     },
     "applications": {
@@ -18296,6 +18379,20 @@
         "templateNotFound": "Diese Vorlage für Angebotsschreiben ist nicht verfügbar.",
         "supersedesInvalid": "Wähle ein abgelehntes, abgelaufenes oder zurückgezogenes Angebot dieser Bewerbung, das ersetzt werden soll.",
         "providerNotRevoked": "Das Angebot wurde zurückgezogen, aber die Unterschriftsanfrage bei DocuSeal konnte noch nicht storniert werden. Wir versuchen es weiter; eine verspätete Unterschrift wird ignoriert."
+      },
+      "requests": {
+        "invalid": "Prüfe die Antwort und versuche es erneut.",
+        "forbidden": "Du darfst diese Anfrage nicht beantworten.",
+        "notFound": "Anfrage nicht gefunden.",
+        "notOpen": "Diese Anfrage ist nicht mehr offen. Lade die Seite neu.",
+        "busy": "Jemand anderes beantwortet gerade diese Anfrage.",
+        "rejectionPending": "Diese Bewerbung ist abgelehnt und kann nicht verlängert oder bestätigt werden.",
+        "messageRequired": "Schreibe eine Nachricht an die Person.",
+        "dateRequired": "Wähle die neue Antwortfrist.",
+        "signed": "Die Person hat dieses Angebot bereits unterschrieben.",
+        "signingUnavailable": "Der Signaturstatus konnte nicht geprüft werden. Versuche es erneut.",
+        "expired": "Die Frist ist abgelaufen. Verlängere sie zuerst.",
+        "refused": "Das Angebot lässt diese Antwort nicht zu. Lade neu und prüfe das Angebot."
       }
     },
     "pool": {

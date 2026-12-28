@@ -1267,7 +1267,8 @@
         "stalled": "{count, plural, one {persoon zonder voortgang en zonder follow-up} other {personen zonder voortgang en zonder follow-up}}",
         "offerApprovals": "{count, plural, one {aanbieding om goed te keuren} other {aanbiedingen om goed te keuren}}",
         "jobApprovals": "{count, plural, one {vacature om goed te keuren} other {vacatures om goed te keuren}}",
-        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}"
+        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}",
+        "offerRequests": "{count, plural, one {aanbod met een verzoek van de kandidaat} other {aanbiedingen met verzoeken van kandidaten}}"
       },
       "actions": {
         "review": "Beoordelen",
@@ -1279,7 +1280,8 @@
         "stalled": "Openen",
         "offerApprovals": "Goedkeuren",
         "jobApprovals": "Goedkeuren",
-        "tasks": "Bekijken"
+        "tasks": "Bekijken",
+        "offerRequests": "Antwoorden"
       },
       "today": {
         "title": "Je gesprekken vandaag",
@@ -1545,6 +1547,47 @@
       "whenHeading": "Wanneer je iets hoort",
       "expectBy": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}. Je hoort naar verwachting uiterlijk {date} iets.",
       "stillOpen": "Je sollicitatie staat nog open. Nieuws verschijnt op deze pagina."
+    },
+    "offerRequests": {
+      "askQuestion": "Een vraag stellen",
+      "askTime": "Om meer tijd vragen",
+      "accept": "Ik wil accepteren",
+      "acceptHint": "Laat het team weten dat je wilt accepteren. Zij bevestigen het.",
+      "questionTitle": "Vraag over je aanbod",
+      "questionDescription": "Het team leest je vraag en antwoordt hier en per e-mail.",
+      "questionLabel": "Je vraag",
+      "timeTitle": "Meer tijd om te antwoorden",
+      "timeDescription": "De deadline verandert pas als het team akkoord gaat.",
+      "dayLabel": "Nieuwe datum die je vraagt",
+      "dayHelp": "Tussen {min} en {max}.",
+      "reasonLabel": "Reden (optioneel)",
+      "acceptTitle": "Laat het team weten dat je wilt accepteren",
+      "acceptDescription": "Dit is geen handtekening en geen contract. Je laat het team weten dat je wilt accepteren. Het aanbod geldt pas als geaccepteerd wanneer het team het bevestigt.",
+      "nameLabel": "Je volledige naam",
+      "send": "Versturen",
+      "sending": "Versturen…",
+      "cancel": "Annuleren",
+      "sent": "Verzonden naar het team",
+      "listLabel": "Je verzoeken over dit aanbod",
+      "kind": {
+        "deadline_extension": "Meer tijd tot {date}",
+        "offer_counter": "Je vraag",
+        "offer_accept_intent": "Je hebt aangegeven te willen accepteren"
+      },
+      "state": {
+        "open": "Het team heeft nog niet geantwoord.",
+        "openDeadline": "Het team heeft nog niet geantwoord. De deadline is nog steeds {date}.",
+        "approved": {
+          "deadline_extension": "Toegekend. Je aanbod toont de nieuwe deadline.",
+          "offer_counter": "Het team heeft geantwoord.",
+          "offer_accept_intent": "Het team heeft je acceptatie bevestigd."
+        },
+        "declined": "Het team kon hier niet mee akkoord gaan.",
+        "closed": "Gesloten. Er is geen antwoord meer nodig."
+      },
+      "answerLabel": "Van het team",
+      "expiredAskBody": "De deadline is verstreken. Je kunt het team om een nieuwe vragen.",
+      "sendFailed": "Verzenden is mislukt. Probeer het opnieuw."
     }
   },
   "accessTwoFactor": {
@@ -2007,7 +2050,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Niet toegewezen",
       "hires": "{hired} van {openings}",
-      "hired": "{hired}/{openings} aangenomen"
+      "hired": "{hired}/{openings} aangenomen",
+      "tableLabel": "Vacatures",
+      "couldNotLoad": "Meer vacatures laden is niet gelukt. Probeer het opnieuw.",
+      "noMatchesDescription": "Probeer een andere zoekopdracht of verwijder een filter."
     },
     "list": {
       "title": "Vacatures",
@@ -8953,7 +8999,8 @@
           "withdrawn": "Ingetrokken",
           "all": "Alle",
           "label": "Weergaven van aanbiedingen",
-          "toApprove": "Wacht op mij"
+          "toApprove": "Wacht op mij",
+          "requests": "Verzoeken"
         },
         "job": "Vacature",
         "owner": "Eigenaar",
@@ -9007,6 +9054,35 @@
           "waiting": "Wacht op goedkeurder"
         },
         "emptyFilteredDescription": "Probeer een andere weergave of wis de filters voor vacature en eigenaar."
+      },
+      "requests": {
+        "title": "Verzoeken van de kandidaat",
+        "kind": {
+          "deadline_extension": "Vraagt om meer tijd, tot {date}",
+          "offer_counter": "Vraag over het aanbod",
+          "offer_accept_intent": "Wil accepteren"
+        },
+        "typedName": "Ingevulde naam: {name}",
+        "status": {
+          "open": "Open",
+          "approved": "Beantwoord",
+          "declined": "Afgewezen",
+          "closed": "Gesloten"
+        },
+        "decidedBy": "Door {name}",
+        "rejectionPending": "Deze sollicitatie is afgewezen en de kandidaat weet dat nog niet. Je kunt antwoorden of weigeren, maar niet verlengen of bevestigen.",
+        "grant": "Meer tijd geven",
+        "reply": "Antwoorden",
+        "confirm": "Acceptatie bevestigen",
+        "refuse": "Weigeren",
+        "grantDescription": "De reactiedatum verschuift naar de gekozen dag (tijdzone van de werkruimte). De kandidaat krijgt bericht.",
+        "replyDescription": "De kandidaat leest je bericht in het portaal en krijgt het per e-mail.",
+        "confirmDescription": "Hiermee wordt het aanbod als geaccepteerd vastgelegd en wordt de kandidaat aangenomen, net als bij \"Als geaccepteerd markeren\".",
+        "dayLabel": "Nieuwe reactiedatum",
+        "messageLabel": "Bericht aan de kandidaat",
+        "messageOptional": "Bericht aan de kandidaat (optioneel)",
+        "cancel": "Annuleren",
+        "done": "Antwoord verzonden"
       }
     },
     "people": {
@@ -10818,7 +10894,7 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild. Ze kunnen ook iets vragen over een aanbod, om meer tijd vragen en zonder elektronische handtekening aangeven dat ze willen accepteren.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
@@ -10939,7 +11015,7 @@
         "settingsSaved": "Discord-instellingen opgeslagen",
         "couldNotDisconnect": "Kon niet worden ontkoppeld.",
         "disconnectedToast": "Discord-meldingen uitgeschakeld",
-        "sendTest": "Test versturen",
+        "sendTest": "Testbericht versturen",
         "save": "Opslaan",
         "disconnect": "Ontkoppelen"
       },
@@ -11005,8 +11081,6 @@
         "sendTestEmail": "Testmail versturen"
       },
       "esignConnectPanel": {
-        "connectionWorking": "De DocuSeal-verbinding werkt!",
-        "testFailed": "De DocuSeal-verbindingstest is mislukt.",
         "connected": "Verbonden",
         "notConnected": "Niet verbonden",
         "hideSettings": "Instellingen verbergen",
@@ -11014,9 +11088,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Het DocuSeal-API-token kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "instance": "Instantie",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "editionNote": "Voor verzenden vanuit Harly heb je DocuSeal Pro nodig. Met de open-source-editie slaagt de verbindingstest, maar mislukt het verzenden van aanbiedingen en documenten.",
         "webhook": "Webhook",
         "webhookInstructions": "Voeg in je DocuSeal-instantie onder Instellingen → Webhooks dit eindpunt toe voor de gebeurtenissen <code>form.completed</code>, <code>form.declined</code> en <code>submission.*</code>. De URL bevat alleen de werkruimteselector.",
@@ -11046,8 +11117,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda ontkoppeld",
         "disconnectFailed": "Kon niet worden ontkoppeld.",
-        "connectionWorking": "Verbinding werkt!",
-        "testFailed": "Verbindingstest mislukt.",
         "connected": "Verbonden",
         "disabled": "Uitgeschakeld",
         "notConnected": "Niet verbonden",
@@ -11059,10 +11128,7 @@
         "account": "Account",
         "calendar": "Agenda",
         "primaryCalendar": "Primaire agenda",
-        "notSelected": "Niet geselecteerd",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen"
+        "notSelected": "Niet geselecteerd"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kon agenda’s niet laden.",
@@ -11080,8 +11146,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet ontkoppeld",
         "disconnectFailed": "Kon niet worden ontkoppeld.",
-        "connectionWorking": "Verbinding werkt!",
-        "testFailed": "Verbindingstest mislukt.",
         "connected": "Verbonden",
         "disabled": "Uitgeschakeld",
         "notConnected": "Niet verbonden",
@@ -11094,9 +11158,6 @@
         "meet": "Meet",
         "ready": "Klaar",
         "notEnabled": "Niet ingeschakeld",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "description": "Meet maakt een videolink voor elk videogesprek dat via Google Agenda wordt ingepland. De agendakeuze staat op de kaart Google Agenda.",
         "disconnect": "Ontkoppelen",
         "manageCalendar": "Agenda beheren"
@@ -11425,7 +11486,10 @@
         "creating": "Aanmaken…",
         "memberAdded": "{name} toegevoegd. Deel het wachtwoord veilig.",
         "createMemberFailed": "Lid kan niet worden aangemaakt.",
-        "memberColumn": "Lid"
+        "memberColumn": "Lid",
+        "roleOf": "Rol van {name}",
+        "actionsColumn": "Acties",
+        "clearFilters": "Filters wissen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Zoek modellen of typ een ID…",
@@ -11445,19 +11509,14 @@
         "notConnected": "Niet verbonden",
         "disconnectFailed": "Verbinding verbreken mislukt.",
         "disconnected": "Microsoft Teams losgekoppeld",
-        "connectionWorking": "Verbinding werkt!",
-        "connectionFailed": "Verbindingstest mislukt.",
         "hideSettings": "Instellingen verbergen",
         "manage": "Beheren",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Inloggegevens niet ingesteld",
         "credentialsHint": "Stel <code>MICROSOFT_CLIENT_ID</code> en <code>MICROSOFT_CLIENT_SECRET</code> in op de server om Microsoft Teams in te schakelen.",
         "accountLabel": "Account",
-        "statusLabel": "Status",
         "ready": "Gereed",
         "notEnabled": "Niet ingeschakeld",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "teamsDescription": "Teams maakt een vergaderlink aan voor elk videointerview dat via Outlook is ingepland. Agendaselectie staat op de Outlook-kaart.",
         "disconnect": "Verbinding verbreken",
         "manageCalendar": "Agenda beheren"
@@ -11517,7 +11576,7 @@
           "enableTitle": "Inschakelen",
           "enableDescription": "Als dit uit staat, worden er geen meldingen verstuurd.",
           "disconnect": "Ontkoppelen",
-          "sendTest": "Testbericht versturen"
+          "sendTest": "Testmail versturen"
         }
       },
       "portalAuthMethodsSection": {
@@ -11847,8 +11906,6 @@
         "couldNotSave": "Kon niet opslaan.",
         "couldNotDisconnect": "Kon de verbinding niet verbreken.",
         "disconnected": "Zoom-verbinding verbroken",
-        "connectionWorking": "Zoom-verbinding werkt",
-        "connectionTestFailed": "Zoom-verbindingstest mislukt.",
         "connected": "Verbonden",
         "notConnected": "Niet verbonden",
         "manage": "Beheren",
@@ -11858,8 +11915,6 @@
         "account": "Account",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoomprofiel",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "disconnectZoom": "Zoom loskoppelen",
         "manageZoom": "Zoom beheren",
         "savedCredentialsDescription": "Je inloggegevens zijn opgeslagen. Klik op Verbinden om Zoom te autoriseren, of plak nieuwe gegevens om ze te vervangen.",
@@ -15744,7 +15799,9 @@
         "interviewMovedByCandidate": "Kandidaat heeft het gesprek verplaatst",
         "interviewCanceledByCandidate": "Kandidaat heeft het gesprek geannuleerd",
         "interviewMovedFromTo": "Van {from} naar {to}",
-        "interviewEffectsFailed": "Boeking kon niet worden afgerond"
+        "interviewEffectsFailed": "Boeking kon niet worden afgerond",
+        "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
+        "offerRequestAnswered": "Verzoek over het aanbod beantwoord"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -16126,7 +16183,8 @@
         "interviewInvitation": "Uitnodiging om te boeken",
         "interviewReminder": "Gespreksherinnering",
         "interviewLinkReady": "Gesprekslink klaar",
-        "interviewTimesNeeded": "Nieuwe tijden nodig"
+        "interviewTimesNeeded": "Nieuwe tijden nodig",
+        "offerRequestAnswered": "Antwoord over een aanbod"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -16774,6 +16832,18 @@
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
         "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
       },
+      "candidateAskedForTime": {
+        "title": "{name} vraagt om meer tijd",
+        "body": "Aanbod: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} heeft een vraag over het aanbod",
+        "body": "Aanbod: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} wil het aanbod accepteren",
+        "body": "Bevestig dit bij het aanbod: {offerTitle}"
+      },
       "hiddenName": "[naam verborgen]"
     },
     "onboarding": {
@@ -16900,6 +16970,10 @@
       "messageReceived": {
         "title": "Nieuw bericht van {company}",
         "body": "Open je sollicitatie om het te lezen."
+      },
+      "offerRequestAnswered": {
+        "title": "Het team heeft gereageerd op je vraag over het aanbod",
+        "body": "Open je sollicitatie om het antwoord over {offerTitle} te lezen."
       }
     },
     "enums": {
@@ -18036,6 +18110,15 @@
         "confirm_invalid": "Deze link is niet meer geldig.",
         "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
         "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
+      },
+      "offerRequests": {
+        "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+        "invalid": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
+        "failed": "Je verzoek kon niet worden verzonden. Probeer het opnieuw.",
+        "unavailable": "Dit is niet beschikbaar voor dit aanbod.",
+        "changed": "Je aanbod is gewijzigd. Laad de pagina opnieuw.",
+        "date": "Kies een datum binnen de getoonde periode.",
+        "rate_limited": "Je hebt vandaag al meerdere verzoeken verstuurd. Probeer het morgen opnieuw."
       }
     },
     "applications": {
@@ -18296,6 +18379,20 @@
         "templateNotFound": "Dat sjabloon voor aanbiedingsbrieven is niet beschikbaar.",
         "supersedesInvalid": "Kies een afgewezen, verlopen of ingetrokken aanbod van deze sollicitatie om te vervangen.",
         "providerNotRevoked": "Het aanbod is ingetrokken, maar het ondertekenverzoek bij DocuSeal kon nog niet worden geannuleerd. We blijven het proberen; een late handtekening wordt genegeerd."
+      },
+      "requests": {
+        "invalid": "Controleer het antwoord en probeer het opnieuw.",
+        "forbidden": "Je hebt geen rechten om dit verzoek te beantwoorden.",
+        "notFound": "Verzoek niet gevonden.",
+        "notOpen": "Dit verzoek staat niet meer open. Laad de pagina opnieuw.",
+        "busy": "Iemand anders beantwoordt dit verzoek al.",
+        "rejectionPending": "Deze sollicitatie is afgewezen en kan niet worden verlengd of bevestigd.",
+        "messageRequired": "Schrijf een bericht aan de kandidaat.",
+        "dateRequired": "Kies de nieuwe reactiedatum.",
+        "signed": "De kandidaat heeft dit aanbod al ondertekend.",
+        "signingUnavailable": "De status van de ondertekening kon niet worden gecontroleerd. Probeer het opnieuw.",
+        "expired": "De deadline is verstreken. Geef eerst meer tijd.",
+        "refused": "Het aanbod laat dit antwoord niet toe. Laad opnieuw en controleer het aanbod."
       }
     },
     "pool": {

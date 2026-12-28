@@ -19,6 +19,7 @@ import {
 import { sendChatMessage } from "@/server/notify/dispatch";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 
 export type ChatSettingsActionResult = { ok: boolean; error?: string };
 
@@ -152,6 +153,8 @@ export async function sendTestChatAction(input: {
 }): Promise<ChatSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "discord");
+  if (limited) return { ok: false, error: limited };
   await auditIntegration(context, "discord", "tested");
   const t = await getTranslations("server.workspaces.chatSettingsActions");
 

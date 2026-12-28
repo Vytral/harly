@@ -4,6 +4,7 @@ import { and, eq, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import {
   applications,
+  candidateRequests,
   candidates,
   db,
   interviews,
@@ -44,6 +45,7 @@ export type ScopedResource =
   | "application"
   | "interview"
   | "offer"
+  | "candidateRequest"
   | "task"
   | "poolEntry";
 
@@ -209,6 +211,22 @@ export async function actorCanAccess(
             and(
               eq(offers.id, id),
               eq(offers.workspaceId, workspaceId),
+              jobInScopeSql(actor, offers.jobId),
+            ),
+          )
+          .limit(1),
+      );
+    case "candidateRequest":
+      return exists(
+        database,
+        database
+          .select({ id: candidateRequests.id })
+          .from(candidateRequests)
+          .innerJoin(offers, eq(offers.id, candidateRequests.offerId))
+          .where(
+            and(
+              eq(candidateRequests.id, id),
+              eq(candidateRequests.workspaceId, workspaceId),
               jobInScopeSql(actor, offers.jobId),
             ),
           )

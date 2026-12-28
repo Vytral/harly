@@ -1,3 +1,4 @@
+import type { OfferRequestItem } from "@/features/candidate-requests/staff";
 /** Client-safe offer types and labels. */
 
 export type OfferStatus =
@@ -94,6 +95,8 @@ export type OfferApprovalItem = {
 };
 
 export type CandidateOfferItem = {
+  /** What the candidate asked about it; only for viewers with `offers:manage`. */
+  requests?: OfferRequestItem[];
   id: string;
   applicationId: string;
   jobTitle: string;

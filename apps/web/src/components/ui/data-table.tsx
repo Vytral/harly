@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
@@ -519,6 +519,29 @@ export function useSelection(
   };
 }
 
+/* ── One layout at a time ────────────────────────────────────────────────── */
+
+/** Tailwind's `max-sm`, the width under which `renderMobileRow` replaces the table. */
+const PHONE = "(width < 40rem)";
+
+function watchWidth(onChange: () => void) {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * Whether this is a phone; unknown while rendering on the server, where both
+ * layouts are sent and CSS shows one. The other is then dropped, so a long list
+ * is not in the document twice.
+ */
+const useIsPhone = () =>
+  useSyncExternalStore<boolean | null>(
+    watchWidth,
+    () => window.matchMedia(PHONE).matches,
+    () => null,
+  );
+
 /* ── Declarative table ───────────────────────────────────────────────────── */
 
 export type Column<Row> = {
@@ -582,6 +605,9 @@ export function DataTable<Row>({
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(-1);
   useFocusAfterDialogs(root);
+  const phone = useIsPhone();
+  const showTable = !renderMobileRow || phone !== true;
+  const showList = renderMobileRow !== undefined && phone !== false;
 
   // "Load more" leaves with the last page; the keyboard stays at the end of the list.
   const backToTop = useRef<HTMLButtonElement>(null);
@@ -657,8 +683,10 @@ export function DataTable<Row>({
       ) : (
         <>
           {/* `relative` keeps screen-reader-only header text inside the scroll box. */}
+          {showTable ? (
           <div className={cn("relative overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
-            <table aria-label={label} className={dataTable}>
+            {/* With a phone layout the table never shows under 640 px, so it needs no minimum: the card is narrower than that just above it. */}
+            <table aria-label={label} className={cn(dataTable, renderMobileRow && "min-w-0")}>
               <thead>
                 <tr>
                   {selection ? (
@@ -754,7 +782,8 @@ export function DataTable<Row>({
               </tbody>
             </table>
           </div>
-          {renderMobileRow && selection ? (
+          ) : null}
+          {showList && selection ? (
             <label className="flex min-h-10 items-center gap-3 border-b border-hairline px-4 text-small text-soft-ink sm:hidden">
               <SelectionCheckbox
                 label={t("selectAllRows")}
@@ -766,7 +795,7 @@ export function DataTable<Row>({
               {t("selectAllRows")}
             </label>
           ) : null}
-          {renderMobileRow ? (
+          {showList ? (
             <ul aria-label={label} className="divide-y divide-hairline sm:hidden">
               {rows.map((row, position) => {
                 const id = rowId(row);

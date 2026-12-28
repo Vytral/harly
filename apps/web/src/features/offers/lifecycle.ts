@@ -24,6 +24,7 @@ import {
 } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
+import { settleOfferRequests } from "@/features/candidate-requests/state";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { getWorkspaceEmailSender } from "@/lib/email";
 import { offerSendOutcomeMessage } from "@/lib/email/delivery-warning";
@@ -500,6 +501,7 @@ export async function withdrawOfferNow(input: {
       )
       .returning();
     if (!withdrawn) throw new OfferLifecycleError("offerChanged");
+    await settleOfferRequests(tx, { workspaceId, offerIds: [offer.id], change: "withdrawn", actorUserId });
 
     await tx
       .update(offerApprovals)
