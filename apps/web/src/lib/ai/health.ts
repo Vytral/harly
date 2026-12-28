@@ -92,21 +92,3 @@ export function withAiHealth(model: LanguageModel, workspaceId: string | undefin
   }
   return wrapLanguageModel({ model, middleware: aiHealthMiddleware(workspaceId) });
 }
-
-/** The same reporting for a call that is not a language model (embeddings). */
-export async function reportAiCall<T>(
-  workspaceId: string | undefined,
-  call: () => Promise<T>,
-  recorder: HealthRecorder = defaultRecorder,
-): Promise<T> {
-  if (!workspaceId) return call();
-  const startedAt = new Date();
-  try {
-    const result = await call();
-    void recorder.success(workspaceId, startedAt).catch(() => undefined);
-    return result;
-  } catch (error) {
-    if (!isCallerAbort(error)) void recorder.failure(workspaceId, error).catch(() => undefined);
-    throw error;
-  }
-}

@@ -5,6 +5,7 @@ import { getTranslations } from "@/i18n/server";
 import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { db, interviews, jobs } from "@harly/db";
+import { withoutInterval } from "@/lib/calendar/intervals";
 import { getFreeBusy, type CalendarSubject } from "@/lib/calendar/port";
 import { interviewIsMineSql } from "@/features/interviews/data";
 import { jobScopeSql } from "@/features/search/scope";
@@ -28,9 +29,9 @@ type ConflictingInterview = {
 type AvailabilityResult = {
   gcalBusy: Array<{ start: string; end: string }>;
   gcalAvailability: GCalAvailability;
-  /** Busy time on interviewers' own calendar feeds: start and end only. */
+  /** Busy time on interviewers' own calendars: start and end only. */
   feedBusy: Array<{ interviewerId: string; start: string; end: string }>;
-  /** Interviewers whose feed could not be read: their time is not known to be free. */
+  /** Interviewers with a calendar that could not be read: their time is not known to be free. */
   feedUnchecked: string[];
   /** Scheduled Harly interviews that overlap for any of the interviewers. */
   internalConflicts: Array<ConflictingInterview & { interviewerId: string }>;
@@ -40,14 +41,12 @@ type AvailabilityResult = {
 };
 
 /**
- * Check availability from three sources:
- * 1. Google Calendar free/busy of the connected workspace calendar. The
- *    integration holds one workspace calendar, not one per person, so this
- *    shows that calendar's busy time, not each interviewer's own agenda.
- * 2. Harly interviews that overlap for each interviewer (lead or panelist).
- *    This is the per-person check Harly can make for everyone.
- * 3. Harly interviews that overlap for the candidate.
- * Plus the private calendar feed of each interviewer who added one.
+ * Check availability from:
+ * 1. Google Calendar free/busy of the connected workspace calendar.
+ * 2. Each interviewer's own calendars: what the workspace Google or Microsoft
+ *    connection may read of them, and their private calendar feed.
+ * 3. Harly interviews that overlap for each interviewer (lead or panelist).
+ * 4. Harly interviews that overlap for the candidate.
  *
  * Needs `interviews:manage`. Interviews on jobs outside the caller's scope are
  * not reported, so availability never reveals them.
@@ -70,7 +69,7 @@ export async function checkAvailability(opts: {
       ...new Set([...(opts.interviewerId ? [opts.interviewerId] : []), ...(opts.interviewerIds ?? [])]),
     ];
 
-    // 1. The workspace calendar, and the feed of each interviewer who added one.
+    // 1 and 2. The workspace calendar, and each interviewer's own.
     // A failing check does not block scheduling, but the caller must know the
     // time was not checked.
     const subjects: CalendarSubject[] = [
@@ -83,12 +82,48 @@ export async function checkAvailability(opts: {
       from: opts.timeMin,
       to: opts.timeMax,
     });
+    // The interview being moved is on its people's calendars: not a conflict with itself.
+    const moving = opts.excludeInterviewId
+      ? (
+          await db
+            .select({
+              id: interviews.id,
+              scheduledAt: interviews.scheduledAt,
+              durationMins: interviews.durationMins,
+            })
+            .from(interviews)
+            .where(
+              and(eq(interviews.workspaceId, workspace.id), eq(interviews.id, opts.excludeInterviewId)),
+            )
+        )[0]
+      : undefined;
+    const onMoving = new Set<string>();
+    if (moving) {
+      for (const interviewerId of interviewerIds) {
+        const [mine] = await db
+          .select({ id: interviews.id })
+          .from(interviews)
+          .where(and(eq(interviews.id, moving.id), interviewIsMineSql(interviewerId)));
+        if (mine) onMoving.add(interviewerId);
+      }
+    }
     let gcalBusy: AvailabilityResult["gcalBusy"] = [];
     let gcalAvailability: GCalAvailability = "not_connected";
     const feedBusy: AvailabilityResult["feedBusy"] = [];
     const feedUnchecked: string[] = [];
     for (const calendar of calendars) {
-      const busy = calendar.busy.map((block) => ({
+      const own =
+        moving && calendar.subject.kind === "member" && onMoving.has(calendar.subject.userId)
+          ? {
+              start: moving.scheduledAt,
+              end: new Date(moving.scheduledAt.getTime() + moving.durationMins * 60_000),
+            }
+          : null;
+      // What is left of a cut block may no longer touch the time asked about.
+      const blocks = own
+        ? withoutInterval(calendar.busy, own).filter((b) => b.end > opts.timeMin && b.start < opts.timeMax)
+        : calendar.busy;
+      const busy = blocks.map((block) => ({
         start: block.start.toISOString(),
         end: block.end.toISOString(),
       }));
@@ -104,7 +139,7 @@ export async function checkAvailability(opts: {
       }
     }
 
-    // 2 and 3. Overlapping Harly interviews, inside the caller's job scope.
+    // 3 and 4. Overlapping Harly interviews, inside the caller's job scope.
     const overlapping = async (who: { interviewerId?: string; candidateId?: string }) => {
       if (!who.interviewerId && !who.candidateId) return [];
       const rows = await db

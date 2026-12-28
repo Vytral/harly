@@ -10,12 +10,14 @@ import { runPipelineIntegration } from "@/test-support/pipeline-fixture";
 
 vi.mock("server-only", () => ({}));
 
-import { reportAiCall } from "./health";
+import { aiHealthMiddleware } from "./health";
 
 describe.skipIf(!runPipelineIntegration)("recurring AI failures (database)", () => {
   const workspaceId = `ai-health-${randomUUID().slice(0, 8)}`;
+  const call = (doGenerate: () => Promise<unknown>) =>
+    aiHealthMiddleware(workspaceId).wrapGenerate!({ doGenerate } as never);
   const failing = (statusCode: number) => () => Promise.reject(Object.assign(new Error("secret prompt text"), { statusCode }));
-  const attempt = (statusCode: number) => reportAiCall(workspaceId, failing(statusCode)).catch(() => undefined);
+  const attempt = async (statusCode: number) => call(failing(statusCode)).then(() => undefined, () => undefined);
   const row = async () => (await db.select().from(integrationHealth).where(eq(integrationHealth.workspaceId, workspaceId)))[0];
 
   beforeAll(async () => {
@@ -43,7 +45,7 @@ describe.skipIf(!runPipelineIntegration)("recurring AI failures (database)", () 
     expect(await getIntegrationAttention(workspaceId)).toHaveLength(1);
 
     await new Promise((resolve) => setTimeout(resolve, 5));
-    await reportAiCall(workspaceId, async () => "ok");
+    await call(async () => "ok");
     await vi.waitFor(async () => expect((await row())?.state).toBe("connected"));
     expect(await getIntegrationAttention(workspaceId)).toEqual([]);
   });

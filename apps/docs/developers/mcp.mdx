@@ -90,6 +90,8 @@ withdrawing, adding someone to a job, recording an offer decision and archiving 
 stage never email, and refuse `true`. Rejection emails follow `sendEmail` on
 `applications_reject`, whatever the rule. `jobs_get_email_policy` reads the rules
 of a job and `jobs_set_email_policy` changes them (permission to edit the job).
+**Never** is an upper limit: under it, setting a job or stage to send fails with
+`stage_email_rule_not_allowed`.
 
 Moves made in the Harly dashboard (and by Harly's built-in assistant) are quiet
 unless the person chooses to email the candidate.

@@ -135,7 +135,17 @@ the end of that column.
 
 The rule decides when a forward move sends the stage update email. It can be set
 in three places, and the most specific one wins: the stage, then the job, then
-the workspace.
+the workspace. **Never send** is the exception, because it is an upper limit:
+
+- Where the workspace says **Never send**, no job or stage can send.
+- Where a job says **Never send**, none of its stages can send.
+- Jobs and stages can always be stricter than the level above. Under **Ask each
+  time**, a job or stage may still choose **Send automatically**: that is how a
+  workspace that asks automates one step.
+
+A looser rule saved before the limit applied is kept but has no effect. The
+stage editor and the settings card say it is not in effect, and it applies again
+if the level above stops saying **Never send**.
 
 - **Workspace:** **Settings → Email → Candidate emails** (needs permission to
   edit settings).
@@ -199,11 +209,26 @@ Under every rule:
   updates.
 - A workflow's **Send email** step is a separate message and is not governed by
   the rule.
-- A stage or job with its own rule overrides a workspace set to **Never send**.
-- An email already waiting to be sent still goes out if the rule changes.
+- An email already waiting to be sent still goes out if the rule changes,
+  unless the rule in force for its stage is now **Never send**: Harly checks
+  again just before sending, and cancels it. An email already with the provider
+  cannot be recalled.
 
 A REST request that asks to email where the rule is **Never send** fails with
 422 `stage_emails_disabled` and changes nothing.
+
+#### What Never send does not stop
+
+It governs the stage update email only:
+
+- Rejection emails, decided with each rejection. In the dashboard a person
+  chooses; over the REST API (`/reject`) and in a workflow's **Set status** step
+  a rejection sends unless told not to; a move into a rejected stage sends
+  nothing unless told to.
+- Messages a person writes, including email to many candidates.
+- Emails about interviews, offers and signatures, the application confirmation
+  and portal sign-in links.
+- **Send email** and other message steps in workflows.
 
 Rejection emails are not part of the rule: each rejection has its own choice. A
 delayed rejection email stays hidden from the candidate until it is due: the

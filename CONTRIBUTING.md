@@ -129,6 +129,26 @@ without a planned major-version upgrade:
   `engines` fields all use it, and `.nvmrc` matches. `@types/node` is aligned
   to the 22 line.
 
+### Type-check cost
+
+The image build type-checks the application with 4096 MB of heap. `pnpm
+typecheck` checks the same files with 3584 MB
+(`apps/web/scripts/typecheck.mjs`), so CI fails before an image build would,
+and then checks tests and scripts in a second process. If the first pass runs
+out of memory, make the types cheaper rather than raising the budget. Find the
+cause with:
+
+```bash
+cd apps/web
+npx tsc -p tsconfig.build.json --incremental false --extendedDiagnostics
+npx tsc -p tsconfig.build.json --incremental false --generateTrace /tmp/trace
+```
+
+- Delete `*.tsbuildinfo` or pass `--incremental false` when comparing numbers;
+  an incremental run skips unchanged files and reports a fraction of the cost.
+- Import large data as `unknown` or through a small declaration (see
+  `apps/web/messages/*.d.json.ts`) instead of letting TypeScript infer it.
+
 ## Database changes
 
 Keep migrations append-only and review the generated SQL before committing.

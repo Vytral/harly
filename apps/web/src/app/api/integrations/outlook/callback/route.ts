@@ -2,9 +2,12 @@ import { isDemoMode } from "@harly/config";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { db, workspaceSettings } from "@harly/db";
+import { eq, sql } from "drizzle-orm";
 
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
+import { clearAccountCache } from "@/lib/calendar/accounts";
+import { readMemberCalendarsOnConnect } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookCredentials } from "@/lib/outlook/config";
 import { getMe } from "@/lib/outlook/client";
@@ -122,7 +125,9 @@ export async function GET(req: NextRequest) {
   let accountEmail: string | null = null;
   try {
     const user = await getMe(tokenData.access_token);
-    accountEmail = user.mail ?? null;
+    // Personal accounts have no `mail`; their sign-in name is the address.
+    accountEmail =
+      user.mail ?? (user.userPrincipalName?.includes("@") ? user.userPrincipalName : null);
   } catch (err) {
     log.error(err, "Failed to fetch Outlook user profile");
   }
@@ -136,6 +141,12 @@ export async function GET(req: NextRequest) {
     sealOutlookAccessToken(tokenData.access_token, accessExpiresAt),
   );
   const encryptedRefresh = encryptSecret(tokenData.refresh_token);
+
+  // Signing in again to the same account keeps the choice of writing events there.
+  const [before] = await db
+    .select({ email: workspaceSettings.outlookAccountEmail })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, wsId));
 
   const set: Partial<typeof workspaceSettings.$inferInsert> = {
     outlookEnabled: true,
@@ -156,9 +167,19 @@ export async function GET(req: NextRequest) {
 
   await db
     .insert(workspaceSettings)
-    .values({ organizationId: wsId, ...set })
-    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
+    .values({ organizationId: wsId, ...set, readMemberCalendars: true })
+    .onConflictDoUpdate({
+      target: workspaceSettings.organizationId,
+      set: {
+        ...set,
+        readMemberCalendars: readMemberCalendarsOnConnect(),
+        ...(before && before.email !== accountEmail
+          ? { calendarWriter: sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')` }
+          : {}),
+      },
+    });
   await recordIntegrationSuccess(wsId, "outlook");
+  await clearAccountCache(wsId, "outlook");
   await auditIntegration({ organization: { id: wsId }, user: session.user }, "outlook", "connected");
 
   return NextResponse.redirect(
