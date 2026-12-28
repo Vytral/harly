@@ -109,6 +109,7 @@
   "workspace_settings.candidate_withdraw_enabled": "ignored",
   "workspace_settings.career_page_draft": "ignored",
   "workspace_settings.job_feed_enabled": "ignored",
+  "workspace_settings.job_alerts_enabled": "ignored",
   "workspace_settings.read_member_calendars": "ignored",
   "workspace_settings.review_rejection_hold_minutes": "ignored",
   "workspace_settings.scheduling_default_hours": "ignored",
