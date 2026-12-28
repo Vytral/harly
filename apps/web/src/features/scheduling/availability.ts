@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import {
+  calendarBusyCache,
   db,
   interviewerAvailability,
   interviewerAvailabilityExceptions,
@@ -19,7 +20,9 @@ import {
 import { localDateKey, normalizeTimeZone } from "@/features/reports/window";
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { logAuditEvent } from "@/lib/audit-log";
-import { readFeeds } from "@/lib/calendar/feeds";
+import { combineCalendars, readCalendars, relevantSources } from "@/lib/calendar/busy";
+import { withoutInterval } from "@/lib/calendar/intervals";
+import { connectedAccounts } from "@/lib/calendar/writer";
 
 import {
   availabilityInputSchema,
@@ -69,8 +72,10 @@ export type ExternalCalendars = (input: {
  */
 const ownCalendars =
   (database?: Database): ExternalCalendars =>
-  (input) =>
-    readFeeds({ ...input, cached: database });
+  async (input) => {
+    const all = await readCalendars({ ...input, cached: database });
+    return new Map([...all].map(([userId, sources]) => [userId, combineCalendars(sources)]));
+  };
 
 /**
  * Read the calendars again just before a booking takes its locks, so the check
@@ -82,14 +87,38 @@ export async function refreshExternalCalendars(input: {
   window: { from: Date; to: Date };
 }): Promise<void> {
   const { workspaceId, userIds } = input;
-  await readFeeds({ workspaceId, userIds, ...loadRange(input.window), maxAgeMs: 30_000 });
+  await readCalendars({ workspaceId, userIds, ...loadRange(input.window), maxAgeMs: 30_000 });
+}
+
+/**
+ * The interview being moved is on its people's calendars too: its own time is
+ * not a conflict with itself.
+ */
+async function ownEntry(database: Database, workspaceId: string, interviewId: string) {
+  const rows = await database
+    .select({
+      startsAt: interviews.scheduledAt,
+      durationMins: interviews.durationMins,
+      leadId: interviews.interviewerId,
+      participantId: interviewParticipants.userId,
+    })
+    .from(interviews)
+    .leftJoin(interviewParticipants, eq(interviewParticipants.interviewId, interviews.id))
+    .where(and(eq(interviews.workspaceId, workspaceId), eq(interviews.id, interviewId)));
+  const [first] = rows;
+  if (!first) return null;
+  return {
+    start: first.startsAt,
+    end: new Date(first.startsAt.getTime() + first.durationMins * 60_000),
+    userIds: new Set(rows.flatMap((row) => [row.leadId, row.participantId])),
+  };
 }
 
 export type LoadedSlotPeople = {
   /** Requested people who are not active members are absent. */
   people: Map<string, SlotPerson>;
   /** For staff only: "using default hours". */
-  sources: Map<string, { hours: HoursSource; timeZone: TimeZoneSource }>;
+  sources: Map<string, { hours: HoursSource; timeZone: TimeZoneSource; notShared?: true }>;
 };
 
 /**
@@ -112,6 +141,11 @@ function withHeld(
     for (const week of own.perWeek.keys()) counts.perWeek.set(week, (counts.perWeek.get(week) ?? 0) + 1);
   }
   return counts;
+}
+
+function ignoring(calendar: CalendarState, own: { start: Date; end: Date } | null): CalendarState {
+  if (!own || calendar.status === "not_connected" || !calendar.busy) return calendar;
+  return { ...calendar, busy: withoutInterval(calendar.busy, own) };
 }
 
 /**
@@ -175,7 +209,8 @@ export async function loadSlotPeople(input: {
   const lastDate = shiftDateKey(localDateKey(to, "UTC"), 2);
   const external = input.externalCalendars ?? ownCalendars(input.database);
 
-  const [settings, exceptions, booked, holds, calendars] = await Promise.all([
+  const [moving, settings, exceptions, booked, holds, calendars] = await Promise.all([
+    input.excludeInterviewId ? ownEntry(database, workspaceId, input.excludeInterviewId) : null,
     database
       .select({
         timeZone: workspaceSettings.timezone,
@@ -283,7 +318,10 @@ export async function loadSlotPeople(input: {
       weekly: hours.weekly,
       exceptions: exceptions.filter((exception) => exception.userId === row.userId),
       busy,
-      calendar: calendars.get(row.userId) ?? { status: "not_connected" },
+      calendar: ignoring(
+        calendars.get(row.userId) ?? { status: "not_connected" },
+        moving?.userIds.has(row.userId) ? moving : null,
+      ),
       ...withHeld(
         countBookings(own.map((interview) => interview.startsAt), zone.timeZone),
         holds.filter((hold) => hold.userId === row.userId),
@@ -292,7 +330,11 @@ export async function loadSlotPeople(input: {
       maxPerDay: row.maxPerDay ?? DEFAULT_MAX_PER_DAY,
       maxPerWeek: row.maxPerWeek,
     });
-    result.sources.set(row.userId, { hours: hours.source, timeZone: zone.source });
+    result.sources.set(row.userId, {
+      hours: hours.source,
+      timeZone: zone.source,
+      ...(row.checkExternal === false ? { notShared: true as const } : {}),
+    });
   }
   return result;
 }
@@ -334,6 +376,7 @@ async function readStored(database: Database, workspaceId: string, userId: strin
       weekly: interviewerAvailability.weekly,
       maxPerDay: interviewerAvailability.maxPerDay,
       maxPerWeek: interviewerAvailability.maxPerWeek,
+      checkExternal: interviewerAvailability.checkExternal,
     })
     .from(interviewerAvailability)
     .where(
@@ -373,6 +416,7 @@ async function readStored(database: Database, workspaceId: string, userId: strin
     maxPerDay: row?.maxPerDay ?? null,
     maxPerWeek: row?.maxPerWeek ?? null,
     exceptions,
+    checkExternal: row?.checkExternal ?? true,
   };
 }
 
@@ -387,6 +431,12 @@ function versionOf(stored: unknown): string {
   return createHash("sha256").update(canonical).digest("hex");
 }
 
+/** What is read of one person's calendars, for them and their managers. */
+async function calendarsOf(workspaceId: string, userId: string, window: { from: Date; to: Date }) {
+  const all = await readCalendars({ workspaceId, userIds: [userId], ...loadRange(window) });
+  return relevantSources(all.get(userId) ?? []).map(({ source, status }) => ({ source, status }));
+}
+
 /** Start to end of each run of bookable slots on one local day. */
 async function previewSpans(workspaceId: string, userId: string, now: Date) {
   const rules = bookingRulesSchema.parse({
@@ -397,21 +447,26 @@ async function previewSpans(workspaceId: string, userId: string, now: Date) {
     groups: [{ mode: "all", userIds: [userId] }],
   });
   const window = bookingWindow(rules, now);
-  const [{ people }, [settings]] = await Promise.all([
+  const [{ people }, [settings], [own]] = await Promise.all([
     loadSlotPeople({ workspaceId, userIds: [userId], window }),
     db
       .select({ timeZone: workspaceSettings.timezone })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, workspaceId)),
+    db
+      .select({ checkExternal: interviewerAvailability.checkExternal })
+      .from(interviewerAvailability)
+      .where(
+        and(
+          eq(interviewerAvailability.workspaceId, workspaceId),
+          eq(interviewerAvailability.userId, userId),
+        ),
+      ),
   ]);
   const person = people.get(userId);
-  if (!person) return { preview: [], calendar: "not_connected" as const };
-  const calendar =
-    person.calendar.status === "not_connected"
-      ? ("not_connected" as const)
-      : person.calendar.status === "ok"
-        ? ("feed" as const)
-        : ("feed_unreadable" as const);
+  if (!person) return { preview: [], calendars: [] };
+  // After the load above, so this is what it has just read.
+  const calendars = own?.checkExternal === false ? [] : await calendarsOf(workspaceId, userId, window);
   const { slots } = computeSlots({
     window,
     segments: [rules],
@@ -436,7 +491,7 @@ async function previewSpans(workspaceId: string, userId: string, now: Date) {
     }
   }
   return {
-    calendar,
+    calendars,
     preview: spans.map((span) => ({
       startsAt: span.startsAt.toISOString(),
       endsAt: span.endsAt.toISOString(),
@@ -451,7 +506,8 @@ export async function getAvailability(
 ): Promise<AvailabilityView> {
   await authorize(ctx, userId);
   const person = await activeMember(db, ctx.workspaceId, userId);
-  const [stored, [settings], { preview, calendar }] = await Promise.all([
+  const [accounts, stored, [settings], { preview, calendars }] = await Promise.all([
+    connectedAccounts(db, ctx.workspaceId),
     readStored(db, ctx.workspaceId, userId, now),
     db
       .select({
@@ -475,7 +531,8 @@ export async function getAvailability(
     zone: zone(stored.timeZone),
     inheritedHours: hours(null),
     inheritedZone: zone(null),
-    calendar,
+    calendars,
+    workspaceReads: accounts.readMembers && (accounts.google || accounts.outlook !== null),
     preview,
   };
 }
@@ -494,7 +551,10 @@ export async function saveAvailability(
   await authorize(ctx, userId);
   const parsed = availabilityInputSchema.safeParse(input);
   if (!parsed.success) throw new AvailabilityError("invalid");
-  const { version, exceptions, ...values } = parsed.data;
+  const { version, exceptions, checkExternal, ...hours } = parsed.data;
+  // Nobody refuses or agrees for somebody else.
+  const values =
+    userId === ctx.actorUserId && checkExternal !== undefined ? { ...hours, checkExternal } : hours;
   const { workspaceId } = ctx;
 
   await db.transaction(async (tx) => {
@@ -511,6 +571,17 @@ export async function saveAvailability(
         target: [interviewerAvailability.workspaceId, interviewerAvailability.userId],
         set: { ...values, updatedAt: new Date() },
       });
+    if ("checkExternal" in values && values.checkExternal === false) {
+      await tx
+        .delete(calendarBusyCache)
+        .where(
+          and(
+            eq(calendarBusyCache.workspaceId, workspaceId),
+            eq(calendarBusyCache.userId, userId),
+            inArray(calendarBusyCache.provider, ["google", "outlook"]),
+          ),
+        );
+    }
     // Past time off goes too: nothing reads it and its notes are personal.
     await tx
       .delete(interviewerAvailabilityExceptions)

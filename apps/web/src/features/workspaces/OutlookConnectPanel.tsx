@@ -31,6 +31,8 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -52,7 +54,14 @@ export function OutlookConnectPanel({
   tileSurface,
   description,
   health,
+  accountKind,
+  googleConnected,
+  readMembers,
 }: {
+  accountKind: "work" | "personal" | "unknown" | null;
+  readMembers: boolean | null;
+  /** Google Calendar is connected too: only one of them is written to. */
+  googleConnected: boolean;
   health?: IntegrationHealthView;
   status: WorkspaceOutlookStatus;
   events: EventOption[];
@@ -89,6 +98,7 @@ export function OutlookConnectPanel({
         enabled: next,
         calendarId: status.calendarId ?? "",
         events: status.events,
+        writeCalendar: status.writesCalendar,
       });
       if (!result.ok) {
         toast.error(result.error ?? t("couldNotUpdate"));
@@ -194,12 +204,18 @@ export function OutlookConnectPanel({
         </Card>
       ) : null}
 
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="outlook" canEdit={canEdit} />
+      ) : null}
+
       {canEdit ? (
         <InlineReveal open={open}>
           {isConnected ? (
             <OutlookConfigForm
               status={status}
               events={events}
+              accountKind={accountKind}
+              googleConnected={googleConnected}
               onSaved={() => router.refresh()}
               onDisconnect={disconnect}
               disconnecting={disconnecting}
@@ -338,10 +354,14 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
 function OutlookConfigForm({
   status,
   events,
+  accountKind,
+  googleConnected,
   onSaved,
   onDisconnect,
   disconnecting,
 }: {
+  accountKind: "work" | "personal" | "unknown" | null;
+  googleConnected: boolean;
   status: WorkspaceOutlookStatus;
   events: EventOption[];
   onSaved: () => void;
@@ -356,11 +376,12 @@ function OutlookConfigForm({
     status.events.length > 0 ? status.events : events.map((e) => e.value),
   );
   const [enabled, setEnabled] = useState(status.enabled);
+  const [writeCalendar, setWriteCalendar] = useState(status.writesCalendar);
   const [testing, startTest] = useSafeRequest();
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [loaded, setLoaded] = useState(false);
 
-  const markSaved = useDirtyValues([calendarId, selected, enabled]);
+  const markSaved = useDirtyValues([calendarId, selected, enabled, writeCalendar]);
 
   function loadCalendars() {
     startLoadCalendars(async () => {
@@ -401,6 +422,7 @@ function OutlookConfigForm({
         enabled,
         calendarId,
         events: selected,
+        writeCalendar,
       });
       if (!result.ok) {
         toast.error(result.error ?? t("couldNotSave"));
@@ -483,6 +505,29 @@ function OutlookConfigForm({
             ))}
           </div>
         </div>
+
+        {accountKind === "personal" ? (
+          <Callout tone="info">{t("config.personalAccount")}</Callout>
+        ) : accountKind === "unknown" ? (
+          <p className="text-xs text-muted-foreground">{t("config.accountUnknown")}</p>
+        ) : null}
+
+        <SettingRow
+          htmlFor="outlookconnectpanel-write"
+          className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
+          title={t("config.writeTitle")}
+          description={
+            googleConnected ? t("config.writeInsteadOfGoogle") : t("config.writeDescription")
+          }
+          control={
+            <Switch
+              id="outlookconnectpanel-write"
+              checked={enabled && writeCalendar}
+              disabled={!enabled}
+              onCheckedChange={setWriteCalendar}
+            />
+          }
+        />
 
         <SettingRow
           htmlFor="outlookconnectpanel-switch-1"

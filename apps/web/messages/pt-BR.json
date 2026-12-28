@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
+          },
+          "accommodationContact": {
+            "title": "Contato para adaptações",
+            "keywords": "adaptação, ajuste, acessibilidade, deficiência, contato"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Enviar pedido",
       "cancel": "Cancelar",
       "actionFailed": "Algo deu errado. Tente novamente.",
-      "messageHeading": "Um recado da equipe"
+      "messageHeading": "Um recado da equipe",
+      "prepare": "Preparar",
+      "prepareLabel": "Preparar {title}"
     },
     "profileCompletion": {
       "complete": "Seu perfil está completo.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Da equipe",
       "expiredAskBody": "O prazo terminou. Você pode pedir um novo à equipe.",
       "sendFailed": "Não foi possível enviar. Tente novamente."
+    },
+    "interviewPrep": {
+      "back": "Voltar para sua candidatura",
+      "companyFallback": "a empresa",
+      "date": "Data e hora",
+      "duration": "Duração",
+      "format": "Formato",
+      "where": "Local",
+      "people": "Com",
+      "zone": "Os horários aparecem no seu fuso horário: {zone}",
+      "noLink": "O link da reunião ainda não está disponível.",
+      "moved": "Esta entrevista foi remarcada. Estes são a nova data e o novo horário.",
+      "whatToExpect": "O que esperar",
+      "states": {
+        "in_progress": "Esta entrevista está acontecendo agora.",
+        "past": "Esta entrevista já passou.",
+        "completed": "Esta entrevista foi concluída.",
+        "canceled": "Esta entrevista foi cancelada.",
+        "no_show": "Esta entrevista foi marcada como não realizada."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3134,7 +3160,7 @@
       "notifyCandidate": "Avisar o candidato sobre as alterações",
       "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas.",
       "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente.",
-      "feedUnchecked": "{count, plural, one {Não foi possível ler o feed de agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler os feeds de agenda de # entrevistadores, então os horários não foram verificados.}}"
+      "feedUnchecked": "{count, plural, one {Não foi possível ler a agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler as agendas de # entrevistadores, então os horários não foram verificados.}}"
     },
     "duplicates": {
       "tab": "Duplicados",
@@ -3841,6 +3867,9 @@
       "title": "Notificações",
       "settings": "Escolha o que chega até você",
       "loading": "Carregando notificações"
+    },
+    "portalInterviewPrep": {
+      "title": "Preparação para a entrevista"
     }
   },
   "ui": {
@@ -6417,7 +6446,7 @@
         "sectionPeople": "Entrevistadores",
         "sectionWhere": "Onde",
         "sectionMessages": "Mensagens",
-        "feedUnchecked": "{count, plural, one {Não foi possível ler o feed de agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler os feeds de agenda de # entrevistadores, então os horários não foram verificados.}}"
+        "feedUnchecked": "{count, plural, one {Não foi possível ler a agenda de # entrevistador, então o horário não foi verificado.} other {Não foi possível ler as agendas de # entrevistadores, então os horários não foram verificados.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -11396,7 +11425,8 @@
         "account": "Conta",
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
-        "notSelected": "Não selecionada"
+        "notSelected": "Não selecionada",
+        "outlookWrites": "Os novos eventos de entrevista são gravados no calendário do Outlook, conforme escolhido nas configurações do Outlook. O Google Agenda continua sendo lido para a ocupação."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Não foi possível carregar as agendas.",
@@ -11844,7 +11874,12 @@
           "enableTitle": "Ativar",
           "enableDescription": "Quando desativado, nenhuma notificação é enviada.",
           "disconnect": "Desconectar",
-          "sendTest": "Enviar um e-mail de teste"
+          "sendTest": "Enviar um e-mail de teste",
+          "writeTitle": "Gravar os eventos de entrevista neste calendário",
+          "writeDescription": "O Harly cria, move e remove aqui o evento de cada entrevista, e o Outlook convida os participantes.",
+          "writeInsteadOfGoogle": "O Google Agenda também está conectado. Enquanto isto estiver ativado, os novos eventos de entrevista são gravados aqui e não no Google. Os que já estão no Google continuam lá.",
+          "personalAccount": "Esta é uma conta pessoal da Microsoft. Ela não consegue ler a disponibilidade dos colegas (só a própria) nem criar reuniões do Teams. Conecte uma conta corporativa ou de estudante para as duas coisas.",
+          "accountUnknown": "O Harly não conseguiu saber se é uma conta corporativa ou pessoal. A disponibilidade dos colegas e as reuniões do Teams exigem uma conta corporativa ou de estudante."
         }
       },
       "portalAuthMethodsSection": {
@@ -12245,6 +12280,19 @@
           "save_failed": "Não foi possível salvar a chave do OpenRouter. Tente novamente.",
           "encryption": "O servidor não tem uma chave de criptografia utilizável."
         }
+      },
+      "memberCalendars": {
+        "title": "Consultar as agendas dos entrevistadores ao oferecer horários",
+        "what": "O Harly lê apenas quando alguém está ocupado (início e fim), nunca títulos ou participantes. A consulta é sobre os entrevistadores ativos, pelo e-mail da conta deles no Harly, e cada um pode recusar.",
+        "who": {
+          "gcal": "Legíveis: colegas cuja disponibilidade a conta do Google conectada pode ver.",
+          "outlook": "Legíveis: colegas da sua organização na Microsoft que compartilham a disponibilidade. Uma conta pessoal lê apenas a própria agenda."
+        },
+        "onConnect": "Ativado desde o início na primeira conexão de agenda de um espaço de trabalho.",
+        "turnOn": "Ativar",
+        "turnedOn": "As agendas agora são consultadas.",
+        "turnedOff": "As agendas não são mais consultadas e o que foi lido foi apagado.",
+        "failed": "Não foi possível salvar."
       }
     },
     "search": {
@@ -12449,6 +12497,31 @@
           "disability": "Deficiência",
           "veteranStatus": "Condição de veterano"
         }
+      },
+      "accommodation": {
+        "heading": "Precisa de uma adaptação?",
+        "newTab": "(abre em uma nova guia)",
+        "settings": {
+          "title": "Contato para adaptações",
+          "description": "Onde os candidatos pedem uma adaptação. Aparece na página da entrevista e junto ao aviso de adaptações no formulário de candidatura.",
+          "hint": "A Harly apenas mostra isto. Não recebe pedidos nem guarda nada sobre eles. Deixe vazio para não mostrar nada.",
+          "text": "Texto para os candidatos",
+          "textPlaceholder": "Por exemplo: se você precisar de uma adaptação para a entrevista, fale com a gente.",
+          "channel": "Contato por",
+          "channels": {
+            "none": "Sem link",
+            "email": "E-mail",
+            "phone": "Telefone",
+            "url": "Página da web"
+          },
+          "values": {
+            "email": "Endereço de e-mail",
+            "phone": "Número de telefone",
+            "url": "Endereço da web (https)"
+          },
+          "saved": "Contato salvo",
+          "saveFailed": "Não foi possível salvar o contato. Tente novamente."
+        }
       }
     },
     "scheduling": {
@@ -12532,8 +12605,26 @@
         },
         "calendar": {
           "not_connected": "Nenhuma agenda é consultada. O Harly usa este horário e as entrevistas registradas no Harly.",
-          "feed": "Horários ocupados no feed de agenda conectado não são oferecidos.",
-          "feed_unreadable": "Não foi possível ler o feed de agenda conectado, então ele conta como não verificado."
+          "status": {
+            "ok": "{source}: os horários ocupados não são oferecidos.",
+            "stale": "{source}: não foi lido recentemente; os últimos horários ocupados são usados.",
+            "unreadable": "{source}: não foi possível ler, então esse horário não foi verificado."
+          },
+          "source": {
+            "google": "Google Agenda",
+            "outlook": "Calendário do Outlook",
+            "ics_feed": "Feed de agenda"
+          },
+          "fix": {
+            "account": "Compartilhe sua disponibilidade com a conta conectada ao seu espaço de trabalho ou adicione um feed de agenda abaixo.",
+            "feed": "Abra o feed de agenda abaixo e teste o endereço."
+          }
+        },
+        "share": {
+          "label": "Permitir que o Harly verifique quando estou ocupado na minha agenda do Google ou do Outlook",
+          "hint": "Apenas início e fim são lidos. Desativado, o Harly não usa nenhuma agenda sua ao oferecer horários a candidatos, nem o seu feed de agenda privado. Colegas que agendam você manualmente continuam sendo avisados pelo feed.",
+          "workspaceOff": "Seu espaço de trabalho não está consultando agendas pela conexão no momento.",
+          "notShared": "{name} não compartilha a própria agenda."
         }
       },
       "public": {
@@ -12615,7 +12706,7 @@
         "everyone": "Todos estes participam",
         "oneOf": "Mais um destes",
         "noTemplate": "Sem tipo de entrevista",
-        "calendarUnknown": "A ocupação fora do Harly não é conhecida: nenhum calendário externo é lido. Os horários vêm do horário de entrevistas e das entrevistas do Harly.",
+        "calendarNote": "A ocupação vem da agenda de cada pessoa quando a conexão do espaço de trabalho consegue lê-la ou quando ela adicionou um feed de agenda. Caso contrário, os horários vêm apenas do horário de entrevistas e das entrevistas do Harly.",
         "checkTimes": "Ver horários disponíveis",
         "previewCount": "{count, plural, one {# horário disponível para o candidato} other {# horários disponíveis para o candidato}}",
         "previewNone": "Nenhum horário disponível. Amplie o período, adicione entrevistadores ou reduza a antecedência. Você ainda pode enviar.",
@@ -12696,7 +12787,15 @@
         "offeredOnly": "{count, plural, one {# horário oferecido} other {# horários oferecidos}}",
         "peopleGone": "Não estão mais na equipe ou estão suspensos: {names}. Altere ou revogue o convite.",
         "onHoldNote": "Uma recusa ainda não foi enviada. O link continua funcionando até o candidato ser avisado.",
-        "revokeOnHold": "A recusa ainda não foi enviada a este candidato. Revogar agora fecha o link antes do aviso, o que pode ser percebido. Os horários reservados são liberados."
+        "revokeOnHold": "A recusa ainda não foi enviada a este candidato. Revogar agora fecha o link antes do aviso, o que pode ser percebido. Os horários reservados são liberados.",
+        "calendarUse": {
+          "calendar": "agenda verificada",
+          "stale_calendar": "agenda não lida recentemente",
+          "harly_only_not_connected": "nenhuma agenda consultada: peça que a pessoa adicione um feed de agenda na conta dela",
+          "harly_only_unreadable": "agenda ilegível: peça que a pessoa compartilhe a disponibilidade com a conta conectada ou adicione um feed de agenda",
+          "held_back": "nenhum horário até que a agenda possa ser lida novamente"
+        },
+        "calendarNotShared": "não compartilha a agenda"
       },
       "dialog": {
         "tabsLabel": "Como agendar",
@@ -17113,6 +17212,10 @@
         "title": "O Harly não consegue ler seu feed de agenda",
         "body": "Até lá, seus horários contam como não verificados. Abra sua conta para testar o endereço."
       },
+      "calendarAccountUnreadable": {
+        "title": "O Harly não consegue ler sua agenda",
+        "body": "Até lá, seus horários contam como não verificados. Compartilhe sua disponibilidade com a conta conectada ou adicione um feed de agenda na sua conta."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
         "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
@@ -18537,7 +18640,11 @@
         "applicationClosed": "Esta candidatura está rejeitada, contratada ou encerrada por desistência, então não é possível agendar uma entrevista.",
         "calSyncFailed": "Não foi possível atualizar a reserva no Cal.com. Verifique-a no Cal.com para que o horário e o candidato vejam o horário correto.",
         "invitationNotOpen": "Esse convite não está mais aberto. Talvez o candidato já tenha reservado.",
-        "changedMeanwhile": "Outra pessoa alterou esta entrevista nesse meio-tempo, por isso nada foi salvo."
+        "changedMeanwhile": "Outra pessoa alterou esta entrevista nesse meio-tempo, por isso nada foi salvo.",
+        "outlookNeedsReconnect": "O calendário do Outlook precisa ser reconectado. A entrevista foi salva sem evento no calendário.",
+        "outlookNotConnected": "O calendário do Outlook não está conectado. A entrevista foi salva sem evento no calendário.",
+        "outlookUpdateFailed": "Não foi possível atualizar o calendário do Outlook. A entrevista foi salva e pode ser sincronizada depois.",
+        "meetNeedsGoogleCalendar": "O Google Meet precisa que os eventos de entrevista estejam no Google Agenda, e eles são gravados no Outlook. A entrevista foi salva sem link de vídeo."
       },
       "apiSideEffects": {
         "notifications": {
@@ -19039,7 +19146,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Verifique as configurações e tente novamente.",
-        "saveFailed": "Não foi possível salvar as configurações. Tente novamente."
+        "saveFailed": "Não foi possível salvar as configurações. Tente novamente.",
+        "accommodation": {
+          "email": "Informe um endereço de e-mail válido.",
+          "phone": "Informe um número de telefone apenas com dígitos, espaços e + ( ) . -",
+          "url": "Informe um endereço que comece com https://."
+        }
       }
     },
     "comms": {

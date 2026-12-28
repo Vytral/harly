@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, lt, lte } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, lte, ne } from "drizzle-orm";
 
 import {
   calendarBusyCache,
@@ -59,7 +59,7 @@ export function cachedRange(now: Date): Range {
   };
 }
 
-const covers = (range: Range, { from, to }: Range) => range.from <= from && range.to >= to;
+export const covers = (range: Range, { from, to }: Range) => range.from <= from && range.to >= to;
 
 /** The last parsed version, so an unchanged file is not downloaded again. */
 const versions = new Map<string, { validators: FeedValidators; busy: Busy[]; range: Range }>();
@@ -149,7 +149,7 @@ async function feedsOf(database: Database, workspaceId: string, userIds: string[
 
 type Cached = typeof calendarBusyCache.$inferSelect;
 
-const within = (busy: Busy[], { from, to }: Range) =>
+export const within = (busy: Busy[], { from, to }: Range) =>
   busy.filter((block) => block.end > from && block.start < to);
 
 const stored = (row: Cached): Busy[] =>
@@ -347,16 +347,39 @@ export async function readFeeds(input: {
   return new Map(states);
 }
 
-/** Cached blocks are only of use while they can stand in for a failing feed. */
+/** Cached blocks are only of use while they can stand in for a failing calendar. */
 export async function pruneBusyCache(now = new Date()): Promise<number> {
+  const old = new Date(now.getTime() - DAY_MS);
   const removed = await db
     .delete(calendarBusyCache)
     .where(
       and(
         eq(calendarBusyCache.provider, PROVIDER),
-        lt(calendarBusyCache.fetchedAt, new Date(now.getTime() - DAY_MS)),
+        lt(calendarBusyCache.fetchedAt, old),
       ),
     )
     .returning({ id: calendarBusyCache.id });
-  return removed.length;
+  const never = await db
+    .delete(calendarBusyCache)
+    .where(
+      and(
+        ne(calendarBusyCache.provider, PROVIDER),
+        lt(calendarBusyCache.fetchedAt, old),
+        isNull(calendarBusyCache.lastOkAt),
+      ),
+    )
+    .returning({ id: calendarBusyCache.id });
+  // A provider calendar keeps that it was readable (a feed keeps that on its own
+  // row), not what was on it.
+  await db
+    .update(calendarBusyCache)
+    .set({ busy: [] })
+    .where(
+      and(
+        ne(calendarBusyCache.provider, PROVIDER),
+        isNotNull(calendarBusyCache.lastOkAt),
+        lt(calendarBusyCache.lastOkAt, old),
+      ),
+    );
+  return removed.length + never.length;
 }

@@ -94,6 +94,7 @@ import { HoneypotField } from "@/components/HoneypotField";
 import type { CaptchaProvider } from "@/lib/captcha";
 import { HiringNotices } from "@/features/compliance/HiringNotices";
 import type { ResolvedNotice } from "@/features/compliance/config";
+import type { AccommodationContact } from "@/features/compliance/accommodation-contact";
 import {
   parseSelfIdAnswers,
   SELF_ID_CONSENT_FIELD,
@@ -166,6 +167,8 @@ type ApplyFormProps = {
   selfIdForm?: SelfIdForm | null;
   /** Hiring notices placed on the application form. */
   notices?: ResolvedNotice[];
+  /** Shown with the accommodation notice. */
+  accommodationContact?: AccommodationContact | null;
 };
 
 type TextField =
@@ -845,6 +848,7 @@ export function ApplyForm({
   companyName = "",
   selfIdForm = null,
   notices = [],
+  accommodationContact = null,
   aiResumeReading = false,
   draftEmailEnabled = false,
 }: ApplyFormProps) {
@@ -3221,7 +3225,7 @@ export function ApplyForm({
             />
           ) : null}
 
-          <HiringNotices notices={notices} />
+          <HiringNotices notices={notices} accommodationContact={accommodationContact} />
 
           {captchaSiteKey ? (
             <div className="flex justify-center">
@@ -3934,7 +3938,7 @@ export function ApplyForm({
             />
           ) : null}
 
-          <HiringNotices notices={notices} />
+          <HiringNotices notices={notices} accommodationContact={accommodationContact} />
 
           {captchaSiteKey ? (
             <div className="flex justify-center">

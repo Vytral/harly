@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Gesprekstypen",
             "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
+          },
+          "accommodationContact": {
+            "title": "Contact voor aanpassingen",
+            "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Verzoek versturen",
       "cancel": "Annuleren",
       "actionFailed": "Er is iets misgegaan. Probeer het opnieuw.",
-      "messageHeading": "Een bericht van het team"
+      "messageHeading": "Een bericht van het team",
+      "prepare": "Voorbereiden",
+      "prepareLabel": "{title} voorbereiden"
     },
     "profileCompletion": {
       "complete": "Je profiel is compleet.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Van het team",
       "expiredAskBody": "De deadline is verstreken. Je kunt het team om een nieuwe vragen.",
       "sendFailed": "Verzenden is mislukt. Probeer het opnieuw."
+    },
+    "interviewPrep": {
+      "back": "Terug naar je sollicitatie",
+      "companyFallback": "het bedrijf",
+      "date": "Datum en tijd",
+      "duration": "Duur",
+      "format": "Vorm",
+      "where": "Waar",
+      "people": "Met",
+      "zone": "Tijden worden getoond in je eigen tijdzone: {zone}",
+      "noLink": "De link voor de vergadering is nog niet beschikbaar.",
+      "moved": "Dit gesprek is verplaatst. Dit zijn de nieuwe datum en tijd.",
+      "whatToExpect": "Wat je kunt verwachten",
+      "states": {
+        "in_progress": "Dit gesprek is nu bezig.",
+        "past": "Dit gesprek is voorbij.",
+        "completed": "Dit gesprek is afgerond.",
+        "canceled": "Dit gesprek is geannuleerd.",
+        "no_show": "Dit gesprek is als gemist gemarkeerd."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3134,7 +3160,7 @@
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
       "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
       "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in.",
-      "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
+      "feedUnchecked": "{count, plural, one {De agenda van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agenda’s van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
     },
     "duplicates": {
       "tab": "Dubbelen",
@@ -3841,6 +3867,9 @@
       "title": "Meldingen",
       "settings": "Kies wat je ontvangt",
       "loading": "Meldingen laden"
+    },
+    "portalInterviewPrep": {
+      "title": "Voorbereiding op het gesprek"
     }
   },
   "ui": {
@@ -6417,7 +6446,7 @@
         "sectionPeople": "Interviewers",
         "sectionWhere": "Waar",
         "sectionMessages": "Berichten",
-        "feedUnchecked": "{count, plural, one {De agendafeed van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agendafeeds van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
+        "feedUnchecked": "{count, plural, one {De agenda van # interviewer kon niet worden gelezen, dus die tijd is niet gecontroleerd.} other {De agenda’s van # interviewers konden niet worden gelezen, dus die tijden zijn niet gecontroleerd.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -11396,7 +11425,8 @@
         "account": "Account",
         "calendar": "Agenda",
         "primaryCalendar": "Primaire agenda",
-        "notSelected": "Niet geselecteerd"
+        "notSelected": "Niet geselecteerd",
+        "outlookWrites": "Nieuwe gesprekken komen in de Outlook-agenda, zoals gekozen in de Outlook-instellingen. Google Agenda wordt nog wel gelezen voor bezette tijd."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kon agenda’s niet laden.",
@@ -11844,7 +11874,12 @@
           "enableTitle": "Inschakelen",
           "enableDescription": "Als dit uit staat, worden er geen meldingen verstuurd.",
           "disconnect": "Ontkoppelen",
-          "sendTest": "Testmail versturen"
+          "sendTest": "Testmail versturen",
+          "writeTitle": "Gesprekken in deze agenda zetten",
+          "writeDescription": "Harly maakt, verplaatst en verwijdert hier de afspraak van elk gesprek, en Outlook nodigt de deelnemers uit.",
+          "writeInsteadOfGoogle": "Google Agenda is ook gekoppeld. Zolang dit aan staat, komen nieuwe gesprekken hier en niet in Google. Afspraken die al in Google staan, blijven daar.",
+          "personalAccount": "Dit is een persoonlijk Microsoft-account. Het kan de beschikbaarheid van collega’s niet lezen (alleen de eigen) en geen Teams-vergaderingen maken. Koppel voor beide een werk- of schoolaccount.",
+          "accountUnknown": "Harly kon niet vaststellen of dit een werk- of persoonlijk account is. Voor de beschikbaarheid van collega’s en Teams-vergaderingen is een werk- of schoolaccount nodig."
         }
       },
       "portalAuthMethodsSection": {
@@ -12245,6 +12280,19 @@
           "save_failed": "De OpenRouter-sleutel kon niet worden opgeslagen. Probeer het opnieuw.",
           "encryption": "De server heeft geen bruikbare versleutelingssleutel."
         }
+      },
+      "memberCalendars": {
+        "title": "Agenda’s van interviewers controleren bij het aanbieden van tijden",
+        "what": "Harly leest alleen wanneer iemand bezet is (begin en einde), nooit titels of deelnemers. Er wordt gevraagd naar de actieve interviewers, met het e-mailadres van hun Harly-account, en ieder kan weigeren.",
+        "who": {
+          "gcal": "Leesbaar: collega’s van wie het gekoppelde Google-account de beschikbaarheid mag zien.",
+          "outlook": "Leesbaar: collega’s in je Microsoft-organisatie die hun beschikbaarheid delen. Een persoonlijk account leest alleen de eigen agenda."
+        },
+        "onConnect": "Staat vanaf het begin aan bij de eerste agendakoppeling van een werkruimte.",
+        "turnOn": "Aanzetten",
+        "turnedOn": "Agenda’s worden nu gecontroleerd.",
+        "turnedOff": "Agenda’s worden niet meer gecontroleerd en het gelezene is verwijderd.",
+        "failed": "Opslaan is niet gelukt."
       }
     },
     "search": {
@@ -12449,6 +12497,31 @@
           "disability": "Beperking",
           "veteranStatus": "Veteranenstatus"
         }
+      },
+      "accommodation": {
+        "heading": "Heb je een aanpassing nodig?",
+        "newTab": "(opent in een nieuw tabblad)",
+        "settings": {
+          "title": "Contact voor aanpassingen",
+          "description": "Waar kandidaten om een aanpassing vragen. Getoond op de pagina van hun gesprek en bij de melding over aanpassingen op het sollicitatieformulier.",
+          "hint": "Harly toont dit alleen. Het neemt geen verzoeken aan en bewaart er niets over. Laat leeg om niets te tonen.",
+          "text": "Tekst voor kandidaten",
+          "textPlaceholder": "Bijvoorbeeld: heb je voor je gesprek een aanpassing nodig, neem dan contact met ons op.",
+          "channel": "Contact via",
+          "channels": {
+            "none": "Geen link",
+            "email": "E-mail",
+            "phone": "Telefoon",
+            "url": "Webpagina"
+          },
+          "values": {
+            "email": "E-mailadres",
+            "phone": "Telefoonnummer",
+            "url": "Webadres (https)"
+          },
+          "saved": "Contact opgeslagen",
+          "saveFailed": "Het contact kon niet worden opgeslagen. Probeer het opnieuw."
+        }
       }
     },
     "scheduling": {
@@ -12532,8 +12605,26 @@
         },
         "calendar": {
           "not_connected": "Er wordt geen agenda geraadpleegd. Harly gebruikt deze tijden en de gesprekken die in Harly staan.",
-          "feed": "Tijden die bezet zijn in de gekoppelde agendafeed worden niet aangeboden.",
-          "feed_unreadable": "De gekoppelde agendafeed kon niet worden gelezen en geldt als niet gecontroleerd."
+          "status": {
+            "ok": "{source}: bezette tijden worden niet aangeboden.",
+            "stale": "{source}: niet recent gelezen, de laatste bezette tijden gelden.",
+            "unreadable": "{source}: kon niet worden gelezen, dus die tijd is niet gecontroleerd."
+          },
+          "source": {
+            "google": "Google Agenda",
+            "outlook": "Outlook-agenda",
+            "ics_feed": "Agendafeed"
+          },
+          "fix": {
+            "account": "Deel je beschikbaarheid met het account dat je werkruimte heeft gekoppeld, of voeg hieronder een agendafeed toe.",
+            "feed": "Open hieronder de agendafeed en test het adres."
+          }
+        },
+        "share": {
+          "label": "Harly mag controleren wanneer ik bezet ben in mijn Google- of Outlook-agenda",
+          "hint": "Alleen begin en einde worden gelezen. Staat dit uit, dan gebruikt Harly geen enkele agenda van je bij het aanbieden van tijden aan kandidaten, ook je privé-agendafeed niet. Collega’s die je handmatig inplannen, worden nog wel op basis van de feed gewaarschuwd.",
+          "workspaceOff": "Je werkruimte controleert op dit moment geen agenda’s via de koppeling.",
+          "notShared": "{name} deelt de eigen agenda niet."
         }
       },
       "public": {
@@ -12615,7 +12706,7 @@
         "everyone": "Al deze personen doen mee",
         "oneOf": "Plus één van deze personen",
         "noTemplate": "Geen gesprekstype",
-        "calendarUnknown": "Bezette tijd buiten Harly is niet bekend: er wordt geen externe agenda gelezen. De tijden komen uit de gesprekstijden en de gesprekken in Harly.",
+        "calendarNote": "Bezette tijd komt uit de agenda van elke persoon als de koppeling van de werkruimte die kan lezen of als die persoon een agendafeed heeft toegevoegd. Anders komen de tijden alleen uit de gesprekstijden en de gesprekken in Harly.",
         "checkTimes": "Beschikbare tijden controleren",
         "previewCount": "{count, plural, one {# tijdstip beschikbaar voor de kandidaat} other {# tijdstippen beschikbaar voor de kandidaat}}",
         "previewNone": "Geen tijden beschikbaar. Verruim de periode, voeg interviewers toe of verkort de aankondigingstijd. Je kunt hem toch versturen.",
@@ -12696,7 +12787,15 @@
         "offeredOnly": "{count, plural, one {# tijd voorgesteld} other {# tijden voorgesteld}}",
         "peopleGone": "Niet meer in het team of geschorst: {names}. Wijzig de uitnodiging of trek haar in.",
         "onHoldNote": "Een afwijzing is nog niet verstuurd. De link blijft werken tot de kandidaat is ingelicht.",
-        "revokeOnHold": "De afwijzing is nog niet naar deze kandidaat verstuurd. Nu intrekken sluit de link voordat die is ingelicht, en dat kan opvallen. Vastgehouden tijden komen vrij."
+        "revokeOnHold": "De afwijzing is nog niet naar deze kandidaat verstuurd. Nu intrekken sluit de link voordat die is ingelicht, en dat kan opvallen. Vastgehouden tijden komen vrij.",
+        "calendarUse": {
+          "calendar": "agenda gecontroleerd",
+          "stale_calendar": "agenda niet recent gelezen",
+          "harly_only_not_connected": "geen agenda gecontroleerd: vraag om een agendafeed toe te voegen in het eigen account",
+          "harly_only_unreadable": "agenda niet leesbaar: vraag om de beschikbaarheid te delen met het gekoppelde account of een agendafeed toe te voegen",
+          "held_back": "geen tijden tot de agenda weer kan worden gelezen"
+        },
+        "calendarNotShared": "deelt de agenda niet"
       },
       "dialog": {
         "tabsLabel": "Manier van plannen",
@@ -17113,6 +17212,10 @@
         "title": "Harly kan je agendafeed niet lezen",
         "body": "Tot die tijd gelden je tijden als niet gecontroleerd. Open je account om het adres te testen."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly kan je agenda niet lezen",
+        "body": "Tot die tijd gelden je tijden als niet gecontroleerd. Deel je beschikbaarheid met het gekoppelde account of voeg in je account een agendafeed toe."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} opnieuw verbinden",
         "body": "Harly kan niet meer inloggen. Verbind het opnieuw in Instellingen."
@@ -18537,7 +18640,11 @@
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
         "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
         "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
-        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen.",
+        "outlookNeedsReconnect": "De Outlook-agenda moet opnieuw worden verbonden. Het gesprek is opgeslagen zonder agenda-afspraak.",
+        "outlookNotConnected": "De Outlook-agenda is niet verbonden. Het gesprek is opgeslagen zonder agenda-afspraak.",
+        "outlookUpdateFailed": "De Outlook-agenda kon niet worden bijgewerkt. Het gesprek is opgeslagen en kan later worden gesynchroniseerd.",
+        "meetNeedsGoogleCalendar": "Voor Google Meet moeten de afspraken in Google Agenda staan, maar ze worden in Outlook gezet. Het gesprek is opgeslagen zonder videolink."
       },
       "apiSideEffects": {
         "notifications": {
@@ -19039,7 +19146,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Controleer de instellingen en probeer het opnieuw.",
-        "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw."
+        "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+        "accommodation": {
+          "email": "Vul een geldig e-mailadres in.",
+          "phone": "Vul een telefoonnummer in met alleen cijfers, spaties en + ( ) . -",
+          "url": "Vul een webadres in dat begint met https://."
+        }
       }
     },
     "comms": {
