@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
+- The trash shows the permanent deletions that have not finished and why, with **Try again**.
 - **Job alerts.** People can leave their email on the career page, with the departments and locations they want, and get a weekly email when new roles match. They confirm the address first, and can change or stop the alerts from any email with one click. Nobody becomes a candidate by subscribing. The switch is under Settings → Hiring: off in existing workspaces, on in new ones, and the form appears only once email is configured. It uses the `candidate-care` job.
 - **A communication log on each candidate:** what was sent to them, what is waiting, and what was not sent and why, by email and in the portal, with who or what sent it. Also in the REST API and MCP, read only. The candidate's own download does not include it.
 - **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
@@ -165,6 +167,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
+- Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
+- Removing every guest of an interview clears the guest list in Google Calendar.
 - Outlook notification emails are sent to the connected account. They were addressed to a calendar id and never arrived, so workspaces that already have them set up start receiving them.
 - Cancelling "Assign to job" in the talent pool keeps the selection.
 - Role selectors on the members page have accessible names, and long lists fit narrow screens.
@@ -216,6 +221,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.
 - Database errors no longer log the value that PostgreSQL quotes back.
 - More server errors are logged without the values they held. To check logs of 0.6.4 or earlier, do it before upgrading: the upgrade replaces the container and its log.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
