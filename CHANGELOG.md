@@ -256,6 +256,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The legal hold notice on a document says that it also prevents deletion and
   anonymization, not only archiving.
 - The candidate survey card on Reports lines up with the other cards.
+- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
+- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
 
 ### Security
 
