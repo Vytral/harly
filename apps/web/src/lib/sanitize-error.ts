@@ -73,7 +73,7 @@ const QUOTED_VALUE =
   /(?<!\b(?:column|constraint|database|extension|function|index|operator|relation|role|schema|sequence|table|trigger|type|view) )"(?:[^"]|"")*"/g;
 
 /** An error from the database driver: a PostgreSQL code and severity. */
-export function isDatabaseError(error: unknown): error is Error {
+export function isDatabaseError(error: unknown): error is Error & { code: string; severity: string } {
   if (!(error instanceof Error)) return false;
   const { code, severity } = error as { code?: unknown; severity?: unknown };
   return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) && typeof severity === "string";
