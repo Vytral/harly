@@ -20,6 +20,7 @@ const provider = vi.hoisted(() => ({
   down: false,
   archiveFails: false,
   signsBeforeArchive: false,
+  wrongAddress: false,
   /** Runs while the first status read is in flight. */
   duringRead: null as null | (() => Promise<void>),
 }));
@@ -44,9 +45,13 @@ vi.mock("@/lib/ssrf", () => ({
   resolveSafeAddress: vi.fn(),
   safeFetchHttp: vi.fn(async (url: string, init?: RequestInit) => {
     if (provider.down) throw new Error("connect ECONNREFUSED");
-    const id = new URL(url).pathname.match(/^\/api\/submissions\/(\d+)$/)?.[1];
+    const { pathname } = new URL(url);
+    if (provider.wrongAddress) return new Response("<h1>Not Found</h1>", { status: 404 });
+    if (pathname === "/api/submissions") return Response.json({ data: [] });
+    const id = pathname.match(/^\/api\/submissions\/(\d+)$/)?.[1];
     if (!id) return new Response("%PDF-1.4\n%%EOF");
-    const submission = provider.submissions.get(id)!;
+    const submission = provider.submissions.get(id);
+    if (!submission) return Response.json({ error: "Not Found" }, { status: 404 });
     if (init?.method === "DELETE") {
       provider.archives.push(id);
       if (provider.signsBeforeArchive) Object.assign(submission, { status: "completed", completed_at: new Date().toISOString() });
@@ -93,7 +98,7 @@ describe.skipIf(!runPipelineIntegration)("DocuSeal requests voided in Harly (dat
     });
   });
   beforeEach(() => {
-    Object.assign(provider, { down: false, archiveFails: false, signsBeforeArchive: false, duringRead: null, archives: [] });
+    Object.assign(provider, { down: false, archiveFails: false, signsBeforeArchive: false, wrongAddress: false, duringRead: null, archives: [] });
   });
   afterAll(async () => {
     await fx?.cleanup();
@@ -265,6 +270,28 @@ describe.skipIf(!runPipelineIntegration)("DocuSeal requests voided in Harly (dat
     expect(await reconcile(envelope.id)).toBe("succeeded");
     expect(remote(envelope).archived_at).toBeTruthy();
     expect(await read(envelope.id)).toMatchObject({ reconcileAttempts: 0, reconcileError: null });
+  });
+
+  it("treats a request DocuSeal no longer has as closed, and stops asking", async () => {
+    const person = await addPerson();
+    const { envelope } = await addSentOffer(person);
+    await anonymize(person);
+    provider.submissions.delete(envelope.providerEnvelopeId);
+
+    expect(await reconcile(envelope.id)).toBe("succeeded");
+
+    const after = await read(envelope.id);
+    expect(after).toMatchObject({ status: "voided", reconcileAttempts: 0, reconcileError: null });
+    expect(after.nextReconcileAt!.getTime() - Date.now()).toBeGreaterThan(7 * 24 * 60 * 60 * 1000);
+  });
+
+  it("keeps retrying a 404 that is the address's, not the submission's", async () => {
+    const person = await addPerson();
+    const { envelope } = await addSentOffer(person);
+    await anonymize(person);
+    provider.wrongAddress = true;
+
+    expect(await reconcile(envelope.id)).toBe("failed");
   });
 
   it("retries while the DocuSeal connection is gone", async () => {

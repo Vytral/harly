@@ -13,6 +13,7 @@ import {
   documents,
   offers,
 } from "@harly/db";
+import type { DocumentTargetType } from "@harly/db/document-targets";
 
 import {
   createAuthorizationFixture,
@@ -103,7 +104,7 @@ describe.skipIf(!runPipelineIntegration)("document writes respect candidate and 
   async function makeDocument(
     label: string,
     options: {
-      associations?: Array<{ targetType: string; targetId: string | null }>;
+      associations?: Array<{ targetType: DocumentTargetType; targetId: string | null }>;
       aclRoleKey?: string;
       aclLevel?: "read" | "manage";
     } = {},

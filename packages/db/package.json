@@ -29,6 +29,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./stage-kind": "./src/stage-kind.ts",
-    "./downgrade": "./src/downgrade.ts"
+    "./downgrade": "./src/downgrade.ts",
+    "./document-targets": "./src/document-targets.ts"
   }
 }

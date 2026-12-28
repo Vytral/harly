@@ -5,7 +5,9 @@ import { and, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { db, offers, signatureEnvelopes, signatureEvents } from "@harly/db";
 
 import {
+  answersForSubmissions,
   archiveSubmission,
+  DocusealNotFoundError,
   freshEsignContext,
   getSubmission,
   type DocusealSubmission,
@@ -103,6 +105,28 @@ function isClosedAtProvider(remote: DocusealSubmission) {
 
 function isSignedAtProvider(remote: DocusealSubmission) {
   return remote.status === "completed" || Boolean(remote.completed_at);
+}
+
+/** A request DocuSeal no longer has cannot come back: look again rarely. */
+const GONE_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * The provider's view of the request. For one voided in Harly, a submission
+ * deleted there counts as closed there.
+ */
+async function providerState(ctx: EsignConfigLike, envelope: Envelope) {
+  try {
+    return { remote: await getSubmission(ctx, envelope.providerEnvelopeId), gone: false };
+  } catch (error) {
+    if (!(error instanceof DocusealNotFoundError)) throw error;
+    const [local] = await db
+      .select({ status: signatureEnvelopes.status })
+      .from(signatureEnvelopes)
+      .where(eq(signatureEnvelopes.id, envelope.id));
+    if (local?.status !== "voided" || !(await answersForSubmissions(ctx))) throw error;
+    const remote: DocusealSubmission = { id: Number(envelope.providerEnvelopeId), status: "archived", submitters: [] };
+    return { remote, gone: true };
+  }
 }
 
 /** The offer outcome of a finished signature, when an offer is still waiting. */
@@ -226,7 +250,7 @@ export async function reconcileEnvelope(
   try {
     const ctx = await freshEsignContext(envelope.workspaceId);
     if (!ctx) throw new Error("DocuSeal connection is unavailable.");
-    const remote = await getSubmission(ctx, envelope.providerEnvelopeId);
+    const { remote, gone } = await providerState(ctx, envelope);
 
     const eventName = signatureEventForProviderStatus(remote.status);
     const nextStatus = signatureEnvelopeStatusForEvent(eventName ?? "");
@@ -275,7 +299,7 @@ export async function reconcileEnvelope(
       await settleVoidedEnvelope(ctx, envelope, remote, reconciliationEventId);
       // Nothing left to chase; the count is of consecutive failures.
       attempts = 0;
-      nextCheck = signatureReconcileDelayMs("archived");
+      nextCheck = gone ? GONE_RECHECK_MS : signatureReconcileDelayMs("archived");
     } else if (nextStatus) {
       await db.transaction(async (tx) => {
         const [current] = await tx

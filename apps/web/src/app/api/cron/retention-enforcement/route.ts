@@ -19,9 +19,12 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "retention-enforcement";
 const BATCH_SIZE = 25;
-// The scheduler gives a run 30 s, and one candidate can take seconds on a large
-// workspace. Past this, the rest of the batch waits for the next run.
+// The scheduler gives a run 30 s. Past this, what is left waits for the next
+// run.
 const CANDIDATE_BUDGET_MS = 20_000;
+// Finding the copies of a group reads whole tables, so it takes long on a large
+// installation however few are in the group.
+const GROUP_SIZE = 10;
 
 export async function POST(request: NextRequest) {
   const auth = await authorizeCron(request, CRON_KEY);
@@ -35,37 +38,50 @@ export async function POST(request: NextRequest) {
     const due = await findDueCandidatesForRetention(BATCH_SIZE);
     // Finish anonymizations made before every copy of the data was covered.
     const unfinished = await findAnonymizedCandidatesToClean(BATCH_SIZE);
-    // Searched once for the whole run: each search reads entire tables.
-    const payloads = await findCandidatePayloads(
-      [...due, ...unfinished].map(({ id, workspaceId }) => ({ candidateId: id, workspaceId })),
-    );
+    // Both queues take turns, so neither waits for the other to empty.
+    const queue = Array.from({ length: Math.max(due.length, unfinished.length) }, (_, i) => [
+      ...(due[i] ? [{ ...due[i], unfinished: false }] : []),
+      ...(unfinished[i] ? [{ ...unfinished[i], thresholdMonths: 0, unfinished: true }] : []),
+    ]).flat();
     let anonymized = 0;
+    let cleaned = 0;
     let skipped = 0;
     let failed = 0;
-    for (const [index, candidate] of due.entries()) {
-      // Always one, so a slow search can never stall the backlog for good.
-      if (index > 0 && Date.now() >= deadline) break;
-      const outcome = await anonymizeCandidateForRetention(
-        candidate.id,
-        candidate.workspaceId,
-        candidate.thresholdMonths,
-        payloads.get(candidate.id),
+    // One of each queue is always taken, so a slow search can never stall either.
+    const first = new Set([queue.findIndex((c) => !c.unfinished), queue.findIndex((c) => c.unfinished)]);
+    let lastGroupMs = 0;
+    for (let start = 0; start < queue.length; start += GROUP_SIZE) {
+      // Not worth a search that would leave no time for its candidates.
+      if (start > 0 && Date.now() + lastGroupMs >= deadline) break;
+      const began = Date.now();
+      const group = queue.slice(start, start + GROUP_SIZE);
+      const payloads = await findCandidatePayloads(
+        group.map(({ id, workspaceId }) => ({ candidateId: id, workspaceId })),
       );
-      if (outcome === "anonymized") anonymized += 1;
-      else if (outcome === "failed") failed += 1;
-      else skipped += 1;
-    }
-    let cleaned = 0;
-    for (const [index, candidate] of unfinished.entries()) {
-      if (index > 0 && Date.now() >= deadline) break;
-      const outcome = await cleanAnonymizedCandidate(
-        candidate.id,
-        candidate.workspaceId,
-        payloads.get(candidate.id),
-      );
-      if (outcome === "cleaned") cleaned += 1;
-      else if (outcome === "busy") skipped += 1;
-      else failed += 1;
+      for (const [index, candidate] of group.entries()) {
+        if (Date.now() >= deadline && !first.has(start + index)) continue;
+        if (candidate.unfinished) {
+          const outcome = await cleanAnonymizedCandidate(
+            candidate.id,
+            candidate.workspaceId,
+            payloads.get(candidate.id),
+          );
+          if (outcome === "cleaned") cleaned += 1;
+          else if (outcome === "busy") skipped += 1;
+          else failed += 1;
+        } else {
+          const outcome = await anonymizeCandidateForRetention(
+            candidate.id,
+            candidate.workspaceId,
+            candidate.thresholdMonths,
+            payloads.get(candidate.id),
+          );
+          if (outcome === "anonymized") anonymized += 1;
+          else if (outcome === "failed") failed += 1;
+          else skipped += 1;
+        }
+      }
+      lastGroupMs = Date.now() - began;
     }
     const counters = {
       due: due.length,
