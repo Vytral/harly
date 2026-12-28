@@ -18364,6 +18364,22 @@
       "humanReviewRequested": {
         "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
         "body": "Er staat een taak voor je klaar."
+      },
+      "evaluationRunFinished": {
+        "title": "Beoordeling klaar voor {job}",
+        "body": "{count, plural, one {# sollicitatie} other {# sollicitaties}} beoordeeld, {failed} mislukt."
+      },
+      "importReadyToReview": {
+        "title": "Import klaar om te controleren",
+        "body": "{count, plural, one {# persoon} other {# personen}} gevonden. Er wordt niets weggeschreven tot je hem start."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alle feedback over {candidateName} is binnen",
+        "body": "Voor {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alle feedback over een sollicitatie is binnen",
+        "body": "Voor {job}."
       }
     },
     "onboarding": {

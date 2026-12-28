@@ -1,5 +1,6 @@
 import "server-only";
 
+import { announceAllFeedback } from "@/features/comms/milestones";
 import { and, desc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
@@ -478,6 +479,12 @@ export async function createScorecardForApi(input: {
       resourceType: "scorecard",
       resourceId: saved.row.id,
     });
+  }
+  if (application) {
+    const about = { workspaceId: input.workspaceId, applicationId: application.id, actorUserId: actor.userId };
+    if (interview) await announceAllFeedback({ ...about, interviewId: interview.id });
+    // What a teammate asked for on the profile is answered by any scorecard.
+    await announceAllFeedback(about);
   }
   await publishPersistedDomainEvents([saved.event]);
   await emitWebhookEvent(

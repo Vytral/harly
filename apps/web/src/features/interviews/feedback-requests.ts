@@ -1,5 +1,6 @@
 import "server-only";
 
+import { announceAllFeedback, applicationOfInterview } from "@/features/comms/milestones";
 import {
   and,
   asc,
@@ -120,6 +121,16 @@ export async function ensureFeedbackRequests(
       ],
     })
     .returning({ id: interviewFeedbackRequests.id });
+  // Everybody had already answered before anything asked them.
+  if (created.length > 0 && userIds.every((userId) => submitted.has(userId))) {
+    const applicationId = await applicationOfInterview(input.workspaceId, input.interview.id, executor);
+    if (applicationId) {
+      await announceAllFeedback(
+        { workspaceId: input.workspaceId, applicationId, interviewId: input.interview.id, actorUserId: null },
+        executor,
+      );
+    }
+  }
   return created.length;
 }
 

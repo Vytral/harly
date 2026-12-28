@@ -18364,6 +18364,22 @@
       "humanReviewRequested": {
         "title": "{job} : une personne demande un examen humain",
         "body": "Une tâche vous attend."
+      },
+      "evaluationRunFinished": {
+        "title": "Évaluation terminée pour {job}",
+        "body": "{count, plural, one {# candidature évaluée} other {# candidatures évaluées}}, {failed} en échec."
+      },
+      "importReadyToReview": {
+        "title": "Import prêt à vérifier",
+        "body": "{count, plural, one {# personne trouvée} other {# personnes trouvées}}. Rien n’est écrit tant que vous ne l’avez pas lancé."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Tous les retours sont là pour {candidateName}",
+        "body": "Pour {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Tous les retours sont là pour une candidature",
+        "body": "Pour {job}."
       }
     },
     "onboarding": {

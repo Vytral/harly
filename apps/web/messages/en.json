@@ -18364,6 +18364,22 @@
       "humanReviewRequested": {
         "title": "{job}: a candidate asks for a person to review",
         "body": "There is a task for you."
+      },
+      "evaluationRunFinished": {
+        "title": "Evaluation finished for {job}",
+        "body": "{count, plural, one {# application} other {# applications}} evaluated, {failed} failed."
+      },
+      "importReadyToReview": {
+        "title": "Import ready to review",
+        "body": "{count, plural, one {# candidate} other {# candidates}} found. Nothing is written until you start it."
+      },
+      "feedbackAllSubmitted": {
+        "title": "All feedback is in for {candidateName}",
+        "body": "For {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "All feedback is in for an application",
+        "body": "For {job}."
       }
     },
     "onboarding": {

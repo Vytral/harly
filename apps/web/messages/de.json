@@ -18364,6 +18364,22 @@
       "humanReviewRequested": {
         "title": "{job}: Bitte um Prüfung durch eine Person",
         "body": "Du hast eine Aufgabe dazu."
+      },
+      "evaluationRunFinished": {
+        "title": "Bewertung für {job} abgeschlossen",
+        "body": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} bewertet, {failed} fehlgeschlagen."
+      },
+      "importReadyToReview": {
+        "title": "Import bereit zur Prüfung",
+        "body": "{count, plural, one {# Person} other {# Personen}} gefunden. Es wird nichts geschrieben, bis du ihn startest."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alles Feedback zu {candidateName} ist da",
+        "body": "Für {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alles Feedback zu einer Bewerbung ist da",
+        "body": "Für {job}."
       }
     },
     "onboarding": {
