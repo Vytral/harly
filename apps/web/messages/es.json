@@ -208,7 +208,53 @@
       "navigateAction": "navegar",
       "select": "seleccionar",
       "close": "cerrar",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "loadFailed": "No se pudo abrir la búsqueda. Recarga la página e inténtalo de nuevo.",
+      "views": "Ir a la vista",
+      "back": "Volver",
+      "actionsFor": "Acciones para {name}",
+      "actionsAnnouncement": "{count, plural, one {# acción} other {# acciones}} para {name}",
+      "actionUnavailable": "Esa acción no está disponible para {name} ahora.",
+      "linkCopied": "Enlace copiado",
+      "linkNotCopied": "No se pudo copiar el enlace.",
+      "poolTitle": "¿Añadir a {name} a la bolsa de talento?",
+      "poolDescription": "Aparecerá en la bolsa para todo el equipo. No se le envía ningún mensaje.",
+      "poolAdded": "{name} está en la bolsa de talento",
+      "matchedIn": "Encontrado en: {fields}",
+      "fields": {
+        "email": "correo",
+        "phone": "teléfono",
+        "headline": "titular",
+        "location": "ubicación",
+        "tag": "una etiqueta",
+        "note": "una nota",
+        "profile": "habilidades o experiencia"
+      },
+      "status": {
+        "active": "Activa",
+        "hired": "Contratado",
+        "rejected": "Rechazado",
+        "withdrawn": "Retirado"
+      },
+      "surfaces": {
+        "candidates": "Candidatos",
+        "pipeline": "Pipeline",
+        "tasks": "Tareas",
+        "pool": "Bolsa de talento"
+      },
+      "resultActions": {
+        "open": "Abrir",
+        "copyLink": "Copiar enlace",
+        "email": "Escribir un correo",
+        "note": "Añadir nota",
+        "schedule": "Programar entrevista",
+        "followUp": "Programar seguimiento",
+        "move": "Mover de etapa",
+        "owner": "Asignar responsable",
+        "addToPool": "Añadir a la bolsa de talento",
+        "assignJob": "Asignar a una vacante"
+      },
+      "profileHint": "Los candidatos también se encuentran por etiquetas, notas, habilidades y empresas anteriores."
     },
     "shortcuts": {
       "title": "Atajos de teclado",
@@ -3119,7 +3165,8 @@
       "download": "Descargar",
       "resumePreviewFor": "Vista previa del currículum de {name}",
       "viewHistory": "Ver historial",
-      "portalAccessLink": "Enlace de acceso al portal"
+      "portalAccessLink": "Enlace de acceso al portal",
+      "addNote": "Añadir nota"
     },
     "editInterview": {
       "title": "Editar entrevista",
@@ -18275,7 +18322,8 @@
       "actions": {
         "searchTooLong": "La búsqueda es demasiado larga. Acórtala e inténtalo de nuevo.",
         "searchFailed": "La búsqueda no se cargó. Inténtalo de nuevo.",
-        "recentSearchesUnavailable": "No se pudieron comprobar las búsquedas recientes."
+        "recentSearchesUnavailable": "No se pudieron comprobar las búsquedas recientes.",
+        "tooManySearches": "Demasiadas búsquedas seguidas. Espera un momento e inténtalo de nuevo."
       }
     },
     "sampleData": {

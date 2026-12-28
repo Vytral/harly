@@ -208,7 +208,53 @@
       "navigateAction": "naviguer",
       "select": "sélectionner",
       "close": "fermer",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "loadFailed": "La recherche n'a pas pu s'ouvrir. Rechargez la page et réessayez.",
+      "views": "Aller à la vue",
+      "back": "Retour",
+      "actionsFor": "Actions pour {name}",
+      "actionsAnnouncement": "{count, plural, one {# action} other {# actions}} pour {name}",
+      "actionUnavailable": "Cette action n'est pas disponible pour {name} pour le moment.",
+      "linkCopied": "Lien copié",
+      "linkNotCopied": "Impossible de copier le lien.",
+      "poolTitle": "Ajouter {name} au vivier de talents ?",
+      "poolDescription": "La personne apparaît dans le vivier pour toute l'équipe. Aucun message ne lui est envoyé.",
+      "poolAdded": "{name} est dans le vivier de talents",
+      "matchedIn": "Trouvé dans : {fields}",
+      "fields": {
+        "email": "e-mail",
+        "phone": "téléphone",
+        "headline": "titre",
+        "location": "lieu",
+        "tag": "une étiquette",
+        "note": "une note",
+        "profile": "les compétences ou l'expérience"
+      },
+      "status": {
+        "active": "En cours",
+        "hired": "Recruté",
+        "rejected": "Refusé",
+        "withdrawn": "Retiré"
+      },
+      "surfaces": {
+        "candidates": "Candidats",
+        "pipeline": "Pipeline",
+        "tasks": "Tâches",
+        "pool": "Vivier de talents"
+      },
+      "resultActions": {
+        "open": "Ouvrir",
+        "copyLink": "Copier le lien",
+        "email": "Écrire un e-mail",
+        "note": "Ajouter une note",
+        "schedule": "Planifier un entretien",
+        "followUp": "Programmer une relance",
+        "move": "Changer d'étape",
+        "owner": "Attribuer un responsable",
+        "addToPool": "Ajouter au vivier de talents",
+        "assignJob": "Affecter à un poste"
+      },
+      "profileHint": "Les candidats sont aussi trouvés par étiquettes, notes, compétences et anciens employeurs."
     },
     "shortcuts": {
       "title": "Raccourcis clavier",
@@ -3119,7 +3165,8 @@
       "download": "Télécharger",
       "resumePreviewFor": "Aperçu du CV de {name}",
       "viewHistory": "Voir l’historique",
-      "portalAccessLink": "Lien d'accès au portail"
+      "portalAccessLink": "Lien d'accès au portail",
+      "addNote": "Ajouter une note"
     },
     "editInterview": {
       "title": "Modifier l’entretien",
@@ -18275,7 +18322,8 @@
       "actions": {
         "searchTooLong": "Cette recherche est trop longue. Raccourcissez-la et réessayez.",
         "searchFailed": "La recherche n’a pas abouti. Réessayez.",
-        "recentSearchesUnavailable": "Impossible de vérifier les recherches récentes."
+        "recentSearchesUnavailable": "Impossible de vérifier les recherches récentes.",
+        "tooManySearches": "Trop de recherches à la suite. Patientez un instant et réessayez."
       }
     },
     "sampleData": {
