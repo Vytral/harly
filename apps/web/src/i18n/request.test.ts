@@ -9,6 +9,11 @@ vi.mock("next/headers", () => ({
 vi.mock("next-intl/server", () => ({ getRequestConfig: (callback: unknown) => callback }));
 const careerLocale = vi.hoisted(() => vi.fn());
 vi.mock("@/features/career-page/site-locale", () => ({ careerSiteLocaleForPath: careerLocale }));
+// The candidate's own language has its database test; here nothing is stored.
+vi.mock("./candidate-locale", async (original) => ({
+  ...(await original<typeof import("./candidate-locale")>()),
+  storedCandidateLocale: async () => null,
+}));
 import request from "./request";
 
 // The mock returns the request callback so we can exercise cookie validation.

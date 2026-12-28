@@ -7,9 +7,8 @@ import { saveAlertPreferencesAction, unsubscribeAlertsAction } from "@/features/
 import type { StoredFilters } from "@/features/job-alerts/matching";
 import { findSubscription, preferenceOptions, workspaceOfAlerts } from "@/features/job-alerts/service";
 import { readAlertToken } from "@/features/job-alerts/token";
-import { getLocale, getTranslations } from "@/i18n/server";
-import { translatorFor } from "@/i18n/translator";
-import { resolveEmailLocale } from "@harly/config/email-locale";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
+import { getTranslations } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -33,11 +32,8 @@ export default async function JobAlertPreferencesPage({
   const claim = readAlertToken(token);
   const subscription = claim ? await findSubscription(claim.workspaceId, claim.subscriptionId) : null;
   const workspace = subscription ? await workspaceOfAlerts(subscription.workspaceId) : null;
-  // The subscriber's language; a visitor's own once there is no subscription.
-  const locale = subscription?.locale ? resolveEmailLocale(subscription.locale) : null;
-  const t = locale
-    ? translatorFor(locale, "pages.jobAlerts")
-    : await getTranslations("pages.jobAlerts");
+  // In the subscriber's language, or the one they pick here.
+  const t = await getTranslations("pages.jobAlerts");
 
   if (!subscription || !workspace) {
     return (
@@ -53,7 +49,7 @@ export default async function JobAlertPreferencesPage({
   const status = query.saved ? "saved" : query.confirmed && subscription.confirmedAt ? "confirmed" : null;
 
   return (
-    <main lang={locale ?? (await getLocale())} className="mx-auto max-w-md px-6 py-16">
+    <main className="mx-auto max-w-md px-6 py-16">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="mt-3 text-muted-foreground break-words">
         {t(subscription.confirmedAt ? "intro" : "pending", { company: workspace.name, email: subscription.email })}
@@ -95,6 +91,9 @@ export default async function JobAlertPreferencesPage({
       >
         {t("openBoard")}
       </Link>
+      <div className="mt-8 flex justify-center">
+        <CandidateLanguageSelector />
+      </div>
     </main>
   );
 }

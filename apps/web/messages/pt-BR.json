@@ -3999,6 +3999,23 @@
           "comment": "Algo a acrescentar? (opcional)",
           "commentNote": "A equipe lê os comentários como você escreve, e o que disser pode identificar você. Não escreva dados pessoais."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirar sua candidatura",
+        "validBody": "Isso encerra sua candidatura para {job} na {company} e cancela as próximas entrevistas.",
+        "validNote": "Você não pode desfazer por conta própria. Pode se candidatar de novo enquanto a vaga estiver aberta.",
+        "submit": "Retirar minha candidatura",
+        "doneTitle": "Sua candidatura foi retirada",
+        "doneBody": "Sua candidatura para {job} na {company} está encerrada. Você não precisa fazer mais nada.",
+        "closedTitle": "Esta candidatura já está encerrada",
+        "closedBody": "Não há nada para retirar em {job} na {company}.",
+        "usedTitle": "Este link já foi usado",
+        "usedBody": "Cada link funciona uma vez. Fale com a {company} sobre sua candidatura para {job}.",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Fale com a {company} para retirar sua candidatura para {job}.",
+        "acceptedTitle": "Você aceitou uma proposta",
+        "acceptedBody": "Para mudar isso, fale com a {company} sobre {job}.",
+        "openPortal": "Abrir sua candidatura"
       }
     },
     "notifications": {
@@ -4030,7 +4047,6 @@
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies neste site",
       "message": "Este site usa apenas os cookies necessários para funcionar. Vídeos, mapas e outros conteúdos incorporados por esta organização ficam desativados até você permitir.",
       "policyLinks": "{message} <cookiePolicy>Política de Cookies</cookiePolicy> e <privacyPolicy>Política de Privacidade</privacyPolicy>.",
       "acceptAll": "Aceitar todos",
@@ -19782,7 +19798,8 @@
           "invalidAnswer": "Uma das respostas de autodeclaração não é uma opção válida."
         },
         "jobClosed": "Esta vaga não aceita mais candidaturas, então nada foi enviado.",
-        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado."
+        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado.",
+        "replyWithin": "A {company} costuma responder em até {days, plural, one {# dia} other {# dias}}."
       },
       "validation": {
         "urlInvalid": "Informe uma URL válida.",

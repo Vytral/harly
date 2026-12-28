@@ -15,6 +15,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- The confirmation email and the message after applying say how soon to expect an answer, where you set a response time.
+- **Withdraw from the confirmation email.** Where candidate withdrawal is on, the email that confirms an application links to a page to withdraw it, with or without the portal.
+- **Candidates can choose their language** in the portal and on the pages opened from a personal link. Emails to them follow the choice; the dashboard language is not affected.
 - **How evaluations behave,** a report under Reports: coverage, verdicts without enough evidence, agreement with interviewers and corrections by people, per job and criteria version. Figures about fewer than five people are hidden, and it is not a finding of bias or its absence.
 - MCP can compare applications by criterion and record the decision you state.
 - **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
@@ -141,6 +144,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - **Automation runs of the old builder left unfinished for more than three days end without acting,** and are listed in Needs attention, where you can run them again. Earlier versions could leave such runs behind for months; upgrading does not send their old messages.
 - The report-only Content-Security-Policy lists where pictures may come from, according to your storage settings. It blocks nothing.
+- Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
+- The cookie notice is compact: one line on wide screens and two on phones, with the same choices. Its heading and icon are gone.
 - **API keys and assistant connections see only what their scopes cover.** Some answers about automations, generated documents, the dashboard summary and the candidate timeline now need the scope of the data inside them, such as `offers:read` for a salary. If a client loses something it needs, create a key or reconnect it with that scope.
 - The assistant explains a score by its criteria and compares candidates without ranking them or advising whom to reject. `candidates_compare` in MCP returns applications in the order asked.
 - The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.

@@ -95,7 +95,9 @@
     "thanks": "Gracias por dedicar tiempo a postular.",
     "application": "Revisar tu postulación",
     "profile": "Completar tu perfil",
-    "jobs": "Ver otras vacantes"
+    "jobs": "Ver otras vacantes",
+    "withdraw": "Retirar esta candidatura",
+    "replyWithin": "{company} suele responder en un plazo de {days, plural, one {# día} other {# días}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} postuló a {job}",

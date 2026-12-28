@@ -1,6 +1,7 @@
 "use server";
 
 import { createLogger } from "@/lib/logger";
+import { promisedResponseDays } from "@/features/applications/response-promise";
 import {
   ATTRIBUTION_FIELD_PREFIX,
   readAttribution,
@@ -344,10 +345,20 @@ export async function submitApplicationAction(
       }
     }
 
+    // Looked up by job, so a repeated application reads the same. Losing the
+    // sentence must not fail an application that is already in.
+    const days = await promisedResponseDays(jobContext.workspaceId, jobContext.id).catch((error) => {
+      log.error({ err: error }, "Could not read the response time");
+      return null;
+    });
+
     revalidatePath("/dashboard/candidates");
     return {
       status: "success",
-      message: t("received"),
+      message:
+        days === null
+          ? t("received")
+          : `${t("received")} ${t("replyWithin", { company: jobContext.workspaceName, days })}`,
     };
   } catch (error) {
     log.error({ err: error }, "Failed to submit application");

@@ -3999,6 +3999,23 @@
           "comment": "Anything to add? (optional)",
           "commentNote": "The team reads comments as you write them, and what you say may identify you. Do not write personal details."
         }
+      },
+      "withdraw": {
+        "validTitle": "Withdraw your application",
+        "validBody": "This closes your application for {job} at {company} and cancels upcoming interviews.",
+        "validNote": "You cannot undo it yourself. You can apply again while the job is open.",
+        "submit": "Withdraw my application",
+        "doneTitle": "Your application is withdrawn",
+        "doneBody": "Your application for {job} at {company} is closed. You do not need to do anything else.",
+        "closedTitle": "This application is already closed",
+        "closedBody": "There is nothing to withdraw for {job} at {company}.",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link works once. Contact {company} about your application for {job}.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Contact {company} to withdraw your application for {job}.",
+        "acceptedTitle": "You accepted an offer",
+        "acceptedBody": "To change that, contact {company} about {job}.",
+        "openPortal": "Open your application"
       }
     },
     "notifications": {
@@ -4030,7 +4047,6 @@
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies on this site",
       "message": "This site uses only the cookies it needs to run. Videos, maps, and other embeds added by this organization stay off until you allow them.",
       "policyLinks": "{message} <cookiePolicy>Cookie Policy</cookiePolicy> and <privacyPolicy>Privacy Policy</privacyPolicy>.",
       "acceptAll": "Accept all",
@@ -19782,7 +19798,8 @@
           "invalidAnswer": "One of the self-identification answers is not a valid option."
         },
         "jobClosed": "This job no longer accepts applications, so nothing was sent.",
-        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off."
+        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off.",
+        "replyWithin": "{company} usually replies within {days, plural, one {# day} other {# days}}."
       },
       "validation": {
         "urlInvalid": "Enter a valid URL.",
