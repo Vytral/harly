@@ -60,6 +60,7 @@ insert into hiring_decisions (workspace_id, application_id, outcome, rationale) 
   ('rb-ws', '70000000-0000-4000-8000-000000000203', 'do_not_proceed', 'synthetic');
 
 -- AUT: graphs using pieces 0.6.x does not know, plus one that reads a null score.
+-- Published yesterday: 0.6.6 does not run an automation for events older than it.
 insert into workflow_definitions (id, workspace_id, name, trigger_event, trigger, enabled, status, engine_version, published_version_id, created_by_id, reentry_policy) values
   ('70000000-0000-4000-8000-000000000501', 'rb-ws', 'uses new action', 'application.stage_changed', '{"event":"application.stage_changed"}', true, 'published', 2, '70000000-0000-4000-8000-000000000601', 'rb-owner', '{"scope":"application","mode":"once"}'),
   ('70000000-0000-4000-8000-000000000502', 'rb-ws', 'uses new node mode', 'application.stage_changed', '{"event":"application.stage_changed"}', true, 'published', 2, '70000000-0000-4000-8000-000000000602', 'rb-owner', null),
@@ -70,7 +71,7 @@ insert into workflow_definitions (id, workspace_id, name, trigger_event, trigger
   ('70000000-0000-4000-8000-000000000507', 'rb-ws', 'plain 0.6 recipe', 'application.stage_changed', '{"event":"application.stage_changed"}', true, 'published', 2, '70000000-0000-4000-8000-000000000607', 'rb-owner', null);
 
 insert into workflow_definition_versions (id, workspace_id, workflow_id, version, name, trigger_event, trigger, conditions, actions, schema_version, graph, published_at, created_by_id, published_by_id)
-select v.vid::uuid, 'rb-ws', v.wid::uuid, 1, v.name, v.ev, jsonb_build_object('event', v.ev), '[]', '[]', 2, v.graph::jsonb, now(), 'rb-owner', 'rb-owner'
+select v.vid::uuid, 'rb-ws', v.wid::uuid, 1, v.name, v.ev, jsonb_build_object('event', v.ev), '[]', '[]', 2, v.graph::jsonb, now() - interval '1 day', 'rb-owner', 'rb-owner'
 from (values
   ('70000000-0000-4000-8000-000000000601', '70000000-0000-4000-8000-000000000501', 'a', 'application.stage_changed',
    '{"schemaVersion":2,"entryNodeId":"t","nodes":[{"id":"t","type":"trigger","event":"application.stage_changed"},{"id":"a","type":"action","actionType":"assign_owner","input":{}},{"id":"z","type":"end"}],"edges":[{"id":"e","source":"t","port":"next","target":"a"},{"id":"x1","source":"a","port":"success","target":"z"}]}'),
@@ -179,6 +180,14 @@ insert into team_email_queue (workspace_id, user_id, category, type, candidate_i
 insert into domain_event_outbox (id, event_id, workspace_id, event_name, event_version, schema_version, payload, created_at) overriding system value values
   (900004, '70000000-0000-4000-8000-000000000a04', 'rb-ws', 'candidate.updated', 1, 1, '{"candidate":{"id":"70000000-0000-4000-8000-000000000102"}}', now() - interval '2 minutes'),
   (900005, '70000000-0000-4000-8000-000000000a05', 'rb-ws', 'candidate.created', 1, 1, '{"candidate":{"id":"70000000-0000-4000-8000-000000000105"}}', now() - interval '1 minute');
+
+-- REC: feedback still owed on an application that has since been rejected. 0.7
+-- reminds nobody about it; 0.6 would email the reviewer.
+insert into interviews (id, workspace_id, job_id, application_id, candidate_id, title, type, status, scheduled_at, duration_mins)
+  select '70000000-0000-4000-8000-000000000802', 'rb-ws', job_id, id, candidate_id, 'Closed interview', 'screening', 'completed', now() - interval '10 days', 45
+  from applications where id = '70000000-0000-4000-8000-000000000203';
+insert into interview_feedback_requests (id, workspace_id, interview_id, user_id, due_at)
+  values ('70000000-0000-4000-8000-000000000803', 'rb-ws', '70000000-0000-4000-8000-000000000802', 'rb-other', now() - interval '8 days');
 
 -- CAN: address-keyed rows of someone 0.6 will erase; they must not come back.
 insert into application_drafts (workspace_id, job_id, email, email_hash, data, expires_at)

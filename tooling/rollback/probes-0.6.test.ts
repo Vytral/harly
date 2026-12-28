@@ -170,6 +170,11 @@ describe("previous release on a newer database", () => {
         rows: (await rows(sql`select kind, status, left(coalesce(last_error, ''), 60) as error from email_outbox where workspace_id = ${WS} order by kind`)).map((r) => `${r.kind}:${r.status}:${r.error}`),
       };
     });
+    await probe("mail.feedbackReminder", async () => {
+      const { chaseInterviewFeedback } = await import("@/features/interviews/reminders");
+      await chaseInterviewFeedback();
+      return count(sql`select count(*) n from email_outbox where workspace_id = ${WS} and dedupe_key like 'interview:%000000000802:feedback-due:%'`);
+    });
     await probe("mail.stageMove", async () => {
       const { moveApplicationStageForApi } = await import("@/features/applications/service");
       sent.mail.length = 0;

@@ -80,4 +80,40 @@ describe.skipIf(!runPipelineIntegration)("going back to 0.6 with webhooks in use
     });
     await restoreDowngrade(sql);
   });
+
+  it("stops the feedback reminders 0.6 would send about closed applications, and puts the count back", async () => {
+    const sql = client.sql;
+    await sql`insert into organization (id, name, slug, created_at) values ('fb', 'FB', 'fb', now())`;
+    await sql`insert into "user" (id, name, email, created_at, updated_at) values ('fb', 'FB', 'fb@example.test', now(), now())`;
+    const jobId = randomUUID();
+    await sql`insert into jobs (id, workspace_id, title, slug, employment_type, workplace_type, description, created_by_id)
+      values (${jobId}, 'fb', 'Job', 'job', 'full_time', 'remote', 'Synthetic', 'fb')`;
+    const stageId = randomUUID();
+    await sql`insert into job_stages (id, workspace_id, job_id, name, "order") values (${stageId}, 'fb', ${jobId}, 'Applied', 0)`;
+    const requests: Record<string, string> = {};
+    for (const status of ["active", "rejected", "withdrawn", "hired"]) {
+      const candidateId = randomUUID();
+      const applicationId = randomUUID();
+      requests[status] = randomUUID();
+      await sql`insert into candidates (id, workspace_id, first_name, last_name, email)
+        values (${candidateId}, 'fb', 'Synthetic', ${status}, ${`${status}@example.test`})`;
+      await sql`insert into applications (id, workspace_id, job_id, candidate_id, current_stage_id, status)
+        values (${applicationId}, 'fb', ${jobId}, ${candidateId}, ${stageId}, ${status})`;
+      await sql`insert into interview_feedback_requests (id, workspace_id, application_id, user_id, due_at, reminder_count)
+        values (${requests[status]!}, 'fb', ${applicationId}, 'fb', now(), 1)`;
+    }
+    const counts = async () => {
+      const rows = await sql`select id, reminder_count from interview_feedback_requests where workspace_id = 'fb'`;
+      return Object.fromEntries(
+        Object.entries(requests).map(([status, id]) => [status, rows.find((row) => row.id === id)!.reminder_count]),
+      );
+    };
+
+    const report = await prepareDowngrade(sql);
+    expect(report.changes.feedback_reminders_off).toBe(3);
+    expect(await counts()).toEqual({ active: 1, rejected: 3, withdrawn: 3, hired: 3 });
+
+    await restoreDowngrade(sql);
+    expect(await counts()).toEqual({ active: 1, rejected: 1, withdrawn: 1, hired: 1 });
+  });
 });
