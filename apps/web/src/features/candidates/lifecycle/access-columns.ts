@@ -176,7 +176,7 @@ export const ACCESS_COLUMNS: Record<string, { include: string; omit: string }> =
     omit: "attachments",
   },
   job_alert_subscriptions: {
-    include: "id email filters locale confirmedAt lastSentAt createdAt",
+    include: "id email filters locale confirmedAt lastSentAt createdAt sentJobIds",
     omit: "emailHash",
   },
   application_drafts: {

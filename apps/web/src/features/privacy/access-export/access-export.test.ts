@@ -166,7 +166,7 @@ describe("working links in stored text", () => {
     // new route with a token goes in CREDENTIAL_PATH_PREFIXES, not here.
     const notSecret = [
       /^\/(dashboard|settings|people)(\/|$)/,
-      /^\/portal\/(applications|jobs)\//,
+      /^\/portal\/(applications|interviews|jobs)\//,
       /^\/(apply|board|jobs|legal)\//,
       /^\/uploads\//,
       /^\/api\/(v1|public|scim|documents|inbound-email|mailbox|offers|pdfjs|candidates|portal\/offers)\//,
