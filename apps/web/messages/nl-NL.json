@@ -10545,6 +10545,7 @@
         "title": "Terug naar 0.6",
         "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
         "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "nothingToChange": "Er zou niets veranderen. De gegevens zijn al geschikt voor 0.6.",
         "check": "Bekijk wat er verandert",
         "prepare": "Klaarmaken voor 0.6",
         "confirm": "Bevestigen: taken pauzeren en klaarmaken",
@@ -12761,6 +12762,7 @@
       "empty": {
         "title": "Nog geen criteria",
         "body": "Zolang je niets publiceert, beoordeelt Harly deze vacature op trefwoorden, niveau en opleiding. Dit zijn de criteria die het daaruit afleidt:",
+        "bodyNothingDerived": "Harly kon uit deze vacature geen criteria afleiden: er zijn geen trefwoorden, ervaringsniveau of opleiding ingevuld. Schrijf ze hier, of vul die gegevens in bij de vacature.",
         "useImplicit": "Hiermee beginnen"
       },
       "drag": "Sleep om {name} te verplaatsen",

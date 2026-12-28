@@ -16,7 +16,7 @@ import {
 
 import { E2E_DATABASE_URL, FIXTURE } from "./constants";
 
-export async function readHiringState(email = FIXTURE.candidateEmail) {
+export async function readHiringState(jobId: string, email: string = FIXTURE.candidateEmail) {
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
 
   try {
@@ -52,7 +52,7 @@ export async function readHiringState(email = FIXTURE.candidateEmail) {
         and(
           eq(applications.workspaceId, FIXTURE.workspaceId),
           eq(applications.candidateId, candidate.id),
-          eq(applications.jobId, FIXTURE.jobId),
+          eq(applications.jobId, jobId),
         ),
       )
       .orderBy(desc(applications.appliedAt))

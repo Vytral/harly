@@ -10545,6 +10545,7 @@
         "title": "Volver a 0.6",
         "description": "Prepara los datos antes de instalar una versión 0.6. Solo se borran las credenciales de importación y, al volver a actualizar, todo se restaura.",
         "prepared": "Preparado para 0.6. Las tareas programadas están en pausa. Instala ahora la versión anterior o deshaz la preparación para seguir en esta.",
+        "nothingToChange": "No cambiaría nada. Los datos ya sirven para 0.6.",
         "check": "Ver qué cambiaría",
         "prepare": "Preparar para 0.6",
         "confirm": "Confirmar: pausar tareas y preparar",
@@ -12761,6 +12762,7 @@
       "empty": {
         "title": "Todavía no hay criterios",
         "body": "Hasta que publiques alguno, Harly puntúa esta oferta a partir de sus palabras clave, nivel y formación. Estos son los criterios que deduce:",
+        "bodyNothingDerived": "Harly no ha podido deducir ningún criterio de esta oferta: no tiene palabras clave, nivel de experiencia ni formación. Escríbelos aquí o añade esos datos a la oferta.",
         "useImplicit": "Empezar con estos"
       },
       "drag": "Arrastrar para reordenar {name}",
