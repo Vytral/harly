@@ -12829,6 +12829,45 @@
         "turnedOn": "As agendas agora são consultadas.",
         "turnedOff": "As agendas não são mais consultadas e o que foi lido foi apagado.",
         "failed": "Não foi possível salvar."
+      },
+      "disconnectConfirm": {
+        "confirm": "Desconectar",
+        "captcha": {
+          "title": "Desconectar CAPTCHA?",
+          "body": "Os formulários de candidatura deste espaço deixam de pedir este CAPTCHA. As chaves salvas são mantidas."
+        },
+        "discord": {
+          "title": "Desconectar Discord?",
+          "body": "O Harly deixa de publicar no Discord. O webhook salvo é mantido."
+        },
+        "docuseal": {
+          "title": "Desconectar DocuSeal?",
+          "body": "As propostas não podem mais ser enviadas para assinatura pelo DocuSeal e voltam a ir por e-mail. O Harly deixa de saber sobre documentos já enviados. O endereço e as chaves salvos são excluídos."
+        },
+        "googleCalendar": {
+          "title": "Desconectar Google?",
+          "body": "O Harly deixa de criar eventos no Google Agenda e links do Meet, e mudanças em entrevistas já agendadas não chegam mais ao Google."
+        },
+        "jitsi": {
+          "title": "Desconectar Jitsi?",
+          "body": "Novas entrevistas não recebem link do Jitsi. Os links já enviados continuam funcionando."
+        },
+        "microsoft": {
+          "title": "Desconectar Microsoft?",
+          "body": "O Harly deixa de criar eventos no Outlook e reuniões no Teams, e mudanças em entrevistas já agendadas não chegam mais à Microsoft. Os avisos no Outlook param."
+        },
+        "slack": {
+          "title": "Desconectar Slack?",
+          "body": "O Harly deixa de publicar no Slack. A conexão, o canal e os eventos escolhidos são excluídos."
+        },
+        "telegram": {
+          "title": "Desconectar Telegram?",
+          "body": "O Harly deixa de enviar para o Telegram. O token do bot, o chat e os eventos escolhidos são excluídos."
+        },
+        "zoom": {
+          "title": "Desconectar Zoom?",
+          "body": "O Harly deixa de criar reuniões no Zoom, e mudanças em entrevistas já agendadas não chegam mais ao Zoom."
+        }
       }
     },
     "search": {

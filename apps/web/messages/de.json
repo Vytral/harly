@@ -12829,6 +12829,45 @@
         "turnedOn": "Kalender werden jetzt geprüft.",
         "turnedOff": "Kalender werden nicht mehr geprüft, das Gelesene ist gelöscht.",
         "failed": "Speichern fehlgeschlagen."
+      },
+      "disconnectConfirm": {
+        "confirm": "Trennen",
+        "captcha": {
+          "title": "CAPTCHA trennen?",
+          "body": "Bewerbungsformulare dieses Arbeitsbereichs verlangen dieses CAPTCHA nicht mehr. Die gespeicherten Schlüssel bleiben erhalten."
+        },
+        "discord": {
+          "title": "Discord trennen?",
+          "body": "Harly schreibt nicht mehr in Discord. Der gespeicherte Webhook bleibt erhalten."
+        },
+        "docuseal": {
+          "title": "DocuSeal trennen?",
+          "body": "Angebote lassen sich nicht mehr über DocuSeal zur Unterschrift senden und gehen wieder per E-Mail raus. Harly erfährt nichts mehr über bereits gesendete Dokumente. Die gespeicherte Adresse und die Schlüssel werden gelöscht."
+        },
+        "googleCalendar": {
+          "title": "Google trennen?",
+          "body": "Harly legt keine Google-Kalendertermine und Meet-Links mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Google nicht mehr."
+        },
+        "jitsi": {
+          "title": "Jitsi trennen?",
+          "body": "Neue Gespräche bekommen keinen Jitsi-Link. Bereits gesendete Links funktionieren weiter."
+        },
+        "microsoft": {
+          "title": "Microsoft trennen?",
+          "body": "Harly legt keine Outlook-Termine und Teams-Besprechungen mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Microsoft nicht mehr. Die Outlook-Hinweise hören auf."
+        },
+        "slack": {
+          "title": "Slack trennen?",
+          "body": "Harly schreibt nicht mehr in Slack. Verbindung, Kanal und ausgewählte Ereignisse werden gelöscht."
+        },
+        "telegram": {
+          "title": "Telegram trennen?",
+          "body": "Harly sendet nichts mehr an Telegram. Bot-Token, Chat und ausgewählte Ereignisse werden gelöscht."
+        },
+        "zoom": {
+          "title": "Zoom trennen?",
+          "body": "Harly legt keine Zoom-Meetings mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Zoom nicht mehr."
+        }
       }
     },
     "search": {

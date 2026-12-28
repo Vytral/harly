@@ -12994,6 +12994,45 @@
         "turnedOn": "Calendars are now checked.",
         "turnedOff": "Calendars are no longer checked, and what was read is deleted.",
         "failed": "Could not save."
+      },
+      "disconnectConfirm": {
+        "confirm": "Disconnect",
+        "captcha": {
+          "title": "Disconnect CAPTCHA?",
+          "body": "Application forms of this workspace stop asking for this CAPTCHA. The saved keys are kept."
+        },
+        "discord": {
+          "title": "Disconnect Discord?",
+          "body": "Harly stops posting to Discord. The saved webhook is kept."
+        },
+        "docuseal": {
+          "title": "Disconnect DocuSeal?",
+          "body": "Offers can no longer be sent for signature through DocuSeal and go by email again. Harly stops hearing about documents already sent. The saved address and keys are deleted."
+        },
+        "googleCalendar": {
+          "title": "Disconnect Google?",
+          "body": "Harly stops creating Google Calendar events and Meet links, and changes to interviews already scheduled no longer reach Google."
+        },
+        "jitsi": {
+          "title": "Disconnect Jitsi?",
+          "body": "New interviews get no Jitsi link. Links already sent keep working."
+        },
+        "microsoft": {
+          "title": "Disconnect Microsoft?",
+          "body": "Harly stops creating Outlook events and Teams meetings, and changes to interviews already scheduled no longer reach Microsoft. Outlook notices stop."
+        },
+        "slack": {
+          "title": "Disconnect Slack?",
+          "body": "Harly stops posting to Slack. The connection, channel and chosen events are deleted."
+        },
+        "telegram": {
+          "title": "Disconnect Telegram?",
+          "body": "Harly stops sending to Telegram. The bot token, chat and chosen events are deleted."
+        },
+        "zoom": {
+          "title": "Disconnect Zoom?",
+          "body": "Harly stops creating Zoom meetings, and changes to interviews already scheduled no longer reach Zoom."
+        }
       }
     },
     "search": {

@@ -4,6 +4,7 @@ import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -204,6 +205,7 @@ function DiscordConnectForm({
   const [testing, startTest] = useSafeRequest();
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
   const t = useTranslations("features.workspaces.discordConnectPanel");
 
   const markSaved = useDirtyValues([webhookUrl, selected, enabled]);
@@ -248,7 +250,8 @@ function DiscordConnectForm({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("discord"))) return;
     startDisconnect(async () => {
       const result = await disableChatAction();
       if (!result.ok) {

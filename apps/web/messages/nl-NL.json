@@ -12829,6 +12829,45 @@
         "turnedOn": "Agenda’s worden nu gecontroleerd.",
         "turnedOff": "Agenda’s worden niet meer gecontroleerd en het gelezene is verwijderd.",
         "failed": "Opslaan is niet gelukt."
+      },
+      "disconnectConfirm": {
+        "confirm": "Ontkoppelen",
+        "captcha": {
+          "title": "CAPTCHA ontkoppelen?",
+          "body": "Sollicitatieformulieren van deze werkruimte vragen niet meer om deze CAPTCHA. De opgeslagen sleutels blijven bewaard."
+        },
+        "discord": {
+          "title": "Discord ontkoppelen?",
+          "body": "Harly plaatst niets meer op Discord. De opgeslagen webhook blijft bewaard."
+        },
+        "docuseal": {
+          "title": "DocuSeal ontkoppelen?",
+          "body": "Aanbiedingen kunnen niet meer via DocuSeal ter ondertekening worden verstuurd en gaan weer per e-mail. Harly hoort niets meer over al verzonden documenten. Het opgeslagen adres en de sleutels worden verwijderd."
+        },
+        "googleCalendar": {
+          "title": "Google ontkoppelen?",
+          "body": "Harly maakt geen Google Agenda-afspraken en Meet-links meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Google aan."
+        },
+        "jitsi": {
+          "title": "Jitsi ontkoppelen?",
+          "body": "Nieuwe gesprekken krijgen geen Jitsi-link. Al verzonden links blijven werken."
+        },
+        "microsoft": {
+          "title": "Microsoft ontkoppelen?",
+          "body": "Harly maakt geen Outlook-afspraken en Teams-vergaderingen meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Microsoft aan. Outlook-meldingen stoppen."
+        },
+        "slack": {
+          "title": "Slack ontkoppelen?",
+          "body": "Harly plaatst niets meer op Slack. De koppeling, het kanaal en de gekozen gebeurtenissen worden verwijderd."
+        },
+        "telegram": {
+          "title": "Telegram ontkoppelen?",
+          "body": "Harly stuurt niets meer naar Telegram. Het bottoken, de chat en de gekozen gebeurtenissen worden verwijderd."
+        },
+        "zoom": {
+          "title": "Zoom ontkoppelen?",
+          "body": "Harly maakt geen Zoom-vergaderingen meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Zoom aan."
+        }
       }
     },
     "search": {

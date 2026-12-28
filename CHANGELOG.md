@@ -208,6 +208,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
   instead of the browser's.
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
+- Disconnecting an integration now asks first and says what stops working.
 
 ### Fixed
 
