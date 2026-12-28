@@ -10714,6 +10714,8 @@
     },
     "workspaces": {
       "aiSettingsCard": {
+        "workersNotice": "On Cloudflare Workers, Harly connects only to each provider's official endpoint. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints need the Docker or VPS deployment.",
+        "notOnWorkers": "(not on Workers)",
         "enabledToast": "AI enabled",
         "disabledToast": "AI disabled",
         "configureFirst": "Configure a provider and API key first.",
@@ -17204,6 +17206,8 @@
         "connectionTestFailed": "Connection test failed."
       },
       "aiSettingsActions": {
+        "workersProviderUnavailable": "{label} can't be used on Cloudflare Workers. Choose another provider, or use the Docker or VPS deployment.",
+        "workersEndpointUnavailable": "Custom endpoints can't be used on Cloudflare Workers: Harly only connects to the official endpoint of {label}. Remove the endpoint, or use the Docker or VPS deployment.",
         "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "encryptionKeyMissingShort": "The server has no usable encryption key.",
         "invalidSettings": "Invalid settings.",

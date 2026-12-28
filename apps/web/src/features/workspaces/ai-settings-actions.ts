@@ -18,6 +18,7 @@ import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
 import { meteredModel } from "@/lib/ai/metered";
 import { fetchOpenRouterModels, resolveBaseUrl } from "@/lib/ai/registry";
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
+import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
 import {
   createAssistantBrandingSchema,
   writeAssistantBranding,
@@ -52,6 +53,11 @@ function buildSaveSchema(t: Translate) {
   });
 }
 
+const WORKERS_REFUSALS = {
+  provider: "workersProviderUnavailable",
+  endpoint: "workersEndpointUnavailable",
+} as const;
+
 export async function saveAiSettingsAction(input: {
   provider: string;
   modelId: string;
@@ -82,6 +88,10 @@ export async function saveAiSettingsAction(input: {
   const { provider, modelId, apiKey, baseUrl, enabled, autoScore } = parsed.data;
   if (!isAiProviderId(provider)) {
     return { ok: false, error: t("unknownProvider") };
+  }
+  const refusal = runsOnWorkers() ? workersAiRefusal(provider, baseUrl) : null;
+  if (refusal) {
+    return { ok: false, error: t(WORKERS_REFUSALS[refusal], { label: getProvider(provider)!.label }) };
   }
 
   try {
@@ -184,6 +194,10 @@ export async function testAiConnectionAction(input: {
   }
   if (!input.modelId.trim()) {
     return { ok: false, error: t("chooseModelFirst") };
+  }
+  const refusal = runsOnWorkers() ? workersAiRefusal(input.provider, input.baseUrl?.trim()) : null;
+  if (refusal) {
+    return { ok: false, error: t(WORKERS_REFUSALS[refusal], { label: getProvider(input.provider)!.label }) };
   }
   try {
     assertSafeAiBaseUrl(input.provider, input.baseUrl?.trim() || undefined);

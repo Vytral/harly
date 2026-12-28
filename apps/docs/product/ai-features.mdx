@@ -62,6 +62,9 @@ the AI panels.
 
 Choose **Custom API endpoint** in the configure form to send requests through
 your own gateway, proxy, or model server instead of the provider's default URL.
+On Cloudflare Workers, AI works only with the official endpoints of the hosted
+providers: see [AI on Workers](/deployment/cloudflare-workers#ai-on-workers).
+
 Azure OpenAI and OpenAI-compatible always need an **API endpoint**. Harly checks
 the endpoint before saving:
 

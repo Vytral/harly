@@ -23,6 +23,7 @@ import {
   isAiProviderId,
   type AiProviderId,
 } from "@/lib/ai/providers";
+import { workersAiRefusal } from "@/lib/ai/official-endpoints";
 import {
   buildModelOptions,
   describeModelSource,
@@ -478,10 +479,13 @@ function ResumeAnonymizationFeatureCard({
 export function AiSettingsForm({
   status,
   allowLocalLlm = false,
+  onWorkers = false,
 }: {
   status: WorkspaceAiStatus;
   /** Server has HARLY_ALLOW_LOCAL_LLM=1 (local / LAN model servers allowed). */
   allowLocalLlm?: boolean;
+  /** Only the official endpoints of the listed providers can be reached. */
+  onWorkers?: boolean;
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const tProviders = useTranslations("labels.ai.providers");
@@ -631,11 +635,15 @@ export function AiSettingsForm({
             </SelectTrigger>
             <SelectContent>
               {AI_PROVIDERS.map((option) => {
+                const unavailable = onWorkers && workersAiRefusal(option.id, undefined) !== null;
                 return (
-                  <SelectItem key={option.id} value={option.id}>
+                  <SelectItem key={option.id} value={option.id} disabled={unavailable}>
                     <span className="flex items-center gap-2">
                       <ProviderLogo id={option.id} className="size-4 shrink-0" />
                       {option.label}
+                      {unavailable ? (
+                        <span className="text-muted-foreground">{t("notOnWorkers")}</span>
+                      ) : null}
                     </span>
                   </SelectItem>
                 );
@@ -643,6 +651,7 @@ export function AiSettingsForm({
             </SelectContent>
           </Select>
           {info ? <p className="text-xs text-muted-foreground">{tProviders(`${info.id}.tagline`)}</p> : null}
+          {onWorkers ? <p className="text-xs text-muted-foreground">{t("workersNotice")}</p> : null}
         </div>
 
         <div className="space-y-2">
@@ -731,7 +740,7 @@ export function AiSettingsForm({
         </div>
 
         <div className="space-y-3">
-          {!info?.requiresBaseUrl ? (
+          {!info?.requiresBaseUrl && !onWorkers ? (
             <button
               type="button"
               onClick={() => {

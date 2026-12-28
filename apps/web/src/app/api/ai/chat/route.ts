@@ -18,6 +18,8 @@ import {
   requirePermission,
 } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
+import { getProvider } from "@/lib/ai/providers";
 import { toolsForProvider } from "@/lib/ai/provider-tools";
 import { buildHarlyTools } from "@/lib/ai/agent";
 import {
@@ -427,6 +429,20 @@ export async function POST(req: Request) {
         error: "AI is not configured for this workspace.",
         code: AI_NOT_CONFIGURED_CODE,
         reason: "not_configured",
+      },
+      { status: 400 },
+    );
+  }
+
+  // A configuration saved where it worked, on a deployment where it cannot.
+  const refusal = runsOnWorkers() ? workersAiRefusal(config.provider, config.baseUrl) : null;
+  if (refusal) {
+    const t = await getTranslations("server.workspaces.aiSettingsActions");
+    const label = getProvider(config.provider)?.label ?? config.provider;
+    return Response.json(
+      {
+        error: t(refusal === "provider" ? "workersProviderUnavailable" : "workersEndpointUnavailable", { label }),
+        reason: "unavailable_on_workers",
       },
       { status: 400 },
     );

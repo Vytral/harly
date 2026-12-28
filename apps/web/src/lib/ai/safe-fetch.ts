@@ -3,6 +3,8 @@ import "server-only";
 import { safeFetchHttp } from "@/lib/ssrf";
 
 import { isLocalLlmAllowed } from "./local-llm";
+import { runsOnWorkers } from "./official-endpoints";
+import { officialAiFetch } from "./workers-fetch";
 
 /**
  * `fetch` handed to every AI SDK client. The base URL check only inspects the
@@ -48,3 +50,11 @@ export function createSafeAiFetch(
 }
 
 export const safeAiFetch: typeof fetch = (input, init) => createSafeAiFetch()(input, init);
+
+/**
+ * The `fetch` for one provider's client. Every AI SDK client is built with it:
+ * pinned on Node, limited to the provider's official endpoint on Workers.
+ */
+export function providerFetch(provider: string): typeof fetch {
+  return runsOnWorkers() ? officialAiFetch(provider) : safeAiFetch;
+}

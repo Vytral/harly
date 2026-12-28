@@ -4,7 +4,7 @@ description: "Try Harly's opt-in serverless deployment on Cloudflare Workers wit
 ---
 
 <Warning>
-  This target is a preview, and parts of Harly do not work on it, including every AI feature: see [what does not work on Workers](#what-does-not-work-on-workers). Validate your workflows in an isolated environment before moving an existing installation. The Docker, VPS, and Cloudflare Containers paths continue to use the Node runtime.
+  This target is a preview, and parts of Harly do not work on it: see [what does not work on Workers](#what-does-not-work-on-workers). Validate your workflows in an isolated environment before moving an existing installation. The Docker, VPS, and Cloudflare Containers paths continue to use the Node runtime.
 </Warning>
 
 Harly runs its Next.js server on Cloudflare Workers using OpenNext. Supabase provides standard PostgreSQL. The deployment uses Durable Objects for the scheduler and workspace live updates, Cloudflare Images for image conversion, and private S3-compatible object storage for files. It uses Harly's existing schema, migration history, authentication, and API.
@@ -46,13 +46,25 @@ To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/c
 - Verify the integrations you use in staging, including IMAP and SMTP, against [what does not work on Workers](#what-does-not-work-on-workers).
 - Monitor simultaneous PostgreSQL sessions, especially during scheduled work. Use a direct or session endpoint with sufficient capacity for peak concurrency.
 
+## AI on Workers
+
+The assistant, scoring, resume reading, drafting, suggestions, semantic matching and the connection test work with these providers, on their official endpoints only: OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras.
+
+Workers cannot pin a connection to a checked address, which is how the Node deployment protects addresses that an administrator types. So on Workers nobody chooses the address: it is fixed in the code for each provider, over HTTPS, and redirects are refused. These need the Docker or VPS deployment:
+
+- **Azure OpenAI.** Its host names carry your resource name, which anybody can register under the same Microsoft domains.
+- **Ollama and OpenAI-compatible servers**, including gateways and proxies.
+- **A custom endpoint** for any provider. A configuration saved on another deployment is refused, and the settings say why.
+
+This was tried in the local Workers runtime against a stand-in that answers as the providers do, not against the providers themselves. Check your provider in staging with **Test connection** before relying on it.
+
 ## What does not work on Workers
 
 Use the Docker or VPS deployment if you need any of these. "Tried" means we ran it in the local Workers runtime and it failed. "From the code" means the code refuses it on Workers and we did not try it.
 
 | What | How we know |
 | --- | --- |
-| Every AI feature, with any provider: the assistant, scoring, resume reading, drafting, suggestions and the connection test. Workers cannot pin a connection to a checked address, so each request fails with "Custom outbound URLs require the Node.js deployment." | From the code |
+| AI with Azure OpenAI, Ollama, an OpenAI-compatible server or a custom endpoint. See [AI on Workers](#ai-on-workers) | Tried with a stand-in |
 | Outgoing webhooks, and webhook and HTTP request steps in automations | From the code |
 | DocuSeal signatures. Harly's own signing works | From the code. Harly signing: tried and working |
 | Cal.com | From the code |

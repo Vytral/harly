@@ -10583,6 +10583,8 @@
     },
     "workspaces": {
       "aiSettingsCard": {
+        "workersNotice": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële eindpunt van elke provider. Azure OpenAI, Ollama, OpenAI-compatibele servers en eigen eindpunten vereisen de installatie met Docker of op een VPS.",
+        "notOnWorkers": "(niet op Workers)",
         "enabledToast": "AI ingeschakeld",
         "disabledToast": "AI uitgeschakeld",
         "configureFirst": "Stel eerst een provider en API-sleutel in.",
@@ -17204,6 +17206,8 @@
         "connectionTestFailed": "De verbindingstest is mislukt."
       },
       "aiSettingsActions": {
+        "workersProviderUnavailable": "{label} kan niet worden gebruikt op Cloudflare Workers. Kies een andere provider of gebruik de installatie met Docker of op een VPS.",
+        "workersEndpointUnavailable": "Eigen eindpunten kunnen niet worden gebruikt op Cloudflare Workers: Harly maakt alleen verbinding met het officiële eindpunt van {label}. Verwijder het eindpunt of gebruik de installatie met Docker of op een VPS.",
         "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "encryptionKeyMissingShort": "De server heeft geen bruikbare versleutelingssleutel.",
         "invalidSettings": "Ongeldige instellingen.",

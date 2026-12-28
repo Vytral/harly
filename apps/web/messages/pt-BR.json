@@ -10583,6 +10583,8 @@
     },
     "workspaces": {
       "aiSettingsCard": {
+        "workersNotice": "No Cloudflare Workers, o Harly só se conecta ao endereço oficial de cada provedor. Azure OpenAI, Ollama, servidores compatíveis com OpenAI e endereços próprios precisam da instalação com Docker ou em um VPS.",
+        "notOnWorkers": "(não no Workers)",
         "enabledToast": "IA ativada",
         "disabledToast": "IA desativada",
         "configureFirst": "Configure antes um provedor e uma chave de API.",
@@ -17204,6 +17206,8 @@
         "connectionTestFailed": "O teste de conexão falhou."
       },
       "aiSettingsActions": {
+        "workersProviderUnavailable": "Não é possível usar {label} no Cloudflare Workers. Escolha outro provedor ou use a instalação com Docker ou em um VPS.",
+        "workersEndpointUnavailable": "Não é possível usar endereços próprios no Cloudflare Workers: o Harly só se conecta ao endereço oficial de {label}. Remova o endereço ou use a instalação com Docker ou em um VPS.",
         "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "encryptionKeyMissingShort": "O servidor não tem uma chave de criptografia válida.",
         "invalidSettings": "Configurações inválidas.",
