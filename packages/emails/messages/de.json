@@ -402,6 +402,7 @@
       "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
+      "interview_interviewer_unavailable": "Ein Interviewer ist nicht mehr verfügbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
       "automation_failing": "Eine Automatisierung schlägt immer wieder fehl",

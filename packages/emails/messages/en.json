@@ -402,6 +402,7 @@
       "interview_invitation_expired": "Booking link expired unused",
       "interview_effects_failed": "Interview setup failed",
       "interview_calendar_unreadable": "Calendar feed cannot be read",
+      "interview_interviewer_unavailable": "An interviewer is no longer available",
       "update": "Update",
       "automation_team_notice": "A notice from an automation",
       "automation_failing": "An automation keeps failing",

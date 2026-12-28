@@ -402,6 +402,7 @@
       "interview_invitation_expired": "El enlace de reserva caducó sin usar",
       "interview_effects_failed": "No se pudo preparar la entrevista",
       "interview_calendar_unreadable": "No se puede leer el calendario",
+      "interview_interviewer_unavailable": "Un entrevistador ya no está disponible",
       "update": "Novedad",
       "automation_team_notice": "Aviso de una automatización para el equipo",
       "automation_failing": "Una automatización sigue fallando",
