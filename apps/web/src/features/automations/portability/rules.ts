@@ -198,6 +198,7 @@ export const FIELD_RULES: Record<string, Rule> = {
   "application.appliedAt": "keep",
   "application.currentStageId": ref("stage"),
   "application.daysInStage": "keep",
+  "application.hasOpenInvitation": "keep",
   "application.hasUpcomingInterview": "keep",
   "application.jobId": ref("job"),
   "application.ownerId": ref("member"),

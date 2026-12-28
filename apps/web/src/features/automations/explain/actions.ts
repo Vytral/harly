@@ -697,7 +697,10 @@ async function limitReached(env: ActionEnv): Promise<boolean> {
  */
 function storedRecords(payload: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => !String((value as { id?: unknown } | null)?.id ?? "").startsWith("sample-")),
+    Object.entries(payload).filter(([, value]) => {
+      const id = typeof value === "string" ? value : (value as { id?: unknown } | null)?.id;
+      return !(typeof id === "string" && id.startsWith("sample-"));
+    }),
   );
 }
 

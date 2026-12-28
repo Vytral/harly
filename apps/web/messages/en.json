@@ -15736,6 +15736,21 @@
             "label": "Document request overdue",
             "blurb": "Requested documents have not arrived in time.",
             "phrase": "a document request is overdue"
+          },
+          "interviewInvitationBooked": {
+            "label": "Booking made",
+            "blurb": "A candidate books the time they were invited to choose.",
+            "phrase": "a candidate books an interview"
+          },
+          "interviewInvitationExpired": {
+            "label": "Invitation not answered",
+            "blurb": "An invitation to book lapses without a booking.",
+            "phrase": "an invitation to book lapses"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "No time suits",
+            "blurb": "A candidate says no time suits, or none is left to offer.",
+            "phrase": "other interview times are needed"
           }
         },
         "operators": {
@@ -16226,7 +16241,8 @@
           "triggerApplicationId": "Application id from the event",
           "triggerToStageId": "Stage moved to",
           "triggerToStageKind": "Kind of stage moved to",
-          "triggerToStageName": "Name of stage moved to"
+          "triggerToStageName": "Name of stage moved to",
+          "applicationHasOpenInvitation": "Has an open booking invitation"
         }
       },
       "preview": {
@@ -16618,7 +16634,11 @@
         "candidateTagAdded": "Candidate tag added",
         "candidateTagRemoved": "Candidate tag removed",
         "evaluationReviewed": "Evaluation reviewed",
-        "evaluationRunCompleted": "Evaluation run completed"
+        "evaluationRunCompleted": "Evaluation run completed",
+        "interviewInvitationCreated": "Interview invitation sent",
+        "interviewInvitationBooked": "Interview time booked",
+        "interviewInvitationExpired": "Interview invitation expired",
+        "interviewInvitationTimesNeeded": "Interview times needed"
       }
     },
     "esign": {
@@ -17392,7 +17412,11 @@
           "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only.",
           "criteriaPublished": "New scoring criteria are published for a job.",
           "evaluationReviewed": "Someone confirms or changes a verdict.",
-          "evaluationRunCompleted": "A re-evaluation run finishes."
+          "evaluationRunCompleted": "A re-evaluation run finishes.",
+          "interviewInvitationCreated": "A candidate was invited to book an interview.",
+          "interviewInvitationBooked": "A candidate booked a time.",
+          "interviewInvitationExpired": "An invitation lapsed without a booking.",
+          "interviewInvitationTimesNeeded": "The team must offer other times."
         }
       }
     },

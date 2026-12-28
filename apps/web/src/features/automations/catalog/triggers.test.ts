@@ -35,6 +35,9 @@ describe("triggers added after the split", () => {
       "candidate.tag_added",
       "candidate.tag_removed",
       "interview.no_show",
+      "interview_invitation.booked",
+      "interview_invitation.expired",
+      "interview_invitation.times_needed",
       "job.closed",
       "job.updated",
       "offer.created",
@@ -53,7 +56,10 @@ describe("triggers added after the split", () => {
     const sample = entry.sample!(records);
     // Ids added for the run are not part of the event itself.
     const own = { ...sample };
-    for (const key of ["candidateId", "applicationId", "jobId", "tagLabel"]) delete own[key];
+    // An invitation event is made of those ids.
+    if (!event.startsWith("interview_invitation.")) {
+      for (const key of ["candidateId", "applicationId", "jobId", "tagLabel"]) delete own[key];
+    }
     expect(() => assertDomainEventPayload(event as DomainEventName, own)).not.toThrow();
     for (const record of entry.provides) {
       expect(JSON.stringify(sample), record).toContain(records[record === "interview" ? "candidateId" : (`${record}Id` as "jobId")]!);

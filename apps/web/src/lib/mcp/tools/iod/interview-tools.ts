@@ -29,6 +29,10 @@ import {
 } from "./format";
 import { queryInterviewById, queryInterviews, queryScorecards } from "./queries";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
+import { SchedulingError } from "@/features/scheduling/access";
+import { createInvitation, listInvitations, revokeInvitation } from "@/features/scheduling/invitations";
+import type { InvitationView } from "@/features/scheduling/invitation-shared";
+import { listTemplates } from "@/features/scheduling/templates";
 
 const INTERVIEW_TYPES = ["screening", "culture_fit", "technical", "onsite", "final"] as const;
 const INTERVIEW_MODES = ["video", "phone", "onsite"] as const;
@@ -76,6 +80,40 @@ async function interviewAccessible(interviewId: string, permission: "interviews:
     throw new McpToolError("Interview not found.", "not_found");
   }
 }
+
+const INVITATION_ERRORS: Record<SchedulingError["code"], [string, ConstructorParameters<typeof McpToolError>[1]]> = {
+  forbidden: ["Managing interviews is required.", "forbidden"],
+  not_found: ["Not found.", "not_found"],
+  invalid: ["Those times or rules are not valid.", "invalid_input"],
+  invalid_people: ["The interview type names people who are no longer active.", "invalid_input"],
+  application_closed: ["This application no longer takes bookings.", "conflict"],
+  not_open: ["This invitation is no longer open.", "conflict"],
+  already_open: ["Another invitation of this type is already open.", "conflict"],
+  slot_taken: ["One of those times is no longer free.", "conflict"],
+};
+
+async function scheduling<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof SchedulingError) throw new McpToolError(...INVITATION_ERRORS[error.code]);
+    throw error;
+  }
+}
+
+/** Never the booking link: whatever a tool returns ends up in a transcript. */
+const serializeInvitation = (view: InvitationView) => ({
+  invitationId: view.id,
+  applicationId: view.applicationId,
+  candidateId: view.candidateId,
+  candidateName: view.candidateName,
+  jobTitle: view.jobTitle,
+  interview: view.rules.publicName ?? view.rules.type,
+  state: view.state,
+  startsAt: view.startsAt,
+  expiresAt: view.expiresAt,
+  candidateNote: view.note,
+});
 
 export const interviewTools = [
   defineMcpTool({
@@ -558,6 +596,99 @@ export const interviewTools = [
         scorecardId: mine?.id ?? null,
         url: appLink(ctx.appOrigin, `/dashboard/candidates/${input.candidateId}`),
       };
+    },
+  }),
+
+  defineMcpTool({
+    name: "interview_templates_list",
+    title: "List interview types",
+    description: "Interview types a candidate can be invited to book: id, name, length and mode.",
+    group: "interviews",
+    scope: "interviews:read",
+    permission: "interviews:manage",
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({}),
+    async run(_input, ctx) {
+      const templates = await scheduling(listTemplates({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }));
+      return {
+        interviewTypes: templates.map(({ id, name, rules }) => ({
+          templateId: id,
+          name,
+          durationMins: rules.durationMins,
+          mode: rules.mode,
+        })),
+      };
+    },
+  }),
+
+  defineMcpTool({
+    name: "interviews_invite_to_book",
+    title: "Invite to book an interview",
+    description:
+      "Email the candidate a link to choose their own interview time. An open invitation of the same type is not repeated. Contacts the candidate: confirm with the user first.",
+    group: "interviews",
+    scope: "interviews:write",
+    permission: operationPermission("interview.schedule"),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    input: z.object({
+      applicationId: idField("Application id", "candidates_get"),
+      templateId: idField("Interview type id", "interview_templates_list"),
+      offeredSlots: z.array(z.iso.datetime({ offset: true })).max(10).optional().describe("Offer only these start times."),
+      sendEmail: z.boolean().default(true).describe("False: the user shares the link from the candidate page."),
+    }),
+    async run(input, ctx) {
+      const { invitation, created, emailSent } = await scheduling(
+        createInvitation(
+          { workspaceId: ctx.workspaceId, actorUserId: ctx.userId },
+          {
+            applicationId: input.applicationId,
+            templateId: input.templateId,
+            offeredSlots: input.offeredSlots?.map((start) => ({ start, end: start })),
+            sendEmail: input.sendEmail,
+          },
+        ),
+      );
+      return {
+        ...serializeInvitation(invitation),
+        created,
+        emailSent,
+        url: candidateLink(ctx.appOrigin, invitation.candidateId),
+      };
+    },
+  }),
+
+  defineMcpTool({
+    name: "interview_invitations_list",
+    title: "List interview invitations",
+    description:
+      "Booking invitations, newest first, with their state: waiting, times_requested, booked, expired, revoked and others.",
+    group: "interviews",
+    scope: "interviews:read",
+    permission: "interviews:manage",
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      candidateId: z.string().optional().describe("Only this candidate."),
+      applicationId: z.string().optional().describe("Only this application."),
+    }),
+    async run(input, ctx) {
+      const views = await scheduling(listInvitations({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input));
+      return { invitations: views.slice(0, 50).map(serializeInvitation), total: views.length };
+    },
+  }),
+
+  defineMcpTool({
+    name: "interview_invitations_revoke",
+    title: "Withdraw an invitation",
+    description: "Stop a booking link from working. A booked interview is cancelled with the interview tools instead.",
+    group: "interviews",
+    scope: "interviews:write",
+    permission: operationPermission("interview.schedule"),
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    input: z.object({ invitationId: idField("Invitation id", "interview_invitations_list") }),
+    async run(input, ctx) {
+      return serializeInvitation(
+        await scheduling(revokeInvitation({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input.invitationId)),
+      );
     },
   }),
 ];

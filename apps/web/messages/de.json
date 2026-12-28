@@ -15736,6 +15736,21 @@
             "label": "Dokumentanfrage überfällig",
             "blurb": "Angeforderte Dokumente sind nicht rechtzeitig angekommen.",
             "phrase": "eine Dokumentanfrage überfällig ist"
+          },
+          "interviewInvitationBooked": {
+            "label": "Termin gebucht",
+            "blurb": "Eine Person bucht den Termin, zu dem sie eingeladen wurde.",
+            "phrase": "eine Person ein Interview bucht"
+          },
+          "interviewInvitationExpired": {
+            "label": "Einladung unbeantwortet",
+            "blurb": "Eine Buchungseinladung läuft ohne Buchung ab.",
+            "phrase": "eine Buchungseinladung abläuft"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "Kein Termin passt",
+            "blurb": "Eine Person sagt, dass keine Zeit passt, oder es ist keine mehr frei.",
+            "phrase": "andere Interviewzeiten nötig sind"
           }
         },
         "operators": {
@@ -16226,7 +16241,8 @@
           "triggerApplicationId": "Bewerbungs-ID aus dem Ereignis",
           "triggerToStageId": "Zielphase",
           "triggerToStageKind": "Art der Zielphase",
-          "triggerToStageName": "Name der Zielphase"
+          "triggerToStageName": "Name der Zielphase",
+          "applicationHasOpenInvitation": "Hat eine offene Buchungseinladung"
         }
       },
       "preview": {
@@ -16618,7 +16634,11 @@
         "candidateTagAdded": "Tag hinzugefügt",
         "candidateTagRemoved": "Tag entfernt",
         "evaluationReviewed": "Auswertung geprüft",
-        "evaluationRunCompleted": "Bewertungsdurchlauf abgeschlossen"
+        "evaluationRunCompleted": "Bewertungsdurchlauf abgeschlossen",
+        "interviewInvitationCreated": "Interview-Einladung versendet",
+        "interviewInvitationBooked": "Interviewtermin gebucht",
+        "interviewInvitationExpired": "Interview-Einladung abgelaufen",
+        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig"
       }
     },
     "esign": {
@@ -17392,7 +17412,11 @@
           "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs.",
           "criteriaPublished": "Neue Bewertungskriterien einer Stelle werden veröffentlicht.",
           "evaluationReviewed": "Jemand bestätigt oder ändert ein Urteil.",
-          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen."
+          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen.",
+          "interviewInvitationCreated": "Eine Person wurde eingeladen, ein Interview zu buchen.",
+          "interviewInvitationBooked": "Eine Person hat einen Termin gebucht.",
+          "interviewInvitationExpired": "Eine Einladung ist ohne Buchung abgelaufen.",
+          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten."
         }
       }
     },
