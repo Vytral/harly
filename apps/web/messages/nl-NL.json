@@ -2047,7 +2047,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Niet toegewezen",
       "hires": "{hired} van {openings}",
-      "hired": "{hired}/{openings} aangenomen"
+      "hired": "{hired}/{openings} aangenomen",
+      "tableLabel": "Vacatures",
+      "couldNotLoad": "Meer vacatures laden is niet gelukt. Probeer het opnieuw.",
+      "noMatchesDescription": "Probeer een andere zoekopdracht of verwijder een filter."
     },
     "list": {
       "title": "Vacatures",
@@ -11009,7 +11012,7 @@
         "settingsSaved": "Discord-instellingen opgeslagen",
         "couldNotDisconnect": "Kon niet worden ontkoppeld.",
         "disconnectedToast": "Discord-meldingen uitgeschakeld",
-        "sendTest": "Test versturen",
+        "sendTest": "Testbericht versturen",
         "save": "Opslaan",
         "disconnect": "Ontkoppelen"
       },
@@ -11075,8 +11078,6 @@
         "sendTestEmail": "Testmail versturen"
       },
       "esignConnectPanel": {
-        "connectionWorking": "De DocuSeal-verbinding werkt!",
-        "testFailed": "De DocuSeal-verbindingstest is mislukt.",
         "connected": "Verbonden",
         "notConnected": "Niet verbonden",
         "hideSettings": "Instellingen verbergen",
@@ -11084,9 +11085,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Het DocuSeal-API-token kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "instance": "Instantie",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "editionNote": "Voor verzenden vanuit Harly heb je DocuSeal Pro nodig. Met de open-source-editie slaagt de verbindingstest, maar mislukt het verzenden van aanbiedingen en documenten.",
         "webhook": "Webhook",
         "webhookInstructions": "Voeg in je DocuSeal-instantie onder Instellingen → Webhooks dit eindpunt toe voor de gebeurtenissen <code>form.completed</code>, <code>form.declined</code> en <code>submission.*</code>. De URL bevat alleen de werkruimteselector.",
@@ -11116,8 +11114,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda ontkoppeld",
         "disconnectFailed": "Kon niet worden ontkoppeld.",
-        "connectionWorking": "Verbinding werkt!",
-        "testFailed": "Verbindingstest mislukt.",
         "connected": "Verbonden",
         "disabled": "Uitgeschakeld",
         "notConnected": "Niet verbonden",
@@ -11130,9 +11126,6 @@
         "calendar": "Agenda",
         "primaryCalendar": "Primaire agenda",
         "notSelected": "Niet geselecteerd",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "outlookWrites": "Nieuwe gesprekken komen in de Outlook-agenda, zoals gekozen in de Outlook-instellingen. Google Agenda wordt nog wel gelezen voor bezette tijd."
       },
       "gcalConfigForm": {
@@ -11151,8 +11144,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet ontkoppeld",
         "disconnectFailed": "Kon niet worden ontkoppeld.",
-        "connectionWorking": "Verbinding werkt!",
-        "testFailed": "Verbindingstest mislukt.",
         "connected": "Verbonden",
         "disabled": "Uitgeschakeld",
         "notConnected": "Niet verbonden",
@@ -11165,9 +11156,6 @@
         "meet": "Meet",
         "ready": "Klaar",
         "notEnabled": "Niet ingeschakeld",
-        "status": "Status",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "description": "Meet maakt een videolink voor elk videogesprek dat via Google Agenda wordt ingepland. De agendakeuze staat op de kaart Google Agenda.",
         "disconnect": "Ontkoppelen",
         "manageCalendar": "Agenda beheren"
@@ -11496,7 +11484,10 @@
         "creating": "Aanmaken…",
         "memberAdded": "{name} toegevoegd. Deel het wachtwoord veilig.",
         "createMemberFailed": "Lid kan niet worden aangemaakt.",
-        "memberColumn": "Lid"
+        "memberColumn": "Lid",
+        "roleOf": "Rol van {name}",
+        "actionsColumn": "Acties",
+        "clearFilters": "Filters wissen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Zoek modellen of typ een ID…",
@@ -11516,19 +11507,14 @@
         "notConnected": "Niet verbonden",
         "disconnectFailed": "Verbinding verbreken mislukt.",
         "disconnected": "Microsoft Teams losgekoppeld",
-        "connectionWorking": "Verbinding werkt!",
-        "connectionFailed": "Verbindingstest mislukt.",
         "hideSettings": "Instellingen verbergen",
         "manage": "Beheren",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Inloggegevens niet ingesteld",
         "credentialsHint": "Stel <code>MICROSOFT_CLIENT_ID</code> en <code>MICROSOFT_CLIENT_SECRET</code> in op de server om Microsoft Teams in te schakelen.",
         "accountLabel": "Account",
-        "statusLabel": "Status",
         "ready": "Gereed",
         "notEnabled": "Niet ingeschakeld",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "teamsDescription": "Teams maakt een vergaderlink aan voor elk videointerview dat via Outlook is ingepland. Agendaselectie staat op de Outlook-kaart.",
         "disconnect": "Verbinding verbreken",
         "manageCalendar": "Agenda beheren"
@@ -11588,7 +11574,7 @@
           "enableTitle": "Inschakelen",
           "enableDescription": "Als dit uit staat, worden er geen meldingen verstuurd.",
           "disconnect": "Ontkoppelen",
-          "sendTest": "Testbericht versturen",
+          "sendTest": "Testmail versturen",
           "writeTitle": "Gesprekken in deze agenda zetten",
           "writeDescription": "Harly maakt, verplaatst en verwijdert hier de afspraak van elk gesprek, en Outlook nodigt de deelnemers uit.",
           "writeInsteadOfGoogle": "Google Agenda is ook gekoppeld. Zolang dit aan staat, komen nieuwe gesprekken hier en niet in Google. Afspraken die al in Google staan, blijven daar.",
@@ -11923,8 +11909,6 @@
         "couldNotSave": "Kon niet opslaan.",
         "couldNotDisconnect": "Kon de verbinding niet verbreken.",
         "disconnected": "Zoom-verbinding verbroken",
-        "connectionWorking": "Zoom-verbinding werkt",
-        "connectionTestFailed": "Zoom-verbindingstest mislukt.",
         "connected": "Verbonden",
         "notConnected": "Niet verbonden",
         "manage": "Beheren",
@@ -11934,8 +11918,6 @@
         "account": "Account",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoomprofiel",
-        "testing": "Testen…",
-        "testConnection": "Verbinding testen",
         "disconnectZoom": "Zoom loskoppelen",
         "manageZoom": "Zoom beheren",
         "savedCredentialsDescription": "Je inloggegevens zijn opgeslagen. Klik op Verbinden om Zoom te autoriseren, of plak nieuwe gegevens om ze te vervangen.",

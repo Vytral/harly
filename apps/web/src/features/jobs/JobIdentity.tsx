@@ -19,14 +19,14 @@ export function JobIdentity({
   const t = useTranslations("jobs.identity");
   const format = useFormatter();
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex min-w-0 items-center gap-3">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
         <Briefcase className="size-4" />
       </span>
       <span className="min-w-0">
         <span
           className={cn(
-            "block truncate text-[14.5px] font-medium",
+            "block truncate text-[14.5px] font-medium max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]",
             muted
               ? "text-soft-ink"
               : "text-near-ink group-hover:underline group-hover:underline-offset-4",
@@ -34,7 +34,7 @@ export function JobIdentity({
         >
           {title}
         </span>
-        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-soft-ink">
+        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
           {deletedAt ? (
             <>{t("deleted", { time: format.relativeTime(deletedAt) })}</>
           ) : location ? (

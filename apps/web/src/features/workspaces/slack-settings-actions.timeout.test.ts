@@ -16,6 +16,7 @@ vi.mock("@slack/web-api", async (importOriginal) => {
   }
   return { ...actual, WebClient: LocalWebClient };
 });
+vi.mock("@/features/integrations/send-test-limit", () => ({ testLimitMessage: async () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@harly/db", () => ({ db: {}, slackDeliveries: {}, workspaceSettings: {} }));
 vi.mock("@/features/workspaces/permissions-server", () => ({
