@@ -120,7 +120,7 @@ export const commandDetails: Record<string, CommandDetail> = {
   },
   downgrade: {
     flags: [["--yes", "Skip the confirmation before prepare"]],
-    examples: ["harly downgrade check", "harly downgrade prepare", "harly update --to 0.6.5"],
+    examples: ["harly downgrade check", "harly downgrade prepare", "harly update --to 0.6.6"],
     note: "Needed only to go from 0.7 back to 0.6. prepare backs up, stops Harly and holds what 0.6 cannot handle; restore puts it back. Upgrading to 0.7 again restores it by itself.",
   },
   updater: { examples: [] },

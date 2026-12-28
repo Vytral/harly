@@ -62,6 +62,8 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 #### Before going back to 0.6
 
 - **Do not only change the image.** While 0.7 is still running, use `harly downgrade check` and `harly downgrade prepare`, or **Settings → Updates → Going back to 0.6** on managed platforms. `harly downgrade restore` and `discard` are also available, and upgrading again restores what was held. [Full steps](https://docs.harly.dev/self-hosting/operations#going-back-from-0-7-to-0-6).
+- Go back to **0.6.6**, not to an earlier 0.6, which lacks its security fixes.
+- Send the rejections that are still waiting: 0.6 stops reminding those candidates of their interviews, which could give the decision away.
 - Pause integrations that send `notifyCandidate: false`: 0.6 ignores the field and could email candidates.
 - Preparing also switches off the stage emails that "Never send" was stopping.
 - Unsubscribe webhook endpoints from the new events and disable automations that use new triggers. Links sent to candidates by 0.7 stop working on 0.6.

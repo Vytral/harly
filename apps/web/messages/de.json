@@ -11513,8 +11513,8 @@
       },
       "downgradeCard": {
         "title": "Zurück zu 0.6",
-        "description": "Bereite die Daten vor, bevor du eine 0.6-Version installierst. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
-        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt die ältere Version oder mach die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "description": "Bereite die Daten vor, bevor du 0.6.6 installierst, die 0.6-Version mit den Sicherheitskorrekturen. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
+        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt 0.6.6 oder mach die Vorbereitung rückgängig, um bei dieser Version zu bleiben.",
         "nothingToChange": "Es würde sich nichts ändern. Die Daten passen bereits zu 0.6.",
         "check": "Änderungen prüfen",
         "prepare": "Für 0.6 vorbereiten",
