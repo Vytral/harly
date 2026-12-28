@@ -385,6 +385,43 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
     expect(await runsOf(workflow)).toHaveLength(1);
   }, 60_000);
 
+  it("two interviews one run cancels start another automation twice", async () => {
+    const made = await db
+      .insert(interviews)
+      .values(
+        ["First", "Second"].map((title, index) => ({
+          workspaceId: fx.workspaceId,
+          applicationId: fx.applicationId,
+          candidateId: fx.candidateId,
+          jobId: fx.jobId,
+          title,
+          scheduledAt: new Date(Date.now() + (index + 2) * DAY),
+        })),
+      )
+      .returning({ id: interviews.id });
+    const canceller = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("application.hired", [
+        actionStep("cancel_interview", { interviewId: made[0]!.id }),
+        actionStep("cancel_interview", { interviewId: made[1]!.id }, "second"),
+      ]),
+    );
+    const follower = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("interview.canceled", [actionStep("create_task", { title: "Tell the panel" })]),
+    );
+    const { dispatchWorkflowEvent } = await import("@/features/automations/dispatch");
+    await dispatchWorkflowEvent(fx.workspaceId, "application.hired", {
+      application: { id: fx.applicationId },
+      candidate: { id: fx.candidateId },
+    });
+    await work(canceller);
+    await work(follower);
+    expect(await runsOf(follower)).toHaveLength(2);
+  }, 60_000);
+
   it("automation.run_failed: its webhook names the run behind it", async () => {
     await db.insert(webhookEndpoints).values({
       workspaceId: fx.workspaceId,

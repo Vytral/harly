@@ -446,10 +446,11 @@ export async function dispatchWorkflowEvent(
     // outbox retries instead of creating a run while loop detection is blind.
     let reentrant: boolean;
     try {
-      // An event raised after the run is its own occasion: one run per event,
-      // which the unique index holds, and the chain guard above.
+      // Anything but what a run emits while running is its own occasion, such as
+      // each interview a run cancels: one run per event, which the unique index
+      // holds, and the chain guard above.
       reentrant = chainRunId
-        ? !(entry?.raised === "after-run" && sourceEventId) && await hasChildRun(
+        ? !(raised !== "during-run" && sourceEventId) && await hasChildRun(
             workspaceId,
             workflow.id,
             triggerEvent,
