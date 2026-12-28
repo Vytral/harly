@@ -4741,7 +4741,33 @@
         "browseTemplates": "Explorar plantillas",
         "deadCondition": "Tiene una condición que no puede funcionar tal como está. Ábrela para corregirla."
       },
+      "RunAs": {
+        "gone": "La persona como la que se ejecuta ya no está o está suspendida. Sus ejecuciones fallarán.",
+        "cannot": "La persona como la que se ejecuta ya no puede hacer algunos de sus pasos. Esas ejecuciones fallarán.",
+        "runsAs": "Se ejecuta como {name}",
+        "runsAsFormer": "Se ejecuta como alguien que ya no está",
+        "change": "Cambiar",
+        "title": "Como quién se ejecuta «{name}»",
+        "description": "Sus pasos tienen los permisos y el alcance de rol de esta persona. Las ejecuciones ya iniciadas mantienen a la anterior.",
+        "member": "Miembro",
+        "choose": "Elige un miembro",
+        "cancel": "Cancelar",
+        "confirm": "Cambiar",
+        "changed": "Ahora se ejecuta como la persona elegida.",
+        "failed": "No se pudo cambiar."
+      },
+      "AdvancedLimits": {
+        "title": "Avanzado: límites",
+        "maxRunsPerMinute": "Ejecuciones por minuto",
+        "maxExternalActionsPerMinute": "Mensajes y llamadas a otros servicios por minuto",
+        "circuitBreakerThreshold": "Fallos seguidos antes de frenar ejecuciones nuevas",
+        "circuitBreakerCooldownSeconds": "Segundos que espera entonces",
+        "ceiling": "El espacio de trabajo permite hasta {value}.",
+        "loosening": "Aflojar un límite devuelve la automatización a borrador hasta que se apruebe y publique de nuevo."
+      },
       "PendingApprovalsPanel": {
+        "pageTitle": "Aprobaciones",
+        "nothingWaiting": "No hay nada esperando tu aprobación.",
         "needsApproval": "Necesita tu aprobación",
         "approvalUpdates": "Novedades de aprobación",
         "pausedUntilDecision": "Estos flujos están en pausa hasta que un compañero con permiso tome una decisión.",
@@ -17428,6 +17454,26 @@
         "title": "Hay que reconectar {integration, select, email {Envío de correo} mailbox {Buzón} ai {Proveedor de IA} captcha {Protección contra bots} other {{name}}}",
         "body": "Harly ya no puede iniciar sesión. Reconéctalo en Ajustes."
       },
+      "automationFailing": {
+        "title": "«{name}» sigue fallando",
+        "body": "Mira qué falló en Automatizaciones. Sigue activada."
+      },
+      "automationUncertain": {
+        "title": "Revisa una ejecución de «{name}»",
+        "body": "Un paso puede haberse hecho o no. Confirma qué pasó."
+      },
+      "automationApprovalRequested": {
+        "title": "«{name}» espera tu aprobación",
+        "body": "Continuará cuando decidas."
+      },
+      "automationApprovalExpiring": {
+        "title": "Una aprobación de «{name}» vence pronto",
+        "body": "Decide antes de que venza."
+      },
+      "automationApprovalStuck": {
+        "title": "Nadie puede aprobar una ejecución de «{name}»",
+        "body": "Las personas elegidas ya no están o no pueden abrir el registro. Elige otras."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Envío de correo} mailbox {Buzón} ai {Proveedor de IA} captcha {Protección contra bots} other {{name}}} está fallando",
         "body": "Los últimos intentos de Harly no funcionaron. Mira en Ajustes qué hacer."
@@ -17671,6 +17717,15 @@
         "replayCreateFailed": "No se pudo crear la repetición.",
         "replayEvidenceFailed": "No se pudo copiar la evidencia de la repetición.",
         "stepIndexOutOfRange": "Ese paso no forma parte de la definición del flujo."
+      },
+      "runAs": {
+        "notFound": "No se encontró la automatización.",
+        "notAllowed": "Necesitas permiso para gestionar automatizaciones.",
+        "notActive": "Elige un miembro activo de este espacio de trabajo.",
+        "newOwnerLacks": "Esa persona no puede hacer todo lo que hace esta automatización ({what}).",
+        "youLack": "Solo puedes traspasar una automatización cuyos pasos podrías ejecutar tú ({what}).",
+        "widerScope": "Esa persona ve más registros que tú, así que no puedes traspasarle esta automatización.",
+        "publishBeyondYou": "Esta automatización se ejecuta como otra persona, y quien escribió, aprobó o publica este cambio no puede hacer lo que hace. Pide que la apruebe alguien que sí pueda o cambia como quién se ejecuta."
       },
       "definitionService": {
         "eraseRetentionRequired": "La eliminación automática de datos de candidatos requiere que la retención de datos del espacio de trabajo esté activada en la configuración. Activa la retención o usa require_approval con un paso de aprobación en todas las rutas.",

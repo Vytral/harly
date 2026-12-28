@@ -42,6 +42,7 @@ const PAGE_GUARD_CALLS = [
 const GUARD_ALLOWLIST: Record<string, string> = {
   "page.tsx:dashboard/(home)": "Home is open to every member; each widget gates on its own permission and scope (features/dashboard/widgets.ts).",
   "page.tsx:dashboard/notifications": "Shows only the caller's own notices; the reader judges each one against what they may still open (features/notifications/access.ts).",
+  "page.tsx:dashboard/approvals": "An approver needs no permission: lists only the steps naming the caller, on records they can open (features/automations/data.ts).",
   "page.tsx:account": "Shows only the caller's own profile, sessions and passkeys.",
   "page.tsx:dashboard/replies": "Redirect only; renders nothing. The target page is guarded.",
   "page.tsx:dashboard/document-templates": "Redirect only; renders nothing. The target page is guarded.",

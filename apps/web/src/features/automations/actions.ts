@@ -3,6 +3,7 @@
 import { translateIssueMessage } from "./definition/issues";
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+import { getWorkspaceContext } from "@/features/workspaces/context";
 
 import { ApiError } from "@harly/api";
 
@@ -84,6 +85,7 @@ import { createLogger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/audit-log";
 import { AUTOMATIONS_ENABLED } from "./status";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { transferWorkflowOwner } from "./run-as";
 
 const log = createLogger("automations");
 
@@ -403,16 +405,24 @@ export async function resolveRunApprovalAction(input: {
 }): Promise<AutomationsActionResult> {
   const t = await getTranslations("server.automations.actions");
   try {
-    const { organization, user } = await requireAutomationsMutationPermission();
+    // Being a listed approver is enough: no `automations:manage` (decision D5).
+    // The resolver checks membership, the list and access to the record.
+    assertNotDemo();
+    await assertAutomationsEnabled();
+    const { organization, user } = await getWorkspaceContext();
     await assertRunInScope(await resolveSearchActor(), input.runId);
+    let recorded = false;
     const count = await resolveWorkflowApproval({
       workspaceId: organization.id,
       actorId: user.id,
       runId: input.runId,
       nodeId: input.nodeId,
       decision: input.decision,
+      onRecorded: () => {
+        recorded = true;
+      },
     });
-    if (count === 0)
+    if (count === 0 && !recorded)
       return {
         ok: false,
         error: t("approvalNotAssigned"),
@@ -426,12 +436,54 @@ export async function resolveRunApprovalAction(input: {
       metadata: { nodeId: input.nodeId },
     });
     revalidatePath(AUTOMATIONS_PATH);
+    revalidatePath("/dashboard/approvals");
     return { ok: true };
   } catch (error) {
     return {
       ok: false,
       error: errorMessage(error, t("resolveApprovalFailed")),
     };
+  }
+}
+
+/** The workspace caps an automation's own limits cannot exceed. */
+export async function getAutomationCeilingsAction() {
+  try {
+    const { organization } = await requireAutomationsPermission();
+    const policy = await getWorkspaceAutomationPolicy(organization.id);
+    return { ok: true, ceilings: { runs: policy.maxRunsPerMinute, external: policy.maxExternalActionsPerMinute } };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Change who an automation runs as; `run-as.ts` decides who may. */
+export async function transferWorkflowOwnerAction(
+  id: string,
+  userId: string,
+): Promise<AutomationsActionResult> {
+  const t = await getTranslations("server.automations.actions");
+  try {
+    const { organization, user } = await requireAutomationsMutationPermission();
+    const result = await transferWorkflowOwner({
+      workspaceId: organization.id,
+      id,
+      actorId: user.id,
+      newOwnerId: userId,
+    });
+    await logAuditEvent({
+      workspaceId: organization.id,
+      actorId: user.id,
+      action: "automation.run_as_changed",
+      resourceType: "workflow",
+      resourceId: id,
+      severity: "warning",
+      metadata: { from: result.previousOwnerId, to: userId, version: result.version },
+    });
+    revalidatePath(AUTOMATIONS_PATH);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, t("updateFailed")) };
   }
 }
 

@@ -14,8 +14,11 @@ import type { PendingWorkflowApproval } from "./data";
 
 export function PendingApprovalsPanel({
   initialApprovals,
+  canManage = true,
 }: {
   initialApprovals: PendingWorkflowApproval[];
+  /** Whether the automation itself may be opened from here. */
+  canManage?: boolean;
 }) {
   const t = useTranslations("features.automations.PendingApprovalsPanel");
   const [approvals, setApprovals] = useState(initialApprovals);
@@ -54,6 +57,7 @@ export function PendingApprovalsPanel({
           <ApprovalRow
             key={`${approval.runId}:${approval.nodeId}`}
             approval={approval}
+            canManage={canManage}
             onResolved={() => setApprovals((current) => current.filter((item) => item.runId !== approval.runId || item.nodeId !== approval.nodeId))}
           />
           ))}
@@ -72,6 +76,7 @@ export function PendingApprovalsPanel({
               key={`${approval.runId}:${approval.nodeId}`}
               approval={approval}
               expired
+              canManage={canManage}
               onResolved={() => setApprovals((current) => current.filter((item) => item.runId !== approval.runId || item.nodeId !== approval.nodeId))}
             />
           ))}
@@ -84,10 +89,12 @@ export function PendingApprovalsPanel({
 function ApprovalRow({
   approval,
   expired = false,
+  canManage,
   onResolved,
 }: {
   approval: PendingWorkflowApproval;
   expired?: boolean;
+  canManage: boolean;
   onResolved: () => void;
 }) {
   const t = useTranslations("features.automations.PendingApprovalsPanel");
@@ -113,9 +120,13 @@ function ApprovalRow({
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <Link href={`/dashboard/automations/${approval.workflowId}`} className="truncate text-sm font-semibold text-near-ink hover:underline">
-          {approval.workflowName}
-        </Link>
+        {canManage ? (
+          <Link href={`/dashboard/automations/${approval.workflowId}`} className="truncate text-sm font-semibold text-near-ink hover:underline">
+            {approval.workflowName}
+          </Link>
+        ) : (
+          <p className="truncate text-sm font-semibold text-near-ink">{approval.workflowName}</p>
+        )}
         <p className="mt-0.5 text-xs text-soft-ink">
           {approval.candidateName
             ? t.rich("rowMetaWithCandidate", {
@@ -139,7 +150,7 @@ function ApprovalRow({
       </div>
       <div className="flex items-center gap-2">
         {approval.deadlineAt && (
-          <span className={cn("hidden text-[11px] md:inline", expired ? "font-medium text-danger-rust" : "text-soft-ink")}>
+          <span className={cn("text-[11px]", expired ? "font-medium text-danger-rust" : "text-soft-ink")}>
             {t.rich(expired ? "expiredDeadline" : "dueDeadline", {
               when: (chunks) => (
                 <>

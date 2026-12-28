@@ -4741,7 +4741,33 @@
         "browseTemplates": "Parcourir les modèles",
         "deadCondition": "Contient une condition qui ne peut pas fonctionner telle quelle. Ouvrez-la pour la corriger."
       },
+      "RunAs": {
+        "gone": "Le membre au nom duquel elle s'exécute est parti ou suspendu. Ses exécutions vont échouer.",
+        "cannot": "Le membre au nom duquel elle s'exécute ne peut plus faire certaines de ses étapes. Ces exécutions vont échouer.",
+        "runsAs": "S'exécute au nom de {name}",
+        "runsAsFormer": "S'exécute au nom d'un ancien membre",
+        "change": "Modifier",
+        "title": "Au nom de qui « {name} » s'exécute",
+        "description": "Ses étapes ont les permissions et le périmètre de rôle de ce membre. Les exécutions déjà lancées gardent le précédent.",
+        "member": "Membre",
+        "choose": "Choisis un membre",
+        "cancel": "Annuler",
+        "confirm": "Modifier",
+        "changed": "Elle s'exécute désormais au nom du membre choisi.",
+        "failed": "La modification a échoué."
+      },
+      "AdvancedLimits": {
+        "title": "Avancé : limites",
+        "maxRunsPerMinute": "Exécutions par minute",
+        "maxExternalActionsPerMinute": "Messages et appels à d'autres services par minute",
+        "circuitBreakerThreshold": "Échecs d'affilée avant de suspendre les nouvelles exécutions",
+        "circuitBreakerCooldownSeconds": "Secondes d'attente ensuite",
+        "ceiling": "L'espace de travail autorise jusqu'à {value}.",
+        "loosening": "Assouplir une limite remet l'automatisation en brouillon jusqu'à ce qu'elle soit de nouveau approuvée et publiée."
+      },
       "PendingApprovalsPanel": {
+        "pageTitle": "Approbations",
+        "nothingWaiting": "Rien n'attend ton approbation.",
         "needsApproval": "En attente de votre approbation",
         "approvalUpdates": "Mises à jour des approbations",
         "pausedUntilDecision": "Ces workflows restent en pause jusqu’à ce qu’un membre autorisé prenne une décision.",
@@ -17428,6 +17454,26 @@
         "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : à reconnecter",
         "body": "Harly ne peut plus se connecter. Reconnectez-le dans les paramètres."
       },
+      "automationFailing": {
+        "title": "« {name} » échoue sans arrêt",
+        "body": "Regarde dans les automatisations ce qui a échoué. Elle est toujours active."
+      },
+      "automationUncertain": {
+        "title": "Vérifie une exécution de « {name} »",
+        "body": "Une étape a peut-être eu lieu, peut-être pas. Confirme ce qui s'est passé."
+      },
+      "automationApprovalRequested": {
+        "title": "« {name} » attend ton approbation",
+        "body": "Elle continuera dès que tu auras décidé."
+      },
+      "automationApprovalExpiring": {
+        "title": "Une approbation de « {name} » expire bientôt",
+        "body": "Décide avant son expiration."
+      },
+      "automationApprovalStuck": {
+        "title": "Personne ne peut approuver une exécution de « {name} »",
+        "body": "Les personnes choisies sont parties ou ne peuvent pas ouvrir la fiche. Choisis-en d'autres."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Envoi d’e-mails} mailbox {Boîte mail} ai {Fournisseur d’IA} captcha {Protection anti-robots} other {{name}}} : en échec",
         "body": "Les dernières tentatives de Harly ont échoué. Voyez quoi faire dans les paramètres."
@@ -17671,6 +17717,15 @@
         "replayCreateFailed": "Le rejeu n’a pas pu être créé.",
         "replayEvidenceFailed": "Les éléments du rejeu n’ont pas pu être copiés.",
         "stepIndexOutOfRange": "Cette étape ne fait pas partie de la définition du workflow."
+      },
+      "runAs": {
+        "notFound": "Automatisation introuvable.",
+        "notAllowed": "Il te faut l'autorisation de gérer les automatisations.",
+        "notActive": "Choisis un membre actif de cet espace de travail.",
+        "newOwnerLacks": "Ce membre ne peut pas faire tout ce que fait cette automatisation ({what}).",
+        "youLack": "Tu ne peux transmettre qu'une automatisation dont tu pourrais exécuter les étapes ({what}).",
+        "widerScope": "Ce membre voit plus de fiches que toi, tu ne peux donc pas lui transmettre cette automatisation.",
+        "publishBeyondYou": "Cette automatisation s'exécute au nom d'un autre membre, et aucune des personnes qui ont écrit, approuvé ou publient ce changement ne peut faire ce qu'elle fait. Demande l'approbation de quelqu'un qui le peut, ou change au nom de qui elle s'exécute."
       },
       "definitionService": {
         "eraseRetentionRequired": "L’effacement automatique des données candidats nécessite d’activer la conservation des données de l’espace de travail dans les paramètres. Activez la conservation, ou utilisez require_approval avec une étape d’approbation sur chaque chemin.",

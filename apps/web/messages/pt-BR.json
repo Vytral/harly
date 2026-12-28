@@ -4741,7 +4741,33 @@
         "browseTemplates": "Ver modelos",
         "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir."
       },
+      "RunAs": {
+        "gone": "A pessoa como quem ela é executada saiu ou está suspensa. As execuções vão falhar.",
+        "cannot": "A pessoa como quem ela é executada já não pode fazer algumas etapas. Essas execuções vão falhar.",
+        "runsAs": "Executada como {name}",
+        "runsAsFormer": "Executada como um ex-membro",
+        "change": "Alterar",
+        "title": "Como quem “{name}” é executada",
+        "description": "As etapas têm as permissões e o alcance de função dessa pessoa. Execuções já iniciadas mantêm a anterior.",
+        "member": "Membro",
+        "choose": "Escolha um membro",
+        "cancel": "Cancelar",
+        "confirm": "Alterar",
+        "changed": "Agora ela é executada como a pessoa escolhida.",
+        "failed": "Não foi possível alterar."
+      },
+      "AdvancedLimits": {
+        "title": "Avançado: limites",
+        "maxRunsPerMinute": "Execuções por minuto",
+        "maxExternalActionsPerMinute": "Mensagens e chamadas a outros serviços por minuto",
+        "circuitBreakerThreshold": "Falhas seguidas antes de pausar novas execuções",
+        "circuitBreakerCooldownSeconds": "Segundos que ela então espera",
+        "ceiling": "O workspace permite até {value}.",
+        "loosening": "Afrouxar um limite volta a automação para rascunho até ser aprovada e publicada de novo."
+      },
       "PendingApprovalsPanel": {
+        "pageTitle": "Aprovações",
+        "nothingWaiting": "Nada está esperando sua aprovação.",
         "needsApproval": "Precisa da sua aprovação",
         "approvalUpdates": "Atualizações de aprovação",
         "pausedUntilDecision": "Estes fluxos ficam pausados até que um integrante elegível tome uma decisão.",
@@ -17428,6 +17454,26 @@
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
         "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
       },
+      "automationFailing": {
+        "title": "“{name}” continua falhando",
+        "body": "Veja em Automações o que falhou. Ela continua ativada."
+      },
+      "automationUncertain": {
+        "title": "Confira uma execução de “{name}”",
+        "body": "Uma etapa pode ter acontecido ou não. Confirme o que houve."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” está esperando sua aprovação",
+        "body": "Ela continua assim que você decidir."
+      },
+      "automationApprovalExpiring": {
+        "title": "Uma aprovação de “{name}” vence em breve",
+        "body": "Decida antes que vença."
+      },
+      "automationApprovalStuck": {
+        "title": "Ninguém pode aprovar uma execução de “{name}”",
+        "body": "As pessoas escolhidas saíram ou não podem abrir o registro. Escolha outras."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} está falhando",
         "body": "As últimas tentativas do Harly não funcionaram. Veja em Configurações o que fazer."
@@ -17671,6 +17717,15 @@
         "replayCreateFailed": "Não foi possível criar a reprodução.",
         "replayEvidenceFailed": "Não foi possível copiar as evidências da reprodução.",
         "stepIndexOutOfRange": "Essa etapa não faz parte da definição da automação."
+      },
+      "runAs": {
+        "notFound": "Automação não encontrada.",
+        "notAllowed": "Você precisa de permissão para gerenciar automações.",
+        "notActive": "Escolha um membro ativo deste workspace.",
+        "newOwnerLacks": "Essa pessoa não pode fazer tudo o que esta automação faz ({what}).",
+        "youLack": "Você só pode transferir uma automação cujas etapas você mesmo poderia executar ({what}).",
+        "widerScope": "Essa pessoa vê mais registros do que você, por isso você não pode transferir esta automação para ela.",
+        "publishBeyondYou": "Esta automação é executada como outra pessoa, e ninguém que escreveu, aprovou ou está publicando esta mudança pode fazer o que ela faz. Peça a aprovação de alguém que possa ou mude como quem ela é executada."
       },
       "definitionService": {
         "eraseRetentionRequired": "A exclusão automática de dados de candidatos exige que a retenção de dados do espaço de trabalho esteja ativada nas configurações. Ative a retenção ou use require_approval com uma etapa de aprovação em todos os caminhos.",
