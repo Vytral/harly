@@ -8655,7 +8655,9 @@
           "archivedSkipped": "{archived} arquivados, {skipped} ignorados (retenção legal)"
         },
         "moreActions": "Mais ações",
-        "ownerLabel": "Responsável: {name}"
+        "ownerLabel": "Responsável: {name}",
+        "loadMore": "Carregar mais",
+        "couldNotLoad": "Não foi possível carregar mais documentos."
       },
       "documentsWorkspaceTabs": {
         "label": "Espaço de documentos",

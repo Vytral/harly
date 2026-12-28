@@ -8820,7 +8820,9 @@
           "archivedSkipped": "{archived} archived, {skipped} skipped (legal hold)"
         },
         "moreActions": "More actions",
-        "ownerLabel": "Owner: {name}"
+        "ownerLabel": "Owner: {name}",
+        "loadMore": "Load more",
+        "couldNotLoad": "Could not load more documents."
       },
       "documentsWorkspaceTabs": {
         "label": "Documents workspace",

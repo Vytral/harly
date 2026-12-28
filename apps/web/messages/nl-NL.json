@@ -8655,7 +8655,9 @@
           "archivedSkipped": "{archived} gearchiveerd, {skipped} overgeslagen (juridische bewaring)"
         },
         "moreActions": "Meer acties",
-        "ownerLabel": "Eigenaar: {name}"
+        "ownerLabel": "Eigenaar: {name}",
+        "loadMore": "Meer laden",
+        "couldNotLoad": "Er konden niet meer documenten worden geladen."
       },
       "documentsWorkspaceTabs": {
         "label": "Documentenwerkruimte",

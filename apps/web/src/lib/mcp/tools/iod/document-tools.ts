@@ -31,7 +31,8 @@ import {
   setDocumentStatus,
   voidDocumentSignature,
 } from "@/features/documents/actions";
-import { getDocumentAccess, getDocumentDetail, getDocumentHubData } from "@/features/documents/data";
+import { getDocumentAccess, getDocumentDetail, listDocumentCategories } from "@/features/documents/data";
+import { searchDocuments } from "@/features/documents/list";
 import {
   getDocumentSignatureTimeline,
   remindDocumentSigner,
@@ -234,19 +235,9 @@ export const documentTools = [
       ...paginationInput,
     }),
     async run(input, ctx) {
-      const hub = await getDocumentHubData();
-      const needle = input.query?.toLowerCase();
-      const matches = hub.documents.filter(
-        (doc) =>
-          (!needle || doc.name.toLowerCase().includes(needle) || doc.originalName.toLowerCase().includes(needle)) &&
-          (!input.candidateId || doc.candidateIds.includes(input.candidateId)) &&
-          (!input.jobId || doc.jobIds.includes(input.jobId)) &&
-          (!input.status || doc.status === input.status) &&
-          (!input.signatureStatus || doc.signatureStatus === input.signatureStatus) &&
-          (!input.categoryId || doc.category?.id === input.categoryId),
-      );
       const limit = clampLimit(input.limit);
-      const page = paginate(matches.slice(input.offset, input.offset + limit + 1), limit, input.offset);
+      const found = await searchDocuments({ ...input, limit: limit + 1, offset: input.offset });
+      const page = paginate(found, limit, input.offset);
       return { documents: page.items.map((doc) => serializeDocument(doc, ctx.appOrigin)), pagination: page.pagination };
     },
   }),
@@ -480,8 +471,8 @@ export const documentTools = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({}),
     async run() {
-      const hub = await getDocumentHubData();
-      return { categories: hub.categories.map((c) => ({ id: c.id, name: c.name, active: c.active })) };
+      const categories = await listDocumentCategories();
+      return { categories: categories.map((c) => ({ id: c.id, name: c.name, active: c.active })) };
     },
   }),
 

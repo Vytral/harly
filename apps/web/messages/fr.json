@@ -8655,7 +8655,9 @@
           "archivedSkipped": "{archived} archivé(s), {skipped} ignoré(s) (conservation légale)"
         },
         "moreActions": "Plus d’actions",
-        "ownerLabel": "Propriétaire : {name}"
+        "ownerLabel": "Propriétaire : {name}",
+        "loadMore": "Charger plus",
+        "couldNotLoad": "Impossible de charger d’autres documents."
       },
       "documentsWorkspaceTabs": {
         "label": "Espace documents",

@@ -8655,7 +8655,9 @@
           "archivedSkipped": "{archived} archiviert, {skipped} übersprungen (Rechtssperre)"
         },
         "moreActions": "Weitere Aktionen",
-        "ownerLabel": "Verantwortlich: {name}"
+        "ownerLabel": "Verantwortlich: {name}",
+        "loadMore": "Mehr laden",
+        "couldNotLoad": "Weitere Dokumente konnten nicht geladen werden."
       },
       "documentsWorkspaceTabs": {
         "label": "Dokumente-Arbeitsbereich",
