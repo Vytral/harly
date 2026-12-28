@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readingKeyOfFile, UNREADABLE } from "@/lib/resume/reading-status";
+import { readingKeyOfFile } from "@/lib/resume/reading-status";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
