@@ -55,7 +55,7 @@ test("a member without a password adds a passkey and continues the onboarding", 
       deviceType: "singleDevice",
       backedUp: false,
     });
-    await page.goto(`${E2E_RUNTIME_URL}/dashboard`);
+    await page.goto(`${E2E_RUNTIME_URL}/setup-2fa`);
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByLabel("Your role")).toBeVisible();
   } finally {

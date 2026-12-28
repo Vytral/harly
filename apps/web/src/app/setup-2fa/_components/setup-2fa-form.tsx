@@ -29,7 +29,7 @@ function currentIssuer(): string | undefined {
   return window.location.hostname || undefined;
 }
 
-export function Setup2FAForm() {
+export function Setup2FAForm({ destination }: { destination: "/dashboard" | "/onboarding" }) {
   const errorText = useTranslations("accessAuthErrors");
   const t = useTranslations("accessTwoFactor");
   const [step, setStep] = useState<Step>("password");
@@ -116,7 +116,7 @@ export function Setup2FAForm() {
           size="lg"
           onClick={() => {
             // A full load: the router may still hold the redirect that led here.
-            window.location.replace("/dashboard");
+            window.location.replace(destination);
           }}
         >
           {t("dashboard")}
