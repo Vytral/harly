@@ -16,14 +16,14 @@
     "./derive-subkey": "./src/derive-subkey.ts"
   },
   "dependencies": {
-    "@better-auth/sso": "^1.7.29",
+    "@better-auth/sso": "^1.7.32",
     "@harly/config": "workspace:*",
     "@harly/db": "workspace:*",
     "@harly/emails": "workspace:*",
-    "better-auth": "^1.7.29",
+    "better-auth": "^1.7.32",
     "drizzle-orm": "0.45.4",
-    "fast-xml-parser": "5.12.1",
-    "resend": "^6.41.0"
+    "fast-xml-parser": "5.12.2",
+    "resend": "^6.50.0"
   },
   "scripts": {
     "test": "vitest run"
