@@ -13,6 +13,7 @@ import {
 } from "@/features/candidates/deletion-jobs";
 import { linkOutboxBacklog } from "@/features/comms/log-backfill";
 import { backfillCandidateActivity } from "@/features/filters/backfill";
+import { refreshCandidateSearchText } from "@/features/search/search-text";
 import { createLogger } from "@/lib/logger";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
@@ -94,7 +95,13 @@ export async function POST(request: NextRequest) {
       return 0;
     });
 
-    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled, emailsLinked };
+    // Left out of the counters on failure, so the next run looks back further.
+    const searchTextUpdated = await refreshCandidateSearchText(CRON_KEY).catch((error) => {
+      log.error({ error }, "candidate search text refresh failed");
+      return undefined;
+    });
+
+    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled, emailsLinked, searchTextUpdated };
     await run.finish(failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {
