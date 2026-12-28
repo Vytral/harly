@@ -1,6 +1,9 @@
 import "server-only";
 
+import { eq } from "drizzle-orm";
+
 import { resolveEmailLocale } from "@harly/config/email-locale";
+import { db, workspaceSettings } from "@harly/db";
 import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import { applicationReceivedEmailDedupeKey } from "@/lib/email/dedupe-keys";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
@@ -34,10 +37,22 @@ export async function sendApplicationReceivedEmails(
   }
 }
 
+/** NULL, never chosen, sends it. */
+async function sendsReceivedEmail(workspaceId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ send: workspaceSettings.applicationReceivedEmail })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row?.send !== false;
+}
+
 async function enqueueAndSend(
   email: ApplicationEmail & { portalEnabled?: boolean },
 ): Promise<void> {
-  const ids: string[] = [
+  // The repeated application notice does not follow this switch: it is how the
+  // owner of an address learns that nothing new was filed.
+  const ids: string[] = !(await sendsReceivedEmail(email.workspaceId)) ? [] : [
     await enqueueEmailOutbox(email.workspaceId, "application.received.candidate", {
       candidateEmail: email.candidateEmail,
       candidateFirstName: email.candidateFirstName,
@@ -84,5 +99,5 @@ async function enqueueAndSend(
     if (id) ids.push(id);
   }
 
-  await processEmailOutbox({ ids, workspaceId: email.workspaceId });
+  if (ids.length > 0) await processEmailOutbox({ ids, workspaceId: email.workspaceId });
 }

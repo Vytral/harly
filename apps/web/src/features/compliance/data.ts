@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db, workspaceSettings } from "@harly/db";
 
+import { readAccommodationContact, type AccommodationContact } from "./accommodation-contact";
 import { readHiringComplianceSettings, type HiringComplianceSettings } from "./config";
 
 /**
@@ -17,4 +18,18 @@ export async function getWorkspaceHiringCompliance(workspaceId: string): Promise
     .where(eq(workspaceSettings.organizationId, workspaceId))
     .limit(1);
   return readHiringComplianceSettings(row?.config);
+}
+
+/** The contact for adjustments, or null when nothing is configured. Public: candidates read it. */
+export async function getAccommodationContact(workspaceId: string): Promise<AccommodationContact | null> {
+  const [row] = await db
+    .select({
+      text: workspaceSettings.accommodationContactText,
+      channel: workspaceSettings.accommodationContactChannel,
+      value: workspaceSettings.accommodationContactValue,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row ? readAccommodationContact(row) : null;
 }

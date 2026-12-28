@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
+          },
+          "accommodationContact": {
+            "title": "Contato para adaptações",
+            "keywords": "adaptação, ajuste, acessibilidade, deficiência, contato"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Enviar pedido",
       "cancel": "Cancelar",
       "actionFailed": "Algo deu errado. Tente novamente.",
-      "messageHeading": "Um recado da equipe"
+      "messageHeading": "Um recado da equipe",
+      "prepare": "Preparar",
+      "prepareLabel": "Preparar {title}"
     },
     "profileCompletion": {
       "complete": "Seu perfil está completo.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Da equipe",
       "expiredAskBody": "O prazo terminou. Você pode pedir um novo à equipe.",
       "sendFailed": "Não foi possível enviar. Tente novamente."
+    },
+    "interviewPrep": {
+      "back": "Voltar para sua candidatura",
+      "companyFallback": "a empresa",
+      "date": "Data e hora",
+      "duration": "Duração",
+      "format": "Formato",
+      "where": "Local",
+      "people": "Com",
+      "zone": "Os horários aparecem no seu fuso horário: {zone}",
+      "noLink": "O link da reunião ainda não está disponível.",
+      "moved": "Esta entrevista foi remarcada. Estes são a nova data e o novo horário.",
+      "whatToExpect": "O que esperar",
+      "states": {
+        "in_progress": "Esta entrevista está acontecendo agora.",
+        "past": "Esta entrevista já passou.",
+        "completed": "Esta entrevista foi concluída.",
+        "canceled": "Esta entrevista foi cancelada.",
+        "no_show": "Esta entrevista foi marcada como não realizada."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3841,6 +3867,9 @@
       "title": "Notificações",
       "settings": "Escolha o que chega até você",
       "loading": "Carregando notificações"
+    },
+    "portalInterviewPrep": {
+      "title": "Preparação para a entrevista"
     }
   },
   "ui": {
@@ -10695,7 +10724,8 @@
           "skippedChanged": "{record}: alterado ou removido enquanto se usava a 0.6",
           "skippedErased": "{record}: o candidato foi apagado ou anonimizado",
           "skippedNewer": "{record}: uma linha mais recente ocupou o lugar",
-          "skippedParent": "{record}: o item do qual dependia foi excluído"
+          "skippedParent": "{record}: o item do qual dependia foi excluído",
+          "teamNotice": "A 0.6 ignora as regras de equipe de {count, plural, one {# etapa do pipeline} other {# etapas do pipeline}}: ninguém é avisado por causa delas. As regras são mantidas."
         }
       }
     },
@@ -12238,6 +12268,31 @@
           "disability": "Deficiência",
           "veteranStatus": "Condição de veterano"
         }
+      },
+      "accommodation": {
+        "heading": "Precisa de uma adaptação?",
+        "newTab": "(abre em uma nova guia)",
+        "settings": {
+          "title": "Contato para adaptações",
+          "description": "Onde os candidatos pedem uma adaptação. Aparece na página da entrevista e junto ao aviso de adaptações no formulário de candidatura.",
+          "hint": "A Harly apenas mostra isto. Não recebe pedidos nem guarda nada sobre eles. Deixe vazio para não mostrar nada.",
+          "text": "Texto para os candidatos",
+          "textPlaceholder": "Por exemplo: se você precisar de uma adaptação para a entrevista, fale com a gente.",
+          "channel": "Contato por",
+          "channels": {
+            "none": "Sem link",
+            "email": "E-mail",
+            "phone": "Telefone",
+            "url": "Página da web"
+          },
+          "values": {
+            "email": "Endereço de e-mail",
+            "phone": "Número de telefone",
+            "url": "Endereço da web (https)"
+          },
+          "saved": "Contato salvo",
+          "saveFailed": "Não foi possível salvar o contato. Tente novamente."
+        }
       }
     },
     "scheduling": {
@@ -13268,6 +13323,11 @@
           "written": "Mensagens escritas por uma pessoa, inclusive e-mail para muitos candidatos.",
           "transactional": "E-mails de entrevistas, propostas e assinaturas, a confirmação da candidatura e os links de acesso ao portal.",
           "workflows": "Etapas “Enviar e-mail” e outras etapas de mensagem dos fluxos."
+        },
+        "received": {
+          "title": "Confirmação de candidatura",
+          "help": "O e-mail que avisa o candidato de que a candidatura chegou. Com o portal do candidato, ele também traz o acesso.",
+          "repeat": "Quem se candidata de novo à mesma vaga continua recebendo o aviso de que a candidatura já está registrada."
         }
       },
       "stageRule": {
@@ -13345,7 +13405,8 @@
           "rejection_not_told": "o e-mail de recusa foi cancelado",
           "status_hidden": "este espaço de trabalho oculta o status dos candidatos",
           "not_applicable": "nada muda para essa pessoa"
-        }
+        },
+        "teamByRule": "{count, plural, one {# delas por causa da regra de equipe desta etapa.} other {# delas por causa da regra de equipe desta etapa.}}"
       },
       "preferences": {
         "category": "Sobre o que é",
@@ -13486,6 +13547,24 @@
             "team": "Você recebe avisos porque está na equipe de contratação."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Avisar também a equipe",
+        "internal": "Interno. O candidato nunca é avisado.",
+        "neverSend": "“Nunca enviar” trata de e-mails a candidatos. Não impede isto.",
+        "owner": "Responsável pela candidatura",
+        "team": "Toda a equipe de contratação",
+        "roles": {
+          "recruiter": "Recrutadores",
+          "hiring_manager": "Gestores da vaga",
+          "interviewer": "Entrevistadores"
+        },
+        "members": "Membros",
+        "loading": "Carregando membros…",
+        "loadFailed": "Não foi possível carregar os membros. Feche e abra de novo.",
+        "delivery": "Cada pessoa recebe um aviso no Harly e, salvo se você tiver escolhido outra coisa, um e-mail. Ao mover muitas pessoas de uma vez, sai um único e-mail com a lista. Só é avisado quem pode ver o candidato, e nunca quem o moveu.",
+        "noScheduler": "A tarefa de e-mails da equipe ainda não foi executada, então por enquanto só chega o aviso no Harly.",
+        "summary": "{count, plural, =0 {Avisar também a equipe: ninguém a mais} one {Avisar também a equipe: # escolha} other {Avisar também a equipe: # escolhas}}"
       }
     },
     "evaluationView": {
@@ -14611,6 +14690,96 @@
         "tested": "Testada",
         "attention": "Precisava de atenção",
         "recovered": "Voltou a funcionar"
+      }
+    },
+    "commsLog": {
+      "title": "Registro de comunicações",
+      "description": "Tudo o que foi enviado a esta pessoa, o que ainda será enviado e o que se decidiu não enviar. Só sua equipe vê.",
+      "filter": "Filtrar por candidatura",
+      "allApplications": "Todas as candidaturas",
+      "loading": "Carregando o registro de comunicações…",
+      "empty": "Nada foi enviado a esta pessoa ainda",
+      "emptyDescription": "E-mails, avisos do portal e decisões de não enviar aparecem aqui.",
+      "showOlder": "Ver anteriores",
+      "count": "{count, plural, one {# registro exibido} other {# registros exibidos}}",
+      "linking": "E-mails antigos ainda estão sendo vinculados às pessoas. Alguns podem não aparecer ainda.",
+      "completeSince": "Completo a partir de {date}. E-mails anteriores só aparecem quando o Harly pôde saber com certeza para quem eram.",
+      "heldNotice": "Esta pessoa ainda não sabe de uma recusa. Evite mencioná-la antes de {date}.",
+      "sendsAt": "Envio em {date}",
+      "by": "Por {name}",
+      "openDeliveryLog": "Abrir o registro de entregas",
+      "kind": {
+        "message": "Mensagem",
+        "stage_email": "E-mail de etapa",
+        "portal_notice": "Aviso do portal",
+        "application_received_candidate": "Candidatura recebida",
+        "application_repeated_candidate": "Aviso de candidatura já enviada",
+        "pipeline_stage": "Atualização de etapa",
+        "pipeline_rejected": "Recusa",
+        "offer_extended": "Oferta",
+        "offer_reminder": "Lembrete da oferta",
+        "offer_request_answered": "Resposta sobre a oferta",
+        "offer_withdrawn": "Oferta retirada",
+        "interview_scheduled": "Convite para entrevista",
+        "interview_rescheduled": "Entrevista remarcada",
+        "interview_canceled": "Entrevista cancelada",
+        "interview_reminder": "Lembrete de entrevista",
+        "interview_link_ready": "Link da entrevista",
+        "interview_invitation": "Link de agendamento",
+        "candidate_bulk": "E-mail em massa",
+        "candidate_entry_link": "Link de acesso ao portal",
+        "portal_email_change": "Alteração de e-mail",
+        "privacy_request_received": "Solicitação de privacidade recebida",
+        "automation_email": "E-mail automático",
+        "native_signature_invitation": "Pedido de assinatura",
+        "native_signature_notice": "Aviso de assinatura"
+      },
+      "state": {
+        "queued": "Na fila",
+        "scheduled": "Agendado",
+        "held": "Retido",
+        "sent": "Enviado",
+        "bounced": "Devolvido",
+        "complained": "Marcado como spam",
+        "failed": "Falhou",
+        "cancelled": "Cancelado",
+        "not_sent": "Não enviado"
+      },
+      "reason": {
+        "policy_never": "A regra de e-mails de etapa é nunca enviar.",
+        "stage_off": "As atualizações para candidatos estão desativadas nesta etapa.",
+        "not_forward": "A mudança não avançou no processo.",
+        "offer_not_sent": "Nenhuma oferta tinha sido enviada.",
+        "needs_choice": "Ninguém escolheu enviar.",
+        "caller_skipped": "Quem fez a alteração escolheu não enviar.",
+        "not_applicable": "O Harly não envia e-mail para este tipo de alteração.",
+        "no_address": "Não há endereço de e-mail.",
+        "suppressed": "Este endereço está na lista de bloqueio (cancelamento, devolução ou reclamação).",
+        "consent_ended": "O consentimento para o banco de talentos terminou.",
+        "missing_value": "A mensagem usava um dado que falta para esta pessoa.",
+        "unreachable": "Não foi possível escrever (sem endereço, descadastrado ou recusa pendente).",
+        "rejection_pending": "Uma recusa ainda não tinha chegado, por isso nada mais foi enviado.",
+        "sample": "Dados de exemplo nunca recebem e-mail.",
+        "superseded": "A candidatura mudou de novo antes do envio.",
+        "unknown_outcome": "O servidor de e-mail não confirmou a entrega.",
+        "delivery_failed": "O provedor de e-mail não aceitou."
+      },
+      "sender": {
+        "automation": "uma automação",
+        "api": "a API",
+        "mcp": "um cliente de IA (MCP)",
+        "assistant": "o assistente do Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Portal do candidato"
+      },
+      "open": {
+        "thread": "Abrir a conversa",
+        "application": "Abrir a candidatura",
+        "interview": "Abrir entrevistas",
+        "offer": "Abrir ofertas"
       }
     }
   },
@@ -18625,7 +18794,8 @@
         "kindChangeHistory": "As candidaturas já passaram por esta etapa, e os relatórios usam esse histórico para registrar contratações e rejeições. Mudar o tipo para um resultado final, ou dele, reescreveria esse histórico. Crie uma nova etapa do tipo desejado e arquive esta.",
         "shapeNoActiveStage": "O pipeline precisa de pelo menos uma etapa ativa que não seja contratação, rejeição ou desistência, para que novos candidatos tenham onde entrar.",
         "shapeEmptyName": "Nomes de etapa não podem ficar vazios.",
-        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo."
+        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo.",
+        "teamNoticeChanged": "Quem é avisado nesta etapa mudou enquanto você editava. Revise e tente de novo."
       }
     },
     "mailbox": {
@@ -18869,7 +19039,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Verifique as configurações e tente novamente.",
-        "saveFailed": "Não foi possível salvar as configurações. Tente novamente."
+        "saveFailed": "Não foi possível salvar as configurações. Tente novamente.",
+        "accommodation": {
+          "email": "Informe um endereço de e-mail válido.",
+          "phone": "Informe um número de telefone apenas com dígitos, espaços e + ( ) . -",
+          "url": "Informe um endereço que comece com https://."
+        }
       }
     },
     "comms": {
