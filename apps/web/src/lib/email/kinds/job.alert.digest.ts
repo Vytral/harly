@@ -12,6 +12,9 @@ import { getPublicBoardLinks } from "@/lib/public-urls";
 import { defineOutboxKind } from "./define";
 import { optional, required } from "./payload";
 
+/** Jobs listed in one email; the others are counted, with a link to the board. */
+const LISTED = 20;
+
 /** The weekly list of new jobs. Which of them are still open is decided when it leaves. */
 export default defineOutboxKind({
   kind: "job.alert.digest",
@@ -47,7 +50,9 @@ export default defineOutboxKind({
       variant: "digest" as const,
       locale: resolveEmailLocale(payload.recipientLocale),
       companyName: workspace.name,
-      jobs: listed.map((job) => ({
+      more: Math.max(0, listed.length - LISTED),
+      boardUrl: links.boardUrl,
+      jobs: listed.slice(0, LISTED).map((job) => ({
         title: job.title,
         detail: [job.department, job.location].filter(Boolean).join(" · "),
         url: links.jobUrl(job.slug),

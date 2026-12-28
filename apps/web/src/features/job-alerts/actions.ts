@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -97,21 +97,17 @@ export async function unsubscribeAlertsAction(token: string): Promise<void> {
   redirect(`/job-alerts/${token}?unsubscribed=1` as Route);
 }
 
-/** Only the `jobAlerts` key of the career page config, outside the builder's draft. */
 export async function saveJobAlertsEnabledAction(enabled: boolean): Promise<{ ok: boolean }> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
-  const value = { enabled: enabled === true };
+  const jobAlertsEnabled = enabled === true;
   await db.transaction(async (tx) => {
     await tx
       .insert(workspaceSettings)
-      .values({ organizationId: context.organization.id, careerPageConfig: { jobAlerts: value } })
+      .values({ organizationId: context.organization.id, jobAlertsEnabled })
       .onConflictDoUpdate({
         target: workspaceSettings.organizationId,
-        set: {
-          careerPageConfig: sql`jsonb_set(coalesce(${workspaceSettings.careerPageConfig}, '{}'::jsonb), '{jobAlerts}', ${JSON.stringify(value)}::jsonb, true)`,
-          updatedAt: new Date(),
-        },
+        set: { jobAlertsEnabled, updatedAt: new Date() },
       });
     await tx.insert(auditLogs).values({
       workspaceId: context.organization.id,
@@ -120,7 +116,7 @@ export async function saveJobAlertsEnabledAction(enabled: boolean): Promise<{ ok
       action: "settings.job_alerts_updated",
       resourceType: "workspace_settings",
       resourceId: context.organization.id,
-      metadata: value,
+      metadata: { enabled: jobAlertsEnabled },
     });
   });
   revalidatePath("/settings/hiring");

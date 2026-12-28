@@ -449,7 +449,8 @@
       "subject": "{count, plural, one {# neue Stelle} other {# neue Stellen}} bei {company}",
       "heading": "Neue Stellen",
       "body": "Diese sind seit deiner letzten Benachrichtigung bei {company} dazugekommen.",
-      "manage": "Einstellungen ändern oder abmelden"
+      "manage": "Einstellungen ändern oder abmelden",
+      "more": "{count, plural, one {Und # weitere neue Stelle} other {Und # weitere neue Stellen}}"
     }
   }
 }

@@ -449,7 +449,8 @@
       "subject": "{count, plural, one {# nieuwe vacature} other {# nieuwe vacatures}} bij {company}",
       "heading": "Nieuwe vacatures",
       "body": "Deze zijn sinds je vorige melding bij {company} geopend.",
-      "manage": "Voorkeuren wijzigen of afmelden"
+      "manage": "Voorkeuren wijzigen of afmelden",
+      "more": "{count, plural, one {En nog # nieuwe vacature} other {En nog # nieuwe vacatures}}"
     }
   }
 }

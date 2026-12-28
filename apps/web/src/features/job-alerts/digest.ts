@@ -9,19 +9,16 @@ import { getWorkspaceEmailSender } from "@/lib/email";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
 
 import { matchesFilters, type StoredFilters } from "./matching";
-import { jobAlertsOn, openJobs } from "./service";
+import { openJobs } from "./service";
 
 const WEEK_MS = 7 * 86_400_000;
 export const DIGEST_BATCH = 200;
-/** Jobs listed in one email. The rest go in the next one. */
-export const DIGEST_JOBS = 20;
-
 async function sendingWorkspaces(): Promise<string[]> {
   if (isDemoMode()) return [];
   const rows = await db
     .select({ id: workspaceSettings.organizationId })
     .from(workspaceSettings)
-    .where(jobAlertsOn());
+    .where(eq(workspaceSettings.jobAlertsEnabled, true));
   const able = [];
   for (const { id } of rows) if (await getWorkspaceEmailSender(id)) able.push(id);
   return able;
@@ -29,9 +26,15 @@ async function sendingWorkspaces(): Promise<string[]> {
 
 /**
  * Looks at the subscriptions not looked at for a week and queues an email for
- * those with jobs they have not been sent. Each one is claimed, recorded and
- * queued in one transaction: a second scheduler skips it, and a crash leaves it
- * either untouched or queued, never sent twice.
+ * those with new jobs. Each one is claimed, recorded and queued in one
+ * transaction: a second scheduler skips it, and a crash leaves it either
+ * untouched or queued.
+ *
+ * A job is new when it was first published after the last look (or the
+ * confirmation) and up to this run. The windows never overlap, and reopening a
+ * job keeps its first publication date, so no job is announced twice.
+ * `sent_job_ids` also covers a job whose date is moved while it stays open; it
+ * holds open jobs only, so it cannot grow without end.
  */
 export async function queueJobAlertDigests(now = new Date(), limit = DIGEST_BATCH) {
   const workspaces = await sendingWorkspaces();
@@ -72,24 +75,21 @@ export async function queueJobAlertDigests(now = new Date(), limit = DIGEST_BATC
         .limit(1)
         .for("update", { skipLocked: true });
       if (!row) return null;
-      const filters = row.filters as StoredFilters;
-      const sent = new Set(filters.sentJobIds);
-      // New means published since the person confirmed.
+      const since = row.lastSentAt ?? row.confirmedAt!;
+      const sent = new Set(row.sentJobIds);
       const fresh = open
-        .filter(
-          (job) =>
-            (job.publishedAt ?? job.createdAt) > row.confirmedAt! && !sent.has(job.id) && matchesFilters(job, filters),
-        )
-        .slice(0, DIGEST_JOBS)
+        .filter((job) => {
+          const published = job.publishedAt ?? job.createdAt;
+          return published > since && published <= now && !sent.has(job.id) && matchesFilters(job, row.filters as StoredFilters);
+        })
         .map((job) => job.id);
       await tx
         .update(jobAlertSubscriptions)
         .set({
-          // The weekly check, whether or not there was anything to send.
+          // The last look, whether or not there was anything to send.
           lastSentAt: now,
-          ...(fresh.length
-            ? { filters: sql`${jobAlertSubscriptions.filters} || ${JSON.stringify({ sentJobIds: [...sent, ...fresh] })}::jsonb` }
-            : {}),
+          // Closed and deleted jobs are forgotten: the window keeps them out.
+          sentJobIds: [...row.sentJobIds.filter((id) => open.some((job) => job.id === id)), ...fresh],
         })
         .where(eq(jobAlertSubscriptions.id, row.id));
       if (fresh.length === 0) return "quiet";

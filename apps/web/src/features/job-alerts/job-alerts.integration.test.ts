@@ -64,8 +64,6 @@ import {
 import { redeemCandidateLink } from "@/features/candidate-links/redeem";
 import { readCandidateLink } from "@/features/candidate-links/service";
 import { linkPurposeHandler } from "@/features/candidate-links/purposes";
-import { CAREER_PRESETS } from "@/features/career-page/config";
-import { getCareerPageEditorState, publishCareerPage } from "@/features/career-page/draft";
 import { GET as unsubscribeGet, POST as unsubscribePost } from "@/app/api/public/job-alerts/unsubscribe/route";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
@@ -84,7 +82,6 @@ import {
 import { alertUnsubscribeHeaders } from "./token";
 
 const DAY = 86_400_000;
-const later = (days: number) => new Date(Date.now() + days * DAY);
 
 describe.skipIf(!runPipelineIntegration)("job alerts", () => {
   let fx: PipelineFixture;
@@ -121,6 +118,25 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
       .set({ title, department: "Engineering", location: "Madrid", publishedAt: new Date(), ...values })
       .where(eq(jobs.id, jobId));
     return jobId;
+  };
+  /** Moves everything that happened `days` into the past, then runs the job. */
+  const runAfter = async (days: number, limit?: number) => {
+    await travel(days);
+    return queueJobAlertDigests(new Date(), limit);
+  };
+  const travel = async (days: number) => {
+    const back = sql.raw(`interval '${days} days'`);
+    await db
+      .update(jobAlertSubscriptions)
+      .set({
+        confirmedAt: sql`${jobAlertSubscriptions.confirmedAt} - ${back}`,
+        lastSentAt: sql`${jobAlertSubscriptions.lastSentAt} - ${back}`,
+      })
+      .where(eq(jobAlertSubscriptions.workspaceId, fx.workspaceId));
+    await db
+      .update(jobs)
+      .set({ publishedAt: sql`${jobs.publishedAt} - ${back}` })
+      .where(eq(jobs.workspaceId, fx.workspaceId));
   };
   const deliver = async () => {
     const rows = await db
@@ -183,13 +199,6 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     expect(await jobAlertsAvailable(fx.workspaceId)).toBe(true);
   });
 
-  it("keeps the switch when the career page is published", async () => {
-    const config = CAREER_PRESETS.minimal();
-    config.hero.headline = randomUUID();
-    expect(await publishCareerPage(config, (await getCareerPageEditorState()).version)).toMatchObject({ status: "ok" });
-    expect(await jobAlertsAvailable(fx.workspaceId)).toBe(true);
-  });
-
   it("subscribes nobody until the address confirms, with one email and no candidate", async () => {
     const email = address();
     const candidatesBefore = (await db.select().from(candidates).where(eq(candidates.workspaceId, fx.workspaceId))).length;
@@ -200,7 +209,7 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     expect(mailTo(email)).toHaveLength(1);
     expect(mailTo(email)[0]!.headers).not.toHaveProperty("List-Unsubscribe");
     await addJob("Alert before confirming");
-    expect((await queueJobAlertDigests(later(8))).queued).toBe(0);
+    expect((await runAfter(8)).queued).toBe(0);
 
     // Opening the link, as a mail scanner does, changes nothing.
     const raw = linkIn(mailTo(email)[0]!.text);
@@ -252,18 +261,17 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
   });
 
   it("emails only new open jobs that match, once each", async () => {
-    const subscription = await confirmed(address(), {});
-    await updateFilters(fx.workspaceId, subscription.id, { departments: [], locations: [] });
+    const subscription = await confirmed();
     // Nothing new: the design job was published before the subscription.
-    expect((await queueJobAlertDigests(later(8))).queued).toBe(0);
+    expect((await runAfter(8)).queued).toBe(0);
     await addJob("Alert engineer");
     await addJob("Alert closed", { status: "closed" });
     await addJob("Alert draft", { status: "draft", publishedAt: null });
     await addJob("Alert trashed", { deletedAt: new Date() });
     await addJob("Alert expired", { validThrough: new Date(Date.now() - DAY) });
     // Not a week since the last look.
-    expect((await queueJobAlertDigests(later(9))).queued).toBe(0);
-    expect((await queueJobAlertDigests(later(16))).queued).toBe(1);
+    expect((await runAfter(1)).queued).toBe(0);
+    expect((await runAfter(7)).queued).toBe(1);
     await deliver();
     const [mail] = mailTo(subscription.email);
     expect(mail!.text).toContain("Alert engineer");
@@ -271,7 +279,31 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     expect(mail!.text).toContain("/job-alerts/");
     expect(mail!.headers["List-Unsubscribe"]).toContain("/api/public/job-alerts/unsubscribe?token=");
     expect(mail!.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
-    expect((await queueJobAlertDigests(later(30))).queued).toBe(0);
+    expect((await runAfter(8)).queued).toBe(0);
+  });
+
+  it("never announces a job again, and forgets the ones that closed", async () => {
+    const subscription = await confirmed();
+    const sentIds = async () => (await rowOf(subscription.email))!.sentJobIds;
+    await travel(1);
+    const jobId = await addJob("Alert reopened");
+    expect((await runAfter(8)).queued).toBe(1);
+    expect(await sentIds()).toEqual([jobId]);
+    // Closed: forgotten. Reopened, with the date of its first publication: not new.
+    await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, jobId));
+    expect((await runAfter(8)).queued).toBe(0);
+    expect(await sentIds()).toEqual([]);
+    await db.update(jobs).set({ status: "open" }).where(eq(jobs.id, jobId));
+    expect((await runAfter(8)).queued).toBe(0);
+  });
+
+  it("does not send an open job again when its publication date moves", async () => {
+    await confirmed();
+    await travel(1);
+    const jobId = await addJob("Alert moved");
+    expect((await runAfter(8)).queued).toBe(1);
+    await db.update(jobs).set({ publishedAt: new Date() }).where(eq(jobs.id, jobId));
+    expect((await runAfter(8)).queued).toBe(0);
   });
 
   it("applies the chosen departments and locations", async () => {
@@ -279,7 +311,7 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     const subscription = await confirmed(address(), { departments: ["Sales"] });
     await addJob("Alert wrong team");
     await addJob("Alert right team", { department: "Sales", location: "Porto" });
-    await queueJobAlertDigests(later(8));
+    await runAfter(8);
     await deliver();
     expect(mailTo(subscription.email)[0]!.text).toContain("Alert right team");
     expect(mailTo(subscription.email)[0]!.text).not.toContain("Alert wrong team");
@@ -288,7 +320,7 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
   it("does not send a job closed between queueing and sending", async () => {
     const subscription = await confirmed();
     const jobId = await addJob("Alert closing");
-    expect((await queueJobAlertDigests(later(8))).queued).toBe(1);
+    expect((await runAfter(8)).queued).toBe(1);
     await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, jobId));
     await deliver();
     expect(mailTo(subscription.email)).toEqual([]);
@@ -298,14 +330,18 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
   it("queues each email once with two schedulers, and resumes a bounded run", async () => {
     const addresses = [address(), address(), address()];
     for (const email of addresses) await confirmed(email);
+    await travel(1);
     await addJob("Alert twice");
-    const now = later(8);
+    await travel(8);
+    const now = new Date();
     const runs = await Promise.all([queueJobAlertDigests(now), queueJobAlertDigests(now)]);
     expect(runs[0]!.queued + runs[1]!.queued).toBe(3);
     expect(await digests()).toHaveLength(3);
     // A run that stops at its limit leaves the rest for the next one.
+    await travel(1);
     await addJob("Alert next week");
-    const next = later(16);
+    await travel(8);
+    const next = new Date();
     expect((await queueJobAlertDigests(next, 2)).queued).toBe(2);
     expect((await queueJobAlertDigests(next, 2)).queued).toBe(1);
     expect(await digests()).toHaveLength(6);
@@ -315,7 +351,7 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     const suppressed = await confirmed();
     const leaving = await confirmed();
     await addJob("Alert stop");
-    expect((await queueJobAlertDigests(later(8))).queued).toBe(2);
+    expect((await runAfter(8)).queued).toBe(2);
     await db.insert(emailSuppressions).values({ workspaceId: fx.workspaceId, email: suppressed.email, reason: "manual" });
     const url = alertUnsubscribeHeaders({ workspaceId: fx.workspaceId, subscriptionId: leaving.id })["List-Unsubscribe"]!.slice(1, -1);
     const call = (method: "GET" | "POST") => Object.assign(new Request(url, { method }), { nextUrl: new URL(url) }) as never;
@@ -335,9 +371,10 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     expect(JSON.stringify(trail)).not.toContain(leaving.email);
 
     const off = await confirmed();
+    await travel(1);
     await addJob("Alert off");
     await saveJobAlertsEnabledAction(false);
-    expect((await queueJobAlertDigests(later(16))).queued).toBe(0);
+    expect((await runAfter(8)).queued).toBe(0);
     expect(await rowOf(off.email)).toBeDefined();
   });
 

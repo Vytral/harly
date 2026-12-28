@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Route } from "next";
 
+import { Announce } from "@/features/job-alerts/Announce";
 import { saveAlertPreferencesAction, unsubscribeAlertsAction } from "@/features/job-alerts/actions";
 import type { StoredFilters } from "@/features/job-alerts/matching";
 import { findSubscription, preferenceOptions, workspaceOfAlerts } from "@/features/job-alerts/service";
@@ -42,7 +43,7 @@ export default async function JobAlertPreferencesPage({
     return (
       <main className="mx-auto max-w-md px-6 py-16">
         <h1 className="text-2xl font-semibold">{t(query.unsubscribed ? "goneTitle" : "invalidTitle")}</h1>
-        <p role="status" className="mt-3 text-muted-foreground">{t(query.unsubscribed ? "goneBody" : "invalidBody")}</p>
+        <Announce message={t(query.unsubscribed ? "goneBody" : "invalidBody")} className="mt-3 text-muted-foreground" />
       </main>
     );
   }
@@ -57,7 +58,7 @@ export default async function JobAlertPreferencesPage({
       <p className="mt-3 text-muted-foreground break-words">
         {t(subscription.confirmedAt ? "intro" : "pending", { company: workspace.name, email: subscription.email })}
       </p>
-      <p role="status" className="mt-4 font-medium empty:hidden">{status ? t(status) : null}</p>
+      <Announce message={status ? t(status) : ""} className="mt-4 min-h-6 font-medium" />
 
       <form action={saveAlertPreferencesAction.bind(null, token)} className="mt-6 space-y-5">
         <p className="text-sm text-muted-foreground">{t("chooseHint")}</p>

@@ -2,8 +2,8 @@
 
 export type AlertFilters = { departments: string[]; locations: string[] };
 
-/** As stored in `filters`: what the person chose, and the jobs already sent to them. */
-export type StoredFilters = Partial<AlertFilters> & { sentJobIds?: string[] };
+/** As stored in `filters`: what the person chose. */
+export type StoredFilters = Partial<AlertFilters>;
 
 type Job = { department: string | null; location: string | null };
 

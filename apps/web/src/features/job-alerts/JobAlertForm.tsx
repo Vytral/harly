@@ -31,7 +31,7 @@ export function JobAlertForm({
   const t = useTranslations("features.jobAlerts.form");
   const id = useId();
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; email?: boolean } | null>(null);
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const sending = useRef(false);
 
@@ -51,7 +51,11 @@ export function JobAlertForm({
         locations: chosen("locations"),
         captchaToken: String(CAPTCHA_FIELDS.map((name) => data.get(name)).find(Boolean) ?? "") || null,
       });
-      setResult(answer.ok ? { ok: true, message: t("sent") } : { ok: false, message: t(`errors.${answer.code}`) });
+      setResult(
+        answer.ok
+          ? { ok: true, message: t("sent") }
+          : { ok: false, message: t(`errors.${answer.code}`), email: answer.code === "invalid" },
+      );
     } catch {
       setResult({ ok: false, message: t("errors.offline") });
     } finally {
@@ -80,6 +84,8 @@ export function JobAlertForm({
                 required
                 autoComplete="email"
                 maxLength={320}
+                aria-invalid={result?.email || undefined}
+                aria-describedby={`${id}-status`}
                 className="min-h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-transparent px-3 text-base text-near-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-near-ink"
               />
               <button
@@ -112,7 +118,7 @@ export function JobAlertForm({
           ) : null}
           {captcha ? <CaptchaWidget provider={captcha.provider} siteKey={captcha.siteKey} resetKey={captchaResetKey} /> : null}
         </fieldset>
-        <p role="status" className={`empty:hidden font-medium ${result && !result.ok ? "text-red-600 dark:text-red-400" : "text-near-ink"}`}>
+        <p id={`${id}-status`} role="status" className={`font-medium ${result && !result.ok ? "text-red-600 dark:text-red-400" : "text-near-ink"}`}>
           {result?.message}
         </p>
         <p className="text-xs">

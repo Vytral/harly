@@ -449,7 +449,8 @@
       "subject": "{count, plural, one {# new role} other {# new roles}} at {company}",
       "heading": "New roles",
       "body": "These opened at {company} since your last alert.",
-      "manage": "Change preferences or unsubscribe"
+      "manage": "Change preferences or unsubscribe",
+      "more": "{count, plural, one {And # more new role} other {And # more new roles}}"
     }
   }
 }

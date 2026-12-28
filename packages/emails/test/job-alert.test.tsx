@@ -16,6 +16,8 @@ for (const locale of emailLocales) {
         locale,
         companyName: "Acme",
         url,
+        more: 3,
+        boardUrl: "https://jobs.example.test/",
         jobs: [{ title: "Designer", detail: "Design · Berlin", url: "https://jobs.example.test/jobs/designer" }],
       };
       const subject = jobAlertEmailSubject(props);
@@ -25,6 +27,8 @@ for (const locale of emailLocales) {
       assert.doesNotMatch(`${subject}\n${text}`, /jobAlert\./);
       assert.ok(text.includes(url), text);
       assert.equal(text.includes("Designer"), variant === "digest");
+      // The count says how many are new, listed or not.
+      if (variant === "digest") assert.match(subject, /4/);
     }
   });
 }

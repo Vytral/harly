@@ -449,7 +449,8 @@
       "subject": "{count, plural, one {# vaga nova} other {# vagas novas}} na {company}",
       "heading": "Vagas novas",
       "body": "Estas abriram na {company} desde o seu último alerta.",
-      "manage": "Alterar preferências ou cancelar"
+      "manage": "Alterar preferências ou cancelar",
+      "more": "{count, plural, one {E mais # vaga nova} other {E mais # vagas novas}}"
     }
   }
 }

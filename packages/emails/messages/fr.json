@@ -449,7 +449,8 @@
       "subject": "{count, plural, one {# nouveau poste} other {# nouveaux postes}} chez {company}",
       "heading": "Nouveaux postes",
       "body": "Ces postes ont ouvert chez {company} depuis votre dernière alerte.",
-      "manage": "Modifier les préférences ou me désabonner"
+      "manage": "Modifier les préférences ou me désabonner",
+      "more": "{count, plural, one {Et # autre nouveau poste} other {Et # autres nouveaux postes}}"
     }
   }
 }

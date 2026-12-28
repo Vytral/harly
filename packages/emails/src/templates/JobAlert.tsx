@@ -17,6 +17,9 @@ export type JobAlertEmailProps = {
   /** Confirmation link for `confirm`; the preferences page otherwise. */
   url: string;
   jobs?: { title: string; detail: string; url: string }[];
+  /** New jobs beyond the listed ones, found on the board. */
+  more?: number;
+  boardUrl?: string;
 };
 
 export function jobAlertEmailSubject({
@@ -24,10 +27,11 @@ export function jobAlertEmailSubject({
   companyName,
   locale,
   jobs,
-}: Pick<JobAlertEmailProps, "variant" | "companyName" | "locale" | "jobs">) {
+  more = 0,
+}: Pick<JobAlertEmailProps, "variant" | "companyName" | "locale" | "jobs" | "more">) {
   return emailTranslator(locale)(`jobAlert.${variant}.subject`, {
     company: companyName,
-    count: jobs?.length ?? 0,
+    count: (jobs?.length ?? 0) + more,
   });
 }
 
@@ -62,6 +66,13 @@ export function JobAlertEmail(props: JobAlertEmailProps) {
               ) : null}
             </Section>
           ))}
+          {props.more && props.boardUrl ? (
+            <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mt-2">
+              <Link href={props.boardUrl} className="text-fg underline">
+                {t("jobAlert.digest.more", { count: props.more })}
+              </Link>
+            </Text>
+          ) : null}
           <Text className="text-[13px] leading-[1.5] font-inter text-fg-3 m-0 mt-4">
             <Link href={url} className="text-fg-3 underline">
               {t("jobAlert.digest.manage")}

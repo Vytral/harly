@@ -19,5 +19,5 @@ export const NEW_WORKSPACE_SETTINGS = {
   // Candidates can withdraw their own application from the portal.
   candidateWithdrawEnabled: true,
   // The career page offers job alerts, once the workspace can send email.
-  careerPageConfig: { jobAlerts: { enabled: true } },
+  jobAlertsEnabled: true,
 } as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;

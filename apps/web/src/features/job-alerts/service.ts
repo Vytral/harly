@@ -25,16 +25,10 @@ export const PENDING_TTL_MS = 48 * 60 * 60_000;
 
 type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * The workspace switch. It lives beside the career page config under its own
- * key, outside the builder's draft, and is off unless set.
- */
-export const jobAlertsOn = () =>
-  sql<boolean>`coalesce(${workspaceSettings.careerPageConfig} #>> '{jobAlerts,enabled}', 'false') = 'true'`;
-
+/** The workspace switch. NULL, every existing workspace, is off. */
 export async function jobAlertsEnabled(workspaceId: string, executor: Executor = db): Promise<boolean> {
   const [row] = await executor
-    .select({ on: jobAlertsOn() })
+    .select({ on: workspaceSettings.jobAlertsEnabled })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
     .limit(1);
@@ -133,10 +127,9 @@ export async function updateFilters(workspaceId: string, subscriptionId: string,
   const subscription = await findSubscription(workspaceId, subscriptionId);
   if (!subscription) return false;
   const filters = onlyOffered(chosen, await preferenceOptions(subscription));
-  // Merged in the database, so a digest recording what it sent is not undone.
   await db
     .update(jobAlertSubscriptions)
-    .set({ filters: sql`${jobAlertSubscriptions.filters} || ${JSON.stringify(filters)}::jsonb` })
+    .set({ filters })
     .where(and(eq(jobAlertSubscriptions.workspaceId, workspaceId), eq(jobAlertSubscriptions.id, subscriptionId)));
   return true;
 }
