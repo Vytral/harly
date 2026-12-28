@@ -3,6 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 
 import { countFeedback } from "@/features/feedback/data";
 import { feedbackViews, FEEDBACK_PATH } from "@/features/feedback/shared";
@@ -129,7 +130,7 @@ async function bounded(source: Source, timeoutMs: number): Promise<Count> {
     return await Promise.race([query, deadline]);
   } finally {
     clearTimeout(timer);
-    query.catch(() => {});
+    keepAlive(query.catch(() => {}), "home work count");
   }
 }
 

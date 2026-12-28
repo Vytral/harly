@@ -93,7 +93,7 @@ async function open(page: Page, [group, item, path]: Destination, phone: boolean
   const nav = mainNav(page);
   const inMore = group === "More" || (phone && (group === "Reports" || group === "Settings"));
   if (inMore) {
-    await (phone ? nav : page).getByRole("button", { name: "More" }).click();
+    await (phone ? nav : page).getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("dialog").getByRole("link", { name: item ?? group, exact: true }).click();
   } else if (group === "Settings") {
     await page.getByRole("link", { name: "Settings", exact: true }).click();
@@ -162,7 +162,7 @@ test.describe("shell navigation", () => {
           for (const [, , path] of OWNER.filter(([, , path]) => !INTERVIEWER.some((d) => d[2] === path))) {
             if (path !== "/people") expect(offered, path).not.toContain(path);
           }
-          await (phone ? mainNav(page) : page).getByRole("button", { name: "More" }).click();
+          await (phone ? mainNav(page) : page).getByRole("button", { name: "More", exact: true }).click();
           await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Documents"]);
           expect(problems).toEqual([]);
         } finally {
@@ -186,7 +186,7 @@ test.describe("shell navigation", () => {
       await page.keyboard.press("Enter");
       await expect(page.locator("#main-content")).toBeFocused();
 
-      const more = mainNav(page).getByRole("button", { name: "More" });
+      const more = mainNav(page).getByRole("button", { name: "More", exact: true });
       await more.focus();
       await page.keyboard.press("Enter");
       const sheet = page.getByRole("dialog", { name: "More" });
@@ -245,7 +245,7 @@ test.describe("shell navigation", () => {
           await page.goto("/dashboard/jobs", { waitUntil: "commit" });
           await expect(page.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible({ timeout: 8_000 });
           await expect(mainNav(page)).toBeVisible();
-          await mainNav(page).getByRole("button", { name: "More" }).click({ timeout: 8_000 });
+          await mainNav(page).getByRole("button", { name: "More", exact: true }).click({ timeout: 8_000 });
           await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
           await page.keyboard.press("Escape");
           await page.getByRole("button", { name: "Notifications", exact: true }).click();

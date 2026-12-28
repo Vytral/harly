@@ -1,49 +1,20 @@
 import { expect, test } from "./test-fixtures";
-import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { eq } from "drizzle-orm";
-import { createDatabaseClient, jobs, jobStages } from "@harly/db";
 import { simpleParser } from "mailparser";
 
-import { E2E_DATABASE_URL, E2E_SMTP_CAPTURE, FIXTURE, STAGE_KINDS, STAGE_NAMES } from "./constants";
-import { readHiringState } from "./db";
+import { E2E_SMTP_CAPTURE, FIXTURE } from "./constants";
+import { closeJob, createOwnJob, readHiringState } from "./db";
 
-// Hiring fills the job's only opening and closes it, so this flow hires into a
-// job of its own and leaves the shared one open for the other specs.
-const jobId = randomUUID();
-const jobSlug = `hiring-flow-${jobId.slice(0, 8)}`;
-const stageIds = STAGE_NAMES.map(() => randomUUID());
+// Hiring closes the job, so this flow hires into one of its own.
+let jobId: string;
+let jobSlug: string;
+let stageIds: string[];
 
 test.describe("candidate-to-hire native signing flow", () => {
   test.beforeAll(async () => {
-    const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
-    try {
-      const [shared] = await db.select().from(jobs).where(eq(jobs.id, FIXTURE.jobId));
-      await db.insert(jobs).values({ ...shared!, id: jobId, slug: jobSlug });
-      await db.insert(jobStages).values(
-        stageIds.map((id, order) => ({
-          id,
-          workspaceId: FIXTURE.workspaceId,
-          jobId,
-          name: STAGE_NAMES[order]!,
-          kind: STAGE_KINDS[order]!,
-          order,
-          color: "#c8f560",
-        })),
-      );
-    } finally {
-      await sql.end({ timeout: 1 });
-    }
+    ({ jobId, jobSlug, stageIds } = await createOwnJob("hiring-flow"));
   });
-  test.afterAll(async () => {
-    const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
-    try {
-      // Filling the opening already closed it; this covers a run that failed earlier.
-      await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, jobId));
-    } finally {
-      await sql.end({ timeout: 1 });
-    }
-  });
+  test.afterAll(() => closeJob(jobId));
 
   test("candidate applies, recruiter reviews/interviews/decides, then candidate signs", async ({
     browser,

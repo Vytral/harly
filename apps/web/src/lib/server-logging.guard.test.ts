@@ -24,6 +24,7 @@ const ALLOWED: Record<string, { calls: number; why: string }> = {
   "packages/auth/src/auth-logic.ts": { calls: 6, why: "same, for the console fallback without mail" },
   "packages/config/src/index.ts": { calls: 1, why: "names of deprecated variables" },
   "packages/emails/src/inbound/resend.ts": { calls: 1, why: "fixed message when the caller gives no logger" },
+  "packages/db/src/client.ts": { calls: 1, why: "no logger in packages: a count of unfinished tasks, no data" },
   "packages/db/src/seed-demo-workspace.ts": { calls: 5, why: "demo seeding run by hand, synthetic data only" },
 };
 

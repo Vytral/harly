@@ -68,6 +68,14 @@ Use the Docker or VPS deployment if you need any of these. "Tried" means we ran 
 | Inbound automation webhooks: creating one fails, because checking its payload schema needs code generation, which Workers forbids | Tried |
 | Photos taken from resumes: the image library they use does not load. Candidates keep their initials or a photo you upload, and the setting says so | Tried |
 
+## Work after the response
+
+Harly sends some things without making the person wait: in-app notices and their emails, chat and calendar posts, and the first attempt at webhooks and automations. On Workers this work keeps the request's database connections open for up to 25 seconds after the response, because Cloudflare ends it at 30. If work is still running then, Harly stops waiting and logs `Harly closed a database scope after 25000 ms with unfinished background work`, with the name of each kind of work left. The response has already been sent, so people do not wait for it.
+
+Webhooks, automation triggers, Slack app messages and queued email are also recorded in the database, so the scheduled jobs deliver them later if an attempt is cut short. In-app notices, Slack or Discord webhook messages, Telegram, Outlook and Zoom posts are not, so one that is cut short is not sent again.
+
+Cloudflare also limits each request to six outgoing connections waiting for an answer, and to 50 subrequests on the Free plan or 10,000 on Paid. See [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+
 ## What has not been verified on Cloudflare
 
 The Worker build is tested in the local Workers runtime (`wrangler dev`) with a local PostgreSQL database and a stand-in for object storage. It has not been verified on Cloudflare itself: TLS to a managed database, Cloudflare Images, R2, the Durable Object scheduler over long periods, CPU and startup limits under real traffic, and email delivery through your provider. Check them in staging.
