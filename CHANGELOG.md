@@ -15,6 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **A communication log on each candidate:** what was sent to them, what is waiting, and what was not sent and why, by email and in the portal, with who or what sent it. Also in the REST API and MCP, read only. The candidate's own download does not include it.
 - **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
 - A switch for the email that confirms an application, under Settings → Email. On, as before, unless you turn it off. The notice for a repeated application is still sent.
 - **A preparation page for each interview in the candidate portal:** date and time in the candidate's time zone, format, link or directions, what to expect, add to calendar, confirm, and move or cancel. Interview notices in the portal open it, including those already sent.
@@ -105,6 +106,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- After upgrading, emails queued by earlier versions are linked to their candidates in the background, for the new log. It needs the scheduler and takes about 100 minutes for a million emails. Emails that name only an address are not linked.
+- People left out of a bulk email from the composer appear as cancelled in the delivery log.
 - With review without names on, notices about moves into a stage that names team members do not say who the candidate is.
 - **"Never send" for stage emails is an upper limit.** When the workspace never sends, no job or stage can, from the dashboard, the API, MCP or automations; a job that never sends limits its stages in the same way. Looser rules already saved have no effect while the limit is there, and settings and the stage editor say so. A stage email that is still waiting is not sent if the rule has become "Never send". Rejections, messages your team writes, and interview, offer and sign-in emails have their own controls and are not affected.
 - The REST API and MCP refuse a job or stage rule looser than the limit above it, with the code `stage_email_rule_not_allowed`.

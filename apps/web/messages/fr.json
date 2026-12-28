@@ -14671,6 +14671,96 @@
         "attention": "Demandait votre attention",
         "recovered": "Fonctionne à nouveau"
       }
+    },
+    "commsLog": {
+      "title": "Journal des communications",
+      "description": "Tout ce qui a été envoyé à cette personne, ce qui attend l’envoi et ce qu’on a choisi de ne pas envoyer. Seule votre équipe le voit.",
+      "filter": "Filtrer par candidature",
+      "allApplications": "Toutes les candidatures",
+      "loading": "Chargement du journal des communications…",
+      "empty": "Rien n’a encore été envoyé à cette personne",
+      "emptyDescription": "Les e-mails, les avis du portail et les décisions de ne rien envoyer apparaissent ici.",
+      "showOlder": "Afficher les plus anciens",
+      "count": "{count, plural, one {# entrée affichée} other {# entrées affichées}}",
+      "linking": "Les anciens e-mails sont encore en cours de rattachement. Certains peuvent manquer.",
+      "completeSince": "Complet à partir du {date}. Les e-mails antérieurs n’apparaissent que si Harly a pu déterminer avec certitude à qui ils étaient destinés.",
+      "heldNotice": "Cette personne n’a pas encore été informée d’un refus. Évitez d’en parler avant le {date}.",
+      "sendsAt": "Envoi le {date}",
+      "by": "Par {name}",
+      "openDeliveryLog": "Ouvrir le journal de distribution",
+      "kind": {
+        "message": "Message",
+        "stage_email": "E-mail d’étape",
+        "portal_notice": "Avis du portail",
+        "application_received_candidate": "Candidature reçue",
+        "application_repeated_candidate": "Avis de candidature déjà envoyée",
+        "pipeline_stage": "Changement d’étape",
+        "pipeline_rejected": "Refus",
+        "offer_extended": "Offre",
+        "offer_reminder": "Rappel d’offre",
+        "offer_request_answered": "Réponse sur l’offre",
+        "offer_withdrawn": "Offre retirée",
+        "interview_scheduled": "Invitation à l’entretien",
+        "interview_rescheduled": "Entretien reporté",
+        "interview_canceled": "Entretien annulé",
+        "interview_reminder": "Rappel d’entretien",
+        "interview_link_ready": "Lien de l’entretien",
+        "interview_invitation": "Lien de réservation",
+        "candidate_bulk": "E-mail groupé",
+        "candidate_entry_link": "Lien de connexion au portail",
+        "portal_email_change": "Changement d’adresse e-mail",
+        "privacy_request_received": "Demande de confidentialité reçue",
+        "automation_email": "E-mail automatique",
+        "native_signature_invitation": "Demande de signature",
+        "native_signature_notice": "Avis de signature"
+      },
+      "state": {
+        "queued": "En file d’attente",
+        "scheduled": "Programmé",
+        "held": "Retenu",
+        "sent": "Envoyé",
+        "bounced": "Rejeté par le serveur",
+        "complained": "Signalé comme spam",
+        "failed": "Échec",
+        "cancelled": "Annulé",
+        "not_sent": "Non envoyé"
+      },
+      "reason": {
+        "policy_never": "La règle des e-mails d’étape est de ne jamais envoyer.",
+        "stage_off": "Les mises à jour aux candidats sont désactivées pour cette étape.",
+        "not_forward": "Le déplacement n’avançait pas dans le processus.",
+        "offer_not_sent": "Aucune offre n’avait encore été envoyée.",
+        "needs_choice": "Personne n’a choisi de l’envoyer.",
+        "caller_skipped": "La personne à l’origine du changement a choisi de ne pas l’envoyer.",
+        "not_applicable": "Harly n’envoie pas d’e-mail pour ce type de changement.",
+        "no_address": "Il n’y a pas d’adresse e-mail.",
+        "suppressed": "Cette adresse est sur la liste d’exclusion (désinscription, rejet ou plainte).",
+        "consent_ended": "Son consentement au vivier de talents a pris fin.",
+        "missing_value": "Le message utilisait une information absente pour cette personne.",
+        "unreachable": "Impossible de lui écrire (pas d’adresse, désinscrit ou refus en attente).",
+        "rejection_pending": "Un refus ne lui était pas encore parvenu, rien d’autre n’a été envoyé.",
+        "sample": "Les données d’exemple ne reçoivent jamais d’e-mail.",
+        "superseded": "La candidature a de nouveau changé avant l’envoi.",
+        "unknown_outcome": "Le serveur de messagerie n’a pas confirmé la remise.",
+        "delivery_failed": "Le fournisseur d’e-mail ne l’a pas accepté."
+      },
+      "sender": {
+        "automation": "une automatisation",
+        "api": "l’API",
+        "mcp": "un client IA (MCP)",
+        "assistant": "l’assistant Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Portail candidat"
+      },
+      "open": {
+        "thread": "Ouvrir la conversation",
+        "application": "Ouvrir la candidature",
+        "interview": "Ouvrir les entretiens",
+        "offer": "Ouvrir les offres"
+      }
     }
   },
   "labels": {

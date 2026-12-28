@@ -14671,6 +14671,96 @@
         "attention": "Needed attention",
         "recovered": "Working again"
       }
+    },
+    "commsLog": {
+      "title": "Communication log",
+      "description": "Everything sent to this candidate, waiting to be sent, or deliberately not sent. Only your team sees it.",
+      "filter": "Filter by application",
+      "allApplications": "All applications",
+      "loading": "Loading the communication log…",
+      "empty": "Nothing has been sent to this candidate yet",
+      "emptyDescription": "Emails, portal notices and decisions not to send appear here.",
+      "showOlder": "Show older",
+      "count": "{count, plural, one {# entry shown} other {# entries shown}}",
+      "linking": "Older emails are still being linked to candidates. Some may not be listed yet.",
+      "completeSince": "Complete from {date}. Older emails are listed only when Harly could tell for certain who they were for.",
+      "heldNotice": "This candidate has not been told about a rejection yet. Avoid mentioning it before {date}.",
+      "sendsAt": "Sends {date}",
+      "by": "By {name}",
+      "openDeliveryLog": "Open the delivery log",
+      "kind": {
+        "message": "Message",
+        "stage_email": "Stage email",
+        "portal_notice": "Portal notice",
+        "application_received_candidate": "Application received",
+        "application_repeated_candidate": "Already applied notice",
+        "pipeline_stage": "Stage update",
+        "pipeline_rejected": "Rejection",
+        "offer_extended": "Offer",
+        "offer_reminder": "Offer reminder",
+        "offer_request_answered": "Answer about the offer",
+        "offer_withdrawn": "Offer withdrawn",
+        "interview_scheduled": "Interview invitation",
+        "interview_rescheduled": "Interview rescheduled",
+        "interview_canceled": "Interview canceled",
+        "interview_reminder": "Interview reminder",
+        "interview_link_ready": "Interview link",
+        "interview_invitation": "Booking link",
+        "candidate_bulk": "Bulk email",
+        "candidate_entry_link": "Portal sign-in link",
+        "portal_email_change": "Email change",
+        "privacy_request_received": "Privacy request received",
+        "automation_email": "Automated email",
+        "native_signature_invitation": "Signature request",
+        "native_signature_notice": "Signature notice"
+      },
+      "state": {
+        "queued": "Queued",
+        "scheduled": "Scheduled",
+        "held": "Held back",
+        "sent": "Sent",
+        "bounced": "Bounced",
+        "complained": "Marked as spam",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "not_sent": "Not sent"
+      },
+      "reason": {
+        "policy_never": "The stage email rule is set to never send.",
+        "stage_off": "Candidate updates are off for this stage.",
+        "not_forward": "The move did not go forward in the pipeline.",
+        "offer_not_sent": "No offer had been sent yet.",
+        "needs_choice": "Nobody chose to send it.",
+        "caller_skipped": "Whoever made the change chose not to send it.",
+        "not_applicable": "Harly sends no email for this kind of change.",
+        "no_address": "There is no email address.",
+        "suppressed": "This address is on the do-not-email list (unsubscribe, bounce or complaint).",
+        "consent_ended": "Their talent pool consent has ended.",
+        "missing_value": "The message used a detail that is missing for this person.",
+        "unreachable": "They could not be emailed (no address, unsubscribed or a pending rejection).",
+        "rejection_pending": "A rejection had not reached them yet, so nothing else was sent.",
+        "sample": "Sample data never receives email.",
+        "superseded": "The application changed again before it was due.",
+        "unknown_outcome": "The mail server did not confirm whether it was delivered.",
+        "delivery_failed": "The email provider did not accept it."
+      },
+      "sender": {
+        "automation": "an automation",
+        "api": "the API",
+        "mcp": "an AI client (MCP)",
+        "assistant": "the Harly assistant",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "Email",
+        "portal": "Candidate portal"
+      },
+      "open": {
+        "thread": "Open the conversation",
+        "application": "Open the application",
+        "interview": "Open interviews",
+        "offer": "Open offers"
+      }
     }
   },
   "labels": {

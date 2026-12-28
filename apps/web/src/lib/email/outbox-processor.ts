@@ -10,6 +10,7 @@ import { sendWorkspaceEmail, type SendEmailOptions } from "@/lib/email";
 import { MAX_DELIVERY_ATTEMPTS, RETRY_DELAYS_MINUTES } from "@/lib/email/backoff";
 import { sanitizeDeliveryError } from "@/lib/email/delivery-warning";
 import { OUTBOX_KINDS } from "@/lib/email/kinds";
+import { outboxSubjectColumns } from "@/lib/email/outbox-subject";
 import { log } from "@/lib/email/kinds/shared";
 import type { CandidateRecipient, OutboxContext, OutboxKind, OutboxRow } from "@/lib/email/kinds/define";
 import { automatedCandidateMail } from "@/lib/email/candidate-sender";
@@ -643,12 +644,17 @@ export async function enqueueEmailOutbox(
     createHash("sha256")
       .update(`${kind}:${JSON.stringify(payload)}`)
       .digest("hex");
+  const subject = await outboxSubjectColumns(
+    { workspaceId, kind, payload, dedupeKey: resolvedDedupeKey },
+    database,
+  );
   const [row] = await database
     .insert(emailOutbox)
     .values({
       workspaceId,
       kind,
       payload: snapshotPayload,
+      ...subject,
       dedupeKey: resolvedDedupeKey,
       actorId: actorId ?? null,
       sendAt: options?.sendAt ?? null,

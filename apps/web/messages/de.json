@@ -14671,6 +14671,96 @@
         "attention": "Brauchte Aufmerksamkeit",
         "recovered": "Funktioniert wieder"
       }
+    },
+    "commsLog": {
+      "title": "Kommunikationsprotokoll",
+      "description": "Alles, was an diese Person gesendet wurde, noch gesendet wird oder bewusst nicht gesendet wurde. Nur dein Team sieht es.",
+      "filter": "Nach Bewerbung filtern",
+      "allApplications": "Alle Bewerbungen",
+      "loading": "Kommunikationsprotokoll wird geladen…",
+      "empty": "An diese Person wurde noch nichts gesendet",
+      "emptyDescription": "E-Mails, Portalhinweise und Entscheidungen, nichts zu senden, erscheinen hier.",
+      "showOlder": "Ältere anzeigen",
+      "count": "{count, plural, one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
+      "linking": "Ältere E-Mails werden noch den Personen zugeordnet. Einige fehlen vielleicht noch.",
+      "completeSince": "Vollständig ab {date}. Ältere E-Mails erscheinen nur, wenn Harly sicher wusste, für wen sie waren.",
+      "heldNotice": "Diese Person weiß noch nichts von der Absage. Erwähne sie nicht vor dem {date}.",
+      "sendsAt": "Wird am {date} gesendet",
+      "by": "Von {name}",
+      "openDeliveryLog": "Zustellprotokoll öffnen",
+      "kind": {
+        "message": "Nachricht",
+        "stage_email": "Phasen-E-Mail",
+        "portal_notice": "Portalhinweis",
+        "application_received_candidate": "Bewerbung eingegangen",
+        "application_repeated_candidate": "Hinweis: bereits beworben",
+        "pipeline_stage": "Phasen-Update",
+        "pipeline_rejected": "Absage",
+        "offer_extended": "Angebot",
+        "offer_reminder": "Angebotserinnerung",
+        "offer_request_answered": "Antwort zum Angebot",
+        "offer_withdrawn": "Angebot zurückgezogen",
+        "interview_scheduled": "Interview-Einladung",
+        "interview_rescheduled": "Interview verschoben",
+        "interview_canceled": "Interview abgesagt",
+        "interview_reminder": "Interview-Erinnerung",
+        "interview_link_ready": "Interview-Link",
+        "interview_invitation": "Buchungslink",
+        "candidate_bulk": "Massen-E-Mail",
+        "candidate_entry_link": "Anmeldelink zum Portal",
+        "portal_email_change": "Änderung der E-Mail-Adresse",
+        "privacy_request_received": "Datenschutzanfrage eingegangen",
+        "automation_email": "Automatische E-Mail",
+        "native_signature_invitation": "Signaturanfrage",
+        "native_signature_notice": "Signaturhinweis"
+      },
+      "state": {
+        "queued": "In der Warteschlange",
+        "scheduled": "Geplant",
+        "held": "Zurückgehalten",
+        "sent": "Gesendet",
+        "bounced": "Unzustellbar",
+        "complained": "Als Spam markiert",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen",
+        "not_sent": "Nicht gesendet"
+      },
+      "reason": {
+        "policy_never": "Die Regel für Phasen-E-Mails lautet „nie senden“.",
+        "stage_off": "Updates für Bewerbende sind in dieser Phase aus.",
+        "not_forward": "Der Wechsel ging nicht vorwärts in der Pipeline.",
+        "offer_not_sent": "Es war noch kein Angebot gesendet.",
+        "needs_choice": "Niemand hat das Senden gewählt.",
+        "caller_skipped": "Wer die Änderung gemacht hat, wollte nichts senden.",
+        "not_applicable": "Harly sendet für diese Änderung keine E-Mail.",
+        "no_address": "Es gibt keine E-Mail-Adresse.",
+        "suppressed": "Diese Adresse steht auf der Sperrliste (Abmeldung, Bounce oder Beschwerde).",
+        "consent_ended": "Die Einwilligung für den Talentpool ist abgelaufen.",
+        "missing_value": "Die Nachricht nutzte eine Angabe, die bei dieser Person fehlt.",
+        "unreachable": "Die Person konnte nicht angeschrieben werden (keine Adresse, abgemeldet oder ausstehende Absage).",
+        "rejection_pending": "Eine Absage war noch nicht angekommen, daher wurde nichts weiter gesendet.",
+        "sample": "Beispieldaten erhalten nie E-Mails.",
+        "superseded": "Die Bewerbung änderte sich vor dem Versand erneut.",
+        "unknown_outcome": "Der Mailserver hat die Zustellung nicht bestätigt.",
+        "delivery_failed": "Der E-Mail-Anbieter hat sie nicht angenommen."
+      },
+      "sender": {
+        "automation": "einer Automatisierung",
+        "api": "der API",
+        "mcp": "einem KI-Client (MCP)",
+        "assistant": "dem Harly-Assistenten",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-Mail",
+        "portal": "Bewerberportal"
+      },
+      "open": {
+        "thread": "Unterhaltung öffnen",
+        "application": "Bewerbung öffnen",
+        "interview": "Interviews öffnen",
+        "offer": "Angebote öffnen"
+      }
     }
   },
   "labels": {
