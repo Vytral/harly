@@ -23,6 +23,7 @@ export const PERMISSIONS = [
   "candidates:export", // CSV exports that carry candidate PII
   "candidates:move",
   "dsar:manage",
+  "dsar:export", // the complete export of one candidate, internal records included
   "collab:write", // notes, scorecards, schedule interviews, message
   "interviews:manage",
   "interviews:feedback",
@@ -218,6 +219,11 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         key: "dsar:manage",
         label: "Review privacy requests",
         hint: "Approve or deny candidate data export and erasure requests",
+      },
+      {
+        key: "dsar:export",
+        label: "Export a candidate's complete data",
+        hint: "Download everything held about one candidate for a formal access request, including notes, tags, evaluations and internal mail",
       },
     ],
   },

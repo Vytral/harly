@@ -3888,6 +3888,7 @@
       "jobInterviewKits": "Interview kits",
       "interviewKit": "Interview kit",
       "automationRun": "Automation run",
+      "accessExport": "Access request export",
       "jobCompare": "Compare candidates"
     },
     "portalEmailChange": {
@@ -4791,12 +4792,6 @@
         "selfHostNote": "These are sample recipes. In the demo, nothing runs and editing is off. <link>Self-host Harly</link> to build your own.",
         "opensInNewTab": "(opens in a new tab)",
         "sampleAutomations": "Sample automations",
-        "sampleSummaries": {
-          "applyToSlack": "When a candidate applies, post a message to the team channel with their name and the role.",
-          "phoneScreenTask": "When a candidate moves to Phone screen, create a task for the recruiter to book the call.",
-          "interviewPrepTask": "When an interview is scheduled, create a prep task so the interviewer reviews the profile first.",
-          "tagVip": "When a candidate applies with a match score of 80 or more, tag them as high-fit and tell the team."
-        },
         "lastRunAt": {
           "minutesAgo": "12 min ago",
           "hourAgo": "1 hour ago",
@@ -4807,8 +4802,8 @@
         "on": "On",
         "paused": "Paused",
         "actionCount": "{count, plural, one {# action} other {# actions}}",
-        "starterRecipes": "Starter recipes",
-        "starterRecipesHint": "Every workspace ships with these. On your own install, you can start from one and adjust each step."
+        "starterRecipes": "Recipes",
+        "starterRecipesHint": "A few of the recipes on your own install: answer a few questions and get a draft."
       },
       "AutomationsManager": {
         "title": "Automations",
@@ -6197,7 +6192,8 @@
           "candidateUnavailable": "That candidate is not available.",
           "invalidMoment": "Choose a valid date and time.",
           "failed": "This could not be done. Try again."
-        }
+        },
+        "noJob": "(no job)"
       },
       "portability": {
         "actions": "More actions for {name}",
@@ -15383,6 +15379,165 @@
         }
       }
     },
+    "privacy": {
+      "accessExport": {
+        "open": "Access request export",
+        "title": "Access request export",
+        "back": "Back to candidate",
+        "description": "Everything Harly holds about {name}, for you to review before you hand it over.",
+        "contents": "What it contains",
+        "reviewHint": "Open a section to read its entries. Leave out a whole section or single entries, for example other people's data or legally privileged advice. Harly records how many you left out and why, not what they said.",
+        "nothing": "Nothing is stored about this candidate.",
+        "entryCount": "{count, plural, one {# entry} other {# entries}}",
+        "fileCount": "{count, plural, one {# file} other {# files}}",
+        "include": "Include",
+        "leaveOut": "Leave out: {reason}",
+        "sectionChoice": "Whole section {section}",
+        "entryChoice": "{section}, entry {number}",
+        "entryNumber": "Entry {number}",
+        "attached": "Files: {names}",
+        "loading": "Loading entries",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {pages}",
+        "downloadTitle": "Download",
+        "notSent": "Harly does not send this to the candidate. You download a ZIP file and hand it over yourself, through a secure channel. It is built when you ask for it and no copy is kept on the server.",
+        "leftOutCount": "{count, plural, =0 {Nothing left out} one {# entry left out} other {# entries left out}}",
+        "includeNames": "Name team members in the export",
+        "includeNamesHint": "Off, they appear by role. You see their names here either way. Names inside files are not changed.",
+        "acknowledgeHeld": "I know this export reveals a rejection the candidate has not been told about",
+        "confirmReviewed": "I have reviewed what this export contains",
+        "download": "Download ZIP",
+        "downloadPart": "Download part {part} of {parts}",
+        "preparing": "Preparing...",
+        "downloaded": "{done} of {parts} downloaded.",
+        "warnings": {
+          "heldTitle": "A rejection has not been communicated yet",
+          "held": "The candidate still sees this application as active. Handing over this export would tell them. Wait until the email has gone out, or leave out what reveals it.",
+          "privateTitle": "Private criteria are included",
+          "private": "Some entries carry private scoring criteria or their guidance. Check them before you hand this over.",
+          "legalHold": "A document of this candidate is under a legal hold. Exporting does not change the hold; check whether the document may be handed over.",
+          "anonymized": "This candidate was anonymized. Only what remains is exported.",
+          "unreadableTitle": "{count, plural, one {# file cannot be read} other {# files cannot be read}}",
+          "unreadable": "The export will not contain them. Restore them or say so when you hand it over."
+        },
+        "flags": {
+          "held_rejection": "Unsent rejection",
+          "private_criteria": "Private criteria",
+          "other_people": "Mentions other candidates",
+          "internal_mail": "Internal mail",
+          "may_name_others": "May name other people"
+        },
+        "reasons": {
+          "third_party": "Other people's data",
+          "legal_privilege": "Legal privilege",
+          "other": "Other reason"
+        },
+        "errors": {
+          "changed": "The candidate's data changed since you opened this page. Reload and review it again.",
+          "held": "Confirm that you know about the unsent rejection.",
+          "rate_limited": "Too many exports in the last hour. Try again later.",
+          "permission": "You no longer have the access this export needs.",
+          "scope": "Some of this candidate's jobs are now outside your role. A member with full access must do this.",
+          "documents": "A document of this candidate is now restricted from you. A member with full access must do this.",
+          "feedback": "You now owe feedback on this candidate. Submit or decline it first.",
+          "failed": "The export could not be built. Try again.",
+          "reads_limited": "Too many entries read in the last hour. Try again later."
+        },
+        "refusals": {
+          "title": "This export is not available to you here",
+          "not_found": "Candidate not found.",
+          "merged": "This record was merged into another one. Export from that record.",
+          "openSurvivor": "Open the record that was kept",
+          "deleted": "This candidate is in the trash. Restore them first, so the export is made from the record you can see.",
+          "permission": "Your role cannot read everything this export contains, and a partial export would look complete. A member with full access must do this.",
+          "scope": "Your role does not cover all of this candidate's jobs, and a partial export would look complete. A member with full access must do this.",
+          "documents": "A document of this candidate is restricted from you, and a partial export would look complete. A member with full access must do this.",
+          "feedback": "You still owe feedback on this candidate. Submit or decline it first, or ask a colleague to make the export.",
+          "rate_limited": "Too many reviews in the last hour. Try again later."
+        },
+        "document": {
+          "title": "Personal data held in this recruiting system",
+          "candidate": "About",
+          "workspace": "Held by",
+          "date": "Date",
+          "preparedBy": "Prepared by",
+          "version": "Harly version",
+          "scope": "Scope",
+          "scopeText": "Records that name this person in this workspace of Harly, across {applications, plural, one {# application} other {# applications}}. Data kept in other systems is not part of it.",
+          "parts": "The files come in {parts} downloads. This is the first.",
+          "partOf": "Files, download {part} of {parts}.",
+          "contents": "Contents",
+          "leftOut": "Left out after review",
+          "never": "Not part of this export",
+          "filesNotRead": "Files that could not be read",
+          "inPart": "{path} (in download {part})",
+          "memberLabel": "{role}, team member {number}",
+          "formerMember": "Former team member",
+          "fileNotRead": "{path} (could not be read)",
+          "savedAsText": "Only documents (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, plain text, CSV, calendar entries), pictures (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), sound and video (MP3, MP4, MOV, WAV), mail (.eml, .msg) and .zip archives keep their name. Every other file, such as a web page, an SVG drawing, a script or a file of unknown type, has .txt added so that it opens as plain text.",
+          "formerMemberNumbered": "Former team member {number}",
+          "asReceived": "Documents, .zip archives and mail files are passed on exactly as they were received and can contain macros or programs. Open them only if you trust their source.",
+          "readmeStart": "Open index.html to read this export. The files are in the folder named files."
+        },
+        "never": {
+          "signIn": "Passwords, passkeys, sign-in codes, sessions and links that let someone act as you",
+          "queues": "Internal work queues waiting to be processed",
+          "derived": "Technical copies and data derived from what is included",
+          "securityLog": "The security log of what team members did",
+          "selfIdentification": "Voluntary self-identification answers, which are only reported in totals and never read one by one",
+          "surveys": "Anonymous survey answers, which cannot be linked to anyone"
+        },
+        "sections": {
+          "profile": "Profile",
+          "applications": "Applications",
+          "answers": "Application answers",
+          "files": "Files",
+          "documents": "Documents",
+          "documentRequests": "Document requests",
+          "savedSignatures": "Saved signatures",
+          "messages": "Messages and internal mail",
+          "earlierMessages": "Earlier messages",
+          "notes": "Notes",
+          "tags": "Tags",
+          "scorecards": "Scorecards",
+          "evaluations": "Automated evaluations",
+          "evaluationRevisions": "Earlier evaluation versions",
+          "criterionResults": "Criterion results",
+          "criterionReviews": "Criterion reviews",
+          "decisions": "Hiring decisions",
+          "stageHistory": "Stage history",
+          "interviews": "Interviews",
+          "interviewPanel": "Interview panel",
+          "feedbackRequests": "Feedback requests",
+          "invitations": "Interview invitations",
+          "offers": "Offers",
+          "offerApprovals": "Offer approvals",
+          "tasks": "Tasks",
+          "referrals": "Referrals",
+          "talentPool": "Talent pool",
+          "activity": "Activity",
+          "assistantChats": "Assistant chats",
+          "candidateRequests": "Requests from the candidate",
+          "signatureRequests": "Signature requests",
+          "signatureRecipient": "Signer records",
+          "signatureEvents": "Signature events",
+          "signatureEvidence": "Signature evidence",
+          "consents": "Consents",
+          "talentConsents": "Talent pool consents",
+          "privacyRequests": "Privacy requests",
+          "emailSuppressions": "Email blocks",
+          "jobAlerts": "Job alerts",
+          "applicationDrafts": "Unfinished applications",
+          "automationsNotRun": "Automations that did not run",
+          "importedFrom": "Imported from",
+          "emails": "Automatic emails",
+          "criteriaVersions": "Criteria versions",
+          "aiNotices": "AI notice when applying",
+          "aiSteps": "AI steps in automations"
+        }
+      }
+    },
     "integrationsHub": {
       "title": "Status",
       "description": "What works, what does not and what to do about it.",
@@ -15916,6 +16071,21 @@
             "label": "Document request overdue",
             "blurb": "Requested documents have not arrived in time.",
             "phrase": "a document request is overdue"
+          },
+          "interviewInvitationBooked": {
+            "label": "Booking made",
+            "blurb": "A candidate books the time they were invited to choose.",
+            "phrase": "a candidate books an interview"
+          },
+          "interviewInvitationExpired": {
+            "label": "Invitation not answered",
+            "blurb": "An invitation to book lapses without a booking.",
+            "phrase": "an invitation to book lapses"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "No time suits",
+            "blurb": "A candidate says no time suits, or none is left to offer.",
+            "phrase": "other interview times are needed"
           }
         },
         "operators": {
@@ -16406,7 +16576,8 @@
           "triggerApplicationId": "Application id from the event",
           "triggerToStageId": "Stage moved to",
           "triggerToStageKind": "Kind of stage moved to",
-          "triggerToStageName": "Name of stage moved to"
+          "triggerToStageName": "Name of stage moved to",
+          "applicationHasOpenInvitation": "Has an open booking invitation"
         }
       },
       "preview": {
@@ -16649,48 +16820,6 @@
           }
         }
       },
-      "templates": {
-        "categories": {
-          "pipeline": "Pipeline",
-          "notification": "Notification",
-          "triage": "Triage",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notify chat on new application",
-            "description": "Post to your Slack or Discord channel every time a candidate applies."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Flag low-match applicants for review",
-            "description": "When a candidate applies for a junior job with a low AI score, tag them and create a review task."
-          },
-          "screeningTaskOnStage": {
-            "name": "Create screening task on stage change",
-            "description": "When an application moves to a screening stage, create a screening task."
-          },
-          "tagVipCandidates": {
-            "name": "Tag high-fit candidates",
-            "description": "When a candidate applies with an AI score above 80, tag them as vip."
-          },
-          "noteOnReject": {
-            "name": "Log a note on rejection",
-            "description": "When a candidate is rejected, add an internal note for the team."
-          },
-          "interviewPrepTask": {
-            "name": "Prep task on interview scheduled",
-            "description": "When an interview is scheduled, create a prep task for the interviewer."
-          },
-          "notifyHire": {
-            "name": "Celebrate hires in chat",
-            "description": "When a candidate is hired, post a message to the team channel."
-          },
-          "tagNewCandidate": {
-            "name": "Tag new candidates by source",
-            "description": "When a candidate is created, tag them with their source for later filtering."
-          }
-        }
-      },
       "graphValidation": {
         "graphNotSerializable": "Graph must be serializable JSON.",
         "graphTooLarge": "Graph exceeds the 1 MiB payload limit.",
@@ -16840,7 +16969,11 @@
         "candidateTagAdded": "Candidate tag added",
         "candidateTagRemoved": "Candidate tag removed",
         "evaluationReviewed": "Evaluation reviewed",
-        "evaluationRunCompleted": "Evaluation run completed"
+        "evaluationRunCompleted": "Evaluation run completed",
+        "interviewInvitationCreated": "Interview invitation sent",
+        "interviewInvitationBooked": "Interview time booked",
+        "interviewInvitationExpired": "Interview invitation expired",
+        "interviewInvitationTimesNeeded": "Interview times needed"
       }
     },
     "esign": {
@@ -17618,7 +17751,11 @@
           "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only.",
           "criteriaPublished": "New scoring criteria are published for a job.",
           "evaluationReviewed": "Someone confirms or changes a verdict.",
-          "evaluationRunCompleted": "A re-evaluation run finishes."
+          "evaluationRunCompleted": "A re-evaluation run finishes.",
+          "interviewInvitationCreated": "A candidate was invited to book an interview.",
+          "interviewInvitationBooked": "A candidate booked a time.",
+          "interviewInvitationExpired": "An invitation lapsed without a booking.",
+          "interviewInvitationTimesNeeded": "The team must offer other times."
         }
       }
     },

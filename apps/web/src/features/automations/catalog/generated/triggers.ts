@@ -35,16 +35,19 @@ import t30 from "../triggers/interview.feedback_overdue";
 import t31 from "../triggers/interview.no_show";
 import t32 from "../triggers/interview.starting_soon";
 import t33 from "../triggers/interview.time_passed";
-import t34 from "../triggers/job.closed";
-import t35 from "../triggers/job.updated";
-import t36 from "../triggers/offer.created";
-import t37 from "../triggers/offer.expired";
-import t38 from "../triggers/offer.expiring";
-import t39 from "../triggers/offer.sent";
-import t40 from "../triggers/offer.withdrawn";
-import t41 from "../triggers/task.created";
-import t42 from "../triggers/task.overdue";
-import t43 from "../triggers/task.updated";
+import t34 from "../triggers/interview_invitation.booked";
+import t35 from "../triggers/interview_invitation.expired";
+import t36 from "../triggers/interview_invitation.times_needed";
+import t37 from "../triggers/job.closed";
+import t38 from "../triggers/job.updated";
+import t39 from "../triggers/offer.created";
+import t40 from "../triggers/offer.expired";
+import t41 from "../triggers/offer.expiring";
+import t42 from "../triggers/offer.sent";
+import t43 from "../triggers/offer.withdrawn";
+import t44 from "../triggers/task.created";
+import t45 from "../triggers/task.overdue";
+import t46 from "../triggers/task.updated";
 
 import type { TriggerDefinition } from "../define";
 
@@ -94,5 +97,8 @@ export const TRIGGER_ENTRIES: ReadonlyMap<string, TriggerDefinition> = new Map(
     t41,
     t42,
     t43,
+    t44,
+    t45,
+    t46,
   ].map((entry) => [entry.id, entry]),
 );

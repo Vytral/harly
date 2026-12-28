@@ -1,3 +1,4 @@
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
@@ -19,12 +20,14 @@ export const schedulingLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: cascade(INVITATIONS_FK),
       export: handled,
+      accessExport: handled,
     },
     interview_holds: {
       merge: excluded("reserves interviewer time, no candidate column"),
       anonymize: handled,
       erase: cascade("interview_holds_invitation_fk"),
       export: excluded("interviewers' reserved time"),
+      accessExport: excluded("derived: interviewers' time reserved for an invitation that is exported"),
     },
   },
   // The record that survives may carry another address: links sent for the
@@ -129,5 +132,14 @@ export const schedulingLifecycle: CandidateLifecycle = {
           : row,
       ),
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId } = context;
+    return [
+      tableSection(context, "invitations", {
+        table: interviewInvitations,
+        where: and(eq(interviewInvitations.workspaceId, workspaceId), eq(interviewInvitations.candidateId, candidateId)),
+      }),
+    ];
   },
 };

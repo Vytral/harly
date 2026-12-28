@@ -128,6 +128,7 @@ const WRITE_PERMISSIONS = PERMISSIONS.filter(
 
 /** A write permission is useless (and incoherent) without its read counterpart. */
 const REQUIRES: Partial<Record<Permission, Permission[]>> = {
+  "dsar:export": ["candidates:view", "jobs:view", "tasks:read", "documents:read"],
   "jobs:create": ["jobs:view"],
   "jobs:edit": ["jobs:view"],
   "jobs:delete": ["jobs:view"],

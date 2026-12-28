@@ -3888,6 +3888,7 @@
       "jobInterviewKits": "Interviewleitfäden",
       "interviewKit": "Interviewleitfaden",
       "automationRun": "Ausführung der Automatisierung",
+      "accessExport": "Export für eine Auskunftsanfrage",
       "jobCompare": "Bewerbungen vergleichen"
     },
     "portalEmailChange": {
@@ -4791,12 +4792,6 @@
         "selfHostNote": "Das sind Beispielautomatisierungen. In der Demo läuft nichts, und Bearbeiten ist deaktiviert. <link>Hoste Harly selbst</link>, um eigene zu erstellen.",
         "opensInNewTab": "(öffnet sich in einem neuen Tab)",
         "sampleAutomations": "Beispielautomatisierungen",
-        "sampleSummaries": {
-          "applyToSlack": "Wenn sich ein Kandidat bewirbt, wird eine Nachricht mit Name und Stelle im Team-Kanal gepostet.",
-          "phoneScreenTask": "Wenn ein Kandidat in die Phase Telefonscreening wechselt, wird für den Recruiter eine Aufgabe erstellt, um das Gespräch zu vereinbaren.",
-          "interviewPrepTask": "Wenn ein Vorstellungsgespräch geplant wird, entsteht eine Vorbereitungsaufgabe, damit der Interviewer das Profil zuerst durchsieht.",
-          "tagVip": "Wenn sich ein Kandidat mit einem Match-Score von 80 oder mehr bewirbt, bekommt er den Tag „High-Fit“ und das Team wird informiert."
-        },
         "lastRunAt": {
           "minutesAgo": "vor 12 Min.",
           "hourAgo": "vor 1 Stunde",
@@ -4807,8 +4802,8 @@
         "on": "An",
         "paused": "Pausiert",
         "actionCount": "{count, plural, one {# Aktion} other {# Aktionen}}",
-        "starterRecipes": "Startvorlagen",
-        "starterRecipesHint": "Jeder Arbeitsbereich enthält diese Vorlagen. In deiner eigenen Installation kannst du von einer ausgehen und jeden Schritt anpassen."
+        "starterRecipes": "Rezepte",
+        "starterRecipesHint": "Einige Rezepte deiner eigenen Installation: ein paar Fragen beantworten und einen Entwurf erhalten."
       },
       "AutomationsManager": {
         "title": "Automatisierungen",
@@ -6197,7 +6192,8 @@
           "candidateUnavailable": "Dieser Kandidat ist nicht verfügbar.",
           "invalidMoment": "Wähle ein gültiges Datum mit Uhrzeit.",
           "failed": "Das hat nicht geklappt. Versuche es noch einmal."
-        }
+        },
+        "noJob": "(keine Stelle)"
       },
       "portability": {
         "actions": "Weitere Aktionen für {name}",
@@ -15383,6 +15379,165 @@
         }
       }
     },
+    "privacy": {
+      "accessExport": {
+        "open": "Export für Auskunftsanfrage",
+        "title": "Export für eine Auskunftsanfrage",
+        "back": "Zurück zum Bewerberprofil",
+        "description": "Alles, was Harly über {name} speichert. Prüfe es, bevor du es weitergibst.",
+        "contents": "Was enthalten ist",
+        "reviewHint": "Öffne einen Abschnitt, um die Einträge zu lesen. Lass ganze Abschnitte oder einzelne Einträge weg, zum Beispiel Daten anderer Personen oder anwaltlich geschützte Auskünfte. Harly protokolliert, wie viele du weggelassen hast und warum, nicht deren Inhalt.",
+        "nothing": "Zu dieser Person ist nichts gespeichert.",
+        "entryCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+        "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
+        "include": "Einschließen",
+        "leaveOut": "Weglassen: {reason}",
+        "sectionChoice": "Ganzer Abschnitt {section}",
+        "entryChoice": "{section}, Eintrag {number}",
+        "entryNumber": "Eintrag {number}",
+        "attached": "Dateien: {names}",
+        "loading": "Einträge werden geladen",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "page": "Seite {page} von {pages}",
+        "downloadTitle": "Herunterladen",
+        "notSent": "Harly schickt das nicht an die Person. Du lädst eine ZIP-Datei herunter und übergibst sie selbst über einen sicheren Weg. Die Datei wird bei Bedarf erstellt, auf dem Server bleibt keine Kopie.",
+        "leftOutCount": "{count, plural, =0 {Nichts weggelassen} one {# Eintrag weggelassen} other {# Einträge weggelassen}}",
+        "includeNames": "Teammitglieder im Export namentlich nennen",
+        "includeNamesHint": "Sonst erscheinen sie mit ihrer Rolle. Hier siehst du die Namen in jedem Fall. Namen in Dateien werden nicht geändert.",
+        "acknowledgeHeld": "Mir ist klar, dass dieser Export eine Absage verrät, die der Person noch nicht mitgeteilt wurde",
+        "confirmReviewed": "Ich habe geprüft, was dieser Export enthält",
+        "download": "ZIP herunterladen",
+        "downloadPart": "Teil {part} von {parts} herunterladen",
+        "preparing": "Wird vorbereitet...",
+        "downloaded": "{done} von {parts} heruntergeladen.",
+        "warnings": {
+          "heldTitle": "Eine Absage wurde noch nicht mitgeteilt",
+          "held": "Die Person sieht diese Bewerbung noch als laufend. Mit diesem Export würde sie es erfahren. Warte, bis die E-Mail raus ist, oder lass weg, was es verrät.",
+          "privateTitle": "Private Kriterien sind enthalten",
+          "private": "Einige Einträge enthalten private Bewertungskriterien oder deren Hinweise. Prüfe sie vor der Weitergabe.",
+          "legalHold": "Für ein Dokument dieser Person gilt eine rechtliche Aufbewahrungssperre. Der Export ändert daran nichts; prüfe, ob das Dokument herausgegeben werden darf.",
+          "anonymized": "Diese Person wurde anonymisiert. Exportiert wird nur, was noch vorhanden ist.",
+          "unreadableTitle": "{count, plural, one {# Datei kann nicht gelesen werden} other {# Dateien können nicht gelesen werden}}",
+          "unreadable": "Der Export enthält sie nicht. Stell sie wieder her oder weise bei der Übergabe darauf hin."
+        },
+        "flags": {
+          "held_rejection": "Nicht mitgeteilte Absage",
+          "private_criteria": "Private Kriterien",
+          "other_people": "Betrifft auch andere Bewerbende",
+          "internal_mail": "Interne E-Mail",
+          "may_name_others": "Nennt möglicherweise andere Personen"
+        },
+        "reasons": {
+          "third_party": "Daten anderer Personen",
+          "legal_privilege": "Anwaltsgeheimnis",
+          "other": "Anderer Grund"
+        },
+        "errors": {
+          "changed": "Die Daten haben sich geändert, seit du die Seite geöffnet hast. Lade neu und prüfe noch einmal.",
+          "held": "Bestätige, dass du von der nicht mitgeteilten Absage weißt.",
+          "rate_limited": "Zu viele Exporte in der letzten Stunde. Versuch es später noch einmal.",
+          "permission": "Dir fehlt inzwischen der Zugriff, den dieser Export braucht.",
+          "scope": "Einige Stellen dieser Person liegen jetzt außerhalb deiner Rolle. Das muss ein Mitglied mit vollem Zugriff tun.",
+          "documents": "Ein Dokument dieser Person ist jetzt für dich gesperrt. Das muss ein Mitglied mit vollem Zugriff tun.",
+          "feedback": "Du schuldest jetzt noch Feedback zu dieser Person. Gib es zuerst ab oder lehne ab.",
+          "failed": "Der Export konnte nicht erstellt werden. Versuch es noch einmal.",
+          "reads_limited": "Zu viele Einträge in der letzten Stunde gelesen. Versuch es später noch einmal."
+        },
+        "refusals": {
+          "title": "Dieser Export steht dir hier nicht zur Verfügung",
+          "not_found": "Person nicht gefunden.",
+          "merged": "Dieser Datensatz wurde mit einem anderen zusammengeführt. Exportiere von dort.",
+          "openSurvivor": "Behaltenen Datensatz öffnen",
+          "deleted": "Diese Person liegt im Papierkorb. Stell sie zuerst wieder her, damit du den Export aus einem sichtbaren Datensatz erstellst.",
+          "permission": "Deine Rolle darf nicht alles lesen, was dieser Export enthält, und ein Teilexport sähe vollständig aus. Das muss ein Mitglied mit vollem Zugriff tun.",
+          "scope": "Deine Rolle deckt nicht alle Stellen dieser Person ab, und ein Teilexport sähe vollständig aus. Das muss ein Mitglied mit vollem Zugriff tun.",
+          "documents": "Ein Dokument dieser Person ist für dich gesperrt, und ein Teilexport sähe vollständig aus. Das muss ein Mitglied mit vollem Zugriff tun.",
+          "feedback": "Du schuldest noch Feedback zu dieser Person. Gib es ab oder lehne ab, oder bitte jemand anderen um den Export.",
+          "rate_limited": "Zu viele Prüfungen in der letzten Stunde. Versuch es später noch einmal."
+        },
+        "document": {
+          "title": "In diesem Bewerbungssystem gespeicherte personenbezogene Daten",
+          "candidate": "Betroffene Person",
+          "workspace": "Gespeichert bei",
+          "date": "Datum",
+          "preparedBy": "Erstellt von",
+          "version": "Harly-Version",
+          "scope": "Umfang",
+          "scopeText": "Datensätze, die sich in diesem Harly-Arbeitsbereich auf diese Person beziehen, aus {applications, plural, one {# Bewerbung} other {# Bewerbungen}}. Daten in anderen Systemen gehören nicht dazu.",
+          "parts": "Die Dateien kommen in {parts} Downloads. Dies ist der erste.",
+          "partOf": "Dateien, Download {part} von {parts}.",
+          "contents": "Inhalt",
+          "leftOut": "Nach Prüfung weggelassen",
+          "never": "Nicht Teil dieses Exports",
+          "filesNotRead": "Dateien, die nicht gelesen werden konnten",
+          "inPart": "{path} (in Download {part})",
+          "memberLabel": "{role}, Teammitglied {number}",
+          "formerMember": "Ehemaliges Teammitglied",
+          "fileNotRead": "{path} (konnte nicht gelesen werden)",
+          "savedAsText": "Nur Dokumente (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, Text, CSV, Kalendereinträge), Bilder (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), Ton und Video (MP3, MP4, MOV, WAV), E-Mails (.eml, .msg) und .zip-Archive behalten ihren Namen. Jede andere Datei, etwa eine Webseite, eine SVG-Zeichnung, ein Skript oder eine Datei unbekannten Typs, bekommt .txt angehängt, damit sie sich als reiner Text öffnet.",
+          "formerMemberNumbered": "Ehemaliges Teammitglied {number}",
+          "asReceived": "Dokumente, .zip-Archive und E-Mail-Dateien werden so weitergegeben, wie sie eingegangen sind, und können Makros oder Programme enthalten. Öffne sie nur, wenn du der Quelle vertraust.",
+          "readmeStart": "Öffne index.html, um diesen Export zu lesen. Die Dateien liegen im Ordner files."
+        },
+        "never": {
+          "signIn": "Passwörter, Passkeys, Anmeldecodes, Sitzungen und Links, mit denen jemand in deinem Namen handeln könnte",
+          "queues": "Interne Warteschlangen mit noch zu verarbeitenden Aufgaben",
+          "derived": "Technische Kopien und aus den enthaltenen Daten abgeleitete Daten",
+          "securityLog": "Das Sicherheitsprotokoll über Aktionen der Teammitglieder",
+          "selfIdentification": "Freiwillige Angaben zur Selbstidentifikation, die nur als Summen ausgewertet und nie einzeln gelesen werden",
+          "surveys": "Anonyme Umfrageantworten, die niemandem zugeordnet werden können"
+        },
+        "sections": {
+          "profile": "Profil",
+          "applications": "Bewerbungen",
+          "answers": "Antworten in Bewerbungen",
+          "files": "Dateien",
+          "documents": "Dokumente",
+          "documentRequests": "Dokumentanfragen",
+          "savedSignatures": "Gespeicherte Unterschriften",
+          "messages": "Nachrichten und interne E-Mails",
+          "earlierMessages": "Ältere Nachrichten",
+          "notes": "Notizen",
+          "tags": "Tags",
+          "scorecards": "Bewertungsbögen",
+          "evaluations": "Automatische Bewertungen",
+          "evaluationRevisions": "Frühere Bewertungsstände",
+          "criterionResults": "Ergebnisse je Kriterium",
+          "criterionReviews": "Prüfungen einzelner Kriterien",
+          "decisions": "Einstellungsentscheidungen",
+          "stageHistory": "Verlauf der Phasen",
+          "interviews": "Interviews",
+          "interviewPanel": "Interviewrunde",
+          "feedbackRequests": "Feedback-Anfragen",
+          "invitations": "Interview-Einladungen",
+          "offers": "Angebote",
+          "offerApprovals": "Freigaben von Angeboten",
+          "tasks": "Aufgaben",
+          "referrals": "Empfehlungen",
+          "talentPool": "Talentpool",
+          "activity": "Aktivität",
+          "assistantChats": "Chats mit dem Assistenten",
+          "candidateRequests": "Anfragen der Person",
+          "signatureRequests": "Signaturanfragen",
+          "signatureRecipient": "Angaben als unterzeichnende Person",
+          "signatureEvents": "Signaturereignisse",
+          "signatureEvidence": "Signaturnachweise",
+          "consents": "Einwilligungen",
+          "talentConsents": "Einwilligungen für den Talentpool",
+          "privacyRequests": "Datenschutzanfragen",
+          "emailSuppressions": "E-Mail-Sperren",
+          "jobAlerts": "Jobbenachrichtigungen",
+          "applicationDrafts": "Unfertige Bewerbungen",
+          "automationsNotRun": "Nicht ausgeführte Automatisierungen",
+          "importedFrom": "Importiert aus",
+          "emails": "Automatische E-Mails",
+          "criteriaVersions": "Kriterienversionen",
+          "aiNotices": "KI-Hinweis bei der Bewerbung",
+          "aiSteps": "KI-Schritte in Automatisierungen"
+        }
+      }
+    },
     "integrationsHub": {
       "title": "Status",
       "description": "Was funktioniert, was nicht und was du dagegen tun kannst.",
@@ -15916,6 +16071,21 @@
             "label": "Dokumentanfrage überfällig",
             "blurb": "Angeforderte Dokumente sind nicht rechtzeitig angekommen.",
             "phrase": "eine Dokumentanfrage überfällig ist"
+          },
+          "interviewInvitationBooked": {
+            "label": "Termin gebucht",
+            "blurb": "Eine Person bucht den Termin, zu dem sie eingeladen wurde.",
+            "phrase": "eine Person ein Interview bucht"
+          },
+          "interviewInvitationExpired": {
+            "label": "Einladung unbeantwortet",
+            "blurb": "Eine Buchungseinladung läuft ohne Buchung ab.",
+            "phrase": "eine Buchungseinladung abläuft"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "Kein Termin passt",
+            "blurb": "Eine Person sagt, dass keine Zeit passt, oder es ist keine mehr frei.",
+            "phrase": "andere Interviewzeiten nötig sind"
           }
         },
         "operators": {
@@ -16406,7 +16576,8 @@
           "triggerApplicationId": "Bewerbungs-ID aus dem Ereignis",
           "triggerToStageId": "Zielphase",
           "triggerToStageKind": "Art der Zielphase",
-          "triggerToStageName": "Name der Zielphase"
+          "triggerToStageName": "Name der Zielphase",
+          "applicationHasOpenInvitation": "Hat eine offene Buchungseinladung"
         }
       },
       "preview": {
@@ -16649,48 +16820,6 @@
           }
         }
       },
-      "templates": {
-        "categories": {
-          "pipeline": "Pipeline",
-          "notification": "Benachrichtigung",
-          "triage": "Vorauswahl",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Chat bei neuer Bewerbung benachrichtigen",
-            "description": "Poste in deinem Slack- oder Discord-Kanal, sobald sich ein Kandidat bewirbt."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Bewerbungen mit geringer Übereinstimmung zur Prüfung markieren",
-            "description": "Wenn sich jemand mit niedriger KI-Bewertung auf eine Junior-Stelle bewirbt, wird ein Tag gesetzt und eine Prüfaufgabe erstellt."
-          },
-          "screeningTaskOnStage": {
-            "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
-            "description": "Wenn eine Bewerbung in eine Screening-Phase verschoben wird, erstelle eine Screening-Aufgabe."
-          },
-          "tagVipCandidates": {
-            "name": "Passende Kandidaten taggen",
-            "description": "Bewirbt sich ein Kandidat mit einer KI-Bewertung über 80, erhält er das Tag „vip“."
-          },
-          "noteOnReject": {
-            "name": "Notiz bei Absage festhalten",
-            "description": "Wird ein Kandidat abgelehnt, füge eine interne Notiz für das Team hinzu."
-          },
-          "interviewPrepTask": {
-            "name": "Vorbereitungsaufgabe bei geplantem Vorstellungsgespräch",
-            "description": "Wird ein Vorstellungsgespräch geplant, erstelle eine Vorbereitungsaufgabe für die interviewende Person."
-          },
-          "notifyHire": {
-            "name": "Einstellungen im Chat feiern",
-            "description": "Wird ein Kandidat eingestellt, poste eine Nachricht im Team-Kanal."
-          },
-          "tagNewCandidate": {
-            "name": "Neue Kandidaten nach Quelle taggen",
-            "description": "Wird ein Kandidat angelegt, versieh ihn mit seiner Quelle, damit du später danach filtern kannst."
-          }
-        }
-      },
       "graphValidation": {
         "graphNotSerializable": "Der Graph muss als serialisierbares JSON vorliegen.",
         "graphTooLarge": "Der Graph überschreitet das Limit von 1 MiB.",
@@ -16840,7 +16969,11 @@
         "candidateTagAdded": "Tag hinzugefügt",
         "candidateTagRemoved": "Tag entfernt",
         "evaluationReviewed": "Auswertung geprüft",
-        "evaluationRunCompleted": "Bewertungsdurchlauf abgeschlossen"
+        "evaluationRunCompleted": "Bewertungsdurchlauf abgeschlossen",
+        "interviewInvitationCreated": "Interview-Einladung versendet",
+        "interviewInvitationBooked": "Interviewtermin gebucht",
+        "interviewInvitationExpired": "Interview-Einladung abgelaufen",
+        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig"
       }
     },
     "esign": {
@@ -17618,7 +17751,11 @@
           "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs.",
           "criteriaPublished": "Neue Bewertungskriterien einer Stelle werden veröffentlicht.",
           "evaluationReviewed": "Jemand bestätigt oder ändert ein Urteil.",
-          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen."
+          "evaluationRunCompleted": "Eine Neubewertung wird abgeschlossen.",
+          "interviewInvitationCreated": "Eine Person wurde eingeladen, ein Interview zu buchen.",
+          "interviewInvitationBooked": "Eine Person hat einen Termin gebucht.",
+          "interviewInvitationExpired": "Eine Einladung ist ohne Buchung abgelaufen.",
+          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten."
         }
       }
     },

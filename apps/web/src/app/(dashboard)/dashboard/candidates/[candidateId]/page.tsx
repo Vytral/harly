@@ -199,7 +199,7 @@ export default async function CandidateDetailPage({
           visibleApplicationIds.has(offer.applicationId),
         );
 
-  const [calStatus, aiStatus, esignStatus, workspaceContext, canManageDsar, canDeleteCandidates, canCollaborate, canEditCandidates, canRejectCandidates, canManageOffers, canDecideOffers, canMoveCandidates] = await Promise.all([
+  const [calStatus, aiStatus, esignStatus, workspaceContext, canManageDsar, canDeleteCandidates, canCollaborate, canEditCandidates, canRejectCandidates, canManageOffers, canDecideOffers, canMoveCandidates, canExportAccess] = await Promise.all([
     getWorkspaceCalStatus(workspaceId),
     getWorkspaceAiStatus(workspaceId),
     getWorkspaceEsignStatus(workspaceId),
@@ -212,6 +212,7 @@ export default async function CandidateDetailPage({
     can("offers:manage"),
     can("offers:decide"),
     can("candidates:move"),
+    can("dsar:export"),
   ]);
   const workspaceName = workspaceContext.organization.name;
   const currentUserName = workspaceContext.user.name;
@@ -243,7 +244,7 @@ export default async function CandidateDetailPage({
       focusedApplication,
       activity: serializedActivity,
       aiConfigured,
-      permissions: { canCollaborate, canEditCandidates, canDeleteCandidates },
+      permissions: { canCollaborate, canEditCandidates, canDeleteCandidates, canExportAccess },
     }),
     // One query for the pipelines of every job the candidate applied to.
     listActiveStagesForJobs(applications.map((application) => application.jobId)),

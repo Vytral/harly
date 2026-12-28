@@ -1,3 +1,4 @@
+import { isNull } from "drizzle-orm";
 import "server-only";
 
 import { and, asc, eq, inArray, or } from "drizzle-orm";
@@ -19,10 +20,13 @@ import {
   excluded,
   handled,
   byRetention,
+  type AccessSection,
   type CandidateLifecycle,
   type CandidateRef,
   type Executor,
 } from "./contract";
+import { accessColumns } from "./access-columns";
+import { flagsOf, inOrder, listedSection } from "./access-section";
 import { stringField } from "./values";
 
 function linkedMessages(ref: CandidateRef, applicationIds: readonly string[]) {
@@ -91,36 +95,42 @@ export const messagingLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: handled,
       export: excluded("thread headers; the messages are exported"),
+      accessExport: excluded("derived: thread headers; every message is exported with its subject"),
     },
     mail_messages: {
       merge: handled,
       anonymize: byRetention,
       erase: handled,
       export: handled,
+      accessExport: handled,
     },
     mail_attachments: {
       merge: excluded("belongs to a message"),
       anonymize: cascade("mail_attachments_message_id_mail_messages_id_fk"),
       erase: cascade("mail_attachments_message_id_mail_messages_id_fk"),
       export: excluded("attachment files"),
+      accessExport: handled,
     },
     mail_idempotency_keys: {
       merge: handled,
       anonymize: byRetention,
       erase: handled,
       export: excluded("send bookkeeping"),
+      accessExport: excluded("work queue: send bookkeeping"),
     },
     mail_unification_migrations: {
       merge: excluded("maps one message store onto the other"),
       anonymize: cascade("mail_unification_migrations_candidate_message_id_candidate_mess"),
       erase: handled,
       export: excluded("migration bookkeeping"),
+      accessExport: excluded("derived: maps one message store onto the other"),
     },
     candidate_messages: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("candidate_messages_candidate_id_candidates_id_fk"),
       export: excluded("earlier message store, migrated into mail messages"),
+      accessExport: handled,
     },
   },
   storageKeys: {
@@ -230,5 +240,122 @@ export const messagingLifecycle: CandidateLifecycle = {
       // existence is not hidden: a person can ask the team for it.
       messagesNotIncluded: rows.length - theirs.length,
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds, addresses } = context;
+    const ref = { workspaceId, candidateId };
+    const own = new Set(addresses.map((address) => address.toLowerCase()));
+    // Also what was filed in one of their threads under nobody.
+    const theirThreads = db
+      .select({ id: mailThreads.id })
+      .from(mailThreads)
+      .where(
+        and(
+          eq(mailThreads.workspaceId, workspaceId),
+          or(eq(mailThreads.candidateId, candidateId), inArray(mailThreads.applicationId, applicationIds)),
+        ),
+      );
+    const where = or(
+      linkedMessages(ref, applicationIds),
+      and(
+        eq(mailMessages.workspaceId, workspaceId),
+        isNull(mailMessages.candidateId),
+        inArray(mailMessages.threadId, theirThreads),
+      ),
+    );
+    // Messages of the earlier store that were never carried over to mail.
+    const earlier = and(
+      eq(candidateMessages.workspaceId, workspaceId),
+      eq(candidateMessages.candidateId, candidateId),
+      isNull(mailUnificationMigrations.candidateMessageId),
+    );
+    const earlierRows = () =>
+      db
+        .select({ message: candidateMessages })
+        .from(candidateMessages)
+        .leftJoin(mailUnificationMigrations, eq(mailUnificationMigrations.candidateMessageId, candidateMessages.id))
+        .where(earlier)
+        .orderBy(asc(candidateMessages.createdAt), asc(candidateMessages.id));
+    const mail: AccessSection = {
+      key: "messages",
+      tables: ["mail_messages", "mail_attachments"],
+      async list() {
+        const rows = await db
+          .select({
+            id: mailMessages.id,
+            applicationId: mailMessages.applicationId,
+            direction: mailMessages.direction,
+            messageId: mailMessages.messageId,
+            fromEmail: mailMessages.fromEmail,
+            toEmails: mailMessages.toEmails,
+          })
+          .from(mailMessages)
+          .where(where)
+          .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id));
+        return rows.map((row) => ({
+          id: row.id,
+          flags: [...flagsOf(context, row), ...(isMailOfCandidate(row, own) ? [] : ["internal_mail" as const])],
+        }));
+      },
+      async load(ids) {
+        if (ids.length === 0) return [];
+        const [rows, attachments] = await Promise.all([
+          db
+            .select(accessColumns(mailMessages))
+            .from(mailMessages)
+            .where(and(where, inArray(mailMessages.id, [...ids]))),
+          db
+            .select({ messageId: mailAttachments.messageId, filename: mailAttachments.filename })
+            .from(mailAttachments)
+            .where(and(eq(mailAttachments.workspaceId, workspaceId), inArray(mailAttachments.messageId, [...ids])))
+            .orderBy(asc(mailAttachments.filename), asc(mailAttachments.id)),
+        ]);
+        return inOrder(
+          ids,
+          rows.map((row) => ({
+            id: String(row.id),
+            fields: {
+              ...row,
+              // The markup repeats the text; it is kept only when there is no text.
+              htmlBody: row.textBody ? undefined : row.htmlBody,
+              attachments: attachments.filter((file) => file.messageId === row.id).map((file) => file.filename),
+            },
+          })),
+        );
+      },
+      async files() {
+        const rows = await db
+          .select({ messageId: mailAttachments.messageId, storageKey: mailAttachments.storageKey, name: mailAttachments.filename, size: mailAttachments.size })
+          .from(mailAttachments)
+          .innerJoin(mailMessages, and(eq(mailMessages.id, mailAttachments.messageId), eq(mailMessages.workspaceId, workspaceId)))
+          .where(and(eq(mailAttachments.workspaceId, workspaceId), where))
+          .orderBy(asc(mailMessages.receivedAt), asc(mailAttachments.id));
+        return rows.map(({ messageId, ...file }) => ({ entryId: messageId, ...file }));
+      },
+    };
+    return [
+      mail,
+      listedSection(
+        context,
+        "earlierMessages",
+        ["candidate_messages"],
+        async () =>
+          (await earlierRows()).map(({ message }) => ({
+            id: message.id,
+            fields: Object.fromEntries(
+              Object.keys(accessColumns(candidateMessages)).map((name) => [name, message[name as keyof typeof message]]),
+            ),
+          })),
+        async () =>
+          (await earlierRows()).flatMap(({ message }) =>
+            (Array.isArray(message.attachments) ? message.attachments : []).flatMap((attachment) => {
+              const storageKey = stringField(attachment, "storageKey");
+              if (!storageKey?.startsWith(`mailboxes/${workspaceId}/`)) return [];
+              const name = stringField(attachment, "filename") ?? stringField(attachment, "name") ?? "attachment";
+              return [{ entryId: message.id, storageKey, name, size: null }];
+            }),
+          ),
+      ),
+    ];
   },
 };

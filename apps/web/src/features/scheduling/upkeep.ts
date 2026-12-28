@@ -7,13 +7,14 @@ import { db, interviewHolds, interviewInvitations } from "@harly/db";
 
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import { createLogger } from "@/lib/logger";
-import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
+import { persistDomainEvent } from "@/server/events/emit";
 
 import {
   candidateInvitationState,
   loadInvitationContext,
   type InvitationContext,
 } from "./candidate-state";
+import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import { enqueueInvitationEmail } from "./invitation-email";
 import { isOffered, slotInputFor } from "./listing";
@@ -155,7 +156,7 @@ async function remindOne(invitationId: string, dueCount: number, now: Date): Pro
   });
   if (!done) return false;
   if (!done.event) return true;
-  await publishPersistedDomainEvents([done.event]);
+  await publishInvitationEvents([done.event]);
   await notifyTimesNeeded({
     ...subjectOf(context),
     noteAt: now,
@@ -229,7 +230,7 @@ export async function expireInvitations(options: TickOptions = {}): Promise<numb
         });
       });
       if (!event) continue;
-      await publishPersistedDomainEvents([event]);
+      await publishInvitationEvents([event]);
       expired += 1;
     } catch (error) {
       log.error({ error, invitationId: id }, "invitation expiry failed");

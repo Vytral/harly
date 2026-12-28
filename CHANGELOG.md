@@ -15,6 +15,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
+- Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
+- **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
 - **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
 - **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
 - Evaluations show when a newer resume arrived after scoring. The score stays.
@@ -23,6 +26,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - When an application ends, the portal shows other open roles, job alerts and a way to delete one's data.
 - The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
 - **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
+- **Automations over the API and MCP.** API keys can list and read automations, compare versions, export and import them, read runs and their steps, retry, cancel and acknowledge runs, test one without doing anything, ask why it did not run and change who it runs as. MCP gains the same tools. Creating, editing and deleting over the API stay withdrawn.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
 - **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
 - Compare two versions of an automation, or the draft with what is published, step by step.
@@ -132,6 +136,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
 - The import preview of an automation shows its run limits, and conditions read by the name of their field.
+- `GET /api/v1/automations` and its sub-paths answer again instead of `410 Gone`, for secret keys with `automations:read` or `automations:write` whose creator may manage automations. A key created with those scopes before now can use them.
 - **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
 - **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
 - The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
@@ -196,6 +201,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
 - Pressing Enter after changing a search opens the first result, not an item of the previous search.
@@ -238,6 +244,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
 - Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
 - **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.

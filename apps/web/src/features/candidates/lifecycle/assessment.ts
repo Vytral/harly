@@ -1,3 +1,4 @@
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -6,6 +7,8 @@ import {
   candidateNotes,
   candidateReferrals,
   candidateTags,
+  db,
+  interviews,
   poolEntries,
   scorecards,
   tasks,
@@ -27,36 +30,42 @@ export const assessmentLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: cascade("candidate_notes_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
     scorecards: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("scorecards_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
     candidate_tags: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("candidate_tags_candidate_id_candidates_id_fk"),
       export: excluded("the team's own labels; authorized exports keep them"),
+      accessExport: handled,
     },
     tasks: {
       merge: handled,
       anonymize: byRetention,
       erase: handled,
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
     candidate_referrals: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("candidate_referrals_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
     pool_entries: {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("pool_entries_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
+      accessExport: handled,
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId, now, actorId, events }) {
@@ -106,5 +115,37 @@ export const assessmentLifecycle: CandidateLifecycle = {
         ),
       ),
     );
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds } = context;
+    const own = <T extends typeof candidateNotes | typeof scorecards | typeof candidateTags | typeof candidateReferrals | typeof poolEntries>(table: T) =>
+      and(eq(table.workspaceId, workspaceId), eq(table.candidateId, candidateId));
+    return [
+      tableSection(context, "notes", {
+        table: candidateNotes,
+        where: own(candidateNotes),
+      }),
+      tableSection(context, "scorecards", { table: scorecards, where: own(scorecards) }),
+      tableSection(context, "tags", {
+        table: candidateTags,
+        where: own(candidateTags),
+      }),
+      tableSection(context, "tasks", {
+        table: tasks,
+        where: and(
+          eq(tasks.workspaceId, workspaceId),
+          or(
+            eq(tasks.candidateId, candidateId),
+            inArray(tasks.applicationId, applicationIds),
+            inArray(
+              tasks.interviewId,
+              db.select({ id: interviews.id }).from(interviews).where(and(eq(interviews.workspaceId, workspaceId), eq(interviews.candidateId, candidateId))),
+            ),
+          ),
+        ),
+      }),
+      tableSection(context, "referrals", { table: candidateReferrals, where: own(candidateReferrals) }),
+      tableSection(context, "talentPool", { table: poolEntries, where: own(poolEntries) }),
+    ];
   },
 };

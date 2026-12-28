@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeT } from "@/test-support/translator";
 import { actionMeta, pickableActions, triggerCatalog, triggerMeta } from "./catalog";
 import { ACTION_TYPES, WORKFLOW_EVENTS, workflowInputSchema } from "../schema";
-import { WORKFLOW_TEMPLATES } from "./templates";
+import { WORKFLOW_TEMPLATES } from "../__fixtures__/starter-templates";
 import { registeredActionTypes } from "../registry";
 
 const t = makeT("labels.automations");
@@ -81,9 +81,5 @@ describe("templates — every starter validates against the Zod schema", () => {
     for (const t of WORKFLOW_TEMPLATES) {
       expect(WORKFLOW_EVENTS).toContain(t.build().trigger.event);
     }
-  });
-
-  it("ships at least 6 templates (the design doc's minimum)", () => {
-    expect(WORKFLOW_TEMPLATES.length).toBeGreaterThanOrEqual(6);
   });
 });

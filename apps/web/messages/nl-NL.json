@@ -3888,6 +3888,7 @@
       "jobInterviewKits": "Interviewgidsen",
       "interviewKit": "Interviewgids",
       "automationRun": "Uitvoering van automatisering",
+      "accessExport": "Export voor een inzageverzoek",
       "jobCompare": "Kandidaten vergelijken"
     },
     "portalEmailChange": {
@@ -4791,12 +4792,6 @@
         "selfHostNote": "Dit zijn voorbeeldrecepten. In de demo wordt niets uitgevoerd en is bewerken uitgeschakeld. <link>Host Harly zelf</link> om je eigen recepten te bouwen.",
         "opensInNewTab": "(opent in een nieuw tabblad)",
         "sampleAutomations": "Voorbeeldautomatiseringen",
-        "sampleSummaries": {
-          "applyToSlack": "Wanneer een kandidaat solliciteert, plaatst Harly een bericht met de naam en functie in het teamkanaal.",
-          "phoneScreenTask": "Wanneer een kandidaat naar de fase Telefonische screening gaat, maak je een taak aan voor de recruiter om het gesprek in te plannen.",
-          "interviewPrepTask": "Wanneer een interview is ingepland, maak je een voorbereidingstaak aan zodat de interviewer eerst het profiel bekijkt.",
-          "tagVip": "Wanneer een kandidaat solliciteert met een matchscore van 80 of hoger, krijgt die de tag high-fit en wordt het team op de hoogte gebracht."
-        },
         "lastRunAt": {
           "minutesAgo": "12 min geleden",
           "hourAgo": "1 uur geleden",
@@ -4807,8 +4802,8 @@
         "on": "Aan",
         "paused": "Gepauzeerd",
         "actionCount": "{count, plural, one {# actie} other {# acties}}",
-        "starterRecipes": "Startrecepten",
-        "starterRecipesHint": "Elke werkruimte bevat deze. In je eigen installatie kun je ervan uitgaan en elke stap aanpassen."
+        "starterRecipes": "Recepten",
+        "starterRecipesHint": "Een paar recepten van je eigen installatie: beantwoord enkele vragen en krijg een concept."
       },
       "AutomationsManager": {
         "title": "Automatiseringen",
@@ -6197,7 +6192,8 @@
           "candidateUnavailable": "Die kandidaat is niet beschikbaar.",
           "invalidMoment": "Kies een geldige datum en tijd.",
           "failed": "Dit is niet gelukt. Probeer het opnieuw."
-        }
+        },
+        "noJob": "(geen vacature)"
       },
       "portability": {
         "actions": "Meer acties voor {name}",
@@ -15383,6 +15379,165 @@
         }
       }
     },
+    "privacy": {
+      "accessExport": {
+        "open": "Export voor inzageverzoek",
+        "title": "Export voor een inzageverzoek",
+        "back": "Terug naar kandidaat",
+        "description": "Alles wat Harly over {name} bewaart. Controleer het voordat je het overhandigt.",
+        "contents": "Wat erin staat",
+        "reviewHint": "Open een onderdeel om de items te lezen. Laat een heel onderdeel of losse items weg, bijvoorbeeld gegevens van anderen of juridisch vertrouwelijk advies. Harly legt vast hoeveel je weglaat en waarom, niet wat erin stond.",
+        "nothing": "Er is niets over deze kandidaat opgeslagen.",
+        "entryCount": "{count, plural, one {# item} other {# items}}",
+        "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
+        "include": "Opnemen",
+        "leaveOut": "Weglaten: {reason}",
+        "sectionChoice": "Heel onderdeel {section}",
+        "entryChoice": "{section}, item {number}",
+        "entryNumber": "Item {number}",
+        "attached": "Bestanden: {names}",
+        "loading": "Items laden",
+        "previous": "Vorige",
+        "next": "Volgende",
+        "page": "Pagina {page} van {pages}",
+        "downloadTitle": "Downloaden",
+        "notSent": "Harly stuurt dit niet naar de kandidaat. Je downloadt een zipbestand en overhandigt het zelf via een veilig kanaal. Het wordt op verzoek gemaakt en er blijft geen kopie op de server.",
+        "leftOutCount": "{count, plural, =0 {Niets weggelaten} one {# item weggelaten} other {# items weggelaten}}",
+        "includeNames": "Teamleden bij naam noemen in de export",
+        "includeNamesHint": "Anders staan ze er met hun rol. Hier zie je hun namen in beide gevallen. Namen in bestanden worden niet aangepast.",
+        "acknowledgeHeld": "Ik weet dat deze export een afwijzing onthult die de kandidaat nog niet heeft gehoord",
+        "confirmReviewed": "Ik heb gecontroleerd wat deze export bevat",
+        "download": "Zip downloaden",
+        "downloadPart": "Deel {part} van {parts} downloaden",
+        "preparing": "Voorbereiden...",
+        "downloaded": "{done} van {parts} gedownload.",
+        "warnings": {
+          "heldTitle": "Een afwijzing is nog niet meegedeeld",
+          "held": "De kandidaat ziet deze sollicitatie nog als actief. Met deze export hoort diegene het. Wacht tot de e-mail is verstuurd of laat weg wat het onthult.",
+          "privateTitle": "Privécriteria zijn opgenomen",
+          "private": "Sommige items bevatten privé beoordelingscriteria of de toelichting daarbij. Controleer ze voordat je dit overhandigt.",
+          "legalHold": "Op een document van deze kandidaat rust een juridische bewaarplicht. Exporteren verandert die niet; controleer of het document mag worden overhandigd.",
+          "anonymized": "Deze kandidaat is geanonimiseerd. Alleen wat overblijft wordt geëxporteerd.",
+          "unreadableTitle": "{count, plural, one {# bestand kan niet worden gelezen} other {# bestanden kunnen niet worden gelezen}}",
+          "unreadable": "De export bevat ze niet. Herstel ze of meld het bij het overhandigen."
+        },
+        "flags": {
+          "held_rejection": "Niet gemelde afwijzing",
+          "private_criteria": "Privécriteria",
+          "other_people": "Gaat ook over andere kandidaten",
+          "internal_mail": "Interne e-mail",
+          "may_name_others": "Kan andere personen noemen"
+        },
+        "reasons": {
+          "third_party": "Gegevens van anderen",
+          "legal_privilege": "Juridisch beroepsgeheim",
+          "other": "Andere reden"
+        },
+        "errors": {
+          "changed": "De gegevens zijn veranderd sinds je deze pagina opende. Herlaad en controleer opnieuw.",
+          "held": "Bevestig dat je weet van de niet gemelde afwijzing.",
+          "rate_limited": "Te veel exports in het afgelopen uur. Probeer het later opnieuw.",
+          "permission": "Je hebt niet langer de toegang die deze export vraagt.",
+          "scope": "Sommige vacatures van deze kandidaat vallen nu buiten je rol. Iemand met volledige toegang moet dit doen.",
+          "documents": "Een document van deze kandidaat is nu voor jou afgeschermd. Iemand met volledige toegang moet dit doen.",
+          "feedback": "Je moet nu nog feedback geven over deze kandidaat. Dien die eerst in of sla over.",
+          "failed": "De export kon niet worden gemaakt. Probeer het opnieuw.",
+          "reads_limited": "Te veel items gelezen in het afgelopen uur. Probeer het later opnieuw."
+        },
+        "refusals": {
+          "title": "Deze export is hier niet voor jou beschikbaar",
+          "not_found": "Kandidaat niet gevonden.",
+          "merged": "Dit record is samengevoegd met een ander. Exporteer vanaf dat record.",
+          "openSurvivor": "Het behouden record openen",
+          "deleted": "Deze kandidaat staat in de prullenbak. Zet diegene eerst terug, zodat je exporteert vanuit een zichtbaar record.",
+          "permission": "Je rol kan niet alles lezen wat deze export bevat, en een gedeeltelijke export zou volledig lijken. Iemand met volledige toegang moet dit doen.",
+          "scope": "Je rol omvat niet alle vacatures van deze kandidaat, en een gedeeltelijke export zou volledig lijken. Iemand met volledige toegang moet dit doen.",
+          "documents": "Een document van deze kandidaat is voor jou afgeschermd, en een gedeeltelijke export zou volledig lijken. Iemand met volledige toegang moet dit doen.",
+          "feedback": "Je moet nog feedback geven over deze kandidaat. Dien die in of sla over, of vraag een collega de export te maken.",
+          "rate_limited": "Te veel controles in het afgelopen uur. Probeer het later opnieuw."
+        },
+        "document": {
+          "title": "Persoonsgegevens in dit wervingssysteem",
+          "candidate": "Over",
+          "workspace": "Bewaard door",
+          "date": "Datum",
+          "preparedBy": "Opgesteld door",
+          "version": "Harly-versie",
+          "scope": "Omvang",
+          "scopeText": "Gegevens in deze Harly-werkruimte die naar deze persoon verwijzen, over {applications, plural, one {# sollicitatie} other {# sollicitaties}}. Gegevens in andere systemen horen er niet bij.",
+          "parts": "De bestanden komen in {parts} downloads. Dit is de eerste.",
+          "partOf": "Bestanden, download {part} van {parts}.",
+          "contents": "Inhoud",
+          "leftOut": "Weggelaten na controle",
+          "never": "Geen onderdeel van deze export",
+          "filesNotRead": "Bestanden die niet gelezen konden worden",
+          "inPart": "{path} (in download {part})",
+          "memberLabel": "{role}, teamlid {number}",
+          "formerMember": "Voormalig teamlid",
+          "fileNotRead": "{path} (kon niet worden gelezen)",
+          "savedAsText": "Alleen documenten (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, platte tekst, CSV, agenda-items), afbeeldingen (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), geluid en video (MP3, MP4, MOV, WAV), e-mail (.eml, .msg) en .zip-archieven houden hun naam. Elk ander bestand, zoals een webpagina, een SVG-tekening, een script of een bestand van onbekend type, krijgt .txt erachter zodat het als platte tekst opent.",
+          "formerMemberNumbered": "Voormalig teamlid {number}",
+          "asReceived": "Documenten, .zip-archieven en e-mailbestanden worden doorgegeven zoals ze zijn ontvangen en kunnen macro's of programma's bevatten. Open ze alleen als je de bron vertrouwt.",
+          "readmeStart": "Open index.html om deze export te lezen. De bestanden staan in de map files."
+        },
+        "never": {
+          "signIn": "Wachtwoorden, passkeys, inlogcodes, sessies en links waarmee iemand namens jou kan handelen",
+          "queues": "Interne wachtrijen met nog te verwerken taken",
+          "derived": "Technische kopieën en gegevens die zijn afgeleid van wat is opgenomen",
+          "securityLog": "Het beveiligingslogboek van wat teamleden deden",
+          "selfIdentification": "Vrijwillige antwoorden over zelfidentificatie, die alleen als totalen worden gerapporteerd en nooit afzonderlijk worden gelezen",
+          "surveys": "Anonieme enquêteantwoorden, die aan niemand te koppelen zijn"
+        },
+        "sections": {
+          "profile": "Profiel",
+          "applications": "Sollicitaties",
+          "answers": "Antwoorden bij sollicitaties",
+          "files": "Bestanden",
+          "documents": "Documenten",
+          "documentRequests": "Documentverzoeken",
+          "savedSignatures": "Opgeslagen handtekeningen",
+          "messages": "Berichten en interne e-mail",
+          "earlierMessages": "Eerdere berichten",
+          "notes": "Notities",
+          "tags": "Tags",
+          "scorecards": "Scorekaarten",
+          "evaluations": "Automatische beoordelingen",
+          "evaluationRevisions": "Eerdere versies van beoordelingen",
+          "criterionResults": "Resultaten per criterium",
+          "criterionReviews": "Herzieningen van criteria",
+          "decisions": "Aannamebesluiten",
+          "stageHistory": "Fasegeschiedenis",
+          "interviews": "Gesprekken",
+          "interviewPanel": "Gesprekspanel",
+          "feedbackRequests": "Feedbackverzoeken",
+          "invitations": "Uitnodigingen voor gesprekken",
+          "offers": "Aanbiedingen",
+          "offerApprovals": "Goedkeuringen van aanbiedingen",
+          "tasks": "Taken",
+          "referrals": "Aanbevelingen",
+          "talentPool": "Talentenpool",
+          "activity": "Activiteit",
+          "assistantChats": "Gesprekken met de assistent",
+          "candidateRequests": "Verzoeken van de kandidaat",
+          "signatureRequests": "Ondertekenverzoeken",
+          "signatureRecipient": "Gegevens als ondertekenaar",
+          "signatureEvents": "Ondertekengebeurtenissen",
+          "signatureEvidence": "Ondertekenbewijs",
+          "consents": "Toestemmingen",
+          "talentConsents": "Toestemmingen voor de talentenpool",
+          "privacyRequests": "Privacyverzoeken",
+          "emailSuppressions": "E-mailblokkades",
+          "jobAlerts": "Vacaturemeldingen",
+          "applicationDrafts": "Onafgemaakte sollicitaties",
+          "automationsNotRun": "Niet uitgevoerde automatiseringen",
+          "importedFrom": "Geïmporteerd uit",
+          "emails": "Automatische e-mails",
+          "criteriaVersions": "Criteriaversies",
+          "aiNotices": "AI-melding bij solliciteren",
+          "aiSteps": "AI-stappen in automatiseringen"
+        }
+      }
+    },
     "integrationsHub": {
       "title": "Status",
       "description": "Wat werkt, wat niet en wat je eraan kunt doen.",
@@ -15916,6 +16071,21 @@
             "label": "Documentverzoek te laat",
             "blurb": "Gevraagde documenten zijn niet op tijd binnen.",
             "phrase": "een documentverzoek te laat is"
+          },
+          "interviewInvitationBooked": {
+            "label": "Tijd geboekt",
+            "blurb": "Een kandidaat boekt de tijd waarvoor die was uitgenodigd.",
+            "phrase": "een kandidaat een gesprek boekt"
+          },
+          "interviewInvitationExpired": {
+            "label": "Uitnodiging niet beantwoord",
+            "blurb": "Een boekingsuitnodiging verloopt zonder boeking.",
+            "phrase": "een boekingsuitnodiging verloopt"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "Geen tijd past",
+            "blurb": "Een kandidaat meldt dat geen tijd past, of er is geen tijd meer vrij.",
+            "phrase": "er andere gesprekstijden nodig zijn"
           }
         },
         "operators": {
@@ -16406,7 +16576,8 @@
           "triggerApplicationId": "Sollicitatie-id uit de gebeurtenis",
           "triggerToStageId": "Nieuwe fase",
           "triggerToStageKind": "Type nieuwe fase",
-          "triggerToStageName": "Naam van de nieuwe fase"
+          "triggerToStageName": "Naam van de nieuwe fase",
+          "applicationHasOpenInvitation": "Heeft een open boekingsuitnodiging"
         }
       },
       "preview": {
@@ -16649,48 +16820,6 @@
           }
         }
       },
-      "templates": {
-        "categories": {
-          "pipeline": "Pijplijn",
-          "notification": "Melding",
-          "triage": "Triage",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Chat melden bij nieuwe sollicitatie",
-            "description": "Plaats elke keer dat een kandidaat solliciteert een bericht in je Slack- of Discord-kanaal."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Sollicitanten met een lage match markeren voor beoordeling",
-            "description": "Als iemand met een lage AI-score op een juniorfunctie solliciteert, krijgt die persoon een tag en wordt er een beoordelingstaak aangemaakt."
-          },
-          "screeningTaskOnStage": {
-            "name": "Screeningstaak maken bij faseverandering",
-            "description": "Wanneer een sollicitatie naar een screeningfase gaat, maak je een screeningstaak aan."
-          },
-          "tagVipCandidates": {
-            "name": "Sterk passende kandidaten taggen",
-            "description": "Wanneer een kandidaat solliciteert met een AI-score boven 80, tag je de kandidaat als vip."
-          },
-          "noteOnReject": {
-            "name": "Notitie loggen bij afwijzing",
-            "description": "Wanneer een kandidaat wordt afgewezen, voeg je een interne notitie toe voor het team."
-          },
-          "interviewPrepTask": {
-            "name": "Voorbereidingstaak bij ingepland gesprek",
-            "description": "Wanneer een gesprek is ingepland, maak je een voorbereidingstaak aan voor de interviewer."
-          },
-          "notifyHire": {
-            "name": "Aangenomen kandidaten vieren in chat",
-            "description": "Wanneer een kandidaat is aangenomen, plaats je een bericht in het teamkanaal."
-          },
-          "tagNewCandidate": {
-            "name": "Nieuwe kandidaten taggen op bron",
-            "description": "Wanneer een kandidaat is aangemaakt, tag je de kandidaat met de bron om later op te filteren."
-          }
-        }
-      },
       "graphValidation": {
         "graphNotSerializable": "De graaf moet serialiseerbare JSON zijn.",
         "graphTooLarge": "De graaf overschrijdt de limiet van 1 MiB.",
@@ -16840,7 +16969,11 @@
         "candidateTagAdded": "Label aan kandidaat toegevoegd",
         "candidateTagRemoved": "Label van kandidaat verwijderd",
         "evaluationReviewed": "Evaluatie beoordeeld",
-        "evaluationRunCompleted": "Beoordelingsronde voltooid"
+        "evaluationRunCompleted": "Beoordelingsronde voltooid",
+        "interviewInvitationCreated": "Uitnodiging voor gesprek verstuurd",
+        "interviewInvitationBooked": "Gesprekstijd geboekt",
+        "interviewInvitationExpired": "Uitnodiging voor gesprek verlopen",
+        "interviewInvitationTimesNeeded": "Nieuwe tijden nodig"
       }
     },
     "esign": {
@@ -17618,7 +17751,11 @@
           "candidateTagRemoved": "Er wordt een label verwijderd. De gebeurtenis bevat alleen id's.",
           "criteriaPublished": "Nieuwe beoordelingscriteria van een vacature worden gepubliceerd.",
           "evaluationReviewed": "Iemand bevestigt of wijzigt een oordeel.",
-          "evaluationRunCompleted": "Een herbeoordeling is klaar."
+          "evaluationRunCompleted": "Een herbeoordeling is klaar.",
+          "interviewInvitationCreated": "Een kandidaat is uitgenodigd om een gesprek te boeken.",
+          "interviewInvitationBooked": "Een kandidaat heeft een tijd geboekt.",
+          "interviewInvitationExpired": "Een uitnodiging is zonder boeking verlopen.",
+          "interviewInvitationTimesNeeded": "Het team moet andere tijden aanbieden."
         }
       }
     },
