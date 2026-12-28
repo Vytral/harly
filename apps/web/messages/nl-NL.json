@@ -17755,6 +17755,7 @@
         "eraseBusy": "Er loopt nog een automatisering voor deze kandidaat. Probeer het over een paar minuten opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",
         "cancelSignatureFailed": "Niet alle externe ondertekenverzoeken konden worden geannuleerd. Probeer het opnieuw.",
+        "cancelZoomFailed": "Zoom heeft de vergadering van het gesprek niet geannuleerd, dus de kandidaat is niet verwijderd. Controleer de Zoom-verbinding bij Instellingen, Integraties en probeer het opnieuw.",
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",
         "candidateHired": "Een aangenomen kandidaat kan niet naar de prullenbak worden verplaatst."
       },
