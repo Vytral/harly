@@ -1,5 +1,6 @@
 import "server-only";
 
+import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { createHash } from "node:crypto";
 
 import { PDFDocument } from "pdf-lib";
@@ -188,7 +189,9 @@ async function pdfPageCountOf(documentId: string): Promise<number> {
   if (document.mimeType !== "application/pdf") {
     throw new McpToolError("Only PDF documents can be signed remotely.", "invalid_input");
   }
-  const pdf = await PDFDocument.load(await storage.read(document.storageKey), { ignoreEncryption: true });
+  const bytes = await storage.read(document.storageKey);
+  await assertPdfCanBeOpened(bytes);
+  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
   return pdf.getPageCount();
 }
 

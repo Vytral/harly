@@ -1,12 +1,8 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { assessTextLegibility } from "@/lib/evaluation/parsing/document";
 import { formatJsonResumeText, parseJsonResume } from "@/lib/resume/json-resume";
-import { DocxLimitError, readDocxArchive, type DocxFile } from "@/lib/resume/docx-archive";
-import { assertSafePdf, PdfLimitError } from "@/lib/resume/pdf-guard";
-import { assertSafeZip, ZipLimitError } from "@/lib/resume/zip-guard";
+import { READER_LIMITS, readInReader, ReaderError } from "@/lib/reader/run";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
 
 /**
@@ -20,9 +16,9 @@ import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
  * reported in `diagnostics` instead of being swallowed.
  */
 
-/** Hard limits that keep a hostile or pathological file from hanging a request. */
-export const EXTRACTION_TIMEOUT_MS = 15_000;
-export const MAX_PDF_PAGES = 40;
+/** PDF and DOCX files are read in a process of their own: see lib/reader. */
+export { MAX_PDF_PAGES } from "@/lib/reader/tasks";
+export const EXTRACTION_TIMEOUT_MS = READER_LIMITS.timeMs;
 /** Extracted text above this is cut at a line boundary (and reported). */
 export const MAX_EXTRACTED_CHARS = 200_000;
 
@@ -102,17 +98,6 @@ export function rtfToPlainText(rtf: string): string {
   return normalizeWhitespace(stripControlChars(out));
 }
 
-class ExtractionLimitError extends Error {}
-
-/**
- * Files refused for a limit, by content, so that later actions of the team
- * (matching, briefs, scoring) do not put them through the reader again.
- */
-const refused = new Map<string, string>();
-const MAX_REFUSED = 500;
-
-const contentKey = (buffer: Buffer) => createHash("sha256").update(buffer).digest("hex");
-
 /** Detect the real format from magic bytes. Never trust extension or MIME alone. */
 export function sniffResumeFileKind(buffer: Buffer): ResumeFileKind {
   if (buffer.length >= 5 && buffer.subarray(0, 1024).includes("%PDF-")) {
@@ -147,69 +132,6 @@ export function sniffResumeFileKind(buffer: Buffer): ResumeFileKind {
     return "txt";
   }
   return "unknown";
-}
-
-function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new ExtractionLimitError(`${label} extraction timed out after ${ms} ms`)),
-      ms,
-    );
-  });
-  // Swallow a late rejection of the abandoned work so it can't crash the process.
-  work.catch(() => {});
-  return Promise.race([work, timeout]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-}
-
-async function extractPdf(buffer: Buffer): Promise<string> {
-  try {
-    assertSafePdf(buffer);
-  } catch (error) {
-    if (error instanceof PdfLimitError) throw new ExtractionLimitError(`pdf rejected: ${error.message}`);
-    throw error;
-  }
-  const { extractText, getDocumentProxy } = await import("unpdf");
-  const pdf = await getDocumentProxy(new Uint8Array(buffer));
-  try {
-    if (pdf.numPages > MAX_PDF_PAGES) {
-      throw new ExtractionLimitError(
-        `PDF has ${pdf.numPages} pages (limit ${MAX_PDF_PAGES}); not a resume-sized document`,
-      );
-    }
-    // Per page, not `mergePages`: merging collapses every whitespace run, line
-    // breaks included, into one space, and the resume parser reads line by line
-    // (roles, education and skills all came back empty).
-    const { text } = await extractText(pdf, { mergePages: false });
-    return Array.isArray(text) ? text.join("\n") : text;
-  } finally {
-    // The loading task owns the parsed document and its worker.
-    void pdf.loadingTask.destroy().catch(() => undefined);
-  }
-}
-
-async function extractDocx(buffer: Buffer): Promise<string> {
-  let file: DocxFile | null = null;
-  if (buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b) {
-    try {
-      // Reads the central directory only; nothing is inflated yet.
-      assertSafeZip(buffer);
-      file = readDocxArchive(buffer);
-    } catch (error) {
-      if (error instanceof ZipLimitError || error instanceof DocxLimitError) {
-        throw new ExtractionLimitError(`docx rejected: ${error.message}`);
-      }
-      throw error;
-    }
-  }
-  const mammoth = (await import("mammoth")).default;
-  // Never the raw upload: mammoth reads what passed the limits above.
-  const { value } = await mammoth.extractRawText(
-    (file ? { file } : { buffer }) as Parameters<typeof mammoth.extractRawText>[0],
-  );
-  return value;
 }
 
 /** Hard cap applied to raw parser output before any regex work runs on it. */
@@ -258,24 +180,17 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
     diagnostics.push(`file claims to be ${declared} but has no ${declared} signature; read as plain text`);
   }
 
-  const key = kind === "pdf" || kind === "docx" || kind === "doc" ? contentKey(input.buffer) : null;
-  const refusal = key ? refused.get(key) : undefined;
-  if (refusal) {
-    diagnostics.push(refusal);
-    return { text: "", kind, diagnostics, truncated: false };
-  }
-
   let raw: string;
   try {
     switch (kind) {
       case "pdf":
-        raw = normalizeWhitespace(capRaw(await withTimeout(extractPdf(input.buffer), EXTRACTION_TIMEOUT_MS, "pdf")));
+        raw = normalizeWhitespace(capRaw(await readInReader("pdf-text", input.buffer)));
         break;
       case "docx":
-      case "doc":
-        // mammoth targets .docx; legacy .doc (OLE) is rejected by it and reported.
-        raw = normalizeWhitespace(capRaw(await withTimeout(extractDocx(input.buffer), EXTRACTION_TIMEOUT_MS, kind)));
+        raw = normalizeWhitespace(capRaw(await readInReader("docx-text", input.buffer)));
         break;
+      case "doc":
+        throw new Error("the legacy Word format cannot be read; ask for a .docx or a PDF");
       case "rtf":
         raw = rtfToPlainText(capRaw(input.buffer.toString("utf8")));
         break;
@@ -294,12 +209,8 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     diagnostics.push(
-      error instanceof ExtractionLimitError ? message : `${kind} extraction failed: ${message}`,
+      error instanceof ReaderError ? message : `${kind} extraction failed: ${message}`,
     );
-    if (key && error instanceof ExtractionLimitError) {
-      if (refused.size >= MAX_REFUSED) refused.delete(refused.keys().next().value!);
-      refused.set(key, message);
-    }
     return { text: "", kind, diagnostics, truncated: false };
   }
 

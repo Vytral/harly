@@ -1,6 +1,9 @@
 /** More HTML than this is cut before it is converted. */
 export const MAX_HTML_CHARS = 2_000_000;
 
+/** A picture or file written into the HTML itself: megabytes that are not text. */
+const DATA_URI = /data:[\w/+.;=-]{0,200};base64,[A-Za-z0-9+/=\r\n]*/gi;
+
 const RAW_BLOCK = /<(style|script)/gi;
 
 /** Removes `<style>` and `<script>` elements that are closed, in one pass. */
@@ -52,7 +55,9 @@ function dropTags(html: string): string {
  * line breaks become newlines, tags and the common entities are dropped.
  */
 export function htmlToPlainText(html: string): string {
-  const text = dropRawBlocks(html.slice(0, MAX_HTML_CHARS))
+  // Cut only after what is large and not text is gone.
+  const text = dropRawBlocks(html.replace(DATA_URI, ""))
+    .slice(0, MAX_HTML_CHARS)
     .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n");
   return dropTags(text)

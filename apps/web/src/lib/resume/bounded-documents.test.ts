@@ -1,4 +1,4 @@
-import { deflateRawSync, deflateSync } from "node:zlib";
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { buildResumeDocx, buildResumePdf, FIXTURE_RESUME_LINES, zipStored } from "@/lib/resume/__fixtures__/build-resume-files";
@@ -6,7 +6,6 @@ import { MAX_DOCX_XML_BYTES, MAX_DOCX_XML_ELEMENTS } from "@/lib/resume/docx-arc
 import { extractResumePhoto } from "@/lib/resume/extract-photo";
 import { extractResumeText } from "@/lib/resume/extract-text";
 import { jsonResumeToParsedDetails, parseJsonResume } from "@/lib/resume/json-resume";
-import { assertSafePdf, MAX_PDF_STREAM_BYTES, PdfLimitError } from "@/lib/resume/pdf-guard";
 
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const line = (text: string) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`;
@@ -90,36 +89,12 @@ describe("Word resumes", () => {
     expect(result.diagnostics.join()).toContain("document XML exceeds");
   });
 
-  it("answers for a refused file again without reading it", async () => {
-    const file = docx("<w:p/>".repeat(MAX_DOCX_XML_ELEMENTS + 2));
-    const first = await read(file);
-    const again = await read(file);
-    expect(again).toEqual(first);
-  });
-});
-
-/** A one-page PDF with one compressed content stream. */
-function pdfWithContent(content: Buffer) {
-  const stream = deflateSync(content);
-  return Buffer.concat([
-    Buffer.from(`%PDF-1.7\n4 0 obj\n<< /Length ${stream.length} /Filter /FlateDecode >>\nstream\n`),
-    stream,
-    Buffer.from("\nendstream\nendobj\n%%EOF\n"),
-  ]);
-}
-
-describe("PDF resumes", () => {
-  it("lets ordinary files through, images included", async () => {
-    const ordinary = await buildResumePdf();
-    expect(() => assertSafePdf(ordinary)).not.toThrow();
-    expect(() => assertSafePdf(pdfWithContent(Buffer.alloc(30 * 1024 * 1024)))).not.toThrow();
-  });
-
-  it("refuses content that expands past the limit", async () => {
-    const file = pdfWithContent(Buffer.alloc(MAX_PDF_STREAM_BYTES + 1, 0x20));
-    expect(() => assertSafePdf(file)).toThrow(PdfLimitError);
-    const result = await read(file, "cv.pdf");
-    expect(result.diagnostics.join()).toContain("pdf rejected");
+  it.each([
+    ["the old Word header", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])],
+    ["other bytes", Buffer.from("leading bytes ")],
+  ])("never gives the parser an upload that starts with %s", async (_, header) => {
+    const result = await read(Buffer.concat([header, buildResumeDocx()]));
+    expect(result.text).not.toContain(FIXTURE_RESUME_LINES[0]!);
   });
 });
 
