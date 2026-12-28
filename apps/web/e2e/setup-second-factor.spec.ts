@@ -1,6 +1,6 @@
 /**
  * A member without a password (email link or SSO) in a workspace that requires
- * a second factor: a passkey is the only one they can add before entering.
+ * a second factor or a passkey: a passkey is all they can add before entering.
  */
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -10,7 +10,7 @@ import { account, createDatabaseClient, member, organization, passkeys, user, wo
 import { E2E_DATABASE_URL, E2E_RUNTIME_URL } from "./constants";
 import { expect, test } from "./test-fixtures";
 
-test("a member without a password adds a passkey and continues the onboarding", async ({ page }) => {
+for (const rule of ["require2fa", "requirePasskey"] as const) test(`a member without a password adds a passkey and continues the onboarding (${rule})`, async ({ page }) => {
   const { hashPassword } = await import("better-auth/crypto");
   const id = `e2e-passkey-${randomUUID()}`;
   const email = `${id}@harly-e2e.test`;
@@ -30,7 +30,7 @@ test("a member without a password adds a passkey and continues the onboarding", 
       updatedAt: now,
     });
     await db.insert(member).values({ id: `member-${id}`, organizationId: id, userId: id, role: "recruiter", createdAt: now });
-    await db.insert(workspaceSettings).values({ organizationId: id, require2fa: true });
+    await db.insert(workspaceSettings).values({ organizationId: id, [rule]: true });
 
     // Sign in with a password only to get a session, then take the password away.
     const signedIn = await page.request.post(`${E2E_RUNTIME_URL}/api/auth/sign-in/email`, {
