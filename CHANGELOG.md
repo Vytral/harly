@@ -18,6 +18,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
 - **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
 - Evaluations show when a newer resume arrived after scoring. The score stays.
+- **Keep me in mind.** Set a consent duration in **Settings → Legal** and candidates can agree to be contacted about later roles, renew or withdraw, in the portal or from an emailed link. While a consent is valid, automatic retention does not anonymize the person. Off until you set it.
+- **Candidate survey**, off by default: three questions after an application ends, answers kept apart from any person, shown in Reports and `GET /api/v1/candidate-survey/summary` only for finished months and in groups of at least five.
+- When an application ends, the portal shows other open roles, job alerts and a way to delete one's data.
 - The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
 - **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
@@ -125,6 +128,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
 - The import preview of an automation shows its run limits, and conditions read by the name of their field.

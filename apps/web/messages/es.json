@@ -1237,6 +1237,10 @@
           "dsar": {
             "title": "Solicitudes de datos",
             "keywords": "derechos ARCO, exportar datos, solicitud de borrado, derecho al olvido"
+          },
+          "followUp": {
+            "title": "Permiso de bolsa y encuesta",
+            "keywords": "bolsa de talento, consentimiento, encuesta, opinión"
           }
         },
         "updates": {
@@ -3636,6 +3640,12 @@
           "partTime": "Medio tiempo",
           "contract": "Contrato",
           "internship": "Prácticas"
+        },
+        "closure": {
+          "hired": "Bienvenido a {company}. El equipo se pondrá en contacto sobre los próximos pasos.",
+          "openRoles": "Otros puestos abiertos en {company}",
+          "jobAlerts": "Recibir un correo con nuevos puestos",
+          "deleteData": "Borrar mis datos"
         }
       }
     },
@@ -3674,7 +3684,7 @@
         "subtitleOpen": "{roles, plural, one {# puesto abierto} other {# puestos abiertos}} en {teams, plural, one {# equipo} other {# equipos}}. Postúlate con tu perfil guardado.",
         "subtitleEmpty": "Los nuevos puestos aparecerán aquí en cuanto se abran.",
         "emptyTitle": "No hay puestos abiertos por ahora",
-        "emptyDescription": "Vuelve pronto. Tu perfil queda guardado, así que postularte más tarde toma un minuto.",
+        "emptyDescription": "Vuelve pronto. Postularte más tarde toma un minuto.",
         "otherDepartment": "Otros",
         "applied": "Postulado",
         "salary": {
@@ -3900,7 +3910,13 @@
         "doneBody": "Tienes la sesión iniciada.",
         "signIn": "Iniciar sesión",
         "open": "Ir a tus candidaturas",
-        "switchAccount": "Tienes la sesión iniciada como {email}. Si continúas, saldrás de esa cuenta."
+        "switchAccount": "Tienes la sesión iniciada como {email}. Si continúas, saldrás de esa cuenta.",
+        "renewedTitle": "Renovado",
+        "renewedBody": "Guardamos tu elección y te enviamos por correo cómo retirarla.",
+        "withdrawnTitle": "Retirado",
+        "withdrawnBody": "Tu permiso terminó.",
+        "answeredTitle": "Gracias",
+        "answeredBody": "Tus respuestas se enviaron."
       },
       "firstEntry": {
         "validTitle": "Ver tu candidatura",
@@ -3940,6 +3956,37 @@
         "expiredTitle": "Este enlace ha caducado",
         "expiredBody": "Suscríbete de nuevo en la página de empleo para recibir otro.",
         "openBoard": "Ver vacantes abiertas"
+      },
+      "talentConsent": {
+        "renewTitle": "¿Seguimos conservando tu perfil?",
+        "renewNote": "Si no haces nada, tu permiso simplemente termina en su fecha.",
+        "renew": "Sí, por {months, plural, one {# mes} other {# meses}}",
+        "withdrawTitle": "¿Dejar de conservar tu perfil para otros puestos?",
+        "withdrawBody": "{company} dejará de contactarte sobre otros puestos. Esto no borra tus datos.",
+        "withdraw": "Retirar mi permiso",
+        "nothingTitle": "No hay nada que retirar",
+        "nothingBody": "No tienes ningún permiso vigente con {company}.",
+        "usedTitle": "Este enlace ya se usó",
+        "usedBody": "Tu elección quedó guardada.",
+        "expiredTitle": "Este enlace caducó",
+        "expiredBody": "No cambió nada. Puedes gestionarlo en el portal de candidatos de {company} o preguntarles."
+      },
+      "survey": {
+        "title": "Tres preguntas cortas",
+        "body": "{company} pregunta cómo fue tu candidatura. Tus respuestas no se vinculan a tu nombre.",
+        "submit": "Enviar mis respuestas",
+        "fields": {
+          "rating": "¿Cómo fue el proceso en general?",
+          "ratingScale": "1 es muy malo, 5 es muy bueno.",
+          "clarity": "¿Sabías en qué punto estabas?",
+          "clarityOptions": {
+            "yes": "Sí",
+            "partly": "En parte",
+            "no": "No"
+          },
+          "comment": "¿Algo que añadir? (opcional)",
+          "commentNote": "El equipo lee los comentarios tal como los escribes, y lo que digas puede identificarte. No escribas datos personales."
+        }
       }
     },
     "notifications": {
@@ -8462,7 +8509,7 @@
         "holdCount": "{count, plural, one {# retención legal} other {# retenciones legales}}",
         "governanceNote": "Los avisos de conservación y las evidencias firmadas se mantienen dentro del espacio de trabajo y protegidas por ACL.",
         "exportEvidence": "Exportar evidencias",
-        "releaseLegalHold": "Liberar retención legal",
+        "releaseLegalHold": "Levantar retención legal",
         "placeLegalHold": "Aplicar retención legal",
         "holdReference": "Ref. {reference}",
         "activity": {
@@ -8487,7 +8534,7 @@
           "signatureChanged": "Estado de la firma modificado",
           "signatureVoided": "Solicitud de firma anulada",
           "legalHoldPlaced": "Retención legal aplicada",
-          "legalHoldReleased": "Retención legal liberada",
+          "legalHoldReleased": "Retención legal levantada",
           "evidenceExported": "Evidencias exportadas",
           "expired": "Caducado",
           "legalHoldRetentionResumed": "Conservación de datos permitida de nuevo"
@@ -9055,7 +9102,7 @@
           "applicationRejection": {
             "name": "Rechazo de postulación",
             "subject": "Tu postulación para '{{job_title}}'",
-            "body": "Hola '{{candidate_first_name}}',\n\nGracias por tu interés en el puesto de '{{job_title}}' en '{{company_name}}' y por dedicar tiempo a postularte.\n\nTras una valoración cuidadosa, hemos decidido avanzar con otras personas cuya experiencia se ajusta mejor a nuestras necesidades actuales.\n\nGuardaremos tu perfil y te animamos a postularte a futuras puestos que encajen mejor contigo.\n\n¡Mucha suerte!\n'{{sender_name}}'"
+            "body": "Hola '{{candidate_first_name}}',\n\nGracias por tu interés en el puesto de '{{job_title}}' en '{{company_name}}' y por dedicar tiempo a postularte.\n\nTras una valoración cuidadosa, hemos decidido avanzar con otras personas cuya experiencia se ajusta mejor a nuestras necesidades actuales.\n\nPuedes postularte a futuros puestos cuando quieras.\n\n¡Mucha suerte!\n'{{sender_name}}'"
           },
           "offerExtended": {
             "name": "Oferta enviada",
@@ -15489,7 +15536,10 @@
         "privacy_request_received": "Solicitud de privacidad recibida",
         "automation_email": "Correo automático",
         "native_signature_invitation": "Solicitud de firma",
-        "native_signature_notice": "Aviso de firma"
+        "native_signature_notice": "Aviso de firma",
+        "talent_consent_confirmed": "Permiso para la bolsa confirmado",
+        "talent_consent_reminder": "Recordatorio del permiso",
+        "survey_invitation": "Encuesta al candidato"
       },
       "state": {
         "queued": "En cola",
@@ -15537,6 +15587,42 @@
         "application": "Abrir la candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
+      }
+    },
+    "talentConsent": {
+      "consentText": "{company} puede conservar mi perfil y contactarme sobre otros puestos durante {months, plural, one {# mes} other {# meses}}. Puedo retirar este permiso cuando quiera.",
+      "card": {
+        "title": "Tenme en cuenta",
+        "granted": "Lo aceptaste hasta el {date}.",
+        "give": "Sí, tenme en cuenta",
+        "renew": "Renovar por {months, plural, one {# mes} other {# meses}}",
+        "withdraw": "Retirar",
+        "saved": "Guardado.",
+        "withdrawn": "Retirado."
+      },
+      "settings": {
+        "title": "Permiso para la bolsa de talento y encuesta a candidatos",
+        "monthsLabel": "Duración del permiso en meses",
+        "monthsHelp": "Vacío: no se pregunta a los candidatos. Mientras el permiso esté vigente, la conservación automática no anonimiza a esa persona. Cuando vence, vuelven a aplicarse tus plazos. Nunca impide una solicitud de eliminación.",
+        "preview": "Los candidatos ven este texto en su idioma:",
+        "surveyLabel": "Encuesta al terminar una candidatura",
+        "surveyHelp": "Un correo con un enlace, tres días después de un rechazo, retirada o contratación que el candidato pueda ver. Las respuestas no se vinculan a nadie y solo se muestran en grupos de al menos cinco. Solo se pregunta por resultados a partir de ahora.",
+        "save": "Guardar",
+        "saved": "Guardado",
+        "failed": "No se pudo guardar."
+      }
+    },
+    "survey": {
+      "report": {
+        "title": "Encuesta a candidatos",
+        "description": "Respuestas anónimas. Un mes aparece cuando termina, y solo en grupos de al menos {minimum}.",
+        "empty": "Aún no hay nada que mostrar: menos de {minimum} respuestas de meses terminados.",
+        "figures": "{rating} de 5 · {count, plural, one {# respuesta} other {# respuestas}}",
+        "clarity": "Sabían en qué punto estaban: sí {yes}, en parte {partly}, no {no}",
+        "byMonth": "Por mes",
+        "byJob": "Por puesto",
+        "comments": "{count, plural, one {# comentario} other {# comentarios}}",
+        "commentsNote": "Un comentario puede identificar a su autor por lo que dice. No intentes averiguar quién lo escribió ni tomes represalias."
       }
     },
     "evaluationCompare": {
@@ -17285,7 +17371,10 @@
         "interviewTimesNeeded": "Faltan horarios",
         "offerRequestAnswered": "Respuesta sobre una oferta",
         "jobAlertConfirm": "Confirmación de alertas de empleo",
-        "jobAlertDigest": "Alerta de empleo"
+        "jobAlertDigest": "Alerta de empleo",
+        "talentConsentConfirmed": "Permiso para la bolsa confirmado",
+        "talentConsentReminder": "Recordatorio del permiso",
+        "surveyInvitation": "Encuesta al candidato"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -20067,6 +20156,11 @@
         "not_configured": "No hay ningún proveedor de IA configurado.",
         "rate_limited": "Demasiadas solicitudes. Espera unos minutos."
       }
+    },
+    "talentConsent": {
+      "sessionExpired": "Tu sesión terminó. Vuelve a iniciar sesión.",
+      "changed": "El texto cambió. Léelo de nuevo antes de aceptar.",
+      "failed": "No funcionó. Inténtalo de nuevo."
     }
   },
   "careerPagePresets": {

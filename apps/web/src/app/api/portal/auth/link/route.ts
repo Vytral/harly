@@ -29,8 +29,9 @@ function redirectTo(path: string): NextResponse {
 export async function POST(request: NextRequest) {
   let token = "";
   let renew = false;
+  let form = new FormData();
   try {
-    const form = await request.formData();
+    form = await request.formData();
     const value = form.get("token");
     // Only the characters of a token may reach the redirect.
     if (typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value)) token = value;
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     if (!(await passesPortalRateLimit(`link:${origin}`, [{ limit: 30, windowMs: 10 * 60_000 }]))) {
       return redirectTo(page);
     }
-    const outcome = await redeemCandidateLink(token);
+    const outcome = await redeemCandidateLink(token, form);
     if (!outcome) return redirectTo(page);
     if (outcome.signIn) {
       const { candidateId, workspaceId } = outcome.signIn;

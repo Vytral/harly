@@ -6,6 +6,8 @@ import {
   listHoldsOfRemovedDocuments,
 } from "@/features/documents/legal-hold-awaiting";
 import { RemovedDocumentHoldsCard } from "@/features/documents/RemovedDocumentHoldsCard";
+import { CandidateFollowUpCard } from "@/features/talent-consent/CandidateFollowUpCard";
+import { getCandidateFollowUpSettings } from "@/features/talent-consent/settings-data";
 import { LegalSettings } from "@/features/workspaces/LegalSettingsCard";
 import { DsarRequestsSection } from "@/features/workspaces/DsarRequestsSection";
 import { getDsarRequests } from "@/features/workspaces/dsar-actions";
@@ -28,16 +30,18 @@ export default async function LegalSettingsPage() {
   ]);
   if (!canEditSettings && !canManageDsar) redirect("/dashboard");
 
-  const [settings, requests, holds, removedHolds] = await Promise.all([
+  const [settings, requests, holds, removedHolds, followUp] = await Promise.all([
     canEditSettings ? getLegalSettingsData() : null,
     canManageDsar ? getDsarRequests() : [],
     listHoldsAwaitingRetention(),
     listHoldsOfRemovedDocuments(),
+    canEditSettings ? getCandidateFollowUpSettings() : null,
   ]);
 
   return (
     <div className="space-y-6">
       {settings ? <LegalSettings settings={settings} /> : null}
+      {followUp ? <CandidateFollowUpCard {...followUp} /> : null}
       <HoldsAwaitingRetentionCard holds={holds} />
       <RemovedDocumentHoldsCard holds={removedHolds} />
       {canManageDsar ? <DsarRequestsSection requests={requests} /> : null}

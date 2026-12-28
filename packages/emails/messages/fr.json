@@ -456,5 +456,29 @@
       "manage": "Modifier les préférences ou me désabonner",
       "more": "{count, plural, one {Et # autre nouveau poste} other {Et # autres nouveaux postes}}"
     }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} vous garde en tête",
+      "heading": "Nous vous gardons en tête",
+      "body": "Vous avez accepté que {company} conserve votre profil et vous contacte pour d’autres postes jusqu’au {date}.",
+      "button": "Retirer mon accord",
+      "note": "Vous n’avez rien d’autre à faire. Le bouton est là si vous changez d’avis."
+    },
+    "consentReminder": {
+      "subject": "{company} doit-elle garder votre profil ?",
+      "heading": "Votre accord arrive à échéance",
+      "body": "Il prend fin le {date}. Renouvelez-le si vous voulez que {company} continue à vous contacter.",
+      "button": "Renouveler",
+      "withdraw": "Retirer maintenant",
+      "note": "Sans action de votre part, il prend fin à cette date."
+    },
+    "survey": {
+      "subject": "Comment s’est passée votre candidature chez {company} ?",
+      "heading": "Trois questions rapides",
+      "body": "{company} aimerait savoir comment vous avez vécu le processus. Vos réponses ne sont pas liées à votre nom.",
+      "button": "Répondre",
+      "note": "Répondre est facultatif. C’est le seul e-mail à ce sujet."
+    }
   }
 }

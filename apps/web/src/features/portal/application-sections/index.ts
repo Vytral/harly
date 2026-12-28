@@ -1,3 +1,4 @@
+import { closureSection } from "./closure";
 import { detailsSection } from "./details";
 import { documentsSection } from "./documents";
 import { interviewsSection } from "./interviews";
@@ -25,6 +26,7 @@ export type { PortalApplicationContext, PortalApplicationRecord, PortalApplicati
  */
 export const portalApplicationSections = [
   statusSection,
+  closureSection,
   offerSection,
   documentsSection,
   interviewsSection,

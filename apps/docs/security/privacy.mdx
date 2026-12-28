@@ -240,10 +240,48 @@ a hold released in 0.6 after a rollback.
 
 ### Talent pool consent
 
-A live talent pool consent postpones automatic anonymization until it expires or
-is withdrawn. It does not postpone or block an erasure request, a legal hold, or
-a deletion that a person asks for. The proof of consent stays in the consent
-records.
+Set a **consent duration** in **Settings → Legal** to let candidates ask you to
+keep them in mind. Empty, which is the default, asks nobody.
+
+A candidate is asked in the portal: on an application that was rejected or
+withdrawn or whose job closed, and in their profile. Nothing is pre-selected.
+Harly stores the words they agreed to, their version and hash, the language, the
+date, the expiry and whether it came from the portal or an emailed link.
+
+- They can renew or withdraw in the portal. The confirmation email and the
+  reminder carry single-use links that do the same without signing in.
+- One reminder goes out a month before expiry (halfway through consents shorter
+  than two months). Doing nothing lets it lapse. Renewing is a new grant with
+  today's text, never an automatic extension.
+- While a consent is valid, automatic retention does not anonymize the person.
+  Once it lapses or is withdrawn, your normal periods apply again.
+- It never blocks an erasure request, a deletion a person asks for, or a legal
+  hold.
+- Lapsed or withdrawn consent also leaves the person out of bulk email from the
+  talent pool and the candidates list, unless an application is active.
+
+The text is fixed, in the candidate's language; the settings page shows it. Check
+it suits your jurisdiction.
+
+### Candidate survey
+
+Off by default. When you turn it on in **Settings → Legal**, a candidate whose
+application ends from then on gets one email, three days later, asking how it
+went: a rating, whether they knew where they stood, and an optional comment.
+Nothing is sent about a rejection before the candidate can see it, or one they
+will never be told of.
+
+An answer is stored with the job, the outcome and the month, and with no
+candidate, application or time. The invitation, which does name the application,
+is deleted when the person is anonymized or deleted. Results appear only for
+finished months and in groups of at least five, built so that filtering or
+comparing views never isolates fewer than five answers. With automatic retention
+on, answers older than your applicants' period are deleted.
+
+A comment can identify its author by what it says. The candidate is told this
+where they write, and your team where they read. Anyone with access to the
+database could still try to match answers to people, so treat it as
+pseudonymous there.
 
 ### Merging duplicate candidates
 

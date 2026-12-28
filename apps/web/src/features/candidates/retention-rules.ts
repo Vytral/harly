@@ -70,14 +70,19 @@ export const hasApplicationIn = (candidateId: SQL, ...statuses: Array<"active" |
 export const openOrHired = (candidateId: SQL) => hasApplicationIn(candidateId, "active", "hired");
 
 /**
- * A talent consent that is neither withdrawn, superseded nor expired moves the
- * automatic retention date. It blocks nothing a person asks for.
+ * Whether the talent consent `alias` counts: neither withdrawn, superseded nor
+ * expired. One rule for retention, the talent pool and bulk email.
  */
+export function consentIsLive(alias: string): SQL {
+  const c = sql.raw(alias);
+  return sql`(${c}."withdrawn_at" is null and ${c}."superseded_at" is null and ${c}."expires_at" > now())`;
+}
+
+/** A live consent moves the automatic retention date. It blocks nothing a person asks for. */
 export function liveTalentConsentUntil(candidateId: SQL): SQL {
   return sql`(
     select max(tc."expires_at") from "talent_consents" tc
-    where tc."candidate_id" = ${candidateId} and tc."withdrawn_at" is null
-      and tc."superseded_at" is null and tc."expires_at" > now()
+    where tc."candidate_id" = ${candidateId} and ${consentIsLive("tc")}
   )`;
 }
 

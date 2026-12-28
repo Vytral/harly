@@ -105,6 +105,7 @@ const INVENTORY = {
     api/v1/automations/[id]/runs/[runId]/retry
     api/v1/candidate-requests
     api/v1/candidate-requests/[id]/decision
+    api/v1/candidate-survey/summary
     api/v1/candidates
     api/v1/candidates/[id]
     api/v1/candidates/[id]/communications
