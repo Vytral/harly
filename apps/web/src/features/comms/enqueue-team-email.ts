@@ -49,7 +49,8 @@ async function storedPayload(email: TeamEmail, database: typeof db) {
   const [settings] = await database
     .select({ masked: workspaceSettings.aiResumeAnonymization })
     .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, email.workspaceId));
+    .where(eq(workspaceSettings.organizationId, email.workspaceId))
+    .limit(1);
   if (!settings?.masked) return payload;
   const hidden = translatorFor("en", "labels.notifications")("hiddenName");
   const person = {
