@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Niets dat is vastgelegd verklaart het. Vóór 0.7.0 werd dit niet bijgehouden.",
           "event_before_listening": "De gebeurtenis van {event} was vóór de automatisering op {at} weer ging luisteren, dus hiervoor wordt ze niet uitgevoerd.",
           "listening_restarted": "De automatisering ging op {at} weer luisteren, dus daarna. Stond zij of alles op pauze, of wachtte de gebeurtenis nog, dan is die overgeslagen. Welke van de twee het was, is niet te weten.",
-          "run_closed_workspace_paused": "Er wachtte een uitvoering toen alle automatiseringen werden gepauzeerd. Die is bij het hervatten gesloten voordat er iets van was uitgevoerd."
+          "run_closed_workspace_paused": "Er wachtte een uitvoering toen alle automatiseringen werden gepauzeerd. Die is bij het hervatten gesloten voordat er iets van was uitgevoerd.",
+          "log_workspace_paused": "Alle automatiseringen van de werkruimte stonden op pauze toen de gebeurtenis werd verwerkt, dus er is niets uitgevoerd.",
+          "log_before_activation": "De gebeurtenis was voordat de automatisering ging luisteren (publicatie of hervatting), dus er is niets uitgevoerd."
         },
         "whyNot": {
           "title": "Waarom is ze niet uitgevoerd?",

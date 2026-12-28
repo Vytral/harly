@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Nada de lo registrado lo explica. La actividad anterior a la versión 0.7.0 no se registraba.",
           "event_before_listening": "El evento del {event} es anterior a que la automatización volviera a escuchar el {at}, así que no se ejecutará para él.",
           "listening_restarted": "La automatización volvió a escuchar el {at}, después de esto. Si ella o todas las automatizaciones estaban en pausa, o el evento aún esperaba, se omitió. No se puede saber cuál de estas cosas ocurrió.",
-          "run_closed_workspace_paused": "Había una ejecución esperando cuando se pausaron todas las automatizaciones. Se cerró al reanudar, sin que nada de ella se ejecutara."
+          "run_closed_workspace_paused": "Había una ejecución esperando cuando se pausaron todas las automatizaciones. Se cerró al reanudar, sin que nada de ella se ejecutara.",
+          "log_workspace_paused": "Todas las automatizaciones del espacio de trabajo estaban en pausa cuando se procesó el evento, así que no se ejecutó.",
+          "log_before_activation": "El evento ocurrió antes de que la automatización empezara a escuchar (publicación o reanudación), así que no se ejecutó."
         },
         "whyNot": {
           "title": "¿Por qué no se ejecutó?",

@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Nothing recorded explains it. Activity from before 0.7.0 was not logged.",
           "event_before_listening": "The event of {event} happened before the automation started listening again on {at}, so it will not run for it.",
           "listening_restarted": "The automation started listening again on {at}, after this. If it or all automations were paused then, or the event was still waiting, it was skipped. Which of these happened cannot be known.",
-          "run_closed_workspace_paused": "A run was waiting when all automations were paused. It was closed on resuming, before anything of it ran."
+          "run_closed_workspace_paused": "A run was waiting when all automations were paused. It was closed on resuming, before anything of it ran.",
+          "log_workspace_paused": "All automations of the workspace were paused when the event was processed, so it was not run.",
+          "log_before_activation": "The event happened before the automation started listening (publication or resumption), so it was not run."
         },
         "whyNot": {
           "title": "Why didn’t it run?",

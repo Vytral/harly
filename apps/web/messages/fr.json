@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Rien d’enregistré ne l’explique. Avant la version 0.7.0, ce n’était pas journalisé.",
           "event_before_listening": "L’événement du {event} précède la reprise de l’écoute le {at} : elle ne s’exécutera pas pour lui.",
           "listening_restarted": "L’automatisation a repris l’écoute le {at}, après ceci. Si elle ou toutes les automatisations étaient en pause, ou si l’événement attendait encore, il a été ignoré. Impossible de savoir lequel de ces cas s’est produit.",
-          "run_closed_workspace_paused": "Une exécution attendait lorsque toutes les automatisations ont été mises en pause. Elle a été close à la reprise, sans que rien ne s’exécute."
+          "run_closed_workspace_paused": "Une exécution attendait lorsque toutes les automatisations ont été mises en pause. Elle a été close à la reprise, sans que rien ne s’exécute.",
+          "log_workspace_paused": "Toutes les automatisations de l’espace de travail étaient en pause au traitement de l’événement : rien ne s’est exécuté.",
+          "log_before_activation": "L’événement précède le début de l’écoute (publication ou reprise) : rien ne s’est exécuté."
         },
         "whyNot": {
           "title": "Pourquoi ne s’est-elle pas exécutée ?",

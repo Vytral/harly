@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Nada registrado explica. Antes da versão 0.7.0 isso não era registrado.",
           "event_before_listening": "O evento de {event} aconteceu antes de a automação voltar a escutar em {at}, então ela não vai rodar para ele.",
           "listening_restarted": "A automação voltou a escutar em {at}, depois disto. Se ela ou todas as automações estavam pausadas, ou o evento ainda aguardava, ele foi ignorado. Não dá para saber qual dos casos ocorreu.",
-          "run_closed_workspace_paused": "Havia uma execução aguardando quando todas as automações foram pausadas. Ela foi encerrada na retomada, antes que algo dela rodasse."
+          "run_closed_workspace_paused": "Havia uma execução aguardando quando todas as automações foram pausadas. Ela foi encerrada na retomada, antes que algo dela rodasse.",
+          "log_workspace_paused": "Todas as automações do workspace estavam pausadas quando o evento foi processado, então nada rodou.",
+          "log_before_activation": "O evento aconteceu antes de a automação começar a escutar (publicação ou retomada), então nada rodou."
         },
         "whyNot": {
           "title": "Por que não rodou?",

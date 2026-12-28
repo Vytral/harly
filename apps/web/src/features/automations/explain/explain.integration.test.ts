@@ -24,6 +24,7 @@ import { createAuthorizationFixture, type AuthorizationFixture } from "@/test-su
 import { runPipelineIntegration } from "@/test-support/pipeline-fixture";
 
 import { setWorkspaceAutomationEnabled } from "../data";
+import { dispatchWorkflowEvent } from "../dispatch";
 import { workspaceDay } from "../trigger-log";
 import { testWorkflow, TestRefused } from "./dry-run";
 import { listPastEvents } from "./events";
@@ -318,6 +319,43 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
       });
       expect((await answer(id)).codes).toEqual(["event_before_listening"]);
       await db.delete(workspaceAutomationPolicies).where(eq(workspaceAutomationPolicies.workspaceId, fx.workspaceId));
+    });
+
+    it("notes at dispatch what a pause and a later activation skip", async () => {
+      const graph = (jobId?: string) =>
+        linearGraph("application.withdrawn", [actionStep("add_tag", { label: "seen" })], jobId ? { jobId } : undefined);
+      const publish = (jobId?: string) =>
+        publishedWorkflow(fx.workspaceId, owner, graph(jobId), { publishedAt: new Date(Date.now() - 20 * DAY) });
+      const listening = await publish();
+      const elsewhere = await publish(fx.jobB);
+      const rows = async (workflow: string) =>
+        (await db.select().from(workflowTriggerLog).where(eq(workflowTriggerLog.workflowId, workflow))).map((row) => row.reason);
+      const emit = async (options: { occurredAt?: Date } = {}) => {
+        const data = payload(appA, fx.candidateA, fx.jobA);
+        const event = await storedEvent(fx.workspaceId, "application.withdrawn", data, { createdAt: options.occurredAt });
+        expect(
+          await dispatchWorkflowEvent(fx.workspaceId, "application.withdrawn", data, {
+            sourceEventId: event.eventId,
+            occurredAt: event.createdAt,
+          }),
+        ).toBe(true);
+      };
+
+      await db.insert(workspaceAutomationPolicies).values({ workspaceId: fx.workspaceId, enabled: false, pausedAt: new Date(Date.now() - 60_000) });
+      await emit();
+      await emit();
+      expect(await rows(listening)).toEqual(["workspace_paused"]);
+      expect(await rows(elsewhere)).toEqual([]);
+      await db.delete(workspaceAutomationPolicies).where(eq(workspaceAutomationPolicies.workspaceId, fx.workspaceId));
+      // The pause is over and left nothing else behind: the note still says why.
+      expect(await answer(listening)).toMatchObject({ answer: "blocked", codes: ["log_workspace_paused"] });
+
+      const late = await publish();
+      await db.update(workflowDefinitions).set({ timeActivatedAt: new Date() }).where(eq(workflowDefinitions.id, late));
+      await emit({ occurredAt: new Date(Date.now() - 60_000) });
+      expect(await rows(late)).toEqual(["before_activation"]);
+      expect((await answer(late)).codes).toEqual(["log_before_activation"]);
+      expect(await db.select().from(workflowRuns).where(eq(workflowRuns.workflowId, late))).toEqual([]);
     });
 
     it("a run closed on resuming is not reported as having run", async () => {

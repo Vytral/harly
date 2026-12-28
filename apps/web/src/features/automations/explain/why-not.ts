@@ -250,6 +250,38 @@ async function pausedAt(
   return offNow ? null : false;
 }
 
+/** What the dispatcher noted about this event, or else that day. */
+async function skipsOf(def: WorkflowDefinition, person: Person, evidence: Evidence) {
+  const day = await workspaceDay(db, def.workspaceId, evidence.at);
+  const rows = await db
+    .select({
+      reason: workflowTriggerLog.reason,
+      filterKey: workflowTriggerLog.filterKey,
+      sourceEventId: workflowTriggerLog.sourceEventId,
+    })
+    .from(workflowTriggerLog)
+    .where(
+      and(
+        eq(workflowTriggerLog.workspaceId, def.workspaceId),
+        eq(workflowTriggerLog.workflowId, def.id),
+        or(
+          eq(workflowTriggerLog.occurredOn, day),
+          evidence.eventId ? eq(workflowTriggerLog.sourceEventId, evidence.eventId) : undefined,
+        ),
+        person.applicationId
+          ? or(
+              eq(workflowTriggerLog.applicationId, person.applicationId),
+              and(isNull(workflowTriggerLog.applicationId), eq(workflowTriggerLog.candidateId, person.candidateId)),
+            )
+          : eq(workflowTriggerLog.candidateId, person.candidateId),
+      ),
+    )
+    .orderBy(asc(workflowTriggerLog.createdAt));
+  // One row per reason and day: its own event's rows are exact when there are any.
+  const own = rows.filter((row) => evidence.eventId && row.sourceEventId === evidence.eventId);
+  return own.length > 0 ? own : rows;
+}
+
 export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotInput, now = new Date()): Promise<WhyNotResult> {
   assertAutomationsManage(actor);
   const { workspaceId } = actor;
@@ -398,6 +430,15 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   check("published", "ok", "published", { at: iso(version.publishedAt!) });
   if (version === legacy && def.updatedAt > moment) check("definition", "unknown", "definition_may_have_changed");
 
+  const logged = evidence ? await skipsOf(def, person, evidence) : [];
+  // The dispatcher noted these two itself: nothing left to infer.
+  const held = logged.find((row) => row.reason === "workspace_paused" || row.reason === "before_activation");
+  if (evidence && held) {
+    check("event", "ok", evidence.rebuilt ? "event_in_history" : "event_recorded", { at: iso(evidence.at) });
+    check(held.reason === "workspace_paused" ? "on" : "listening", "blocked", `log_${held.reason}`);
+    return answer("blocked");
+  }
+
   const [policy] = await db
     .select({ enabled: workspaceAutomationPolicies.enabled, pausedAt: workspaceAutomationPolicies.pausedAt })
     .from(workspaceAutomationPolicies)
@@ -481,24 +522,6 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   check("filter", evidence.rebuilt ? "unknown" : "ok", evidence.rebuilt ? "filter_matches_rebuilt" : "filter_matches");
 
   const logKept = now.getTime() - evidence.at.getTime() < TRIGGER_LOG_DAYS * DAY_MS;
-  const day = await workspaceDay(db, workspaceId, evidence.at);
-  const logged = await db
-    .select({ reason: workflowTriggerLog.reason, filterKey: workflowTriggerLog.filterKey })
-    .from(workflowTriggerLog)
-    .where(
-      and(
-        eq(workflowTriggerLog.workspaceId, workspaceId),
-        eq(workflowTriggerLog.workflowId, def.id),
-        eq(workflowTriggerLog.occurredOn, day),
-        person.applicationId
-          ? or(
-              eq(workflowTriggerLog.applicationId, person.applicationId),
-              and(isNull(workflowTriggerLog.applicationId), eq(workflowTriggerLog.candidateId, person.candidateId)),
-            )
-          : eq(workflowTriggerLog.candidateId, person.candidateId),
-      ),
-    )
-    .orderBy(asc(workflowTriggerLog.createdAt));
   if (logged.length > 0) {
     for (const row of logged) check("skipped", "blocked", `log_${row.reason}`, row.filterKey ? { key: row.filterKey } : undefined);
     return answer("blocked");

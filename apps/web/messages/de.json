@@ -5927,7 +5927,9 @@
           "no_reason_recorded": "Nichts Protokolliertes erklärt es. Vor Version 0.7.0 wurde nicht protokolliert.",
           "event_before_listening": "Das Ereignis vom {event} lag vor dem {at}, seit dem die Automatisierung wieder zuhört. Dafür wird sie nicht laufen.",
           "listening_restarted": "Die Automatisierung hört seit dem {at} wieder zu, also erst danach. War sie oder waren alle Automatisierungen pausiert oder wartete das Ereignis noch, wurde es übersprungen. Was davon zutraf, lässt sich nicht feststellen.",
-          "run_closed_workspace_paused": "Ein Lauf wartete, als alle Automatisierungen pausiert wurden. Er wurde beim Fortsetzen geschlossen, bevor etwas davon ausgeführt wurde."
+          "run_closed_workspace_paused": "Ein Lauf wartete, als alle Automatisierungen pausiert wurden. Er wurde beim Fortsetzen geschlossen, bevor etwas davon ausgeführt wurde.",
+          "log_workspace_paused": "Als das Ereignis verarbeitet wurde, waren alle Automatisierungen des Workspace pausiert, daher gab es keinen Lauf.",
+          "log_before_activation": "Das Ereignis lag vor dem Beginn des Zuhörens (Veröffentlichung oder Fortsetzen), daher gab es keinen Lauf."
         },
         "whyNot": {
           "title": "Warum lief sie nicht?",
