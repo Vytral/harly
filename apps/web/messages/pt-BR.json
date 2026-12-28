@@ -105,7 +105,10 @@
       "markRead": "Marcar como lida",
       "deleteNotification": "Excluir notificação",
       "delete": "Excluir",
-      "seeAll": "Ver todas"
+      "seeAll": "Ver todas",
+      "loading": "Carregando notificações",
+      "loadFailed": "Não foi possível carregar as notificações.",
+      "retry": "Tentar novamente"
     },
     "settingsNav": {
       "organization": "Organização",
@@ -208,7 +211,53 @@
       "navigateAction": "navegar",
       "select": "selecionar",
       "close": "fechar",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "loadFailed": "Não foi possível abrir a busca. Recarregue a página e tente de novo.",
+      "views": "Ir para a visualização",
+      "back": "Voltar",
+      "actionsFor": "Ações para {name}",
+      "actionsAnnouncement": "{count, plural, one {# ação} other {# ações}} para {name}",
+      "actionUnavailable": "Essa ação não está disponível para {name} agora.",
+      "linkCopied": "Link copiado",
+      "linkNotCopied": "Não foi possível copiar o link.",
+      "poolTitle": "Adicionar {name} ao banco de talentos?",
+      "poolDescription": "A pessoa aparece no banco para toda a equipe. Nenhuma mensagem é enviada a ela.",
+      "poolAdded": "{name} está no banco de talentos",
+      "matchedIn": "Encontrado em: {fields}",
+      "fields": {
+        "email": "e-mail",
+        "phone": "telefone",
+        "headline": "título",
+        "location": "localização",
+        "tag": "uma etiqueta",
+        "note": "uma nota",
+        "profile": "habilidades ou experiência"
+      },
+      "status": {
+        "active": "Ativa",
+        "hired": "Contratado",
+        "rejected": "Rejeitado",
+        "withdrawn": "Desistiu"
+      },
+      "surfaces": {
+        "candidates": "Candidatos",
+        "pipeline": "Pipeline",
+        "tasks": "Tarefas",
+        "pool": "Banco de talentos"
+      },
+      "resultActions": {
+        "open": "Abrir",
+        "copyLink": "Copiar link",
+        "email": "Escrever um e-mail",
+        "note": "Adicionar nota",
+        "schedule": "Agendar entrevista",
+        "followUp": "Definir acompanhamento",
+        "move": "Mover de etapa",
+        "owner": "Atribuir responsável",
+        "addToPool": "Adicionar ao banco de talentos",
+        "assignJob": "Atribuir a uma vaga"
+      },
+      "profileHint": "Candidatos também são encontrados por etiquetas, notas, habilidades e empregadores anteriores."
     },
     "shortcuts": {
       "title": "Atalhos de teclado",
@@ -3119,7 +3168,8 @@
       "download": "Baixar",
       "resumePreviewFor": "Prévia do currículo de {name}",
       "viewHistory": "Ver histórico",
-      "portalAccessLink": "Link de acesso ao portal"
+      "portalAccessLink": "Link de acesso ao portal",
+      "addNote": "Adicionar nota"
     },
     "editInterview": {
       "title": "Editar entrevista",
@@ -10992,6 +11042,7 @@
           "evaluation_jobs_held": "Reavaliações retidas",
           "syncs_held": "Sincronizações de calendário retidas",
           "webhooks_off": "Webhooks desativados",
+          "held_steps_kept": "Rejeições retidas que mantêm a etapa",
           "retention_paused": "Retenção de dados pausada",
           "import_credentials_erased": "Credenciais de importação apagadas",
           "integration_health_held": "Status de integrações retidos"
@@ -17597,7 +17648,8 @@
       "candidateWantsToAccept": {
         "title": "{name} quer aceitar a proposta",
         "body": "Confirme na proposta: {offerTitle}"
-      }
+      },
+      "hiddenName": "[nome oculto]"
     },
     "onboarding": {
       "checklist": {
@@ -18710,7 +18762,8 @@
       "actions": {
         "searchTooLong": "Esta busca é longa demais. Encurte e tente novamente.",
         "searchFailed": "A busca não carregou. Tente novamente.",
-        "recentSearchesUnavailable": "Não foi possível verificar as buscas recentes."
+        "recentSearchesUnavailable": "Não foi possível verificar as buscas recentes.",
+        "tooManySearches": "Muitas buscas seguidas. Espere um momento e tente de novo."
       }
     },
     "sampleData": {

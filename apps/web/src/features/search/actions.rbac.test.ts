@@ -58,6 +58,19 @@ describe("searchWorkspaceAction", () => {
     }
   });
 
+  it("stops one person from searching without pause, and nobody else", async () => {
+    const busy = { ...scopedActor, userId: "user-busy" };
+    mocks.resolveSearchActor.mockResolvedValue(busy);
+    for (let i = 0; i < 120; i += 1) expect((await searchWorkspaceAction("Ada")).ok).toBe(true);
+    mocks.searchWorkspaceForActor.mockClear();
+
+    expect((await searchWorkspaceAction("Ada")).ok).toBe(false);
+    expect(mocks.searchWorkspaceForActor).not.toHaveBeenCalled();
+
+    mocks.resolveSearchActor.mockResolvedValue({ ...busy, userId: "user-calm" });
+    expect((await searchWorkspaceAction("Ada")).ok).toBe(true);
+  });
+
   it("trims and collapses the query before searching", async () => {
     await searchWorkspaceAction("   Ada   Lovelace  ");
     expect(mocks.searchWorkspaceForActor).toHaveBeenCalledWith(

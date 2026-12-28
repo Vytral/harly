@@ -24,8 +24,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       position="bottom-center"
       // Sits just above the status island (bottom-5, h-10) so both can show.
-      offset={{ bottom: 72 }}
-      mobileOffset={{ bottom: 72 }}
+      offset={{ bottom: "calc(72px + var(--tabbar-offset, 0px))" }}
+      mobileOffset={{ bottom: "calc(72px + var(--tabbar-offset, 0px))" }}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4 text-[var(--chartreuse-signal)]" />,

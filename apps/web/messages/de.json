@@ -105,7 +105,10 @@
       "markRead": "Als gelesen markieren",
       "deleteNotification": "Benachrichtigung löschen",
       "delete": "Löschen",
-      "seeAll": "Alle ansehen"
+      "seeAll": "Alle ansehen",
+      "loading": "Benachrichtigungen werden geladen",
+      "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -208,7 +211,53 @@
       "navigateAction": "navigieren",
       "select": "auswählen",
       "close": "schließen",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "loadFailed": "Die Suche konnte nicht geöffnet werden. Lade die Seite neu und versuche es noch einmal.",
+      "views": "Zur Ansicht",
+      "back": "Zurück",
+      "actionsFor": "Aktionen für {name}",
+      "actionsAnnouncement": "{count, plural, one {# Aktion} other {# Aktionen}} für {name}",
+      "actionUnavailable": "Diese Aktion ist für {name} gerade nicht verfügbar.",
+      "linkCopied": "Link kopiert",
+      "linkNotCopied": "Der Link konnte nicht kopiert werden.",
+      "poolTitle": "{name} zum Talentpool hinzufügen?",
+      "poolDescription": "Die Person erscheint für das ganze Team im Pool und bekommt keine Nachricht.",
+      "poolAdded": "{name} ist jetzt im Talentpool",
+      "matchedIn": "Gefunden in: {fields}",
+      "fields": {
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "headline": "Kurzprofil",
+        "location": "Ort",
+        "tag": "einem Tag",
+        "note": "einer Notiz",
+        "profile": "Kenntnissen oder Erfahrung"
+      },
+      "status": {
+        "active": "Aktiv",
+        "hired": "Eingestellt",
+        "rejected": "Abgelehnt",
+        "withdrawn": "Zurückgezogen"
+      },
+      "surfaces": {
+        "candidates": "Kandidaten",
+        "pipeline": "Pipeline",
+        "tasks": "Aufgaben",
+        "pool": "Talentpool"
+      },
+      "resultActions": {
+        "open": "Öffnen",
+        "copyLink": "Link kopieren",
+        "email": "E-Mail schreiben",
+        "note": "Notiz hinzufügen",
+        "schedule": "Interview planen",
+        "followUp": "Wiedervorlage setzen",
+        "move": "In Phase verschieben",
+        "owner": "Verantwortliche Person zuweisen",
+        "addToPool": "Zum Talentpool hinzufügen",
+        "assignJob": "Einer Stelle zuordnen"
+      },
+      "profileHint": "Kandidaten findest du auch über Tags, Notizen, Kenntnisse und frühere Arbeitgeber."
     },
     "shortcuts": {
       "title": "Tastenkürzel",
@@ -3119,7 +3168,8 @@
       "download": "Herunterladen",
       "resumePreviewFor": "Vorschau des Lebenslaufs von {name}",
       "viewHistory": "Verlauf ansehen",
-      "portalAccessLink": "Zugangslink zum Portal"
+      "portalAccessLink": "Zugangslink zum Portal",
+      "addNote": "Notiz hinzufügen"
     },
     "editInterview": {
       "title": "Vorstellungsgespräch bearbeiten",
@@ -10992,6 +11042,7 @@
           "evaluation_jobs_held": "Zurückgehaltene Neubewertungen",
           "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
           "webhooks_off": "Deaktivierte Webhooks",
+          "held_steps_kept": "Zurückgehaltene Absagen behalten ihre Phase",
           "retention_paused": "Angehaltene Datenaufbewahrung",
           "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
           "integration_health_held": "Zurückgehaltene Integrationsstatus"
@@ -17597,7 +17648,8 @@
       "candidateWantsToAccept": {
         "title": "{name} möchte das Angebot annehmen",
         "body": "Bestätige es beim Angebot: {offerTitle}"
-      }
+      },
+      "hiddenName": "[Name ausgeblendet]"
     },
     "onboarding": {
       "checklist": {
@@ -18710,7 +18762,8 @@
       "actions": {
         "searchTooLong": "Die Suche ist zu lang. Kürze sie und versuche es erneut.",
         "searchFailed": "Die Suche wurde nicht geladen. Versuche es erneut.",
-        "recentSearchesUnavailable": "Letzte Suchen konnten nicht geprüft werden."
+        "recentSearchesUnavailable": "Letzte Suchen konnten nicht geprüft werden.",
+        "tooManySearches": "Zu viele Suchen hintereinander. Warte kurz und versuche es noch einmal."
       }
     },
     "sampleData": {

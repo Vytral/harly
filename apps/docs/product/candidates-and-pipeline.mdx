@@ -646,6 +646,34 @@ existing people in the background, a few thousand per minute. The order is
 already correct while this runs, though large lists load more slowly until it
 finishes.
 
+### Search everything (⌘K)
+
+Press ⌘K, or Ctrl+K, anywhere in the dashboard. Candidates are found by name,
+email, phone, headline and location, and also by **tag**, **note**, **skill**,
+past **employer** and job title. The candidate list's search box matches the
+same things. Matches on name and contact details come first. The other matches
+need at least three characters.
+
+Each candidate shows their latest application (status, job and month) and, when
+the name is not what matched, where the words were found. The text of a note is
+never shown in the results.
+
+You only find what you may open: your role's permissions and job access apply,
+and candidates in the trash or anonymized never appear. With resume
+anonymization on, search still finds and shows people by name, as the candidate
+list does.
+
+Skills and employers are indexed by the `candidate-deletions` job, within about
+a minute of a change. After upgrading it indexes existing candidates, up to
+10,000 per minute.
+
+**Actions on a result.** Highlight a candidate and press the right arrow (or
+choose the arrow on the row): open, copy the link, write an email, add a note,
+schedule, set a follow-up, move stage, assign an owner, add to the talent pool or
+assign to a job. You only see the ones your role allows. Each opens the usual
+dialog or asks you to confirm; nothing is changed or sent by choosing it.
+Saved views also appear when you type their name.
+
 <Frame caption="Global candidate search and navigation across the recruiting workspace.">
   <img
     src="/images/features/candidate-search.webp"

@@ -105,7 +105,10 @@
       "markRead": "Mark as read",
       "deleteNotification": "Delete notification",
       "delete": "Delete",
-      "seeAll": "See all"
+      "seeAll": "See all",
+      "loading": "Loading notifications",
+      "loadFailed": "Couldn't load notifications.",
+      "retry": "Try again"
     },
     "settingsNav": {
       "organization": "Organization",
@@ -208,7 +211,53 @@
       "navigateAction": "navigate",
       "select": "select",
       "close": "close",
-      "settings": "Settings"
+      "settings": "Settings",
+      "loadFailed": "Search could not open. Reload the page and try again.",
+      "views": "Go to view",
+      "back": "Back",
+      "actionsFor": "Actions for {name}",
+      "actionsAnnouncement": "{count, plural, one {# action} other {# actions}} for {name}",
+      "actionUnavailable": "That action isn't available for {name} right now.",
+      "linkCopied": "Link copied",
+      "linkNotCopied": "Couldn't copy the link.",
+      "poolTitle": "Add {name} to the talent pool?",
+      "poolDescription": "They are listed in the pool for the whole team. No message is sent to them.",
+      "poolAdded": "{name} is in the talent pool",
+      "matchedIn": "Found in {fields}",
+      "fields": {
+        "email": "email",
+        "phone": "phone",
+        "headline": "headline",
+        "location": "location",
+        "tag": "a tag",
+        "note": "a note",
+        "profile": "skills or experience"
+      },
+      "status": {
+        "active": "Active",
+        "hired": "Hired",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "surfaces": {
+        "candidates": "Candidates",
+        "pipeline": "Pipeline",
+        "tasks": "Tasks",
+        "pool": "Talent pool"
+      },
+      "resultActions": {
+        "open": "Open",
+        "copyLink": "Copy link",
+        "email": "Write an email",
+        "note": "Add note",
+        "schedule": "Schedule interview",
+        "followUp": "Set follow-up",
+        "move": "Move to stage",
+        "owner": "Assign owner",
+        "addToPool": "Add to talent pool",
+        "assignJob": "Assign to a job"
+      },
+      "profileHint": "Candidates also match on tags, notes, skills and past employers."
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -3119,7 +3168,8 @@
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
       "viewHistory": "View history",
-      "portalAccessLink": "Portal access link"
+      "portalAccessLink": "Portal access link",
+      "addNote": "Add note"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -11148,6 +11198,7 @@
           "evaluation_jobs_held": "Re-evaluations held",
           "syncs_held": "Calendar syncs held",
           "webhooks_off": "Webhooks turned off",
+          "held_steps_kept": "Held rejections keeping their step",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased",
           "integration_health_held": "Integration states held"
@@ -17597,7 +17648,8 @@
       "candidateWantsToAccept": {
         "title": "{name} wants to accept the offer",
         "body": "Confirm it on the offer: {offerTitle}"
-      }
+      },
+      "hiddenName": "[name hidden]"
     },
     "onboarding": {
       "checklist": {
@@ -18710,7 +18762,8 @@
       "actions": {
         "searchTooLong": "That search is too long. Shorten it and try again.",
         "searchFailed": "Search didn't load. Try again.",
-        "recentSearchesUnavailable": "Recent searches could not be checked."
+        "recentSearchesUnavailable": "Recent searches could not be checked.",
+        "tooManySearches": "Too many searches in a row. Wait a moment and try again."
       }
     },
     "sampleData": {
