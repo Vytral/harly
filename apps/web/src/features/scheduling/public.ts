@@ -68,6 +68,13 @@ export async function withinWriteLimit(invitationId: string | null): Promise<boo
   return passesPortalRateLimit(`schedule-write:${invitationId}`, [{ limit: 10, windowMs: HOUR_MS }]);
 }
 
+/**
+ * The invitation whose limit a request counts against: only the one its link
+ * was signed for. An id is no secret (webhooks carry it), so a request without
+ * a good signature counts against the caller's address alone.
+ */
+const limitedAs = async (token: string) => (await verify(token))?.invitation.id ?? null;
+
 /** The invitation the link was signed for, or null. */
 async function verify(token: string): Promise<InvitationContext | null> {
   const parsed = parseInvitationToken(token);
@@ -178,7 +185,7 @@ export async function loadPublicInvitation(
   options: { now?: Date } = {},
 ): Promise<PublicInvitation> {
   const now = options.now ?? new Date();
-  if (!(await withinReadLimit(parseInvitationToken(token)?.invitationId ?? null))) {
+  if (!(await withinReadLimit(await limitedAs(token)))) {
     return { state: "rate_limited" };
   }
   const context = await verify(token);
@@ -230,7 +237,7 @@ async function zoneOf(context: InvitationContext, timeZone: string): Promise<str
 
 /** The write limit and the link, for the actions on a booked interview. */
 async function seenBooking(token: string) {
-  if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) return "rate_limited" as const;
+  if (!(await withinWriteLimit(await limitedAs(token)))) return "rate_limited" as const;
   return (await verify(token)) ?? ("closed" as const);
 }
 
@@ -343,7 +350,7 @@ export async function bookSlot(
   options: { now?: Date } = {},
 ): Promise<BookResult> {
   try {
-    if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) {
+    if (!(await withinWriteLimit(await limitedAs(token)))) {
       return { status: "rate_limited" };
     }
     const context = await verify(token);
@@ -395,7 +402,7 @@ export async function sendNoTimesNote(
   options: { now?: Date } = {},
 ): Promise<NoteResult> {
   try {
-    if (!(await withinWriteLimit(parseInvitationToken(token)?.invitationId ?? null))) {
+    if (!(await withinWriteLimit(await limitedAs(token)))) {
       return { status: "rate_limited" };
     }
     const context = await verify(token);

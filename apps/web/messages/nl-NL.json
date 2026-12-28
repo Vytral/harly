@@ -13483,7 +13483,8 @@
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
           "failed": "Er ging iets mis. Probeer het opnieuw.",
-          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
+          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw.",
+          "type_in_use": "Dit gesprekstype is de standaard bij vacatures die je niet beheert. Iemand met toegang tot alle vacatures moet het wijzigen."
         },
         "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
         "bookForThem": "Namens kandidaat boeken",

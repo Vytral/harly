@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, not, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db, interviewTemplates, jobs, jobStages } from "@harly/db";
 
+import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 import { isUuid } from "@/lib/is-uuid";
 
 import { authorizeScheduling, checkedRules, SchedulingError, type SchedulingContext } from "./access";
@@ -25,6 +26,36 @@ const columns = {
   rules: interviewTemplates.rules,
 };
 
+/**
+ * A type is shared: changing or archiving it changes what is offered by default
+ * on every job and stage that names it. A role limited to some jobs may do so
+ * only while all of those are its own.
+ */
+async function requireDefaultsInScope(workspaceId: string, templateId: string, actor: ActorAccess) {
+  const mine = jobInScopeSql(actor, jobs.id);
+  if (!mine) return;
+  const [outside] = await db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.workspaceId, workspaceId),
+        isNull(jobs.deletedAt),
+        or(
+          eq(jobs.interviewTemplateId, templateId),
+          sql`exists (select 1 from ${jobStages} where ${and(
+            eq(jobStages.jobId, jobs.id),
+            eq(jobStages.interviewTemplateId, templateId),
+            isNull(jobStages.archivedAt),
+          )})`,
+        ),
+        not(mine),
+      ),
+    )
+    .limit(1);
+  if (outside) throw new SchedulingError("type_in_use");
+}
+
 export async function listTemplates(ctx: SchedulingContext) {
   await authorizeScheduling(ctx);
   return db
@@ -37,7 +68,7 @@ export async function listTemplates(ctx: SchedulingContext) {
 }
 
 export async function saveTemplate(ctx: SchedulingContext, input: z.input<typeof inputSchema>) {
-  await authorizeScheduling(ctx);
+  const actor = await authorizeScheduling(ctx);
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) throw new SchedulingError("invalid");
   const { id, name } = parsed.data;
@@ -50,6 +81,7 @@ export async function saveTemplate(ctx: SchedulingContext, input: z.input<typeof
       .returning(columns);
     return created!;
   }
+  if (isUuid(id)) await requireDefaultsInScope(ctx.workspaceId, id, actor);
   const [updated] = isUuid(id)
     ? await db
         .update(interviewTemplates)
@@ -69,8 +101,9 @@ export async function saveTemplate(ctx: SchedulingContext, input: z.input<typeof
 
 /** Archived types stop being anyone's default; invitations already sent keep their copy. */
 export async function archiveTemplate(ctx: SchedulingContext, id: string): Promise<void> {
-  await authorizeScheduling(ctx);
+  const actor = await authorizeScheduling(ctx);
   if (!isUuid(id)) throw new SchedulingError("not_found");
+  await requireDefaultsInScope(ctx.workspaceId, id, actor);
   await db.transaction(async (tx) => {
     const [archived] = await tx
       .update(interviewTemplates)

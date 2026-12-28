@@ -87,6 +87,7 @@ const INVITATION_ERRORS: Record<SchedulingErrorCode, [string, ConstructorParamet
   not_open: ["This invitation is no longer open.", "conflict"],
   already_open: ["Another invitation of this type is already open.", "conflict"],
   slot_taken: ["One of those times is no longer free.", "conflict"],
+  type_in_use: ["This interview type is the default on jobs outside your access.", "forbidden"],
 };
 
 /**

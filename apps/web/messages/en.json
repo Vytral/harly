@@ -13483,7 +13483,8 @@
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
           "failed": "Something went wrong. Try again.",
-          "slot_taken": "One of the chosen times is no longer free. Check the available times again."
+          "slot_taken": "One of the chosen times is no longer free. Check the available times again.",
+          "type_in_use": "This interview type is the default on jobs you do not manage. Someone with access to every job has to change it."
         },
         "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
         "bookForThem": "Book for them",
