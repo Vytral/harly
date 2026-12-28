@@ -14,6 +14,7 @@ import {
 } from "@/server/api/contracts/scorecards";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
+import { actorForKeyRead } from "@/features/workspaces/connection-view";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,7 @@ export const GET = withApi(
       createdAt: scorecard.createdAt.toISOString(),
       id: scorecard.id,
     }));
-    const seesPrivate = actorHoldsPermission(auth.access, "jobs:view");
+    const seesPrivate = actorHoldsPermission(actorForKeyRead(auth.access, auth.scopes), "jobs:view");
     return apiOk(
       items.map((row) => serializeScorecard(row, seesPrivate)),
       { pagination: meta },

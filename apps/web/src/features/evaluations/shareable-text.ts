@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 
 import { db, evaluationCriteria } from "@harly/db";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 /**
  * Who is about to read an evaluation's prose: a member, judged by their
@@ -41,7 +42,7 @@ export async function shareableEvaluationText<T extends { rubricId: string | nul
   viewer: EvaluationViewer,
   database: typeof db = db,
 ): Promise<T[]> {
-  if (typeof viewer === "object" && viewer.permissions.includes("jobs:view")) return evaluations;
+  if (typeof viewer === "object" && seesPrivateCriteria(viewer.permissions)) return evaluations;
   const rubricIds = [...new Set(evaluations.flatMap((item) => (item.rubricId ? [item.rubricId] : [])))];
   if (rubricIds.length === 0) return evaluations;
   const rows = await database

@@ -119,6 +119,7 @@ import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
 import { eraseStoredFiles } from "@/lib/storage-erase";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
@@ -1267,7 +1268,7 @@ export async function getCandidateProfile(candidateId: string) {
     loadScorecardEdits(workspace.id, visibleScorecardRows.map((row) => row.id)),
     loadRubricVersions(workspace.id, visibleScorecardRows.map((row) => row.rubricId)),
   ]);
-  const seesPrivateCriteria = actor.permissions.includes("jobs:view");
+  const seesPrivate = seesPrivateCriteria(actor.permissions);
 
   const aiEvaluationRows = await db
     .select({
@@ -2070,7 +2071,7 @@ export async function getCandidateProfile(candidateId: string) {
       comment: row.comment,
       stageName: row.stageName,
       interviewId: row.interviewId,
-      criteria: structuredEntries(row.criteria, seesPrivateCriteria),
+      criteria: structuredEntries(row.criteria, seesPrivate),
       criteriaVersion: row.rubricId ? (scorecardVersions.get(row.rubricId) ?? null) : null,
       editedAt: scorecardEdits.get(row.id)?.toISOString() ?? null,
       isMine: row.authorId === actor.userId,

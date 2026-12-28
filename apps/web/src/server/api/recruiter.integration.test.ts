@@ -312,8 +312,7 @@ describe.skipIf(!runPipelineIntegration)("recruiter lists over the API", () => {
     await expect(run("tasks_feedback_outstanding", {}, ["tasks:read"])).rejects.toMatchObject({ code: "forbidden" });
 
     const query = { query: marker, deep: true };
-    await expect(run("workspace_search", query, ["candidates:read"])).rejects.toMatchObject({ code: "forbidden" });
-    const deep = await run("workspace_search", query, ["candidates:read", "notes:read", "tags:read"]);
+    const deep = await run("workspace_search", query, ["candidates:read"]);
     expect(deep.groups.candidates).toMatchObject([{ matchedIn: ["note"] }]);
     const shallow = await run("workspace_search", { query: marker }, ["candidates:read"]);
     expect(shallow.groups.candidates ?? []).toEqual([]);

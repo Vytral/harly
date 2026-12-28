@@ -10,6 +10,7 @@ import { findActiveJobStage } from "@/features/scorecards/stage";
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 import { requireApplicationPermission } from "@/features/workspaces/permissions-server";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 import { loadScorecardCriteria, type ScorecardCriteria } from "./scorecard-criteria";
 import { structuredEntries, type ScorecardEntry } from "./scorecard-entries";
@@ -65,7 +66,7 @@ export async function getScorecardSetupAction(input: {
       interviewId: input.interviewId ?? null,
       stageId: stage?.id ?? null,
     });
-    const seesPrivate = (await getMemberPermissions(workspaceId, userId)).includes("jobs:view");
+    const seesPrivate = seesPrivateCriteria(await getMemberPermissions(workspaceId, userId));
     const load = (rubricId?: string | null) =>
       loadScorecardCriteria({ workspaceId, jobId: application.jobId, rubricId, seesPrivate });
     // A saved scorecard stays on the version it was filled against; a new one
