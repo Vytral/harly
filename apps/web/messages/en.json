@@ -211,7 +211,53 @@
       "navigateAction": "navigate",
       "select": "select",
       "close": "close",
-      "settings": "Settings"
+      "settings": "Settings",
+      "loadFailed": "Search could not open. Reload the page and try again.",
+      "views": "Go to view",
+      "back": "Back",
+      "actionsFor": "Actions for {name}",
+      "actionsAnnouncement": "{count, plural, one {# action} other {# actions}} for {name}",
+      "actionUnavailable": "That action isn't available for {name} right now.",
+      "linkCopied": "Link copied",
+      "linkNotCopied": "Couldn't copy the link.",
+      "poolTitle": "Add {name} to the talent pool?",
+      "poolDescription": "They are listed in the pool for the whole team. No message is sent to them.",
+      "poolAdded": "{name} is in the talent pool",
+      "matchedIn": "Found in {fields}",
+      "fields": {
+        "email": "email",
+        "phone": "phone",
+        "headline": "headline",
+        "location": "location",
+        "tag": "a tag",
+        "note": "a note",
+        "profile": "skills or experience"
+      },
+      "status": {
+        "active": "Active",
+        "hired": "Hired",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "surfaces": {
+        "candidates": "Candidates",
+        "pipeline": "Pipeline",
+        "tasks": "Tasks",
+        "pool": "Talent pool"
+      },
+      "resultActions": {
+        "open": "Open",
+        "copyLink": "Copy link",
+        "email": "Write an email",
+        "note": "Add note",
+        "schedule": "Schedule interview",
+        "followUp": "Set follow-up",
+        "move": "Move to stage",
+        "owner": "Assign owner",
+        "addToPool": "Add to talent pool",
+        "assignJob": "Assign to a job"
+      },
+      "profileHint": "Candidates also match on tags, notes, skills and past employers."
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -3122,7 +3168,8 @@
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
       "viewHistory": "View history",
-      "portalAccessLink": "Portal access link"
+      "portalAccessLink": "Portal access link",
+      "addNote": "Add note"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -5234,7 +5281,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Test",
-          "runs": "Runs"
+          "runs": "Runs",
+          "versions": "Versions"
         },
         "askHarlyAi": "Ask Harly AI",
         "closeHarlyAi": "Close Harly AI",
@@ -5262,20 +5310,6 @@
           "succeeded": "Succeeded",
           "failed": "Failed",
           "inProgress": "In progress"
-        },
-        "versionHistory": {
-          "title": "Version history",
-          "description": "Immutable definitions used for audit and rollback.",
-          "currentVersion": "Current v{version}",
-          "versionLabel": "v{version} · {event}",
-          "published": "Published",
-          "draft": "Draft",
-          "summary": "{actions, plural, one {# action} other {# actions}} · {conditions, plural, one {# condition} other {# conditions}} · created {created}",
-          "differs": "Differs from current draft",
-          "matches": "Matches current draft",
-          "rollBack": "Roll back to v{version}",
-          "restored": "Restored version {version}.",
-          "couldNotRollBack": "Could not roll back."
         },
         "runsView": {
           "runHistory": "Run history",
@@ -6084,6 +6118,168 @@
           "candidateUnavailable": "That candidate is not available.",
           "invalidMoment": "Choose a valid date and time.",
           "failed": "This could not be done. Try again."
+        }
+      },
+      "portability": {
+        "actions": "More actions for {name}",
+        "cancel": "Cancel",
+        "missing": "(choose: {what})",
+        "what": {
+          "member": "Team member",
+          "stage": "Stage",
+          "stageName": "Stage name",
+          "job": "Job",
+          "emailTemplate": "Email template",
+          "documentTemplate": "Document template",
+          "document": "Document",
+          "interviewType": "Interview type",
+          "rejectionReason": "Rejection reason",
+          "secret": "Secret",
+          "email": "Email address",
+          "recipient": "Recipients",
+          "record": "A record of the original workspace",
+          "person": "Personal data",
+          "offerTerm": "Offer terms",
+          "privateText": "Private criteria text",
+          "credential": "Password or key",
+          "phone": "Phone number",
+          "url": "Web address",
+          "unknown": "A record you cannot see or that was deleted"
+        },
+        "port": {
+          "next": "next",
+          "true": "yes",
+          "false": "no",
+          "success": "success",
+          "error": "error",
+          "elapsed": "time passed",
+          "approved": "approved",
+          "rejected": "rejected",
+          "expired": "expired",
+          "matched": "matched",
+          "completed": "completed",
+          "declined": "declined",
+          "cancelled": "cancelled"
+        },
+        "setting": {
+          "name": "Name",
+          "description": "Description",
+          "maxRunsPerMinute": "Runs per minute",
+          "maxExternalActionsPerMinute": "External actions per minute",
+          "circuitBreakerThreshold": "Failures before stopping",
+          "circuitBreakerCooldownSeconds": "Cooldown in seconds",
+          "tree": "Rules",
+          "duration": "Wait time",
+          "mode": "Way of waiting",
+          "until": "Date to wait for",
+          "offset": "Time before or after that date",
+          "localTime": "Local time",
+          "timeZone": "Time zone",
+          "eligibleActorIds": "Who can approve",
+          "rule": "Approvals needed",
+          "deadlineHours": "Deadline in hours",
+          "kind": "Kind of wait",
+          "eventName": "Event",
+          "resourceId": "Monitored record",
+          "resourceType": "Monitored type",
+          "result": "Result",
+          "failurePolicy": "On failure",
+          "toolVersion": "Action version",
+          "actionType": "Action",
+          "event": "Trigger",
+          "jobId": "Job",
+          "tagLabel": "Tag",
+          "stageId": "Stage",
+          "toStageId": "Destination stage",
+          "fromStageId": "Previous stage",
+          "stageName": "Stage name",
+          "toStageName": "Destination stage name",
+          "stageKind": "Stage type",
+          "toStageKind": "Destination stage type",
+          "timeThreshold": "Time limit",
+          "runAgain": "Run again",
+          "source": "Source",
+          "status": "Status"
+        },
+        "duplicate": {
+          "action": "Duplicate",
+          "title": "Duplicate “{name}”?",
+          "description": "The copy is a draft, switched off. It copies the steps as they are saved now.",
+          "history": "Version history and run history stay with the original.",
+          "approval": "Approval is not copied: the copy must be reviewed before it can be published.",
+          "webhooks": "Webhook addresses are not copied. Create new ones in the copy if it needs them.",
+          "confirm": "Create copy",
+          "done": "“{name}” was created as a draft."
+        },
+        "export": {
+          "action": "Export",
+          "title": "Export “{name}”",
+          "description": "You get a JSON file with the saved draft. The file does not hold:",
+          "secrets": "Secret values, passwords or keys. Secrets are named, never read.",
+          "people": "People. Team members appear only as their role; email addresses and phone numbers are removed.",
+          "records": "Templates, documents or jobs themselves, only their names. Candidates and applications are never included.",
+          "history": "Version history, runs, approvals or webhook addresses.",
+          "check": "Message texts are included. Before sharing, check them and web addresses for names or private details.",
+          "confirm": "Download file",
+          "done": "File downloaded.",
+          "doneWithheld": "File downloaded. {count, plural, one {# step has settings} other {# steps have settings}} left out."
+        },
+        "import": {
+          "open": "Import",
+          "title": "Import an automation",
+          "description": "You see what the file does and match it to your workspace first. It becomes a draft: nothing is published or runs.",
+          "file": "Automation file",
+          "tooLarge": "The file is larger than 750 KB.",
+          "steps": "Steps",
+          "incomplete": "Incomplete",
+          "destinations": "This automation sends data to these addresses. Import it only if you trust them.",
+          "match": "Match your workspace",
+          "matchHelp": "Only exact matches are filled in. Choose the rest, or leave them for later.",
+          "usedBy": "Used by: {steps}",
+          "leave": "Leave unfilled",
+          "unfilled": "{count, plural, one {# step will be incomplete. Finish it before publishing.} other {# steps will be incomplete. Finish them before publishing.}}",
+          "create": "Create draft",
+          "done": "“{name}” was imported as a draft."
+        },
+        "history": {
+          "title": "Versions",
+          "description": "Compare what changed, or restore an earlier version as a draft.",
+          "from": "Compare",
+          "to": "With",
+          "draft": "Saved draft",
+          "live": "Published (version {version})",
+          "version": "Version {version}",
+          "isLive": "Published",
+          "compare": "Show changes",
+          "savedDraft": "Changes still being saved are not part of the comparison.",
+          "restore": "Restore as draft",
+          "restoreVersion": "Restore version {version} as draft",
+          "restoreTitle": "Restore version {version} as draft?",
+          "restoreDescription": "It replaces the current draft. What is published keeps running until you publish again.",
+          "restored": "Restored version {version} as draft.",
+          "restoreFailed": "The version could not be restored.",
+          "cancel": "Cancel",
+          "none": "No versions yet. Publishing creates the first one."
+        },
+        "diff": {
+          "summary": "{added} added, {removed} removed, {changed} changed, {moved} moved.",
+          "same": "No differences.",
+          "layoutOnly": "Only the layout on the canvas differs.",
+          "withheld": "Some settings are not shown to you and were not compared.",
+          "settingsHeading": "Automation settings",
+          "addedHeading": "Added steps",
+          "removedHeading": "Removed steps",
+          "changedHeading": "Changed steps",
+          "movedHeading": "Moved steps",
+          "layoutHeading": "Layout only",
+          "change": "{field}: was {before}, now {after}",
+          "after": "after {step} ({port})",
+          "unconnected": "not connected",
+          "empty": "not set",
+          "fromData": "data from {path}",
+          "hours": "{count, plural, one {# hour} other {# hours}}",
+          "yes": "yes",
+          "no": "no"
         }
       }
     },
@@ -8155,21 +8351,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Place legal hold",
-        "releaseTitle": "Release legal hold",
-        "placeDescription": "This protects the document from archival until every active hold is released.",
-        "releaseDescription": "Record why this hold is being released. Other active holds, if any, remain in force.",
+        "placeDescription": "While the hold is active the document cannot be archived or deleted, and the people it concerns are neither anonymized nor deleted.",
         "reasonLabel": "Reason",
-        "releaseReasonLabel": "Release reason",
         "reasonPlaceholder": "Active litigation, audit, or preservation notice…",
-        "releaseReasonPlaceholder": "Investigation closed…",
         "referenceLabel": "Reference (optional)",
         "referencePlaceholder": "Matter, ticket, or case reference",
         "fallbackError": "Could not update legal hold.",
-        "released": "Legal hold released",
         "placed": "Legal hold placed",
         "cancel": "Cancel",
         "saving": "Saving…",
-        "release": "Release hold",
         "place": "Place hold"
       },
       "renameDialog": {
@@ -8308,10 +8498,18 @@
           "legalHoldPlaced": "Legal hold placed",
           "legalHoldReleased": "Legal hold released",
           "evidenceExported": "Evidence exported",
-          "expired": "Expired"
+          "expired": "Expired",
+          "legalHoldRetentionResumed": "Data retention allowed again"
         },
         "setUpSigning": "Set up signing",
-        "previewFailed": "This file can't be shown here. Download it to open it."
+        "previewFailed": "This file can't be shown here. Download it to open it.",
+        "releasedStillKeepsTitle": "A released hold still keeps this data",
+        "releasedStillKeepsBody": "It was released before data retention could apply again, so nothing is anonymized or deleted until you allow it below.",
+        "holdPlaced": "Placed by {name} on {date}",
+        "holdReleased": "Released by {name} on {date}",
+        "holdReleaseReason": "Release reason: {reason}",
+        "unknownMember": "a former member",
+        "allowRetention": "Allow data retention again"
       },
       "documentsHub": {
         "title": "Documents",
@@ -8653,6 +8851,76 @@
         "submitLabel": "Send signing link",
         "sendFallbackError": "Could not send the document.",
         "sent": "Native signing link sent"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Release legal hold",
+        "resumeTitle": "Allow data retention again",
+        "releaseDescription": "Check what releasing this hold allows before you confirm.",
+        "resumeDescription": "This hold is already released but still keeps the data. Check what letting it go allows before you confirm.",
+        "holdReason": "Hold: {reason}",
+        "loading": "Checking what this would allow…",
+        "loadError": "Could not check the consequences. Close and try again.",
+        "irreversibleTitle": "Anonymization cannot be undone",
+        "irreversibleBody": "Nothing is erased before {date}, {hours} hours from now. To correct a mistake, place a new hold before then. After that, these people can also be deleted for good by someone with that permission.",
+        "retentionOff": "Automatic data retention is off in this workspace.",
+        "otherHolds": "{count, plural, one {# other hold on this document remains.} other {# other holds on this document remain.}}",
+        "nobody": "This document concerns no candidate, so no candidate data is affected.",
+        "hidden": "{count, plural, one {# more person is affected whom you cannot see.} other {# more people are affected whom you cannot see.}} Ask someone who can see all candidates to do this.",
+        "whatIsRemoved": "Anonymization removes the profile, resumes, unsigned documents, messages and notes. It keeps the record, outcomes and dates for reporting, signed documents and the documents of accepted offers.",
+        "periodEnded": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ended on {date}.",
+        "periodEnds": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ends on {date}, counted from the last change.",
+        "couldNow": "Their data could be anonymized in the first run after {date}.",
+        "couldLater": "Not yet. Their data could be anonymized from {date}.",
+        "cleanupCould": "Already anonymized. The remaining clean-up could run after {date}, also with automatic retention off.",
+        "willNot": "Will not be anonymized:",
+        "reasons": {
+          "alreadyAnonymized": "already anonymized",
+          "retentionOff": "automatic data retention is off",
+          "otherHold": "another legal hold still protects them",
+          "activeApplication": "an application is still active",
+          "hired": "they were hired",
+          "talentConsent": "talent pool consent is valid until {date}",
+          "inTrash": "they are in the trash, which retention leaves alone"
+        },
+        "documents": "Anonymizing them would delete {erased, plural, =0 {no documents} one {# document} other {# documents}} and keep {kept, plural, =0 {none} one {#} other {#}}.",
+        "thisDocumentErased": "This document would be deleted.",
+        "thisDocumentKept": {
+          "manual_attestation": "This document stays: it is marked as signed by hand.",
+          "signed": "This document stays: it is signed.",
+          "partially_signed": "This document stays: someone has signed it.",
+          "accepted_offer": "This document stays: it belongs to an accepted offer.",
+          "kept_earlier": "This document stays: an earlier anonymization kept it."
+        },
+        "reasonLabel": "Release reason (required)",
+        "reasonPlaceholder": "Investigation closed…",
+        "cancel": "Cancel",
+        "saving": "Saving…",
+        "release": "Release hold",
+        "resume": "Allow retention",
+        "released": "Legal hold released",
+        "resumed": "Data retention applies again",
+        "otherHoldOn": "Held on: <documents></documents>",
+        "otherHoldHidden": "There is a hold on a document you cannot see.",
+        "deletionRequested": {
+          "automatic": "A deletion of this person is waiting and retries by itself: if it runs after the delay, they are deleted without anyone asking again.",
+          "manual": "A deletion of this person was stopped and has to be started again by hand; it can succeed after the delay."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Released holds that still keep data",
+        "description": "These were released before data retention could apply again. Nothing changes until you review each one and allow it.",
+        "released": "Released by {name} on {date}",
+        "unknownPerson": "a former member",
+        "review": "Review"
+      },
+      "removedHolds": {
+        "title": "Legal holds on documents that no longer exist ({count})",
+        "description": "The documents were erased after their holds were released. This is who placed and lifted each one, when and why. Only owners and admins see it.",
+        "reference": "Ref {reference}",
+        "placed": "Placed by {name} on {date}",
+        "released": "Released by {name} on {date}",
+        "releaseReason": "Release reason: {reason}",
+        "unknownPerson": "a former member"
       }
     },
     "emailOutbox": {
@@ -11150,6 +11418,7 @@
           "evaluation_jobs_held": "Re-evaluations held",
           "syncs_held": "Calendar syncs held",
           "webhooks_off": "Webhooks turned off",
+          "held_steps_kept": "Held rejections keeping their step",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased",
           "integration_health_held": "Integration states held"
@@ -16147,7 +16416,8 @@
         "conditionOperatorUnsupported": "{field} cannot be compared that way. Choose another operator.",
         "untilRequired": "Choose the date this step waits for.",
         "untilInvalid": "Enter the date as YYYY-MM-DD or a full date and time.",
-        "literalRequired": "This field takes fixed text only. Remove the data from the event or an earlier step."
+        "literalRequired": "This field takes fixed text only. Remove the data from the event or an earlier step.",
+        "importIncomplete": "Choose again the settings that could not be filled in from the imported file."
       },
       "lifecycle": {
         "stages": {
@@ -17781,6 +18051,24 @@
         "renameInUse": "The name cannot change because these automations refer to it: {names}.",
         "rateLimited": "Too many changes in a short time. Wait a minute and try again.",
         "failed": "The secret could not be changed."
+      },
+      "portability": {
+        "copySuffix": "(copy)",
+        "failed": "That did not work. Try again.",
+        "exportTooLarge": "This automation is too large to export as one file (750 KB). Shorten its message texts.",
+        "problems": {
+          "tooLarge": "The file is larger than 750 KB.",
+          "tooDeep": "The file is nested too deeply to be an automation.",
+          "notJson": "The file is not valid JSON.",
+          "notAutomation": "This is not a Harly automation file.",
+          "olderFormat": "The file uses an older format that this Harly does not read.",
+          "newerFormat": "The file needs a newer Harly. Update this installation to import it.",
+          "needsNewer": "This Harly does not have “{detail}”, which the file uses. Update it to import the file.",
+          "invalid": "The file is damaged or was changed by hand (at “{detail}”).",
+          "hiddenCharacters": "The file holds hidden characters that can make text read as something else, so it was refused.",
+          "foreignReference": "The file points at records by id instead of describing them, so it was refused.",
+          "unsafeUrl": "An HTTP step has an address that does not start with http or https."
+        }
       }
     },
     "workspaces": {
@@ -18145,7 +18433,10 @@
         "applicationNotFound": "Candidate application not found.",
         "chooseTemplate": "Choose a template.",
         "generateFailed": "Could not generate the document. Try again.",
-        "invalidStatus": "Invalid document status."
+        "invalidStatus": "Invalid document status.",
+        "deleteBlockedByLiftedHold": "A legal hold on this document was released but does not yet allow deletion. See the document.",
+        "legalHoldOthersAffected": "This also concerns people you cannot see. Ask someone who can see all candidates.",
+        "legalHoldChanged": "Something changed since this was shown. Check it again before you confirm."
       },
       "nativeSignActions": {
         "permissionSign": "You do not have permission to sign documents.",
@@ -18434,7 +18725,7 @@
       "data": {
         "candidateNotFound": "Candidate not found.",
         "candidateNotFoundInTrash": "Candidate not found in trash.",
-        "legalHoldBlocksErase": "This candidate has documents under legal hold and cannot be erased yet.",
+        "legalHoldBlocksErase": "This candidate has documents under a legal hold, or under a released one that does not yet allow deletion, and cannot be erased.",
         "eraseStorageFailed": "Could not erase every stored candidate file. Please retry.",
         "eraseBusy": "An automation is still running for this candidate. Try again in a few minutes.",
         "signatureProviderUnreachable": "Could not reach the external signature provider. Please retry.",
@@ -18556,7 +18847,8 @@
       "actions": {
         "searchTooLong": "That search is too long. Shorten it and try again.",
         "searchFailed": "Search didn't load. Try again.",
-        "recentSearchesUnavailable": "Recent searches could not be checked."
+        "recentSearchesUnavailable": "Recent searches could not be checked.",
+        "tooManySearches": "Too many searches in a row. Wait a moment and try again."
       }
     },
     "sampleData": {

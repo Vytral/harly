@@ -15,7 +15,8 @@ expect("screen.pipeline", () => true, "crashed");
 expect("screen.candidate", (v) => !v.needsInformation, "shows a scoreless evaluation");
 expect("render.candidateAiCard", () => true, "crashed");
 expect("screen.automations", () => true, "crashed");
-expect("portal.heldRejection", (v) => v === "active", "told the candidate early");
+expect("portal.heldRejection", (v) => v.status === "active", "told the candidate early");
+expect("portal.heldRejection", (v) => v.stageId?.endsWith("0012"), "does not show the step the candidate was moved to");
 expect("queue.automations", (v) => v.failed === 0 && !v.tags.includes("ran-on-old") && v.tags.includes("plain-ran"), "queue blocked or wrong action");
 expect("queue.starvation", (v) => v.healthyEventProcessed, "queue starved");
 expect("mail.queued", (v) => v.sent.length === 0 && !v.rows.some((r) => r.includes("Unknown kind")), "mail lost or sent early");
@@ -59,11 +60,16 @@ const touched = [
   "asked@rollback",
   "staged@rollback",
 ];
+const same = (a, b, column) =>
+  JSON.stringify({ ...JSON.parse(a), [column]: null }) === JSON.stringify({ ...JSON.parse(b), [column]: null });
+if (read("old").candidates.some((r) => r.includes("searchcanary"))) failures.push("search text was there while the old release ran");
 let lost = 0;
 for (const [table, rows] of Object.entries(data.before)) {
   const after = new Set(data.after[table] ?? []);
   for (const row of rows) {
     if (after.has(row) || touched.some((id) => row.includes(id))) continue;
+    // Cleared by prepare; this release's cron writes it again.
+    if (table === "candidates" && data.after[table].some((r) => same(r, row, "search_text"))) continue;
     // Expected: the old release processed or published these, or the credential was erased.
     const value = JSON.parse(row);
     if (["domain_event_outbox", "cron_runs"].includes(table)) {

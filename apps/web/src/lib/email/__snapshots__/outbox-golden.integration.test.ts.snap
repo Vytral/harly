@@ -1401,35 +1401,6 @@ exports[`outbox golden record > enqueue report.scheduled: stored payload and def
 ]
 `;
 
-exports[`outbox golden record > enqueue team.digest: stored payload and default dedupe key 1`] = `
-[
-  {
-    "dedupeKey": "b1feaa964bf2bd68604526f24d19153b882663bdf7d11fb8561ea55f282b686b",
-    "payload": {
-      "candidateEmail": "GOLDEN.CANDIDATE@EXAMPLE.TEST",
-    },
-  },
-  {
-    "dedupeKey": "b367015a734f1aa28c26cb0d8a1a169d57adc3622f88af0fb0dcbb38af5ffed0",
-    "payload": {
-      "to": "golden.candidate@example.test",
-    },
-  },
-  {
-    "dedupeKey": "f6358c8afe16ec3827cb2bafa0cae0f7b30702eda1931f78aac00d9ee6c4feec",
-    "payload": {
-      "offerId": "0a0a0a0a-0000-4000-8000-000000000004",
-    },
-  },
-  {
-    "dedupeKey": "e482cf1d488f37922f328ba952455157cead97aa08737a81d5188395a483b919",
-    "payload": {
-      "recipientEmail": "golden.candidate@example.test",
-    },
-  },
-]
-`;
-
 exports[`outbox golden record > interview bad date 1`] = `
 {
   "activity": [],

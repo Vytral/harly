@@ -73,7 +73,8 @@ function strings(value: unknown, out: string[] = []): string[] {
 
 const fullName = (person: CandidateIdentity) => [person.firstName, person.lastName].filter(Boolean).join(" ").trim();
 
-function detector(person: ChatPerson, others: readonly ChatPerson[]) {
+/** Whether a text identifies the person, by name, address, phone or record id. */
+export function detector(person: ChatPerson, others: readonly ChatPerson[]) {
   const phoneTails = person.phones.map((phone) => phone.replace(/\D/g, "").slice(-8)).filter((tail) => tail.length >= 7);
   const named = nameMatcher(person.names);
   // "Maria Lopez", somebody else in the chat, is not a mention of Maria Garcia.

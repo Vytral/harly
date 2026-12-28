@@ -126,7 +126,7 @@ describe("previous release on a newer database", () => {
       const [row] = await asCandidateSees(WS, [
         { id: u("203"), status: "rejected", currentStageId: u("14"), updatedAt: new Date() },
       ]);
-      return row?.status;
+      return { status: row?.status, stageId: row?.currentStageId };
     });
 
     await probe("queue.domainEvents", async () => {

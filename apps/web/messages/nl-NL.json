@@ -211,7 +211,53 @@
       "navigateAction": "navigeren",
       "select": "selecteren",
       "close": "sluiten",
-      "settings": "Instellingen"
+      "settings": "Instellingen",
+      "loadFailed": "Zoeken kon niet worden geopend. Laad de pagina opnieuw en probeer het nog eens.",
+      "views": "Naar weergave",
+      "back": "Terug",
+      "actionsFor": "Acties voor {name}",
+      "actionsAnnouncement": "{count, plural, one {# actie} other {# acties}} voor {name}",
+      "actionUnavailable": "Deze actie is nu niet beschikbaar voor {name}.",
+      "linkCopied": "Link gekopieerd",
+      "linkNotCopied": "De link kon niet worden gekopieerd.",
+      "poolTitle": "{name} aan de talentpool toevoegen?",
+      "poolDescription": "Deze persoon staat in de pool voor het hele team. Er wordt geen bericht gestuurd.",
+      "poolAdded": "{name} staat in de talentpool",
+      "matchedIn": "Gevonden in: {fields}",
+      "fields": {
+        "email": "e-mail",
+        "phone": "telefoon",
+        "headline": "kopregel",
+        "location": "locatie",
+        "tag": "een tag",
+        "note": "een notitie",
+        "profile": "vaardigheden of ervaring"
+      },
+      "status": {
+        "active": "Actief",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Ingetrokken"
+      },
+      "surfaces": {
+        "candidates": "Kandidaten",
+        "pipeline": "Pipeline",
+        "tasks": "Taken",
+        "pool": "Talentpool"
+      },
+      "resultActions": {
+        "open": "Openen",
+        "copyLink": "Link kopiëren",
+        "email": "E-mail schrijven",
+        "note": "Notitie toevoegen",
+        "schedule": "Gesprek plannen",
+        "followUp": "Opvolging instellen",
+        "move": "Naar fase verplaatsen",
+        "owner": "Eigenaar toewijzen",
+        "addToPool": "Aan talentpool toevoegen",
+        "assignJob": "Aan vacature koppelen"
+      },
+      "profileHint": "Kandidaten vind je ook op tags, notities, vaardigheden en eerdere werkgevers."
     },
     "shortcuts": {
       "title": "Sneltoetsen",
@@ -3122,7 +3168,8 @@
       "download": "Downloaden",
       "resumePreviewFor": "Voorbeeld van het cv van {name}",
       "viewHistory": "Geschiedenis bekijken",
-      "portalAccessLink": "Toegangslink voor het portaal"
+      "portalAccessLink": "Toegangslink voor het portaal",
+      "addNote": "Notitie toevoegen"
     },
     "editInterview": {
       "title": "Gesprek bewerken",
@@ -5234,7 +5281,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Test",
-          "runs": "Runs"
+          "runs": "Runs",
+          "versions": "Versies"
         },
         "askHarlyAi": "Vraag Harly AI",
         "closeHarlyAi": "Harly AI sluiten",
@@ -5262,20 +5310,6 @@
           "succeeded": "Geslaagd",
           "failed": "Mislukt",
           "inProgress": "Bezig"
-        },
-        "versionHistory": {
-          "title": "Versiegeschiedenis",
-          "description": "Onveranderbare definities voor audit en herstel.",
-          "currentVersion": "Huidig: v{version}",
-          "versionLabel": "v{version} · {event}",
-          "published": "Gepubliceerd",
-          "draft": "Concept",
-          "summary": "{actions, plural, one {# actie} other {# acties}} · {conditions, plural, one {# voorwaarde} other {# voorwaarden}} · aangemaakt {created}",
-          "differs": "Wijkt af van het huidige concept",
-          "matches": "Komt overeen met het huidige concept",
-          "rollBack": "Terugzetten naar v{version}",
-          "restored": "Versie {version} hersteld.",
-          "couldNotRollBack": "Kon niet terugzetten."
         },
         "runsView": {
           "runHistory": "Runhistorie",
@@ -6084,6 +6118,168 @@
           "candidateUnavailable": "Die kandidaat is niet beschikbaar.",
           "invalidMoment": "Kies een geldige datum en tijd.",
           "failed": "Dit is niet gelukt. Probeer het opnieuw."
+        }
+      },
+      "portability": {
+        "actions": "Meer acties voor {name}",
+        "cancel": "Annuleren",
+        "missing": "(kies: {what})",
+        "what": {
+          "member": "Teamlid",
+          "stage": "Fase",
+          "stageName": "Fasenaam",
+          "job": "Vacature",
+          "emailTemplate": "E-mailsjabloon",
+          "documentTemplate": "Documentsjabloon",
+          "document": "Document",
+          "interviewType": "Type gesprek",
+          "rejectionReason": "Afwijzingsreden",
+          "secret": "Geheim",
+          "email": "E-mailadres",
+          "recipient": "Ontvangers",
+          "record": "Een gegeven uit de oorspronkelijke werkruimte",
+          "person": "Persoonsgegevens",
+          "offerTerm": "Aanbodvoorwaarden",
+          "privateText": "Tekst van privécriteria",
+          "credential": "Wachtwoord of sleutel",
+          "phone": "Telefoonnummer",
+          "url": "Webadres",
+          "unknown": "Een gegeven dat je niet kunt zien of dat is verwijderd"
+        },
+        "port": {
+          "next": "volgende",
+          "true": "ja",
+          "false": "nee",
+          "success": "geslaagd",
+          "error": "fout",
+          "elapsed": "tijd verstreken",
+          "approved": "goedgekeurd",
+          "rejected": "afgewezen",
+          "expired": "verlopen",
+          "matched": "voldaan",
+          "completed": "voltooid",
+          "declined": "geweigerd",
+          "cancelled": "geannuleerd"
+        },
+        "setting": {
+          "name": "Naam",
+          "description": "Beschrijving",
+          "maxRunsPerMinute": "Uitvoeringen per minuut",
+          "maxExternalActionsPerMinute": "Externe acties per minuut",
+          "circuitBreakerThreshold": "Fouten voor stoppen",
+          "circuitBreakerCooldownSeconds": "Afkoeltijd in seconden",
+          "tree": "Regels",
+          "duration": "Wachttijd",
+          "mode": "Manier van wachten",
+          "until": "Datum om op te wachten",
+          "offset": "Tijd voor of na die datum",
+          "localTime": "Lokale tijd",
+          "timeZone": "Tijdzone",
+          "eligibleActorIds": "Wie mag goedkeuren",
+          "rule": "Benodigde goedkeuringen",
+          "deadlineHours": "Termijn in uren",
+          "kind": "Soort wachtstap",
+          "eventName": "Gebeurtenis",
+          "resourceId": "Gevolgd gegeven",
+          "resourceType": "Gevolgd type",
+          "result": "Resultaat",
+          "failurePolicy": "Bij een fout",
+          "toolVersion": "Actieversie",
+          "actionType": "Actie",
+          "event": "Trigger",
+          "jobId": "Vacature",
+          "tagLabel": "Label",
+          "stageId": "Fase",
+          "toStageId": "Doelfase",
+          "fromStageId": "Vorige fase",
+          "stageName": "Fasenaam",
+          "toStageName": "Naam van de doelfase",
+          "stageKind": "Fasetype",
+          "toStageKind": "Type doelfase",
+          "timeThreshold": "Tijdslimiet",
+          "runAgain": "Opnieuw uitvoeren",
+          "source": "Bron",
+          "status": "Status"
+        },
+        "duplicate": {
+          "action": "Dupliceren",
+          "title": "“{name}” dupliceren?",
+          "description": "De kopie is een uitgeschakeld concept. De stappen worden overgenomen zoals ze nu zijn opgeslagen.",
+          "history": "Versie- en uitvoeringsgeschiedenis blijven bij het origineel.",
+          "approval": "De goedkeuring gaat niet mee: de kopie moet worden beoordeeld voor publicatie.",
+          "webhooks": "Webhookadressen gaan niet mee. Maak zo nodig nieuwe aan in de kopie.",
+          "confirm": "Kopie maken",
+          "done": "“{name}” is als concept aangemaakt."
+        },
+        "export": {
+          "action": "Exporteren",
+          "title": "“{name}” exporteren",
+          "description": "Je krijgt een JSON-bestand met het opgeslagen concept. Niet in het bestand staan:",
+          "secrets": "Waarden van geheimen, wachtwoorden of sleutels. Geheimen worden alleen bij naam genoemd.",
+          "people": "Personen. Teamleden staan er alleen met hun rol in; e-mailadressen en telefoonnummers worden verwijderd.",
+          "records": "Sjablonen, documenten of vacatures zelf, alleen hun namen. Kandidaten en sollicitaties staan er nooit in.",
+          "history": "Versiegeschiedenis, uitvoeringen, goedkeuringen of webhookadressen.",
+          "check": "Berichtteksten staan er wel in. Controleer ze en de webadressen vóór het delen op namen of privégegevens.",
+          "confirm": "Bestand downloaden",
+          "done": "Bestand gedownload.",
+          "doneWithheld": "Bestand gedownload. {count, plural, one {Bij # stap} other {Bij # stappen}} zijn instellingen weggelaten."
+        },
+        "import": {
+          "open": "Importeren",
+          "title": "Automatisering importeren",
+          "description": "Je ziet eerst wat het bestand doet en koppelt het aan je werkruimte. Het wordt een concept: er wordt niets gepubliceerd of uitgevoerd.",
+          "file": "Automatiseringsbestand",
+          "tooLarge": "Het bestand is groter dan 750 KB.",
+          "steps": "Stappen",
+          "incomplete": "Onvolledig",
+          "destinations": "Deze automatisering stuurt gegevens naar deze adressen. Importeer haar alleen als je die vertrouwt.",
+          "match": "Koppelen aan je werkruimte",
+          "matchHelp": "Alleen exacte overeenkomsten zijn ingevuld. Kies de rest of laat die voor later.",
+          "usedBy": "Gebruikt door: {steps}",
+          "leave": "Leeg laten",
+          "unfilled": "{count, plural, one {# stap blijft onvolledig. Vul die aan vóór publicatie.} other {# stappen blijven onvolledig. Vul die aan vóór publicatie.}}",
+          "create": "Concept maken",
+          "done": "“{name}” is als concept geïmporteerd."
+        },
+        "history": {
+          "title": "Versies",
+          "description": "Vergelijk wat er is veranderd of herstel een eerdere versie als concept.",
+          "from": "Vergelijk",
+          "to": "Met",
+          "draft": "Opgeslagen concept",
+          "live": "Gepubliceerd (versie {version})",
+          "version": "Versie {version}",
+          "isLive": "Gepubliceerd",
+          "compare": "Wijzigingen tonen",
+          "savedDraft": "Wijzigingen die nog worden opgeslagen, worden niet vergeleken.",
+          "restore": "Als concept herstellen",
+          "restoreVersion": "Versie {version} als concept herstellen",
+          "restoreTitle": "Versie {version} als concept herstellen?",
+          "restoreDescription": "Dit vervangt het huidige concept. Wat gepubliceerd is, blijft draaien tot je opnieuw publiceert.",
+          "restored": "Versie {version} als concept hersteld.",
+          "restoreFailed": "De versie kon niet worden hersteld.",
+          "cancel": "Annuleren",
+          "none": "Nog geen versies. De eerste ontstaat bij publicatie."
+        },
+        "diff": {
+          "summary": "Toegevoegd: {added}, verwijderd: {removed}, gewijzigd: {changed}, verplaatst: {moved}.",
+          "same": "Geen verschillen.",
+          "layoutOnly": "Alleen de opmaak op het canvas verschilt.",
+          "withheld": "Sommige instellingen zie je niet en zijn niet vergeleken.",
+          "settingsHeading": "Instellingen van de automatisering",
+          "addedHeading": "Toegevoegde stappen",
+          "removedHeading": "Verwijderde stappen",
+          "changedHeading": "Gewijzigde stappen",
+          "movedHeading": "Verplaatste stappen",
+          "layoutHeading": "Alleen opmaak",
+          "change": "{field}: was {before}, nu {after}",
+          "after": "na {step} ({port})",
+          "unconnected": "niet verbonden",
+          "empty": "niet ingesteld",
+          "fromData": "gegevens uit {path}",
+          "hours": "{count, plural, other {# uur}}",
+          "yes": "ja",
+          "no": "nee"
         }
       }
     },
@@ -7999,21 +8195,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Juridische blokkade plaatsen",
-        "releaseTitle": "Juridische blokkade opheffen",
-        "placeDescription": "Dit beschermt het document tegen archivering totdat elke actieve blokkade is opgeheven.",
-        "releaseDescription": "Leg vast waarom deze blokkade wordt opgeheven. Andere actieve blokkades blijven van kracht.",
+        "placeDescription": "Zolang de blokkade actief is, kan het document niet worden gearchiveerd of verwijderd en worden de betrokken personen niet geanonimiseerd of gewist.",
         "reasonLabel": "Reden",
-        "releaseReasonLabel": "Reden voor opheffen",
         "reasonPlaceholder": "Actieve rechtszaak, audit of bewaarplicht…",
-        "releaseReasonPlaceholder": "Onderzoek afgesloten…",
         "referenceLabel": "Referentie (optioneel)",
         "referencePlaceholder": "Zaak-, ticket- of dossierreferentie",
         "fallbackError": "Kon de juridische blokkade niet bijwerken.",
-        "released": "Juridische blokkade opgeheven",
         "placed": "Juridische blokkade geplaatst",
         "cancel": "Annuleren",
         "saving": "Opslaan…",
-        "release": "Blokkade opheffen",
         "place": "Blokkade plaatsen"
       },
       "renameDialog": {
@@ -8152,10 +8342,18 @@
           "legalHoldPlaced": "Juridische bewaring geplaatst",
           "legalHoldReleased": "Juridische bewaring opgeheven",
           "evidenceExported": "Bewijs geëxporteerd",
-          "expired": "Verlopen"
+          "expired": "Verlopen",
+          "legalHoldRetentionResumed": "Bewaarbeleid weer toegestaan"
         },
         "setUpSigning": "Ondertekenen instellen",
-        "previewFailed": "Dit bestand kan hier niet worden getoond. Download het om het te openen."
+        "previewFailed": "Dit bestand kan hier niet worden getoond. Download het om het te openen.",
+        "releasedStillKeepsTitle": "Een opgeheven blokkade houdt deze gegevens nog vast",
+        "releasedStillKeepsBody": "Hij is opgeheven voordat het bewaarbeleid weer kon gelden, dus er wordt niets geanonimiseerd of verwijderd totdat je dat hieronder toestaat.",
+        "holdPlaced": "Geplaatst door {name} op {date}",
+        "holdReleased": "Opgeheven door {name} op {date}",
+        "holdReleaseReason": "Reden voor opheffen: {reason}",
+        "unknownMember": "een voormalig lid",
+        "allowRetention": "Bewaarbeleid weer toestaan"
       },
       "documentsHub": {
         "title": "Documenten",
@@ -8497,6 +8695,76 @@
         "submitLabel": "Ondertekeningslink verzenden",
         "sendFallbackError": "Het document kon niet worden verzonden.",
         "sent": "Ondertekeningslink verzonden"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Juridische blokkade opheffen",
+        "resumeTitle": "Bewaarbeleid weer toestaan",
+        "releaseDescription": "Controleer vóór het bevestigen wat het opheffen van deze blokkade toestaat.",
+        "resumeDescription": "Deze blokkade is al opgeheven maar houdt de gegevens nog vast. Controleer vóór het bevestigen wat je toestaat.",
+        "holdReason": "Blokkade: {reason}",
+        "loading": "Controleren wat dit toestaat…",
+        "loadError": "Kon de gevolgen niet controleren. Sluit en probeer het opnieuw.",
+        "irreversibleTitle": "Anonimisering kan niet ongedaan worden gemaakt",
+        "irreversibleBody": "Er wordt niets gewist vóór {date}, over {hours} uur. Plaats vóór die tijd een nieuwe blokkade om een fout te herstellen. Daarna kan iemand met dat recht deze personen ook definitief verwijderen.",
+        "retentionOff": "Automatisch bewaarbeleid staat uit in deze werkruimte.",
+        "otherHolds": "{count, plural, one {Er blijft # andere blokkade op dit document.} other {Er blijven # andere blokkades op dit document.}}",
+        "nobody": "Dit document betreft geen kandidaat, dus er worden geen kandidaatgegevens geraakt.",
+        "hidden": "{count, plural, one {Er is nog # persoon betrokken die je niet kunt zien.} other {Er zijn nog # personen betrokken die je niet kunt zien.}} Vraag iemand die alle kandidaten kan zien.",
+        "whatIsRemoved": "Anonimisering verwijdert het profiel, cv’s, niet-ondertekende documenten, berichten en notities. Het dossier, de uitkomsten en datums voor rapportages, ondertekende documenten en documenten van geaccepteerde aanbiedingen blijven.",
+        "periodEnded": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) is verlopen op {date}.",
+        "periodEnds": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) verloopt op {date}, gerekend vanaf de laatste wijziging.",
+        "couldNow": "De gegevens kunnen bij de eerste uitvoering na {date} worden geanonimiseerd.",
+        "couldLater": "Nog niet. De gegevens kunnen vanaf {date} worden geanonimiseerd.",
+        "cleanupCould": "Al geanonimiseerd. De resterende opschoning kan na {date} draaien, ook als het automatische bewaarbeleid uit staat.",
+        "willNot": "Wordt niet geanonimiseerd:",
+        "reasons": {
+          "alreadyAnonymized": "al geanonimiseerd",
+          "retentionOff": "het automatische bewaarbeleid staat uit",
+          "otherHold": "een andere juridische blokkade beschermt deze persoon nog",
+          "activeApplication": "er loopt nog een sollicitatie",
+          "hired": "deze persoon is aangenomen",
+          "talentConsent": "de toestemming voor de talentpool geldt tot {date}",
+          "inTrash": "deze persoon staat in de prullenbak, die het bewaarbeleid overslaat"
+        },
+        "documents": "Anonimiseren {erased, plural, =0 {verwijdert geen documenten} one {verwijdert # document} other {verwijdert # documenten}} en {kept, plural, =0 {bewaart er geen} one {bewaart er #} other {bewaart er #}}.",
+        "thisDocumentErased": "Dit document wordt dan verwijderd.",
+        "thisDocumentKept": {
+          "manual_attestation": "Dit document blijft: het is gemarkeerd als handmatig ondertekend.",
+          "signed": "Dit document blijft: het is ondertekend.",
+          "partially_signed": "Dit document blijft: iemand heeft het ondertekend.",
+          "accepted_offer": "Dit document blijft: het hoort bij een geaccepteerde aanbieding.",
+          "kept_earlier": "Dit document blijft: een eerdere anonimisering heeft het bewaard."
+        },
+        "reasonLabel": "Reden voor opheffen (verplicht)",
+        "reasonPlaceholder": "Onderzoek afgesloten…",
+        "cancel": "Annuleren",
+        "saving": "Opslaan…",
+        "release": "Blokkade opheffen",
+        "resume": "Toestaan",
+        "released": "Juridische blokkade opgeheven",
+        "resumed": "Het bewaarbeleid geldt weer",
+        "otherHoldOn": "Blokkade op: <documents></documents>",
+        "otherHoldHidden": "Er is een blokkade op een document dat je niet kunt zien.",
+        "deletionRequested": {
+          "automatic": "Er wacht een verwijdering van deze persoon die vanzelf opnieuw wordt geprobeerd: draait die na de wachttijd, dan wordt de persoon verwijderd zonder dat iemand het opnieuw vraagt.",
+          "manual": "Een verwijdering van deze persoon is gestopt en moet met de hand opnieuw worden gestart; na de wachttijd kan die slagen."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Opgeheven blokkades die nog gegevens vasthouden",
+        "description": "Ze zijn opgeheven voordat het bewaarbeleid weer kon gelden. Er verandert niets totdat je ze één voor één bekijkt en toestaat.",
+        "released": "Opgeheven door {name} op {date}",
+        "unknownPerson": "een voormalig lid",
+        "review": "Bekijken"
+      },
+      "removedHolds": {
+        "title": "Juridische blokkades op documenten die niet meer bestaan ({count})",
+        "description": "De documenten zijn gewist nadat hun blokkades waren opgeheven. Hier staat wie elke blokkade plaatste en ophief, wanneer en waarom. Alleen eigenaren en beheerders zien dit.",
+        "reference": "Ref. {reference}",
+        "placed": "Geplaatst door {name} op {date}",
+        "released": "Opgeheven door {name} op {date}",
+        "releaseReason": "Reden voor opheffen: {reason}",
+        "unknownPerson": "een voormalig lid"
       }
     },
     "emailOutbox": {
@@ -10994,6 +11262,7 @@
           "evaluation_jobs_held": "Vastgehouden herbeoordelingen",
           "syncs_held": "Vastgehouden agendasynchronisaties",
           "webhooks_off": "Uitgeschakelde webhooks",
+          "held_steps_kept": "Uitgestelde afwijzingen behouden hun fase",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import",
           "integration_health_held": "Integratiestatussen vastgehouden"
@@ -16147,7 +16416,8 @@
         "conditionOperatorUnsupported": "{field} kan niet op die manier worden vergeleken. Kies een andere operator.",
         "untilRequired": "Kies de datum waarop deze stap wacht.",
         "untilInvalid": "Vul de datum in als JJJJ-MM-DD of met volledige datum en tijd.",
-        "literalRequired": "Dit veld accepteert alleen vaste tekst. Verwijder de gegevens uit de gebeurtenis of een eerdere stap."
+        "literalRequired": "Dit veld accepteert alleen vaste tekst. Verwijder de gegevens uit de gebeurtenis of een eerdere stap.",
+        "importIncomplete": "Kies opnieuw de instellingen die niet uit het geïmporteerde bestand konden worden ingevuld."
       },
       "lifecycle": {
         "stages": {
@@ -17781,6 +18051,24 @@
         "renameInUse": "De naam kan niet worden gewijzigd omdat deze automatiseringen ernaar verwijzen: {names}.",
         "rateLimited": "Te veel wijzigingen in korte tijd. Wacht een minuut en probeer opnieuw.",
         "failed": "Het geheim kon niet worden gewijzigd."
+      },
+      "portability": {
+        "copySuffix": "(kopie)",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "exportTooLarge": "Deze automatisering is te groot om als één bestand te exporteren (750 KB). Kort de berichtteksten in.",
+        "problems": {
+          "tooLarge": "Het bestand is groter dan 750 KB.",
+          "tooDeep": "Het bestand is te diep genest om een automatisering te zijn.",
+          "notJson": "Het bestand is geen geldige JSON.",
+          "notAutomation": "Dit is geen automatiseringsbestand van Harly.",
+          "olderFormat": "Het bestand gebruikt een ouder formaat dat deze Harly niet leest.",
+          "newerFormat": "Het bestand heeft een nieuwere Harly nodig. Werk deze installatie bij om het te importeren.",
+          "needsNewer": "Deze Harly heeft “{detail}” niet, dat het bestand gebruikt. Werk Harly bij om het te importeren.",
+          "invalid": "Het bestand is beschadigd of handmatig aangepast (bij “{detail}”).",
+          "hiddenCharacters": "Het bestand bevat verborgen tekens die tekst anders kunnen laten lijken en is daarom geweigerd.",
+          "foreignReference": "Het bestand verwijst met ID’s naar gegevens in plaats van ze te beschrijven en is daarom geweigerd.",
+          "unsafeUrl": "Een HTTP-stap heeft een adres dat niet met http of https begint."
+        }
       }
     },
     "workspaces": {
@@ -18145,7 +18433,10 @@
         "applicationNotFound": "Sollicitatie van de kandidaat niet gevonden.",
         "chooseTemplate": "Kies een sjabloon.",
         "generateFailed": "Het document kon niet worden gegenereerd. Probeer het opnieuw.",
-        "invalidStatus": "Ongeldige documentstatus."
+        "invalidStatus": "Ongeldige documentstatus.",
+        "deleteBlockedByLiftedHold": "Een juridische blokkade op dit document is opgeheven, maar staat verwijderen nog niet toe. Bekijk het document.",
+        "legalHoldOthersAffected": "Dit raakt ook personen die je niet kunt zien. Vraag iemand die alle kandidaten kan zien.",
+        "legalHoldChanged": "Er is iets veranderd sinds dit werd getoond. Controleer het opnieuw voordat je bevestigt."
       },
       "nativeSignActions": {
         "permissionSign": "Je hebt geen toestemming om documenten te ondertekenen.",
@@ -18434,7 +18725,7 @@
       "data": {
         "candidateNotFound": "Kandidaat niet gevonden.",
         "candidateNotFoundInTrash": "Kandidaat niet gevonden in de prullenbak.",
-        "legalHoldBlocksErase": "Deze kandidaat heeft documenten onder juridische bewaarplicht en kan nog niet worden gewist.",
+        "legalHoldBlocksErase": "Deze kandidaat heeft documenten onder een juridische blokkade, actief of opgeheven zonder dat wissen al mag, en kan niet worden gewist.",
         "eraseStorageFailed": "Niet alle opgeslagen kandidaatbestanden konden worden gewist. Probeer het opnieuw.",
         "eraseBusy": "Er loopt nog een automatisering voor deze kandidaat. Probeer het over een paar minuten opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",
@@ -18556,7 +18847,8 @@
       "actions": {
         "searchTooLong": "Die zoekopdracht is te lang. Maak hem korter en probeer het opnieuw.",
         "searchFailed": "Zoeken lukte niet. Probeer het opnieuw.",
-        "recentSearchesUnavailable": "Recente zoekopdrachten konden niet worden gecontroleerd."
+        "recentSearchesUnavailable": "Recente zoekopdrachten konden niet worden gecontroleerd.",
+        "tooManySearches": "Te veel zoekopdrachten achter elkaar. Wacht even en probeer het opnieuw."
       }
     },
     "sampleData": {

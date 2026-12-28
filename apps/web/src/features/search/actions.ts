@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
 import { createLogger } from "@/lib/logger";
+import { enforceRateLimit, rateLimitResultFromError } from "@/server/api/ratelimit";
 
 import { RECENTS_LIMIT } from "./recents";
 import { normalizeSearchQuery } from "./query";
@@ -44,6 +45,9 @@ const recentRefsSchema = z
 
 const log = createLogger("workspace-search");
 
+/** Far above typing speed (the palette waits between keys), below a script. */
+const SEARCH_RATE = { limit: 120, windowMs: 60_000 };
+
 /**
  * Grouped workspace search for the ⌘K palette. Groups the caller may not see
  * are omitted rather than failing. Never throws to the client: failures come
@@ -64,9 +68,16 @@ export async function searchWorkspaceAction(
 
   try {
     const actor = await resolveSearchActor();
+    try {
+      await enforceRateLimit(`search:${actor.workspaceId}:${actor.userId}`, SEARCH_RATE);
+    } catch (error) {
+      if (!rateLimitResultFromError(error)) throw error;
+      return { ok: false, error: t("tooManySearches") };
+    }
     const tStatus = await getTranslations("features.tasks.TaskBoard.statuses");
     const results = await searchWorkspaceForActor(actor, query.text, {
       taskStatusLabel: (status) => (tStatus.has(status) ? tStatus(status) : status),
+      profile: true,
     });
     return { ok: true, results };
   } catch (error) {

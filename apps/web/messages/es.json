@@ -211,7 +211,53 @@
       "navigateAction": "navegar",
       "select": "seleccionar",
       "close": "cerrar",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "loadFailed": "No se pudo abrir la búsqueda. Recarga la página e inténtalo de nuevo.",
+      "views": "Ir a la vista",
+      "back": "Volver",
+      "actionsFor": "Acciones para {name}",
+      "actionsAnnouncement": "{count, plural, one {# acción} other {# acciones}} para {name}",
+      "actionUnavailable": "Esa acción no está disponible para {name} ahora.",
+      "linkCopied": "Enlace copiado",
+      "linkNotCopied": "No se pudo copiar el enlace.",
+      "poolTitle": "¿Añadir a {name} a la bolsa de talento?",
+      "poolDescription": "Aparecerá en la bolsa para todo el equipo. No se le envía ningún mensaje.",
+      "poolAdded": "{name} está en la bolsa de talento",
+      "matchedIn": "Encontrado en: {fields}",
+      "fields": {
+        "email": "correo",
+        "phone": "teléfono",
+        "headline": "titular",
+        "location": "ubicación",
+        "tag": "una etiqueta",
+        "note": "una nota",
+        "profile": "habilidades o experiencia"
+      },
+      "status": {
+        "active": "Activa",
+        "hired": "Contratado",
+        "rejected": "Rechazado",
+        "withdrawn": "Retirado"
+      },
+      "surfaces": {
+        "candidates": "Candidatos",
+        "pipeline": "Pipeline",
+        "tasks": "Tareas",
+        "pool": "Bolsa de talento"
+      },
+      "resultActions": {
+        "open": "Abrir",
+        "copyLink": "Copiar enlace",
+        "email": "Escribir un correo",
+        "note": "Añadir nota",
+        "schedule": "Programar entrevista",
+        "followUp": "Programar seguimiento",
+        "move": "Mover de etapa",
+        "owner": "Asignar responsable",
+        "addToPool": "Añadir a la bolsa de talento",
+        "assignJob": "Asignar a una vacante"
+      },
+      "profileHint": "Los candidatos también se encuentran por etiquetas, notas, habilidades y empresas anteriores."
     },
     "shortcuts": {
       "title": "Atajos de teclado",
@@ -3122,7 +3168,8 @@
       "download": "Descargar",
       "resumePreviewFor": "Vista previa del currículum de {name}",
       "viewHistory": "Ver historial",
-      "portalAccessLink": "Enlace de acceso al portal"
+      "portalAccessLink": "Enlace de acceso al portal",
+      "addNote": "Añadir nota"
     },
     "editInterview": {
       "title": "Editar entrevista",
@@ -5234,7 +5281,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Prueba",
-          "runs": "Ejecuciones"
+          "runs": "Ejecuciones",
+          "versions": "Versiones"
         },
         "askHarlyAi": "Pregunta a Harly AI",
         "closeHarlyAi": "Cerrar Harly AI",
@@ -5262,20 +5310,6 @@
           "succeeded": "Correctas",
           "failed": "Fallidas",
           "inProgress": "En curso"
-        },
-        "versionHistory": {
-          "title": "Historial de versiones",
-          "description": "Definiciones inmutables que se usan para auditoría y restauración.",
-          "currentVersion": "Versión actual v{version}",
-          "versionLabel": "v{version} · {event}",
-          "published": "Publicada",
-          "draft": "Borrador",
-          "summary": "{actions, plural, one {# acción} other {# acciones}} · {conditions, plural, one {# condición} other {# condiciones}} · creada {created}",
-          "differs": "Distinta del borrador actual",
-          "matches": "Igual que el borrador actual",
-          "rollBack": "Restaurar v{version}",
-          "restored": "Versión {version} restaurada.",
-          "couldNotRollBack": "No se pudo restaurar."
         },
         "runsView": {
           "runHistory": "Historial de ejecuciones",
@@ -6084,6 +6118,168 @@
           "candidateUnavailable": "Ese candidato no está disponible.",
           "invalidMoment": "Elige una fecha y hora válidas.",
           "failed": "No se pudo completar. Inténtalo de nuevo."
+        }
+      },
+      "portability": {
+        "actions": "Más acciones para {name}",
+        "cancel": "Cancelar",
+        "missing": "(elige: {what})",
+        "what": {
+          "member": "Miembro del equipo",
+          "stage": "Etapa",
+          "stageName": "Nombre de etapa",
+          "job": "Oferta de empleo",
+          "emailTemplate": "Plantilla de correo",
+          "documentTemplate": "Plantilla de documento",
+          "document": "Documento",
+          "interviewType": "Tipo de entrevista",
+          "rejectionReason": "Motivo de rechazo",
+          "secret": "Secreto",
+          "email": "Dirección de correo",
+          "recipient": "Destinatarios",
+          "record": "Un registro del espacio de trabajo original",
+          "person": "Datos personales",
+          "offerTerm": "Condiciones de la oferta",
+          "privateText": "Texto de criterios privados",
+          "credential": "Contraseña o clave",
+          "phone": "Número de teléfono",
+          "url": "Dirección web",
+          "unknown": "Un registro que no puedes ver o que se eliminó"
+        },
+        "port": {
+          "next": "siguiente",
+          "true": "sí",
+          "false": "no",
+          "success": "éxito",
+          "error": "error",
+          "elapsed": "tiempo cumplido",
+          "approved": "aprobado",
+          "rejected": "rechazado",
+          "expired": "vencido",
+          "matched": "cumplido",
+          "completed": "completado",
+          "declined": "rehusado",
+          "cancelled": "cancelado"
+        },
+        "setting": {
+          "name": "Nombre",
+          "description": "Descripción",
+          "maxRunsPerMinute": "Ejecuciones por minuto",
+          "maxExternalActionsPerMinute": "Acciones externas por minuto",
+          "circuitBreakerThreshold": "Fallos antes de detenerse",
+          "circuitBreakerCooldownSeconds": "Pausa en segundos",
+          "tree": "Reglas",
+          "duration": "Tiempo de espera",
+          "mode": "Forma de esperar",
+          "until": "Fecha que se espera",
+          "offset": "Tiempo antes o después de esa fecha",
+          "localTime": "Hora local",
+          "timeZone": "Zona horaria",
+          "eligibleActorIds": "Quién puede aprobar",
+          "rule": "Aprobaciones necesarias",
+          "deadlineHours": "Plazo en horas",
+          "kind": "Tipo de espera",
+          "eventName": "Evento",
+          "resourceId": "Registro vigilado",
+          "resourceType": "Tipo vigilado",
+          "result": "Resultado",
+          "failurePolicy": "Si falla",
+          "toolVersion": "Versión de la acción",
+          "actionType": "Acción",
+          "event": "Disparador",
+          "jobId": "Oferta de empleo",
+          "tagLabel": "Etiqueta",
+          "stageId": "Etapa",
+          "toStageId": "Etapa de destino",
+          "fromStageId": "Etapa anterior",
+          "stageName": "Nombre de etapa",
+          "toStageName": "Nombre de la etapa de destino",
+          "stageKind": "Tipo de etapa",
+          "toStageKind": "Tipo de etapa de destino",
+          "timeThreshold": "Plazo",
+          "runAgain": "Volver a ejecutar",
+          "source": "Origen",
+          "status": "Estado"
+        },
+        "duplicate": {
+          "action": "Duplicar",
+          "title": "¿Duplicar «{name}»?",
+          "description": "La copia es un borrador, desactivado. Copia los pasos tal como están guardados ahora.",
+          "history": "El historial de versiones y de ejecuciones se queda en el original.",
+          "approval": "La aprobación no se copia: la copia debe revisarse antes de publicarse.",
+          "webhooks": "Las direcciones de webhook no se copian. Crea otras en la copia si las necesita.",
+          "confirm": "Crear copia",
+          "done": "Se creó «{name}» como borrador."
+        },
+        "export": {
+          "action": "Exportar",
+          "title": "Exportar «{name}»",
+          "description": "Obtienes un archivo JSON con el borrador guardado. El archivo no incluye:",
+          "secrets": "Valores de secretos, contraseñas ni claves. Los secretos solo aparecen por su nombre.",
+          "people": "Personas. Los miembros del equipo aparecen solo por su rol; se quitan correos y teléfonos.",
+          "records": "Las plantillas, documentos u ofertas en sí, solo sus nombres. Nunca incluye candidatos ni candidaturas.",
+          "history": "El historial de versiones, las ejecuciones, las aprobaciones ni las direcciones de webhook.",
+          "check": "Los textos de los mensajes sí se incluyen. Antes de compartir, revisa que ni ellos ni las direcciones web lleven nombres o datos privados.",
+          "confirm": "Descargar archivo",
+          "done": "Archivo descargado.",
+          "doneWithheld": "Archivo descargado. {count, plural, one {Se omitieron ajustes de # paso} other {Se omitieron ajustes de # pasos}}."
+        },
+        "import": {
+          "open": "Importar",
+          "title": "Importar una automatización",
+          "description": "Primero ves lo que hace el archivo y lo emparejas con tu espacio de trabajo. Queda como borrador: no se publica ni se ejecuta nada.",
+          "file": "Archivo de automatización",
+          "tooLarge": "El archivo supera los 750 KB.",
+          "steps": "Pasos",
+          "incomplete": "Incompleto",
+          "destinations": "Esta automatización envía datos a estas direcciones. Impórtala solo si confías en ellas.",
+          "match": "Emparejar con tu espacio de trabajo",
+          "matchHelp": "Solo se rellenan las coincidencias exactas. Elige el resto o déjalo para después.",
+          "usedBy": "Lo usa: {steps}",
+          "leave": "Dejar sin elegir",
+          "unfilled": "{count, plural, one {# paso quedará incompleto. Complétalo antes de publicar.} other {# pasos quedarán incompletos. Complétalos antes de publicar.}}",
+          "create": "Crear borrador",
+          "done": "«{name}» se importó como borrador."
+        },
+        "history": {
+          "title": "Versiones",
+          "description": "Compara qué cambió o restaura una versión anterior como borrador.",
+          "from": "Comparar",
+          "to": "Con",
+          "draft": "Borrador guardado",
+          "live": "Publicada (versión {version})",
+          "version": "Versión {version}",
+          "isLive": "Publicada",
+          "compare": "Ver cambios",
+          "savedDraft": "Los cambios que aún se están guardando no entran en la comparación.",
+          "restore": "Restaurar como borrador",
+          "restoreVersion": "Restaurar la versión {version} como borrador",
+          "restoreTitle": "¿Restaurar la versión {version} como borrador?",
+          "restoreDescription": "Sustituye el borrador actual. Lo publicado sigue funcionando hasta que vuelvas a publicar.",
+          "restored": "Versión {version} restaurada como borrador.",
+          "restoreFailed": "No se pudo restaurar la versión.",
+          "cancel": "Cancelar",
+          "none": "Aún no hay versiones. La primera se crea al publicar."
+        },
+        "diff": {
+          "summary": "Añadidos: {added}. Quitados: {removed}. Cambiados: {changed}. Movidos: {moved}.",
+          "same": "No hay diferencias.",
+          "layoutOnly": "Solo cambia la disposición en el lienzo.",
+          "withheld": "Algunos ajustes no se te muestran y no se han comparado.",
+          "settingsHeading": "Ajustes de la automatización",
+          "addedHeading": "Pasos añadidos",
+          "removedHeading": "Pasos quitados",
+          "changedHeading": "Pasos cambiados",
+          "movedHeading": "Pasos movidos",
+          "layoutHeading": "Solo disposición",
+          "change": "{field}: antes {before}, ahora {after}",
+          "after": "después de {step} ({port})",
+          "unconnected": "sin conectar",
+          "empty": "sin definir",
+          "fromData": "datos de {path}",
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "yes": "sí",
+          "no": "no"
         }
       }
     },
@@ -7999,21 +8195,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Aplicar retención legal",
-        "releaseTitle": "Levantar retención legal",
-        "placeDescription": "Esto protege el documento contra el archivado hasta que se levanten todas las retenciones activas.",
-        "releaseDescription": "Registra el motivo por el que se levanta esta retención. Las demás retenciones activas, si las hay, siguen vigentes.",
+        "placeDescription": "Mientras la retención esté activa, el documento no se puede archivar ni eliminar, y las personas a las que afecta no se anonimizan ni se borran.",
         "reasonLabel": "Motivo",
-        "releaseReasonLabel": "Motivo para levantarla",
         "reasonPlaceholder": "Litigio activo, auditoría o aviso de conservación…",
-        "releaseReasonPlaceholder": "Investigación cerrada…",
         "referenceLabel": "Referencia (opcional)",
         "referencePlaceholder": "Asunto, ticket o referencia del caso",
         "fallbackError": "No se pudo actualizar la retención legal.",
-        "released": "Retención legal levantada",
         "placed": "Retención legal aplicada",
         "cancel": "Cancelar",
         "saving": "Guardando…",
-        "release": "Levantar retención",
         "place": "Aplicar retención"
       },
       "renameDialog": {
@@ -8152,10 +8342,18 @@
           "legalHoldPlaced": "Retención legal aplicada",
           "legalHoldReleased": "Retención legal liberada",
           "evidenceExported": "Evidencias exportadas",
-          "expired": "Caducado"
+          "expired": "Caducado",
+          "legalHoldRetentionResumed": "Conservación de datos permitida de nuevo"
         },
         "setUpSigning": "Configurar firma",
-        "previewFailed": "Este archivo no se puede mostrar aquí. Descárgalo para abrirlo."
+        "previewFailed": "Este archivo no se puede mostrar aquí. Descárgalo para abrirlo.",
+        "releasedStillKeepsTitle": "Una retención levantada sigue conservando estos datos",
+        "releasedStillKeepsBody": "Se levantó antes de que la conservación de datos pudiera volver a aplicarse, así que no se anonimiza ni se borra nada hasta que lo permitas más abajo.",
+        "holdPlaced": "Aplicada por {name} el {date}",
+        "holdReleased": "Levantada por {name} el {date}",
+        "holdReleaseReason": "Motivo para levantarla: {reason}",
+        "unknownMember": "un antiguo miembro",
+        "allowRetention": "Volver a permitir la conservación de datos"
       },
       "documentsHub": {
         "title": "Documentos",
@@ -8497,6 +8695,76 @@
         "submitLabel": "Enviar enlace de firma",
         "sendFallbackError": "No se pudo enviar el documento.",
         "sent": "Enlace de firma enviado"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Levantar retención legal",
+        "resumeTitle": "Volver a permitir la conservación de datos",
+        "releaseDescription": "Comprueba qué permite levantar esta retención antes de confirmar.",
+        "resumeDescription": "Esta retención ya está levantada pero sigue conservando los datos. Comprueba qué se permite al dejarlos ir antes de confirmar.",
+        "holdReason": "Retención: {reason}",
+        "loading": "Comprobando lo que se permitiría…",
+        "loadError": "No se pudieron comprobar las consecuencias. Cierra e inténtalo de nuevo.",
+        "irreversibleTitle": "La anonimización no se puede deshacer",
+        "irreversibleBody": "No se borra nada antes del {date}, dentro de {hours} horas. Para corregir un error, aplica una nueva retención antes. Después, quien tenga permiso también podrá eliminar definitivamente a estas personas.",
+        "retentionOff": "La conservación automática de datos está desactivada en este espacio de trabajo.",
+        "otherHolds": "{count, plural, one {Sigue vigente # retención más sobre este documento.} other {Siguen vigentes # retenciones más sobre este documento.}}",
+        "nobody": "Este documento no afecta a ningún candidato, así que no se ven afectados datos de candidatos.",
+        "hidden": "{count, plural, one {Afecta además a # persona que no puedes ver.} other {Afecta además a # personas que no puedes ver.}} Pídeselo a alguien que pueda ver a todos los candidatos.",
+        "whatIsRemoved": "La anonimización elimina el perfil, los currículums, los documentos sin firmar, los mensajes y las notas. Conserva el registro, los resultados y las fechas para informes, los documentos firmados y los de ofertas aceptadas.",
+        "periodEnded": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) terminó el {date}.",
+        "periodEnds": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) termina el {date}, contado desde el último cambio.",
+        "couldNow": "Sus datos podrían anonimizarse en la primera ejecución después del {date}.",
+        "couldLater": "Todavía no. Sus datos podrían anonimizarse a partir del {date}.",
+        "cleanupCould": "Ya está anonimizada. La limpieza pendiente podría ejecutarse después del {date}, incluso con la conservación automática desactivada.",
+        "willNot": "No se anonimizará:",
+        "reasons": {
+          "alreadyAnonymized": "ya está anonimizada",
+          "retentionOff": "la conservación automática de datos está desactivada",
+          "otherHold": "otra retención legal sigue protegiéndola",
+          "activeApplication": "tiene una candidatura activa",
+          "hired": "fue contratada",
+          "talentConsent": "el consentimiento para la bolsa de talento vale hasta el {date}",
+          "inTrash": "está en la papelera, que la conservación automática no toca"
+        },
+        "documents": "Al anonimizarla, {erased, plural, =0 {no se eliminaría ningún documento} one {se eliminaría # documento} other {se eliminarían # documentos}} y {kept, plural, =0 {no se conservaría ninguno} one {se conservaría #} other {se conservarían #}}.",
+        "thisDocumentErased": "Este documento se eliminaría.",
+        "thisDocumentKept": {
+          "manual_attestation": "Este documento se conserva: está marcado como firmado a mano.",
+          "signed": "Este documento se conserva: está firmado.",
+          "partially_signed": "Este documento se conserva: alguien lo ha firmado.",
+          "accepted_offer": "Este documento se conserva: pertenece a una oferta aceptada.",
+          "kept_earlier": "Este documento se conserva: una anonimización anterior lo mantuvo."
+        },
+        "reasonLabel": "Motivo para levantarla (obligatorio)",
+        "reasonPlaceholder": "Investigación cerrada…",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "release": "Levantar retención",
+        "resume": "Permitir la conservación",
+        "released": "Retención legal levantada",
+        "resumed": "La conservación de datos vuelve a aplicarse",
+        "otherHoldOn": "Retención sobre: <documents></documents>",
+        "otherHoldHidden": "Hay una retención sobre un documento que no puedes ver.",
+        "deletionRequested": {
+          "automatic": "Hay una eliminación pendiente de esta persona que se reintenta sola: si se ejecuta tras el plazo, se eliminará sin que nadie vuelva a pedirlo.",
+          "manual": "Una eliminación de esta persona se detuvo y hay que volver a iniciarla a mano; podrá completarse tras el plazo."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Retenciones levantadas que aún conservan datos",
+        "description": "Se levantaron antes de que la conservación de datos pudiera volver a aplicarse. No cambia nada hasta que revises y autorices cada una.",
+        "released": "Levantada por {name} el {date}",
+        "unknownPerson": "un antiguo miembro",
+        "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenciones legales de documentos que ya no existen ({count})",
+        "description": "Los documentos se borraron después de levantar sus retenciones. Aquí queda quién aplicó y levantó cada una, cuándo y por qué. Solo lo ven propietarios y administradores.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} el {date}",
+        "released": "Levantada por {name} el {date}",
+        "releaseReason": "Motivo para levantarla: {reason}",
+        "unknownPerson": "un antiguo miembro"
       }
     },
     "emailOutbox": {
@@ -10994,6 +11262,7 @@
           "evaluation_jobs_held": "Reevaluaciones retenidas",
           "syncs_held": "Sincronizaciones de calendario retenidas",
           "webhooks_off": "Webhooks desactivados",
+          "held_steps_kept": "Rechazos retenidos que conservan su etapa",
           "retention_paused": "Retención de datos en pausa",
           "import_credentials_erased": "Credenciales de importación borradas",
           "integration_health_held": "Estados de integraciones retenidos"
@@ -16147,7 +16416,8 @@
         "conditionOperatorUnsupported": "{field} no se puede comparar así. Elige otro operador.",
         "untilRequired": "Elige la fecha que espera este paso.",
         "untilInvalid": "Escribe la fecha como AAAA-MM-DD o con fecha y hora completas.",
-        "literalRequired": "Este campo solo admite texto fijo. Quita los datos del evento o de un paso anterior."
+        "literalRequired": "Este campo solo admite texto fijo. Quita los datos del evento o de un paso anterior.",
+        "importIncomplete": "Vuelve a elegir los ajustes que no se pudieron completar con el archivo importado."
       },
       "lifecycle": {
         "stages": {
@@ -17781,6 +18051,24 @@
         "renameInUse": "El nombre no se puede cambiar porque estas automatizaciones lo usan: {names}.",
         "rateLimited": "Demasiados cambios en poco tiempo. Espera un minuto y vuelve a intentarlo.",
         "failed": "No se pudo modificar el secreto."
+      },
+      "portability": {
+        "copySuffix": "(copia)",
+        "failed": "No ha funcionado. Vuelve a intentarlo.",
+        "exportTooLarge": "Esta automatización es demasiado grande para exportarla en un archivo (750 KB). Acorta sus textos.",
+        "problems": {
+          "tooLarge": "El archivo supera los 750 KB.",
+          "tooDeep": "El archivo está demasiado anidado para ser una automatización.",
+          "notJson": "El archivo no es un JSON válido.",
+          "notAutomation": "No es un archivo de automatización de Harly.",
+          "olderFormat": "El archivo usa un formato antiguo que este Harly no lee.",
+          "newerFormat": "El archivo necesita un Harly más reciente. Actualiza esta instalación para importarlo.",
+          "needsNewer": "Este Harly no tiene «{detail}», que el archivo usa. Actualízalo para importar el archivo.",
+          "invalid": "El archivo está dañado o se ha modificado a mano (en «{detail}»).",
+          "hiddenCharacters": "El archivo contiene caracteres ocultos que pueden hacer que un texto parezca otra cosa, así que se ha rechazado.",
+          "foreignReference": "El archivo señala registros por su identificador en lugar de describirlos, así que se ha rechazado.",
+          "unsafeUrl": "Un paso HTTP tiene una dirección que no empieza por http ni https."
+        }
       }
     },
     "workspaces": {
@@ -18145,7 +18433,10 @@
         "applicationNotFound": "No se encontró la postulación.",
         "chooseTemplate": "Elige una plantilla.",
         "generateFailed": "No se pudo generar el documento. Inténtalo de nuevo.",
-        "invalidStatus": "Estado de documento no válido."
+        "invalidStatus": "Estado de documento no válido.",
+        "deleteBlockedByLiftedHold": "Una retención legal de este documento se levantó pero todavía no permite eliminarlo. Revisa el documento.",
+        "legalHoldOthersAffected": "Esto también afecta a personas que no puedes ver. Pídeselo a alguien que pueda ver a todos los candidatos.",
+        "legalHoldChanged": "Algo cambió desde que se mostró. Revísalo de nuevo antes de confirmar."
       },
       "nativeSignActions": {
         "permissionSign": "No tienes permiso para firmar documentos.",
@@ -18434,7 +18725,7 @@
       "data": {
         "candidateNotFound": "No se encontró el candidato.",
         "candidateNotFoundInTrash": "No se encontró el candidato en la papelera.",
-        "legalHoldBlocksErase": "Este candidato tiene documentos bajo retención legal y todavía no se pueden borrar.",
+        "legalHoldBlocksErase": "Este candidato tiene documentos con una retención legal, activa o levantada sin permitir aún el borrado, y no se puede borrar.",
         "eraseStorageFailed": "No se pudieron borrar todos los archivos almacenados del candidato. Inténtalo de nuevo.",
         "eraseBusy": "Todavía se está ejecutando una automatización sobre este candidato. Vuelve a intentarlo en unos minutos.",
         "signatureProviderUnreachable": "No se pudo conectar con el proveedor de firma externo. Inténtalo de nuevo.",
@@ -18556,7 +18847,8 @@
       "actions": {
         "searchTooLong": "La búsqueda es demasiado larga. Acórtala e inténtalo de nuevo.",
         "searchFailed": "La búsqueda no se cargó. Inténtalo de nuevo.",
-        "recentSearchesUnavailable": "No se pudieron comprobar las búsquedas recientes."
+        "recentSearchesUnavailable": "No se pudieron comprobar las búsquedas recientes.",
+        "tooManySearches": "Demasiadas búsquedas seguidas. Espera un momento e inténtalo de nuevo."
       }
     },
     "sampleData": {

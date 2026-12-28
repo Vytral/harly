@@ -32,6 +32,8 @@ import { triggerMeta } from "./builder/catalog";
 import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { deadLeaves } from "./condition-fields";
+import { AutomationRowActions } from "./portability/ui/AutomationRowActions";
+import { ImportAutomation } from "./portability/ui/ImportAutomation";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { WorkflowStats } from "./activity/data";
 import { DateTime } from "./activity/ui/DateTime";
@@ -188,7 +190,8 @@ function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
           {t("countSummary", { count })}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <ImportAutomation />
         <Button asChild variant="outline">
           <Link href={"/dashboard/automations/new" as Route}>
             <PlusIcon className="size-4" /> {t("startFromScratch")}
@@ -323,6 +326,7 @@ function WorkflowCard({
           </span>
         </span>
       </Link>
+      <AutomationRowActions id={workflow.id} name={workflow.name} />
       <button
         type="button"
         onClick={onDelete}
@@ -386,6 +390,9 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
         </span>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
       </Link>
+      <div className="flex justify-center">
+        <ImportAutomation />
+      </div>
     </div>
   );
 }

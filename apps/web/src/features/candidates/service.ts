@@ -11,6 +11,7 @@ import type {
 
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 import { candidateScopeSql } from "@/features/search/scope";
+import { rewriteSearchText } from "@/features/search/search-text";
 import { type ActorAccess } from "@/features/workspaces/actor-access";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import {
@@ -265,6 +266,7 @@ export async function updateCandidateForApi(input: {
       )
       .returning();
     if (!candidate) throw ApiError.notFound("Candidate not found.");
+    await rewriteSearchText(tx, input.workspaceId, [candidate.id]);
     return {
       updated: candidate,
       event: await persistDomainEvent(tx, {
