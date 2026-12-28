@@ -249,3 +249,6 @@ update workspace_settings set calendar_writer = 'outlook_calendar', read_member_
   where organization_id = 'rb-ws';
 insert into job_alert_subscriptions (workspace_id, email, email_hash, sent_job_ids)
   values ('rb-ws', 'scored@rollback.invalid-mail.test', 'h4', '["70000000-0000-4000-8000-000000000001"]');
+
+-- What 0.7 indexes for search. 0.6 does not know the column, so its erasure would leave it.
+update candidates set search_text = 'searchcanary ' || lower(first_name) where workspace_id = 'rb-ws';

@@ -51,6 +51,7 @@ import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   candidateScopeSql,
   jobScopeSql,
@@ -770,6 +771,7 @@ export async function mergeCandidates(input: {
         updatedAt: now,
       })
       .where(eq(candidates.id, survivorId));
+    await rewriteSearchText(tx, workspaceId, [survivorId]);
 
     // Anything that merged into the duplicate earlier now points at the survivor.
     await tx

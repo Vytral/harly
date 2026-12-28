@@ -32,6 +32,7 @@ import { isJobOpenForApplications } from "@/features/jobs/visibility";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   verifyResumeUpload,
   type VerifiedResumeUpload,
@@ -875,6 +876,7 @@ async function writeBackToProfile(
     .update(candidates)
     .set({ ...next, updatedAt: new Date() })
     .where(and(eq(candidates.id, candidate.id), eq(candidates.workspaceId, candidate.workspaceId)));
+  if (next.experienceEntries) await rewriteSearchText(tx, candidate.workspaceId, [candidate.id]);
 }
 
 /**

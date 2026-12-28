@@ -561,6 +561,11 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     where data is not null or candidate_email is not null returning id`;
   for (let i = 0; i < staged.length; i += 1) count(out, "import_staged_data_erased");
 
+  // 10. 0.6 anonymises without knowing this column, so the skills and employers
+  //     it copies would stay. Derived: this release writes it again.
+  const searchable = await tx`update candidates set search_text = null where search_text is not null returning id`;
+  count(out, "search_text_erased", searchable.length);
+
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select
     (select count(*) from workspace_settings where application_received_email = false)::int as received_off,
