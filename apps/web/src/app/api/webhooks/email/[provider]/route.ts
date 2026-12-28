@@ -7,6 +7,7 @@ import { getWorkspaceInboundEmailConfig } from "@/lib/email/config";
 import { processInboundEmail } from "@/lib/email/inbound-processor";
 import { createLogger } from "@/lib/logger";
 import { BodyTooLargeError, rateLimitWebhookIp, readBodyWithLimit } from "@/lib/webhook-request";
+import { safeFetchHttp } from "@/lib/ssrf";
 
 const log = createLogger("api-inbound-email-webhook");
 
@@ -81,6 +82,8 @@ export async function POST(
     email = await adapter.parse(rawBody, {
       apiKey: config.resendApiKey,
       warn: (message, meta) => log.warn({ ...meta, workspaceId }, message),
+      // Node pins the connection to an address it checked. Workers cannot.
+      fetch: process.env.HARLY_WORKERS_RUNTIME === "1" ? undefined : safeFetchHttp,
     });
   } catch (error) {
     if (error instanceof InboundPayloadError || error instanceof SyntaxError) {

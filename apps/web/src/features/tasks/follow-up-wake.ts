@@ -2,10 +2,11 @@ import "server-only";
 
 import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 
-import { candidates, tasks } from "@harly/db";
+import { candidates, db, tasks } from "@harly/db";
 
 import type { InboundMessageHandler } from "@/features/candidate-messages/inbound";
 import type { NotifyInput } from "@/features/comms/notify";
+import { announceTaskDue } from "@/server/events/product-events";
 
 import {
   followUpDaySql,
@@ -23,6 +24,23 @@ const CLOCK_SKEW_MS = 15 * 60_000;
  */
 export const followUpWakeHandler: InboundMessageHandler = {
   name: "follow-up-wake",
+  async afterCommit(message) {
+    // Follow-ups this reply made due; the event is written once per task and day.
+    const woken = await db
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.workspaceId, message.workspaceId),
+          eq(tasks.candidateId, message.candidateId),
+          eq(tasks.kind, "follow_up"),
+          isNull(tasks.deletedAt),
+          inArray(tasks.status, OPEN_FOLLOW_UP_STATUSES),
+          sql`${followUpDaySql()} = ${ownerTodaySql(tasks.workspaceId, tasks.ownerId)}`,
+        ),
+      );
+    for (const task of woken) await announceTaskDue(message.workspaceId, task.id);
+  },
   async inTransaction(tx, message) {
     if (message.automatic) return;
     const sentBy = message.receivedAt

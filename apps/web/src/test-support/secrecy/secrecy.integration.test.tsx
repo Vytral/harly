@@ -90,6 +90,10 @@ async function observe(surface: Surface, world: World, from: number) {
   return normalise(data, { labels: world.labels, run: { from, to: Date.now() + 5_000 } });
 }
 
+// CI runs the variants in parts, "1/2" and "2/2"; without it they all run.
+const [part, parts] = (process.env.SECRECY_SHARD ?? "1/1").split("/").map(Number) as [number, number];
+const selected = variants.filter((_, index) => index % parts === part - 1);
+
 describe.skipIf(!runPipelineIntegration)("a held rejection is indistinguishable (database)", () => {
   const userId = `secrecy-user-${randomUUID().slice(0, 8)}`;
   const workspaces: string[] = [];
@@ -111,7 +115,7 @@ describe.skipIf(!runPipelineIntegration)("a held rejection is indistinguishable 
     await db.delete(user).where(eq(user.id, userId));
   });
 
-  it.each(variants)("$name", { timeout: 120_000 }, async (variant) => {
+  it.each(selected)("$name", { timeout: 120_000 }, async (variant) => {
     // Older than anything the run itself writes.
     const from = Date.now() - 10 * 60_000;
     const base = new Date(Math.floor(Date.now() / 60_000) * 60_000);

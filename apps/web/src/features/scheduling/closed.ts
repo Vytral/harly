@@ -88,3 +88,27 @@ export async function revokeLeftoverInvitations(only?: { workspaceId: string }):
   }
   return revoked;
 }
+
+/**
+ * A restored candidate's open links work again, but their offered times are no
+ * longer reserved: while the record was in the trash somebody else may have
+ * been offered them. Booking checks each time as usual.
+ */
+export async function releaseHoldsOfRestored(
+  workspaceId: string,
+  candidateId: string,
+  database: Pick<typeof db, "delete" | "select"> = db,
+): Promise<void> {
+  await database.delete(interviewHolds).where(
+    and(
+      eq(interviewHolds.workspaceId, workspaceId),
+      inArray(
+        interviewHolds.invitationId,
+        database
+          .select({ id: interviewInvitations.id })
+          .from(interviewInvitations)
+          .where(and(eq(interviewInvitations.workspaceId, workspaceId), eq(interviewInvitations.candidateId, candidateId))),
+      ),
+    ),
+  );
+}

@@ -68,6 +68,15 @@ export async function seedCandidate(
     updatedAt: LONG_AGO,
   });
   const own = { workspaceId, candidateId };
+  // A member's list view, named after the person.
+  await db.insert(t.savedViews).values({
+    workspaceId,
+    userId,
+    surface: "candidates",
+    name: `${word} ${word} follow up`,
+    query: "status=rejected",
+    visibility: "workspace",
+  });
   const applicationId = id("application");
   await db.insert(t.applications).values({
     id: applicationId,

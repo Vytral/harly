@@ -18,14 +18,14 @@ choose **Import from clipboard** (or paste it onto an empty canvas).
 ## Before you start
 
 - Replace `https://harly.example.com` with your Harly address.
-- Create a secret API key in **Settings → Developers** with only the scopes the
+- Create a secret API key in **Settings → API & webhooks** with only the scopes the
   workflow lists. In n8n, create a **Header Auth** credential named
   `Authorization` with the value `Bearer <your key>`, and pick it on every HTTP
   Request node. No key is stored in the workflow.
 
 ## Receive events
 
-Add a webhook endpoint in **Settings → Developers → Webhooks** with the
+Add a webhook endpoint in **Settings → API & webhooks → Webhooks** with the
 production URL n8n shows for the first node, and paste its signing secret into
 **Verify signature**. The secret is then part of the workflow: do not share an
 export of it.

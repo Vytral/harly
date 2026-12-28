@@ -3,7 +3,7 @@
 //
 // A source file usually lands there when the server only ever reaches it through
 // `import()`: Next then traces it as a file to ship. Import it statically.
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,5 +24,16 @@ function find(directory) {
 const found = find(root);
 if (found.length > 0) {
   console.error(`Toolchain or TypeScript sources in the standalone output:\n${found.map((file) => `  ${path.relative(root, file)}`).join("\n")}`);
+  process.exit(1);
+}
+
+// The message catalogues are read from disk at runtime (src/i18n/catalogs.ts),
+// so a server without them would fail on its first page.
+const app = path.join(root, "apps/web");
+const missing = readdirSync(fileURLToPath(new URL("../messages", import.meta.url)))
+  .filter((file) => file.endsWith(".json") && !file.endsWith(".d.json.ts"))
+  .filter((file) => !existsSync(path.join(app, "messages", file)));
+if (missing.length > 0) {
+  console.error(`Message catalogues missing from the standalone output: ${missing.join(", ")}`);
   process.exit(1);
 }

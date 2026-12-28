@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -9,6 +9,7 @@ import {
   applicationQuestions,
   applications,
   candidateFiles,
+  rateLimitBuckets,
   candidateMessages,
   candidatePortalMagicLinks,
   candidatePortalNotifications,
@@ -160,8 +161,17 @@ describe.skipIf(!runPipelineIntegration)("candidate retention (database)", () =>
   it("redacts personal data, deletes stored files and records an activity event", async () => {
     const id = await addCandidate();
     const key = await addResume(id);
+    const hash = randomUUID().replaceAll("-", "").repeat(2);
+    const [file] = await db
+      .update(candidateFiles)
+      .set({ contentHash: hash })
+      .where(eq(candidateFiles.candidateId, id))
+      .returning({ id: candidateFiles.id });
+    const readings = [`resume-tried:${file!.id}`, `resume-read:pdf-text:${hash}`];
+    await db.insert(rateLimitBuckets).values(readings.map((reading) => ({ key: reading, count: 2, resetAt: new Date("2999-01-01") })));
 
     expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
+    expect(await db.select().from(rateLimitBuckets).where(inArray(rateLimitBuckets.key, readings))).toHaveLength(0);
     const [row] = await db.select().from(candidates).where(eq(candidates.id, id));
     expect(row).toMatchObject({ firstName: "Redacted", lastName: "Candidate", phone: null });
     expect(row?.email).toBe(`redacted+${id}@anonymized.invalid`);

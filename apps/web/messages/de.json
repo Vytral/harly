@@ -111,20 +111,16 @@
       "retry": "Erneut versuchen"
     },
     "settingsNav": {
-      "organization": "Organisation",
-      "candidatesGroup": "Kandidaten",
-      "automationGroup": "Automatisierung und KI",
-      "securityGroup": "Sicherheit und Compliance",
-      "installation": "Installation",
-      "company": "Unternehmen und Marke",
+      "candidatesGroup": "Bewerber",
+      "company": "Allgemein",
       "companyHint": "Logo, Name, Markenfarbe und Links, die in Harly und auf deiner Karriereseite verwendet werden.",
       "members": "Mitglieder und Rollen",
       "membersHint": "Teammitglieder, Berechtigungen und Zugriffskontrolle.",
       "portal": "Kandidatenportal",
       "portalHint": "Portal für Kandidaten zum Anzeigen von Bewerbungen und Aktualisieren ihres Profils.",
       "email": "E-Mail",
-      "emailHint": "E-Mail-Versand und Weiterleitung von Antworten.",
-      "signature": "Harly Signature",
+      "emailHint": "Versand, E-Mails an Bewerber und Antworten.",
+      "signature": "Signaturen",
       "signatureHint": "Integrierte Signatur, Remote-Links, OTP-Sicherheit und Nachweise.",
       "ai": "KI",
       "aiHint": "Modelle für Analyse und Entwürfe, KI-Funktionen und Nutzung.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Verbinde deine Tools und automatisiere deine Arbeit.",
       "agents": "KI-Agenten (MCP)",
       "agentsHint": "Verbinde Claude, ChatGPT, Cursor und andere KI-Apps mit deinen Berechtigungen.",
-      "developers": "Entwickler und API",
+      "developers": "API & Webhooks",
       "developersHint": "API-Schlüssel, Webhooks und Entwicklertools.",
       "security": "Sicherheit",
       "securityHint": "2FA, SSO, Passkeys und Zugriffsprotokolle.",
-      "legal": "Recht und Compliance",
-      "legalHint": "Rechtsträger, Aufbewahrung, Datenschutz und Bedingungen.",
+      "legal": "Datenschutz & Recht",
+      "legalHint": "Rechtsträger, Aufbewahrung, Bewerbungshinweise, Selbstauskunft und Datenanfragen.",
       "updates": "Updates",
       "updatesHint": "Harly-Version und automatische oder Ein-Klick-Updates.",
       "allSettings": "Alle Einstellungen",
       "settings": "Einstellungen",
-      "hiring": "Recruiting",
-      "hiringHint": "Blindes Feedback, Absagegründe und Profilbilder von Kandidat:innen."
+      "hiring": "Einstellungsprozess",
+      "hiringHint": "Verdecktes Feedback, Absagegründe, Bewerberfotos und Interviews.",
+      "workspaceGroup": "Arbeitsbereich",
+      "hiringGroup": "Einstellung",
+      "communicationGroup": "Kommunikation",
+      "connectionsGroup": "Verbindungen",
+      "systemGroup": "System",
+      "careers": "Karriereseite",
+      "careersHint": "Die öffentliche Seite, über die sich Menschen bewerben.",
+      "templates": "Vorlagen",
+      "templatesHint": "E-Mail- und Bewertungsvorlagen.",
+      "emailLog": "Versandprotokoll",
+      "emailLogHint": "Was versendet wurde und welche Adressen nicht mehr angeschrieben werden.",
+      "notifications": "Benachrichtigungen",
+      "notificationsHint": "Was das Team standardmäßig erfährt."
     },
     "nav": {
       "home": "Startseite",
@@ -486,7 +495,10 @@
       "needsAttention": "Überprüfung erforderlich",
       "reconnect": "Erneut verbinden",
       "accessRevoked": "Der Zugriff wurde widerrufen oder ist abgelaufen. Stelle die Verbindung wieder her.",
-      "callsFailing": "Letzte Anfragen schlagen fehl. Prüfe die Verbindung."
+      "callsFailing": "Letzte Anfragen schlagen fehl. Prüfe die Verbindung.",
+      "providerNotOnWorkers": "Der gewählte KI-Anbieter funktioniert nicht auf Cloudflare Workers, daher sind die KI-Funktionen ausgeschaltet.",
+      "endpointNotOnWorkers": "Eigene KI-Endpunkte funktionieren nicht auf Cloudflare Workers, daher sind die KI-Funktionen ausgeschaltet.",
+      "review": "Prüfen"
     },
     "hiringPerformance": {
       "title": "Einstellungsergebnisse",
@@ -943,6 +955,10 @@
           "accommodationContact": {
             "title": "Kontakt für Anpassungen",
             "keywords": "Anpassung, Nachteilsausgleich, Barrierefreiheit, Behinderung, Kontakt"
+          },
+          "templates": {
+            "title": "Vorlagen",
+            "keywords": "E-Mail-Vorlagen, Bewertungsvorlagen, Texte"
           }
         },
         "portal": {
@@ -1184,7 +1200,7 @@
         "developers": {
           "apiKeys": {
             "title": "API-Schlüssel",
-            "keywords": "Token, REST-API, geheimer Schlüssel, öffentlicher Schlüssel, Zugangsdaten"
+            "keywords": "Token, REST-API, geheimer Schlüssel, öffentlicher Schlüssel, Zugangsdaten, entwickler und api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1268,7 +1284,7 @@
         "company": {
           "identity": {
             "title": "Firmenname und Logo",
-            "keywords": "Unternehmensname, Name des Arbeitsbereichs, Organisation, Logo hochladen, umbenennen"
+            "keywords": "Unternehmensname, Name des Arbeitsbereichs, Organisation, Logo hochladen, umbenennen, unternehmen und marke"
           },
           "timezone": {
             "title": "Zeitzone für Berichte",
@@ -1285,6 +1301,10 @@
           "harlyBranding": {
             "title": "Harly-Branding entfernen",
             "keywords": "Powered by Harly, White Label, Harly-Logo ausblenden, Wasserzeichen"
+          },
+          "careers": {
+            "title": "Karriereseite",
+            "keywords": "Stellenseite, Jobseite, offene Stellen, bewerben"
           }
         },
         "members": {
@@ -2111,7 +2131,8 @@
       "sectionBenefits": "Leistungen",
       "saveError": "Die Stelle konnte nicht gespeichert werden. Versuche es erneut.",
       "savedAsDraftNoPermission": "Als Entwurf gespeichert. Du darfst nicht veröffentlichen, bitte daher jemanden mit dieser Berechtigung.",
-      "backToJob": "Stelle"
+      "backToJob": "Stelle",
+      "criteria": "Kriterien"
     },
     "table": {
       "search": "Jobs suchen…",
@@ -2602,7 +2623,7 @@
       "coverLetter": "Anschreiben",
       "customContent": "Eigene Formularinhalte",
       "compliance": "Chancengleichheit und Hinweise",
-      "complianceDescription": "Die freiwillige Selbstauskunft und die Hinweise zum Recruiting folgen den Einstellungen unter Einstellungen > Recruiting, sofern du sie für diese Stelle nicht änderst."
+      "complianceDescription": "Die freiwillige Selbstauskunft und die Hinweise zum Recruiting folgen den Vorgaben unter Einstellungen > Datenschutz & Recht, sofern du sie für diese Stelle nicht änderst."
     },
     "review": {
       "remote": "Remote",
@@ -3928,7 +3949,8 @@
         "withdrawnTitle": "Widerrufen",
         "withdrawnBody": "Deine Einwilligung ist beendet.",
         "answeredTitle": "Danke",
-        "answeredBody": "Deine Antworten wurden gesendet."
+        "answeredBody": "Deine Antworten wurden gesendet.",
+        "retry": "Das hat nicht geklappt. Versuche es in ein paar Minuten erneut."
       },
       "firstEntry": {
         "validTitle": "Bewerbung ansehen",
@@ -3999,6 +4021,23 @@
           "comment": "Möchtest du etwas ergänzen? (optional)",
           "commentNote": "Das Team liest Kommentare wortgetreu, und dein Text kann auf dich schließen lassen. Schreib keine persönlichen Angaben."
         }
+      },
+      "withdraw": {
+        "validTitle": "Bewerbung zurückziehen",
+        "validBody": "Damit wird deine Bewerbung für {job} bei {company} geschlossen, und anstehende Vorstellungsgespräche werden abgesagt.",
+        "validNote": "Du kannst das nicht selbst rückgängig machen. Solange die Stelle offen ist, kannst du dich erneut bewerben.",
+        "submit": "Bewerbung zurückziehen",
+        "doneTitle": "Deine Bewerbung ist zurückgezogen",
+        "doneBody": "Deine Bewerbung für {job} bei {company} ist geschlossen. Du musst nichts weiter tun.",
+        "closedTitle": "Diese Bewerbung ist bereits geschlossen",
+        "closedBody": "Für {job} bei {company} gibt es nichts zurückzuziehen.",
+        "usedTitle": "Dieser Link wurde bereits verwendet",
+        "usedBody": "Jeder Link funktioniert nur einmal. Wende dich wegen deiner Bewerbung für {job} an {company}.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Wende dich an {company}, um deine Bewerbung für {job} zurückzuziehen.",
+        "acceptedTitle": "Du hast ein Angebot angenommen",
+        "acceptedBody": "Wenn du das ändern möchtest, wende dich wegen {job} an {company}.",
+        "openPortal": "Deine Bewerbung öffnen"
       }
     },
     "notifications": {
@@ -4026,11 +4065,17 @@
     },
     "portalInterviewPrep": {
       "title": "Interviewvorbereitung"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Versandprotokoll und Sperrliste",
+      "notifications": "Standard-Benachrichtigungen des Teams",
+      "ownNotifications": "Deine eigenen Benachrichtigungen findest du in deinem Konto",
+      "hiringToLegal": "Bewerbungshinweise und Selbstauskunft findest du jetzt unter Datenschutz & Recht",
+      "externalSigning": "Externe Anbieter für elektronische Signaturen"
     }
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies auf dieser Website",
       "message": "Diese Website verwendet nur die Cookies, die für ihren Betrieb nötig sind. Videos, Karten und andere Einbettungen dieser Organisation bleiben deaktiviert, bis du sie erlaubst.",
       "policyLinks": "{message} Lies auch die <cookiePolicy>Cookie-Richtlinie</cookiePolicy> und die <privacyPolicy>Datenschutzerklärung</privacyPolicy>.",
       "acceptAll": "Alle akzeptieren",
@@ -5177,7 +5222,8 @@
           },
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
           "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
-        }
+        },
+        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5885,6 +5931,10 @@
           "other": {
             "what": "Der Schritt ist fehlgeschlagen.",
             "fix": "Prüfe den Datensatz und die Schritteinstellungen und wiederhole dann. Mit dem Code findet deine Administration den Fehler in den Protokollen."
+          },
+          "expired": {
+            "what": "Der Lauf blieb länger als drei Tage unvollendet, daher hat Harly ihn beendet, ohne den Rest auszuführen.",
+            "fix": "Es wurde nichts weiter gesendet. Wenn du ihn noch brauchst, starte ihn erneut."
           }
         },
         "retry": {
@@ -6572,6 +6622,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# Kopie} other {# Kopien}}",
+        "couldNotBeRead": "Konnte nicht gelesen werden",
         "unknownSize": "Unbekannte Größe",
         "download": "Herunterladen",
         "previewFor": "Vorschau von {file}",
@@ -7395,7 +7446,8 @@
           "legalHold": "Dokumente von einem der beiden unterliegen einer rechtlichen Aufbewahrungssperre. Hebe sie vor dem Zusammenführen auf.",
           "bulkRunning": "Eine Hintergrundaktion bearbeitet noch einen von beiden. Warte, bis sie fertig ist, oder stoppe sie.",
           "rejectionPending": "Eine Absage-E-Mail an einen von beiden wurde noch nicht gesendet. Führe sie zusammen, nachdem sie verschickt ist.",
-          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu."
+          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu.",
+          "interviewOverlap": "Beide Personen haben zur selben Zeit ein Interview. Verschiebe oder sage zuerst eines ab."
         },
         "stays": "Bleibt",
         "goes": "Wird hineingeführt",
@@ -7656,7 +7708,7 @@
         "platform": "Plattform",
         "socialsEmpty": "Verlinke dein LinkedIn, X, GitHub oder deine Website.",
         "legalPages": "Rechtliche Seiten",
-        "noLegalPages": "Noch keine rechtlichen Seiten. Schreib sie unter Einstellungen → Rechtliches und verlinke sie dann hier.",
+        "noLegalPages": "Noch keine rechtlichen Seiten. Schreib sie unter Einstellungen → Datenschutz & Recht und verlinke sie dann hier.",
         "legal": {
           "privacyPolicy": "Datenschutzerklärung",
           "termsOfService": "Nutzungsbedingungen",
@@ -7752,7 +7804,7 @@
         "buttonPlaceholder": "Kontakt aufnehmen",
         "buttonLink": "Button-Link",
         "buttonLinkHint": "Leer lassen, um auf deine Website zu verlinken. Ist keine Website hinterlegt, führt der Button zum Bewerberportal.",
-        "ctaWebsiteMissing": "Der Button verlinkt auf deine Unternehmenswebsite, die noch nicht hinterlegt ist. Trage sie unter Einstellungen → Branding ein, sonst wird der Button ausgeblendet.",
+        "ctaWebsiteMissing": "Der Button verlinkt auf deine Unternehmenswebsite, die noch nicht hinterlegt ist. Trage sie unter Einstellungen → Allgemein ein, sonst wird der Button ausgeblendet.",
         "ctaWebsiteWithUrl": "Der Button verlinkt auf deine Unternehmenswebsite ({url}).",
         "ctaWebsite": "Der Button verlinkt auf deine Unternehmenswebsite.",
         "colour": "Farbe",
@@ -8658,7 +8710,9 @@
           "archivedSkipped": "{archived} archiviert, {skipped} übersprungen (Rechtssperre)"
         },
         "moreActions": "Weitere Aktionen",
-        "ownerLabel": "Verantwortlich: {name}"
+        "ownerLabel": "Verantwortlich: {name}",
+        "loadMore": "Mehr laden",
+        "couldNotLoad": "Weitere Dokumente konnten nicht geladen werden."
       },
       "documentsWorkspaceTabs": {
         "label": "Dokumente-Arbeitsbereich",
@@ -11591,7 +11645,9 @@
         "autoScoreRulesDescription": "Bewertet jede neue Bewerbung beim Eingang, mit den eingebauten Regeln, solange kein Modell aktiv ist.",
         "usageTitle": "Verbrauch und Limits",
         "usageDescription": "Tokens nach Monat, Stelle und Modell, das Monatslimit und ein Modelltest.",
-        "usageOpen": "Verbrauch ansehen"
+        "usageOpen": "Verbrauch ansehen",
+        "workersNotice": "Auf Cloudflare Workers verbindet sich Harly nur mit dem offiziellen Endpunkt des jeweiligen Anbieters. Azure OpenAI, Ollama, OpenAI-kompatible Server und eigene Endpunkte brauchen die Installation mit Docker oder auf einem VPS.",
+        "notOnWorkers": "(nicht auf Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistent gespeichert",
@@ -13012,12 +13068,12 @@
         "inherit": "Einstellung des Workspace übernehmen",
         "inheritOff": "Einstellung des Workspace (aus)",
         "inheritOn": "Einstellung des Workspace (an)",
-        "noticeNotWritten": "Noch nicht verfasst: Füge zuerst den Text unter Einstellungen > Recruiting hinzu.",
+        "noticeNotWritten": "Noch nicht verfasst: Füge zuerst den Text unter Einstellungen > Datenschutz & Recht hinzu.",
         "off": "Für diese Stelle aus",
         "on": "Für diese Stelle an",
         "selfId": "Freiwillige Selbstauskunft",
         "selfIdHint": "Optionale Fragen zur Chancengleichheit am Ende des Formulars.",
-        "settingsLink": "Die Fragen und Hinweistexte legst du unter <link>Einstellungen > Recruiting</link> fest."
+        "settingsLink": "Die Fragen und Hinweistexte legst du unter <link>Einstellungen > Datenschutz & Recht</link> fest."
       },
       "noticeSettings": {
         "hints": {
@@ -13443,7 +13499,9 @@
           "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
           "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
         },
-        "calendarNotShared": "gibt den Kalender nicht frei"
+        "calendarNotShared": "gibt den Kalender nicht frei",
+        "movedSinceInvited": "Seit dieser Einladung in eine andere Phase verschoben.",
+        "jobClosed": "Die Stelle ist geschlossen, über diesen Link kann nicht gebucht werden."
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",
@@ -15882,7 +15940,15 @@
         "application": "Bewerbung öffnen",
         "interview": "Interviews öffnen",
         "offer": "Angebote öffnen"
-      }
+      },
+      "cancel": "E-Mail abbrechen",
+      "cancelTitle": "Diese E-Mail abbrechen?",
+      "cancelBody": "Die Person erhält diese Phasenmitteilung nicht. An der Phase ändert sich nichts.",
+      "cancelConfirm": "E-Mail abbrechen",
+      "keep": "Behalten",
+      "cancelDone": "E-Mail abgebrochen",
+      "cancelledBy": "Abgebrochen von {name} am {date}",
+      "cancelledOn": "Abgebrochen am {date}"
     },
     "talentConsent": {
       "consentText": "{company} darf mein Profil {months, plural, one {# Monat} other {# Monate}} lang aufbewahren und mich zu anderen Stellen kontaktieren. Ich kann das jederzeit widerrufen.",
@@ -15985,6 +16051,20 @@
         "not_found": "Diese Bewerbung ist nicht mehr verfügbar.",
         "failed": "Die Entscheidung konnte nicht gespeichert werden. Versuche es noch einmal."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Lege fest, was bewertet wird",
+        "body": "Diese Stelle ist ohne Kriterien veröffentlicht, deshalb bewertet Harly nach Schlagwörtern, Level und Ausbildung.",
+        "action": "Kriterien festlegen",
+        "dismiss": "Ausblenden"
+      }
+    },
+    "decisionNote": {
+      "label": "Entscheidung festhalten (optional)",
+      "help": "Warum du so entschieden hast. Wird für dein Team bei der Bewerbung gespeichert; die Person sieht es nie. Leer lassen, um nichts festzuhalten.",
+      "notRecorded": "Erledigt, aber die Entscheidung wurde nicht festgehalten. Du kannst das unter Vergleichen nachholen.",
+      "notRecordedHidden": "Erledigt, aber die Entscheidung wurde nicht festgehalten: Gib zuerst deine Bewertung ab und halte sie dann unter Vergleichen fest."
     },
     "evaluationMonitoring": {
       "title": "Wie sich Bewertungen verhalten",
@@ -16266,6 +16346,21 @@
             "label": "Kein Termin passt",
             "blurb": "Eine Person sagt, dass keine Zeit passt, oder es ist keine mehr frei.",
             "phrase": "andere Interviewzeiten nötig sind"
+          },
+          "candidateMessageReceived": {
+            "label": "Nachricht von Kandidat",
+            "blurb": "Eine Nachricht der Person geht ein. Automatische Antworten zählen nicht.",
+            "phrase": "eine Person eine Nachricht sendet"
+          },
+          "taskDue": {
+            "label": "Aufgabe oder Wiedervorlage fällig",
+            "blurb": "Eine Aufgabe oder Wiedervorlage wird fällig.",
+            "phrase": "eine Aufgabe oder Wiedervorlage fällig wird"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-Mail nicht zugestellt",
+            "blurb": "Eine E-Mail an die Person konnte nicht zugestellt werden. Höchstens einmal am Tag pro Person.",
+            "phrase": "eine E-Mail nicht zugestellt werden kann"
           }
         },
         "operators": {
@@ -16333,7 +16428,8 @@
               "rejectionReasonCode": "Code des Ablehnungsgrunds",
               "rejectionNote": "Ablehnungsnotiz (intern)",
               "sendEmail": "Dem Kandidaten die Absage per E-Mail senden",
-              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot"
+              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot",
+              "candidateEmail": "E-Mail an die Person"
             },
             "options": {
               "toStageKind": {
@@ -16345,6 +16441,11 @@
                 "rejected": "Abgelehnt (lehnt den Kandidaten ab)",
                 "withdrawn": "Zurückgezogen",
                 "custom": "Benutzerdefiniert"
+              },
+              "candidateEmail": {
+                "rule": "Regel der Phase befolgen",
+                "send": "Senden",
+                "skip": "Nicht senden"
               }
             },
             "placeholders": {
@@ -17153,7 +17254,24 @@
         "interviewInvitationCreated": "Interview-Einladung versendet",
         "interviewInvitationBooked": "Interviewtermin gebucht",
         "interviewInvitationExpired": "Interview-Einladung abgelaufen",
-        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig"
+        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig",
+        "automationPaused": "Automatisierung pausiert",
+        "automationRunFailed": "Automatisierungslauf fehlgeschlagen",
+        "candidateMerged": "Kandidaten zusammengeführt",
+        "candidateMessageReceived": "Nachricht von Kandidat erhalten",
+        "candidateRequestCreated": "Anfrage eines Kandidaten erstellt",
+        "candidateRequestDecided": "Anfrage eines Kandidaten beantwortet",
+        "candidateResumeUpdated": "Lebenslauf aktualisiert",
+        "candidateTalentConsentChanged": "Talentpool-Einwilligung geändert",
+        "documentRequestCompleted": "Dokumentenanfrage abgeschlossen",
+        "emailDeliveryFailed": "E-Mail-Zustellung fehlgeschlagen",
+        "feedbackRequested": "Feedback angefragt",
+        "importCompleted": "Import abgeschlossen",
+        "importUndone": "Import rückgängig gemacht",
+        "integrationStateChanged": "Integrationsstatus geändert",
+        "jobApprovalDecided": "Stellenfreigabe entschieden",
+        "offerApprovalDecided": "Angebotsfreigabe entschieden",
+        "taskDue": "Aufgabe fällig"
       }
     },
     "esign": {
@@ -17300,7 +17418,8 @@
         "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden",
         "offerRequestCreated": "Anfrage zum Angebot erhalten",
         "offerRequestAnswered": "Anfrage zum Angebot beantwortet",
-        "humanReviewRequested": "Hat um Prüfung durch eine Person gebeten"
+        "humanReviewRequested": "Hat um Prüfung durch eine Person gebeten",
+        "importedFrom": "Aus {system} in {job} importiert"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -17935,7 +18054,24 @@
           "interviewInvitationCreated": "Eine Person wurde eingeladen, ein Interview zu buchen.",
           "interviewInvitationBooked": "Eine Person hat einen Termin gebucht.",
           "interviewInvitationExpired": "Eine Einladung ist ohne Buchung abgelaufen.",
-          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten."
+          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten.",
+          "automationPaused": "Eine Automatisierung wurde nach wiederholten Fehlern pausiert.",
+          "automationRunFailed": "Ein Lauf einer Automatisierung ist fehlgeschlagen.",
+          "candidateMerged": "Zwei Kandidatendatensätze wurden zu einem.",
+          "candidateMessageReceived": "Die Person hat eine Nachricht gesendet.",
+          "candidateRequestCreated": "Die Person hat etwas zu einem Angebot gefragt.",
+          "candidateRequestDecided": "Das Team hat eine Anfrage zu einem Angebot beantwortet.",
+          "candidateResumeUpdated": "Die Person hat ihren Lebenslauf ersetzt.",
+          "candidateTalentConsentChanged": "Die Person ist dem Talentpool beigetreten oder hat ihn verlassen.",
+          "documentRequestCompleted": "Alle angeforderten Dokumente wurden angenommen.",
+          "emailDeliveryFailed": "Eine E-Mail konnte nicht zugestellt werden.",
+          "feedbackRequested": "Jemand wurde um Feedback zu einer Bewerbung gebeten.",
+          "importCompleted": "Ein Import ist abgeschlossen.",
+          "importUndone": "Ein Import wurde rückgängig gemacht.",
+          "integrationStateChanged": "Ein verbundener Dienst funktioniert nicht mehr oder wieder.",
+          "jobApprovalDecided": "Eine Stelle wurde freigegeben oder zurückgegeben.",
+          "offerApprovalDecided": "Ein Angebot wurde freigegeben oder zurückgegeben.",
+          "taskDue": "Eine Aufgabe oder Wiedervorlage ist fällig."
         }
       }
     },
@@ -18377,9 +18513,29 @@
         "body": "Bestätige es beim Angebot: {offerTitle}"
       },
       "hiddenName": "[Name ausgeblendet]",
+      "interviewerUnavailable": {
+        "title": "Interviewer nicht mehr verfügbar für {candidateName}",
+        "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: Bitte um Prüfung durch eine Person",
         "body": "Du hast eine Aufgabe dazu."
+      },
+      "evaluationRunFinished": {
+        "title": "Bewertung für {job} abgeschlossen",
+        "body": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} bewertet, {failed} fehlgeschlagen."
+      },
+      "importReadyToReview": {
+        "title": "Import bereit zur Prüfung",
+        "body": "{count, plural, one {# Person} other {# Personen}} gefunden. Es wird nichts geschrieben, bis du ihn startest."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alles Feedback zu {candidateName} ist da",
+        "body": "Für {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alles Feedback zu einer Bewerbung ist da",
+        "body": "Für {job}."
       }
     },
     "onboarding": {
@@ -18539,7 +18695,12 @@
         "direct_apply": "Direktbewerbung",
         "internal": "Intern",
         "email": "E-Mail",
-        "event": "Veranstaltung"
+        "event": "Veranstaltung",
+        "ashby_import": "Aus Ashby importiert",
+        "greenhouse_import": "Aus Greenhouse importiert",
+        "join_import": "Aus JOIN importiert",
+        "lever_import": "Aus Lever importiert",
+        "workable_import": "Aus Workable importiert"
       }
     }
   },
@@ -18911,7 +19072,11 @@
         "emptyResponse": "Das Modell hat eine leere Antwort zurückgegeben.",
         "connectionFailed": "Verbindung fehlgeschlagen.",
         "connectionFailedWithReason": "Verbindung fehlgeschlagen: {reason}",
-        "structuredOutputFailed": "Verbunden, aber die strukturierte Ausgabe ist fehlgeschlagen, daher funktionieren Funktionen wie Lebenslauf-Analyse und Bewertung nicht: {reason}"
+        "structuredOutputFailed": "Verbunden, aber die strukturierte Ausgabe ist fehlgeschlagen, daher funktionieren Funktionen wie Lebenslauf-Analyse und Bewertung nicht: {reason}",
+        "refusedRedirect": "Der KI-Anbieter hat mit einer Weiterleitung geantwortet, der Harly nicht folgt.",
+        "refusedAddress": "Auf Cloudflare Workers verbindet sich Harly nur mit dem offiziellen Endpunkt des gewählten KI-Anbieters.",
+        "workersProviderUnavailable": "{label} kann auf Cloudflare Workers nicht verwendet werden. Wähle einen anderen Anbieter oder nutze die Installation mit Docker oder auf einem VPS.",
+        "workersEndpointUnavailable": "Eigene Endpunkte können auf Cloudflare Workers nicht verwendet werden: Harly verbindet sich nur mit dem offiziellen Endpunkt von {label}. Entferne den Endpunkt oder nutze die Installation mit Docker oder auf einem VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Gib eine gültige URL ein.",
@@ -19775,7 +19940,8 @@
           "invalidAnswer": "Eine der Antworten zur Selbstauskunft ist keine gültige Option."
         },
         "jobClosed": "Für diese Stelle werden keine Bewerbungen mehr angenommen, deshalb wurde nichts gesendet.",
-        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast."
+        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast.",
+        "replyWithin": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}."
       },
       "validation": {
         "urlInvalid": "Gib eine gültige URL ein.",
@@ -20113,7 +20279,7 @@
         "scheduledEmailGone": "Diese E-Mail lässt sich nicht mehr abbrechen: Sie wird gerade gesendet oder wurde bereits gesendet oder abgebrochen."
       },
       "emails": {
-        "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → E-Mail → Zustellverlauf.",
+        "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → Versandprotokoll.",
         "slow": "Die E-Mail an Kandidat:in ist in der Warteschlange. Die Zustellung dauert länger als üblich und läuft im Hintergrund weiter.",
         "unconfirmed": "Die E-Mail an Kandidat:in ist in der Warteschlange, aber die Zustellung konnte nicht bestätigt werden. Sie wird automatisch erneut versucht. Prüfe den Zustellverlauf, falls sie nicht ankommt."
       },
@@ -20192,7 +20358,7 @@
       "sendFailure": {
         "sampleRecipient": "Dies ist eine Beispieladresse und kann keine E-Mails empfangen.",
         "generic": "Senden fehlgeschlagen. Bitte versuche es erneut.",
-        "suppressed": "Diese Adresse war zuvor nicht zustellbar oder hat sich abgemeldet, daher sendet Harly keine E-Mails dorthin. Ein Admin kann die Sperre unter Einstellungen, E-Mail aufheben."
+        "suppressed": "Diese Adresse war zuvor nicht zustellbar oder hat sich abgemeldet, daher sendet Harly keine E-Mails dorthin. Ein Admin kann die Sperre unter Einstellungen, Versandprotokoll aufheben."
       },
       "portalReply": {
         "noAttachments": "Portal-Unterhaltungen unterstützen keine Anhänge. Sende die Nachricht ohne sie oder fordere Dokumente im Kandidatenprofil an.",
@@ -20251,7 +20417,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "{label} konnte nicht gesendet werden und wird nicht automatisch erneut versucht. Prüfe es unter Einstellungen → E-Mail → Zustellverlauf.",
+      "notSentFinal": "{label} konnte nicht gesendet werden und wird nicht automatisch erneut versucht. Prüfe es unter Einstellungen → Versandprotokoll.",
       "notSentRetrying": "{label} konnte gerade nicht gesendet werden und wird automatisch erneut versucht.",
       "offerAlreadySent": "Dieses Angebot wurde Kandidat:in bereits gesendet.",
       "offerRetryQueued": "Die E-Mail mit dem Angebot ist fehlgeschlagen. Sie wurde für einen weiteren Versuch in die Warteschlange gestellt.",

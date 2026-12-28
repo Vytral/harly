@@ -18,6 +18,8 @@ import { z } from "zod";
 import { generateApiKey, type ApiScope } from "@harly/api";
 import {
   activityEvents,
+  aiEvaluations,
+  importRuns,
   apiKeys,
   candidateNotes,
   candidateTags,
@@ -56,6 +58,7 @@ const MARK = {
   privateCriterion: `mark-private-${run}`,
   task: `mark-task-${run}`,
   pool: `mark-pool-${run}`,
+  evaluation: `mark-evaluation-${run}`,
 };
 type Mark = keyof typeof MARK;
 
@@ -69,6 +72,7 @@ const REST: Record<Mark, ApiScope[]> = {
   privateCriterion: ["jobs:read"],
   task: ["tasks:read"],
   pool: ["pool:read"],
+  evaluation: ["scorecards:read"],
 };
 /** Assistant scopes are coarser: `candidates:read` covers notes, tags, scorecards and the pool. */
 const MCP: Record<Mark, McpScope[]> = {
@@ -80,6 +84,7 @@ const MCP: Record<Mark, McpScope[]> = {
   privateCriterion: ["jobs:read"],
   task: ["tasks:read"],
   pool: ["candidates:read"],
+  evaluation: ["candidates:read"],
 };
 
 const found = (value: unknown) => {
@@ -139,6 +144,21 @@ describe.skipIf(!runPipelineIntegration)("nothing is shown past the scopes of a 
       .values({ ...about, ownerId: fx.userId, createdById: fx.userId, title: MARK.task })
       .returning({ id: tasks.id });
     await db.insert(poolEntries).values({ workspaceId, candidateId: fx.candidateId, reason: MARK.pool, addedById: fx.userId });
+    await db.insert(aiEvaluations).values({
+      workspaceId,
+      candidateId: fx.candidateId,
+      applicationId: fx.applicationId,
+      jobId: fx.jobId,
+      provider: "test",
+      modelId: "test",
+      score: 61,
+      recommendation: "maybe",
+      summary: MARK.evaluation,
+    });
+    const [imported] = await db
+      .insert(importRuns)
+      .values({ workspaceId, source: "csv", status: "completed", createdById: fx.userId, mapping: { jobId: fx.jobId } })
+      .returning({ id: importRuns.id });
     const [template] = await db
       .insert(workflowDocumentTemplates)
       .values({
@@ -164,6 +184,7 @@ describe.skipIf(!runPipelineIntegration)("nothing is shown past the scopes of a 
       taskId: task!.id,
       templateId: template!.id,
       workflowId: workflow,
+      importId: imported!.id,
     };
   });
 
@@ -180,6 +201,7 @@ describe.skipIf(!runPipelineIntegration)("nothing is shown past the scopes of a 
       offers: ids.offerId!,
       tasks: ids.taskId!,
       automations: ids.workflowId!,
+      imports: ids.importId!,
     };
     const leaks: string[] = [];
     const seen = new Set<Mark>();
@@ -215,7 +237,7 @@ describe.skipIf(!runPipelineIntegration)("nothing is shown past the scopes of a 
     }
     expect(leaks).toEqual([]);
     // The markers are where the operations that may read them look.
-    expect([...seen].sort()).toEqual(["note", "offer", "pool", "privateCriterion", "salary", "scorecard", "tag", "task"].filter((mark) => mark !== "privateCriterion").sort());
+    expect([...seen].sort()).toEqual(["evaluation", "note", "offer", "pool", "salary", "scorecard", "tag", "task"]);
   });
 
   it("over MCP", { timeout: 120_000 }, async () => {

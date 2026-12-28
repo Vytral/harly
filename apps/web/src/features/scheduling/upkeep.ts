@@ -7,14 +7,13 @@ import { db, interviewHolds, interviewInvitations } from "@harly/db";
 
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import { createLogger } from "@/lib/logger";
-import { persistDomainEvent } from "@/server/events/emit";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import {
   candidateInvitationState,
   loadInvitationContext,
   type InvitationContext,
 } from "./candidate-state";
-import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import { enqueueInvitationEmail } from "./invitation-email";
 import { isOffered, slotInputFor } from "./listing";
@@ -49,6 +48,7 @@ export async function remindUnbookedInvitations(options: TickOptions = {}): Prom
         row_number() over (partition by inv."workspace_id" order by inv."expires_at") as "turn"
       from "interview_invitations" inv
       join "applications" a on a."id" = inv."application_id"
+      join "candidates" c on c."id" = inv."candidate_id" and c."deleted_at" is null
       cross join lateral (
         select count(*)::int as "due_count"
         from jsonb_array_elements_text(inv."rules"->'reminderDays') d
@@ -155,7 +155,7 @@ async function remindOne(invitationId: string, dueCount: number, now: Date): Pro
   });
   if (!done) return false;
   if (!done.event) return true;
-  await publishInvitationEvents([done.event]);
+  await publishPersistedDomainEvents([done.event]);
   await notifyTimesNeeded({
     ...subjectOf(context),
     noteAt: now,
@@ -216,7 +216,10 @@ export async function expireInvitations(options: TickOptions = {}): Promise<numb
           .returning();
         if (!row) return null;
         await tx.delete(interviewHolds).where(eq(interviewHolds.invitationId, id));
-        await notifyExpired({ ...subjectOf(context), expiresAt: row.expiresAt }, tx);
+        // Nobody is told about a link of a candidate in the trash.
+        if (!context.candidate.deletedAt) {
+          await notifyExpired({ ...subjectOf(context), expiresAt: row.expiresAt }, tx);
+        }
         return persistDomainEvent(tx, {
           name: "interview_invitation.expired",
           workspaceId: row.workspaceId,
@@ -226,7 +229,7 @@ export async function expireInvitations(options: TickOptions = {}): Promise<numb
         });
       });
       if (!event) continue;
-      await publishInvitationEvents([event]);
+      await publishPersistedDomainEvents([event]);
       expired += 1;
     } catch (error) {
       log.error({ error, invitationId: id }, "invitation expiry failed");

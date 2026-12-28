@@ -138,10 +138,15 @@ A tool never adds what another area's scope covers:
 - Testing or explaining an automation against a candidate, diagnosing a run and
   the candidate data of a run need `candidates:read`.
 
+## Imports
+
+`imports_list` and `imports_get` (`candidates:read`) show where each import
+stands. They never return files, credentials or the people imported.
+
 ## Permissions
 
 Two permissions control MCP. They appear under **AI agents (MCP)** when you
-edit a role in **Settings → Roles**.
+edit a role in **Settings → Members & roles → Roles**.
 
 | Permission | What it allows | Default roles |
 | --- | --- | --- |

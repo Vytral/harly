@@ -84,11 +84,58 @@ export async function persistDomainEvent(
   return event;
 }
 
+/**
+ * Events whose only way to the customer's webhooks is this one: nothing else
+ * emits them. The team is told by its own notices, hence `quiet`.
+ */
+const FORWARDED: ReadonlySet<DomainEventName> = new Set([
+  "automation.paused",
+  "automation.run_failed",
+  "candidate.merged",
+  "candidate.message_received",
+  "candidate.request_created",
+  "candidate.request_decided",
+  "candidate.resume_updated",
+  "candidate.talent_consent_changed",
+  "document_request.completed",
+  "email.delivery_failed",
+  "feedback.requested",
+  "import.completed",
+  "import.undone",
+  "integration.state_changed",
+  "interview_invitation.booked",
+  "interview_invitation.created",
+  "interview_invitation.expired",
+  "interview_invitation.times_needed",
+  "job.approval_decided",
+  "offer.approval_decided",
+  "task.due",
+]);
+
+async function forwardToWebhooks(event: PersistedDomainEvent, database: typeof db): Promise<void> {
+  if (!FORWARDED.has(event.eventName)) return;
+  try {
+    // Loaded here: the webhook emitter builds on this module.
+    const { emitWebhookEvent } = await import("@/server/webhooks/emit");
+    await emitWebhookEvent(event.workspaceId, event.eventName as never, event.payload, {
+      skipDomainEvent: true,
+      eventId: event.eventId,
+      actorId: event.actorId,
+      quiet: true,
+      database,
+    });
+  } catch (error) {
+    // The delivery recovery job rebuilds what was missed from the event log.
+    log.warn({ error, event: event.eventName }, "webhook forwarding failed");
+  }
+}
+
 export async function publishPersistedDomainEvents(
   events: readonly PersistedDomainEvent[],
   database: typeof db = db,
 ): Promise<void> {
   for (const event of events) {
+    await forwardToWebhooks(event, database);
     if (!EVENT_REGISTRY[event.eventName].realtime) continue;
     try {
       await publishRealtimeEvent({

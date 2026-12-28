@@ -11163,6 +11163,600 @@
         ]
       }
     },
+    "/api/v1/imports": {
+      "get": {
+        "summary": "List imports",
+        "description": "Where each import stands: counts and codes, never files, credentials or the people in them. Your own runs, or every run for a member who manages integrations; needs candidates:edit. Newest first.",
+        "operationId": "listImports",
+        "tags": [
+          "Imports"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "phase": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "jobId": {
+                            "type": "string"
+                          },
+                          "createdById": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "finishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "undoneAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "counts": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "errorCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "missing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "status",
+                          "phase",
+                          "jobId",
+                          "createdById",
+                          "createdAt",
+                          "startedAt",
+                          "finishedAt",
+                          "undoneAt",
+                          "counts",
+                          "errorCode",
+                          "missing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "activity:read"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "get": {
+        "summary": "Get an import",
+        "operationId": "getImport",
+        "tags": [
+          "Imports"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "phase": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "jobId": {
+                          "type": "string"
+                        },
+                        "createdById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "finishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "undoneAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "counts": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        },
+                        "errorCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source",
+                        "status",
+                        "phase",
+                        "jobId",
+                        "createdById",
+                        "createdAt",
+                        "startedAt",
+                        "finishedAt",
+                        "undoneAt",
+                        "counts",
+                        "errorCode",
+                        "missing"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "activity:read"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
+      }
+    },
+    "/api/v1/applications/{id}/evaluation": {
+      "get": {
+        "summary": "Get the evaluation of an application",
+        "description": "What the application's screen shows the member who created the key. `hidden` while blind feedback withholds it. Private criteria need the `jobs:read` scope as well (`criteriaWithheld`). Read only.",
+        "operationId": "getApplicationEvaluation",
+        "tags": [
+          "Applications"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "score": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "recommendation": {
+                          "type": "string"
+                        },
+                        "confidence": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "evidenceCoverage": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "requiresHumanReview": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "strengths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "gaps": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "criteriaVersion": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "newerCriteriaVersion": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "criteriaWithheld": {
+                          "type": "boolean"
+                        },
+                        "criteria": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "disqualifier": {
+                                "type": "boolean"
+                              },
+                              "private": {
+                                "type": "boolean"
+                              },
+                              "verdict": {
+                                "type": "string"
+                              },
+                              "machineVerdict": {
+                                "type": "string"
+                              },
+                              "quote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "quoteVerified": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "missing": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "confidence": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reviewed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "disqualifier",
+                              "private",
+                              "verdict",
+                              "machineVerdict",
+                              "quote",
+                              "quoteVerified",
+                              "missing",
+                              "confidence",
+                              "reviewed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "applicationId",
+                        "hidden"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "applications:read",
+          "scorecards:read"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
+      }
+    },
     "/api/v1/offers": {
       "get": {
         "summary": "List offers",
@@ -22558,6 +23152,731 @@
         }
       }
     },
+    "automation.paused": {
+      "post": {
+        "summary": "An automation is held back after repeated failures.",
+        "description": "When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.automation.paused",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "automation.paused"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "workflowId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "runId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "errorCode": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          }
+                        },
+                        "required": [
+                          "workflowId",
+                          "errorCode"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "automation.paused",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "workflowId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010",
+                  "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011",
+                  "errorCode": "repeated_failures",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "automation.run_failed": {
+      "post": {
+        "summary": "A run of an automation failed.",
+        "description": "When a run ends as failed or is given up after its retries. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.automation.run_failed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "automation.run_failed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "workflowId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "runId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "errorCode": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          }
+                        },
+                        "required": [
+                          "workflowId",
+                          "errorCode"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "automation.run_failed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "workflowId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010",
+                  "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011",
+                  "errorCode": "failed",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "candidate.merged": {
+      "post": {
+        "summary": "Two candidate records became one.",
+        "description": "When duplicates are merged. `mergedCandidateId` no longer exists on its own. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.merged",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.merged"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "mergedCandidateId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "candidate",
+                          "mergedCandidateId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.merged",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
+                  "mergedCandidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0012",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "candidate.message_received": {
+      "post": {
+        "summary": "The candidate sent a message.",
+        "description": "When a new message of theirs arrives by mailbox, email provider or portal. Automatic replies are not sent. The text is not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.message_received",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.message_received"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "application": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "threadId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "messageId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "candidate",
+                          "threadId",
+                          "messageId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.message_received",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "threadId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0013",
+                  "messageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0014",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "candidate.request_created": {
+      "post": {
+        "summary": "The candidate asked something about an offer.",
+        "description": "When they ask for more time or about its terms in the portal. What they wrote is not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.request_created",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.request_created"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "requestId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "deadline_extension",
+                              "offer_counter",
+                              "offer_accept_intent"
+                            ]
+                          },
+                          "applicationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "offerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "interviewId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "requestId",
+                          "kind",
+                          "applicationId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.request_created",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "requestId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015",
+                  "kind": "deadline_extension",
+                  "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+                  "offerId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "candidate.request_decided": {
+      "post": {
+        "summary": "The team answered a candidate's request about an offer.",
+        "description": "When it is answered. The answer is not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.request_decided",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.request_decided"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "requestId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "deadline_extension",
+                              "offer_counter",
+                              "offer_accept_intent"
+                            ]
+                          },
+                          "applicationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "offerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "interviewId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "requestId",
+                          "kind",
+                          "applicationId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.request_decided",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "requestId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015",
+                  "kind": "deadline_extension",
+                  "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+                  "offerId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "candidate.resume_updated": {
+      "post": {
+        "summary": "The candidate replaced their resume.",
+        "description": "When they upload a new one in the portal. Ids only. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.resume_updated",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.resume_updated"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "candidateId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "candidateId",
+                          "fileId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.resume_updated",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+                  "fileId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0017",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
     "candidate.tag_added": {
       "post": {
         "summary": "A tag was added to a candidate.",
@@ -22758,6 +24077,100 @@
         }
       }
     },
+    "candidate.talent_consent_changed": {
+      "post": {
+        "summary": "The candidate joined or left the talent pool.",
+        "description": "When they give or withdraw consent to be kept. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.candidate.talent_consent_changed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "candidate.talent_consent_changed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "candidateId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "granted": {
+                            "type": "boolean"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "candidateId",
+                          "granted"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "candidate.talent_consent_changed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+                  "granted": true,
+                  "expiresAt": "2027-03-01T09:00:00.000Z",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
     "criteria.published": {
       "post": {
         "summary": "A new version of a job's scoring criteria was published.",
@@ -22869,6 +24282,234 @@
                     "version": 2
                   },
                   "actorId": "user_example_recruiter",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "document_request.completed": {
+      "post": {
+        "summary": "Every requested document was accepted.",
+        "description": "When the last open item of a request is accepted or waived. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.document_request.completed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "document_request.completed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "application": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "application",
+                          "candidate",
+                          "packageId"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "document_request.completed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
+                  "packageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0018",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "email.delivery_failed": {
+      "post": {
+        "summary": "An email could not be delivered.",
+        "description": "When sending gives up, or it bounces or is marked as spam. At most once a day for one candidate, and once a day for all other mail. No address. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.email.delivery_failed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "email.delivery_failed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outboxId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "kind": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "problem": {
+                            "type": "string",
+                            "enum": [
+                              "failed",
+                              "bounced",
+                              "complained"
+                            ]
+                          },
+                          "candidateId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "applicationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "outboxId",
+                          "kind",
+                          "problem"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "email.delivery_failed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "outboxId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0019",
+                  "kind": "stage_change",
+                  "problem": "bounced",
+                  "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+                  "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
                 }
               }
@@ -23148,6 +24789,474 @@
                   "total": 12,
                   "failed": 0,
                   "fellBack": 0,
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "feedback.requested": {
+      "post": {
+        "summary": "Somebody was asked for feedback on an application.",
+        "description": "When the request is made. The note is not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.feedback.requested",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "feedback.requested"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "application": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "reviewerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "dueAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "application",
+                          "candidate",
+                          "reviewerIds",
+                          "dueAt"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "feedback.requested",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
+                  "reviewerIds": [
+                    "user_example_recruiter"
+                  ],
+                  "dueAt": "2027-03-01T09:00:00.000Z",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "import.completed": {
+      "post": {
+        "summary": "An import finished.",
+        "description": "When its last record is processed. Counts and ids only. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.import.completed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "import.completed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "runId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "created": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "linked": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "skipped": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "failed": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "jobIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          }
+                        },
+                        "required": [
+                          "runId",
+                          "source",
+                          "created",
+                          "linked",
+                          "skipped",
+                          "failed",
+                          "jobIds"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "import.completed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a",
+                  "source": "greenhouse",
+                  "created": 10,
+                  "linked": 2,
+                  "skipped": 1,
+                  "failed": 0,
+                  "jobIds": [
+                    "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+                  ],
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "import.undone": {
+      "post": {
+        "summary": "An import was undone.",
+        "description": "When the undo finishes. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.import.undone",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "import.undone"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "runId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "removed": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "kept": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "runId",
+                          "source",
+                          "removed",
+                          "kept"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "import.undone",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a",
+                  "source": "greenhouse",
+                  "removed": 10,
+                  "kept": 1,
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "integration.state_changed": {
+      "post": {
+        "summary": "A connected service stopped working, or works again.",
+        "description": "Once when the team is told about a breakage, and once when it recovers. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.integration.state_changed",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "integration.state_changed"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "integration": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "from": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "to": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]{1,80}$"
+                          }
+                        },
+                        "required": [
+                          "integration",
+                          "from",
+                          "to",
+                          "reason"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "integration.state_changed",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "integration": "slack",
+                  "from": "connected",
+                  "to": "needs_reconnect",
+                  "reason": "auth",
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
                 }
               }
@@ -23621,6 +25730,374 @@
                   "jobId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003",
                   "expiresAt": "2027-03-01T09:00:00.000Z",
                   "reason": "candidate_note",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "job.approval_decided": {
+      "post": {
+        "summary": "A job was approved or sent back.",
+        "description": "When the approver decides. The comment is not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.job.approval_decided",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "job.approval_decided"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "job": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": [
+                              "approved",
+                              "rejected"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "job",
+                          "decision"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "job.approval_decided",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "job": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+                  },
+                  "decision": "approved",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "offer.approval_decided": {
+      "post": {
+        "summary": "An offer was approved or sent back.",
+        "description": "When the approver decides. The comment and terms are not included. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.offer.approval_decided",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "offer.approval_decided"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "offer": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": [
+                              "approved",
+                              "rejected"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "offer",
+                          "decision"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "offer.approval_decided",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "offer": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016"
+                  },
+                  "decision": "approved",
+                  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx accepts the delivery."
+          }
+        }
+      }
+    },
+    "task.due": {
+      "post": {
+        "summary": "A task or follow-up fell due.",
+        "description": "Once for each task and day, when its owner is reminded or a candidate's reply wakes a follow-up. Signed with `x-harly-signature-256`.",
+        "operationId": "webhook.task.due",
+        "tags": [
+          "Webhook events"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookNewSignature"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEvent"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookEventId"
+          },
+          {
+            "$ref": "#/components/parameters/WebhookDelivery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "const": "task.due"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "task": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "task",
+                                  "follow_up"
+                                ]
+                              },
+                              "ownerId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "dueDate": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "ownerId",
+                              "dueDate"
+                            ]
+                          },
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          },
+                          "application": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "task"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "event": "task.due",
+                "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+                "eventVersion": 1,
+                "schemaVersion": 1,
+                "occurredAt": "2027-03-01T09:00:00.000Z",
+                "created": 1803891600,
+                "workspace": "org_example",
+                "workspaceId": "org_example",
+                "parentRunId": null,
+                "aggregate": null,
+                "data": {
+                  "task": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001b",
+                    "kind": "follow_up",
+                    "ownerId": "user_example_recruiter",
+                    "dueDate": "2027-03-01"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
                 }
               }
@@ -24611,6 +27088,41 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "availability": {
+            "type": "object",
+            "properties": {
+              "earliestStartDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "noticePeriod": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "interview": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "earliestStartDate",
+              "noticePeriod",
+              "interview"
+            ],
+            "additionalProperties": false
+          },
+          "talentConsentExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -24629,7 +27141,9 @@
           "educationEntries",
           "experienceEntries",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "availability",
+          "talentConsentExpiresAt"
         ],
         "additionalProperties": false
       },

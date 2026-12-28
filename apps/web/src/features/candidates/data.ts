@@ -1,5 +1,7 @@
 import "server-only";
 
+import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
+import { importSystemName, shownSourceSql } from "@/features/applications/imported";
 import { resumeChangedSince } from "@/features/evaluations/resume-changed";
 import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
@@ -34,6 +36,7 @@ import {
   applicationQuestions,
   candidates,
   candidateFiles,
+  rateLimitBuckets,
   candidateNotes,
   candidateReferrals,
   candidateTags,
@@ -110,6 +113,7 @@ import {
   remainingExternalItems,
   type ExternalItem,
 } from "@/features/candidates/external-events";
+import { releaseHoldsOfRestored } from "@/features/scheduling/closed";
 import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
@@ -502,7 +506,7 @@ export async function listCandidates() {
       applicationId: applications.id,
       applicationJobId: applications.jobId,
       applicationStatus: applications.status,
-      applicationSource: applications.source,
+      applicationSource: shownSourceSql(),
       appliedAt: applications.appliedAt,
       jobTitle: jobs.title,
       jobDepartment: jobs.department,
@@ -739,7 +743,7 @@ async function hydrateDirectoryRows(
       applicationId: latestApplication.id,
       applicationJobId: applications.jobId,
       applicationStatus: applications.status,
-      applicationSource: applications.source,
+      applicationSource: shownSourceSql(),
       appliedAt: applications.appliedAt,
       applicationOwnerId: applications.ownerId,
       applicationOwnerName: authUsers.name,
@@ -1068,7 +1072,7 @@ export async function getCandidateProfile(candidateId: string) {
       storedStageKind: jobStages.kind,
       status: applications.status,
       appliedAt: applications.appliedAt,
-      source: applications.source,
+      source: shownSourceSql(),
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
@@ -1212,11 +1216,13 @@ export async function getCandidateProfile(candidateId: string) {
       parsedEducationItems: candidateFiles.parsedEducationItems,
       parsedAt: candidateFiles.parsedAt,
       createdAt: candidateFiles.createdAt,
+      readingStatus: rateLimitBuckets.count,
       uploadedByName: authUsers.name,
       uploadedByEmail: authUsers.email,
     })
     .from(candidateFiles)
     .leftJoin(authUsers, eq(authUsers.id, candidateFiles.uploadedById))
+    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, unreadableKeyOfFile))
     .where(
       and(
         eq(candidateFiles.workspaceId, workspace.id),
@@ -1569,16 +1575,23 @@ export async function getCandidateProfile(candidateId: string) {
         ),
       })
     : null;
-  const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
+  // `application.imported` is for the record; the application's own entry in
+  // the timeline already says which system it came from.
+  const activity: CandidateActivityItem[] = visibleEvents.filter((event) => event.type !== "application.imported").map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
       const jobTitle = applicationJobTitles.get(event.entityId) ?? tl("aJob");
       const source = textFromMetadata(event.metadata, "source");
+      const system = importSystemName(
+        candidateApplications.find((application) => application.id === event.entityId)?.source,
+      );
       return {
         id: event.id,
         type: event.type,
         label:
-          source === "csv_import"
+          system
+            ? tl("importedFrom", { system, job: jobTitle })
+            : source === "csv_import"
             ? tl("addedViaCsvImport", { job: jobTitle })
             : tl("appliedToJob", { job: jobTitle }),
         actorName: event.actorName,
@@ -2349,6 +2362,7 @@ export async function restoreCandidate(
     .returning({ id: candidates.id });
 
   if (!candidate) return { ok: false, error: t("candidateNotFound") } as const;
+  await releaseHoldsOfRestored(workspace.id, candidateId);
   await forgetCandidateDeletion(workspace.id, candidateId);
   return { ok: true } as const;
 }
@@ -2609,6 +2623,14 @@ export async function permanentlyDeleteCandidate(
       held = true;
       return [];
     }
+    // The rows cascade with the candidate; what was recorded about reading them does not.
+    await forgetReadings(
+      await tx
+        .select({ id: candidateFiles.id, contentHash: candidateFiles.contentHash })
+        .from(candidateFiles)
+        .where(and(eq(candidateFiles.workspaceId, workspace.id), eq(candidateFiles.candidateId, candidateId))),
+      tx,
+    );
     await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
     await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });

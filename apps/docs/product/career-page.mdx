@@ -90,7 +90,7 @@ to your career page.
 ## Job feed
 
 For job boards that accept XML, Harly can publish your open jobs as a feed. It
-is off until you turn it on in **Settings → Hiring → Job feed**, where the
+is off until you turn it on in **Settings → Hiring process → Job feed**, where the
 address is shown.
 
 | Workspace | Address |
@@ -117,14 +117,14 @@ way.
 
 ## Branding
 
-Set the workspace name, logo, and public origin in **Settings → Workspace**.
+Set the workspace name, logo, and public origin in **Settings → General**.
 The career page uses these automatically.
 
 - **Logo and name**: shown in the header of the board and each listing.
 - **Public origin**: the domain candidates see and the base for application
   links. Must match `HARLY_URL` so email links and the candidate portal use
   the same origin.
-- **Remove Harly branding**: the switch in **Settings → Company & brand**
+- **Remove Harly branding**: the switch in **Settings → General**
   hides the "Powered by Harly" credit everywhere candidates see it: the career
   page and job pages, the application form and its confirmation, the
   candidate portal and its sign-in screens, legal pages, the signing page and
@@ -208,7 +208,7 @@ The call to action needs a heading, or the band stays hidden. Leave the button
 link empty to point it at your company website, or at the candidate portal if no
 website is set. Playful uses a fixed button label and doesn't render a custom button link. Its
 button always links to your company website, which you set in
-**Settings → Branding**. If no website is set, the button is hidden.
+**Settings → General**. If no website is set, the button is hidden.
 
 ### Device preview
 
@@ -285,7 +285,7 @@ If you click **Exit** or leave the page with unsaved changes, Harly asks you to
 confirm before discarding them. A saved draft stays.
 
 Company settings used by the page, such as the logo and brand colors in
-**Settings → Company & brand**, are not part of the draft and apply at once.
+**Settings → General**, are not part of the draft and apply at once.
 
 ### Motion and accessibility
 
@@ -367,7 +367,7 @@ The public API and the embed widget do not keep drafts.
 ## Job alerts
 
 Visitors can ask for an email when there are new roles, without applying and
-without an account. Switch it on in **Settings → Hiring → Job alerts**, where
+without an account. Switch it on in **Settings → Hiring process → Job alerts**, where
 you also see how many addresses have confirmed. The form appears in the footer
 of the career page once the workspace can send email.
 
@@ -435,13 +435,13 @@ Before announcing the career page to candidates, submit a test application:
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | No jobs listed | Jobs are in draft or closed state | Publish at least one job |
-| Logo missing | Logo not set in Settings → Workspace | Upload logo file |
+| Logo missing | Logo not set in Settings → General | Upload logo file |
 | Google shows the sign-in page for your domain | The page was indexed before Harly marked it `noindex` | Wait for a recrawl, or request removal in Google Search Console |
 | Edits not visible to candidates | Builder shows **Unsaved changes** or **Draft has changes** | Click **Publish** |
 | Section missing on the public page | Section is off, empty, or unsupported by the template | Turn it on, add content, or switch to a template that supports it |
 | Publish blocked | A field fails validation | Fix the fields counted in the section rail |
 | Confirmation email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |
-| Application lands in wrong stage | Pipeline misconfigured | Check pipeline stage order in Settings → Pipelines |
+| Application lands in wrong stage | Pipeline misconfigured | Check the stage order in the job's Pipeline → Edit stages |
 
 ## Next steps
 

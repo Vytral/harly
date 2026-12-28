@@ -8,10 +8,7 @@ import { z } from "zod";
 import { db, rejectionReasons } from "@harly/db";
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
-import {
-  requireApplicationPermission,
-  requirePermission,
-} from "@/features/workspaces/permissions-server";
+import { can, requireApplicationPermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 
 import {
@@ -34,6 +31,8 @@ export type RejectDialogData = {
   templates: RejectionTemplateOption[];
   /** Active rejection template id, else BUILT_IN_REJECTION_TEMPLATE. */
   defaultTemplateId: string;
+  /** Whether the person rejecting may also write the decision down. */
+  canRecordDecision: boolean;
 };
 
 /** Reasons and templates RejectDialog offers. Same gate as rejecting. */
@@ -53,6 +52,7 @@ export async function getRejectDialogDataAction(): Promise<
       data: {
         reasons,
         templates,
+        canRecordDecision: await can("candidates:move"),
         defaultTemplateId:
           templates.find((template) => template.isActive)?.id ??
           BUILT_IN_REJECTION_TEMPLATE,

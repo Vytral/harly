@@ -16,7 +16,7 @@ the periods are only a record of your policy.
 
 <Steps>
   <Step title="Open retention settings">
-    Go to **Settings → Legal** and find **Data Retention**.
+    Go to **Settings → Privacy & legal** and find **Data Retention**.
   </Step>
   <Step title="Set the periods">
     Set one period in months for applicants and one for people in the talent
@@ -75,6 +75,11 @@ before an upgrade that widens what it removes.
   notes inside a criterion are removed. Interview titles, locations, notes,
   messages and briefs, feedback request notes, offer notes, decline reasons and
   approval comments, referral notes and talent pool reasons are emptied.
+- **Saved views:** a list view whose name holds the person's full name or
+  email address is renamed, with "Redacted" in their place. Private and shared
+  views alike, and also when the person is deleted for good. A single first or
+  last name is left alone, and so is the search stored inside the view: check
+  shared views you named after people you have already removed.
 - **Kept for metrics:** authors, dates, scores, ratings, criterion names,
   statuses, outcomes and the number of records. The application's job, source,
   dates, outcome and rejection reason code, its stage history, and the offered
@@ -233,14 +238,14 @@ reference that names them reads "Redacted". A nickname or a description in the
 text is not detected, so write reasons that do not identify anyone.
 
 **Holds released before 0.7** keep protecting until somebody confirms, so
-upgrading anonymizes nobody by itself. They are listed in **Settings → Legal**,
+upgrading anonymizes nobody by itself. They are listed in **Settings → Privacy & legal**,
 under **Released holds that still keep data**, and on each document. Open each
 one, check who it concerns, and choose **Allow retention**. The same applies to
 a hold released in 0.6 after a rollback.
 
 ### Talent pool consent
 
-Set a **consent duration** in **Settings → Legal** to let candidates ask you to
+Set a **consent duration** in **Settings → Privacy & legal** to let candidates ask you to
 keep them in mind. Empty, which is the default, asks nobody.
 
 A candidate is asked in the portal: on an application that was rejected or
@@ -265,7 +270,7 @@ it suits your jurisdiction.
 
 ### Candidate survey
 
-Off by default. When you turn it on in **Settings → Legal**, a candidate whose
+Off by default. When you turn it on in **Settings → Privacy & legal**, a candidate whose
 application ends from then on gets one email, three days later, asking how it
 went: a rating, whether they knew where they stood, and an optional comment.
 Nothing is sent about a rejection before the candidate can see it, or one they
@@ -567,7 +572,7 @@ off is deleted the next time the availability is saved.
 ## Consent records
 
 Harly tracks consent with timestamps and withdrawal events. Consent records are
-available in **Settings → Legal** and through the API (`activity:read` scope).
+available in **Settings → Privacy & legal** and through the API (`activity:read` scope).
 The consent report export (`GET /api/security/consent-report`, JSON or CSV)
 requires the `dsar:manage` permission and covers only candidates inside the
 caller's job scope.
@@ -586,7 +591,7 @@ register if your regulatory context requires one.
 
 ### Telling applicants about AI
 
-**Settings → Hiring → Hiring notices** has an AI notice. **Draft from current
+**Settings → Privacy & legal → Hiring notices** has an AI notice. **Draft from current
 settings** writes a first text from how your workspace is set up: whether an AI
 provider is connected and which, whether names are removed before the AI reads
 an application, and that an automatic score never rejects anyone without a
@@ -664,7 +669,7 @@ changes. Before enabling:
 Gravatar is on by default. When a candidate has no
 uploaded photo, Harly shows their picture from [Gravatar](https://gravatar.com)
 if they have one, and initials otherwise. A workspace owner or admin can turn
-it off in **Settings → Hiring → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
+it off in **Settings → Hiring process → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
 address to `www.gravatar.com`. The image request is made by the viewer's
 browser, so Gravatar also receives that browser's IP address. While the setting
 is off, no email hash is sent to Gravatar and the page does not connect to
@@ -690,7 +695,7 @@ resume as their avatar. This is on by default.
 - It only fills an empty avatar. A photo uploaded by the candidate or a
   recruiter is never replaced, and recruiters can remove or replace the photo
   from the candidate's profile.
-- To turn it off, a workspace owner or admin switches off **Settings → Hiring →
+- To turn it off, a workspace owner or admin switches off **Settings → Hiring process →
   Use the photo in the resume**. Photos already taken from resumes stay until
   they are removed or replaced.
 

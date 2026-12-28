@@ -96,6 +96,9 @@ Automations already created from them are not changed.
     | `interview.canceled` | Interview canceled | interview, application, candidate, job |
     | `interview.completed` | Interview marked complete | interview, application, candidate, job |
     | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
+    | `candidate.message_received` | The candidate sent a message (automatic replies do not count) | candidate |
+    | `task.due` | A task or follow-up fell due | candidate, application |
+    | `email.delivery_failed` | An email could not be delivered; at most once a day per candidate | candidate, application |
     | `interview_invitation.booked` | A candidate booked the time they were invited to choose | interview, application, candidate, job |
     | `interview_invitation.expired` | An invitation to book lapsed | application, candidate, job |
     | `interview_invitation.times_needed` | No time suits the candidate, or none is left | application, candidate, job |
@@ -489,6 +492,12 @@ The Automations page has three tabs:
   list and records who did it and when. A run that is retried on the current
   version leaves the list on its own.
 
+A run of an automation from an earlier version of the builder that is still
+unfinished three days after it started is ended without running its remaining
+steps, and appears on **Needs attention**. This mainly concerns runs that
+Harly 0.6 left waiting: nothing is sent to candidates when you upgrade. Retrying
+such a run runs it, so check the date before you do.
+
 Open a run to see its steps: what each one did, what it waits for, who can
 approve it, how many attempts it took and, when it failed, what to do about it.
 The same view is in the run history of each automation. Run views do not show
@@ -616,8 +625,7 @@ steps of a skipped run do not run either.
 
 ## Automation secrets
 
-Keep tokens and passwords for HTTP request steps in **Settings → Developers &
-API → Automation secrets**. Managing them needs `integrations:manage`.
+Keep tokens and passwords for HTTP request steps in **Settings → API & webhooks → Automation secrets**. Managing them needs `integrations:manage`.
 
 1. Choose **New secret**, give it a name such as `PARTNER_TOKEN`, and paste the
    value.
@@ -705,8 +713,12 @@ and `candidates:reject` for a rejection) and access to the job.
 
 **Move stage** emails the candidate the stage update when the move is forward
 and the destination stage has candidate updates on, the same rule as the REST
-API. A move into an offer stage stays quiet until an offer has been sent. It has
-no per-step switch; turn the stage's setting off to keep a workflow quiet. A
+API. A move into an offer stage stays quiet until an offer has been sent. The
+step's **Candidate email** can change that for one workflow: **Follow the stage
+rule** (the default, and what existing workflows do), **Send**, or **Do not
+send**. **Send** never goes above the rule: where it is **Never**, or the
+destination hires or withdraws, the step fails and nobody is moved. A move to a
+rejected stage is decided by `sendEmail` instead. A
 [stage email rule](/product/candidates-and-pipeline#stage-email-rule) applies to
 workflows too, and a **Set status** step that reopens with `sendEmail` fails,
 changing nothing, where the rule is **Never**. A workspace or job set to

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 
 import {
   db,
@@ -8,6 +8,7 @@ import {
   jobHiringTeam,
   scorecards,
   workspaceSettings,
+  notifications,
 } from "@harly/db";
 
 import { createInterviewFixture, type InterviewFixture } from "@/features/interviews/test-fixture";
@@ -139,6 +140,36 @@ describe.skipIf(!runPipelineIntegration)("interview feedback (database)", () => 
         ),
       );
     expect(request).toEqual({ status: "submitted", scorecardId: card.id });
+  });
+
+  it("says once that all feedback is in, and names nobody when names are hidden", async () => {
+    const third = await interview();
+    await db.insert(interviewFeedbackRequests).values(
+      [lead, panelist].map((userId) => ({ workspaceId: fx.workspaceId, interviewId: third, userId, dueAt: new Date() })),
+    );
+    const told = () =>
+      db
+        .select({ title: notifications.title, metadata: notifications.metadata, key: notifications.dedupeKey })
+        .from(notifications)
+        .where(and(eq(notifications.workspaceId, fx.workspaceId), eq(notifications.type, "feedback_all_submitted"), like(notifications.dedupeKey, `feedback-all:${third}%`)));
+    await db
+      .insert(workspaceSettings)
+      .values({ organizationId: fx.workspaceId, aiResumeAnonymization: true })
+      .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { aiResumeAnonymization: true } });
+    try {
+      await give(lead, { interviewId: third });
+      expect(await told()).toEqual([]);
+      await give(panelist, { interviewId: third });
+      const first = await told();
+      expect(first.length).toBeGreaterThan(0);
+      expect(first[0]!.metadata).toMatchObject({ copy: { key: "feedbackAllSubmittedHidden" } });
+      expect(JSON.stringify(first)).not.toContain("candidateName");
+      // Editing afterwards is not news.
+      await give(panelist, { interviewId: third, rating: "mixed" });
+      expect(await told()).toHaveLength(first.length);
+    } finally {
+      await db.update(workspaceSettings).set({ aiResumeAnonymization: false }).where(eq(workspaceSettings.organizationId, fx.workspaceId));
+    }
   });
 
   it("refuses an interview that belongs to another application or candidate", async () => {

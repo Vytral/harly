@@ -24,6 +24,7 @@ import {
 import { mayStillEmailMember, TEAM_EMAIL_KINDS } from "@/features/comms/team-email-access";
 import { unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
 import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
+import { announceDeliveryFailure } from "@/server/events/product-events";
 
 /**
  * Total claims a row may receive. Every claim increments `attempts`, so a
@@ -478,19 +479,26 @@ async function failSuppressed(
     payload: row.payload,
     actorId: row.actorId,
     lastError: suppressionNote(reason),
-  });
+  }, false);
   return false;
 }
 
-async function alertPermanentFailure(row: {
-  id: string;
-  workspaceId: string;
-  kind: string;
-  payload: unknown;
-  actorId: string | null;
-  lastError: string | null;
-}): Promise<void> {
+async function alertPermanentFailure(
+  row: {
+    id: string;
+    workspaceId: string;
+    kind: string;
+    payload: unknown;
+    actorId: string | null;
+    lastError: string | null;
+  },
+  /** False when nothing was sent because the address is suppressed: no new episode. */
+  attempted = true,
+): Promise<void> {
   if (OUTBOX_KINDS.get(row.kind)?.silentFailure) return;
+  if (attempted) {
+    await announceDeliveryFailure({ workspaceId: row.workspaceId, outboxId: row.id, problem: "failed" });
+  }
   const [recipient] = payloadRecipientEmails({ payload: row.payload } as OutboxRow);
   await notifyEmailDeliveryProblem({
     workspaceId: row.workspaceId,

@@ -1,3 +1,5 @@
+import { ASCII_ADDRESS, firstAddress } from "@/lib/text/email-spans";
+
 export type ResumeAutofillFields = {
   firstName?: string;
   lastName?: string;
@@ -22,7 +24,6 @@ type ExtractResumeAutofillFieldsInput = {
   referenceYear?: number;
 };
 
-const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const phonePattern = /\+?\d[\d\s().-]{7,}\d/;
 const urlPattern = /https?:\/\/[^\s)>,]+/gi;
 
@@ -95,7 +96,7 @@ function inferName(input: ExtractResumeAutofillFieldsInput) {
   const lines = input.text
     .split(/\r?\n/)
     .map((line) => cleanToken(line))
-    .filter((line) => line.length > 2 && !emailPattern.test(line));
+    .filter((line) => line.length > 2 && !firstAddress(line, ASCII_ADDRESS));
   const candidateLine =
     lines.find((line) => /^[A-Za-zÀ-ÿ' -]{3,80}$/.test(line)) ??
     cleanToken(input.fileName);
@@ -123,7 +124,7 @@ function inferLocation(text: string) {
     lines.find(
       (line) =>
         /,\s*[A-Za-zÀ-ÿ ]{2,}$/.test(line) &&
-        !emailPattern.test(line) &&
+        !firstAddress(line, ASCII_ADDRESS) &&
         !urlPattern.test(line),
     ) ?? undefined
   );
@@ -225,7 +226,7 @@ export function extractResumeAutofillFields(
 
   return {
     ...name,
-    email: input.text.match(emailPattern)?.[0],
+    email: firstAddress(input.text, ASCII_ADDRESS),
     phone: input.text.match(phonePattern)?.[0]?.trim(),
     location: inferLocation(input.text),
     linkedinUrl: urls.find((url) => url.includes("linkedin.com")),

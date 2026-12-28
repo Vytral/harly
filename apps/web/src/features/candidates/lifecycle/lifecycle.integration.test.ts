@@ -357,5 +357,65 @@ describe.skipIf(!runPipelineIntegration)("candidate lifecycle (database)", { tim
     expect(outcome.ok).toBe(true);
   });
 
+
+  it("takes the person out of the names of saved views, shared or private, and of nothing else", async () => {
+    const fx = await fixture();
+    for (const [remove, expected] of [
+      [anonymize, "anonymized"],
+      [erase, "erased"],
+    ] as const) {
+      const tag = word();
+      const email = `${tag}@example.test`;
+      const make = async () => {
+        const [person] = await db
+          .insert(t.candidates)
+          .values({
+            workspaceId: fx.workspaceId,
+            firstName: "Will",
+            lastName: `Hópe${tag}`,
+            email,
+            updatedAt: LONG_AGO,
+            deletedAt: expected === "erased" ? LONG_AGO : null,
+          })
+          .returning({ id: t.candidates.id });
+        await db.insert(t.applications).values({
+          workspaceId: fx.workspaceId,
+          candidateId: person!.id,
+          jobId: fx.jobId,
+          currentStageId: fx.stages.rejected!.id,
+          status: "rejected",
+          appliedAt: LONG_AGO,
+          updatedAt: LONG_AGO,
+        });
+        return person!.id;
+      };
+      const candidateId = await make();
+      const view = async (name: string, visibility: "private" | "workspace") => {
+        const [row] = await db
+          .insert(t.savedViews)
+          .values({ workspaceId: fx.workspaceId, userId: fx.userId, surface: "tasks", name, query: "", visibility })
+          .returning({ id: t.savedViews.id });
+        return row!.id;
+      };
+      const named = [
+        await view(`Call will hope${tag} today`, "private"),
+        await view(`HOPE${tag}, Will`, "workspace"),
+        await view(`Mail ${email}`, "private"),
+      ];
+      const others = [
+        await view(`Will ${tag} join?`, "private"),
+        await view(`Hope${tag} is all we will need`, "workspace"),
+        await view(`Mail x${email}`, "private"),
+      ];
+      await remove(fx, candidateId);
+      const names = async (ids: string[]) => {
+        const rows = await db.select().from(t.savedViews).where(inArray(t.savedViews.id, ids));
+        return ids.map((id) => rows.find((row) => row.id === id)!.name);
+      };
+      expect(await names(named), expected).toEqual(["Call Redacted today", "Redacted", "Mail Redacted"]);
+      expect(await names(others), expected).toEqual([`Will ${tag} join?`, `Hope${tag} is all we will need`, `Mail x${email}`]);
+      await db.delete(t.savedViews).where(inArray(t.savedViews.id, [...named, ...others]));
+    }
+  });
 });
 

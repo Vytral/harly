@@ -17,10 +17,7 @@ import {
   workflowDocumentTemplates,
 } from "@harly/db";
 
-import {
-  requireApplicationPermission,
-  requireOfferPermission,
-} from "@/features/workspaces/permissions-server";
+import { can, requireApplicationPermission, requireOfferPermission } from "@/features/workspaces/permissions-server";
 import { resolveDocumentAccessInScope } from "@/features/documents/scope-access";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
@@ -902,6 +899,8 @@ export type OfferFormDefaults = {
   /** Today (`yyyy-mm-dd`) in that timezone, the earliest respond-by day. */
   today: string;
   requiresApproval: boolean;
+  /** Whether the person offering may also write the decision down. */
+  canRecordDecision: boolean;
   templates: Array<{ id: string; name: string }>;
   /** Closed offers of this application a new offer can replace. */
   supersedable: Array<{ id: string; title: string; status: string }>;
@@ -986,6 +985,7 @@ export async function getOfferFormDefaults(
     timeZone,
     today: calendarDayInTimeZone(new Date(), timeZone),
     requiresApproval,
+    canRecordDecision: await can("candidates:move"),
     templates,
     supersedable: closed,
   };

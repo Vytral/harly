@@ -146,6 +146,18 @@ job.
 | Request data export | Privacy controls |
 | Request account deletion | Privacy controls |
 
+## Language
+
+Candidates choose their language in the portal's header, under the sign-in form
+and on the pages opened from a personal link: booking, signing, job alerts and
+the links in Harly's emails. The choice is remembered in that browser. When the
+page says who the person is, because they are signed in or the link is theirs,
+it is also saved on their record, and emails to them are written in it.
+
+It is separate from the dashboard's language: choosing one never changes what
+your team sees, also in the same browser. Career pages stay in the language you
+set for the career site.
+
 ## Preparing for an interview
 
 **Prepare** on an upcoming interview opens a page for that interview alone: the
@@ -166,7 +178,7 @@ belongs to can open the page.
 
 ## Accommodation contact
 
-Under **Settings → Hiring → Accommodation contact** (permission to edit
+Under **Settings → Hiring process → Accommodation contact** (permission to edit
 settings), give candidates a short text and, at most, one email address, phone
 number or `https://` web page. It appears as **Need an adjustment?** on the
 interview page and under the accommodation notice of the application form. It
@@ -229,6 +241,10 @@ write or set something, so upgrading changes neither.
   time (days)** in **Settings → Candidate portal**. The date counts calendar
   days from when the candidate's current step began, in their time zone. The
   stage time limit (SLA) is internal and never shown.
+
+The same promise is written in the confirmation email and under the success
+message of the application form, with or without the portal: "usually replies
+within N days", for the job's first stage.
 
 The stage editor previews what a candidate entering the stage today would read.
 
@@ -325,10 +341,23 @@ The candidate can give a reason and a note, both optional. When they confirm:
 - automation runs started before the withdrawal skip any step that would reach
   the candidate or move the application. Runs started by the withdrawal itself,
   and anything that happens afterwards, run as usual;
+- document requests still waiting on the candidate are closed: one they had not
+  answered is cancelled, with the usual portal notice, and one you had sent back
+  is waived. A file they already sent stays for your team to review;
 - the application owner and interviewers, or the job's hiring team, are told.
 
 The candidate cannot undo it. Your team can reopen the application, and the
 candidate can apply to the job again.
+
+The confirmation email also carries a **Withdraw this application** link, with
+or without the portal. Opening it only shows what will happen; the button
+withdraws. The link works once, for 60 days, and stops working if the
+candidate's address changes, their record is merged or anonymized, or they set a
+portal password. A reason or a note can only be given in the portal. No link is
+sent if you turned the confirmation email off.
+
+Document requests close the same way when your team marks an application as
+withdrawn. Reopening the application does not reopen them.
 
 It is not offered once an application is hired, rejected or withdrawn, or after
 an offer was accepted. It is refused while the candidate's signature on an offer
@@ -390,7 +419,7 @@ A hired candidate sees a welcome message. Harly can also send an optional
 ## Privacy controls for candidates
 
 The portal exposes the privacy controls you have configured in
-**Settings → Legal**. Candidates can download a copy of their data at once, or
+**Settings → Privacy & legal**. Candidates can download a copy of their data at once, or
 request deletion, which your team receives and must process according to your
 privacy policy. The download leaves out what your team wrote for itself, such as
 notes, tags and internal mail, so it is not a complete answer to a formal access

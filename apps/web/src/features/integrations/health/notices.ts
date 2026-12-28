@@ -12,6 +12,7 @@ import { getIntegrationStatuses } from "@/features/workspaces/integrations-regis
 import { INTEGRATION_PROVIDERS } from "@/features/integrations/providers";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
+import { announceIntegrationState } from "@/server/events/product-events";
 import { isDemoMode } from "@harly/config";
 
 import { NOTICE, noticeIsDue } from "./episodes";
@@ -125,6 +126,12 @@ export async function notifyIntegrationProblems(workspaceId: string, now = new D
       return sent;
     });
     for (const { key, state } of announced) {
+      await announceIntegrationState(workspaceId, {
+        integration: key,
+        from: "connected",
+        to: state,
+        reason: state === "needs_reconnect" ? "auth" : "failing",
+      });
       await logAuditEvent({
         workspaceId,
         action: `integration.${key}.attention`,

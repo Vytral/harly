@@ -17,7 +17,9 @@ import {
   getRolePolicy,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
-import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
+import { runsOnWorkers } from "@/lib/ai/official-endpoints";
+import { getProvider } from "@/lib/ai/providers";
 import { toolsForProvider } from "@/lib/ai/provider-tools";
 import { buildHarlyTools } from "@/lib/ai/agent";
 import {
@@ -442,6 +444,19 @@ export async function POST(req: Request) {
     );
   }
   if (!config) {
+    // A configuration saved where it worked, on a deployment where it cannot.
+    const status = runsOnWorkers() ? await getWorkspaceAiStatus(context.organization.id) : null;
+    if (status?.unavailableHere && status.provider) {
+      const t = await getTranslations("server.workspaces.aiSettingsActions");
+      const label = getProvider(status.provider)?.label ?? status.provider;
+      return Response.json(
+        {
+          error: t(status.unavailableHere === "provider" ? "workersProviderUnavailable" : "workersEndpointUnavailable", { label }),
+          reason: "unavailable_on_workers",
+        },
+        { status: 400 },
+      );
+    }
     return Response.json(
       {
         error: "AI is not configured for this workspace.",

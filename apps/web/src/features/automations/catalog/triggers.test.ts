@@ -30,10 +30,12 @@ describe("triggers added after the split", () => {
   it("are the emitted events, except those with nothing left to act on", () => {
     expect([...added].sort()).toEqual([
       "application.owner_changed",
+      "candidate.message_received",
       "candidate.note_added",
       "candidate.referred",
       "candidate.tag_added",
       "candidate.tag_removed",
+      "email.delivery_failed",
       "interview.no_show",
       "interview_invitation.booked",
       "interview_invitation.expired",
@@ -45,6 +47,7 @@ describe("triggers added after the split", () => {
       "offer.sent",
       "offer.withdrawn",
       "task.created",
+      "task.due",
       "task.updated",
     ]);
     expect(WORKFLOW_EVENTS).not.toContain("task.deleted");

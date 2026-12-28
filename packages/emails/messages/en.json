@@ -95,7 +95,9 @@
     "thanks": "Thanks for taking the time — we appreciate it.",
     "application": "Review your application",
     "profile": "Complete your profile",
-    "jobs": "See other open roles"
+    "jobs": "See other open roles",
+    "withdraw": "Withdraw this application",
+    "replyWithin": "{company} usually replies within {days, plural, one {# day} other {# days}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} applied for {job}",
@@ -402,6 +404,7 @@
       "interview_invitation_expired": "Booking link expired unused",
       "interview_effects_failed": "Interview setup failed",
       "interview_calendar_unreadable": "Calendar feed cannot be read",
+      "interview_interviewer_unavailable": "An interviewer is no longer available",
       "update": "Update",
       "automation_team_notice": "A notice from an automation",
       "automation_failing": "An automation keeps failing",
@@ -409,7 +412,10 @@
       "automation_approval_requested": "An automation is waiting for your approval",
       "automation_approval_expiring": "An automation approval expires soon",
       "integration_needs_reconnect": "An integration needs attention",
-      "candidate_request": "Asked about their offer"
+      "candidate_request": "Asked about their offer",
+      "import_ready_to_review": "Import ready to review",
+      "evaluation_run_finished": "Evaluation finished",
+      "feedback_all_submitted": "All feedback is in"
     }
   },
   "interviewInvitationReminder": {

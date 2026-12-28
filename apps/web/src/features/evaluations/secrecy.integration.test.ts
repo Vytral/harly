@@ -301,14 +301,14 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
   it("the career page, structured data and every REST and public route", { timeout: 60_000 }, async () => {
     actAs(reader, reader);
     const [job] = await db.select().from(jobs).where(eq(jobs.id, ids.jobId));
-    const keyFor = async (createdById: string, type: "secret" | "publishable") => {
+    const keyFor = async (createdById: string, type: "secret" | "publishable", without?: string) => {
       const { raw, ...key } = generateApiKey({ type, environment: "test" });
       const { API_SCOPES, PUBLISHABLE_SCOPES } = await import("@harly/api");
       await db.insert(apiKeys).values({
         workspaceId: fx.workspaceId,
         name: type,
         ...key,
-        scopes: [...(type === "secret" ? API_SCOPES : PUBLISHABLE_SCOPES)],
+        scopes: [...(type === "secret" ? API_SCOPES : PUBLISHABLE_SCOPES)].filter((scope) => scope !== without),
         createdById,
       } as typeof apiKeys.$inferInsert);
       return raw;
@@ -318,6 +318,8 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
       publishable: await keyFor(fx.userId, "publishable"),
       // An integration of the owner's: its payloads leave Harly.
       owner: await keyFor(fx.userId, "secret"),
+      // The same without the scope that reads criteria.
+      ownerWithoutJobs: await keyFor(fx.userId, "secret", "jobs:read"),
     };
     const params: Record<string, Record<string, string>> = {
       jobs: { id: ids.jobId, slug: jobSlug },
@@ -341,7 +343,8 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
       const url = `https://ci.example.invalid/${name.replace(/\[(\w+)\]/g, (_m, key) => values[key] ?? randomUUID())}?workspace=${workspaceSlug}`;
       for (const [caller, raw] of Object.entries(callers)) {
         // The owner's key may read the criteria where that is what it asks for.
-        if (caller === "owner" && name.includes("criteria")) continue;
+        // An application's evaluation shows them too, to a key that asks with `jobs:read`.
+        if (caller === "owner" && (name.includes("criteria") || name.endsWith("/evaluation"))) continue;
         const context = {
           params: Promise.resolve(
             Object.fromEntries(

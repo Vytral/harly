@@ -9,10 +9,7 @@ import { MobileTabBar } from "@/components/dashboard/MobileTabBar";
 import { PageTitleProvider } from "@/components/dashboard/PageTitleContext";
 import { StickyBarProvider } from "@/components/dashboard/StickyBarContext";
 import { ShellPageHeading } from "@/components/dashboard/ShellPageHeading";
-import {
-  getUnreadNotificationCount,
-  listNotifications,
-} from "@/features/notifications/data";
+import { readShellFeed } from "@/features/notifications/shell-feed";
 import { getUnreadInboxThreadCount } from "@/features/mailbox/data";
 import { parseReleaseVersion } from "@/features/updates/release-version";
 import { isDemoMode } from "@harly/config";
@@ -72,12 +69,7 @@ export default async function DashboardLayout({
   }
   // The frame waits for who is looking, what they may open and the branding.
   // Counts, the bell and the profile link stream in after it.
-  const feed = secondary(
-    "notifications",
-    Promise.all([listNotifications(8), getUnreadNotificationCount()]).then(
-      ([items, unread]) => ({ items, unread }),
-    ),
-  );
+  const feed = secondary("notifications", readShellFeed(8));
   const inboxCount = secondary("inbox count", getUnreadInboxThreadCount());
   const taskDueCount = secondary("task count", getMyTasksDueCount());
   const username = secondary(

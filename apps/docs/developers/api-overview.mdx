@@ -31,7 +31,7 @@ pnpm generate:openapi
 
 ## Authenticate
 
-Create a key from **Settings → Developers → API keys**, copy the raw value
+Create a key from **Settings → API & webhooks → API keys**, copy the raw value
 once, and send it as a bearer token:
 
 ```bash
@@ -203,6 +203,15 @@ These answer for the member who created the key, as their screens do.
   (`applications:read` and `scorecards:read`). Decisions are recorded in Harly.
 
 Bulk changes are not offered over the API or MCP.
+
+## Imports and evaluations
+
+- `GET /imports` and `/imports/{id}` (`activity:read`) show where each import
+  stands, in counts and codes. Starting one is done in Harly.
+- `GET /applications/{id}/evaluation` (`applications:read` and
+  `scorecards:read`) shows the evaluation as the application's screen does.
+  Private criteria also need `jobs:read`. Running evaluations is done in Harly.
+- The candidate object carries `availability` and `talentConsentExpiresAt`.
 
 ## Try it
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
 import {
   db,
@@ -22,6 +22,7 @@ import { getRolePolicy } from "@/features/workspaces/member-permissions";
 import { createLogger } from "@/lib/logger";
 
 import { parseGraph } from "../definition/schema-v2";
+import { RUN_EXPIRED_CODE } from "../legacy-expiry";
 import { effectiveApprovalPolicy } from "./approval-policy";
 import { actorCanActOnRecords } from "./workflow-permissions";
 
@@ -127,7 +128,15 @@ export async function evaluateWorkflowHealth(
       const failures = await tx
         .select({ id: workflowRuns.id })
         .from(workflowRuns)
-        .where(and(ofWorkflow, inArray(workflowRuns.status, [...FAILED]), gt(workflowRuns.finishedAt, since)))
+        .where(
+          and(
+            ofWorkflow,
+            inArray(workflowRuns.status, [...FAILED]),
+            gt(workflowRuns.finishedAt, since),
+            // Runs ended for their age say nothing about the automation today.
+            or(isNull(workflowRuns.error), ne(workflowRuns.error, RUN_EXPIRED_CODE)),
+          ),
+        )
         .limit(definition.circuitBreakerThreshold);
       if (failures.length >= definition.circuitBreakerThreshold) {
         const people = await managers(workspaceId, database);

@@ -2,7 +2,7 @@
 
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -19,48 +19,14 @@ import {
   canCancelRequest,
   canReviewRequest,
   canWaiveRequest,
-  requestStatusesBefore,
 } from "./requests-shared";
 import { associationTargetsInScope } from "./scope-access";
-import { reconcileDocumentRequestPackage } from "./requests-service";
+import { closeRequestInTx, logRequestActivity, reconcileDocumentRequestPackage } from "./requests-service";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
 
 const log = createLogger("document-requests");
 
 type ServerTranslator = Awaited<ReturnType<typeof getTranslations>>;
-type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-type RequestActivity =
-  | "document.request_accepted"
-  | "document.request_declined"
-  | "document.request_waived"
-  | "document.request_cancelled";
-
-/** Audit trail for a recruiter's decision on one request, on the candidate's timeline. */
-async function logRequestActivity(
-  tx: DatabaseTransaction,
-  input: {
-    workspaceId: string;
-    actorId: string;
-    type: RequestActivity;
-    request: { id: string; candidateId: string; applicationId: string; title: string };
-    note?: string | null;
-  },
-) {
-  await tx.insert(activityEvents).values({
-    workspaceId: input.workspaceId,
-    actorId: input.actorId,
-    entityType: "candidate",
-    entityId: input.request.candidateId,
-    type: input.type,
-    metadata: {
-      requestId: input.request.id,
-      applicationId: input.request.applicationId,
-      title: input.request.title,
-      ...(input.note ? { note: input.note } : {}),
-    },
-  });
-}
 
 export type DocumentRequestActionResult = { ok: boolean; error?: string };
 
@@ -309,39 +275,14 @@ export async function waiveDocumentRequest(input: {
   }
   if (!canWaiveRequest(target.status)) return { ok: false, error: t("cannotWaive") };
 
-  const updated = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .update(documentRequests)
-      .set({
-        status: "waived",
-        reviewedById: context.user.id,
-        reviewedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(documentRequests.workspaceId, context.organization.id),
-          eq(documentRequests.id, parsed.data.requestId),
-          inArray(documentRequests.status, requestStatusesBefore("waived")),
-        ),
-      )
-      .returning({
-        id: documentRequests.id,
-        title: documentRequests.title,
-        candidateId: documentRequests.candidateId,
-        applicationId: documentRequests.applicationId,
-        packageId: documentRequests.packageId,
-      });
-    if (!row) return null;
-    if (row.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: row.packageId });
-    await logRequestActivity(tx, {
+  const updated = await db.transaction((tx) =>
+    closeRequestInTx(tx, {
       workspaceId: context.organization.id,
+      requestId: parsed.data.requestId,
+      to: "waived",
       actorId: context.user.id,
-      type: "document.request_waived",
-      request: row,
-    });
-    return row;
-  });
+    }),
+  );
   // The request changed state between the read and the guarded update.
   if (!updated) return { ok: false, error: t("cannotWaive") };
 
@@ -391,42 +332,14 @@ export async function cancelDocumentRequest(input: {
   }
   if (!canCancelRequest(request.status)) return { ok: false, error: t("cannotCancel") };
 
-  const cancelled = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .update(documentRequests)
-      .set({
-        status: "cancelled",
-        reviewedById: context.user.id,
-        reviewedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(documentRequests.workspaceId, context.organization.id),
-          eq(documentRequests.id, parsed.data.requestId),
-          inArray(documentRequests.status, requestStatusesBefore("cancelled")),
-        ),
-      )
-      .returning({ id: documentRequests.id, title: documentRequests.title });
-    if (!row) return false;
-    if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: request.packageId });
-    await logRequestActivity(tx, {
+  const cancelled = await db.transaction((tx) =>
+    closeRequestInTx(tx, {
       workspaceId: context.organization.id,
+      requestId: parsed.data.requestId,
+      to: "cancelled",
       actorId: context.user.id,
-      type: "document.request_cancelled",
-      request: { id: row.id, title: row.title, candidateId: request.candidateId, applicationId: request.applicationId },
-    });
-    await createLocalizedPortalNotification({
-      database: tx,
-      workspaceId: context.organization.id,
-      candidateId: request.candidateId,
-      type: "document_cancelled",
-      params: { title: row.title },
-      href: `/portal/applications/${request.applicationId}`,
-      metadata: { requestId: row.id, applicationId: request.applicationId },
-    });
-    return true;
-  });
+    }),
+  );
   if (!cancelled) return { ok: false, error: t("cannotCancel") };
 
   log.info({ requestId: parsed.data.requestId }, "document request cancelled");

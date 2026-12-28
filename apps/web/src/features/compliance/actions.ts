@@ -25,6 +25,7 @@ import {
   readHiringComplianceSettings,
   type HiringComplianceSettings,
 } from "./config";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export type ComplianceSettingsResult = { ok: boolean; error?: string };
 
@@ -95,7 +96,7 @@ export async function saveHiringComplianceSettingsAction(
     },
   });
 
-  revalidatePath("/settings/hiring");
+  revalidatePath("/settings/legal");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };
 }
@@ -142,7 +143,7 @@ export async function saveAccommodationContactAction(
     severity: "info",
     metadata: { text: Boolean(text), channel },
   });
-  revalidatePath("/settings/hiring");
+  revalidatePath("/settings/legal");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };
 }
@@ -155,7 +156,7 @@ export async function draftAiNoticeAction(): Promise<string> {
   const context = await requirePermission("settings:edit");
   const t = await getTranslations("features.compliance.aiNotice");
   const status = await getWorkspaceAiStatus(context.organization.id);
-  const usesAi = status.enabled && status.hasApiKey && status.encryptionReady && status.provider;
+  const usesAi = isAiUsable(status) && status.provider;
   return aiNoticeSentences({
     company: context.organization.name,
     provider: usesAi ? (AI_PROVIDERS.find((entry) => entry.id === status.provider)?.label ?? status.provider) : null,

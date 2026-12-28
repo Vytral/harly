@@ -10,6 +10,7 @@ import {
   scimTokens,
   session,
   user,
+  eraseMemberCalendarData,
 } from "@harly/db";
 import { logAuditEvent } from "@/lib/audit-log";
 
@@ -526,6 +527,7 @@ export async function upsertScimUser(
         updatedAt: new Date(),
         ...(input.roles && role && !isOwnerRole(existing.role) ? { role } : {}),
       }).where(eq(member.id, existing.memberId));
+      if (active !== "active") await eraseMemberCalendarData(tx, workspaceId, existing.userId);
       return existing.memberId;
     }
 
@@ -573,6 +575,7 @@ export async function deactivateScimUser(workspaceId: string, id: string, baseUr
   assertScimMayModifyMember(row, { active: false }, row.email.toLowerCase());
   await db.update(member).set({ status: "inactive", updatedAt: new Date() }).where(eq(member.id, id));
   await db.delete(session).where(eq(session.userId, row.userId));
+  await eraseMemberCalendarData(db, workspaceId, row.userId);
   await logAuditEvent({
     workspaceId,
     actorEmail: "scim-provisioning",

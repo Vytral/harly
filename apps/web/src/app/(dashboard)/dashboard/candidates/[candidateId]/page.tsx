@@ -1,3 +1,4 @@
+import { UNREADABLE } from "@/lib/resume/reading-status";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -58,6 +59,7 @@ import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import type { Metadata } from "next";
 import { recordTitle } from "@/lib/page-title";
 import { getCandidateTitleName } from "@/features/candidates/page-title";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -224,7 +226,7 @@ export default async function CandidateDetailPage({
   });
 
   const aiConfigured =
-    aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady;
+    isAiUsable(aiStatus);
   const serializedActivity = activity.map((event) => ({
     ...event,
     createdAt: event.createdAt.toISOString(),
@@ -530,6 +532,7 @@ export default async function CandidateDetailPage({
                 ...file,
                 parsedSkills: Array.isArray(file.parsedSkills) ? file.parsedSkills : [],
                 parsedAt: file.parsedAt?.toISOString() ?? null,
+                unreadable: file.readingStatus === UNREADABLE,
                 createdAt: file.createdAt.toISOString(),
               }))}
               relatedDocuments={relatedDocuments}

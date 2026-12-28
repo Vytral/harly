@@ -110,8 +110,9 @@ export const NOTIFICATION_KINDS = {
       "evaluation_run.completed",
       "webhook.received",
       "criteria.published",
+      "feedback_all_submitted",
     ],
-    planned: ["feedback_all_submitted"],
+    planned: ["candidate.merged", "candidate.talent_consent_changed"],
   }),
   "interview.invite": kind({
     category: "interviews",
@@ -143,6 +144,7 @@ export const NOTIFICATION_KINDS = {
       "interview.invitation_expired",
       "interview.effects_failed",
       "interview.calendar_unreadable",
+      "interview.interviewer_unavailable",
     ],
     planned: ["interview_invitation.created", "interview_invitation.expired"],
   }),
@@ -177,7 +179,7 @@ export const NOTIFICATION_KINDS = {
       "candidate.resume_updated",
       "candidate.request",
     ],
-    planned: [
+    planned: ["candidate.message_received", "candidate.request_created", "candidate.request_decided", 
       "candidate_review_requested",
     ],
   }),
@@ -195,6 +197,7 @@ export const NOTIFICATION_KINDS = {
       "automation.approval_requested",
       "automation.approval_expiring",
     ],
+    planned: ["job.approval_decided", "offer.approval_decided"],
   }),
   documents_offers: kind({
     category: "documents_offers",
@@ -216,6 +219,7 @@ export const NOTIFICATION_KINDS = {
       "document.signature_changed",
       "document.signature_voided",
     ],
+    planned: ["document_request.completed"],
   }),
   system: kind({
     category: "delivery_privacy",
@@ -232,15 +236,20 @@ export const NOTIFICATION_KINDS = {
       "automation.failing",
     ],
     inAppLocked: true,
+    planned: ["automation.paused", "automation.run_failed", "email.delivery_failed", "integration.state_changed"],
   }),
   /** The result of something one person started. */
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
-    types: ["bulk.completed", "bulk.stopped", "import.finished", "automation.needs_reconciliation"],
-    planned: [
-      "evaluation_run_finished",
+    planned: ["import.completed", "import.undone"],
+    types: [
+      "bulk.completed",
+      "bulk.stopped",
+      "import.finished",
       "import.ready_to_review",
+      "automation.needs_reconciliation",
+      "evaluation_run_finished",
     ],
   }),
   /** "Notify the team" steps: a notice to the people the workflow names. */

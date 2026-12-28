@@ -182,7 +182,7 @@ export function JobComplianceFields({
       <p className="text-xs text-muted-foreground">
         {t.rich("settingsLink", {
           link: (chunks) => (
-            <Link href="/settings/hiring" className="font-medium text-near-ink underline underline-offset-2">
+            <Link href="/settings/legal#hiring-notices" className="font-medium text-near-ink underline underline-offset-2">
               {chunks}
             </Link>
           ),

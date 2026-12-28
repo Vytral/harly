@@ -42,6 +42,7 @@ const ALLOWLIST = new Map([
     .map((name) => [name, "Cloudflare runtime binding rather than a dotenv setting"]),
   // Build-time, test-only or developer-tooling variables.
   ["HARLY_DISABLE_WEBPACK_BUILD_WORKER", "build-only"],
+  ["HARLY_BUILD_HEAP_REPORT", "set by check-build-memory.mjs for the build it starts"],
   ["HARLY_WORKERS_BASELINE", "Worker size check only"],
   ["HARLY_WORKERS_MIN_HEADROOM_KIB", "Worker size check only, set by CI"],
   ["NEXT_PUBLIC_HARLY_VERSION", "build-time fallback; HARLY_VERSION is the runtime setting"],
@@ -60,7 +61,8 @@ const SKIPPED_DIRECTORIES = new Set([
   "node_modules", ".next", ".open-next", ".wrangler", ".turbo", ".git", "dist", "build", "coverage",
   "test", "tests", "__tests__", "e2e", "test-support",
 ]);
-const SKIPPED_PATHS = new Set(["apps/docs", "docs"]);
+// apps/web/reader is build output (the bundled file reader).
+const SKIPPED_PATHS = new Set(["apps/docs", "docs", "apps/web/reader"]);
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|tsx)$/;
 const TEST_FILE = /\.(?:test|spec)\.|\.d\.ts$|\.integration\./;
 

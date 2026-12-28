@@ -16,6 +16,7 @@ export type RunProblem =
   | "confirmedFailed"
   | "unknownOutcome"
   | "unreadable"
+  | "expired"
   | "other";
 
 const BY_CODE: Record<string, RunProblem> = {
@@ -28,6 +29,7 @@ const BY_CODE: Record<string, RunProblem> = {
   DOCUMENT_TEMPLATE_NOT_FOUND: "setup",
   UNKNOWN_ACTION_TOOL_VERSION: "unknownStep",
   WORKFLOW_DEFINITION_UNREADABLE: "unreadable",
+  RUN_EXPIRED: "expired",
   RECIPIENT_NOT_ALLOWED: "recipient",
   RECIPIENT_REQUIRED: "recipient",
   ALERT_RECIPIENT_NOT_FOUND: "recipient",

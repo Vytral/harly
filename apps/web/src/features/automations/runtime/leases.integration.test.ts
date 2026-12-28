@@ -947,6 +947,10 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       },
     ]);
 
+    // Runs that failed in earlier cases reported it; this case counts only what it seeds.
+    await client!.db
+      .delete(domainEventOutbox)
+      .where(and(eq(domainEventOutbox.workspaceId, workspaceId), inArray(domainEventOutbox.eventName, ["automation.run_failed", "automation.paused"])));
     expect(
       await pruneDomainEventOutbox({
         retentionDays: 0,

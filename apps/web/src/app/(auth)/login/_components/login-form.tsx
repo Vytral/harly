@@ -132,10 +132,11 @@ export function LoginForm({
 
     setPending("password");
     try {
+      // No callbackURL: the client would go there by itself, before a workspace
+      // is chosen, and this form's own navigation would then cancel that one.
       const result = await authClient.signIn.email({
         email: trimmedEmail,
         password,
-        callbackURL,
       });
 
       // Any failure — bad password, invite-only, demo guard — reads as a plain

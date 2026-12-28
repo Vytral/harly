@@ -4,6 +4,7 @@ import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "dri
 
 import { applications, candidates, db, jobs, tasks } from "@harly/db";
 import { notifyMany } from "@/features/comms/notify";
+import { announceTaskDue } from "@/server/events/product-events";
 
 import { followUpDaySql, ownerTodaySql } from "./follow-up-sql";
 
@@ -101,6 +102,7 @@ export async function notifyDueTasks(now = new Date()): Promise<DueReminderResul
       }),
     );
     notified += created;
+    for (const task of own) await announceTaskDue(workspaceId, task.id);
   }
 
   return { due: dueTasks.length, notified };

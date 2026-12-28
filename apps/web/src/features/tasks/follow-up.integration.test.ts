@@ -297,7 +297,8 @@ describe.skipIf(!runPipelineIntegration)("follow-ups", () => {
     ];
     expect(await candidateFacing()).toEqual([0, 0]);
     const events = await db.select().from(domainEventOutbox).where(eq(domainEventOutbox.workspaceId, fx.workspaceId));
-    expect(events.filter((event) => event.eventName.startsWith("task."))).toEqual([]);
+    // The reminders above report what fell due (`task.due`); closing and undoing report nothing.
+    expect(events.filter((event) => event.eventName.startsWith("task.") && event.eventName !== "task.due")).toEqual([]);
 
     await transition(applicationId, { kind: "reject", rejection: { reasonCode: "other", sendEmail: false } });
     expect((await task(followUp.id)).status).toBe("canceled");

@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 
+import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
+import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
+import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
+import { getWorkspaceContext } from "@/features/workspaces/context";
+
 import { HoldsAwaitingRetentionCard } from "@/features/documents/HoldsAwaitingRetentionCard";
 import {
   listHoldsAwaitingRetention,
@@ -30,18 +35,26 @@ export default async function LegalSettingsPage() {
   ]);
   if (!canEditSettings && !canManageDsar) redirect("/dashboard");
 
-  const [settings, requests, holds, removedHolds, followUp] = await Promise.all([
+  const { organization } = await getWorkspaceContext();
+  const [settings, requests, holds, removedHolds, followUp, compliance] = await Promise.all([
     canEditSettings ? getLegalSettingsData() : null,
     canManageDsar ? getDsarRequests() : [],
     listHoldsAwaitingRetention(),
     listHoldsOfRemovedDocuments(),
     canEditSettings ? getCandidateFollowUpSettings() : null,
+    canEditSettings ? getWorkspaceHiringCompliance(organization.id) : null,
   ]);
 
   return (
     <div className="space-y-6">
       {settings ? <LegalSettings settings={settings} /> : null}
       {followUp ? <CandidateFollowUpCard {...followUp} /> : null}
+      {compliance ? (
+        <>
+          <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
+          <HiringNoticesSettingsCard notices={compliance.notices} companyName={organization.name} />
+        </>
+      ) : null}
       <HoldsAwaitingRetentionCard holds={holds} />
       <RemovedDocumentHoldsCard holds={removedHolds} />
       {canManageDsar ? <DsarRequestsSection requests={requests} /> : null}

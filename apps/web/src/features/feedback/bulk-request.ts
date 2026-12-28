@@ -37,6 +37,7 @@ import {
 } from "@/features/search/scope";
 import { getTranslations } from "@/i18n/server";
 import { logAuditEvent } from "@/lib/audit-log";
+import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
 
 import { MAX_BULK_FEEDBACK } from "./shared";
 
@@ -234,6 +235,7 @@ export async function requestFeedbackBulk(
     .limit(1);
   const actorName = sender?.name ?? "A teammate";
 
+  const events: PersistedDomainEvent[] = [];
   const written = await db.transaction(async (tx) => {
     if (asked.length === 0) return [];
     // Locked in one order, so a decision cannot close one between check and ask.
@@ -289,6 +291,21 @@ export async function requestFeedbackBulk(
           dueAt: dueAt.toISOString(),
         },
       });
+      events.push(
+        await persistDomainEvent(tx, {
+          name: "feedback.requested",
+          workspaceId: actor.workspaceId,
+          actorId: actor.userId,
+          aggregateType: "application",
+          aggregateId: row.id,
+          payload: {
+            application: { id: row.id },
+            candidate: { id: row.candidateId },
+            reviewerIds: reviewers,
+            dueAt: dueAt.toISOString(),
+          },
+        }),
+      );
     }
 
     for (const [reviewerId, about] of perReviewer) {
@@ -330,6 +347,7 @@ export async function requestFeedbackBulk(
     }
     return open;
   });
+  await publishPersistedDomainEvents(events);
 
   for (const { row, reviewers } of written) {
     await logAuditEvent({

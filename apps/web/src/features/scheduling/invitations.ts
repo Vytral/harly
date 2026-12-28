@@ -1,8 +1,9 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, sql, gt, isNotNull, ne } from "drizzle-orm";
 
 import {
+  applicationStageHistory,
   applications,
   candidates,
   db,
@@ -24,11 +25,9 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { isUuid } from "@/lib/is-uuid";
 import {
   persistDomainEvent,
-  type PersistedDomainEvent,
-} from "@/server/events/emit";
+  type PersistedDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import { authorizeScheduling, checkedRules, SchedulingError, type SchedulingContext } from "./access";
-import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import { holdOfferedSlots, releaseHolds, SlotTakenError } from "./holds";
 import { queueInvitationEmail } from "./invitation-email";
@@ -196,6 +195,9 @@ async function email(invitation: InterviewInvitation, actorId: string, occurrenc
   });
 }
 
+const stillToBook = (state: InvitationStaffState) =>
+  state === "waiting" || state === "times_requested" || state === "on_hold" || state === "expired" || state === "closed";
+
 async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<InvitationView[]> {
   if (rows.length === 0) return [];
   const context = await db
@@ -237,6 +239,25 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
     ).map((row) => row.id),
   );
   const gone = await unavailablePeople(actor.workspaceId, rows);
+  const moved = new Set(
+    (
+      await db
+        .selectDistinct({ id: interviewInvitations.id })
+        .from(interviewInvitations)
+        .innerJoin(
+          applicationStageHistory,
+          and(
+            eq(applicationStageHistory.workspaceId, interviewInvitations.workspaceId),
+            eq(applicationStageHistory.applicationId, interviewInvitations.applicationId),
+            gt(applicationStageHistory.createdAt, interviewInvitations.createdAt),
+            // Entering the pipeline and reordering inside a stage are not moves.
+            isNotNull(applicationStageHistory.fromStageId),
+            ne(applicationStageHistory.fromStageId, applicationStageHistory.toStageId),
+          ),
+        )
+        .where(inArray(interviewInvitations.id, rows.map((row) => row.id)))
+    ).map((row) => row.id),
+  );
   return rows.flatMap((row) => {
     const found = byId.get(row.id);
     const rules = bookingRulesSchema.safeParse(row.rules);
@@ -272,6 +293,9 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
         offeredSlots: row.offeredSlots?.map((slot) => slot.start) ?? null,
         holdsTimes: live && holding.has(row.id),
         unavailablePeople: live && state !== "booked" ? (gone.get(row.id) ?? []) : [],
+        // Only while there is something to do about it.
+        movedSinceInvited: stillToBook(state) && moved.has(row.id),
+        jobClosed: stillToBook(state) && found.jobStatus === "closed",
         bookingUrl: live ? invitationUrl(row.id, row.tokenVersion) : null,
       },
     ];
@@ -426,7 +450,7 @@ export async function createInvitation(
 
   let emailSent: boolean | null = null;
   if (event) {
-    await publishInvitationEvents([event]);
+    await publishPersistedDomainEvents([event]);
     await audit(ctx, "interview_invitation.created", row.id);
     if (input.sendEmail ?? true) emailSent = await email(row, ctx.actorUserId, "sent");
   }
@@ -532,7 +556,7 @@ export async function revokeInvitation(
     return announce(tx, "interview_invitation.revoked", revoked, ctx.actorUserId);
   });
   if (event) {
-    await publishInvitationEvents([event]);
+    await publishPersistedDomainEvents([event]);
     await audit(ctx, "interview_invitation.revoked", current.id);
   }
   const view = await viewOf(actor, current.id);
