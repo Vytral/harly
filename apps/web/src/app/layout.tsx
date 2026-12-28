@@ -4,14 +4,15 @@ import { GeistMono } from "geist/font/mono";
 
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getMessages } from "next-intl/server";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CookiePanel } from "@/components/CookieConsentBanner";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { themeBootstrapScript } from "@/lib/theme-bootstrap";
+import clientNamespaces from "@/i18n/client-namespaces.json";
+import { pickMessages } from "@/i18n/pick";
 
 import "./globals.css";
 
@@ -63,6 +64,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
+  // Only what is drawn here; each part of the app adds its own (ClientMessages).
+  const messages = pickMessages(await getMessages(), clientNamespaces.base);
   return (
     <html
       lang={locale}
@@ -81,16 +84,14 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://lh3.googleusercontent.com" />
       </head>
       <body className="min-h-full">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
           >
-            <TooltipProvider delayDuration={200}>
-              <ConfirmProvider>{children}</ConfirmProvider>
-            </TooltipProvider>
+            <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
             <Toaster position="bottom-center" closeButton />
             <CookiePanel />
           </ThemeProvider>

@@ -37,16 +37,16 @@ function reviewKey(entry: ReviewEntry) {
 /** What was checked about the quote, also when it was withdrawn for not holding up. */
 function SupportNote({ support, shownQuote }: { support: CriterionSupport; shownQuote: string | null }) {
   const t = useTranslations("features.evaluationView");
-  const messages = useTranslations();
-  const reason = `features.evaluationSupport.reasons.${support.reason}`;
+  const tSupport = useTranslations("features.evaluationSupport");
+  const reason = `reasons.${support.reason}`;
   return (
     <div className="space-y-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
       {support.quote && !shownQuote ? (
-        <p>{messages("features.evaluationSupport.notCounted", { quote: support.quote })}</p>
+        <p>{tSupport("notCounted", { quote: support.quote })}</p>
       ) : null}
       <p>
         <span className="font-medium text-near-ink">{t(`support.${support.outcome}`)}</span>
-        {support.reason && messages.has(reason) ? ` ${messages(reason)}` : ""}
+        {support.reason && tSupport.has(reason) ? ` ${tSupport(reason)}` : ""}
       </p>
       {support.passage ? (
         <details>
