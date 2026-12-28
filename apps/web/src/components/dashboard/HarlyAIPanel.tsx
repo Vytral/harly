@@ -270,7 +270,7 @@ function unwrapJsonError(text: string): string {
 // router and stay styled as inline chips; external links open in a new tab.
 const MARKDOWN_COMPONENTS = {
   a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
-    const isInternal = href?.startsWith("/");
+    const isInternal = href?.startsWith("/") && !/^\/[\\/]/.test(href);
     if (isInternal) {
       return (
         <Link
