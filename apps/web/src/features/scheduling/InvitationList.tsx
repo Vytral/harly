@@ -134,6 +134,10 @@ export function InvitationList({
                       {t("peopleGone", { names: invitation.unavailablePeople.join(", ") })}
                     </p>
                   ) : null}
+                  {invitation.movedSinceInvited ? (
+                    <p className="text-sm text-danger-rust">{t("movedSinceInvited")}</p>
+                  ) : null}
+                  {invitation.jobClosed ? <p className="text-sm text-danger-rust">{t("jobClosed")}</p> : null}
                   {invitation.state === "on_hold" ? (
                     <p className="text-sm text-soft-ink">{t("onHoldNote")}</p>
                   ) : null}

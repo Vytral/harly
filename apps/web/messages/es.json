@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "calendario ilegible: pídele que comparta su disponibilidad con la cuenta conectada o que añada una dirección privada",
           "held_back": "no se ofrecen horas hasta que se pueda volver a leer el calendario"
         },
-        "calendarNotShared": "no comparte su calendario"
+        "calendarNotShared": "no comparte su calendario",
+        "movedSinceInvited": "Cambió de etapa desde que se envió esta invitación.",
+        "jobClosed": "El puesto está cerrado, así que este enlace no admite reservas."
       },
       "dialog": {
         "tabsLabel": "Cómo programar",

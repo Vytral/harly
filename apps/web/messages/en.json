@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "calendar not readable: ask them to share free/busy with the connected account or add a calendar feed",
           "held_back": "no times offered until the calendar can be read again"
         },
-        "calendarNotShared": "does not share their calendar"
+        "calendarNotShared": "does not share their calendar",
+        "movedSinceInvited": "Moved to another stage since this invitation was sent.",
+        "jobClosed": "The job is closed, so this link takes no booking."
       },
       "dialog": {
         "tabsLabel": "How to schedule",

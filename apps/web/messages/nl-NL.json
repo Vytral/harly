@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "agenda niet leesbaar: vraag om de beschikbaarheid te delen met het gekoppelde account of een agendafeed toe te voegen",
           "held_back": "geen tijden tot de agenda weer kan worden gelezen"
         },
-        "calendarNotShared": "deelt de agenda niet"
+        "calendarNotShared": "deelt de agenda niet",
+        "movedSinceInvited": "Sinds deze uitnodiging naar een andere fase verplaatst.",
+        "jobClosed": "De vacature is gesloten, dus via deze link kan niet worden geboekt."
       },
       "dialog": {
         "tabsLabel": "Manier van plannen",

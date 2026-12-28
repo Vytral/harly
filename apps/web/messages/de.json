@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
           "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
         },
-        "calendarNotShared": "gibt den Kalender nicht frei"
+        "calendarNotShared": "gibt den Kalender nicht frei",
+        "movedSinceInvited": "Seit dieser Einladung in eine andere Phase verschoben.",
+        "jobClosed": "Die Stelle ist geschlossen, über diesen Link kann nicht gebucht werden."
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",

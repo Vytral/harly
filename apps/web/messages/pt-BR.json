@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "agenda ilegível: peça que a pessoa compartilhe a disponibilidade com a conta conectada ou adicione um feed de agenda",
           "held_back": "nenhum horário até que a agenda possa ser lida novamente"
         },
-        "calendarNotShared": "não compartilha a agenda"
+        "calendarNotShared": "não compartilha a agenda",
+        "movedSinceInvited": "Mudou de etapa desde o envio deste convite.",
+        "jobClosed": "A vaga está fechada, então este link não aceita agendamentos."
       },
       "dialog": {
         "tabsLabel": "Como agendar",

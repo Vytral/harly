@@ -137,6 +137,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The communications log on a candidate can cancel a stage email that has not left, and says who cancelled it and when.
 - After a job is published without scoring criteria, its page asks what will be scored, and the job editor links to the criteria.
 - Rejecting one person or drafting an offer can record the decision and why, as from Compare. It is optional.
+- Interview invitations say when the person changed stage since they were invited, or the job closed.
 
 ### Changed
 

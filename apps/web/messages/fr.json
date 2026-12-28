@@ -13443,7 +13443,9 @@
           "harly_only_unreadable": "agenda illisible : demandez à la personne de partager ses disponibilités avec le compte connecté ou d’ajouter un flux d’agenda",
           "held_back": "aucun créneau tant que l’agenda reste illisible"
         },
-        "calendarNotShared": "ne partage pas son agenda"
+        "calendarNotShared": "ne partage pas son agenda",
+        "movedSinceInvited": "A changé d’étape depuis l’envoi de cette invitation.",
+        "jobClosed": "Le poste est fermé : ce lien ne permet plus de réserver."
       },
       "dialog": {
         "tabsLabel": "Mode de planification",
