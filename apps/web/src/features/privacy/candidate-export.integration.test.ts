@@ -73,6 +73,8 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       { direction: "inbound", from: `Casey <${theirs.toUpperCase()}>`, to: ["team@example.test"], text: "I can come on Monday" },
       { direction: "inbound", from: "before@example.test", to: ["team@example.test"], text: "From my old address" },
       { direction: "outbound", from: "team@example.test", to: [`Casey <${theirs}>`], text: "See you on Monday" },
+      // A recruiter writes to them from an own mailbox, with the shared inbox in copy.
+      { direction: "inbound", from: "recruiter@example.test", to: [`Casey <${theirs}>`], text: "I look forward to meeting you" },
       // A colleague answers a forwarded message, and the team writes to each other in the same thread.
       { direction: "inbound", from: `${INTERNAL}-colleague@example.test`, to: ["team@example.test"], text: `${INTERNAL} not convinced`, attachment: `${INTERNAL}-notes.pdf` },
       { direction: "outbound", from: "team@example.test", to: [`${INTERNAL}-lead@example.test`], text: `${INTERNAL} what do you think?`, attachment: `${INTERNAL}-comparison.xlsx` },
@@ -146,6 +148,7 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     expect(messages.map((message) => message.textBody).sort()).toEqual([
       "From my old address",
       "I can come on Monday",
+      "I look forward to meeting you",
       "See you on Monday",
     ]);
   });
@@ -251,6 +254,37 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     const data = (await buildCandidateDataExport({ candidateId: person!.id, workspaceId: fx.workspaceId }))!;
 
     expect(data).toMatchObject({ files: [], filesNotIncluded: 1 });
+  });
+
+  it("leaves out what a teammate attached, also after their account is gone", async () => {
+    const id = `gone-${randomUUID()}`;
+    await db.insert(user).values({ id, name: "Gone", email: `${id}@example.test`, createdAt: new Date(), updatedAt: new Date() });
+    const person = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const file = (fileName: string, uploadedById: string | null) => ({
+      workspaceId: fx.workspaceId,
+      candidateId: person.candidateId,
+      fileName,
+      fileUrl: `/uploads/${person.candidateId}/${fileName}`,
+      fileType: "application/pdf",
+      fileSize: 10,
+      uploadedById,
+    });
+    const attached = file(`${INTERNAL}-reference.pdf`, id);
+    await db.insert(candidateFiles).values([file("sent-by-them.pdf", null), attached]);
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      actorId: id,
+      entityType: "candidate",
+      entityId: person.candidateId,
+      type: "file.uploaded",
+      metadata: { fileName: attached.fileName, fileUrl: attached.fileUrl },
+    });
+    await db.delete(user).where(eq(user.id, id));
+
+    const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;
+
+    expect((data.files as { fileName: string }[]).map((row) => row.fileName)).toEqual(["sent-by-them.pdf"]);
+    expect(data.filesNotIncluded).toBe(1);
   });
 
   describe("an address that is the team's", () => {
