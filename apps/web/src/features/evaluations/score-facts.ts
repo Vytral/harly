@@ -14,7 +14,7 @@ import {
 } from "@harly/db";
 
 import { projectReviewed, type ReviewRow } from "@/lib/evaluation/review-model";
-import { coverageOf, UNREVIEWED, type ScoreFacts } from "@/lib/evaluation/score-facts";
+import { coverageOf, MATERIAL_CHANGED, UNREVIEWED, type ScoreFacts } from "@/lib/evaluation/score-facts";
 
 type Reader = Pick<typeof db, "select">;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -79,6 +79,7 @@ export async function refreshReviewedScore(tx: Tx, evaluationId: string): Promis
       applicationId: aiEvaluations.applicationId,
       updatedAt: aiEvaluations.updatedAt,
       reviewedAt: aiEvaluations.reviewedAt,
+      status: aiEvaluations.evaluationStatus,
       mode: jobs.evaluationMode,
       rubricStatus: evaluationRubrics.status,
     })
@@ -118,7 +119,8 @@ export async function refreshReviewedScore(tx: Tx, evaluationId: string): Promis
   await tx
     .update(aiEvaluations)
     .set({
-      reviewedScore: last
+      // A review of a retired score must not bring one back.
+      reviewedScore: last && evaluation.status !== MATERIAL_CHANGED
         ? projectReviewed(
             rows.map(toProjectionCriterion),
             reviews,

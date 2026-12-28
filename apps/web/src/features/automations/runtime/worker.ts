@@ -1439,6 +1439,8 @@ export async function resolveWorkflowApproval(
     decision: "approved" | "rejected";
     runId?: string;
     nodeId?: string;
+    /** The vote was stored and the step still waits for others. */
+    onRecorded?: () => void;
   },
   database: typeof db = db,
 ): Promise<number> {
@@ -1451,6 +1453,8 @@ export async function resolveWorkflowApproval(
       deadlineAt: workflowNodeExecutions.deadlineAt,
       inputSnapshot: workflowNodeExecutions.inputSnapshot,
       graph: workflowDefinitionVersions.graph,
+      applicationId: workflowRuns.applicationId,
+      candidateId: workflowRuns.candidateId,
     })
     .from(workflowNodeExecutions)
     .innerJoin(
@@ -1492,14 +1496,23 @@ export async function resolveWorkflowApproval(
         item.type === "approval" && item.id === candidate.nodeId,
     );
     if (!node) continue;
-    const lease = await graphRunLeases(database).claim(
-      {
-        workspaceId: input.workspaceId,
-        runId: candidate.runId,
-        workerId: `approval-resolver:${randomUUID()}`,
-      },
-      { allowWaiting: true },
-    );
+    // Deciding takes access to the record the run is about, not only being listed.
+    const inScope = await actorCanActOnRecords(database, input.workspaceId, input.actorId, candidate);
+    if (!inScope.ok) continue;
+    // Somebody else deciding at this moment holds the run for an instant: wait
+    // for them, or their colleague's vote would be lost.
+    let lease = null;
+    for (let attempt = 0; !lease && attempt < 30; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 100));
+      lease = await graphRunLeases(database).claim(
+        {
+          workspaceId: input.workspaceId,
+          runId: candidate.runId,
+          workerId: `approval-resolver:${randomUUID()}`,
+        },
+        { allowWaiting: true },
+      );
+    }
     if (!lease) continue;
     // The vote belongs to the currently effective approval round. Keep lease
     // renewal, vote insertion, and threshold evaluation in one short
@@ -1536,6 +1549,7 @@ export async function resolveWorkflowApproval(
           and(
             eq(authMembers.organizationId, input.workspaceId),
             eq(authMembers.userId, input.actorId),
+            eq(authMembers.status, "active"),
           ),
         )
         .limit(1)
@@ -1585,6 +1599,7 @@ export async function resolveWorkflowApproval(
       (!voteState.rejected && !voteState.approved)
     ) {
       await graphRunLeases(database).release(lease, "waiting");
+      if (voteState.kind === "state") input.onRecorded?.();
       continue;
     }
     const ok = await graphNodeStore(database).resolveWaiting(

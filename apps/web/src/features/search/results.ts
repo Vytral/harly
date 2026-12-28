@@ -29,6 +29,22 @@ export const SEARCH_GROUP_PERMISSION: Record<SearchGroupKey, Permission> = {
   people: "members:read",
 };
 
+export type SearchMatchField =
+  | "email"
+  | "phone"
+  | "headline"
+  | "location"
+  | "tag"
+  | "note"
+  | "profile";
+
+export type SearchHitContext = {
+  status: "active" | "hired" | "rejected" | "withdrawn";
+  jobTitle: string;
+  /** ISO date: when rejected, otherwise when applied. */
+  at: string;
+};
+
 export type WorkspaceSearchHit = {
   group: SearchGroupKey;
   id: string;
@@ -38,6 +54,12 @@ export type WorkspaceSearchHit = {
   href: string;
   avatarUrl: string | null;
   highlight: SearchRange[];
+  /** Why the row matched when its name does not say so. Never the matched text. */
+  matched?: SearchMatchField[];
+  /** The latest application the viewer may see. */
+  context?: SearchHitContext | null;
+  /** Set on candidate and application rows, for the actions on a result. */
+  candidateId?: string;
 };
 
 export type WorkspaceSearchGroup = {

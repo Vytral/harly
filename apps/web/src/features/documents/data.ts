@@ -211,6 +211,9 @@ export async function listDocumentsForSigning() {
  * document with a deeper activity feed. The single-document form skips the
  * candidate/job pickers and every library-wide query.
  */
+const placedBy = alias(authUsers, "hold_placed_by");
+const releasedBy = alias(authUsers, "hold_released_by");
+
 export async function getDocumentHubData(
   options: { documentId?: string } = {},
 ): Promise<DocumentHubData> {
@@ -413,8 +416,14 @@ export async function getDocumentHubData(
             reference: documentLegalHolds.reference,
             placedAt: documentLegalHolds.placedAt,
             releasedAt: documentLegalHolds.releasedAt,
+            releaseReason: documentLegalHolds.releaseReason,
+            retentionResumedAt: documentLegalHolds.retentionResumedAt,
+            placedByName: placedBy.name,
+            releasedByName: releasedBy.name,
           })
           .from(documentLegalHolds)
+          .leftJoin(placedBy, eq(placedBy.id, documentLegalHolds.placedById))
+          .leftJoin(releasedBy, eq(releasedBy.id, documentLegalHolds.releasedById))
           .where(
             and(
               eq(documentLegalHolds.workspaceId, organization.id),
@@ -525,16 +534,7 @@ export async function getDocumentHubData(
     });
     versionsByDocument.set(row.documentId, current);
   }
-  const legalHoldsByDocument = new Map<
-    string,
-    Array<{
-      id: string;
-      reason: string;
-      reference: string | null;
-      placedAt: string;
-      releasedAt: string | null;
-    }>
-  >();
+  const legalHoldsByDocument = new Map<string, DocumentListItem["legalHolds"]>();
   for (const row of legalHoldRows) {
     if (!row.documentId) continue;
     const current = legalHoldsByDocument.get(row.documentId) ?? [];
@@ -544,6 +544,10 @@ export async function getDocumentHubData(
       reference: row.reference,
       placedAt: row.placedAt.toISOString(),
       releasedAt: row.releasedAt?.toISOString() ?? null,
+      releaseReason: row.releaseReason,
+      retentionResumedAt: row.retentionResumedAt?.toISOString() ?? null,
+      placedByName: row.placedByName,
+      releasedByName: row.releasedByName,
     });
     legalHoldsByDocument.set(row.documentId, current);
   }

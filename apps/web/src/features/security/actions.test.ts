@@ -10,10 +10,12 @@ const mocks = vi.hoisted(() => ({
   deleteWhere: vi.fn(),
   insertValues: vi.fn(),
   onConflict: vi.fn(),
+  evaluateSessionPolicy: vi.fn(),
 }));
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+const requestHeaders = vi.hoisted(() => new Headers({ "x-forwarded-for": "10.1.2.3" }));
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("drizzle-orm", () => ({
   and: (...a: unknown[]) => ({ and: a }),
   eq: (a: unknown, b: unknown) => ({ eq: [a, b] }),
@@ -21,6 +23,7 @@ vi.mock("drizzle-orm", () => ({
 }));
 vi.mock("@harly/db", () => ({
   db: {
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ mustChangePassword: true }] }) }) }),
     delete: () => ({ where: async (w: unknown) => mocks.deleteWhere(w) }),
     insert: () => ({
       values: (v: unknown) => {
@@ -43,6 +46,7 @@ vi.mock("@/lib/crypto", () => ({ encryptSecret: vi.fn(), isEncryptionConfigured:
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: mocks.getWorkspaceContext }));
 vi.mock("@/features/workspaces/permissions-server", () => ({ requirePermission: mocks.requirePermission }));
 vi.mock("@/features/demo/assert-not-demo", () => ({ assertNotDemo: mocks.assertNotDemo }));
+vi.mock("@/server/security/session-policy", () => ({ evaluateSessionPolicy: mocks.evaluateSessionPolicy }));
 vi.mock("@/server/security/reauth", () => ({ requireSensitiveReauth: mocks.requireSensitiveReauth }));
 
 import {
@@ -119,6 +123,20 @@ describe("security actions", () => {
     });
   });
 
+  describe("completeForcedPasswordChangeAction", () => {
+    it("refuses a session the workspace rules keep out, before anything is written", async () => {
+      mocks.getSession.mockResolvedValue({ user: { id: "user-1", email: "owner@example.test" }, session: { id: "s-1", token: "t" } });
+      mocks.evaluateSessionPolicy.mockResolvedValueOnce({ code: "ip_not_allowed", message: "Not from here." });
+      expect(await completeForcedPasswordChangeAction({ password: "synthetic-password-2" })).toEqual({
+        ok: false,
+        error: "Not from here.",
+      });
+      expect(mocks.evaluateSessionPolicy).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "s-1", waiveSetup: true }));
+      expect(mocks.insertValues).not.toHaveBeenCalled();
+      expect(mocks.deleteWhere).not.toHaveBeenCalled();
+    });
+  });
+
   describe("updateAdvancedSecurityPolicyAction", () => {
     const input = {
       ipAllowlist: [" 10.0.0.0/8 "],
@@ -137,6 +155,29 @@ describe("security actions", () => {
           securityReauthMinutes: 60,
         }),
       );
+    });
+
+    it("refuses an allowlist that excludes the owner's own address", async () => {
+      const result = await updateAdvancedSecurityPolicyAction({ ...input, ipAllowlist: ["192.0.2.0/24"] });
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining("lock you out") });
+      expect(mocks.insertValues).not.toHaveBeenCalled();
+    });
+
+    it("tells an IPv6 client that the list only works with IPv4", async () => {
+      requestHeaders.set("x-forwarded-for", "2001:db8::7");
+      try {
+        const result = await updateAdvancedSecurityPolicyAction(input);
+        expect(result).toMatchObject({ ok: false, error: expect.stringContaining("only works with IPv4") });
+        expect(mocks.insertValues).not.toHaveBeenCalled();
+      } finally {
+        requestHeaders.set("x-forwarded-for", "10.1.2.3");
+      }
+    });
+
+    it("refuses allowed domains that exclude the owner's own email", async () => {
+      const result = await updateAdvancedSecurityPolicyAction({ ...input, allowedDomains: ["corp.test"] });
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining("lock you out") });
+      expect(mocks.insertValues).not.toHaveBeenCalled();
     });
 
     it("is owner-only and gated by reauth", async () => {

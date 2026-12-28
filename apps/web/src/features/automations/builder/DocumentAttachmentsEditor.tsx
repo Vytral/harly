@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { isUnmatched } from "../portability/incomplete";
 import { CaretDownIcon, TrashIcon } from "@/components/ui/icons/phosphor";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 
@@ -34,6 +35,7 @@ export function DocumentAttachmentsEditor({
   onChange: (value: DocumentAttachmentDraft[]) => void;
 }) {
   const t = useTranslations("features.automations.DocumentAttachmentsEditor");
+  const tp = useTranslations("features.automations.portability");
   const attachments = normalize(value);
   const selected = new Set(attachments.map((attachment) => attachment.documentId));
   const add = (documentId: string) => {
@@ -70,14 +72,14 @@ export function DocumentAttachmentsEditor({
       {documents.length === 0 ? <p className="rounded-md border border-dashed border-border p-3 text-xs text-soft-ink">{t("none")}</p> : null}
       {attachments.map((attachment, index) => (
         <div key={`${attachment.documentId}-${index}`} className="flex items-center gap-2 rounded-md border border-border/70 bg-warm-paper px-2 py-1.5">
-          <span className="min-w-0 flex-1 truncate text-xs text-foreground">{index + 1}. {attachment.name}</span>
-          <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={t("moveUp", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
+          <span className="min-w-0 flex-1 truncate text-xs text-foreground">{index + 1}. {isUnmatched(attachment.name) ? tp("choose") : attachment.name}</span>
+          <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={t("moveUp", { name: isUnmatched(attachment.name) ? tp("choose") : attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
             <CaretDownIcon className="size-3.5 rotate-180" />
           </button>
-          <button type="button" onClick={() => move(index, 1)} disabled={index === attachments.length - 1} aria-label={t("moveDown", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
+          <button type="button" onClick={() => move(index, 1)} disabled={index === attachments.length - 1} aria-label={t("moveDown", { name: isUnmatched(attachment.name) ? tp("choose") : attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
             <CaretDownIcon className="size-3.5" />
           </button>
-          <button type="button" onClick={() => remove(index)} aria-label={t("remove", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-danger-rust/10 hover:text-danger-rust">
+          <button type="button" onClick={() => remove(index)} aria-label={t("remove", { name: isUnmatched(attachment.name) ? tp("choose") : attachment.name })} className="rounded p-1 text-soft-ink hover:bg-danger-rust/10 hover:text-danger-rust">
             <TrashIcon className="size-3.5" />
           </button>
         </div>

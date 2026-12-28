@@ -5,6 +5,7 @@ import {
   nextShownUiBlocks,
   renderableUiBlocks,
   streamedUiBlocks,
+  taskHref,
 } from "./ui-blocks-schema";
 
 const note = { kind: "note", tone: "info", text: "Two interviews today." };
@@ -82,5 +83,26 @@ describe("nextShownUiBlocks (streaming card retention)", () => {
   it("returns the same object when nothing changed, so the component does not re-set state", () => {
     const shown = nextShownUiBlocks(NO_SHOWN_UI_BLOCKS, { blocks: [note] });
     expect(nextShownUiBlocks(shown, { blocks: [note] })).toBe(shown);
+  });
+});
+
+describe("taskHref", () => {
+  it.each(["/dashboard/tasks", "/dashboard/candidates/1?application=2#notes", "/settings/ai"])("links to %s", (href) => {
+    expect(taskHref(href)).toBe(href);
+  });
+
+  it.each([
+    undefined,
+    "https://example.test/?q=secret",
+    "//example.test/dashboard",
+    "/\\example.test/dashboard",
+    "/\t/example.test/dashboard",
+    "javascript:alert(1)",
+    "/api/auth/sign-out",
+    "/dashboard/../api/reports",
+    "/dashboard/%2e%2e/api/reports",
+    "dashboard/tasks",
+  ])("leaves %j as text", (href) => {
+    expect(taskHref(href)).toBeNull();
   });
 });

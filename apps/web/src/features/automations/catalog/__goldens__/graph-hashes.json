@@ -15,7 +15,7 @@
     },
     {
       "id": "review-low-match-juniors",
-      "summary": "When a candidate applies, if job.experienceLevel contains \"junior\" and ai.score is less than 40, then create a task \"Review low-match applicant\" and add the \"needs review\" tag.",
+      "summary": "When a candidate applies, if Experience level contains \"junior\" and AI match score is less than 40, then create a task \"Review low-match applicant\" and add the \"needs review\" tag.",
       "compiled": {
         "contentHash": "7318dbf8e5285849fba8dc9efb5c1b88637d1a3c01d73b6d85b6eff556c16aba",
         "topoOrder": [
@@ -44,7 +44,7 @@
     },
     {
       "id": "tag-vip-candidates",
-      "summary": "When a candidate applies, if ai.score is at least 80, then add the \"vip\" tag and send a chat message \"High-fit candidate applied: {{candidate_full_name}} for {{jo…\".",
+      "summary": "When a candidate applies, if AI match score is at least 80, then add the \"vip\" tag and send a chat message \"High-fit candidate applied: {{candidate_full_name}} for {{jo…\".",
       "compiled": {
         "contentHash": "a441a2095f7e6e7fb30e6be3ef53e9c5ae1e8b105d9df965b142ef830d062e8e",
         "topoOrder": [

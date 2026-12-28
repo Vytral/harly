@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   storeChallenge: vi.fn(),
   consumeChallenge: vi.fn(),
+  refuseBlockedSession: vi.fn(),
   requireRecentReauth: vi.fn(),
 }));
 
@@ -23,6 +24,7 @@ vi.mock("@harly/db", () => ({
 vi.mock("drizzle-orm", () => ({ eq: () => ({}), and: () => ({}) }));
 vi.mock("@/server/security/reauth", () => ({ requireRecentReauth: mocks.requireRecentReauth }));
 vi.mock("@harly/config", () => ({ isDemoMode: () => false }));
+vi.mock("@/server/security/refuse-blocked-session", () => ({ refuseBlockedSession: mocks.refuseBlockedSession }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 vi.mock("@/lib/passkey", () => ({
@@ -132,5 +134,18 @@ describe("passkey registration", () => {
       expect(response.status).toBe(400); // challenge missing, but reauth gate passed
       expect(mocks.consumeChallenge).toHaveBeenCalled();
     });
+  });
+});
+
+describe("a session the workspace policy keeps out", () => {
+  it.each([["GET", GET], ["POST", POST]] as const)("gets the refusal from %s before anything is read", async (method, handler) => {
+    mocks.getSession.mockResolvedValue({ user: { id: "user-1" }, session: { id: "session-1" } });
+    mocks.select.mockClear();
+    mocks.refuseBlockedSession.mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+    const response = await handler(new Request("https://harly.test/api/passkey", { method }) as never);
+
+    expect(response.status).toBe(403);
+    expect(mocks.select).not.toHaveBeenCalled();
   });
 });

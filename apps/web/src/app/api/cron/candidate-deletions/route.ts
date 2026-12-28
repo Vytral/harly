@@ -10,9 +10,11 @@ import {
   markCandidateDeletionBlocked,
   markCandidateDeletionCompleted,
   markCandidateDeletionFailed,
+  releaseCandidateDeletionJobs,
 } from "@/features/candidates/deletion-jobs";
 import { linkOutboxBacklog } from "@/features/comms/log-backfill";
 import { backfillCandidateActivity } from "@/features/filters/backfill";
+import { refreshCandidateSearchText } from "@/features/search/search-text";
 import { createLogger } from "@/lib/logger";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
@@ -22,6 +24,9 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "candidate-deletions";
 const BATCH_SIZE = 25;
+// Claimed jobs are leased for ten minutes. Slow storage must not stretch a run
+// past that: no job starts after this, and the rest wait for the next run.
+const RUN_BUDGET_MS = 60_000;
 const log = createLogger("cron-candidate-deletions");
 
 /** Retries candidate erasures that outlived the original request/process. */
@@ -40,7 +45,15 @@ export async function POST(request: NextRequest) {
     let failed = 0;
     let blocked = 0;
 
-    for (const job of claimed) {
+    const deadline = Date.now() + RUN_BUDGET_MS;
+    let deferred = 0;
+    for (const [index, job] of claimed.entries()) {
+      if (index > 0 && Date.now() >= deadline) {
+        const rest = claimed.slice(index).map((entry) => entry.id);
+        await releaseCandidateDeletionJobs(rest, workerId);
+        deferred = rest.length;
+        break;
+      }
       if (!job.candidateId) {
         await markCandidateDeletionCompleted(job.id, undefined, workerId);
         succeeded += 1;
@@ -94,7 +107,13 @@ export async function POST(request: NextRequest) {
       return 0;
     });
 
-    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled, emailsLinked };
+    // Left out of the counters on failure, so the next run looks back further.
+    const searchTextUpdated = await refreshCandidateSearchText(CRON_KEY).catch((error) => {
+      log.error({ error }, "candidate search text refresh failed");
+      return undefined;
+    });
+
+    const counters = { claimed: claimed.length, succeeded, failed, blocked, deferred, activityBackfilled, emailsLinked, searchTextUpdated };
     await run.finish(failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {

@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { authErrorKey } from "@/features/auth/i18n/error-keys";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
@@ -32,7 +31,6 @@ function currentIssuer(): string | undefined {
 export function Setup2FAForm() {
   const errorText = useTranslations("accessAuthErrors");
   const t = useTranslations("accessTwoFactor");
-  const router = useRouter();
   const [step, setStep] = useState<Step>("password");
   const [totpUri, setTotpUri] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
@@ -116,8 +114,8 @@ export function Setup2FAForm() {
           className="w-full"
           size="lg"
           onClick={() => {
-            router.replace("/dashboard");
-            router.refresh();
+            // A full load: the router may still hold the redirect that led here.
+            window.location.replace("/dashboard");
           }}
         >
           {t("dashboard")}

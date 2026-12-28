@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Eye, PencilLine, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { getAuthBranding } from "@/features/auth/branding.server";
-import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
+import { getWorkspaceContext, getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { AuthBrandLockup } from "@/app/(auth)/_components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -71,12 +71,15 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
         : errorKey;
       body = <MessageCard title={msg("request.title")} message={msg(reasonKey)} />;
     } else {
-      const ctx = await getWorkspaceContextOrNull();
-      if (!ctx) {
+      const member = await getWorkspaceContextOrNull({ enforcePolicy: false });
+      if (!member) {
         // Only authorize-validated requests reach the sign-in return path.
         params.delete("request_error");
         redirect(`/login?redirect=${encodeURIComponent(`/oauth/authorize?${params.toString()}`)}`);
       }
+      // A security rule that applies redirects to where it can be satisfied;
+      // sending a signed-in member back to sign-in would loop.
+      const ctx = await getWorkspaceContext();
       const gate = await evaluateConsentGate(ctx, validation.request, await headers());
       body = gate.ok ? (
         <ConsentCard

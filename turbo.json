@@ -69,6 +69,9 @@
     },
     "lint": {},
     "typecheck": {},
-    "test": {}
+    "test": {},
+    "web#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/runtime/**"]
+    }
   }
 }

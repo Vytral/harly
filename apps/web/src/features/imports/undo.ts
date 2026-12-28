@@ -18,6 +18,7 @@ import {
 import { enqueueCandidateDeletionJob } from "@/features/candidates/deletion-jobs";
 import type { Tx } from "@/features/candidates/lifecycle/contract";
 import { actorHoldsPermission } from "@/features/workspaces/actor-access";
+import { rewriteSearchText } from "@/features/search/search-text";
 import { createLogger } from "@/lib/logger";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { storage } from "@/lib/storage";
@@ -158,6 +159,7 @@ async function undoInTx(tx: Tx, run: ImportRun, worker: string, itemId: string, 
       const key = resumeKeyFromUrl(file.fileUrl);
       if (key) files.push(key);
     }
+    await rewriteSearchText(tx, run.workspaceId, [candidateId]);
   }
   if (applicationId) {
     await tx
