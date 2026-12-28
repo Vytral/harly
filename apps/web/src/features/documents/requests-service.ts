@@ -19,6 +19,7 @@ import {
   REQUEST_REMINDER_INTERVAL_HOURS,
   REQUEST_REMINDER_LEAD_HOURS,
   REQUEST_REMINDER_OVERDUE_DAYS,
+  requestStatusesBefore,
   selectRequestReminder,
 } from "./requests-shared";
 
@@ -188,6 +189,89 @@ export async function createDocumentRequestsForWorkflow(input: {
       reused: false,
     };
   });
+}
+
+export type RequestActivity =
+  | "document.request_accepted"
+  | "document.request_declined"
+  | "document.request_waived"
+  | "document.request_cancelled";
+
+/** Audit trail for what happened to one request, on the candidate's timeline. */
+export async function logRequestActivity(
+  tx: DatabaseTransaction,
+  input: {
+    workspaceId: string;
+    actorId: string | null;
+    type: RequestActivity;
+    request: { id: string; candidateId: string; applicationId: string; title: string };
+    note?: string | null;
+  },
+) {
+  await tx.insert(activityEvents).values({
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    entityType: "candidate",
+    entityId: input.request.candidateId,
+    type: input.type,
+    metadata: {
+      requestId: input.request.id,
+      applicationId: input.request.applicationId,
+      title: input.request.title,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  });
+}
+
+/**
+ * Ends one request: `cancelled` for one the candidate has not acted on, which
+ * they are told about, `waived` for one no longer needed. Null when the request
+ * is not in a state that allows it. The caller resumes waiting workflows once
+ * the transaction committed.
+ */
+export async function closeRequestInTx(
+  tx: DatabaseTransaction,
+  input: { workspaceId: string; requestId: string; to: "cancelled" | "waived"; actorId: string | null },
+) {
+  const [row] = await tx
+    .update(documentRequests)
+    .set({ status: input.to, reviewedById: input.actorId, reviewedAt: new Date(), updatedAt: new Date() })
+    .where(
+      and(
+        eq(documentRequests.workspaceId, input.workspaceId),
+        eq(documentRequests.id, input.requestId),
+        inArray(documentRequests.status, requestStatusesBefore(input.to)),
+      ),
+    )
+    .returning({
+      id: documentRequests.id,
+      title: documentRequests.title,
+      candidateId: documentRequests.candidateId,
+      applicationId: documentRequests.applicationId,
+      packageId: documentRequests.packageId,
+    });
+  if (!row) return null;
+  if (row.packageId) {
+    await reconcileDocumentRequestPackage(tx, { workspaceId: input.workspaceId, packageId: row.packageId });
+  }
+  await logRequestActivity(tx, {
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    type: input.to === "cancelled" ? "document.request_cancelled" : "document.request_waived",
+    request: row,
+  });
+  if (input.to === "cancelled") {
+    await createLocalizedPortalNotification({
+      database: tx,
+      workspaceId: input.workspaceId,
+      candidateId: row.candidateId,
+      type: "document_cancelled",
+      params: { title: row.title },
+      href: `/portal/applications/${row.applicationId}`,
+      metadata: { requestId: row.id, applicationId: row.applicationId },
+    });
+  }
+  return row;
 }
 
 /** Recompute package state from its item rows inside the caller's transaction. */

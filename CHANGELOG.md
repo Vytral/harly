@@ -140,6 +140,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
 - The cookie notice is compact: one line on wide screens and two on phones, with the same choices. Its heading and icon are gone.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
