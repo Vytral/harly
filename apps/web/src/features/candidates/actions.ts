@@ -93,6 +93,7 @@ import {
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   permanentlyDeleteCandidate,
   restoreCandidate,
@@ -1167,6 +1168,7 @@ export async function updateCandidateProfile(input: {
       if (!row) {
         return { error: t("candidateNotFound") } as const;
       }
+      await rewriteSearchText(tx, input.workspaceId, [input.candidateId]);
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,

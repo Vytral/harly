@@ -14,6 +14,7 @@ import {
   jobs,
 } from "@harly/db";
 
+import { updateCandidateForApi } from "@/features/candidates/service";
 import { candidateFilterSql } from "@/features/filters/candidate-sql";
 import type { Permission, RoleScope } from "@/features/workspaces/permissions";
 import {
@@ -24,7 +25,7 @@ import {
 
 import type { WorkspaceSearchHit } from "./results";
 import type { WorkspaceSearchActor } from "./scope";
-import { refreshCandidateSearchText } from "./search-text";
+import { refreshCandidateSearchText, rewriteSearchText } from "./search-text";
 import { searchWorkspaceForActor } from "./workspace-search";
 
 const JOB = `search-text-test-${randomUUID().slice(0, 8)}`;
@@ -223,5 +224,54 @@ describe.skipIf(!runPipelineIntegration)("search beyond contact details (databas
     expect(await text("Employed")).toBeNull();
     expect(await found("quorvex")).toEqual([]);
     expect(await refreshCandidateSearchText(JOB)).toBe(0);
+  });
+
+  it("stops finding a removed resume or entry when the removal commits, with no cron", async () => {
+    const id = await person("Removed", fx, {
+      experienceEntries: [
+        { id: "1", company: "Vellichor Works", title: "Keeper", startDate: null, endDate: null, current: null, location: null, description: null },
+      ],
+    });
+    await db.insert(candidateFiles).values({
+      workspaceId: fx.workspaceId,
+      candidateId: id,
+      fileName: "old.pdf",
+      fileUrl: "synthetic/old.pdf",
+      parsedSkills: ["Sonderling"],
+    });
+    await refreshCandidateSearchText(JOB);
+    expect(await found("sonderling")).toEqual([id]);
+    expect(await found("vellichor")).toEqual([id]);
+
+    await db.transaction(async (tx) => {
+      await tx.delete(candidateFiles).where(eq(candidateFiles.candidateId, id));
+      await rewriteSearchText(tx, fx.workspaceId, [id]);
+    });
+    expect(await found("sonderling")).toEqual([]);
+
+    await updateCandidateForApi({
+      workspaceId: fx.workspaceId,
+      actorUserId: fx.userId,
+      candidateId: id,
+      values: { experienceEntries: [] },
+    });
+    expect(await found("vellichor")).toEqual([]);
+  });
+
+  it("does not let another workspace rewrite, and a trashed person returns with what they hold", async () => {
+    const id = await person("Binned", fx, { skills: ["Petrichor"] });
+    await refreshCandidateSearchText(JOB);
+    await db.transaction((tx) => rewriteSearchText(tx, other.workspaceId, [id]));
+    await db.update(candidates).set({ deletedAt: new Date() }).where(eq(candidates.id, id));
+    expect(await found("petrichor")).toEqual([]);
+    expect(await listed("petrichor")).toEqual([]);
+
+    await db.transaction(async (tx) => {
+      await tx.update(candidates).set({ skills: ["Apricity"] }).where(eq(candidates.id, id));
+      await rewriteSearchText(tx, fx.workspaceId, [id]);
+    });
+    await db.update(candidates).set({ deletedAt: null }).where(eq(candidates.id, id));
+    expect(await found("petrichor")).toEqual([]);
+    expect(await found("apricity")).toEqual([id]);
   });
 });

@@ -23,6 +23,7 @@ import {
   type StageKind,
 } from "@harly/db";
 
+import { rewriteSearchText } from "@/features/search/search-text";
 import { createLogger } from "@/lib/logger";
 import { privateResumeFileUrl, resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { storage } from "@/lib/storage";
@@ -576,6 +577,7 @@ export async function removeSampleData(input: {
   const { workspaceId } = input;
 
   const deletedKeys: string[] = [];
+  const resumesRemovedFrom: string[] = [];
   const result = await db.transaction(async (tx): Promise<RemoveSampleDataResult> => {
     await lockWorkspace(tx, workspaceId);
 
@@ -758,7 +760,8 @@ export async function removeSampleData(input: {
     }
     const fileIds = idsOfType(live, "candidate_file");
     if (fileIds.length > 0) {
-      const files = await tx.delete(candidateFiles).where(and(eq(candidateFiles.workspaceId, workspaceId), inArray(candidateFiles.id, fileIds))).returning({ fileUrl: candidateFiles.fileUrl });
+      const files = await tx.delete(candidateFiles).where(and(eq(candidateFiles.workspaceId, workspaceId), inArray(candidateFiles.id, fileIds))).returning({ fileUrl: candidateFiles.fileUrl, candidateId: candidateFiles.candidateId });
+      resumesRemovedFrom.push(...files.map((file) => file.candidateId));
       for (const file of files) {
         const key = resumeKeyFromUrl(file.fileUrl);
         if (key?.startsWith(`workspaces/${workspaceId}/resumes/sample-`)) deletedKeys.push(key);
@@ -876,6 +879,8 @@ export async function removeSampleData(input: {
     await tx
       .delete(sampleDataItems)
       .where(eq(sampleDataItems.workspaceId, workspaceId));
+    // Last, so this takes no row before the removal has all of its own.
+    await rewriteSearchText(tx, workspaceId, [...new Set(resumesRemovedFrom)]);
 
     return {
       status: "removed",
