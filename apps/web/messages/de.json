@@ -221,7 +221,7 @@
       "linkCopied": "Link kopiert",
       "linkNotCopied": "Der Link konnte nicht kopiert werden.",
       "poolTitle": "{name} zum Talentpool hinzufügen?",
-      "poolDescription": "Die Person erscheint für das ganze Team im Pool. Sie bekommt keine Nachricht.",
+      "poolDescription": "Die Person erscheint für das ganze Team im Pool und bekommt keine Nachricht.",
       "poolAdded": "{name} ist jetzt im Talentpool",
       "matchedIn": "Gefunden in: {fields}",
       "fields": {
