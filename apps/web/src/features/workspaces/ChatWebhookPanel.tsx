@@ -4,6 +4,7 @@ import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -244,6 +245,7 @@ function ChatWebhookForm({
   const [testing, startTest] = useSafeRequest();
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
   const [replace, setReplace] = useState(false);
   const { namespace, placeholder, docs } = PROVIDERS[provider];
   const t = useTranslations(namespace);
@@ -293,7 +295,8 @@ function ChatWebhookForm({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect(provider))) return;
     startDisconnect(async () => {
       const result = await disableChatAction(provider);
       if (!result.ok) {

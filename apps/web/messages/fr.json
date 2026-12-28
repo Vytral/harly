@@ -1734,7 +1734,8 @@
     "inviteHelp": "Cet espace Harly est déjà configuré. Demandez à un administrateur d'inviter <strong>{email}</strong> ; le lien vous attribuera le rôle approprié.",
     "signedInAs": "Connecté avec <strong>{email}</strong>",
     "signingOut": "Déconnexion…",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "removedHelp": "Vous aviez accès auparavant ? Un administrateur l’a retiré ou suspendu."
   },
   "accessSetup": {
     "visit": "Harly, visiter harly.dev",
@@ -2910,7 +2911,8 @@
       "trashEmptyDescription": "Les candidatures supprimées apparaissent ici et peuvent être restaurées.",
       "emptyTitle": "Aucune candidature pour le moment",
       "emptyDescription": "Partagez votre page d’offres ou importez des candidatures depuis un autre ATS.",
-      "importCandidates": "Importer des candidats"
+      "importCandidates": "Importer des candidats",
+      "trashEmptyRestricted": "Pour votre rôle, seules les suppressions définitives de vos candidats qui n’ont pas pu aboutir figurent ici."
     },
     "directoryChrome": {
       "filters": "Filtres",
@@ -12378,7 +12380,13 @@
         "memberColumn": "Membre",
         "roleOf": "Rôle de {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Effacer les filtres"
+        "clearFilters": "Effacer les filtres",
+        "newInviteLinkTitle": "Créer un nouveau lien d’invitation ?",
+        "newInviteLinkBody": "Le lien d’invitation partagé fonctionne toujours. {name}, ou toute personne qui le possède, peut l’utiliser pour revenir.",
+        "newInviteLinkConfirm": "Créer un nouveau lien",
+        "newInviteLinkKeep": "Garder ce lien",
+        "newInviteLinkDone": "Nouveau lien créé. L’ancien ne fonctionne plus.",
+        "newInviteLinkFailed": "Impossible de créer un nouveau lien."
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",
@@ -12887,6 +12895,49 @@
         "turnedOn": "Les agendas sont désormais consultés.",
         "turnedOff": "Les agendas ne sont plus consultés et ce qui a été lu est supprimé.",
         "failed": "Enregistrement impossible."
+      },
+      "disconnectConfirm": {
+        "confirm": "Déconnecter",
+        "captcha": {
+          "title": "Déconnecter CAPTCHA ?",
+          "body": "Les formulaires de candidature de cet espace ne demandent plus ce CAPTCHA. Les clés enregistrées sont conservées."
+        },
+        "discord": {
+          "title": "Déconnecter Discord ?",
+          "body": "Harly ne publie plus sur Discord. Le webhook enregistré est conservé."
+        },
+        "docuseal": {
+          "title": "Déconnecter DocuSeal ?",
+          "body": "Les offres ne peuvent plus être envoyées à signer via DocuSeal et repartent par e-mail. Harly n’est plus informé des documents déjà envoyés. L’adresse et les clés enregistrées sont supprimées."
+        },
+        "googleCalendar": {
+          "title": "Déconnecter Google ?",
+          "body": "Harly ne crée plus d’événements Google Agenda ni de liens Meet, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Google."
+        },
+        "jitsi": {
+          "title": "Déconnecter Jitsi ?",
+          "body": "Les nouveaux entretiens n’ont pas de lien Jitsi. Les liens déjà envoyés continuent de fonctionner."
+        },
+        "microsoft": {
+          "title": "Déconnecter Microsoft ?",
+          "body": "Harly ne crée plus d’événements Outlook ni de réunions Teams, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Microsoft. Les notifications Outlook s’arrêtent."
+        },
+        "slack": {
+          "title": "Déconnecter Slack ?",
+          "body": "Harly ne publie plus sur Slack. La connexion, le canal et les événements choisis sont supprimés."
+        },
+        "teams": {
+          "title": "Déconnecter les notifications Teams ?",
+          "body": "Harly ne publie plus dans le canal Teams. Le webhook enregistré est conservé."
+        },
+        "telegram": {
+          "title": "Déconnecter Telegram ?",
+          "body": "Harly n’envoie plus rien sur Telegram. Le jeton du bot, la conversation et les événements choisis sont supprimés."
+        },
+        "zoom": {
+          "title": "Déconnecter Zoom ?",
+          "body": "Harly ne crée plus de réunions Zoom, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Zoom."
+        }
       }
     },
     "search": {
@@ -13225,7 +13276,7 @@
         },
         "share": {
           "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
-          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "hint": "Seules les heures de début et de fin sont lues. Désactivée, cette option empêche Harly de lire votre agenda Google ou Outlook. Un flux d’agenda privé que vous avez ajouté reste utilisé ; retirez-le pour que cela cesse.",
           "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
           "notShared": "{name} ne partage pas son agenda."
         }

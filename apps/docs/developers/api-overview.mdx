@@ -11,11 +11,19 @@ https://hiring.example.com/api/v1
 
 The OpenAPI document is available from a running installation at
 `/api/v1/openapi.json`. Use it as the source of truth for exact schemas and
-route parameters.
+route parameters. It also describes what Harly sends to
+[webhooks](/developers/webhooks): one entry per event, with the delivery headers
+and the fields of its `data`.
 
-The repository also includes a generated snapshot at `/openapi.json`. With the
-Harly dev server running on port 3000, refresh it after changing an API
-contract with:
+Shared objects such as `Candidate`, `Application` or `Job` are named under
+`components.schemas`, so a client generator makes one type for each.
+`x-harly-required-scopes` on an operation lists the scopes it needs, and
+`x-harly-conditional-scopes` those needed only by some requests.
+
+The repository includes a generated snapshot at `/openapi.json`. After changing
+an API contract, a route, a scope or a webhook event, refresh it with the
+command below. It needs no running server or database. The unit tests fail while
+the snapshot is out of date or something is not described.
 
 ```bash
 pnpm generate:openapi
@@ -203,6 +211,8 @@ Postman, or any OpenAPI-compatible tool:
 curl -o harly-openapi.json \
   'https://hiring.example.com/api/v1/openapi.json'
 ```
+
+For n8n, see the [example workflows](/integrations/n8n).
 
 See the [API integration tutorial](/tutorials/api-integration) for an
 end-to-end walkthrough with webhook verification.

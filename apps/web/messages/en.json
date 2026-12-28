@@ -1734,7 +1734,8 @@
     "inviteHelp": "This Harly workspace is already set up. Ask an admin to invite <strong>{email}</strong>; your invite link takes you straight to the right role.",
     "signedInAs": "Signed in as <strong>{email}</strong>",
     "signingOut": "Signing out…",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "removedHelp": "Had access before? An admin removed or suspended it."
   },
   "accessSetup": {
     "visit": "Harly, visit harly.dev",
@@ -2910,7 +2911,8 @@
       "trashEmptyDescription": "Candidates you delete show up here and can be restored.",
       "emptyTitle": "No candidates yet",
       "emptyDescription": "Share your public job board or import candidates from another ATS.",
-      "importCandidates": "Import candidates"
+      "importCandidates": "Import candidates",
+      "trashEmptyRestricted": "For your role, only permanent deletions of your people that could not finish are listed here."
     },
     "directoryChrome": {
       "filters": "Filters",
@@ -12543,7 +12545,13 @@
         "memberColumn": "Member",
         "roleOf": "Role of {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Clear filters"
+        "clearFilters": "Clear filters",
+        "newInviteLinkTitle": "Create a new invite link?",
+        "newInviteLinkBody": "The shared invite link still works. {name}, or anyone else who has it, can use it to join again.",
+        "newInviteLinkConfirm": "Create new link",
+        "newInviteLinkKeep": "Keep this link",
+        "newInviteLinkDone": "New invite link created. The old one no longer works.",
+        "newInviteLinkFailed": "Could not create a new link."
       },
       "modelCombobox": {
         "searchPlaceholder": "Search models or type an ID…",
@@ -13052,6 +13060,49 @@
         "turnedOn": "Calendars are now checked.",
         "turnedOff": "Calendars are no longer checked, and what was read is deleted.",
         "failed": "Could not save."
+      },
+      "disconnectConfirm": {
+        "confirm": "Disconnect",
+        "captcha": {
+          "title": "Disconnect CAPTCHA?",
+          "body": "Application forms of this workspace stop asking for this CAPTCHA. The saved keys are kept."
+        },
+        "discord": {
+          "title": "Disconnect Discord?",
+          "body": "Harly stops posting to Discord. The saved webhook is kept."
+        },
+        "docuseal": {
+          "title": "Disconnect DocuSeal?",
+          "body": "Offers can no longer be sent for signature through DocuSeal and go by email again. Harly stops hearing about documents already sent. The saved address and keys are deleted."
+        },
+        "googleCalendar": {
+          "title": "Disconnect Google?",
+          "body": "Harly stops creating Google Calendar events and Meet links, and changes to interviews already scheduled no longer reach Google."
+        },
+        "jitsi": {
+          "title": "Disconnect Jitsi?",
+          "body": "New interviews get no Jitsi link. Links already sent keep working."
+        },
+        "microsoft": {
+          "title": "Disconnect Microsoft?",
+          "body": "Harly stops creating Outlook events and Teams meetings, and changes to interviews already scheduled no longer reach Microsoft. Outlook notices stop."
+        },
+        "slack": {
+          "title": "Disconnect Slack?",
+          "body": "Harly stops posting to Slack. The connection, channel and chosen events are deleted."
+        },
+        "teams": {
+          "title": "Disconnect Teams notifications?",
+          "body": "Harly stops posting to the Teams channel. The saved webhook is kept."
+        },
+        "telegram": {
+          "title": "Disconnect Telegram?",
+          "body": "Harly stops sending to Telegram. The bot token, chat and chosen events are deleted."
+        },
+        "zoom": {
+          "title": "Disconnect Zoom?",
+          "body": "Harly stops creating Zoom meetings, and changes to interviews already scheduled no longer reach Zoom."
+        }
       }
     },
     "search": {
@@ -13225,7 +13276,7 @@
         },
         "share": {
           "label": "Let Harly check when I am busy in my Google or Outlook calendar",
-          "hint": "Only start and end times are read. Turned off, Harly uses no calendar of yours when offering times to candidates, your private calendar feed included. Colleagues scheduling you by hand are still warned from your feed.",
+          "hint": "Only start and end times are read. Turned off, Harly does not read your Google or Outlook calendar. A private calendar feed you added is still used; remove it to stop that.",
           "workspaceOff": "Your workspace is not checking calendars through its connection at the moment.",
           "notShared": "{name} does not share their calendar."
         }

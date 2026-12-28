@@ -738,26 +738,36 @@ function progressStep(message: string, success: string, action: () => void) {
 }
 
 function normalizeUrl(value: string, mode: ProxyMode): URL {
-  const candidate = value.includes("://")
-    ? value
-    : `${mode === "local" ? "http" : "https"}://${value}`;
+  const candidate = value.includes("://") ? value : `https://${value}`;
   const url = new URL(candidate);
   if (!["http:", "https:"].includes(url.protocol) || url.pathname !== "/")
     throw new CliError(
       "Public URL must be an HTTP(S) origin without a path.",
       2,
     );
-  if (mode !== "local" && url.protocol !== "https:")
+  // The production image refuses to start otherwise, in every proxy mode.
+  if (url.protocol !== "https:" || isLocalHost(url.hostname))
     throw new CliError(
-      "Caddy and external proxy modes require an HTTPS public URL.",
+      "Harly only starts with a public https:// address: not http://, localhost or a loopback address. For development on this machine, run `pnpm dev` from the source repository.",
       2,
     );
-  if (mode !== "local" && (isIP(url.hostname) || ["localhost", "127.0.0.1", "::1"].includes(url.hostname)))
+  if (mode !== "local" && isIP(url.hostname))
     throw new CliError(
       "Use a real domain or subdomain for HTTPS (for example careers.example.com), not a VPS IP or localhost.",
       2,
     );
   return url;
+}
+
+/** The hosts the app rejects as HARLY_URL: itself, or a bind address. */
+function isLocalHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    /^127\.\d+\.\d+\.\d+$/.test(host) ||
+    ["0.0.0.0", "[::1]", "[::]"].includes(host)
+  );
 }
 
 async function verifyPublicDns(
@@ -1034,7 +1044,7 @@ async function collectNonInteractiveAnswers(
       throw usageError("--url and --domain resolve to different origins.");
   }
   const port = Number(
-    option(parsed, "--port") ?? process.env.HARLY_PORT ?? (mode === "local" && url.port ? url.port : 3000),
+    option(parsed, "--port") ?? process.env.HARLY_PORT ?? 3000,
   );
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw usageError("Port must be an integer between 1 and 65535.");
@@ -1148,7 +1158,7 @@ async function collectInteractiveAnswers(
           hint: "recommended",
         },
         { value: "external", label: "External Nginx or Traefik" },
-        { value: "local", label: "Local HTTP only", hint: "development" },
+        { value: "local", label: "Internal only, you terminate TLS", hint: "no public DNS check" },
       ],
     }),
   );
@@ -1163,7 +1173,7 @@ async function collectInteractiveAnswers(
   preflightSpinner.start("Checking ports and DNS");
   let dnsAnswers: string[] = [];
   let requestedPort = Number(
-    option(parsed, "--port") ?? process.env.HARLY_PORT ?? (mode === "local" && url.port ? url.port : 3000),
+    option(parsed, "--port") ?? process.env.HARLY_PORT ?? 3000,
   );
   let preflightComplete = false;
   try {
@@ -1321,7 +1331,7 @@ async function collectInteractiveAnswers(
       `Ports       ${mode === "caddy" ? "80, 443" : `127.0.0.1:${localPort}`}`,
       `Storage     ${storage === "local" ? "Local" : "S3-compatible"}`,
       `Profile     ${resourceProfile}`,
-      `HTTPS       ${mode === "caddy" ? "Managed automatically by Caddy" : mode === "external" ? "Managed by external proxy" : "Disabled"}`,
+      `HTTPS       ${mode === "caddy" ? "Managed automatically by Caddy" : mode === "external" ? "Managed by external proxy" : "Terminated by you"}`,
     ].join("\n"),
     "Installation summary",
   );

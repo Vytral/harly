@@ -137,6 +137,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
@@ -213,6 +214,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
   instead of the browser's.
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
+- Disconnecting an integration now asks first and says what stops working.
+- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
+- Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
+- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
 
 ### Removed
 
@@ -267,9 +272,13 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The legal hold notice on a document says that it also prevents deletion and
   anonymization, not only archiving.
 - The candidate survey card on Reports lines up with the other cards.
+- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
+- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
+- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
 
 ### Security
 
+- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
 - Import requests go only to the addresses of each provider, and the size of an answer is limited.
 - The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
