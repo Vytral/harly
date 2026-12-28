@@ -172,6 +172,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Interface and settings
 
+- Automations that start each other stop after 50 runs in one chain, and the run says so.
 - **Large workspaces are much faster.** Measured with 200,000 candidates: the pipeline of a job with 20,000 people opens in 0.2 seconds instead of 2.5, Documents in 0.1 instead of 3.8, and a candidate in 0.2 instead of 0.5. Calendar, dashboard and candidate lists are faster too. Pages carry about 80 KB more compressed data than in 0.6.
 - **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System, with new names (General, Signatures, API & webhooks, Privacy & legal) and old links forwarded. The delivery log has its own page, team defaults are under **Settings → Notifications**, and hiring notices and self-identification moved to Privacy & legal.
 - People who manage interviews can set up interview types without permission to edit settings, so coordinators now see **Settings**.
@@ -213,6 +214,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- **One event that cannot be processed no longer holds up the automations and live updates of the others.** It is tried again less and less often, and an automation it should have started shows a failed run with the reason.
 - **Webhook endpoints limited to some jobs or departments** no longer receive offer, task and import events of other jobs.
 - A candidate who edits their profile in the portal now notifies integrations and automations.
 - A rejection the candidate has not been told about can no longer be inferred from missing reminders, cancelled interviews, portal dates or an archived stage, and archiving that stage no longer counts as a move in reports.
