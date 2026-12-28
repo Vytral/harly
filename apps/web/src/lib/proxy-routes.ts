@@ -4,6 +4,8 @@
  * it is unit-tested and walked against the app directory (proxy-routes.test.ts).
  */
 
+import { authEndpointPolicy } from "@harly/auth/endpoint-policy";
+
 import { isPrivateResumeStorageKey, isPublicUploadStorageKey } from "./upload-access";
 
 /**
@@ -157,23 +159,6 @@ const NO_STAFF_SESSION_PREFIXES = [
 const NO_STAFF_SESSION_PATHS = ["/api/health", "/api/storage/image"];
 
 /**
- * Better Auth serves sign-in, sign-out and account self-service under
- * `/api/auth`, but also workspace administration. Organization endpoints are
- * covered unless listed here (joining and switching workspace); SSO endpoints
- * unless they are part of signing in.
- */
-const OPEN_ORGANIZATION_ENDPOINTS = [
-  "set-active",
-  "list",
-  "check-slug",
-  "get-invitation",
-  "accept-invitation",
-  "reject-invitation",
-  "list-user-invitations",
-];
-const SSO_SIGN_IN_PREFIXES = ["/api/auth/sso/callback", "/api/auth/sso/saml2"];
-
-/**
  * Passkey enrolment and confirmation: a member who still has to set up a factor
  * needs them, so only the IP, domain and session rules apply.
  */
@@ -203,15 +188,11 @@ export function staffSessionPolicy(pathname: string): StaffSessionPolicy {
   if (pathname === "/oauth/consent/decision") return "full";
   if (!matchesPathPrefix(pathname, "/api")) return "none";
 
-  if (matchesPathPrefix(pathname, "/api/auth/organization")) {
-    const endpoint = pathname.slice("/api/auth/organization/".length);
-    return OPEN_ORGANIZATION_ENDPOINTS.includes(endpoint) ? "none" : "every-workspace";
-  }
-  if (
-    matchesPathPrefix(pathname, "/api/auth/sso") &&
-    !SSO_SIGN_IN_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix))
-  ) {
-    return "every-workspace";
+  // Better Auth serves sign-in and sign-out here, and also account and
+  // workspace administration.
+  if (pathname.startsWith("/api/auth/")) {
+    const policy = authEndpointPolicy(pathname.slice("/api/auth".length));
+    if (policy !== "none") return policy;
   }
 
   if (NO_STAFF_SESSION_PATHS.includes(pathname)) return "none";

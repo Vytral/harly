@@ -275,6 +275,14 @@ describe("route inventory", () => {
     expect(STAFF_OR_PORTAL_PATHS).toEqual(lines(INVENTORY.staffOrPortal).map(requestPath));
   });
 
+  it("has a second check in every staff handler, behind the proxy", () => {
+    const own = /getWorkspaceContext(OrNull)?\(|require[A-Za-z]*Permission\(|requireDsarExport\(|refuseBlockedSession\(/;
+    const unchecked = [...lines(INVENTORY.staff), ...lines(INVENTORY.staffOrPortal), ...lines(INVENTORY.staffSetup)].filter(
+      (route) => !own.test(readFileSync(path.join(src, "app", route, "route.ts"), "utf8")),
+    );
+    expect(unchecked).toEqual([]);
+  });
+
   it("knows every place that reads the staff session by itself", () => {
     const readers = files.filter(
       (file) => !/^app\/.*\/route\.ts$/.test(file) && readFileSync(path.join(src, file), "utf8").includes("auth.api.getSession("),
@@ -284,8 +292,9 @@ describe("route inventory", () => {
 
   it.each([
     ["/api/auth/sign-out", "none"],
-    ["/api/auth/change-password", "none"],
-    ["/api/auth/two-factor/enable", "none"],
+    ["/api/auth/change-password", "setup"],
+    ["/api/auth/two-factor/enable", "setup"],
+    ["/api/auth/change-email", "setup"],
     ["/api/auth/sign-in/sso", "none"],
     ["/api/auth/sso/callback/idp", "none"],
     ["/api/auth/sso/saml2/sp/acs/idp", "none"],

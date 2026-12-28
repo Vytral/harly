@@ -9,6 +9,8 @@
     "./next": "./src/next.ts",
     "./setup": "./src/setup.ts",
     "./server": "./src/auth.ts",
+    "./endpoint-policy": "./src/endpoint-policy.ts",
+    "./session-guard": "./src/session-guard.ts",
     "./saml-config": "./src/saml-config.ts",
     "./crypto": "./src/crypto-adapter.ts",
     "./derive-subkey": "./src/derive-subkey.ts"
