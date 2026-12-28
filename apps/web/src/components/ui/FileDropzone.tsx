@@ -285,22 +285,21 @@ export function FileDropzone({
             <span className="block text-xs text-muted-foreground">{hintText}</span>
           )}
         </span>
-
-        <input
-          ref={inputRef}
-          type="file"
-          // The button beside it is the control.
-          tabIndex={-1}
-          aria-hidden
-          accept="image/png,image/jpeg,image/svg+xml,image/webp"
-          className="sr-only"
-          disabled={disabled}
-          onChange={(event) => {
-            void handleFile(event.target.files?.[0] ?? null);
-            event.target.value = "";
-          }}
-        />
       </button>
+      <input
+        ref={inputRef}
+        type="file"
+        // The button beside it is the control.
+        tabIndex={-1}
+        aria-hidden
+        accept="image/png,image/jpeg,image/svg+xml,image/webp"
+        className="sr-only"
+        disabled={disabled}
+        onChange={(event) => {
+          void handleFile(event.target.files?.[0] ?? null);
+          event.target.value = "";
+        }}
+      />
     </div>
   );
 }

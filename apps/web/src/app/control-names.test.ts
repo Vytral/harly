@@ -36,7 +36,7 @@ function named(tag: string, source: string, before: string) {
   const built = /\bid=(\{`[^`]*`\})/.exec(tag)?.[1];
   if (built) return source.includes(`htmlFor=${built}`);
   const id = /\bid="([^"]*)"/.exec(tag)?.[1];
-  return Boolean(id && /htmlFor=/.test(source) && source.split(`"${id}"`).length > 2);
+  return Boolean(id && new RegExp(`htmlFor=(?:"${id}"|\\{[^}]*"${id}"[^}]*\\})`).test(source));
 }
 
 function unnamed(element: string, matches: (tag: string) => boolean = () => true) {

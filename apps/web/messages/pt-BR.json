@@ -2442,7 +2442,8 @@
       "createHint": "Digite um nome para criar o departamento.",
       "existing": "Existentes",
       "createNew": "Criar novo",
-      "createNamed": "Criar “{name}”"
+      "createNamed": "Criar “{name}”",
+      "label": "Departamento"
     },
     "validation": {
       "titleRequired": "Adicione um título para a vaga para continuar.",

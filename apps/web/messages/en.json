@@ -2442,7 +2442,8 @@
       "createHint": "Type a name to create a department.",
       "existing": "Existing",
       "createNew": "Create new",
-      "createNamed": "Create “{name}”"
+      "createNamed": "Create “{name}”",
+      "label": "Department"
     },
     "validation": {
       "titleRequired": "Add a job title to continue.",

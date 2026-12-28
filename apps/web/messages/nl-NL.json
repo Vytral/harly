@@ -2442,7 +2442,8 @@
       "createHint": "Typ een naam om een afdeling te maken.",
       "existing": "Bestaand",
       "createNew": "Nieuwe afdeling",
-      "createNamed": "“{name}” maken"
+      "createNamed": "“{name}” maken",
+      "label": "Afdeling"
     },
     "validation": {
       "titleRequired": "Vul een functietitel in om door te gaan.",

@@ -2442,7 +2442,8 @@
       "createHint": "Saisissez un nom pour créer un service.",
       "existing": "Existants",
       "createNew": "Créer un service",
-      "createNamed": "Créer « {name} »"
+      "createNamed": "Créer « {name} »",
+      "label": "Service"
     },
     "validation": {
       "titleRequired": "Saisissez un intitulé de poste pour continuer.",

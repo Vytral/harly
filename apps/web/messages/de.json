@@ -2442,7 +2442,8 @@
       "createHint": "Gib einen Namen ein, um eine Abteilung zu erstellen.",
       "existing": "Vorhanden",
       "createNew": "Neu erstellen",
-      "createNamed": "„{name}“ erstellen"
+      "createNamed": "„{name}“ erstellen",
+      "label": "Abteilung"
     },
     "validation": {
       "titleRequired": "Gib einen Jobtitel ein, um fortzufahren.",
