@@ -142,7 +142,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
         schemaVersion: 2,
         graph,
         contentHash: options.graph ? randomUUID() : semanticGraphHash(graph),
-        publishedAt: new Date(),
+        publishedAt: sql`now()`,
         createdById,
         triggerEvent: event,
         ...recipe,
