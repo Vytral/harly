@@ -11,7 +11,7 @@
     "migrate:workers": "sh cloudflare/migrate.sh",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node scripts/typecheck.mjs",
     "check:i18n": "tsx scripts/i18n/check-catalogs.ts",
     "generate:openapi": "tsx scripts/generate-openapi.ts",
     "generate:automation-capabilities": "tsx scripts/generate-automation-catalog.ts && tsx scripts/check-automation-capabilities.ts",
