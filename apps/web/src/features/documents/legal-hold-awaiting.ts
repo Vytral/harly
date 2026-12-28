@@ -6,7 +6,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, documentLegalHolds, documents, user } from "@harly/db";
 
 import { getWorkspaceContext } from "@/features/workspaces/context";
-import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { can } from "@/features/workspaces/permissions-server";
 
 import { resolveDocumentAccessInScope } from "./scope-access";
@@ -82,7 +81,7 @@ const placer = alias(user, "removed_hold_placer");
  */
 export async function listHoldsOfRemovedDocuments(): Promise<RemovedDocumentHold[]> {
   const { organization, roleKey } = await getWorkspaceContext();
-  if (!roleIsAllPowerful(roleKey)) return [];
+  if (roleKey !== "owner" && roleKey !== "admin") return [];
   const rows = await db
     .select({
       holdId: documentLegalHolds.id,

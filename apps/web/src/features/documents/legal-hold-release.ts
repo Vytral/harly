@@ -14,7 +14,11 @@ import {
 
 import { cleanupPending } from "@/features/candidates/retention";
 import { candidateOwnedIds } from "@/features/candidates/retention-copies";
-import { candidateDocuments, type RetentionReason } from "@/features/candidates/retention-documents";
+import {
+  candidateDocuments,
+  type CandidateDocuments,
+  type RetentionReason,
+} from "@/features/candidates/retention-documents";
 import {
   candidatesOfTargets,
   hasApplicationIn,
@@ -137,7 +141,7 @@ async function personConsequences(
 ): Promise<LegalHoldPerson> {
   const ref = { candidateId: facts.id, workspaceId };
   // Somebody anonymized with nothing left to clean keeps everything they have.
-  const documents =
+  const documents: Pick<CandidateDocuments, "erase" | "keep"> =
     facts.anonymized && !facts.cleanupBefore
       ? { erase: [], keep: [] }
       : await candidateDocuments(executor, ref, await candidateOwnedIds(executor, ref), facts.cleanupBefore);
