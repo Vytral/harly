@@ -106,7 +106,7 @@ test("a candidate asks for more time and to accept, and the team answers", async
   const day = dialog.getByLabel("New date you are asking for");
   await day.fill((await day.getAttribute("min"))!);
   await dialog.getByLabel("Reason (optional)").fill("I am waiting for a reference.");
-  await candidate.screenshot({ path: testInfo.outputPath("portal-dialog.png") });
+  await candidate.screenshot({ path: testInfo.outputPath("portal-dialog.png"), animations: "disabled" });
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(candidate.getByText("The team has not answered yet. The current deadline is still")).toBeVisible();
   await expect(candidate.getByRole("button", { name: "Ask for more time" })).toHaveCount(0);

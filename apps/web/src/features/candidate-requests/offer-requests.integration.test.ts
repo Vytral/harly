@@ -337,7 +337,8 @@ describe.skipIf(!runPipelineIntegration)("offer requests (database)", () => {
     });
   });
 
-  describe("races end in one result", () => {
+  // Six rounds of real concurrency each: seconds, not the default five, on a busy machine.
+  describe("races end in one result", { timeout: 60_000 }, () => {
     const rounds = async (run: () => Promise<void>) => {
       for (let round = 0; round < 6; round++) await run();
     };

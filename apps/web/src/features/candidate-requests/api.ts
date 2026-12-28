@@ -5,8 +5,10 @@ import { ApiError } from "@harly/api";
 import type { OfferRequestItem, AnswerOfferRequestFailure } from "./staff";
 
 /** A request as REST and MCP show it. */
-export function serializeOfferRequest({ offerTitle: _title, decidedByName: _name, rejectionPending: _held, ...item }: OfferRequestItem) {
-  return item;
+export function serializeOfferRequest(request: OfferRequestItem) {
+  const { id, kind, status, offerId, applicationId, candidateId, jobId } = request;
+  const { requestedDay, note, typedName, answer, decidedAt, createdAt } = request;
+  return { id, kind, status, offerId, applicationId, candidateId, jobId, requestedDay, note, typedName, answer, decidedAt, createdAt };
 }
 
 export function offerRequestApiError(reason: AnswerOfferRequestFailure, code?: string): ApiError {
