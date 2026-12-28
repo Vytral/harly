@@ -66,6 +66,13 @@ own scope:
 | Documents | Upload, request from candidates, generate from a template, send for signature |
 | Tasks, reports, automations, settings | Tasks, hiring reports, workflows and their runs, selected workspace settings |
 
+`candidates_compare` lists applications in the order asked and ranks none. For
+applications of one job it returns the verdicts and interviewer ratings by
+criterion, with the same blind feedback, private criteria and resume
+anonymization as the comparison screen. `applications_record_decision`
+(`candidates:write` scope; `candidates:move`, and `candidates:reject` for Do not
+proceed) writes down a decision you state and moves nobody.
+
 Moving an application into a stage that hires or rejects is a decision, not a
 plain move: `applications_move_stage` refuses it. Use `applications_set_status`
 to hire and `applications_reject` (with a reason and an explicit `sendEmail`)

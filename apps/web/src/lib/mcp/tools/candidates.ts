@@ -1,7 +1,13 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { decodeCursor, paginate } from "@harly/api";
 import { HIDDEN_EVALUATION_NOTE } from "@/features/evaluations/blind";
+import { getWorkspaceAiStatus } from "@/lib/ai/config";
+import { loadComparison } from "@/features/evaluations/compare/data";
+import { recordDecision } from "@/features/evaluations/compare/decisions";
+import { DECISION_OUTCOMES, MAX_RATIONALE_LENGTH } from "@/features/evaluations/compare/shared";
 import { coverageFields } from "@/lib/evaluation/score-facts";
 
 import { and, eq, isNull } from "drizzle-orm";
@@ -684,7 +690,7 @@ const candidatesCompare = defineMcpTool({
   name: "candidates_compare",
   title: "Compare applications",
   description:
-    "Compare 2-5 applications side by side: candidate, job, stage, status, source, experience years, AI score with its evidence coverage (a separate metric: always report both), recommendation, confidence, scorecard rating counts. Skills, strengths and gaps are candidate-derived text under untrusted_text. Applications you cannot access are listed in unavailable. Ranking is by AI score only (a null score means not enough information, listed last) and is advisory; weigh scorecards and the resume too. Get application ids from applications_search.",
+    "Compare 2-5 applications side by side: candidate, job, stage, status, source, experience years, AI score with its evidence coverage (a separate metric: always report both), recommendation, confidence, scorecard rating counts. Skills, strengths and gaps are candidate-derived text under untrusted_text. Applications you cannot access are listed in unavailable. They come back in the order asked, never ranked: do not rank them or advise whom to reject. A null score means not enough information, not 0. When all are applications of one job, criteria holds the comparison screen (first 4): verdict, review and interviewer ratings per criterion, earlier decisions, and a decisionDigest for applications_record_decision. Get application ids from applications_search.",
   group: "candidates",
   scope: "candidates:read",
   permission: "candidates:view",
@@ -700,14 +706,20 @@ const candidatesCompare = defineMcpTool({
     if (allowed.length === 0) throw new McpToolError("None of those applications was found, or you cannot access them.", "not_found");
     const actor = await guard(() => resolveSearchActor());
     const { rows, ratings, hidden, facts } = await compareApplications(actor, allowed);
-    const compared = rows
-      .map((row) => {
+    const jobIds = new Set(rows.map((row) => row.jobId));
+    const comparison = jobIds.size === 1 ? await guard(() => loadComparison([...jobIds][0]!, allowed)) : null;
+    const masked = (await getWorkspaceAiStatus(ctx.workspaceId)).resumeAnonymization;
+    const compared = allowed
+      .flatMap((id) => rows.filter((row) => row.applicationId === id))
+      .map((row, index) => {
         const mine = ratings.filter((rating) => rating.applicationId === row.applicationId);
         const count = (key: string) => Number(mine.find((rating) => rating.rating === key)?.total ?? 0);
+        const seen = comparison?.people.find((person) => person.applicationId === row.applicationId);
         return {
           applicationId: row.applicationId,
           candidateId: row.candidateId,
-          name: personName(row.firstName, row.lastName),
+          // Review without names holds here as on the screen.
+          name: masked ? (seen?.name ?? `#${index + 1}`) : personName(row.firstName, row.lastName),
           jobId: row.jobId,
           jobTitle: row.jobTitle,
           stage: row.stageName,
@@ -723,7 +735,10 @@ const candidatesCompare = defineMcpTool({
           requiresHumanReview: row.requiresHumanReview ?? null,
           scorecards: { strong: count("strong"), mixed: count("mixed"), weak: count("weak") },
           url: candidateUrl(ctx.appOrigin, row.candidateId, row.applicationId),
-          untrusted_text: {
+          ...(seen
+            ? { decisionDigest: seen.digest, decisions: seen.decisions.map(({ outcome, by, at, reason }) => ({ outcome, by, at, reason })) }
+            : {}),
+          untrusted_text: masked ? {} : {
             headline: cleanText(row.headline, 300),
             skills: Array.isArray(row.skills) ? (row.skills as string[]).slice(0, 25) : [],
             evaluationSummary: cleanText(row.summary, 600),
@@ -731,9 +746,87 @@ const candidatesCompare = defineMcpTool({
             gaps: Array.isArray(row.gaps) ? (row.gaps as string[]).slice(0, 6).map((item) => cleanText(item, 200)) : [],
           },
         };
-      })
-      .sort((a, b) => (b.aiScore ?? -1) - (a.aiScore ?? -1));
-    return { compared, unscored: compared.filter((item) => item.aiScore === null).map((item) => item.applicationId), unavailable };
+      });
+    return {
+      compared,
+      ...(comparison
+        ? {
+            criteria: comparison.criteria.map((criterion) => ({
+              label: criterion.label,
+              ...(criterion.private ? { private: true } : {}),
+              ...(criterion.versions ? { criteriaVersions: criterion.versions } : {}),
+              byApplication: Object.fromEntries(
+                Object.entries(criterion.cells).map(([id, cell]) => [
+                  id,
+                  cell && {
+                    verdict: cell.verdict,
+                    reviewedByPerson: cell.reviewed,
+                    ratings: cell.ratings,
+                    ratingsFarApart: cell.spread,
+                    untrusted_text: { quote: cleanText(cell.quote, 200) },
+                  },
+                ]),
+              ),
+            })),
+            mixedVersions: comparison.mixedVersions,
+          }
+        : {}),
+      unscored: compared.filter((item) => item.aiScore === null).map((item) => item.applicationId),
+      unavailable,
+    };
+  },
+});
+
+const applicationsRecordDecision = defineMcpTool({
+  name: "applications_record_decision",
+  title: "Record a hiring decision",
+  description:
+    "Write down a hiring decision the user has already made about one application, with their reason and what the comparison showed. Only when the user states the decision and asks to record it: never choose, suggest or infer the outcome, and never from a score. It moves, rejects and emails nobody. Entries are append-only; a correction is another entry. First call candidates_compare, then pass the same ids as comparedApplicationIds and the person's decisionDigest.",
+  group: "pipeline",
+  scope: "candidates:write",
+  permission: "candidates:move",
+  annotations: WRITE_ONCE,
+  input: z.object({
+    applicationId: applicationIdField,
+    comparedApplicationIds: z.array(z.uuid()).min(1).max(5).describe("The ids given to candidates_compare."),
+    decisionDigest: z.string().min(1).max(128).describe("decisionDigest of this application from candidates_compare."),
+    outcome: z.enum(DECISION_OUTCOMES).describe("The decision the user stated."),
+    rationale: z.string().trim().min(1).max(MAX_RATIONALE_LENGTH).describe("Why, in the user's words."),
+    rejectionReasonCode: z.string().trim().max(64).optional().describe("Required for do_not_proceed: a code from pipeline_list_rejection_reasons."),
+    requestId: z.uuid().optional().describe("Send the same id when retrying, so one entry is written."),
+  }),
+  async run(input) {
+    const context = await guard(() => requireApplicationPermission("candidates:move", input.applicationId));
+    const [application] = await db
+      .select({ jobId: applications.jobId })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, context.organization.id), eq(applications.id, input.applicationId)));
+    if (!application) throw new McpToolError("That application was not found.", "not_found");
+    const result = await guard(() =>
+      recordDecision({
+        id: input.requestId ?? randomUUID(),
+        jobId: application.jobId,
+        comparedIds: input.comparedApplicationIds,
+        applicationId: input.applicationId,
+        outcome: input.outcome,
+        rationale: input.rationale,
+        rejectionReasonCode: input.rejectionReasonCode,
+        digest: input.decisionDigest,
+      }),
+    );
+    if (!result.ok) {
+      const refusals = {
+        changed: ["conflict", "Something changed since that comparison. Call candidates_compare again and show the user before recording."],
+        hidden: ["forbidden", HIDDEN_EVALUATION_NOTE],
+        not_found: ["not_found", "That application was not found."],
+        reason_required: ["invalid_input", "do_not_proceed needs a rejectionReasonCode from pipeline_list_rejection_reasons."],
+        rationale_required: ["invalid_input", "Write why."],
+        invalid: ["invalid_input", "The decision could not be recorded with those values."],
+      } as const;
+      const [code, message] = refusals[result.reason];
+      throw new McpToolError(message, code);
+    }
+    return { recorded: true, decisionId: result.id, moved: false, emailed: false };
   },
 });
 
@@ -1940,6 +2033,7 @@ export const candidatesTools: McpToolDefinition[] = [
   candidatesFindDuplicates,
   candidatesNeedingReview,
   candidatesCompare,
+  applicationsRecordDecision,
   candidatesGetEvaluation,
   candidatesScore,
   candidatesListScorecards,
