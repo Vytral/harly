@@ -17,6 +17,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 **Candidates**
 
+- **REST and MCP can say whether a change emails the candidate.** `notifyCandidate` takes `true`, `false` or `"policy"`, and the answer then says what happened to the email. Without it, responses are the same as before. If you go back to 0.6, that version ignores the field, so an integration that sends `false` could email candidates again: pause it first.
+- REST and MCP can also read and set the email rules of jobs and stages, preview a move, and cancel an email that is still waiting.
 - "For you today" on Home shows what needs you: candidates to review, replies, follow-ups, interviews, feedback, stalled people, approvals and tasks. Each count opens exactly those records.
 - "To approve" views for jobs and offers, "Waiting on me" in the inbox, and a list of your interviews today.
 - Settings, Integrations shows the status of every integration, what to do when one fails, a Test button that writes to nobody, and recent activity.
@@ -94,6 +96,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- With "Ask each time" or "Never send", moves through the API or MCP that do not ask for an email send none.
 - The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
 - "Today" on Home and in Tasks follows your own time zone.
 - Anonymized people no longer appear in the review queue, stalled lists or offer approvals.
@@ -138,6 +141,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Resuming the automations of a workspace no longer runs everything that happened during the pause.** Every event was kept and ran at once, although the screen says otherwise. What had already started before the pause still goes on. Runs that an earlier version kept are cancelled on resuming.
+- The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
 - The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
 - Export shows how many people it takes when everyone who matches is selected.
 - The "Jobs to approve" count no longer includes offers, and Home loads faster in large workspaces.

@@ -12,6 +12,10 @@ import {
   requireJobPermission,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
+import {
+  candidateEmailAnswers,
+  type CandidateEmailAnswer,
+} from "@/features/comms/email-choice";
 import { moveEmailReport, previewMove } from "@/features/comms/move-preview";
 import type { MoveEmailReport, MovePreview } from "@/features/comms/move-report";
 import {
@@ -125,6 +129,12 @@ export type PipelineActionResult = {
   decision?: "rejected" | "hired";
   /** After a dashboard move: what happened to the candidate email. */
   candidateEmail?: MoveEmailReport;
+  /** For the MCP server: what happened to each application and its email. */
+  outcomes?: Array<{
+    applicationId: string;
+    changed: boolean;
+    candidateEmail: CandidateEmailAnswer;
+  }>;
 };
 
 type PipelineActionFailureKey =
@@ -202,6 +212,9 @@ async function transitionFailure(
         return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });
       case "stage_emails_disabled":
         return failure("stageEmailsDisabled", { code: "stage_emails_disabled" });
+      // Only asked for by API and MCP, which answer in their own words.
+      case "candidate_email_not_applicable":
+        return failure("invalidApplicationStatus", { code: "invalid" });
       case "offerSigningRevocationFailed":
         return failure("offerSigningRevocationFailed", {
           code: "offerSigningRevocationFailed",
@@ -265,13 +278,31 @@ async function runTransition(
       input.transition.kind === "move" && input.surface !== "mcp" && input.surface !== "ai_chat"
         ? await reportMove(result)
         : null;
+    const outcomes =
+      input.surface === "mcp" ? await describeOutcomes(input.workspaceId, result) : undefined;
     return {
       success: true,
       emailWarning: result.emailWarning,
       ...(candidateEmail ? { candidateEmail } : {}),
+      ...(outcomes ? { outcomes } : {}),
     };
   } catch (error) {
     return transitionFailure(error, fallback, context);
+  }
+}
+
+/** Like `reportMove`: a description that fails does not undo a saved change. */
+async function describeOutcomes(workspaceId: string, result: TransitionResult) {
+  try {
+    const answers = await candidateEmailAnswers(workspaceId, result.applications);
+    return result.applications.map((applied, index) => ({
+      applicationId: applied.application.id,
+      changed: applied.changed,
+      candidateEmail: answers[index]!,
+    }));
+  } catch (error) {
+    log.error(error, "the candidate emails of a saved change could not be described");
+    return undefined;
   }
 }
 
