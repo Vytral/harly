@@ -198,6 +198,16 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Pausing automations returns without waiting for actions already running. No new action starts after it, but one already started can still send its email.
 - Turning on the candidate portal in a second workspace of the same installation is refused. It used to keep signed-out candidates from either sign-in page.
 - Updated dependencies to current patch and minor releases, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
+- Side panels work the same way everywhere (tasks, team invitations, pipeline
+  stages, inbox, offers, roles, sign-in providers, candidates): a panel with
+  unsaved changes asks before it closes, focus returns to what opened it, and
+  phones get a bottom sheet.
+- Deleting a custom role, removing a sign-in or single sign-on provider,
+  disconnecting a candidate portal sign-in, deleting a saved signature and
+  turning off a portal sign-in method now ask first, in Harly's own dialog
+  instead of the browser's.
+- Secondary grey text, the error red and avatar colours are darker (lighter in
+  dark mode) so they are readable against every background.
 
 ### Fixed
 
@@ -241,6 +251,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
 - An evaluation that finishes after two candidate records were merged stays with the person who was kept.
 - An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
+- On phones, closing a side panel returns focus to the button that opened it.
+- The legal hold notice on a document says that it also prevents deletion and
+  anonymization, not only archiving.
+- The candidate survey card on Reports lines up with the other cards.
 
 ### Security
 

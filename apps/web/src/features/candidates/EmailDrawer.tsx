@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { SubjectRow } from "@/components/ui/subject-row";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -8,14 +9,12 @@ import { toast } from "@/lib/notification-island/toast";
 import Link from "next/link";
 
 import { sendCandidateMessage, generateEmailDraftAction } from "@/features/candidates/actions";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "@/features/candidates/email-draft-types";
 import {
   interpolateTemplate,
   type TemplateValues,
 } from "@/features/email-templates/interpolate";
 import { MailComposer, type ComposerTemplate } from "@/features/mailbox/MailComposer";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 export type EmailTemplateOption = {
@@ -71,12 +70,13 @@ export function EmailDrawer({
   const composerTemplates = toComposerTemplates(templates, templateValues);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={setOpen}
+      trigger={trigger}
         title={t("title", { name })}
         description={t("description")}
-      >
+    >
         <div className="space-y-4">
           <SubjectRow name={name} avatarUrl={avatarUrl} />
           {aiConfigured ? (
@@ -147,7 +147,6 @@ export function EmailDrawer({
             }}
           />
         </div>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }

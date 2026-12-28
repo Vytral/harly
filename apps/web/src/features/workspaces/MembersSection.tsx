@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import {
   useMemo,
   useEffect,
@@ -89,9 +90,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
@@ -165,15 +164,17 @@ export function MembersAndRoles({
         </TabsList>
 
         {canManageRoles && tab === "roles" ? (
-          <Sheet open={creatingRole} onOpenChange={setCreatingRole} mobilePresentation="bottom-on-mobile">
-            <SheetTrigger asChild>
+          <RoleEditor
+            mode="create"
+            open={creatingRole}
+            onOpenChange={setCreatingRole}
+            trigger={
               <Button>
                 <PlusIcon className="size-4" />
                 {t("newRole")}
               </Button>
-            </SheetTrigger>
-            <RoleEditor mode="create" onDone={() => setCreatingRole(false)} />
-          </Sheet>
+            }
+          />
         ) : null}
       </div>
 
@@ -776,11 +777,9 @@ function MemberRowActions({
         />
       ) : null}
       {canEditMemberAccess ? (
-        <Sheet open={accessOpen} onOpenChange={setAccessOpen} mobilePresentation="bottom-on-mobile">
-          <DrawerLayout title={t("accessProfileTitle", { name: member.name })} className="sm:max-w-lg" description={t("accessProfileDescription")}>
-            <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => setAccessOpen(false)} />
-          </DrawerLayout>
-        </Sheet>
+        <SidePanel open={accessOpen} onOpenChange={setAccessOpen} title={t("accessProfileTitle", { name: member.name })} description={t("accessProfileDescription")} className="sm:max-w-lg">
+          <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => setAccessOpen(false)} />
+        </SidePanel>
       ) : null}
       {canRemoveMembers ? (
         <RemoveMemberDialog
@@ -918,12 +917,13 @@ function ManageMemberAccountSheet({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
         title={t("manageTitle", { name: member.name })}
         className="sm:max-w-lg"
         description={t("manageDescription")}
-      >
+    >
         <Tabs defaultValue="profile" className="gap-5">
           <TabsList>
             <TabsTrigger value="profile">
@@ -955,8 +955,7 @@ function ManageMemberAccountSheet({
             <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => onOpenChange(false)} />
           </TabsContent>
         </Tabs>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
 
@@ -990,7 +989,7 @@ function MemberAccessForm({ member, workspaceMembers, onDone }: { member: Worksp
     <div className="space-y-1.5"><Label htmlFor="mm-status">{t("membershipStatus")}</Label><Select value={form.status} onValueChange={(value: typeof form.status) => setForm((p) => ({ ...p, status: value }))}><SelectTrigger id="mm-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">{t("active")}</SelectItem><SelectItem value="suspended">{t("suspended")}</SelectItem><SelectItem value="inactive">{t("inactive")}</SelectItem></SelectContent></Select></div>
     <div className="space-y-2 border-t pt-4"><div><p className="text-sm font-medium">{t("activeDevices")}</p><p className="text-xs text-muted-foreground">{t("revokeHint")}</p></div>{sessions === null ? <p className="text-xs text-muted-foreground">{t("loadingSessions")}</p> : sessions.length === 0 ? <p className="text-xs text-muted-foreground">{t("noActiveSessions")}</p> : <div className="divide-y rounded-lg border">{sessions.map((item) => <div key={item.id} className="flex items-center gap-3 px-3 py-2.5"><div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{item.userAgent ?? t("unknownDevice")}</p><p className="text-[11px] text-muted-foreground">{item.ipAddress ?? t("unknownIp")} · {item.updatedAt.toLocaleString()}</p></div><Button type="button" size="sm" variant="outline" disabled={sessionPending} onClick={() => startSession(async () => { const result = await revokeMemberSessionAction(member.id, item.id); if (!result.ok) { toast.error(result.error); return; } setSessions((previous) => previous?.filter((session) => session.id !== item.id) ?? []); toast.success(t("sessionRevoked")); })}>{t("revoke")}</Button></div>)}</div>}</div>
     <SaveError failure={saveFailure} />
-    <div className="flex justify-end gap-2 border-t pt-4"><SheetClose asChild><Button variant="ghost" disabled={saving}>{t("cancel")}</Button></SheetClose><Button onClick={submit} disabled={saving}>{saving ? t("saving") : t("saveAccess")}</Button></div>
+    <div className="flex justify-end gap-2 border-t pt-4"><SidePanelClose><Button variant="ghost" disabled={saving}>{t("cancel")}</Button></SidePanelClose><Button onClick={submit} disabled={saving}>{saving ? t("saving") : t("saveAccess")}</Button></div>
   </div>;
 }
 
@@ -1128,11 +1127,11 @@ function EditMemberProfileForm({
 
       <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button onClick={submit} disabled={saving || !form.name || !form.email}>
           {saving ? t("saving") : t("saveProfile")}
         </Button>
@@ -1215,11 +1214,11 @@ function ResetMemberPasswordForm({
       </div>
       <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button
           variant="destructive"
           onClick={submit}
@@ -1251,24 +1250,24 @@ function CreateMemberButton({
   const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>
+    <SidePanel
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button variant="outline">
           <PlusIcon className="size-4" />
           {t("createMember")}
         </Button>
-      </SheetTrigger>
-      <DrawerLayout
+      }
         title={t("createMemberTitle")}
         className="sm:max-w-lg"
         description={t("createMemberDescription")}
-      >
+    >
         <CreateMemberForm
           assignableRoles={assignableRoles}
           onDone={() => setOpen(false)}
         />
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
 
@@ -1419,11 +1418,11 @@ function CreateMemberForm({
 
       <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button
           onClick={submit}
           disabled={

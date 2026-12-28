@@ -7,14 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InterviewerSelect, type InterviewerOption } from "@/features/candidates/InterviewerSelect";
@@ -81,13 +74,27 @@ export function EditTaskDialog({
     setError(null);
   }
 
+  // Filled in each time it opens, from the task as it is then.
+  const [syncedId, setSyncedId] = useState<string | null>(null);
+  if (open && task && task.id !== syncedId) {
+    setSyncedId(task.id);
+    syncFrom(task);
+  }
+  if (!open && syncedId !== null) setSyncedId(null);
+
+  const dirty =
+    open && task !== null && syncedId === task.id &&
+    (title !== task.title || description !== (task.description ?? "") || priority !== task.priority ||
+      dueDate !== (task.dueDate?.slice(0, 10) ?? "") || ownerId !== task.ownerId ||
+      links.candidateId !== task.candidateId || links.applicationId !== task.applicationId ||
+      links.jobId !== task.jobId || links.interviewId !== task.interviewId);
+
   function handleOpenChange(v: boolean) {
     if (!v) setError(null);
     onOpenChange(v);
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSubmit() {
     if (!task) return;
     setError(null);
 
@@ -117,23 +124,34 @@ export function EditTaskDialog({
   const interviewerMembers = members.map(toInterviewerOption);
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={handleOpenChange}
+      title={t("title")}
+      description={t("subtitle")}
+      dirty={dirty}
+      busy={pending}
+      onSubmit={handleSubmit}
+      footer={
+        <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              disabled={pending}
+            >
+              {t("discard")}
+            </Button>
+            <Button type="submit" disabled={pending || !title.trim()}>
+              {pending ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : null}
+              {t("saveChanges")}
+            </Button>
+        </>
+      }
     >
-      <SheetContent
-        className="sm:max-w-md"
-        onOpenAutoFocus={() => {
-          if (task) syncFrom(task);
-        }}
-      >
-        <SheetHeader>
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription>{t("subtitle")}</SheetDescription>
-        </SheetHeader>
-
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-5">
+          <div className="space-y-4">
           <div>
             <label htmlFor="edit-task-title" className="sr-only">{t("taskTitle")}</label>
             <Input
@@ -215,25 +233,6 @@ export function EditTaskDialog({
           )}
 
           </div>
-
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              disabled={pending}
-            >
-              {t("discard")}
-            </Button>
-            <Button type="submit" disabled={pending || !title.trim()}>
-              {pending ? (
-                <Loader2 className="mr-1.5 size-4 animate-spin" />
-              ) : null}
-              {t("saveChanges")}
-            </Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 }

@@ -45,7 +45,7 @@
   /* ── Ink ── */
   --near-ink: #171717;     /* primary text + primary solid actions */
   --page-max: 1600px;
-  --faint-ink: #767672;
+  --faint-ink: #6c6c68;
   --near-ink-hover: #2e2e2e;
   --neutral-wash: #efefed;
   --neutral-ink: #5f5f5b;
@@ -54,7 +54,7 @@
   --warning-ink: #9a4a08;
   --danger-ink: #b4322a;
   --soft-ink: #6a6a67;     /* secondary body, column headers , ≥4.5:1 on paper */
-  --quiet-mist: #9a9a96;   /* placeholders, disabled labels, tertiary meta */
+  --quiet-mist: #6c6c68;   /* placeholders, disabled labels, tertiary meta , ≥4.5:1 on every surface */
 
   /* ── Lines ── */
   --hairline-c: #ececea;   /* borders that almost disappear */
@@ -72,7 +72,7 @@
 
   /* ── Semantic ── */
   --warning-clay: #b45309;
-  --danger-rust: #d6453a;
+  --danger-rust: #c13a30;
   --success-olive: #4d7c0f;
 
   /* ── Legacy aliases , do not use in new code ── */
@@ -847,7 +847,7 @@
   --lime-glow: #1c2410;
 
   --near-ink: #f2f2f0;
-  --faint-ink: #8b8b86;
+  --faint-ink: #94948f;
   --near-ink-hover: #ffffff;
   --neutral-wash: #262624;
   --neutral-ink: #a3a39e;
@@ -856,7 +856,7 @@
   --warning-ink: #f0a866;
   --danger-ink: #f08a75;
   --soft-ink: #9c9c98;
-  --quiet-mist: #74746f;
+  --quiet-mist: #94948f;
 
   --hairline-c: #2c2c2a;
   --mist-border: #323230;

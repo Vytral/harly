@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -8,7 +9,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EnvelopeIcon } from "@/components/ui/icons/settings";
 import {
   ArrowsClockwiseIcon,
@@ -709,15 +709,15 @@ export function RecruitingInbox({
         </>
       )}
 
-      <Sheet open={contextOpen} onOpenChange={setContextOpen}>
-        <SheetContent side="right" className="w-full max-w-sm overflow-hidden p-0 sm:max-w-sm xl:hidden">
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t("conversationDetails")}</SheetTitle>
-            <SheetDescription>{t("conversationDetailsDescription")}</SheetDescription>
-          </SheetHeader>
-          {contextOpen ? actionsPanel : null}
-        </SheetContent>
-      </Sheet>
+      <SidePanel
+        open={contextOpen}
+        onOpenChange={setContextOpen}
+        title={t("conversationDetails")}
+        description={<span className="sr-only">{t("conversationDetailsDescription")}</span>}
+        className="max-w-sm sm:max-w-sm xl:hidden"
+      >
+        <div className="-mx-5 -my-5 h-full">{actionsPanel}</div>
+      </SidePanel>
 
       <InboxNewThreadSheet
         person={newThread === "person" ? contextPerson : undefined}

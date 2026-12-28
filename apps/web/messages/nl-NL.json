@@ -8469,7 +8469,7 @@
         "deleteConfirmLabel": "Document verwijderen",
         "restrictedByAcl": "Een toegangsregel beperkt je tot alleen-lezen voor dit document. Beheeracties zijn daardoor niet beschikbaar, ook al mag je documenten in het algemeen beheren.",
         "legalHoldTitle": "Dit document staat onder juridische blokkade",
-        "legalHoldBody": "{reasons}. Het kan niet worden gearchiveerd totdat elke blokkade is opgeheven.",
+        "legalHoldBody": "{reasons}. Totdat elke blokkade is opgeheven kan het niet worden gearchiveerd of verwijderd en worden de betrokken personen niet geanonimiseerd of gewist.",
         "archivedNotice": "Gearchiveerde documenten zijn alleen-lezen. Herstel ze via het menu om ze te bewerken of te versturen.",
         "tabs": {
           "preview": "Voorbeeld",
@@ -11087,7 +11087,9 @@
           "clientSecretRequired": "Een clientgeheim is verplicht voor nieuwe configuraties.",
           "saveFailed": "De configuratie kon niet worden opgeslagen.",
           "deleteFailed": "De configuratie kon niet worden verwijderd."
-        }
+        },
+        "removeTitle": "Inloggen met {name} verwijderen?",
+        "removeBody": "De opgeslagen client-ID en het secret worden verwijderd. Niemand kan met {name} inloggen totdat het opnieuw is ingesteld."
       },
       "ssoProviderDrawer": {
         "title": "SSO-provider configureren",
@@ -11163,7 +11165,9 @@
           "dnsRecordGenerated": "DNS-verificatierecord gegenereerd.",
           "domainVerified": "SSO-domein geverifieerd.",
           "removed": "SSO-provider verwijderd."
-        }
+        },
+        "removeTitle": "Single sign-on voor {domain} verwijderen?",
+        "removeBody": "De configuratie wordt verwijderd en mensen van dit domein kunnen er niet meer mee inloggen."
       },
       "twoFactorCard": {
         "title": "Tweestapsverificatie",
@@ -11725,7 +11729,9 @@
         "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
         "withdrawTitle": "Een sollicitatie intrekken",
         "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
-        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat.",
+        "disconnectTitle": "{provider} ontkoppelen?",
+        "disconnectBody": "De opgeslagen client-ID en het secret worden verwijderd. Kandidaten kunnen niet met {provider} inloggen totdat je het opnieuw koppelt."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12458,7 +12464,8 @@
           "linkedin": "LinkedIn heeft OAuth-gegevens nodig. Stel die eerst in."
         },
         "lastUsable": "Dit is de laatste werkende methode. Schakel eerst een andere in voordat je deze uitzet.",
-        "couldNotUpdate": "Kon niet bijwerken."
+        "couldNotUpdate": "Kon niet bijwerken.",
+        "disableAction": "{method} uitschakelen"
       },
       "replyHandlingSettingsCard": {
         "title": "Antwoorden verwerken",
@@ -12568,7 +12575,9 @@
         "regions": "Regio’s",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Alle passende vacatures",
-        "assignedJobsOnly": "Alleen toegewezen vacatures"
+        "assignedJobsOnly": "Alleen toegewezen vacatures",
+        "deleteTitle": "De rol {name} verwijderen?",
+        "deleteBody": "Iedereen met deze rol wordt recruiter."
       },
       "signatureSettingsCard": {
         "toggles": {
