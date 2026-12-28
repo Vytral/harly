@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { applications, candidateTags, candidates, db, jobStages, jobs, user } from "@harly/db";
@@ -73,11 +74,11 @@ export async function listCandidateFacet(
     case "source":
       return plain(
         await db
-          .selectDistinct({ value: applications.source })
+          .selectDistinct({ value: shownSourceSql() })
           .from(applications)
           .innerJoin(jobs, liveJob)
           .where(and(inWorkspace, isNotNull(applications.source)))
-          .orderBy(asc(applications.source)),
+          .orderBy(asc(shownSourceSql())),
       );
     case "tag":
       return plain(

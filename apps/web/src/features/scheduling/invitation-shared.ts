@@ -41,6 +41,10 @@ export type InvitationView = {
   holdsTimes: boolean;
   /** People of the invitation who can no longer attend (left or suspended). */
   unavailablePeople: string[];
+  /** The application changed stage after the invitation was sent. */
+  movedSinceInvited: boolean;
+  /** The job is closed, so the link takes no booking. */
+  jobClosed: boolean;
   /** Null once the link no longer does anything. Never store or log it. */
   bookingUrl: string | null;
 };

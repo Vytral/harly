@@ -277,6 +277,9 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
       total: 3, newPeople: 1, existingPeople: 1, trashed: 1, alreadyInJob: 0, invalid: 0,
     });
     expect(await apps()).toHaveLength(0);
+    const waiting = await db.select().from(t.notifications).where(eq(t.notifications.workspaceId, fx.workspaceId));
+    expect(waiting.map((n) => [n.type, n.userId])).toEqual([["import.ready_to_review", actor.userId]]);
+    expect(JSON.stringify(waiting)).not.toContain(ada!.email);
 
     await service.startImportRun(actor, runId);
     await drain(runId);

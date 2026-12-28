@@ -52,6 +52,7 @@ vi.mock("@/features/workspaces/context", () => ({
 import * as route from "@/app/api/v1/candidates/[id]/communications/route";
 import { transitionApplications } from "@/features/applications/transitions";
 import { PERMISSIONS, unrestrictedRoleScope } from "@/features/workspaces/permissions";
+import { cancelScheduledStageEmail } from "@/features/pipeline/stage-notify";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
 import { outboxMessageId } from "@/lib/email/message-id";
 import { candidatesTools } from "@/lib/mcp/tools/candidates";
@@ -169,6 +170,31 @@ describe.skipIf(!runPipelineIntegration)("communications log", () => {
     expect(new Date(email.scheduledFor!).getTime()).toBeGreaterThan(Date.now() + 23 * 3600_000);
     for (const notice of items.filter((item) => item.channel === "portal")) expect(notice.state).toBe("held");
     expect(JSON.stringify(items)).not.toContain("zebra");
+  });
+
+  it("offers to cancel a stage update that has not left, and says who did and when", async () => {
+    const { applicationId, candidateId } = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const id = await enqueueEmailOutbox(
+      fx.workspaceId,
+      "pipeline.stage",
+      { candidateEmail: "queued@example.test", candidateId, applicationId, stageName: "Interview" },
+      `log-cancel:${randomUUID()}`,
+      fx.userId,
+      db,
+      { sendAt: new Date(Date.now() + 3600_000) },
+    );
+    const find = async (actor = owner()) =>
+      (await listCandidateCommunications(actor, candidateId, { limit: 10 }))!.find((item) => item.id === id)!;
+    expect(await find()).toMatchObject({ state: "scheduled", cancellable: true, cancelled: null });
+    // Reading is not stopping.
+    const reader = { ...owner(), permissions: ["candidates:view" as const] };
+    expect((await find(reader)).cancellable).toBe(false);
+
+    expect(await cancelScheduledStageEmail({ workspaceId: fx.workspaceId, actor: allowAllActor(fx.userId), target: { outboxId: id! } })).toEqual({ cancelled: true });
+    const after = await find();
+    expect(after).toMatchObject({ state: "cancelled", cancellable: false });
+    expect(after.cancelled!.by).toBeTruthy();
+    expect(Date.now() - new Date(after.cancelled!.at).getTime()).toBeLessThan(60_000);
   });
 
   it("lists a sent email once, with the subject of its conversation only for who may open it", async () => {

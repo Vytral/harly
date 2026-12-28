@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import {
@@ -161,10 +162,10 @@ async function visibleValues(
     case "source":
       return read(
         db
-          .selectDistinct({ value: applications.source })
+          .selectDistinct({ value: shownSourceSql() })
           .from(applications)
           .innerJoin(jobs, and(eq(jobs.id, applications.jobId), liveJobs))
-          .where(and(eq(applications.workspaceId, workspaceId), inArray(applications.source, values))),
+          .where(and(eq(applications.workspaceId, workspaceId), inArray(shownSourceSql(), values))),
       );
     case "owner":
       return read(

@@ -858,7 +858,10 @@ An import is silent by default. Imported people get no email, nobody is notified
 of new applicants, they are not counted as new applicants on jobs, and no
 automation or webhook runs. You can turn on **Treat them as new applications**
 before starting. Automations you enabled may then email them, and that cannot be
-taken back. Reports count imported people by their import date, under the source
+taken back. Reports count imported people by their import date, under **CSV
+import** or **Imported from** the system the run read (Ashby, Greenhouse, JOIN,
+Lever or Workable), which is also what the profile and its timeline say. In
+automation conditions and the API the stored source of every import is still
 `csv_import`.
 
 A silent import also keeps [time triggers](/developers/automations#time-triggers)

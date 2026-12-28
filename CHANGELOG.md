@@ -139,6 +139,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Setting up a workspace asks whether to turn on the candidate portal. Existing workspaces with the portal off see a notice that can be dismissed. Nothing is turned on by itself.
 - Settings search finds every setting by the words people use, in all six languages, also from the command menu.
 - `HARLY_AI_SUPPORT_CHECK=off` skips the second AI request that checks evaluation quotes.
+- The communications log on a candidate can cancel a stage email that has not left, and says who cancelled it and when.
+- After a job is published without scoring criteria, its page asks what will be scored, and the job editor links to the criteria.
+- Rejecting one person or drafting an offer can record the decision and why, as from Compare. It is optional.
+- Interview invitations say when the person changed stage since they were invited, or the job closed.
+- Harly now sends the notices for a finished re-evaluation, for all requested feedback being in, and for an import from another system that is ready to review.
+- The "Move to stage" automation step can send or skip the stage email. Existing automations keep following the stage rule.
 
 ### Changed
 
@@ -288,6 +294,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
 - `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
 - A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
+- People imported from Ashby, Greenhouse, JOIN, Lever or Workable say so on their profile, in filters, the pipeline and Reports instead of "CSV import", past imports included.
 
 ### Security
 

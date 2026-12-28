@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Beneficios",
       "saveError": "No se pudo guardar el puesto. Inténtalo de nuevo.",
       "savedAsDraftNoPermission": "Guardado como borrador. No tienes permiso para publicar, así que pídeselo a alguien que lo tenga.",
-      "backToJob": "Puesto"
+      "backToJob": "Puesto",
+      "criteria": "Criterios"
     },
     "table": {
       "search": "Buscar puestos…",
@@ -13466,7 +13467,9 @@
           "harly_only_unreadable": "calendario ilegible: pídele que comparta su disponibilidad con la cuenta conectada o que añada una dirección privada",
           "held_back": "no se ofrecen horas hasta que se pueda volver a leer el calendario"
         },
-        "calendarNotShared": "no comparte su calendario"
+        "calendarNotShared": "no comparte su calendario",
+        "movedSinceInvited": "Cambió de etapa desde que se envió esta invitación.",
+        "jobClosed": "El puesto está cerrado, así que este enlace no admite reservas."
       },
       "dialog": {
         "tabsLabel": "Cómo programar",
@@ -15905,7 +15908,15 @@
         "application": "Abrir la candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
-      }
+      },
+      "cancel": "Cancelar correo",
+      "cancelTitle": "¿Cancelar este correo?",
+      "cancelBody": "La persona candidata no recibirá este aviso de etapa. Su etapa no cambia.",
+      "cancelConfirm": "Cancelar correo",
+      "keep": "Conservarlo",
+      "cancelDone": "Correo cancelado",
+      "cancelledBy": "Cancelado por {name} el {date}",
+      "cancelledOn": "Cancelado el {date}"
     },
     "talentConsent": {
       "consentText": "{company} puede conservar mi perfil y contactarme sobre otros puestos durante {months, plural, one {# mes} other {# meses}}. Puedo retirar este permiso cuando quiera.",
@@ -16008,6 +16019,20 @@
         "not_found": "Esa candidatura ya no está disponible.",
         "failed": "No se pudo guardar la decisión. Inténtalo de nuevo."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decide qué vas a puntuar",
+        "body": "Este puesto está publicado sin criterios, así que Harly puntúa según sus palabras clave, nivel y formación.",
+        "action": "Definir criterios",
+        "dismiss": "Descartar"
+      }
+    },
+    "decisionNote": {
+      "label": "Registra tu decisión (opcional)",
+      "help": "Por qué lo decidiste. Se guarda con la candidatura para tu equipo; la persona candidata nunca lo ve. Déjalo vacío para no registrar nada.",
+      "notRecorded": "Hecho, pero la decisión no se registró. Puedes registrarla desde Comparar.",
+      "notRecordedHidden": "Hecho, pero la decisión no se registró: envía primero tu evaluación y regístrala desde Comparar."
     },
     "evaluationMonitoring": {
       "title": "Cómo se comportan las evaluaciones",
@@ -16356,7 +16381,8 @@
               "rejectionReasonCode": "Código del motivo de rechazo",
               "rejectionNote": "Nota de rechazo (interna)",
               "sendEmail": "Enviar al candidato el correo de rechazo",
-              "withoutOfferReason": "Motivo para contratar sin una oferta aceptada"
+              "withoutOfferReason": "Motivo para contratar sin una oferta aceptada",
+              "candidateEmail": "Correo a la persona candidata"
             },
             "options": {
               "toStageKind": {
@@ -16368,6 +16394,11 @@
                 "rejected": "Rechazado (rechaza al candidato)",
                 "withdrawn": "Retirado",
                 "custom": "Personalizada"
+              },
+              "candidateEmail": {
+                "rule": "Seguir la regla de la etapa",
+                "send": "Enviar",
+                "skip": "No enviar"
               }
             },
             "placeholders": {
@@ -17323,7 +17354,8 @@
         "interviewEffectsFailed": "No se pudo completar la reserva",
         "offerRequestCreated": "El candidato preguntó por la oferta",
         "offerRequestAnswered": "Solicitud sobre la oferta respondida",
-        "humanReviewRequested": "Pidió que una persona revise su candidatura"
+        "humanReviewRequested": "Pidió que una persona revise su candidatura",
+        "importedFrom": "Importado de {system} a {job}"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -18403,6 +18435,22 @@
       "humanReviewRequested": {
         "title": "{job}: una persona candidata pide revisión humana",
         "body": "Tienes una tarea."
+      },
+      "evaluationRunFinished": {
+        "title": "Evaluación terminada en {job}",
+        "body": "{count, plural, one {# candidatura evaluada} other {# candidaturas evaluadas}}, {failed} con error."
+      },
+      "importReadyToReview": {
+        "title": "Importación lista para revisar",
+        "body": "{count, plural, one {# persona encontrada} other {# personas encontradas}}. No se escribe nada hasta que la inicies."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Ya está toda la valoración de {candidateName}",
+        "body": "En {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Ya está toda la valoración de una candidatura",
+        "body": "En {job}."
       }
     },
     "onboarding": {
@@ -18562,7 +18610,12 @@
         "direct_apply": "Postulación directa",
         "internal": "Interno",
         "email": "Correo",
-        "event": "Evento"
+        "event": "Evento",
+        "ashby_import": "Importado de Ashby",
+        "greenhouse_import": "Importado de Greenhouse",
+        "join_import": "Importado de JOIN",
+        "lever_import": "Importado de Lever",
+        "workable_import": "Importado de Workable"
       }
     }
   },

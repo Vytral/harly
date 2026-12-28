@@ -21,6 +21,8 @@ const moveStageSchema = z
      */
     toStageName: z.string().min(1).optional(),
     ...rejectionConfigShape,
+    /** The stage email of a move; absent follows the rule, as before. */
+    candidateEmail: z.enum(["rule", "send", "skip"]).optional(),
   })
   .refine(
     (data) => Boolean(data.toStageId || data.toStageKind || data.toStageName),
@@ -226,6 +228,14 @@ export default defineAction<z.infer<typeof moveStageSchema>>({
         supportsBinding: false,
       },
       {
+        name: "candidateEmail",
+        type: "string",
+        required: false,
+        description: "The stage email of the move: rule (default) follows the stage and workspace rules, send emails the candidate, skip does not. Where the rule is never, send fails the step and moves nobody. Not used for a rejected destination, which sendEmail decides.",
+        enum: ["rule", "send", "skip"],
+        supportsBinding: false,
+      },
+      {
         name: "withoutOfferReason",
         type: "string",
         required: false,
@@ -251,6 +261,7 @@ export default defineAction<z.infer<typeof moveStageSchema>>({
     config: [
       { key: "toStageKind", kind: "select", options: ["applied", "screening", "interview", "offer", "hired", "rejected", "withdrawn", "custom"].map((value) => ({ value })) },
       { key: "toStageName", kind: "stage" },
+      { key: "candidateEmail", kind: "select", options: [{ value: "rule" }, { value: "send" }, { value: "skip" }] },
       { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
       { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
       { key: "sendEmail", kind: "toggle" },
@@ -274,6 +285,17 @@ export default defineAction<z.infer<typeof moveStageSchema>>({
     if (!resolved) return { success: false, error: "Target stage not found for this job." };
     if ("error" in resolved) return { success: false, error: resolved.error };
 
+    // A rejection's email is the rejection's own choice (`sendEmail`).
+    let notifyCandidate: boolean | undefined;
+    if (input.candidateEmail === "send" || input.candidateEmail === "skip") {
+      const { jobStages } = await import("@harly/db");
+      const [destination] = await (ctx.database ?? db)
+        .select({ kind: jobStages.kind })
+        .from(jobStages)
+        .where(and(eq(jobStages.workspaceId, ctx.workspaceId), eq(jobStages.id, resolved.stageId)));
+      if (destination?.kind !== "rejected") notifyCandidate = input.candidateEmail === "send";
+    }
+
     // A hired or rejected destination is a decision: the service routes it
     // through hire / reject, which need their own permission. Rejecting here
     // records reason "other" and sends no email unless configured.
@@ -288,6 +310,7 @@ export default defineAction<z.infer<typeof moveStageSchema>>({
           sendEmail: input.sendEmail,
         },
         withoutOfferReason: input.withoutOfferReason,
+        ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
         actor: automationTransitionActor({
           database: ctx.database ?? db,
           workspaceId: ctx.workspaceId,

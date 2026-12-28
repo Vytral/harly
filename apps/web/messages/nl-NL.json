@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Voordelen",
       "saveError": "De vacature kon niet worden opgeslagen. Probeer het opnieuw.",
       "savedAsDraftNoPermission": "Opgeslagen als concept. Je hebt geen toestemming om te publiceren, dus vraag iemand die dat wel mag.",
-      "backToJob": "Vacature"
+      "backToJob": "Vacature",
+      "criteria": "Criteria"
     },
     "table": {
       "search": "Vacatures zoeken…",
@@ -13466,7 +13467,9 @@
           "harly_only_unreadable": "agenda niet leesbaar: vraag om de beschikbaarheid te delen met het gekoppelde account of een agendafeed toe te voegen",
           "held_back": "geen tijden tot de agenda weer kan worden gelezen"
         },
-        "calendarNotShared": "deelt de agenda niet"
+        "calendarNotShared": "deelt de agenda niet",
+        "movedSinceInvited": "Sinds deze uitnodiging naar een andere fase verplaatst.",
+        "jobClosed": "De vacature is gesloten, dus via deze link kan niet worden geboekt."
       },
       "dialog": {
         "tabsLabel": "Manier van plannen",
@@ -15905,7 +15908,15 @@
         "application": "Sollicitatie openen",
         "interview": "Gesprekken openen",
         "offer": "Aanbiedingen openen"
-      }
+      },
+      "cancel": "E-mail annuleren",
+      "cancelTitle": "Deze e-mail annuleren?",
+      "cancelBody": "De kandidaat ontvangt dit fasebericht niet. De fase verandert niet.",
+      "cancelConfirm": "E-mail annuleren",
+      "keep": "Behouden",
+      "cancelDone": "E-mail geannuleerd",
+      "cancelledBy": "Geannuleerd door {name} op {date}",
+      "cancelledOn": "Geannuleerd op {date}"
     },
     "talentConsent": {
       "consentText": "{company} mag mijn profiel {months, plural, one {# maand} other {# maanden}} bewaren en mij benaderen over andere functies. Ik kan dit op elk moment intrekken.",
@@ -16008,6 +16019,20 @@
         "not_found": "Die sollicitatie is niet meer beschikbaar.",
         "failed": "De beslissing kon niet worden opgeslagen. Probeer het opnieuw."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Bepaal wat je gaat beoordelen",
+        "body": "Deze vacature is zonder criteria gepubliceerd, dus Harly scoort op trefwoorden, niveau en opleiding.",
+        "action": "Criteria instellen",
+        "dismiss": "Sluiten"
+      }
+    },
+    "decisionNote": {
+      "label": "Leg je beslissing vast (optioneel)",
+      "help": "Waarom je dit hebt besloten. Wordt bij de sollicitatie bewaard voor je team; de kandidaat ziet het nooit. Laat leeg om niets vast te leggen.",
+      "notRecorded": "Gedaan, maar de beslissing is niet vastgelegd. Dat kan via Vergelijken.",
+      "notRecordedHidden": "Gedaan, maar de beslissing is niet vastgelegd: dien eerst je beoordeling in en leg haar dan vast via Vergelijken."
     },
     "evaluationMonitoring": {
       "title": "Hoe beoordelingen zich gedragen",
@@ -16356,7 +16381,8 @@
               "rejectionReasonCode": "Code voor afwijzingsreden",
               "rejectionNote": "Afwijzingsnotitie (intern)",
               "sendEmail": "De kandidaat de afwijzing per e-mail sturen",
-              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding"
+              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding",
+              "candidateEmail": "E-mail aan de kandidaat"
             },
             "options": {
               "toStageKind": {
@@ -16368,6 +16394,11 @@
                 "rejected": "Afgewezen (wijst de kandidaat af)",
                 "withdrawn": "Teruggetrokken",
                 "custom": "Aangepast"
+              },
+              "candidateEmail": {
+                "rule": "De regel van de fase volgen",
+                "send": "Versturen",
+                "skip": "Niet versturen"
               }
             },
             "placeholders": {
@@ -17323,7 +17354,8 @@
         "interviewEffectsFailed": "Boeking kon niet worden afgerond",
         "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
         "offerRequestAnswered": "Verzoek over het aanbod beantwoord",
-        "humanReviewRequested": "Vroeg om beoordeling door een persoon"
+        "humanReviewRequested": "Vroeg om beoordeling door een persoon",
+        "importedFrom": "Geïmporteerd uit {system} in {job}"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -18403,6 +18435,22 @@
       "humanReviewRequested": {
         "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
         "body": "Er staat een taak voor je klaar."
+      },
+      "evaluationRunFinished": {
+        "title": "Beoordeling klaar voor {job}",
+        "body": "{count, plural, one {# sollicitatie} other {# sollicitaties}} beoordeeld, {failed} mislukt."
+      },
+      "importReadyToReview": {
+        "title": "Import klaar om te controleren",
+        "body": "{count, plural, one {# persoon} other {# personen}} gevonden. Er wordt niets weggeschreven tot je hem start."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alle feedback over {candidateName} is binnen",
+        "body": "Voor {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alle feedback over een sollicitatie is binnen",
+        "body": "Voor {job}."
       }
     },
     "onboarding": {
@@ -18562,7 +18610,12 @@
         "direct_apply": "Direct gesolliciteerd",
         "internal": "Intern",
         "email": "E-mail",
-        "event": "Evenement"
+        "event": "Evenement",
+        "ashby_import": "Geïmporteerd uit Ashby",
+        "greenhouse_import": "Geïmporteerd uit Greenhouse",
+        "join_import": "Geïmporteerd uit JOIN",
+        "lever_import": "Geïmporteerd uit Lever",
+        "workable_import": "Geïmporteerd uit Workable"
       }
     }
   },

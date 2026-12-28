@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Benefits",
       "saveError": "Could not save the job. Try again.",
       "savedAsDraftNoPermission": "Saved as a draft. You do not have permission to publish, so ask someone who does.",
-      "backToJob": "Job"
+      "backToJob": "Job",
+      "criteria": "Criteria"
     },
     "table": {
       "search": "Search jobs…",
@@ -13466,7 +13467,9 @@
           "harly_only_unreadable": "calendar not readable: ask them to share free/busy with the connected account or add a calendar feed",
           "held_back": "no times offered until the calendar can be read again"
         },
-        "calendarNotShared": "does not share their calendar"
+        "calendarNotShared": "does not share their calendar",
+        "movedSinceInvited": "Moved to another stage since this invitation was sent.",
+        "jobClosed": "The job is closed, so this link takes no booking."
       },
       "dialog": {
         "tabsLabel": "How to schedule",
@@ -15905,7 +15908,15 @@
         "application": "Open the application",
         "interview": "Open interviews",
         "offer": "Open offers"
-      }
+      },
+      "cancel": "Cancel email",
+      "cancelTitle": "Cancel this email?",
+      "cancelBody": "The candidate will not receive this stage update. Their stage does not change.",
+      "cancelConfirm": "Cancel email",
+      "keep": "Keep it",
+      "cancelDone": "Email cancelled",
+      "cancelledBy": "Cancelled by {name} on {date}",
+      "cancelledOn": "Cancelled on {date}"
     },
     "talentConsent": {
       "consentText": "{company} may keep my profile and contact me about other roles for {months, plural, one {# month} other {# months}}. I can withdraw this at any time.",
@@ -16008,6 +16019,20 @@
         "not_found": "That application is no longer available.",
         "failed": "The decision could not be saved. Try again."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decide what you will score",
+        "body": "This job is published without criteria, so Harly scores from its keywords, level and education.",
+        "action": "Set criteria",
+        "dismiss": "Dismiss"
+      }
+    },
+    "decisionNote": {
+      "label": "Record your decision (optional)",
+      "help": "Why you decided this. Kept with the application for your team; the candidate never sees it. Leave it empty to record nothing.",
+      "notRecorded": "Done, but the decision was not recorded. You can record it from Compare.",
+      "notRecordedHidden": "Done, but the decision was not recorded: submit your scorecard first, then record it from Compare."
     },
     "evaluationMonitoring": {
       "title": "How evaluations behave",
@@ -16356,7 +16381,8 @@
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
               "sendEmail": "Email the candidate the rejection",
-              "withoutOfferReason": "Reason to hire without an accepted offer"
+              "withoutOfferReason": "Reason to hire without an accepted offer",
+              "candidateEmail": "Candidate email"
             },
             "options": {
               "toStageKind": {
@@ -16368,6 +16394,11 @@
                 "rejected": "Rejected (rejects the candidate)",
                 "withdrawn": "Withdrawn",
                 "custom": "Custom"
+              },
+              "candidateEmail": {
+                "rule": "Follow the stage rule",
+                "send": "Send",
+                "skip": "Do not send"
               }
             },
             "placeholders": {
@@ -17323,7 +17354,8 @@
         "interviewEffectsFailed": "Booking could not be completed",
         "offerRequestCreated": "Candidate asked about the offer",
         "offerRequestAnswered": "Offer request answered",
-        "humanReviewRequested": "Asked for a person to review their application"
+        "humanReviewRequested": "Asked for a person to review their application",
+        "importedFrom": "Imported from {system} to {job}"
       },
       "origin": {
         "review": "Review queue",
@@ -18403,6 +18435,22 @@
       "humanReviewRequested": {
         "title": "{job}: a candidate asks for a person to review",
         "body": "There is a task for you."
+      },
+      "evaluationRunFinished": {
+        "title": "Evaluation finished for {job}",
+        "body": "{count, plural, one {# application} other {# applications}} evaluated, {failed} failed."
+      },
+      "importReadyToReview": {
+        "title": "Import ready to review",
+        "body": "{count, plural, one {# candidate} other {# candidates}} found. Nothing is written until you start it."
+      },
+      "feedbackAllSubmitted": {
+        "title": "All feedback is in for {candidateName}",
+        "body": "For {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "All feedback is in for an application",
+        "body": "For {job}."
       }
     },
     "onboarding": {
@@ -18562,7 +18610,12 @@
         "direct_apply": "Direct apply",
         "internal": "Internal",
         "email": "Email",
-        "event": "Event"
+        "event": "Event",
+        "ashby_import": "Imported from Ashby",
+        "greenhouse_import": "Imported from Greenhouse",
+        "join_import": "Imported from JOIN",
+        "lever_import": "Imported from Lever",
+        "workable_import": "Imported from Workable"
       }
     }
   },
