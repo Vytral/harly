@@ -936,6 +936,10 @@
             "title": "Alertas de empleo",
             "keywords": "suscriptores, correo de vacantes nuevas, boletín de empleo, página de empleo"
           },
+          "jobFeed": {
+            "title": "Feed de vacantes (XML)",
+            "keywords": "portal de empleo, feed XML, difusión, sindicación, Indeed"
+          },
           "accommodationContact": {
             "title": "Contacto para adaptaciones",
             "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
@@ -15542,6 +15546,19 @@
         "enabled": "Alertas de empleo activadas.",
         "disabled": "Alertas de empleo desactivadas. No se enviará ninguna.",
         "updateFailed": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Feed de vacantes para portales que aceptan XML",
+        "description": "Publica tus vacantes abiertas, con lo que muestra la página de empleo sobre ellas, en una dirección que cualquiera puede leer. Harly no lo envía a ningún sitio, y algunos portales, entre ellos Indeed, tienen que aprobar un feed antes de usarlo.",
+        "address": "Dirección del feed",
+        "copy": "Copiar",
+        "copied": "Dirección copiada",
+        "copyFailed": "No se pudo copiar la dirección.",
+        "enabled": "Feed de vacantes activado",
+        "disabled": "Feed de vacantes desactivado",
+        "updateFailed": "No se pudo actualizar."
       }
     },
     "commsLog": {

@@ -936,6 +936,10 @@
             "title": "Job-Benachrichtigungen",
             "keywords": "Abonnenten, E-Mail zu neuen Stellen, Karriereseite, Newsletter"
           },
+          "jobFeed": {
+            "title": "Stellen-Feed (XML)",
+            "keywords": "Jobbörse, XML-Feed, Verbreitung, Syndizierung, Indeed"
+          },
           "accommodationContact": {
             "title": "Kontakt für Anpassungen",
             "keywords": "Anpassung, Nachteilsausgleich, Barrierefreiheit, Behinderung, Kontakt"
@@ -15542,6 +15546,19 @@
         "enabled": "Job-Benachrichtigungen sind aktiv.",
         "disabled": "Job-Benachrichtigungen sind aus. Es wird keine gesendet.",
         "updateFailed": "Speichern fehlgeschlagen. Versuch es noch einmal."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Stellen-Feed für Jobbörsen, die XML annehmen",
+        "description": "Veröffentlicht deine offenen Stellen mit dem, was die Karriereseite über sie zeigt, unter einer Adresse, die alle lesen können. Harly schickt den Feed nirgendwohin, und manche Jobbörsen, darunter Indeed, müssen einen Feed erst freigeben.",
+        "address": "Adresse des Feeds",
+        "copy": "Kopieren",
+        "copied": "Adresse kopiert",
+        "copyFailed": "Die Adresse konnte nicht kopiert werden.",
+        "enabled": "Stellen-Feed an",
+        "disabled": "Stellen-Feed aus",
+        "updateFailed": "Konnte nicht gespeichert werden."
       }
     },
     "commsLog": {

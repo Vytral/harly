@@ -936,6 +936,10 @@
             "title": "Job alerts",
             "keywords": "subscribers, new roles email, career page newsletter, weekly jobs"
           },
+          "jobFeed": {
+            "title": "Job feed (XML)",
+            "keywords": "job board, XML feed, distribution, syndication, Indeed"
+          },
           "accommodationContact": {
             "title": "Accommodation contact",
             "keywords": "accommodation, adjustment, accessibility, disability, contact"
@@ -15542,6 +15546,19 @@
         "enabled": "Job alerts are on.",
         "disabled": "Job alerts are off. No alert email will be sent.",
         "updateFailed": "Could not save. Try again."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Job feed for boards that accept XML",
+        "description": "Publishes your open jobs, with what the career page shows about them, at an address anyone can read. Harly does not send it anywhere, and some boards, Indeed among them, must approve a feed before using it.",
+        "address": "Feed address",
+        "copy": "Copy",
+        "copied": "Address copied",
+        "copyFailed": "Could not copy the address.",
+        "enabled": "Job feed on",
+        "disabled": "Job feed off",
+        "updateFailed": "Could not update."
       }
     },
     "commsLog": {

@@ -234,6 +234,8 @@ const INVENTORY = {
     api/pdfjs/[asset]
     api/public/v1/image/normalize
     api/public/v1/image/presign
+    (public)/board/[workspaceSlug]/feed.xml
+    (public)/jobs.xml
     api/public/v1/jobs
     api/public/v1/jobs/[slug]
     api/public/v1/jobs/[slug]/applications

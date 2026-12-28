@@ -936,6 +936,10 @@
             "title": "Alertes emploi",
             "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
           },
+          "jobFeed": {
+            "title": "Flux d’offres (XML)",
+            "keywords": "site d’emploi, flux XML, diffusion, syndication, Indeed"
+          },
           "accommodationContact": {
             "title": "Contact pour les aménagements",
             "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
@@ -15542,6 +15546,19 @@
         "enabled": "Alertes emploi activées.",
         "disabled": "Alertes emploi désactivées. Aucune ne sera envoyée.",
         "updateFailed": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Flux d’offres pour les sites d’emploi qui acceptent le XML",
+        "description": "Publie vos offres ouvertes, avec ce que la page carrière en montre, à une adresse que tout le monde peut lire. Harly ne l’envoie nulle part, et certains sites, dont Indeed, doivent approuver un flux avant de l’utiliser.",
+        "address": "Adresse du flux",
+        "copy": "Copier",
+        "copied": "Adresse copiée",
+        "copyFailed": "Impossible de copier l’adresse.",
+        "enabled": "Flux d’offres activé",
+        "disabled": "Flux d’offres désactivé",
+        "updateFailed": "Mise à jour impossible."
       }
     },
     "commsLog": {

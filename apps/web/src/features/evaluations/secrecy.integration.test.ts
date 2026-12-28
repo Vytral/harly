@@ -95,6 +95,7 @@ import { loadConditionContext } from "@/features/automations/conditions";
 import { generateEmailDraftAction } from "@/features/candidates/actions";
 import { getCandidateProfile } from "@/features/candidates/data";
 import { jobPostingJsonLd } from "@/features/career-page/seo";
+import { readJobFeed } from "@/features/job-feed/feed";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { getPipelineData } from "@/features/pipeline/data";
 import { listRankedApplications } from "@/features/pipeline/ranking";
@@ -127,6 +128,17 @@ function routeFiles(dir: string): string[] {
     const child = path.join(dir, entry.name);
     return entry.isDirectory() ? routeFiles(child) : entry.name === "route.ts" ? [child] : [];
   });
+}
+
+/** The XML job feed is public once a workspace turns it on. */
+async function publishedFeed(workspaceId: string, slug: string) {
+  await db
+    .insert(workspaceSettings)
+    .values({ organizationId: workspaceId, jobFeedEnabled: true })
+    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { jobFeedEnabled: true } });
+  const feed = await readJobFeed(slug);
+  expect(feed).toContain("<job>");
+  return feed;
 }
 
 describe.skipIf(!runPipelineIntegration)("private criteria never reach outward surfaces", () => {
@@ -354,6 +366,7 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
         `https://ci.example.invalid/jobs/${jobSlug}`,
       ),
       sitemap: JSON.stringify(await (await import("@/app/sitemap")).default()),
+      jobFeed: await publishedFeed(fx.workspaceId, workspaceSlug),
     });
   });
 

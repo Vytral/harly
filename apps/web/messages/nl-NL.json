@@ -936,6 +936,10 @@
             "title": "Vacaturemeldingen",
             "keywords": "abonnees, e-mail over nieuwe vacatures, carrièrepagina, nieuwsbrief"
           },
+          "jobFeed": {
+            "title": "Vacaturefeed (XML)",
+            "keywords": "jobboard, XML-feed, verspreiding, syndicatie, Indeed"
+          },
           "accommodationContact": {
             "title": "Contact voor aanpassingen",
             "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
@@ -15542,6 +15546,19 @@
         "enabled": "Vacaturemeldingen staan aan.",
         "disabled": "Vacaturemeldingen staan uit. Er wordt er geen verstuurd.",
         "updateFailed": "Opslaan is niet gelukt. Probeer het opnieuw."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Vacaturefeed voor jobboards die XML accepteren",
+        "description": "Publiceert je open vacatures, met wat de carrièrepagina erover toont, op een adres dat iedereen kan lezen. Harly stuurt de feed nergens heen, en sommige jobboards, waaronder Indeed, moeten een feed eerst goedkeuren.",
+        "address": "Adres van de feed",
+        "copy": "Kopiëren",
+        "copied": "Adres gekopieerd",
+        "copyFailed": "Het adres kon niet worden gekopieerd.",
+        "enabled": "Vacaturefeed aan",
+        "disabled": "Vacaturefeed uit",
+        "updateFailed": "Bijwerken is niet gelukt."
       }
     },
     "commsLog": {
