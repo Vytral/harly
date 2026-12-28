@@ -48,7 +48,6 @@ export function AutomationsManager({
   stats?: WorkflowStats[];
 }) {
   const t = useTranslations("features.automations.AutomationsManager");
-  const tl = useTranslations("labels.automations");
   const searchParams = useSearchParams();
   const wantsRecipes = searchParams.get("recipes") === "1";
   const [workflows, setWorkflows] = useState(initialWorkflows);
