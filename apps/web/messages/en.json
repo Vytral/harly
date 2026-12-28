@@ -3928,7 +3928,8 @@
         "withdrawnTitle": "Withdrawn",
         "withdrawnBody": "Your consent has ended.",
         "answeredTitle": "Thank you",
-        "answeredBody": "Your answers were sent."
+        "answeredBody": "Your answers were sent.",
+        "retry": "That did not work. Try again in a few minutes."
       },
       "firstEntry": {
         "validTitle": "See your application",

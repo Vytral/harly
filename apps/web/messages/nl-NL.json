@@ -3928,7 +3928,8 @@
         "withdrawnTitle": "Ingetrokken",
         "withdrawnBody": "Je toestemming is beëindigd.",
         "answeredTitle": "Bedankt",
-        "answeredBody": "Je antwoorden zijn verstuurd."
+        "answeredBody": "Je antwoorden zijn verstuurd.",
+        "retry": "Dat is niet gelukt. Probeer het over een paar minuten opnieuw."
       },
       "firstEntry": {
         "validTitle": "Je sollicitatie bekijken",

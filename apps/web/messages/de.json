@@ -3928,7 +3928,8 @@
         "withdrawnTitle": "Widerrufen",
         "withdrawnBody": "Deine Einwilligung ist beendet.",
         "answeredTitle": "Danke",
-        "answeredBody": "Deine Antworten wurden gesendet."
+        "answeredBody": "Deine Antworten wurden gesendet.",
+        "retry": "Das hat nicht geklappt. Versuche es in ein paar Minuten erneut."
       },
       "firstEntry": {
         "validTitle": "Bewerbung ansehen",

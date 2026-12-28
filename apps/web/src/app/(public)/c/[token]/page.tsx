@@ -40,9 +40,9 @@ export default async function CandidateLinkPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ sent?: string | string[]; thanks?: string | string[] }>;
+  searchParams: Promise<{ sent?: string | string[]; thanks?: string | string[]; retry?: string | string[] }>;
 }) {
-  const [{ token }, { sent, thanks }] = await Promise.all([params, searchParams]);
+  const [{ token }, { sent, thanks, retry }] = await Promise.all([params, searchParams]);
   const t = await getTranslations("pages.candidateLinks.page");
 
   const origin = await currentOriginHash();
@@ -86,6 +86,11 @@ export default async function CandidateLinkPage({
         {account ? (
           <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-foreground break-words">
             {t("switchAccount", { email: account })}
+          </p>
+        ) : null}
+        {retry && view?.submit && !done ? (
+          <p role="alert" className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-foreground">
+            {t("retry")}
           </p>
         ) : null}
         {view?.submit && !done ? (
