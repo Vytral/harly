@@ -27,6 +27,7 @@ import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "./polic
 
 const COLUMNS = {
   policy: "stageEmailPolicy",
+  receivedEmail: "applicationReceivedEmail",
   delayMinutes: "stageEmailDelayMinutes",
   senderMode: "candidateSenderMode",
   senderName: "candidateSenderName",
@@ -39,6 +40,7 @@ export async function getCandidateEmailSettings(
   const [row] = await database
     .select({
       policy: workspaceSettings.stageEmailPolicy,
+      receivedEmail: workspaceSettings.applicationReceivedEmail,
       delayMinutes: workspaceSettings.stageEmailDelayMinutes,
       senderMode: workspaceSettings.candidateSenderMode,
       senderName: workspaceSettings.candidateSenderName,
@@ -46,7 +48,7 @@ export async function getCandidateEmailSettings(
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
     .limit(1);
-  return row ?? { policy: null, delayMinutes: null, senderMode: null, senderName: null };
+  return row ?? { policy: null, receivedEmail: null, delayMinutes: null, senderMode: null, senderName: null };
 }
 
 export type SaveCandidateEmailResult =

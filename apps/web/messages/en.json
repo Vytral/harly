@@ -11110,7 +11110,8 @@
           "skippedChanged": "{record}: changed or removed while on 0.6",
           "skippedErased": "{record}: the candidate was erased or anonymised",
           "skippedNewer": "{record}: a newer row took its place",
-          "skippedParent": "{record}: its parent was deleted"
+          "skippedParent": "{record}: its parent was deleted",
+          "teamNotice": "0.6 ignores the team rules of {count, plural, one {# pipeline stage} other {# pipeline stages}}: nobody is told because of them. The rules are kept."
         }
       }
     },
@@ -13552,6 +13553,11 @@
           "written": "Messages a person writes, including email to many candidates.",
           "transactional": "Emails about interviews, offers and signatures, the application confirmation and portal sign-in links.",
           "workflows": "“Send email” and other message steps in workflows."
+        },
+        "received": {
+          "title": "Application confirmation",
+          "help": "The email that tells a candidate their application arrived. With the candidate portal it also carries their way in.",
+          "repeat": "Someone who applies again for the same job is still emailed that their application is already on file."
         }
       },
       "stageRule": {
@@ -13629,7 +13635,8 @@
           "rejection_not_told": "their rejection email was cancelled",
           "status_hidden": "this workspace hides application status from candidates",
           "not_applicable": "nothing changes for them"
-        }
+        },
+        "teamByRule": "{count, plural, one {# of them because of this stage's team rule.} other {# of them because of this stage's team rule.}}"
       },
       "preferences": {
         "category": "What it is about",
@@ -13770,6 +13777,24 @@
             "team": "You hear about them because you are on the hiring team."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Also tell the team",
+        "internal": "Internal. The candidate is never told.",
+        "neverSend": "“Never send” is about emails to candidates. It does not stop this.",
+        "owner": "Application owner",
+        "team": "Whole hiring team",
+        "roles": {
+          "recruiter": "Recruiters",
+          "hiring_manager": "Hiring managers",
+          "interviewer": "Interviewers"
+        },
+        "members": "Members",
+        "loading": "Loading members…",
+        "loadFailed": "The members could not be loaded. Close and open this again.",
+        "delivery": "Each person gets one notice in Harly and, unless they chose otherwise, an email. Moving many people at once sends one email listing them. Only those who may see the candidate are told, never the person who moved them.",
+        "noScheduler": "The team email job has not run yet, so only the notice in Harly is delivered for now.",
+        "summary": "{count, plural, =0 {Also tell the team: nobody extra} one {Also tell the team: # choice} other {Also tell the team: # choices}}"
       }
     },
     "evaluationView": {
@@ -18902,7 +18927,8 @@
         "kindChangeHistory": "Applications have already moved through this stage, and reports use that history to date hires and rejections. Changing its kind to or from an outcome would rewrite it. Create a new stage of the kind you want and archive this one instead.",
         "shapeNoActiveStage": "The pipeline needs at least one active stage that is not hired, rejected or withdrawn, so new applicants have somewhere to enter.",
         "shapeEmptyName": "Stage names can't be empty.",
-        "emailRuleChanged": "The stage email rule changed while you were editing. Review it and try again."
+        "emailRuleChanged": "The stage email rule changed while you were editing. Review it and try again.",
+        "teamNoticeChanged": "Who is told at this stage changed while you were editing. Review it and try again."
       }
     },
     "mailbox": {

@@ -175,7 +175,13 @@ describe.skipIf(!runPipelineIntegration)("stage email settings (database)", () =
     });
     expect(result).toEqual({
       ok: true,
-      settings: { policy: null, delayMinutes: null, senderMode: "workspace", senderName: "Talent" },
+      settings: {
+        policy: null,
+        receivedEmail: null,
+        delayMinutes: null,
+        senderMode: "workspace",
+        senderName: "Talent",
+      },
     });
     expect((await stored()).policy).toBeNull();
     expect(await saveCandidateEmailSettingsAction({})).toMatchObject({ ok: true });

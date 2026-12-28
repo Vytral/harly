@@ -10954,7 +10954,8 @@
           "skippedChanged": "{record}: gewijzigd of verwijderd tijdens 0.6",
           "skippedErased": "{record}: de kandidaat is gewist of geanonimiseerd",
           "skippedNewer": "{record}: een nieuwere rij is ervoor in de plaats gekomen",
-          "skippedParent": "{record}: het bovenliggende item is verwijderd"
+          "skippedParent": "{record}: het bovenliggende item is verwijderd",
+          "teamNotice": "0.6 negeert de teamregels van {count, plural, one {# pipelinefase} other {# pipelinefases}}: niemand krijgt er bericht van. De regels blijven bewaard."
         }
       }
     },
@@ -13552,6 +13553,11 @@
           "written": "Berichten die iemand zelf schrijft, ook e-mail aan veel kandidaten.",
           "transactional": "E-mails over gesprekken, aanbiedingen en ondertekening, de ontvangstbevestiging en inloglinks voor het portaal.",
           "workflows": "‘E-mail versturen’ en andere berichtstappen in workflows."
+        },
+        "received": {
+          "title": "Ontvangstbevestiging",
+          "help": "De e-mail die de kandidaat laat weten dat de sollicitatie is aangekomen. Met het kandidatenportaal staat daar ook de toegang in.",
+          "repeat": "Wie opnieuw op dezelfde vacature solliciteert, krijgt nog steeds bericht dat de sollicitatie al binnen is."
         }
       },
       "stageRule": {
@@ -13629,7 +13635,8 @@
           "rejection_not_told": "de afwijzingsmail is geannuleerd",
           "status_hidden": "deze werkruimte verbergt de status voor kandidaten",
           "not_applicable": "voor deze persoon verandert niets"
-        }
+        },
+        "teamByRule": "{count, plural, one {# daarvan vanwege de teamregel van deze fase.} other {# daarvan vanwege de teamregel van deze fase.}}"
       },
       "preferences": {
         "category": "Waar het over gaat",
@@ -13770,6 +13777,24 @@
             "team": "Je krijgt meldingen omdat je in het hiringteam zit."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Ook het team informeren",
+        "internal": "Intern. De kandidaat krijgt hier nooit bericht van.",
+        "neverSend": "‘Nooit versturen’ gaat over e-mails aan kandidaten. Dit houdt het niet tegen.",
+        "owner": "Eigenaar van de sollicitatie",
+        "team": "Het hele wervingsteam",
+        "roles": {
+          "recruiter": "Recruiters",
+          "hiring_manager": "Hiringmanagers",
+          "interviewer": "Interviewers"
+        },
+        "members": "Leden",
+        "loading": "Leden laden…",
+        "loadFailed": "De leden konden niet worden geladen. Sluit dit en open het opnieuw.",
+        "delivery": "Iedereen krijgt één melding in Harly en, tenzij je anders koos, een e-mail. Bij het verplaatsen van veel mensen tegelijk gaat er één e-mail met de lijst uit. Alleen wie de kandidaat mag zien, krijgt bericht, nooit degene die verplaatste.",
+        "noScheduler": "De taak voor teammails is nog nooit uitgevoerd, dus voorlopig komt alleen de melding in Harly aan.",
+        "summary": "{count, plural, =0 {Ook het team informeren: niemand extra} one {Ook het team informeren: # keuze} other {Ook het team informeren: # keuzes}}"
       }
     },
     "evaluationView": {
@@ -18902,7 +18927,8 @@
         "kindChangeHistory": "Sollicitaties zijn al door deze fase gegaan, en rapporten gebruiken die geschiedenis om aannames en afwijzingen te dateren. Het type wijzigen naar of van een eindresultaat zou die geschiedenis herschrijven. Maak een nieuwe fase aan van het gewenste type en archiveer deze in plaats daarvan.",
         "shapeNoActiveStage": "De pipeline heeft minstens één actieve fase nodig die niet is aangenomen, afgewezen of teruggetrokken, zodat nieuwe sollicitanten ergens kunnen beginnen.",
         "shapeEmptyName": "Fasenamen mogen niet leeg zijn.",
-        "emailRuleChanged": "De e-mailregel van de fase is gewijzigd terwijl je bezig was. Controleer hem en probeer het opnieuw."
+        "emailRuleChanged": "De e-mailregel van de fase is gewijzigd terwijl je bezig was. Controleer hem en probeer het opnieuw.",
+        "teamNoticeChanged": "Wie bij deze fase bericht krijgt, is intussen gewijzigd. Controleer het en probeer opnieuw."
       }
     },
     "mailbox": {

@@ -55,6 +55,8 @@ export type NotifyInput = DecideInput & {
    * who asked for email about this kind are queued a generic line.
    */
   teamEmail?: NotifyEmail;
+  /** For the queued team email, when it differs from the notice's `dedupeKey`. */
+  emailDedupeKey?: string;
   /** Queued when the candidate is to be emailed. Portal notices stay with the caller. */
   candidateEmail?: NotifyEmail;
 };
@@ -219,7 +221,16 @@ async function queueChosenEmails(
   const items: QueueItem[] = wanted.flatMap(({ input, subject, userId, mode }) => {
     const schedule = schedules.get(userId);
     return schedule
-      ? [{ ...subject, workspaceId, userId, mode, schedule, dedupeKey: input.dedupeKey }]
+      ? [
+          {
+            ...subject,
+            workspaceId,
+            userId,
+            mode,
+            schedule,
+            dedupeKey: input.emailDedupeKey ?? input.dedupeKey,
+          },
+        ]
       : [];
   });
   await queueTeamItems(items, database, inputs[0]!.now);

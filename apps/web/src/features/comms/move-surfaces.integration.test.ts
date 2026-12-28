@@ -449,7 +449,7 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       });
       const { applicationId, candidateId } = await add();
       const shown = (await preview([applicationId]))!;
-      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"] });
+      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"], byRule: 0 });
 
       await notifyInboxEvent(
         fx.workspaceId,
@@ -465,7 +465,7 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       expect(new Set(told.map((row) => row.userId))).toEqual(new Set([teammate, outsider]));
 
       const without = actor({ permissions: PERMISSIONS.filter((p) => p !== "members:read") });
-      expect((await preview([applicationId], { actor: without }))!.team).toEqual({ count: 2, names: null });
+      expect((await preview([applicationId], { actor: without }))!.team).toEqual({ count: 2, names: null, byRule: 0 });
       await db.delete(jobHiringTeam).where(eq(jobHiringTeam.userId, teammate));
       await db.delete(user).where(inArray(user.id, [teammate, outsider]));
     });

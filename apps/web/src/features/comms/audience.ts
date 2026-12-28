@@ -25,18 +25,22 @@ export async function hiringTeams(
   workspaceId: string,
   jobIds: readonly string[],
   database: typeof db,
-): Promise<Map<string, Set<string>>> {
-  const teams = new Map<string, Set<string>>();
+): Promise<Map<string, Map<string, string>>> {
+  const teams = new Map<string, Map<string, string>>();
   if (jobIds.length === 0) return teams;
   const rows = await database
-    .select({ jobId: jobHiringTeam.jobId, userId: jobHiringTeam.userId })
+    .select({
+      jobId: jobHiringTeam.jobId,
+      userId: jobHiringTeam.userId,
+      role: jobHiringTeam.role,
+    })
     .from(jobHiringTeam)
     .where(
       and(eq(jobHiringTeam.workspaceId, workspaceId), inArray(jobHiringTeam.jobId, [...jobIds])),
     );
   for (const row of rows) {
-    const team = teams.get(row.jobId) ?? new Set<string>();
-    teams.set(row.jobId, team.add(row.userId));
+    const team = teams.get(row.jobId) ?? new Map<string, string>();
+    teams.set(row.jobId, team.set(row.userId, row.role));
   }
   return teams;
 }

@@ -6,6 +6,7 @@ import type { StageSection } from "./fields-types";
 import { interviewTypeSection } from "./interview-type.fields";
 import { publicNameSection } from "./public-name.fields";
 import { slaSection } from "./sla.fields";
+import { teamNoticeSection } from "./team-notice.fields";
 
 export type { StageSection, StageSectionProps } from "./fields-types";
 
@@ -16,6 +17,7 @@ export type { StageSection, StageSectionProps } from "./fields-types";
 export const jobStageSections: readonly StageSection[] = [
   emailSection,
   emailRuleSection,
+  teamNoticeSection,
   publicNameSection,
   slaSection,
   candidateNextStepSection,
