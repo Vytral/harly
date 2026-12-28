@@ -544,7 +544,11 @@ async function liftableHold(t: ActionT, holdId: string) {
     roleKey: context.roleKey,
   });
   if (!access || access.level !== "manage") return { error: t("cannotReleaseLegalHold") };
-  const actor = { workspaceId: context.organization.id, userId: context.user.id, roleKey: context.roleKey };
+  const actor = {
+    workspaceId: context.organization.id,
+    userId: context.user.id,
+    policy: await getRolePolicy(context.organization.id, context.roleKey),
+  };
   return { context, actor, hold: { id: hold.id, documentId, released: hold.releasedAt !== null } };
 }
 

@@ -7596,21 +7596,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Placer en conservation légale",
-        "releaseTitle": "Lever la conservation légale",
-        "placeDescription": "Le document est protégé de l’archivage tant que toutes les conservations actives ne sont pas levées.",
-        "releaseDescription": "Indiquez pourquoi cette conservation est levée. Les autres conservations actives, s’il y en a, restent en vigueur.",
+        "placeDescription": "Tant que la conservation est active, le document ne peut être ni archivé ni supprimé, et les personnes concernées ne sont ni anonymisées ni effacées.",
         "reasonLabel": "Motif",
-        "releaseReasonLabel": "Motif de levée",
         "reasonPlaceholder": "Litige en cours, audit ou avis de conservation…",
-        "releaseReasonPlaceholder": "Enquête close…",
         "referenceLabel": "Référence (facultative)",
         "referencePlaceholder": "Dossier, ticket ou référence de cas",
         "fallbackError": "Impossible de modifier la conservation légale.",
-        "released": "Conservation légale levée",
         "placed": "Conservation légale placée",
         "cancel": "Annuler",
         "saving": "Enregistrement…",
-        "release": "Lever la conservation",
         "place": "Placer en conservation"
       },
       "renameDialog": {
@@ -7749,10 +7743,18 @@
           "legalHoldPlaced": "Conservation légale placée",
           "legalHoldReleased": "Conservation légale levée",
           "evidenceExported": "Preuves exportées",
-          "expired": "Expiré"
+          "expired": "Expiré",
+          "legalHoldRetentionResumed": "Politique de conservation réappliquée"
         },
         "setUpSigning": "Configurer la signature",
-        "previewFailed": "Ce fichier ne peut pas être affiché ici. Téléchargez-le pour l’ouvrir."
+        "previewFailed": "Ce fichier ne peut pas être affiché ici. Téléchargez-le pour l’ouvrir.",
+        "releasedStillKeepsTitle": "Une conservation levée retient encore ces données",
+        "releasedStillKeepsBody": "Elle a été levée avant que la politique de conservation puisse s’appliquer de nouveau : rien n’est anonymisé ni supprimé tant que vous ne l’autorisez pas ci-dessous.",
+        "holdPlaced": "Placée par {name} le {date}",
+        "holdReleased": "Levée par {name} le {date}",
+        "holdReleaseReason": "Motif de levée : {reason}",
+        "unknownMember": "un ancien membre",
+        "allowRetention": "Réappliquer la politique de conservation"
       },
       "documentsHub": {
         "title": "Documents",
@@ -8094,6 +8096,62 @@
         "submitLabel": "Envoyer le lien de signature",
         "sendFallbackError": "Impossible d'envoyer le document.",
         "sent": "Lien de signature envoyé"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Lever la conservation légale",
+        "resumeTitle": "Réappliquer la politique de conservation",
+        "releaseDescription": "Vérifiez ce que la levée de cette conservation permet avant de confirmer.",
+        "resumeDescription": "Cette conservation est déjà levée mais retient encore les données. Vérifiez ce que vous autorisez avant de confirmer.",
+        "holdReason": "Conservation : {reason}",
+        "loading": "Vérification de ce que cela autoriserait…",
+        "loadError": "Impossible de vérifier les conséquences. Fermez et réessayez.",
+        "irreversibleTitle": "L’anonymisation est irréversible",
+        "irreversibleBody": "Rien n’est effacé avant le {date}, soit dans {hours} heures. Pour corriger une erreur, placez une nouvelle conservation avant. Ensuite, une personne autorisée pourra aussi supprimer définitivement ces personnes.",
+        "retentionOff": "La conservation automatique des données est désactivée dans cet espace de travail.",
+        "otherHolds": "{count, plural, one {# autre conservation sur ce document reste en vigueur.} other {# autres conservations sur ce document restent en vigueur.}}",
+        "nobody": "Ce document ne concerne aucun candidat : aucune donnée de candidat n’est touchée.",
+        "hidden": "{count, plural, one {# autre personne que vous ne pouvez pas voir est concernée.} other {# autres personnes que vous ne pouvez pas voir sont concernées.}} Demandez à quelqu’un qui voit tous les candidats.",
+        "whatIsRemoved": "L’anonymisation supprime le profil, les CV, les documents non signés, les messages et les notes. Elle conserve la fiche, les résultats et les dates pour les rapports, les documents signés et ceux des offres acceptées.",
+        "periodEnded": "La durée de conservation ({months} mois{pool, select, yes {, vivier} other {}}) s’est terminée le {date}.",
+        "periodEnds": "La durée de conservation ({months} mois{pool, select, yes {, vivier} other {}}) se termine le {date}, à compter de la dernière modification.",
+        "couldNow": "Ses données pourraient être anonymisées lors de la première exécution après le {date}.",
+        "couldLater": "Pas encore. Ses données pourraient être anonymisées à partir du {date}.",
+        "cleanupCould": "Déjà anonymisée. Le nettoyage restant pourrait s’exécuter après le {date}, même avec la conservation automatique désactivée.",
+        "willNot": "Ne sera pas anonymisée :",
+        "reasons": {
+          "alreadyAnonymized": "déjà anonymisée",
+          "retentionOff": "la conservation automatique est désactivée",
+          "otherHold": "une autre conservation légale la protège encore",
+          "activeApplication": "une candidature est encore active",
+          "hired": "elle a été embauchée",
+          "talentConsent": "le consentement au vivier est valable jusqu’au {date}",
+          "inTrash": "elle est dans la corbeille, que la conservation automatique ignore"
+        },
+        "documents": "L’anonymisation supprimerait {erased, plural, =0 {aucun document} one {# document} other {# documents}} et en conserverait {kept, plural, =0 {aucun} other {#}}.",
+        "thisDocumentErased": "Ce document serait supprimé.",
+        "thisDocumentKept": {
+          "manual_attestation": "Ce document est conservé : il est marqué comme signé à la main.",
+          "signed": "Ce document est conservé : il est signé.",
+          "partially_signed": "Ce document est conservé : quelqu’un l’a signé.",
+          "accepted_offer": "Ce document est conservé : il appartient à une offre acceptée.",
+          "kept_earlier": "Ce document est conservé : une anonymisation antérieure l’a gardé."
+        },
+        "deletionRequested": "Une demande de suppression attend pour cette personne et pourra être relancée après le délai.",
+        "reasonLabel": "Motif de levée (obligatoire)",
+        "reasonPlaceholder": "Enquête close…",
+        "cancel": "Annuler",
+        "saving": "Enregistrement…",
+        "release": "Lever la conservation",
+        "resume": "Autoriser",
+        "released": "Conservation légale levée",
+        "resumed": "La politique de conservation s’applique de nouveau"
+      },
+      "holdsAwaiting": {
+        "title": "Conservations levées qui retiennent encore des données",
+        "description": "Elles ont été levées avant que la politique de conservation puisse de nouveau s’appliquer. Rien ne change tant que vous ne les avez pas examinées et autorisées une par une.",
+        "released": "Levée par {name} le {date}",
+        "unknownPerson": "un ancien membre",
+        "review": "Examiner"
       }
     },
     "emailOutbox": {
@@ -17466,7 +17524,10 @@
         "applicationNotFound": "Candidature introuvable.",
         "chooseTemplate": "Choisissez un modèle.",
         "generateFailed": "Impossible de générer le document. Réessayez.",
-        "invalidStatus": "Statut de document invalide."
+        "invalidStatus": "Statut de document invalide.",
+        "deleteBlockedByLiftedHold": "Une conservation légale de ce document a été levée mais n’autorise pas encore sa suppression. Consultez le document.",
+        "legalHoldOthersAffected": "Cela concerne aussi des personnes que vous ne pouvez pas voir. Demandez à quelqu’un qui voit tous les candidats.",
+        "legalHoldChanged": "La situation a changé depuis l’affichage. Vérifiez à nouveau avant de confirmer."
       },
       "nativeSignActions": {
         "permissionSign": "Vous n’êtes pas autorisé à signer des documents.",
@@ -17750,7 +17811,7 @@
       "data": {
         "candidateNotFound": "Candidat introuvable.",
         "candidateNotFoundInTrash": "Candidat introuvable dans la corbeille.",
-        "legalHoldBlocksErase": "Ce candidat a des documents sous blocage juridique et ne peut pas encore être effacé.",
+        "legalHoldBlocksErase": "Ce candidat a des documents sous conservation légale, active ou levée sans autoriser encore l’effacement : il ne peut pas être effacé.",
         "eraseStorageFailed": "Impossible d’effacer tous les fichiers stockés du candidat. Réessayez.",
         "eraseBusy": "Une automatisation est encore en cours pour ce candidat. Réessayez dans quelques minutes.",
         "signatureProviderUnreachable": "Impossible de joindre le prestataire de signature externe. Réessayez.",

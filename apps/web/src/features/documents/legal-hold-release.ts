@@ -27,7 +27,7 @@ import {
   underLegalHold,
 } from "@/features/candidates/retention-rules";
 import { candidateScopeSql } from "@/features/search/scope";
-import { getRolePolicy } from "@/features/workspaces/permissions-server";
+import type { getRolePolicy } from "@/features/workspaces/permissions-server";
 
 import { candidatesOfDocument } from "./legal-hold-people";
 import type { LegalHoldConsequences, LegalHoldPerson } from "./shared";
@@ -39,14 +39,15 @@ import type { LegalHoldConsequences, LegalHoldPerson } from "./shared";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
-type Actor = { workspaceId: string; userId: string; roleKey: string };
+/** The role is resolved by the caller: a confirmation must not need a second connection. */
+type Actor = { workspaceId: string; userId: string; policy: Awaited<ReturnType<typeof getRolePolicy>> };
 
 /** The people among `ids` the caller may see by name. */
-async function visibleCandidates(actor: Actor, ids: string[]): Promise<Set<string>> {
+async function visibleCandidates(executor: Executor, actor: Actor, ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const policy = await getRolePolicy(actor.workspaceId, actor.roleKey);
+  const { policy } = actor;
   if (!policy.permissions.includes("candidates:view")) return new Set();
-  const rows = await db
+  const rows = await executor
     .select({ id: candidates.id })
     .from(candidates)
     .where(
@@ -182,7 +183,7 @@ export async function legalHoldConsequences(
   const retentionEnabled = settings?.enabled ?? false;
 
   const ids = await candidatesOfDocument(executor, actor.workspaceId, hold.documentId);
-  const visible = await visibleCandidates(actor, ids);
+  const visible = await visibleCandidates(executor, actor, ids);
   const facts = await factsOf(executor, actor.workspaceId, ids, hold.id);
   const people: LegalHoldPerson[] = [];
   for (const row of facts) {
@@ -208,7 +209,7 @@ export async function legalHoldConsequences(
     otherHoldsOnDocument,
     hiddenPeople,
     // The date a period ends moves only with the record; "past" moves with time.
-    people: people.map(({ name: _name, ...person }) => person),
+    people: people.map((person) => ({ ...person, name: undefined })),
   };
   return {
     holdId: hold.id,

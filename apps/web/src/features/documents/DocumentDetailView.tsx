@@ -94,6 +94,7 @@ import {
   formatDocumentSize,
   isPreviewable,
   type DocumentDetailBundle,
+  type DocumentListItem,
 } from "./shared";
 
 const TONE_TO_PILL = {
@@ -783,7 +784,6 @@ export function DocumentDetailView({
           holdId={lifting.id}
           holdReason={lifting.reason}
           alreadyReleased={lifting.releasedAt !== null}
-          open
           onOpenChange={(open) => !open && setLifting(null)}
         />
       ) : null}

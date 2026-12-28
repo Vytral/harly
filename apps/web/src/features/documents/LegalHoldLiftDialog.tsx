@@ -88,18 +88,17 @@ function PersonConsequence({
 /**
  * Lift a hold, or let retention apply after one released without doing so.
  * What that would let happen is shown first and confirmed as shown.
+ * Mount it to open it: each opening reads the consequences afresh.
  */
 export function LegalHoldLiftDialog({
   holdId,
   holdReason,
   alreadyReleased = false,
-  open,
   onOpenChange,
 }: {
   holdId: string;
   holdReason: string;
   alreadyReleased?: boolean;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("features.documents.legalHoldLift");
@@ -112,10 +111,7 @@ export function LegalHoldLiftDialog({
   const reasonId = `legal-hold-lift-${holdId}`;
 
   useEffect(() => {
-    if (!open) return;
     let current = true;
-    setConsequences(null);
-    setError(null);
     previewLegalHoldRelease({ holdId })
       .then((result) => {
         if (!current) return;
@@ -126,7 +122,7 @@ export function LegalHoldLiftDialog({
     return () => {
       current = false;
     };
-  }, [open, holdId, t]);
+  }, [holdId, t]);
 
   function submit() {
     if (!consequences) return;
@@ -148,7 +144,7 @@ export function LegalHoldLiftDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent size="lg" className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t(alreadyReleased ? "resumeTitle" : "releaseTitle")}</DialogTitle>

@@ -51,7 +51,6 @@ export function HoldsAwaitingRetentionCard({ holds }: { holds: HoldAwaitingReten
           holdId={selected.holdId}
           holdReason={selected.reason}
           alreadyReleased
-          open
           onOpenChange={(open) => !open && setSelected(null)}
         />
       ) : null}

@@ -164,13 +164,57 @@ run about the candidate is executing, retention waits for the next pass.
 - Events already created in external calendars and other connected tools.
 
 A candidate with an open or hired application is not anonymized. Neither is one
-with a document that has ever been under a legal hold, released or not.
+with a document under a [legal hold](#legal-holds) that still applies.
 
 Anonymization also revokes open interview invitations and clears the
 candidate's note and time zone, deletes the candidate's single-use links,
 application drafts, job alerts, talent consent entries, import staging rows and
 references to source systems, and removes decision reasons, review notes and the
 text of offer requests. Outcomes, verdicts and dates are kept.
+
+### Legal holds
+
+A legal hold on a document protects everyone it is filed under: a candidate, one
+of their applications, offers or offer letters. While it applies, those people
+are not anonymized, nobody can delete them for good, and the document cannot be
+deleted.
+
+Releasing a hold lets your normal retention policy apply again. Before you
+confirm, Harly shows for every person concerned:
+
+- whether their retention period is already over, or the date it ends;
+- whether the next runs could anonymize them, and from when, or why they will
+  not: retention is off, another hold remains, an application is active, they
+  were hired, a talent pool consent is valid, or they are in the trash;
+- how many of their documents would be deleted and kept, and what would happen
+  to this one.
+
+**Anonymization cannot be undone.** Nothing is anonymized or deleted during the
+24 hours after a release. To correct a mistake, place a new hold within that
+time: a hold that exists when someone is anonymized or deleted always wins.
+
+A release needs a reason. Who released the hold, when and why is kept with the
+hold, shown on the document, and included in its evidence export. The audit log
+records who and when, without the reason. If anything changes between what you
+were shown and your confirmation, for example a new hold or a changed policy,
+Harly refuses the confirmation and shows the new state.
+
+Releasing needs `documents:manage` and manage access to the document, and you
+must be able to see every person it concerns. Otherwise Harly says how many you
+cannot see, and someone with access to all candidates has to release it.
+
+A released hold removes only its own protection. Signed and partly signed
+documents, documents marked as signed by hand and those of accepted offers are
+still kept, and other holds still apply. The record of a hold outlives the
+person: when they are anonymized or deleted, who and when stay, and a reason or
+reference that names them reads "Redacted". A nickname or a description in the
+text is not detected, so write reasons that do not identify anyone.
+
+**Holds released before 0.7** keep protecting until somebody confirms, so
+upgrading anonymizes nobody by itself. They are listed in **Settings → Legal**,
+under **Released holds that still keep data**, and on each document. Open each
+one, check who it concerns, and choose **Allow retention**. The same applies to
+a hold released in 0.6 after a rollback.
 
 ### Talent pool consent
 
@@ -283,7 +327,8 @@ When a request comes in:
   <Step title="Check for legal holds">
     Check whether any legal hold, ongoing litigation, or regulatory obligation
     prevents immediate deletion. If so, document the hold and communicate the
-    delay to the requester with a reason.
+    delay to the requester with a reason. A deletion that a hold blocked can be
+    retried 24 hours after the hold is released.
   </Step>
   <Step title="Export or delete">
     **Export:** Harly has no single button that builds a complete file for a
