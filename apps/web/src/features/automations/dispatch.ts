@@ -12,6 +12,7 @@ import {
   isNull,
   lte,
   lt,
+  sql,
 } from "drizzle-orm";
 
 import {
@@ -176,6 +177,7 @@ export async function dispatchWorkflowEvent(
       publishedAt: Date | null;
       createdAt: Date;
       timeActivatedAt: Date | null;
+      firstPublishedAt: string | null;
     }
   >;
   try {
@@ -201,6 +203,7 @@ export async function dispatchWorkflowEvent(
         publishedAt: workflowDefinitions.publishedAt,
         createdAt: workflowDefinitions.createdAt,
         timeActivatedAt: workflowDefinitions.timeActivatedAt,
+        firstPublishedAt: sql<string | null>`(select min(v."published_at") from "workflow_definition_versions" v where v."workflow_id" = "workflow_definitions"."id")`,
         reentryPolicy: workflowDefinitions.reentryPolicy,
       })
       .from(workflowDefinitions)
@@ -222,10 +225,14 @@ export async function dispatchWorkflowEvent(
   }
 
   // A workflow never acts on what happened before it started listening, so
-  // publishing does not replay events still waiting in the outbox.
+  // publishing does not replay events still waiting in the outbox. One published
+  // before 0.7.0 has no activation date: it has listened since its first version.
   if (occurredAt) {
     workflows = workflows.filter(
-      (workflow) => occurredAt >= (workflow.timeActivatedAt ?? workflow.publishedAt ?? workflow.createdAt),
+      (workflow) =>
+        occurredAt >=
+        (workflow.timeActivatedAt ??
+          (workflow.firstPublishedAt ? new Date(workflow.firstPublishedAt) : workflow.publishedAt ?? workflow.createdAt)),
     );
   }
   if (workflows.length === 0) return true;
