@@ -6,6 +6,7 @@ import { candidateFiles, candidates, db, rateLimitBuckets } from "@harly/db";
 
 import { parseStoredResume } from "@/features/applications/auto-resume-parse";
 import { createLogger } from "@/lib/logger";
+import { readerBusy } from "@/lib/reader/run";
 import { readingKeyOfFile } from "@/lib/resume/reading-status";
 
 const log = createLogger("resume-parse-retry");
@@ -57,7 +58,8 @@ export async function retryUnreadResumes(now = Date.now()): Promise<number> {
   const started = Date.now();
   let taken = 0;
   for (const file of files) {
-    if (Date.now() - started > BUDGET_MS) break;
+    // Uploads arriving now go first.
+    if (readerBusy() || Date.now() - started > BUDGET_MS) break;
     taken += 1;
     try {
       await parseStoredResume(file, { firstName: file.firstName, lastName: file.lastName });

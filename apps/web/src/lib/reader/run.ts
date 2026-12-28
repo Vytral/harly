@@ -155,6 +155,9 @@ async function inTurn<T>(first: boolean, work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** True while a file is being read: work that can wait should. */
+export const readerBusy = () => busy;
+
 async function marked(task: ReaderTask, buffer: Buffer, work: () => Promise<unknown>) {
   const mark = readingMark(task, buffer);
   const note = (step: Promise<unknown>) =>
