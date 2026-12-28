@@ -68,19 +68,43 @@ function PersonConsequence({
           <p className="font-medium">{t("willNot")}</p>
           <ul className="list-disc pl-5">
             {person.reasons.map((reason) => (
-              <li key={reason}>{t(`reasons.${reason}`, { date: consentUntil })}</li>
+              <li key={reason} className="break-words">
+                {t(`reasons.${reason}`, { date: consentUntil })}
+                {reason === "otherHold" && person.otherHoldDocuments.length > 0 ? (
+                  <span className="block">
+                    {t.rich("otherHoldOn", {
+                      documents: () =>
+                        person.otherHoldDocuments.map((document, index) => (
+                          <span key={document.id}>
+                            {index > 0 ? ", " : null}
+                            <Link className="underline underline-offset-2" href={`/dashboard/documents/${document.id}`}>
+                              {document.name}
+                            </Link>
+                          </span>
+                        )),
+                    })}
+                  </span>
+                ) : null}
+                {reason === "otherHold" && person.otherHoldHidden ? (
+                  <span className="block">{t("otherHoldHidden")}</span>
+                ) : null}
+              </li>
             ))}
           </ul>
         </div>
       )}
-      <p className="text-soft-ink">
-        {t("documents", { erased: person.documentsErased, kept: person.documentsKept })}
-      </p>
+      {person.reasons.includes("alreadyAnonymized") ? null : (
+        <p className="text-soft-ink">
+          {t("documents", { erased: person.documentsErased, kept: person.documentsKept })}
+        </p>
+      )}
       {person.thisDocument === "erased" ? <p className="text-soft-ink">{t("thisDocumentErased")}</p> : null}
       {person.thisDocumentReason ? (
         <p className="text-soft-ink">{t(`thisDocumentKept.${person.thisDocumentReason}`)}</p>
       ) : null}
-      {person.deletionRequested ? <p className="font-medium text-danger-rust">{t("deletionRequested")}</p> : null}
+      {person.deletionRequested ? (
+        <p className="font-medium text-danger-rust">{t(`deletionRequested.${person.deletionRequested}`)}</p>
+      ) : null}
     </li>
   );
 }
@@ -108,6 +132,10 @@ export function LegalHoldLiftDialog({
   const [consequences, setConsequences] = useState<LegalHoldConsequences | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Opened from a button that is not a dialog trigger, so remember it for closing.
+  const [opener] = useState(() =>
+    typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null),
+  );
   const reasonId = `legal-hold-lift-${holdId}`;
 
   useEffect(() => {
@@ -145,7 +173,19 @@ export function LegalHoldLiftDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent size="lg" className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent
+        size="lg"
+        className="max-h-[85dvh] overflow-y-auto"
+        // Start at the top: the first field sits below the warning.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t(alreadyReleased ? "resumeTitle" : "releaseTitle")}</DialogTitle>
           <DialogDescription>{t(alreadyReleased ? "resumeDescription" : "releaseDescription")}</DialogDescription>

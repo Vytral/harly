@@ -326,7 +326,11 @@ export type LegalHoldPerson = {
   retainedReasons: Partial<Record<"manual_attestation" | "signed" | "partially_signed" | "accepted_offer" | "kept_earlier", number>>;
   thisDocument: "erased" | "kept" | "untouched";
   thisDocumentReason: "manual_attestation" | "signed" | "partially_signed" | "accepted_offer" | "kept_earlier" | null;
-  deletionRequested: boolean;
+  /** A deletion waiting for them: it retries by itself, or was stopped. */
+  deletionRequested: "automatic" | "manual" | null;
+  /** The documents whose holds still protect them, as far as the caller may see them. */
+  otherHoldDocuments: Array<{ id: string; name: string }>;
+  otherHoldHidden: boolean;
 };
 
 export type LegalHoldConsequences = {

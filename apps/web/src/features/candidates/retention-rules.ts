@@ -28,15 +28,15 @@ export function holdBlocks(alias: string): SQL {
  * The candidates behind rows of (type, id): the person's own documents, and
  * those of their applications and offers.
  */
-export function candidatesOfTargets(targets: SQL): SQL {
+export function candidatesOfTargets(targets: SQL, carry: SQL = sql``): SQL {
   return sql`
     with target as materialized (${targets})
-    select id from target where type = 'candidate'
+    select id${carry} from target where type = 'candidate'
     union all
-    select a."candidate_id" from target inner join "applications" a on a."id" = target.id
+    select a."candidate_id"${carry} from target inner join "applications" a on a."id" = target.id
       where target.type = 'application'
     union all
-    select o."candidate_id" from target inner join "offers" o on o."id" = target.id
+    select o."candidate_id"${carry} from target inner join "offers" o on o."id" = target.id
       where target.type in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)})`;
 }
 
@@ -46,12 +46,18 @@ export function candidatesOfTargets(targets: SQL): SQL {
  * them. `lifting` is a hold to look past, to say what lifting it would leave.
  */
 export function heldCandidateIds(lifting?: string): SQL {
-  return candidatesOfTargets(sql`
-    select da."target_type" as type, da."target_id" as id from "document_legal_holds" h
+  return candidatesOfTargets(heldTargets(lifting));
+}
+
+/** What those holds are filed under, with the document each one is on. */
+export function heldTargets(lifting?: string): SQL {
+  return sql`
+    select da."target_type" as type, da."target_id" as id, h."document_id" as document
+    from "document_legal_holds" h
     inner join "document_associations" da
       on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
     where da."target_id" is not null and ${holdBlocks("h")}
-      and ${lifting ? sql`h."id" <> ${lifting}::uuid` : sql`true`}`);
+      and ${lifting ? sql`h."id" <> ${lifting}::uuid` : sql`true`}`;
 }
 
 export const underLegalHold = (candidateId: SQL, lifting?: string) =>

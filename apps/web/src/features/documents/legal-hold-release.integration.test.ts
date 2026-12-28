@@ -51,7 +51,7 @@ import {
   releaseDocumentLegalHold,
   resumeLegalHoldRetention,
 } from "./actions";
-import { listHoldsAwaitingRetention } from "./legal-hold-awaiting";
+import { listHoldsAwaitingRetention, listHoldsOfRemovedDocuments } from "./legal-hold-awaiting";
 import type { LegalHoldConsequences } from "./shared";
 
 const LONG_AGO = new Date(Date.now() - 800 * 24 * 60 * 60 * 1000);
@@ -434,6 +434,86 @@ describe.skipIf(!runPipelineIntegration)("lifting a legal hold (database)", { ti
       expect(exported).not.toBeNull();
       expect(JSON.stringify(exported)).not.toMatch(/Secret/);
     });
+  });
+
+  describe("somebody already anonymized who awaits the clean-up", () => {
+    it("is shown what the job then does: only what was there at the time", async () => {
+      const anonymizedAt = new Date(Date.now() - 100 * 24 * HOUR);
+      const person = await addCandidate({ anonymizedAt, firstName: "Redacted", lastName: "Candidate" });
+      const older = await addDocument([person]);
+      const newer = await addDocument([person], { createdAt: new Date(Date.now() - 24 * HOUR) });
+      const holdId = await place(newer);
+
+      const shown = await preview(holdId);
+      expect(shown.people).toMatchObject([
+        { cleanupOnly: true, willHappen: true, thisDocument: "untouched", documentsErased: 1, documentsKept: 0 },
+      ]);
+      await release(holdId);
+      await graceOver(holdId);
+      await runRetention({} as never);
+      expect(await documentExists(older)).toBe(false);
+      expect(await documentExists(newer)).toBe(true);
+    });
+  });
+
+  describe("another hold that remains", () => {
+    it("names its document only to somebody who may open it", async () => {
+      const person = await addCandidate();
+      const resume = await addDocument([person]);
+      const second = await addDocument([person], { name: "Board minutes" });
+      const holdId = await place(resume);
+      await place(second);
+      expect((await preview(holdId)).people[0]).toMatchObject({
+        reasons: ["otherHold"],
+        otherHoldDocuments: [{ id: second, name: "Board minutes" }],
+        otherHoldHidden: false,
+      });
+
+      const manager = await addMember(fx.workspaceId, scopedKey, "manager");
+      await db.update(t.customRoles).set({ scope: { jobAccess: "all", departments: [], regions: [] } })
+        .where(eq(t.customRoles.key, scopedKey));
+      await db.insert(t.documentAccessRoles).values([
+        { workspaceId: fx.workspaceId, documentId: resume, roleKey: scopedKey, accessLevel: "manage" },
+        // An explicit rule that leaves this role out: only others may open it.
+        { workspaceId: fx.workspaceId, documentId: second, roleKey: viewerKey, accessLevel: "read" },
+      ]);
+      actAs(manager, scopedKey);
+      const shown = await preview(holdId);
+      expect(shown.people[0]).toMatchObject({ otherHoldDocuments: [], otherHoldHidden: true });
+      expect(JSON.stringify(shown)).not.toContain("Board minutes");
+      await db.update(t.customRoles).set({ scope: { jobAccess: "assigned", departments: [], regions: [] } })
+        .where(eq(t.customRoles.key, scopedKey));
+      await removeUsers([manager]);
+    });
+  });
+
+  it("says whether a waiting deletion retries by itself", async () => {
+    const person = await addCandidate();
+    const holdId = await place(await addDocument([person]));
+    const [job] = await db
+      .insert(t.candidateDeletionJobs)
+      .values({ workspaceId: fx.workspaceId, candidateId: person, dedupeKey: `candidate:${person}`, requestType: "candidate_delete", status: "failed" })
+      .returning();
+    expect((await preview(holdId)).people[0]!.deletionRequested).toBe("automatic");
+    await db.update(t.candidateDeletionJobs).set({ status: "blocked" }).where(eq(t.candidateDeletionJobs.id, job!.id));
+    expect((await preview(holdId)).people[0]!.deletionRequested).toBe("manual");
+  });
+
+  it("still shows who lifted a hold, and why, after its document is erased", async () => {
+    const person = await addCandidate();
+    const resume = await addDocument([person]);
+    const holdId = await place(resume, "Audit 12");
+    await release(holdId, "Audit 12 closed");
+    await graceOver(holdId);
+    expect(await anonymize(person)).toBe("anonymized");
+
+    expect(await listHoldsOfRemovedDocuments()).toContainEqual(
+      expect.objectContaining({ holdId, reason: "Audit 12", releaseReason: "Audit 12 closed", releasedByName: "Test admin" }),
+    );
+    actAs(admin, viewerKey);
+    expect(await listHoldsOfRemovedDocuments()).toEqual([]);
+    actAs(other.userId, "owner", other.workspaceId);
+    expect(await listHoldsOfRemovedDocuments()).toEqual([]);
   });
 
   describe("deletion by a person", () => {

@@ -8515,8 +8515,8 @@
         "nobody": "Dit document betreft geen kandidaat, dus er worden geen kandidaatgegevens geraakt.",
         "hidden": "{count, plural, one {Er is nog # persoon betrokken die je niet kunt zien.} other {Er zijn nog # personen betrokken die je niet kunt zien.}} Vraag iemand die alle kandidaten kan zien.",
         "whatIsRemoved": "Anonimisering verwijdert het profiel, cv’s, niet-ondertekende documenten, berichten en notities. Het dossier, de uitkomsten en datums voor rapportages, ondertekende documenten en documenten van geaccepteerde aanbiedingen blijven.",
-        "periodEnded": "De bewaartermijn ({months} maanden{pool, select, yes {, talentpool} other {}}) is verlopen op {date}.",
-        "periodEnds": "De bewaartermijn ({months} maanden{pool, select, yes {, talentpool} other {}}) verloopt op {date}, gerekend vanaf de laatste wijziging.",
+        "periodEnded": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) is verlopen op {date}.",
+        "periodEnds": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) verloopt op {date}, gerekend vanaf de laatste wijziging.",
         "couldNow": "De gegevens kunnen bij de eerste uitvoering na {date} worden geanonimiseerd.",
         "couldLater": "Nog niet. De gegevens kunnen vanaf {date} worden geanonimiseerd.",
         "cleanupCould": "Al geanonimiseerd. De resterende opschoning kan na {date} draaien, ook als het automatische bewaarbeleid uit staat.",
@@ -8530,7 +8530,7 @@
           "talentConsent": "de toestemming voor de talentpool geldt tot {date}",
           "inTrash": "deze persoon staat in de prullenbak, die het bewaarbeleid overslaat"
         },
-        "documents": "Anonimiseren verwijdert {erased, plural, =0 {geen documenten} one {# document} other {# documenten}} en bewaart er {kept, plural, =0 {geen} other {#}}.",
+        "documents": "Anonimiseren {erased, plural, =0 {verwijdert geen documenten} one {verwijdert # document} other {verwijdert # documenten}} en {kept, plural, =0 {bewaart er geen} one {bewaart er #} other {bewaart er #}}.",
         "thisDocumentErased": "Dit document wordt dan verwijderd.",
         "thisDocumentKept": {
           "manual_attestation": "Dit document blijft: het is gemarkeerd als handmatig ondertekend.",
@@ -8539,7 +8539,6 @@
           "accepted_offer": "Dit document blijft: het hoort bij een geaccepteerde aanbieding.",
           "kept_earlier": "Dit document blijft: een eerdere anonimisering heeft het bewaard."
         },
-        "deletionRequested": "Er wacht een verwijderverzoek voor deze persoon dat na de wachttijd opnieuw kan worden uitgevoerd.",
         "reasonLabel": "Reden voor opheffen (verplicht)",
         "reasonPlaceholder": "Onderzoek afgesloten…",
         "cancel": "Annuleren",
@@ -8547,7 +8546,13 @@
         "release": "Blokkade opheffen",
         "resume": "Toestaan",
         "released": "Juridische blokkade opgeheven",
-        "resumed": "Het bewaarbeleid geldt weer"
+        "resumed": "Het bewaarbeleid geldt weer",
+        "otherHoldOn": "Blokkade op: <documents></documents>",
+        "otherHoldHidden": "Er is een blokkade op een document dat je niet kunt zien.",
+        "deletionRequested": {
+          "automatic": "Er wacht een verwijdering van deze persoon die vanzelf opnieuw wordt geprobeerd: draait die na de wachttijd, dan wordt de persoon verwijderd zonder dat iemand het opnieuw vraagt.",
+          "manual": "Een verwijdering van deze persoon is gestopt en moet met de hand opnieuw worden gestart; na de wachttijd kan die slagen."
+        }
       },
       "holdsAwaiting": {
         "title": "Opgeheven blokkades die nog gegevens vasthouden",
@@ -8555,6 +8560,15 @@
         "released": "Opgeheven door {name} op {date}",
         "unknownPerson": "een voormalig lid",
         "review": "Bekijken"
+      },
+      "removedHolds": {
+        "title": "Juridische blokkades op documenten die niet meer bestaan ({count})",
+        "description": "De documenten zijn gewist nadat hun blokkades waren opgeheven. Hier staat wie elke blokkade plaatste en ophief, wanneer en waarom. Alleen eigenaren en beheerders zien dit.",
+        "reference": "Ref. {reference}",
+        "placed": "Geplaatst door {name} op {date}",
+        "released": "Opgeheven door {name} op {date}",
+        "releaseReason": "Reden voor opheffen: {reason}",
+        "unknownPerson": "een voormalig lid"
       }
     },
     "emailOutbox": {

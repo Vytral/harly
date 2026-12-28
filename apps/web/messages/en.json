@@ -8671,8 +8671,8 @@
         "nobody": "This document concerns no candidate, so no candidate data is affected.",
         "hidden": "{count, plural, one {# more person is affected whom you cannot see.} other {# more people are affected whom you cannot see.}} Ask someone who can see all candidates to do this.",
         "whatIsRemoved": "Anonymization removes the profile, resumes, unsigned documents, messages and notes. It keeps the record, outcomes and dates for reporting, signed documents and the documents of accepted offers.",
-        "periodEnded": "Retention period ({months} months{pool, select, yes {, talent pool} other {}}) ended on {date}.",
-        "periodEnds": "Retention period ({months} months{pool, select, yes {, talent pool} other {}}) ends on {date}, counted from the last change.",
+        "periodEnded": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ended on {date}.",
+        "periodEnds": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ends on {date}, counted from the last change.",
         "couldNow": "Their data could be anonymized in the first run after {date}.",
         "couldLater": "Not yet. Their data could be anonymized from {date}.",
         "cleanupCould": "Already anonymized. The remaining clean-up could run after {date}, also with automatic retention off.",
@@ -8686,7 +8686,7 @@
           "talentConsent": "talent pool consent is valid until {date}",
           "inTrash": "they are in the trash, which retention leaves alone"
         },
-        "documents": "Anonymizing them would delete {erased, plural, =0 {no documents} one {# document} other {# documents}} and keep {kept, plural, =0 {none} other {#}}.",
+        "documents": "Anonymizing them would delete {erased, plural, =0 {no documents} one {# document} other {# documents}} and keep {kept, plural, =0 {none} one {#} other {#}}.",
         "thisDocumentErased": "This document would be deleted.",
         "thisDocumentKept": {
           "manual_attestation": "This document stays: it is marked as signed by hand.",
@@ -8695,7 +8695,6 @@
           "accepted_offer": "This document stays: it belongs to an accepted offer.",
           "kept_earlier": "This document stays: an earlier anonymization kept it."
         },
-        "deletionRequested": "A deletion request for this person is waiting and can be retried after the delay.",
         "reasonLabel": "Release reason (required)",
         "reasonPlaceholder": "Investigation closed…",
         "cancel": "Cancel",
@@ -8703,7 +8702,13 @@
         "release": "Release hold",
         "resume": "Allow retention",
         "released": "Legal hold released",
-        "resumed": "Data retention applies again"
+        "resumed": "Data retention applies again",
+        "otherHoldOn": "Held on: <documents></documents>",
+        "otherHoldHidden": "There is a hold on a document you cannot see.",
+        "deletionRequested": {
+          "automatic": "A deletion of this person is waiting and retries by itself: if it runs after the delay, they are deleted without anyone asking again.",
+          "manual": "A deletion of this person was stopped and has to be started again by hand; it can succeed after the delay."
+        }
       },
       "holdsAwaiting": {
         "title": "Released holds that still keep data",
@@ -8711,6 +8716,15 @@
         "released": "Released by {name} on {date}",
         "unknownPerson": "a former member",
         "review": "Review"
+      },
+      "removedHolds": {
+        "title": "Legal holds on documents that no longer exist ({count})",
+        "description": "The documents were erased after their holds were released. This is who placed and lifted each one, when and why. Only owners and admins see it.",
+        "reference": "Ref {reference}",
+        "placed": "Placed by {name} on {date}",
+        "released": "Released by {name} on {date}",
+        "releaseReason": "Release reason: {reason}",
+        "unknownPerson": "a former member"
       }
     },
     "emailOutbox": {

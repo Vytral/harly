@@ -8515,8 +8515,8 @@
         "nobody": "Ce document ne concerne aucun candidat : aucune donnée de candidat n’est touchée.",
         "hidden": "{count, plural, one {# autre personne que vous ne pouvez pas voir est concernée.} other {# autres personnes que vous ne pouvez pas voir sont concernées.}} Demandez à quelqu’un qui voit tous les candidats.",
         "whatIsRemoved": "L’anonymisation supprime le profil, les CV, les documents non signés, les messages et les notes. Elle conserve la fiche, les résultats et les dates pour les rapports, les documents signés et ceux des offres acceptées.",
-        "periodEnded": "La durée de conservation ({months} mois{pool, select, yes {, vivier} other {}}) s’est terminée le {date}.",
-        "periodEnds": "La durée de conservation ({months} mois{pool, select, yes {, vivier} other {}}) se termine le {date}, à compter de la dernière modification.",
+        "periodEnded": "La durée de conservation ({months, plural, one {# mois} other {# mois}}{pool, select, yes {, vivier} other {}}) s’est terminée le {date}.",
+        "periodEnds": "La durée de conservation ({months, plural, one {# mois} other {# mois}}{pool, select, yes {, vivier} other {}}) se termine le {date}, à compter de la dernière modification.",
         "couldNow": "Ses données pourraient être anonymisées lors de la première exécution après le {date}.",
         "couldLater": "Pas encore. Ses données pourraient être anonymisées à partir du {date}.",
         "cleanupCould": "Déjà anonymisée. Le nettoyage restant pourrait s’exécuter après le {date}, même avec la conservation automatique désactivée.",
@@ -8530,7 +8530,7 @@
           "talentConsent": "le consentement au vivier est valable jusqu’au {date}",
           "inTrash": "elle est dans la corbeille, que la conservation automatique ignore"
         },
-        "documents": "L’anonymisation supprimerait {erased, plural, =0 {aucun document} one {# document} other {# documents}} et en conserverait {kept, plural, =0 {aucun} other {#}}.",
+        "documents": "L’anonymisation {erased, plural, =0 {ne supprimerait aucun document} one {supprimerait # document} other {supprimerait # documents}} et {kept, plural, =0 {n’en conserverait aucun} one {en conserverait #} other {en conserverait #}}.",
         "thisDocumentErased": "Ce document serait supprimé.",
         "thisDocumentKept": {
           "manual_attestation": "Ce document est conservé : il est marqué comme signé à la main.",
@@ -8539,7 +8539,6 @@
           "accepted_offer": "Ce document est conservé : il appartient à une offre acceptée.",
           "kept_earlier": "Ce document est conservé : une anonymisation antérieure l’a gardé."
         },
-        "deletionRequested": "Une demande de suppression attend pour cette personne et pourra être relancée après le délai.",
         "reasonLabel": "Motif de levée (obligatoire)",
         "reasonPlaceholder": "Enquête close…",
         "cancel": "Annuler",
@@ -8547,7 +8546,13 @@
         "release": "Lever la conservation",
         "resume": "Autoriser",
         "released": "Conservation légale levée",
-        "resumed": "La politique de conservation s’applique de nouveau"
+        "resumed": "La politique de conservation s’applique de nouveau",
+        "otherHoldOn": "Conservation sur : <documents></documents>",
+        "otherHoldHidden": "Une conservation porte sur un document que vous ne pouvez pas voir.",
+        "deletionRequested": {
+          "automatic": "Une suppression de cette personne est en attente et se relance toute seule : si elle s’exécute après le délai, la personne est supprimée sans nouvelle demande.",
+          "manual": "Une suppression de cette personne a été arrêtée et doit être relancée à la main ; elle pourra aboutir après le délai."
+        }
       },
       "holdsAwaiting": {
         "title": "Conservations levées qui retiennent encore des données",
@@ -8555,6 +8560,15 @@
         "released": "Levée par {name} le {date}",
         "unknownPerson": "un ancien membre",
         "review": "Examiner"
+      },
+      "removedHolds": {
+        "title": "Conservations légales de documents qui n’existent plus ({count})",
+        "description": "Les documents ont été effacés après la levée de leurs conservations. Voici qui a placé et levé chacune, quand et pourquoi. Seuls les propriétaires et les administrateurs le voient.",
+        "reference": "Réf. {reference}",
+        "placed": "Placée par {name} le {date}",
+        "released": "Levée par {name} le {date}",
+        "releaseReason": "Motif de levée : {reason}",
+        "unknownPerson": "un ancien membre"
       }
     },
     "emailOutbox": {

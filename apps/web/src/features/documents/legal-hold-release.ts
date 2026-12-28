@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 
 import {
   candidateDeletionJobs,
@@ -16,7 +16,9 @@ import { cleanupPending } from "@/features/candidates/retention";
 import { candidateOwnedIds } from "@/features/candidates/retention-copies";
 import { candidateDocuments, type RetentionReason } from "@/features/candidates/retention-documents";
 import {
+  candidatesOfTargets,
   hasApplicationIn,
+  heldTargets,
   holdBlocks,
   inTalentPool,
   LEGAL_HOLD_GRACE_HOURS,
@@ -30,6 +32,7 @@ import { candidateScopeSql } from "@/features/search/scope";
 import type { getRolePolicy } from "@/features/workspaces/permissions-server";
 
 import { candidatesOfDocument } from "./legal-hold-people";
+import { resolveDocumentAccessInScope } from "./scope-access";
 import type { LegalHoldConsequences, LegalHoldPerson } from "./shared";
 
 /**
@@ -40,7 +43,7 @@ import type { LegalHoldConsequences, LegalHoldPerson } from "./shared";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
 /** The role is resolved by the caller: a confirmation must not need a second connection. */
-type Actor = { workspaceId: string; userId: string; policy: Awaited<ReturnType<typeof getRolePolicy>> };
+type Actor = { workspaceId: string; userId: string; roleKey: string; policy: Awaited<ReturnType<typeof getRolePolicy>> };
 
 /** The people among `ids` the caller may see by name. */
 async function visibleCandidates(executor: Executor, actor: Actor, ids: string[]): Promise<Set<string>> {
@@ -68,7 +71,8 @@ type Facts = {
   first_name: string;
   last_name: string;
   anonymized: boolean;
-  cleanup: boolean;
+  /** Set when a clean-up is still to come: it only takes what was there then. */
+  cleanupBefore: Date | null;
   in_trash: boolean;
   in_pool: boolean;
   months: number;
@@ -78,7 +82,7 @@ type Facts = {
   hired: boolean;
   consent_until: string | null;
   other_hold: boolean;
-  deletion_requested: boolean;
+  deletion_requested: "automatic" | "manual" | null;
 };
 
 async function factsOf(
@@ -89,13 +93,11 @@ async function factsOf(
 ): Promise<Facts[]> {
   if (ids.length === 0) return [];
   // The clean-up condition names "candidates" itself.
-  const cleanup = (await executor
-    .select({ id: candidates.id })
+  const cleanup = await executor
+    .select({ id: candidates.id, anonymizedAt: candidates.anonymizedAt })
     .from(candidates)
-    .where(and(inArray(candidates.id, ids), sql`${candidates.anonymizedAt} is not null`, cleanupPending()))) as Array<{
-    id: string;
-  }>;
-  const pending = new Set(cleanup.map((row) => row.id));
+    .where(and(inArray(candidates.id, ids), isNotNull(candidates.anonymizedAt), cleanupPending()));
+  const pending = new Map(cleanup.map((row) => [row.id, row.anonymizedAt]));
   const id = sql`c."id"`;
   const rows = (await executor.execute(sql`
     select c."id" as id, c."first_name" as first_name, c."last_name" as last_name,
@@ -109,8 +111,12 @@ async function factsOf(
       ${hasApplicationIn(id, "hired")} as hired,
       ${liveTalentConsentUntil(id)} as consent_until,
       ${underLegalHold(id, holdId)} as other_hold,
-      exists (
-        select 1 from ${candidateDeletionJobs} j
+      (
+        select case
+          when bool_or(j."status" in ('pending', 'processing', 'failed')) then 'automatic'
+          when count(*) > 0 then 'manual'
+        end
+        from ${candidateDeletionJobs} j
         where j."candidate_id" = c."id" and j."workspace_id" = c."workspace_id" and j."status" <> 'completed'
       ) as deletion_requested
     from "candidates" c
@@ -118,8 +124,8 @@ async function factsOf(
     where c."workspace_id" = ${workspaceId}
       and c."id" = any(string_to_array(${ids.join(",")}, ',')::uuid[])
     order by c."id"
-  `)) as unknown as Array<Omit<Facts, "cleanup">>;
-  return rows.map((row) => ({ ...row, cleanup: pending.has(row.id) }));
+  `)) as unknown as Array<Omit<Facts, "cleanupBefore">>;
+  return rows.map((row) => ({ ...row, cleanupBefore: pending.get(row.id) ?? null }));
 }
 
 async function personConsequences(
@@ -130,14 +136,18 @@ async function personConsequences(
   retentionEnabled: boolean,
 ): Promise<LegalHoldPerson> {
   const ref = { candidateId: facts.id, workspaceId };
-  const documents = await candidateDocuments(executor, ref, await candidateOwnedIds(executor, ref));
+  // Somebody anonymized with nothing left to clean keeps everything they have.
+  const documents =
+    facts.anonymized && !facts.cleanupBefore
+      ? { erase: [], keep: [] }
+      : await candidateDocuments(executor, ref, await candidateOwnedIds(executor, ref), facts.cleanupBefore);
   const retainedReasons: Partial<Record<RetentionReason, number>> = {};
   for (const { reason } of documents.keep) retainedReasons[reason] = (retainedReasons[reason] ?? 0) + 1;
 
   // What stops the job, in the order it matters to the reader. The second pass
   // over somebody already anonymized runs with retention off too.
   const reasons: LegalHoldPerson["reasons"] = [];
-  if (facts.anonymized && !facts.cleanup) reasons.push("alreadyAnonymized");
+  if (facts.anonymized && !facts.cleanupBefore) reasons.push("alreadyAnonymized");
   if (!retentionEnabled && !facts.anonymized) reasons.push("retentionOff");
   if (facts.other_hold) reasons.push("otherHold");
   if (facts.active) reasons.push("activeApplication");
@@ -150,7 +160,7 @@ async function personConsequences(
     candidateId: facts.id,
     name: `${facts.first_name} ${facts.last_name}`.trim(),
     willHappen: reasons.length === 0,
-    cleanupOnly: facts.anonymized && facts.cleanup,
+    cleanupOnly: facts.cleanupBefore !== null,
     reasons,
     pastPeriod: facts.past,
     periodEndsAt: new Date(facts.ends_at).toISOString(),
@@ -163,6 +173,8 @@ async function personConsequences(
     thisDocument: documents.erase.includes(documentId) ? "erased" : kept ? "kept" : "untouched",
     thisDocumentReason: kept?.reason ?? null,
     deletionRequested: facts.deletion_requested,
+    otherHoldDocuments: [],
+    otherHoldHidden: false,
   };
 }
 
@@ -222,5 +234,49 @@ export async function legalHoldConsequences(
     // Nobody approves what they cannot see.
     canConfirm: hiddenPeople === 0,
     token: createHash("sha256").update(JSON.stringify(state)).digest("hex"),
+  };
+}
+
+/**
+ * Say which documents keep protecting people, naming only those the caller can
+ * open. Apart from the calculation: it decides nothing, and it takes its own
+ * connections.
+ */
+export async function withOtherHoldDocuments(
+  actor: Actor,
+  consequences: LegalHoldConsequences,
+): Promise<LegalHoldConsequences> {
+  const held = consequences.people.filter((person) => person.reasons.includes("otherHold"));
+  if (held.length === 0) return consequences;
+  const rows = (await db.execute(sql`
+    select distinct found.id as "candidateId", d."id" as id, d."name" as name
+    from (${candidatesOfTargets(
+      sql`select * from (${heldTargets(consequences.holdId)}) t`,
+      sql`, target.document`,
+    )}) found
+    inner join "documents" d on d."id" = found.document and d."workspace_id" = ${actor.workspaceId}
+    where found.id = any(string_to_array(${held.map((person) => person.candidateId).join(",")}, ',')::uuid[])
+    order by d."name", d."id"
+  `)) as unknown as Array<{ candidateId: string; id: string; name: string }>;
+  const visible = new Set<string>();
+  for (const id of new Set(rows.map((row) => row.id))) {
+    const access = await resolveDocumentAccessInScope({
+      documentId: id,
+      workspaceId: actor.workspaceId,
+      userId: actor.userId,
+      roleKey: actor.roleKey,
+    });
+    if (access) visible.add(id);
+  }
+  return {
+    ...consequences,
+    people: consequences.people.map((person) => {
+      const theirs = rows.filter((row) => row.candidateId === person.candidateId);
+      return {
+        ...person,
+        otherHoldDocuments: theirs.filter((row) => visible.has(row.id)).map(({ id, name }) => ({ id, name })),
+        otherHoldHidden: theirs.some((row) => !visible.has(row.id)),
+      };
+    }),
   };
 }

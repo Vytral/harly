@@ -728,7 +728,7 @@ export function DocumentDetailView({
                   </a>
                 </Button>
                 {canManageThis ? (
-                  <Button size="sm" variant="outline" disabled={isArchived} onClick={() => setHoldOpen(true)}>
+                  <Button size="sm" variant="outline" onClick={() => setHoldOpen(true)}>
                     <Gavel />
                     {t("placeLegalHold")}
                   </Button>

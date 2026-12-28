@@ -8515,8 +8515,8 @@
         "nobody": "Dieses Dokument betrifft keine Kandidaten, daher sind keine Kandidatendaten betroffen.",
         "hidden": "{count, plural, one {Außerdem ist # Person betroffen, die du nicht sehen kannst.} other {Außerdem sind # Personen betroffen, die du nicht sehen kannst.}} Bitte jemanden mit Zugriff auf alle Kandidaten darum.",
         "whatIsRemoved": "Die Anonymisierung entfernt Profil, Lebensläufe, nicht unterschriebene Dokumente, Nachrichten und Notizen. Erhalten bleiben der Datensatz, Ergebnisse und Daten für Auswertungen, unterschriebene Dokumente und die Dokumente angenommener Angebote.",
-        "periodEnded": "Die Aufbewahrungsfrist ({months} Monate{pool, select, yes {, Talentpool} other {}}) ist am {date} abgelaufen.",
-        "periodEnds": "Die Aufbewahrungsfrist ({months} Monate{pool, select, yes {, Talentpool} other {}}) endet am {date}, gerechnet ab der letzten Änderung.",
+        "periodEnded": "Die Aufbewahrungsfrist ({months, plural, one {# Monat} other {# Monate}}{pool, select, yes {, Talentpool} other {}}) ist am {date} abgelaufen.",
+        "periodEnds": "Die Aufbewahrungsfrist ({months, plural, one {# Monat} other {# Monate}}{pool, select, yes {, Talentpool} other {}}) endet am {date}, gerechnet ab der letzten Änderung.",
         "couldNow": "Die Daten könnten beim ersten Lauf nach dem {date} anonymisiert werden.",
         "couldLater": "Noch nicht. Die Daten könnten ab dem {date} anonymisiert werden.",
         "cleanupCould": "Bereits anonymisiert. Die ausstehende Nachbereinigung könnte nach dem {date} laufen, auch bei ausgeschalteter Aufbewahrung.",
@@ -8530,7 +8530,7 @@
           "talentConsent": "die Talentpool-Einwilligung gilt bis {date}",
           "inTrash": "sie liegt im Papierkorb, den die Aufbewahrungsregeln nicht anfassen"
         },
-        "documents": "Beim Anonymisieren würden {erased, plural, =0 {keine Dokumente} one {# Dokument} other {# Dokumente}} gelöscht und {kept, plural, =0 {keine} other {#}} behalten.",
+        "documents": "Beim Anonymisieren {erased, plural, =0 {würde kein Dokument gelöscht} one {würde # Dokument gelöscht} other {würden # Dokumente gelöscht}} und {kept, plural, =0 {keines würde behalten} one {# würde behalten} other {# würden behalten}}.",
         "thisDocumentErased": "Dieses Dokument würde gelöscht.",
         "thisDocumentKept": {
           "manual_attestation": "Dieses Dokument bleibt: Es ist als handschriftlich unterschrieben markiert.",
@@ -8539,7 +8539,6 @@
           "accepted_offer": "Dieses Dokument bleibt: Es gehört zu einem angenommenen Angebot.",
           "kept_earlier": "Dieses Dokument bleibt: Eine frühere Anonymisierung hat es behalten."
         },
-        "deletionRequested": "Für diese Person wartet eine Löschanfrage, die nach der Frist erneut ausgeführt werden kann.",
         "reasonLabel": "Grund für die Aufhebung (erforderlich)",
         "reasonPlaceholder": "Untersuchung abgeschlossen…",
         "cancel": "Abbrechen",
@@ -8547,7 +8546,13 @@
         "release": "Sperre aufheben",
         "resume": "Regeln zulassen",
         "released": "Rechtliche Sperre aufgehoben",
-        "resumed": "Die Aufbewahrungsregeln gelten wieder"
+        "resumed": "Die Aufbewahrungsregeln gelten wieder",
+        "otherHoldOn": "Sperre auf: <documents></documents>",
+        "otherHoldHidden": "Es gibt eine Sperre auf einem Dokument, das du nicht sehen kannst.",
+        "deletionRequested": {
+          "automatic": "Eine Löschung dieser Person steht aus und wird von selbst erneut versucht: Läuft sie nach der Frist, wird die Person gelöscht, ohne dass jemand erneut danach fragt.",
+          "manual": "Eine Löschung dieser Person wurde angehalten und muss von Hand neu gestartet werden; nach der Frist kann sie gelingen."
+        }
       },
       "holdsAwaiting": {
         "title": "Aufgehobene Sperren, die noch Daten festhalten",
@@ -8555,6 +8560,15 @@
         "released": "Aufgehoben von {name} am {date}",
         "unknownPerson": "einem früheren Mitglied",
         "review": "Prüfen"
+      },
+      "removedHolds": {
+        "title": "Rechtliche Sperren zu Dokumenten, die nicht mehr existieren ({count})",
+        "description": "Die Dokumente wurden gelöscht, nachdem ihre Sperren aufgehoben waren. Hier steht, wer jede gesetzt und aufgehoben hat, wann und warum. Nur Inhaber und Admins sehen das.",
+        "reference": "Ref. {reference}",
+        "placed": "Gesetzt von {name} am {date}",
+        "released": "Aufgehoben von {name} am {date}",
+        "releaseReason": "Grund für die Aufhebung: {reason}",
+        "unknownPerson": "einem früheren Mitglied"
       }
     },
     "emailOutbox": {

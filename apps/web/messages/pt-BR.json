@@ -8515,8 +8515,8 @@
         "nobody": "Este documento não envolve nenhum candidato, então nenhum dado de candidato é afetado.",
         "hidden": "{count, plural, one {Há mais # pessoa afetada que você não pode ver.} other {Há mais # pessoas afetadas que você não pode ver.}} Peça a alguém com acesso a todos os candidatos.",
         "whatIsRemoved": "A anonimização remove o perfil, currículos, documentos não assinados, mensagens e notas. Mantém o registro, resultados e datas para relatórios, documentos assinados e os de propostas aceitas.",
-        "periodEnded": "O prazo de retenção ({months} meses{pool, select, yes {, banco de talentos} other {}}) terminou em {date}.",
-        "periodEnds": "O prazo de retenção ({months} meses{pool, select, yes {, banco de talentos} other {}}) termina em {date}, contado a partir da última alteração.",
+        "periodEnded": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) terminou em {date}.",
+        "periodEnds": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) termina em {date}, contado a partir da última alteração.",
         "couldNow": "Os dados poderão ser anonimizados na primeira execução depois de {date}.",
         "couldLater": "Ainda não. Os dados poderão ser anonimizados a partir de {date}.",
         "cleanupCould": "Já anonimizada. A limpeza restante poderá ser executada depois de {date}, mesmo com a retenção automática desativada.",
@@ -8530,7 +8530,7 @@
           "talentConsent": "o consentimento para o banco de talentos vale até {date}",
           "inTrash": "está na lixeira, que a retenção automática não altera"
         },
-        "documents": "Anonimizar excluiria {erased, plural, =0 {nenhum documento} one {# documento} other {# documentos}} e manteria {kept, plural, =0 {nenhum} other {#}}.",
+        "documents": "Anonimizar {erased, plural, =0 {não excluiria nenhum documento} one {excluiria # documento} other {excluiria # documentos}} e {kept, plural, =0 {não manteria nenhum} one {manteria #} other {manteria #}}.",
         "thisDocumentErased": "Este documento seria excluído.",
         "thisDocumentKept": {
           "manual_attestation": "Este documento é mantido: está marcado como assinado à mão.",
@@ -8539,7 +8539,6 @@
           "accepted_offer": "Este documento é mantido: pertence a uma proposta aceita.",
           "kept_earlier": "Este documento é mantido: uma anonimização anterior o manteve."
         },
-        "deletionRequested": "Há um pedido de exclusão pendente para esta pessoa, que poderá ser repetido após o prazo.",
         "reasonLabel": "Motivo da liberação (obrigatório)",
         "reasonPlaceholder": "Investigação encerrada…",
         "cancel": "Cancelar",
@@ -8547,7 +8546,13 @@
         "release": "Liberar retenção",
         "resume": "Permitir",
         "released": "Retenção legal liberada",
-        "resumed": "A retenção de dados voltou a valer"
+        "resumed": "A retenção de dados voltou a valer",
+        "otherHoldOn": "Retenção em: <documents></documents>",
+        "otherHoldHidden": "Há uma retenção em um documento que você não pode ver.",
+        "deletionRequested": {
+          "automatic": "Há uma exclusão desta pessoa pendente que se repete sozinha: se rodar após o prazo, a pessoa é excluída sem que ninguém peça de novo.",
+          "manual": "Uma exclusão desta pessoa foi interrompida e precisa ser iniciada de novo manualmente; poderá ser concluída após o prazo."
+        }
       },
       "holdsAwaiting": {
         "title": "Retenções liberadas que ainda mantêm dados",
@@ -8555,6 +8560,15 @@
         "released": "Liberada por {name} em {date}",
         "unknownPerson": "um ex-membro",
         "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenções legais de documentos que não existem mais ({count})",
+        "description": "Os documentos foram apagados depois que as retenções foram liberadas. Aqui está quem aplicou e liberou cada uma, quando e por quê. Só proprietários e administradores veem.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} em {date}",
+        "released": "Liberada por {name} em {date}",
+        "releaseReason": "Motivo da liberação: {reason}",
+        "unknownPerson": "um ex-membro"
       }
     },
     "emailOutbox": {

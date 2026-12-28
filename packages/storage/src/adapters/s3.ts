@@ -11,6 +11,9 @@ import type { StorageAdapter, StorageConfig } from "../types";
 
 type S3Config = Extract<StorageConfig, { provider: "s3" }>;
 
+// Deletions run inside database transactions that hold a person's row lock.
+const DELETE_TIMEOUT_MS = 15_000;
+
 function trimTrailingSlash(value: string) {
   return value.replace(/\/+$/, "");
 }
@@ -95,6 +98,7 @@ export class S3Adapter implements StorageAdapter {
         Bucket: this.config.bucket,
         Key: key,
       }),
+      { abortSignal: AbortSignal.timeout(this.config.deleteTimeoutMs ?? DELETE_TIMEOUT_MS) },
     );
   }
 

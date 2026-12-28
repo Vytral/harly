@@ -8515,8 +8515,8 @@
         "nobody": "Este documento no afecta a ningún candidato, así que no se ven afectados datos de candidatos.",
         "hidden": "{count, plural, one {Afecta además a # persona que no puedes ver.} other {Afecta además a # personas que no puedes ver.}} Pídeselo a alguien que pueda ver a todos los candidatos.",
         "whatIsRemoved": "La anonimización elimina el perfil, los currículums, los documentos sin firmar, los mensajes y las notas. Conserva el registro, los resultados y las fechas para informes, los documentos firmados y los de ofertas aceptadas.",
-        "periodEnded": "El plazo de conservación ({months} meses{pool, select, yes {, bolsa de talento} other {}}) terminó el {date}.",
-        "periodEnds": "El plazo de conservación ({months} meses{pool, select, yes {, bolsa de talento} other {}}) termina el {date}, contado desde el último cambio.",
+        "periodEnded": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) terminó el {date}.",
+        "periodEnds": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) termina el {date}, contado desde el último cambio.",
         "couldNow": "Sus datos podrían anonimizarse en la primera ejecución después del {date}.",
         "couldLater": "Todavía no. Sus datos podrían anonimizarse a partir del {date}.",
         "cleanupCould": "Ya está anonimizada. La limpieza pendiente podría ejecutarse después del {date}, incluso con la conservación automática desactivada.",
@@ -8530,7 +8530,7 @@
           "talentConsent": "el consentimiento para la bolsa de talento vale hasta el {date}",
           "inTrash": "está en la papelera, que la conservación automática no toca"
         },
-        "documents": "Al anonimizarla se eliminarían {erased, plural, =0 {0 documentos} one {# documento} other {# documentos}} y se conservarían {kept, plural, =0 {ninguno} other {#}}.",
+        "documents": "Al anonimizarla, {erased, plural, =0 {no se eliminaría ningún documento} one {se eliminaría # documento} other {se eliminarían # documentos}} y {kept, plural, =0 {no se conservaría ninguno} one {se conservaría #} other {se conservarían #}}.",
         "thisDocumentErased": "Este documento se eliminaría.",
         "thisDocumentKept": {
           "manual_attestation": "Este documento se conserva: está marcado como firmado a mano.",
@@ -8539,7 +8539,6 @@
           "accepted_offer": "Este documento se conserva: pertenece a una oferta aceptada.",
           "kept_earlier": "Este documento se conserva: una anonimización anterior lo mantuvo."
         },
-        "deletionRequested": "Hay una solicitud de eliminación pendiente para esta persona que podrá reintentarse tras el plazo.",
         "reasonLabel": "Motivo para levantarla (obligatorio)",
         "reasonPlaceholder": "Investigación cerrada…",
         "cancel": "Cancelar",
@@ -8547,7 +8546,13 @@
         "release": "Levantar retención",
         "resume": "Permitir la conservación",
         "released": "Retención legal levantada",
-        "resumed": "La conservación de datos vuelve a aplicarse"
+        "resumed": "La conservación de datos vuelve a aplicarse",
+        "otherHoldOn": "Retención sobre: <documents></documents>",
+        "otherHoldHidden": "Hay una retención sobre un documento que no puedes ver.",
+        "deletionRequested": {
+          "automatic": "Hay una eliminación pendiente de esta persona que se reintenta sola: si se ejecuta tras el plazo, se eliminará sin que nadie vuelva a pedirlo.",
+          "manual": "Una eliminación de esta persona se detuvo y hay que volver a iniciarla a mano; podrá completarse tras el plazo."
+        }
       },
       "holdsAwaiting": {
         "title": "Retenciones levantadas que aún conservan datos",
@@ -8555,6 +8560,15 @@
         "released": "Levantada por {name} el {date}",
         "unknownPerson": "un antiguo miembro",
         "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenciones legales de documentos que ya no existen ({count})",
+        "description": "Los documentos se borraron después de levantar sus retenciones. Aquí queda quién aplicó y levantó cada una, cuándo y por qué. Solo lo ven propietarios y administradores.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} el {date}",
+        "released": "Levantada por {name} el {date}",
+        "releaseReason": "Motivo para levantarla: {reason}",
+        "unknownPerson": "un antiguo miembro"
       }
     },
     "emailOutbox": {

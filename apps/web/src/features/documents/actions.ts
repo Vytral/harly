@@ -35,7 +35,7 @@ import { slugifyDocumentCategory } from "./shared";
 import { appendDocumentVersion } from "./versions";
 import { verifyUploadedDocument as verifyUploadedDocumentShared } from "./verify";
 import { lockCandidatesOfDocument } from "./legal-hold-people";
-import { legalHoldConsequences } from "./legal-hold-release";
+import { legalHoldConsequences, withOtherHoldDocuments } from "./legal-hold-release";
 import { detachLiftedHolds } from "@/features/candidates/retention-holds";
 import { holdBlocks } from "@/features/candidates/retention-rules";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -547,6 +547,7 @@ async function liftableHold(t: ActionT, holdId: string) {
   const actor = {
     workspaceId: context.organization.id,
     userId: context.user.id,
+    roleKey: context.roleKey,
     policy: await getRolePolicy(context.organization.id, context.roleKey),
   };
   return { context, actor, hold: { id: hold.id, documentId, released: hold.releasedAt !== null } };
@@ -559,7 +560,8 @@ export async function previewLegalHoldRelease(input: {
   const t = await getTranslations("server.documents.actions");
   const found = await liftableHold(t, input.holdId);
   if ("error" in found) return { ok: false, error: found.error! };
-  return { ok: true, consequences: await legalHoldConsequences(found.actor, found.hold) };
+  const consequences = await legalHoldConsequences(found.actor, found.hold);
+  return { ok: true, consequences: await withOtherHoldDocuments(found.actor, consequences) };
 }
 
 export type LegalHoldLiftResult =
@@ -619,6 +621,8 @@ async function liftHold(
       peopleAffected: result.consequences.people.length,
     });
     revalidatePath("/dashboard/documents");
+  } else if (result.consequences) {
+    return { ...result, consequences: await withOtherHoldDocuments(actor, result.consequences) };
   }
   return result;
 }
