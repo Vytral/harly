@@ -12,10 +12,16 @@ import { bareAddress } from "@/lib/mail/address";
  * there would lose their own mail from the download.
  */
 const PUBLIC_MAIL_BRANDS =
-  /^(?:aol|bol|email|fastmail|gmx|googlemail|hey|hotmail|hushmail|inbox|live|mail|mailbox|msn|oi|outlook|posteo|proton|protonmail|rediffmail|rocketmail|terra|tiscali|tuta|tutamail|tutanota|web|yahoo|yandex|ymail|zoho|zohomail)\.(?:(?:co|com|net|org)\.)?[a-z]{2,4}$/;
+  /^(?:fastmail|gmx|googlemail|hotmail|hushmail|msn|outlook|protonmail|rediffmail|rocketmail|tutamail|tutanota|windowslive|yahoo|yandex|ymail|zohomail)\.(?:(?:co|com|net|org)\.)?[a-z]{2,4}$/;
 const PUBLIC_MAIL_DOMAINS = new Set([
-  "gmail.com", "harly.dev", "icloud.com", "mac.com", "me.com", "pm.me", "passport.com", "windowslive.com",
-  // By country, where the name alone could be a company's.
+  "aol.com", "aol.co.uk", "aol.de", "aol.fr", "gmail.com", "harly.dev", "hey.com", "icloud.com", "mac.com", "me.com", "pm.me", "passport.com",
+  // Exact, because the name alone could be a company's: `mail.io` is not `mail.com`.
+  "bol.com.br", "email.com", "email.it", "inbox.com", "inbox.lv", "inbox.ru", "mail.com", "mail.ee", "mail.ru", "mailbox.org", "oi.com.br",
+  "posteo.de", "posteo.net", "proton.me", "terra.cl", "terra.com", "terra.com.br", "terra.es", "tiscali.co.uk", "tiscali.it", "tuta.com",
+  "tuta.io", "web.de", "zoho.com", "zoho.eu", "zoho.in",
+  "live.at", "live.be", "live.ca", "live.cl", "live.co.uk", "live.com", "live.com.ar", "live.com.au", "live.com.mx", "live.com.pt",
+  "live.de", "live.dk", "live.fi", "live.fr", "live.ie", "live.in", "live.it", "live.jp", "live.nl", "live.no", "live.se",
+  "abv.bg", "centrum.cz", "freemail.hu", "rambler.ru", "ukr.net", "walla.co.il", "wanadoo.es",
   "126.com", "139.com", "163.com", "alice.it", "arcor.de", "att.net", "bellsouth.net", "bigpond.com", "bk.ru", "bluewin.ch",
   "btinternet.com", "caramail.com", "chello.nl", "comcast.net", "cox.net", "daum.net", "earthlink.net", "free.fr", "freenet.de",
   "globo.com", "globomail.com", "hanmail.net", "hetnet.nl", "home.nl", "ig.com.br", "interia.pl", "kabelmail.de", "kpnmail.nl", "kpnplanet.nl",

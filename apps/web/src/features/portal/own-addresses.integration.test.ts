@@ -38,6 +38,11 @@ describe.skipIf(!runPipelineIntegration)("whose address it is (database)", () =>
     ["jobs@acme-hiring.test", "ana@notacme-hiring.test", false],
     ["jobs@bücher-hiring.test", "ana@xn--bcher-hiring-dlb.test", true],
     ["jobs@acme-hiring.test", "ana@outside.test", false],
+    // Companies whose name is also a mail provider's.
+    ["jobs@live.tv", "ana@live.tv", true],
+    ["jobs@web.ai", "ana@web.ai", true],
+    ["jobs@mail.io", "ana@mail.io", true],
+    ["jobs@terra.bio", "ana@terra.bio", true],
   ])("sender %s, address %s", async (sender, address, expected) => {
     expect(await isTeams(sender, address)).toBe(expected);
   });

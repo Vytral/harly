@@ -13654,6 +13654,7 @@
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
+        "cancelZoomFailed": "Zoom hat das Meeting des Interviews nicht abgesagt, daher wurde der Kandidat nicht gelöscht. Zoom-Verbindung unter Einstellungen, Integrationen prüfen und erneut versuchen.",
         "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",
         "candidateHired": "Ein eingestellter Kandidat kann nicht in den Papierkorb verschoben werden."
       },
