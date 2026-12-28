@@ -16,6 +16,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 ### Security
 
 - Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
+- The AI assistant handles the content of messages more strictly.
 
 ## [0.6.5] - 2026-12-28
 
