@@ -1734,7 +1734,8 @@
     "inviteHelp": "Deze Harly-werkruimte is al ingesteld. Vraag een beheerder om <strong>{email}</strong> uit te nodigen; via de link krijg je de juiste rol.",
     "signedInAs": "Ingelogd als <strong>{email}</strong>",
     "signingOut": "Uitloggen…",
-    "signOut": "Uitloggen"
+    "signOut": "Uitloggen",
+    "removedHelp": "Had je eerder toegang? Een beheerder heeft die verwijderd of opgeschort."
   },
   "accessSetup": {
     "visit": "Harly, ga naar harly.dev",
@@ -2910,7 +2911,8 @@
       "trashEmptyDescription": "Verwijderde kandidaten verschijnen hier en kunnen worden hersteld.",
       "emptyTitle": "Nog geen kandidaten",
       "emptyDescription": "Deel je openbare vacaturepagina of importeer kandidaten vanuit een ander ATS.",
-      "importCandidates": "Kandidaten importeren"
+      "importCandidates": "Kandidaten importeren",
+      "trashEmptyRestricted": "Voor jouw rol staan hier alleen definitieve verwijderingen van je kandidaten die niet konden worden afgerond."
     },
     "directoryChrome": {
       "filters": "Filters",
@@ -12371,7 +12373,13 @@
         "memberColumn": "Lid",
         "roleOf": "Rol van {name}",
         "actionsColumn": "Acties",
-        "clearFilters": "Filters wissen"
+        "clearFilters": "Filters wissen",
+        "newInviteLinkTitle": "Nieuwe uitnodigingslink maken?",
+        "newInviteLinkBody": "De gedeelde uitnodigingslink werkt nog. {name}, of iemand anders die hem heeft, kan er opnieuw mee deelnemen.",
+        "newInviteLinkConfirm": "Nieuwe link maken",
+        "newInviteLinkKeep": "Deze link houden",
+        "newInviteLinkDone": "Nieuwe uitnodigingslink gemaakt. De oude werkt niet meer.",
+        "newInviteLinkFailed": "Er kon geen nieuwe link worden gemaakt."
       },
       "modelCombobox": {
         "searchPlaceholder": "Zoek modellen of typ een ID…",
@@ -12880,6 +12888,49 @@
         "turnedOn": "Agenda’s worden nu gecontroleerd.",
         "turnedOff": "Agenda’s worden niet meer gecontroleerd en het gelezene is verwijderd.",
         "failed": "Opslaan is niet gelukt."
+      },
+      "disconnectConfirm": {
+        "confirm": "Ontkoppelen",
+        "captcha": {
+          "title": "CAPTCHA ontkoppelen?",
+          "body": "Sollicitatieformulieren van deze werkruimte vragen niet meer om deze CAPTCHA. De opgeslagen sleutels blijven bewaard."
+        },
+        "discord": {
+          "title": "Discord ontkoppelen?",
+          "body": "Harly plaatst niets meer op Discord. De opgeslagen webhook blijft bewaard."
+        },
+        "docuseal": {
+          "title": "DocuSeal ontkoppelen?",
+          "body": "Aanbiedingen kunnen niet meer via DocuSeal ter ondertekening worden verstuurd en gaan weer per e-mail. Harly hoort niets meer over al verzonden documenten. Het opgeslagen adres en de sleutels worden verwijderd."
+        },
+        "googleCalendar": {
+          "title": "Google ontkoppelen?",
+          "body": "Harly maakt geen Google Agenda-afspraken en Meet-links meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Google aan."
+        },
+        "jitsi": {
+          "title": "Jitsi ontkoppelen?",
+          "body": "Nieuwe gesprekken krijgen geen Jitsi-link. Al verzonden links blijven werken."
+        },
+        "microsoft": {
+          "title": "Microsoft ontkoppelen?",
+          "body": "Harly maakt geen Outlook-afspraken en Teams-vergaderingen meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Microsoft aan. Outlook-meldingen stoppen."
+        },
+        "slack": {
+          "title": "Slack ontkoppelen?",
+          "body": "Harly plaatst niets meer op Slack. De koppeling, het kanaal en de gekozen gebeurtenissen worden verwijderd."
+        },
+        "teams": {
+          "title": "Teams-meldingen ontkoppelen?",
+          "body": "Harly plaatst niets meer in het Teams-kanaal. De opgeslagen webhook blijft bewaard."
+        },
+        "telegram": {
+          "title": "Telegram ontkoppelen?",
+          "body": "Harly stuurt niets meer naar Telegram. Het bottoken, de chat en de gekozen gebeurtenissen worden verwijderd."
+        },
+        "zoom": {
+          "title": "Zoom ontkoppelen?",
+          "body": "Harly maakt geen Zoom-vergaderingen meer aan, en wijzigingen in al geplande gesprekken komen niet meer bij Zoom aan."
+        }
       }
     },
     "search": {
@@ -13218,7 +13269,7 @@
         },
         "share": {
           "label": "Harly mag controleren wanneer ik bezet ben in mijn Google- of Outlook-agenda",
-          "hint": "Alleen begin en einde worden gelezen. Staat dit uit, dan gebruikt Harly geen enkele agenda van je bij het aanbieden van tijden aan kandidaten, ook je privé-agendafeed niet. Collega’s die je handmatig inplannen, worden nog wel op basis van de feed gewaarschuwd.",
+          "hint": "Alleen begin- en eindtijden worden gelezen. Staat dit uit, dan leest Harly je Google- of Outlook-agenda niet. Een privé-agendafeed die je hebt toegevoegd wordt nog wel gebruikt; verwijder die om dat te stoppen.",
           "workspaceOff": "Je werkruimte controleert op dit moment geen agenda’s via de koppeling.",
           "notShared": "{name} deelt de eigen agenda niet."
         }

@@ -82,3 +82,8 @@ export function maskNotice<T extends Row>(
     metadata: copy ? { ...metadata, copy: { ...copy, values } } : row.metadata,
   };
 }
+
+/** The same replacement in any other text written with their names in it. */
+export function maskText(text: string, people: readonly MaskedPerson[], hidden: string): string {
+  return patterns(people).reduce((out, pattern) => out.replace(pattern, () => hidden), text);
+}

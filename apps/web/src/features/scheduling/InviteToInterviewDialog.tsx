@@ -319,7 +319,8 @@ export function InviteForm({
                 {preview.people.map((person) => {
                   const notes = [
                     person.reason ? t(`reasons.${person.reason}`) : null,
-                    person.notShared
+                    // With a private feed of their own, say what that shows.
+                      person.notShared && (!person.calendar || person.calendar === "harly_only_not_connected")
                       ? t("calendarNotShared")
                       : person.calendar
                         ? t(`calendarUse.${person.calendar}`)

@@ -1734,7 +1734,8 @@
     "inviteHelp": "Dieser Harly-Arbeitsbereich ist bereits eingerichtet. Bitte eine Administration, <strong>{email}</strong> einzuladen; der Einladungslink weist dir die passende Rolle zu.",
     "signedInAs": "Angemeldet als <strong>{email}</strong>",
     "signingOut": "Abmeldung läuft…",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "removedHelp": "Hattest du vorher Zugriff? Ein Admin hat ihn entfernt oder gesperrt."
   },
   "accessSetup": {
     "visit": "Harly, harly.dev besuchen",
@@ -2910,7 +2911,8 @@
       "trashEmptyDescription": "Gelöschte Kandidat:innen erscheinen hier und können wiederhergestellt werden.",
       "emptyTitle": "Noch keine Kandidat:innen",
       "emptyDescription": "Teile deine öffentliche Jobseite oder importiere Kandidat:innen aus einem anderen ATS.",
-      "importCandidates": "Kandidaten importieren"
+      "importCandidates": "Kandidaten importieren",
+      "trashEmptyRestricted": "Für deine Rolle stehen hier nur endgültige Löschungen deiner Bewerbenden, die nicht abgeschlossen werden konnten."
     },
     "directoryChrome": {
       "filters": "Filter",
@@ -12371,7 +12373,13 @@
         "memberColumn": "Mitglied",
         "roleOf": "Rolle von {name}",
         "actionsColumn": "Aktionen",
-        "clearFilters": "Filter zurücksetzen"
+        "clearFilters": "Filter zurücksetzen",
+        "newInviteLinkTitle": "Neuen Einladungslink erstellen?",
+        "newInviteLinkBody": "Der geteilte Einladungslink funktioniert noch. {name} oder jede andere Person mit dem Link kann damit wieder beitreten.",
+        "newInviteLinkConfirm": "Neuen Link erstellen",
+        "newInviteLinkKeep": "Diesen Link behalten",
+        "newInviteLinkDone": "Neuer Einladungslink erstellt. Der alte funktioniert nicht mehr.",
+        "newInviteLinkFailed": "Es konnte kein neuer Link erstellt werden."
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",
@@ -12880,6 +12888,49 @@
         "turnedOn": "Kalender werden jetzt geprüft.",
         "turnedOff": "Kalender werden nicht mehr geprüft, das Gelesene ist gelöscht.",
         "failed": "Speichern fehlgeschlagen."
+      },
+      "disconnectConfirm": {
+        "confirm": "Trennen",
+        "captcha": {
+          "title": "CAPTCHA trennen?",
+          "body": "Bewerbungsformulare dieses Arbeitsbereichs verlangen dieses CAPTCHA nicht mehr. Die gespeicherten Schlüssel bleiben erhalten."
+        },
+        "discord": {
+          "title": "Discord trennen?",
+          "body": "Harly schreibt nicht mehr in Discord. Der gespeicherte Webhook bleibt erhalten."
+        },
+        "docuseal": {
+          "title": "DocuSeal trennen?",
+          "body": "Angebote lassen sich nicht mehr über DocuSeal zur Unterschrift senden und gehen wieder per E-Mail raus. Harly erfährt nichts mehr über bereits gesendete Dokumente. Die gespeicherte Adresse und die Schlüssel werden gelöscht."
+        },
+        "googleCalendar": {
+          "title": "Google trennen?",
+          "body": "Harly legt keine Google-Kalendertermine und Meet-Links mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Google nicht mehr."
+        },
+        "jitsi": {
+          "title": "Jitsi trennen?",
+          "body": "Neue Gespräche bekommen keinen Jitsi-Link. Bereits gesendete Links funktionieren weiter."
+        },
+        "microsoft": {
+          "title": "Microsoft trennen?",
+          "body": "Harly legt keine Outlook-Termine und Teams-Besprechungen mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Microsoft nicht mehr. Die Outlook-Hinweise hören auf."
+        },
+        "slack": {
+          "title": "Slack trennen?",
+          "body": "Harly schreibt nicht mehr in Slack. Verbindung, Kanal und ausgewählte Ereignisse werden gelöscht."
+        },
+        "teams": {
+          "title": "Teams-Benachrichtigungen trennen?",
+          "body": "Harly schreibt nicht mehr in den Teams-Kanal. Der gespeicherte Webhook bleibt erhalten."
+        },
+        "telegram": {
+          "title": "Telegram trennen?",
+          "body": "Harly sendet nichts mehr an Telegram. Bot-Token, Chat und ausgewählte Ereignisse werden gelöscht."
+        },
+        "zoom": {
+          "title": "Zoom trennen?",
+          "body": "Harly legt keine Zoom-Meetings mehr an, und Änderungen an bereits geplanten Gesprächen erreichen Zoom nicht mehr."
+        }
       }
     },
     "search": {
@@ -13218,7 +13269,7 @@
         },
         "share": {
           "label": "Harly darf prüfen, wann ich in meinem Google- oder Outlook-Kalender belegt bin",
-          "hint": "Gelesen werden nur Beginn und Ende. Ist dies aus, nutzt Harly beim Anbieten von Terminen an Bewerbende keinen deiner Kalender, auch nicht deinen privaten Kalender-Feed. Wer dich von Hand einplant, wird weiterhin anhand des Feeds gewarnt.",
+          "hint": "Es werden nur Anfangs- und Endzeiten gelesen. Ist es ausgeschaltet, liest Harly deinen Google- oder Outlook-Kalender nicht. Ein privater Kalender-Feed, den du hinzugefügt hast, wird weiter verwendet; entferne ihn, um das zu beenden.",
           "workspaceOff": "Dein Workspace prüft derzeit keine Kalender über seine Verbindung.",
           "notShared": "{name} gibt den eigenen Kalender nicht frei."
         }

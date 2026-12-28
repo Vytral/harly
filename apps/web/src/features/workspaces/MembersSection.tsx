@@ -16,6 +16,7 @@ import {
   createMemberAction,
   editMemberProfileAction,
   removeWorkspaceMemberAction,
+  rotateInviteLinkAction,
   resendWorkspaceInvitationAction,
   setMemberPasswordAction,
   updateMemberRolesAction,
@@ -97,6 +98,7 @@ import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice
 import { StatusPill } from "@/components/ui/status-pill";
 import { SaveError } from "@/components/ui/save-error";
 import { useRegisterDirty } from "@/components/ui/form-section";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type AssignableRole = { key: string; name: string };
@@ -804,6 +806,7 @@ function RemoveMemberDialog({
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
   const [isPending, startTransition] = useSafeRequest();
+  const confirm = useConfirm();
 
   function remove() {
     startTransition(async () => {
@@ -817,6 +820,21 @@ function RemoveMemberDialog({
       onOpenChange(false);
       toast.success(t("memberRemoved", { name: member.name }));
       router.refresh();
+      if (
+        result.offerNewInviteLink &&
+        (await confirm({
+          tone: "warning",
+          title: t("newInviteLinkTitle"),
+          description: t("newInviteLinkBody", { name: member.name }),
+          confirmLabel: t("newInviteLinkConfirm"),
+          cancelLabel: t("newInviteLinkKeep"),
+        }))
+      ) {
+        const rotated = await rotateInviteLinkAction();
+        if (rotated.success) toast.success(t("newInviteLinkDone"));
+        else toast.error(rotated.error ?? t("newInviteLinkFailed"));
+        router.refresh();
+      }
     });
   }
 

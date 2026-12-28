@@ -214,6 +214,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
   instead of the browser's.
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
+- Disconnecting an integration now asks first and says what stops working.
+- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
+- Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
+- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
 
 ### Removed
 
@@ -268,6 +272,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The legal hold notice on a document says that it also prevents deletion and
   anonymization, not only archiving.
 - The candidate survey card on Reports lines up with the other cards.
+- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
+- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
+- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
 
 ### Security
 
