@@ -64,8 +64,7 @@ import {
   getAccessExportEntries,
   getAccessExportOverview,
   READS_PER_HOUR,
-  type DownloadInput,
-} from "./service";
+  type DownloadInput, getAccessExportFailure } from "./service";
 
 const ALL = [
   "dsar:export",
@@ -642,6 +641,8 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       stored.onRead = null;
       const refused = (await audits(seeded.candidateId)).filter((row) => row.action === "dsar.access_export.refused");
       expect(refused.at(-1)!.metadata).toMatchObject({ stage: "download", reason: "changed" });
+      // What the screen asks after a download that broke off.
+      expect(await getAccessExportFailure(seeded.candidateId)).toBe("changed");
     });
   });
 
@@ -867,6 +868,7 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
     const files = [...result.entries.keys()].filter((name) => name.startsWith("files/"));
     expect(files).toEqual([expect.stringMatching(/page\.html\.txt$/)]);
     expect(result.read("index.html")).toContain(".txt");
+    expect(result.read("README.txt")).toContain("macros");
     expect(result.everything).not.toContain(departed.name);
     expect(result.everything).not.toContain(departed.id);
     expect(result.everything).toContain("Former team member");
