@@ -3001,7 +3001,7 @@ async function downgradeCommand() {
   else process.stdout.write(`${describeDowngrade(report)}\n`);
   if (action === "prepare" && !json) {
     process.stdout.write(
-      `Harly is stopped. Now run ${cliCommand("update --to 0.6.x")}. To stay on this release instead, run ${cliCommand("downgrade restore")}.\n`,
+      `Harly is stopped. Now run ${cliCommand("update --to 0.6.6")}. To stay on this release instead, run ${cliCommand("downgrade restore")}.\n`,
     );
   }
 }

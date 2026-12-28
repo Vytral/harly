@@ -11513,8 +11513,8 @@
       },
       "downgradeCard": {
         "title": "Terug naar 0.6",
-        "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
-        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "description": "Maak de gegevens klaar voordat je 0.6.6 installeert, de 0.6-versie met de beveiligingsoplossingen. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
+        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu 0.6.6 of maak de voorbereiding ongedaan om op deze versie te blijven.",
         "nothingToChange": "Er zou niets veranderen. De gegevens zijn al geschikt voor 0.6.",
         "check": "Bekijk wat er verandert",
         "prepare": "Klaarmaken voor 0.6",

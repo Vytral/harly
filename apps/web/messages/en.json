@@ -11678,8 +11678,8 @@
       },
       "downgradeCard": {
         "title": "Going back to 0.6",
-        "description": "Prepare the data before installing a 0.6 release. Nothing is deleted except import credentials, and upgrading again puts everything back.",
-        "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install the older release now, or undo the preparation to stay on this one.",
+        "description": "Prepare the data before installing 0.6.6, the 0.6 release with the security fixes. Nothing is deleted except import credentials, and upgrading again puts everything back.",
+        "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install 0.6.6 now, or undo the preparation to stay on this one.",
         "nothingToChange": "Nothing would change. The data is already fine for 0.6.",
         "check": "Check what would change",
         "prepare": "Prepare for 0.6",
