@@ -10545,6 +10545,7 @@
         "title": "Revenir à 0.6",
         "description": "Préparez les données avant d'installer une version 0.6. Seuls les identifiants d'importation sont supprimés ; une nouvelle mise à jour rétablit tout.",
         "prepared": "Préparé pour 0.6. Les tâches planifiées sont suspendues. Installez maintenant l'ancienne version ou annulez la préparation pour rester sur celle-ci.",
+        "nothingToChange": "Rien ne changerait. Les données conviennent déjà à la version 0.6.",
         "check": "Voir ce qui changerait",
         "prepare": "Préparer pour 0.6",
         "confirm": "Confirmer : suspendre les tâches et préparer",
@@ -12763,6 +12764,7 @@
       "empty": {
         "title": "Aucun critère pour l’instant",
         "body": "Tant que vous n’en publiez pas, Harly évalue ce poste d’après ses mots-clés, son niveau et sa formation. Voici les critères qu’il en déduit :",
+        "bodyNothingDerived": "Harly n’a pu déduire aucun critère de cette offre : elle n’a ni mots-clés, ni niveau d’expérience, ni formation. Rédigez-les ici ou ajoutez ces informations à l’offre.",
         "useImplicit": "Partir de ceux-ci"
       },
       "drag": "Faire glisser pour déplacer {name}",
@@ -17757,6 +17759,7 @@
         "eraseBusy": "Une automatisation est encore en cours pour ce candidat. Réessayez dans quelques minutes.",
         "signatureProviderUnreachable": "Impossible de joindre le prestataire de signature externe. Réessayez.",
         "cancelSignatureFailed": "Impossible d’annuler toutes les demandes de signature externes. Réessayez.",
+        "cancelZoomFailed": "Zoom n’a pas annulé la réunion de l’entretien, le candidat n’a donc pas été supprimé. Vérifiez la connexion Zoom dans Paramètres, Intégrations, puis réessayez.",
         "cancelInterviewFailed": "Impossible d’annuler toutes les ressources d’entretien externes. Réessayez.",
         "candidateHired": "Un candidat embauché ne peut pas être mis à la corbeille."
       },

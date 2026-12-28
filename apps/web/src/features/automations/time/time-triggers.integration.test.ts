@@ -253,8 +253,14 @@ describe.skipIf(!runPipelineIntegration)("time triggers (database)", () => {
     await idle(fx, ago(6 * DAY));
     const workflowId = await publish(fx, "application.stage_idle", idle5);
     await db.update(workflowDefinitions).set({ circuitOpenUntil: later(HOUR) }).where(eq(workflowDefinitions.id, workflowId));
-    await scan();
-    await dispatchDueWorkflowRuns(50);
+    // The run is dated by the database, whose clock may be ahead of this one.
+    vi.useFakeTimers({ toFake: ["Date"], now: ago(60_000) });
+    try {
+      await scan();
+      await dispatchDueWorkflowRuns(50);
+    } finally {
+      vi.useRealTimers();
+    }
     const [run] = await runsOf(workflowId);
     expect(run!.logicalStatus).toBe("queued");
     expect(run!.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 30 * 60_000);

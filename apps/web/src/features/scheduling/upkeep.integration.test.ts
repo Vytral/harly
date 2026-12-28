@@ -176,7 +176,7 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
     zoom.fails = false;
     fx = await createInterviewFixture();
     ana = await fx.addMember();
-    await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%'`);
+    await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%' and "key" !~ '[0-9a-f]{8}-[0-9a-f]{4}-'`);
   });
   afterEach(async () => {
     await fx.cleanup();
@@ -371,7 +371,7 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       await invite();
       await invite();
       await invite({}, { fixture: other, userId: second });
-      await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:%'`);
+      await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:%' and "key" !~ '[0-9a-f]{8}-[0-9a-f]{4}-'`);
       await remindUnbookedInvitations({ now: later(2 * DAY + MINUTE), limit: 1_000 });
       const remindedAt = async (workspaceId: string) =>
         (await outbox("interview.invitation", workspaceId))

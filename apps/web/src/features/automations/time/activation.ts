@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 import { db, workflowDefinitions } from "@harly/db";
 
@@ -18,15 +18,13 @@ export function activationOnResume() {
   };
 }
 
-/** A workspace pause is a pause too: nothing that came due meanwhile is replayed. */
-export async function reactivateTimeWorkflows(database: typeof db, workspaceId: string): Promise<void> {
+/**
+ * A workspace pause is a pause too: nothing that happened or came due meanwhile
+ * is replayed, whatever starts the workflow.
+ */
+export async function listenFromNow(database: Pick<typeof db, "update">, workspaceId: string): Promise<void> {
   await database
     .update(workflowDefinitions)
     .set({ timeActivatedAt: sql`now()` })
-    .where(
-      and(
-        eq(workflowDefinitions.workspaceId, workspaceId),
-        inArray(workflowDefinitions.triggerEvent, [...TIME_TRIGGER_SOURCES]),
-      ),
-    );
+    .where(eq(workflowDefinitions.workspaceId, workspaceId));
 }

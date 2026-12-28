@@ -91,6 +91,8 @@ export async function visibleAssociationTargets(
     for (const row of rows) visible.add(targetKey({ targetType: "application", targetId: row.id }));
   }
 
+  // Only `offer`: a letter filed as `offer_letter` stays with those who could
+  // open it without a role scope. Resolving it here would widen access.
   if (idsByType.has("offer")) {
     const rows = await db
       .select({ id: offers.id })

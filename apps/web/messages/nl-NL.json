@@ -10545,6 +10545,7 @@
         "title": "Terug naar 0.6",
         "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
         "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "nothingToChange": "Er zou niets veranderen. De gegevens zijn al geschikt voor 0.6.",
         "check": "Bekijk wat er verandert",
         "prepare": "Klaarmaken voor 0.6",
         "confirm": "Bevestigen: taken pauzeren en klaarmaken",
@@ -12763,6 +12764,7 @@
       "empty": {
         "title": "Nog geen criteria",
         "body": "Zolang je niets publiceert, beoordeelt Harly deze vacature op trefwoorden, niveau en opleiding. Dit zijn de criteria die het daaruit afleidt:",
+        "bodyNothingDerived": "Harly kon uit deze vacature geen criteria afleiden: er zijn geen trefwoorden, ervaringsniveau of opleiding ingevuld. Schrijf ze hier, of vul die gegevens in bij de vacature.",
         "useImplicit": "Hiermee beginnen"
       },
       "drag": "Sleep om {name} te verplaatsen",
@@ -17757,6 +17759,7 @@
         "eraseBusy": "Er loopt nog een automatisering voor deze kandidaat. Probeer het over een paar minuten opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",
         "cancelSignatureFailed": "Niet alle externe ondertekenverzoeken konden worden geannuleerd. Probeer het opnieuw.",
+        "cancelZoomFailed": "Zoom heeft de vergadering van het gesprek niet geannuleerd, dus de kandidaat is niet verwijderd. Controleer de Zoom-verbinding bij Instellingen, Integraties en probeer het opnieuw.",
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",
         "candidateHired": "Een aangenomen kandidaat kan niet naar de prullenbak worden verplaatst."
       },

@@ -11,6 +11,8 @@ import {
   type StageKind,
 } from "@harly/db";
 
+import { realStageMoveSql } from "@/features/pipeline/history-sql";
+
 import {
   activeAppsSql,
   getSourceEffectiveness,
@@ -101,6 +103,7 @@ async function getStageSla({ workspaceId, window }: ScopedWindow): Promise<Stage
       inner join job_stages on job_stages.id = h.to_stage_id
       where h.workspace_id = ${workspaceId}
         and h.application_id in (select id from active_apps)
+        and ${realStageMoveSql("h")}
     ),
     durations as (
       select
