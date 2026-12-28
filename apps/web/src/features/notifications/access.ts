@@ -110,6 +110,15 @@ export type NoticeJudgement = {
   about: Map<string, string[]>;
 };
 
+/** The ids of the notices whose text the reader may no longer see. */
+export async function hiddenNotices(
+  viewer: { workspaceId: string; userId: string; role: string },
+  rows: readonly NoticeSubject[],
+): Promise<Set<string>> {
+  return (await judgeNotices(viewer, rows)).hidden;
+}
+
+/** The same judgement, with who each visible notice is about. */
 export async function judgeNotices(
   viewer: { workspaceId: string; userId: string; role: string },
   rows: readonly NoticeSubject[],
