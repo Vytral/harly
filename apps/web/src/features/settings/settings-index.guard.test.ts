@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { catalogFor } from "@/i18n/catalogs";
 import { locales } from "@/i18n/config";
 import { PERMISSIONS, SETTINGS_SECTION_PERMISSION } from "@/features/workspaces/permissions";
-import { SETTINGS_ENTRIES, SETTINGS_SECTION_LABELS } from "./settings-index";
+import { SETTINGS_ENTRIES, SETTINGS_LINKS, SETTINGS_SECTION_LABELS } from "./settings-index";
 
 const src = path.resolve(__dirname, "../..");
 const settingsApp = path.join(src, "app/(dashboard)/settings");
@@ -194,6 +194,8 @@ describe("settings search covers settings", () => {
     const problems = SETTINGS_ENTRIES.flatMap((entry) => {
       const [route, anchor] = entry.href.split("#") as [string, string?];
       if (route !== entry.section && !route.startsWith(`${entry.section}/`)) return [`${entry.id}: ${entry.href} is outside ${entry.section}`];
+      // Pages outside settings, which the menu links to.
+      if (SETTINGS_LINKS.includes(route)) return [];
       if (anchor === undefined) {
         const slug = route.replace("/settings/integrations/", "");
         return slugs.includes(slug) ? [] : [`${entry.id}: no integration page "${slug}"`];
