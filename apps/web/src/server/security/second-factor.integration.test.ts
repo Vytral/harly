@@ -221,6 +221,64 @@ describe.skipIf(!url)("sign-in with a second factor", () => {
     });
   });
 
+  describe("on a browser still holding the session of a kept-out member", () => {
+    const keptOutId = `kept-out-${randomUUID()}`;
+    const keptOutEmail = `${keptOutId}@example.test`;
+
+    beforeAll(async () => {
+      const { hashPassword } = await import("better-auth/crypto");
+      await db.insert(user).values({ id: keptOutId, name: "Kept out", email: keptOutEmail, createdAt: new Date(), updatedAt: new Date() });
+      await db.insert(account).values({ id: `account-${keptOutId}`, accountId: keptOutId, providerId: "credential", userId: keptOutId, password: await hashPassword(PASSWORD), createdAt: new Date(), updatedAt: new Date() });
+      await db.insert(member).values({ id: `member-${keptOutId}`, organizationId: workspaceId, userId: keptOutId, role: "admin", status: "suspended", createdAt: new Date() });
+    });
+    afterAll(async () => {
+      await db.delete(user).where(eq(user.id, keptOutId));
+    });
+
+    /** Through the proxy and then the endpoint, as a request does. */
+    async function send(jar: Jar, path: string, body: unknown) {
+      const passed = await proxy(
+        new NextRequest(`${ORIGIN}/api/auth${path}`, { method: "POST", headers: { origin: ORIGIN, cookie: jar.header() } }),
+      );
+      if (passed.headers.get("x-middleware-next") !== "1") return { status: passed.status };
+      return post(jar, path, body);
+    }
+
+    async function keptOutSession() {
+      const jar = new Jar();
+      await post(jar, "/sign-in/email", { email: keptOutEmail, password: PASSWORD });
+      expect(jar.held.size).toBeGreaterThan(0);
+      return jar;
+    }
+
+    it.each([
+      ["the authenticator code", "/two-factor/verify-totp", () => totp(uri)],
+      ["a backup code", "/two-factor/verify-backup-code", () => backupCodes[3]!],
+    ])("lets somebody else finish with %s, signed in as themselves", async (_, path, code) => {
+      await fresh();
+      // Two tabs: the code is pending in one while the other signs in.
+      const jar = await passwordStep();
+      for (const [name, value] of (await keptOutSession()).held) jar.held.set(name, value);
+
+      expect((await send(jar, path, { code: code() })).status).toBe(200);
+      await expect(auth.api.getSession({ headers: new Headers({ cookie: jar.header() }) })).resolves.toMatchObject({
+        user: { id: userId },
+      });
+    });
+
+    it.each(["/two-factor/verify-totp", "/two-factor/verify-backup-code"])(
+      "gives the kept-out member nothing at %s",
+      async (path) => {
+        await fresh();
+        const alone = await keptOutSession();
+        expect((await send(alone, path, { code: "000000" })).status).toBe(403);
+        // A made-up pending attempt gets past the proxy and no further.
+        alone.held.set("__Secure-better-auth.two_factor", "made-up");
+        expect((await send(alone, path, { code: "000000" })).status).toBe(403);
+      },
+    );
+  });
+
   it("still counts wrong passwords for the account", async () => {
     await fresh();
     for (let i = 0; i < 10; i += 1) await post(new Jar(), "/sign-in/email", { email, password: "not-the-password" });

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   deleteWhere: vi.fn(),
   insertValues: vi.fn(),
   onConflict: vi.fn(),
+  evaluateSessionPolicy: vi.fn(),
 }));
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
@@ -22,6 +23,7 @@ vi.mock("drizzle-orm", () => ({
 }));
 vi.mock("@harly/db", () => ({
   db: {
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ mustChangePassword: true }] }) }) }),
     delete: () => ({ where: async (w: unknown) => mocks.deleteWhere(w) }),
     insert: () => ({
       values: (v: unknown) => {
@@ -44,6 +46,7 @@ vi.mock("@/lib/crypto", () => ({ encryptSecret: vi.fn(), isEncryptionConfigured:
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: mocks.getWorkspaceContext }));
 vi.mock("@/features/workspaces/permissions-server", () => ({ requirePermission: mocks.requirePermission }));
 vi.mock("@/features/demo/assert-not-demo", () => ({ assertNotDemo: mocks.assertNotDemo }));
+vi.mock("@/server/security/session-policy", () => ({ evaluateSessionPolicy: mocks.evaluateSessionPolicy }));
 vi.mock("@/server/security/reauth", () => ({ requireSensitiveReauth: mocks.requireSensitiveReauth }));
 
 import {
@@ -117,6 +120,20 @@ describe("security actions", () => {
       const result = await toggleForce2FAAction(false);
       expect(result).toEqual({ ok: false, error: "Confirm your identity" });
       expect(mocks.insertValues).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("completeForcedPasswordChangeAction", () => {
+    it("refuses a session the workspace rules keep out, before anything is written", async () => {
+      mocks.getSession.mockResolvedValue({ user: { id: "user-1", email: "owner@example.test" }, session: { id: "s-1", token: "t" } });
+      mocks.evaluateSessionPolicy.mockResolvedValueOnce({ code: "ip_not_allowed", message: "Not from here." });
+      expect(await completeForcedPasswordChangeAction({ password: "synthetic-password-2" })).toEqual({
+        ok: false,
+        error: "Not from here.",
+      });
+      expect(mocks.evaluateSessionPolicy).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "s-1", waiveSetup: true }));
+      expect(mocks.insertValues).not.toHaveBeenCalled();
+      expect(mocks.deleteWhere).not.toHaveBeenCalled();
     });
   });
 

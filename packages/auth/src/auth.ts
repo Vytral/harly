@@ -400,7 +400,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       await demoGuardHandler(ctx);
       await assertLoginNotLocked({ path: ctx.path, body: ctx.body });
-      await applyStaffSessionGuard(ctx);
+      return applyStaffSessionGuard(ctx);
     }),
     // Per-account failed-login counter (see ./login-throttle).
     after: createAuthMiddleware(async (ctx) => {
