@@ -18,6 +18,7 @@ type OutlookCalendar = {
 type OutlookUser = {
   id: string;
   mail: string | null;
+  userPrincipalName?: string;
   displayName: string;
 };
 

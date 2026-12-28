@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -46,8 +48,14 @@ export function GCalConnectPanel({
   tileSurface,
   description,
   health,
+  outlookWrites,
+  readMembers,
 }: {
   health?: IntegrationHealthView;
+  /** Interview events go to Outlook, chosen there. */
+  outlookWrites: boolean;
+  /** Null while nobody has chosen whether to read interviewers' calendars. */
+  readMembers: boolean | null;
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
@@ -132,6 +140,14 @@ export function GCalConnectPanel({
             </StatCell>
           </div>
         </Card>
+      ) : null}
+
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="gcal" canEdit={canEdit} />
+      ) : null}
+
+      {isConnected && outlookWrites ? (
+        <Callout tone="info">{t("outlookWrites")}</Callout>
       ) : null}
 
       {isConnected && canEdit ? (

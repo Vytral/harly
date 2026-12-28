@@ -14,7 +14,8 @@ export function isMailOfCandidate(
   if (row.messageId && /^<portal(-reply)?\./.test(row.messageId)) return true;
   const is = (address: unknown) =>
     typeof address === "string" && addresses.has(bareAddress(address).toLowerCase());
-  return row.direction === "inbound"
-    ? is(row.fromEmail)
-    : Array.isArray(row.toEmails) && row.toEmails.some(is);
+  if (Array.isArray(row.toEmails) && row.toEmails.some(is)) return true;
+  // Imported mail is "inbound" unless the mailbox itself sent it, so a recruiter
+  // writing to the candidate with the shared inbox in copy is covered above.
+  return row.direction === "inbound" && is(row.fromEmail);
 }

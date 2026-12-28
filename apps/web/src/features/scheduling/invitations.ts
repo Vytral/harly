@@ -609,6 +609,7 @@ export async function previewSlots(
       reason: person.reason,
       calendar: person.calendar,
       usingDefaultHours: !["own", "profile"].includes(sources.get(person.userId)?.hours ?? ""),
+      notShared: sources.get(person.userId)?.notShared ?? false,
     })),
   };
 }

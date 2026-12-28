@@ -1,11 +1,14 @@
 import "server-only";
 
+import { eq } from "drizzle-orm";
+
 import { isDemoMode } from "@harly/config";
+import { db, workspaceSettings } from "@harly/db";
 
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import { safeErrorFields } from "@/features/integrations/health/model";
 import { getWorkspaceOutlookConfig, recordOutlookCallFailure } from "@/lib/outlook/config";
-import { sendMail } from "@/lib/outlook/client";
+import { getMe, sendMail } from "@/lib/outlook/client";
 import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
 import { createLogger } from "@/lib/logger";
 
@@ -69,6 +72,7 @@ export async function notifyOutlookEvent(
   try {
     const config = await getWorkspaceOutlookConfig(workspaceId);
     if (!config || !config.events.includes(event)) return;
+    // Nothing is sent until someone saved the settings (a calendar is chosen then).
     if (!config.calendarId) return;
 
     const emoji = EVENT_EMOJI[event] ?? "🔔";
@@ -76,22 +80,28 @@ export async function notifyOutlookEvent(
     const detail = describe(event, data);
 
     const subject = detail ? `${title} , ${detail}` : title;
+    // Names come from candidates: never markup.
+    const safe = detail?.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     const body = `
       <div style="font-family: -apple-system, sans-serif; padding: 16px;">
         <p style="font-size: 16px;">${emoji} <strong>${title}</strong></p>
-        ${detail ? `<p style="color: #666;">${detail}</p>` : ""}
+        ${safe ? `<p style="color: #666;">${safe}</p>` : ""}
         <p style="margin-top: 16px; font-size: 12px; color: #999;">
           Sent by Harly ATS
         </p>
       </div>
     `;
 
-    // We don't have the user's email directly, so we send to ourselves
-    // via the authenticated account. For real use, this would send to
-    // the workspace admin or configured recipients.
+    // The notice goes to the connected account itself.
+    const [row] = await db
+      .select({ email: workspaceSettings.outlookAccountEmail })
+      .from(workspaceSettings)
+      .where(eq(workspaceSettings.organizationId, workspaceId));
+    const to = row?.email ?? (await getMe(config.accessToken)).mail;
+    if (!to) return;
     try {
       await sendMail(config.accessToken, {
-        to: [config.calendarId], // calendarId doubles as notification target
+        to: [to],
         subject: `[Harly] ${subject}`,
         body,
       });
