@@ -5,12 +5,12 @@ import { sql } from "drizzle-orm";
 import {
   STAGE_KIND_LABELS,
   candidateDemographics,
-  db,
   effectiveStageKindSql,
   jobStages,
   type StageKind,
 } from "@harly/db";
 
+import { executeWithoutJit } from "@/lib/db-jit";
 import { realStageMoveSql } from "@/features/pipeline/history-sql";
 
 import {
@@ -88,7 +88,7 @@ export type AdvancedHiringAnalytics = {
  * renamed Hired stage stays in the same row.
  */
 async function getStageSla({ workspaceId, window }: ScopedWindow): Promise<StageSlaRow[]> {
-  const rows = (await db.execute(sql`
+  const rows = (await executeWithoutJit(sql`
     with ${activeAppsSql(workspaceId)},
     transitions as (
       select
@@ -163,7 +163,7 @@ async function getDiversity({ workspaceId, window }: ScopedWindow): Promise<Dive
   const rows: DiversityRow[] = [];
 
   for (const [dimension, column] of DIMENSIONS) {
-    const cells = (await db.execute(sql`
+    const cells = (await executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)},
       cohort as (
         select id, candidate_id from active_apps
@@ -218,7 +218,7 @@ async function getDiversity({ workspaceId, window }: ScopedWindow): Promise<Dive
 async function getDiversityCoverage({ workspaceId, window }: ScopedWindow): Promise<DiversityCoverage> {
   const from = window.from.toISOString();
   const to = window.to.toISOString();
-  const [row] = (await db.execute(sql`
+  const [row] = (await executeWithoutJit(sql`
     with ${hireCtesSql(workspaceId)},
     cohort as (
       select distinct candidate_id from active_apps
