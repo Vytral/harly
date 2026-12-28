@@ -5223,7 +5223,9 @@
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
           "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
         },
-        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst."
+        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst.",
+        "parentMissing": "Nicht ausgeführt: Der Lauf, aus dem das Ereignis stammt, existiert nicht mehr, daher lässt sich die Kette nicht prüfen.",
+        "chainLimit": "Nicht ausgeführt: Sich gegenseitig startende Automatisierungen haben die Grenze von 50 Läufen in einer Kette erreicht."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5935,6 +5937,14 @@
           "expired": {
             "what": "Der Lauf blieb länger als drei Tage unvollendet, daher hat Harly ihn beendet, ohne den Rest auszuführen.",
             "fix": "Es wurde nichts weiter gesendet. Wenn du ihn noch brauchst, starte ihn erneut."
+          },
+          "parentMissing": {
+            "what": "Der Lauf, der dieses Ereignis ausgelöst hat, existiert nicht mehr.",
+            "fix": "Du musst nichts tun. Starte die Automatisierung von Hand, falls sie noch gebraucht wird."
+          },
+          "chainLimit": {
+            "what": "Automatisierungen haben sich immer wieder gegenseitig gestartet.",
+            "fix": "Prüfe, welche Automatisierungen sich gegenseitig auslösen, und unterbrich die Schleife."
           }
         },
         "retry": {

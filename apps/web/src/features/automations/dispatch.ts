@@ -38,6 +38,8 @@ import { findDueWorkflowRuns } from "./runtime/due-runs";
 import { expireLegacyRuns } from "./legacy-expiry";
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { targetFromTrigger } from "./catalog/support/runtime";
+import { dueEvents, failureNote } from "@/server/events/queue";
+import { CHAIN_RUN_LIMIT, PARENT_RUN_MISSING, PARENT_RUN_WAIT_MS } from "./refusals";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
@@ -129,14 +131,6 @@ export async function dispatchWorkflowEvent(
         database,
       )
     : null;
-  if (options.parentRunId && !parentLineage) {
-    log.error(
-      new Error("Automation parent run is unavailable"),
-      "[automations] refusing to dispatch an untraceable child run",
-      { workspaceId, parentRunId: options.parentRunId, event },
-    );
-    return false;
-  }
   let sourceEventSequence = options.sourceEventSequence;
   let occurredAt = options.occurredAt;
   if (options.sourceEventId && (sourceEventSequence === undefined || !occurredAt)) {
@@ -157,6 +151,20 @@ export async function dispatchWorkflowEvent(
       // The durable scheduler will scan the outbox for event waits even when
       // this best-effort fast-path lookup is unavailable.
     }
+  }
+
+  // The parent may still be committing: wait for it, but not for ever. A run
+  // removed by retention or erasure never comes back.
+  const orphaned = Boolean(options.parentRunId) && !parentLineage;
+  if (orphaned) {
+    const waiting = !occurredAt || Date.now() - occurredAt.getTime() < PARENT_RUN_WAIT_MS;
+    log[waiting ? "warn" : "error"](
+      { workspaceId, parentRunId: options.parentRunId, event },
+      waiting
+        ? "[automations] the parent run of an event is not there yet"
+        : "[automations] the parent run of an event is gone; no automation starts from it",
+    );
+    if (waiting) return false;
   }
 
   // Event waits are resolved before creating new trigger runs. Each waiter
@@ -349,6 +357,28 @@ export async function dispatchWorkflowEvent(
       continue;
     }
 
+    // Without the parent the chain cannot be traced, so nothing starts from
+    // the event. Each automation that would have says so in its history.
+    if (orphaned) {
+      try {
+        await recordRefusedRun(database, {
+          workspaceId,
+          workflow,
+          versionId: null,
+          triggerEvent,
+          payload: idsOf(records),
+          records,
+          sourceEventId,
+          error: PARENT_RUN_MISSING,
+          chain: { parentRunId: options.parentRunId!, rootRunId: null },
+        });
+      } catch (error) {
+        log.error(error, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
+        return false;
+      }
+      continue;
+    }
+
     // Once the v2 drain switch is enabled, never create another run for the
     // historical linear runner. Returning false keeps the durable outbox row
     // retryable instead of acknowledging an event that still needs migration
@@ -437,13 +467,14 @@ export async function dispatchWorkflowEvent(
           // Retrying cannot fix it (typically written by a newer release), and
           // would hold the event back from every other workflow. Say so on this
           // workflow's history and carry on.
-          await recordUnreadableRun(database, {
+          await recordRefusedRun(database, {
             workspaceId,
             workflow,
             versionId: published?.id ?? null,
             triggerEvent,
             payload,
             sourceEventId,
+            error: UNREADABLE_DEFINITION_CODE,
           });
           log.error(
             new Error("Published workflow definition cannot be read"),
@@ -469,6 +500,24 @@ export async function dispatchWorkflowEvent(
           : null,
         admit: true,
       });
+      if (created.kind === "chain_limit") {
+        log.warn(
+          { workspaceId, workflowId: workflow.id, rootRunId: parentLineage!.rootRunId, event },
+          "[automations] the chain of runs reached its limit",
+        );
+        await recordRefusedRun(database, {
+          workspaceId,
+          workflow,
+          versionId: null,
+          triggerEvent,
+          payload: idsOf(records),
+          records,
+          sourceEventId,
+          error: CHAIN_RUN_LIMIT,
+          chain: { parentRunId: options.parentRunId!, rootRunId: parentLineage!.rootRunId },
+        });
+        continue;
+      }
       if (created.kind !== "created") continue;
       if (created.deferUntil) {
         log.warn(
@@ -589,7 +638,19 @@ async function loadParentLineage(
 }
 
 
-async function recordUnreadableRun(
+const idsOf = (records: { applicationId: string | null; candidateId: string | null }) => ({
+  ...(records.applicationId ? { applicationId: records.applicationId } : {}),
+  ...(records.candidateId ? { candidateId: records.candidateId } : {}),
+});
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidOrNull = (value: string | null | undefined) => (value && UUID.test(value) ? value : null);
+
+/**
+ * A run that never starts, kept so its automation shows why. A refused chain is
+ * noted once: per missing parent, or per root for the chain limit.
+ */
+async function recordRefusedRun(
   database: typeof db,
   input: {
     workspaceId: string;
@@ -597,9 +658,30 @@ async function recordUnreadableRun(
     versionId: string | null;
     triggerEvent: WorkflowEvent;
     payload: Record<string, unknown>;
+    records?: { applicationId: string | null; candidateId: string | null };
     sourceEventId: string | null;
+    error: string;
+    chain?: { parentRunId: string; rootRunId: string | null };
   },
 ): Promise<void> {
+  const { chain } = input;
+  if (chain) {
+    const [noted] = await database
+      .select({ id: workflowRuns.id })
+      .from(workflowRuns)
+      .where(
+        and(
+          eq(workflowRuns.workspaceId, input.workspaceId),
+          eq(workflowRuns.workflowId, input.workflow.id),
+          eq(workflowRuns.error, input.error),
+          chain.rootRunId
+            ? eq(workflowRuns.rootRunId, chain.rootRunId)
+            : eq(workflowRuns.parentRunId, chain.parentRunId),
+        ),
+      )
+      .limit(1);
+    if (noted) return;
+  }
   const id = randomUUID();
   await database
     .insert(workflowRuns)
@@ -609,13 +691,16 @@ async function recordUnreadableRun(
       workflowId: input.workflow.id,
       triggerEvent: input.triggerEvent,
       triggerPayload: input.payload,
+      applicationId: uuidOrNull(input.records?.applicationId),
+      candidateId: uuidOrNull(input.records?.candidateId),
       definitionVersion: input.workflow.definitionVersion,
       definitionSnapshot: { name: input.workflow.name },
       sourceEventId: input.sourceEventId,
       status: "failed",
-      error: UNREADABLE_DEFINITION_CODE,
+      error: input.error,
       finishedAt: new Date(),
-      rootRunId: id,
+      parentRunId: chain?.parentRunId ?? null,
+      rootRunId: chain?.rootRunId ?? id,
       ...(input.versionId
         ? { engineVersion: 2, versionId: input.versionId, logicalStatus: "failed" }
         : {}),
@@ -686,17 +771,15 @@ export async function dispatchWorkflowEventsFromOutbox(
   assertNotDemo();
   if (!AUTOMATIONS_ENABLED) return { processed: 0, failed: 0 };
 
-  const rows = await db
-    .select()
-    .from(domainEventOutbox)
-    .where(
-      and(
-        isNull(domainEventOutbox.automationsDispatchedAt),
-        inArray(domainEventOutbox.eventName, [...WORKFLOW_EVENTS]),
-      ),
-    )
-    .orderBy(asc(domainEventOutbox.createdAt))
-    .limit(batchSize);
+  const rows = await dueEvents(db, {
+    where: and(
+      isNull(domainEventOutbox.automationsDispatchedAt),
+      inArray(domainEventOutbox.eventName, [...WORKFLOW_EVENTS]),
+    ),
+    attempts: domainEventOutbox.automationAttempts,
+    error: domainEventOutbox.automationLastError,
+    batchSize,
+  });
 
   let processed = 0;
   let failed = 0;
@@ -722,7 +805,7 @@ export async function dispatchWorkflowEventsFromOutbox(
         .update(domainEventOutbox)
         .set({
           automationAttempts: row.automationAttempts + 1,
-          automationLastError: "Workflow dispatch failed; will retry.",
+          automationLastError: failureNote("Workflow dispatch failed; will retry", row.automationAttempts + 1),
         })
         .where(eq(domainEventOutbox.id, row.id));
       continue;
