@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 vi.mock("server-only", () => ({}));
 const read = vi.hoisted(() => ({ files: [] as string[], unread: undefined as "later" | "refused" | undefined }));
@@ -12,7 +12,9 @@ vi.mock("@/features/candidates/resume-details", () => ({
   hasParsedResumeDetails: () => false,
 }));
 
-import { candidateFiles, candidates, db, organization } from "@harly/db";
+import { candidateFiles, candidates, db, organization, rateLimitBuckets } from "@harly/db";
+
+import { purgeReadings } from "@/lib/resume/reading-status";
 
 import { retryUnreadResumes } from "./retry-resume-parse";
 
@@ -47,6 +49,26 @@ run("resumes stored but never read", () => {
   });
   afterAll(async () => {
     await db.delete(organization).where(eq(organization.id, workspaceId));
+  });
+
+  it("removes marks that expired and records of files that are gone", async () => {
+    const [kept] = await db.select({ id: candidateFiles.id }).from(candidateFiles).where(eq(candidateFiles.fileName, names.older));
+    const rows = {
+      expired: { key: `resume-read:pdf-text:${randomUUID()}`, resetAt: new Date(now - 1) },
+      live: { key: `resume-read:pdf-text:${randomUUID()}`, resetAt: new Date(now + 60_000) },
+      orphan: { key: `resume-tried:${randomUUID()}`, resetAt: new Date("2999-01-01") },
+      ofAFile: { key: `resume-tried:${kept!.id}`, resetAt: new Date("2999-01-01") },
+    };
+    await db.insert(rateLimitBuckets).values(Object.values(rows).map((row) => ({ ...row, count: 1 })));
+
+    await purgeReadings(new Date(now));
+
+    const left = await db
+      .select({ key: rateLimitBuckets.key })
+      .from(rateLimitBuckets)
+      .where(inArray(rateLimitBuckets.key, Object.values(rows).map((row) => row.key)));
+    expect(left.map((row) => row.key).sort()).toEqual([rows.live.key, rows.ofAFile.key].sort());
+    await db.delete(rateLimitBuckets).where(inArray(rateLimitBuckets.key, [rows.live.key, rows.ofAFile.key]));
   });
 
   it("takes them again until they have been tried, newest first", async () => {

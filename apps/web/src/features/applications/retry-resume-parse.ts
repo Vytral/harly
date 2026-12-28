@@ -7,7 +7,7 @@ import { candidateFiles, candidates, db, rateLimitBuckets } from "@harly/db";
 import { parseStoredResume } from "@/features/applications/auto-resume-parse";
 import { createLogger } from "@/lib/logger";
 import { readerBusy } from "@/lib/reader/run";
-import { readingKeyOfFile } from "@/lib/resume/reading-status";
+import { purgeReadings, readingKeyOfFile } from "@/lib/resume/reading-status";
 
 const log = createLogger("resume-parse-retry");
 
@@ -21,6 +21,7 @@ const BUDGET_MS = 10_000;
 
 /** Reads resumes that were stored but never tried, newest first. */
 export async function retryUnreadResumes(now = Date.now()): Promise<number> {
+  await purgeReadings(new Date(now));
   const files = await db
     .select({
       id: candidateFiles.id,
