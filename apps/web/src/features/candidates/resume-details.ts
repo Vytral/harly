@@ -3,6 +3,7 @@ import "server-only";
 
 import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
 import { redactText } from "@/features/candidates/anonymize";
+import { ASCII_ADDRESS, firstAddress } from "@/lib/text/email-spans";
 import { getWorkspaceAiConfig, loadResumeAnonymization } from "@/lib/ai/config";
 import { parseResumeStructured } from "@/lib/ai/surfaces/parse-resume";
 import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
@@ -35,7 +36,7 @@ function educationLabel(item: ResumeEducationItem): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function summarizeResumeText(text: string) {
+export function summarizeResumeText(text: string) {
   const paragraphs = text
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
@@ -43,7 +44,7 @@ function summarizeResumeText(text: string) {
 
   const summary = paragraphs.find(
     (paragraph) =>
-      !/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(paragraph) &&
+      !firstAddress(paragraph, ASCII_ADDRESS) &&
       !/^\+?\d[\d\s().-]{7,}\d$/.test(paragraph),
   );
 

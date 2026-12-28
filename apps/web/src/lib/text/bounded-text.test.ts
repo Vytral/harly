@@ -4,6 +4,7 @@ vi.mock("@harly/db", () => ({ db: {} }));
 
 import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
 import { redactText, REDACTED_PLACEHOLDER } from "@/features/candidates/anonymize";
+import { summarizeResumeText } from "@/features/candidates/resume-details";
 import { redactToolResult } from "@/lib/ai/agent/tool-result-redaction";
 import { normalizeFingerprintBody } from "@/lib/mail/canonical";
 import { htmlToPlainText, MAX_HTML_CHARS } from "@/lib/mail/html-text";
@@ -105,6 +106,13 @@ describe("long input is read in linear time", () => {
 
   it("autofill", async () => {
     for (const text of runs) await under(1_000, () => extractResumeAutofillFields({ fileName: "cv.pdf", text }));
+  });
+
+  it("the summary of a resume", async () => {
+    for (const text of runs) await under(1_000, () => summarizeResumeText(text));
+    expect(summarizeResumeText(`ada@example.com ${"x".repeat(80)}\n\n${"Built tools. ".repeat(8)}`)).toBe(
+      "Built tools. ".repeat(8).trim(),
+    );
   });
 
   it("redaction", async () => {
