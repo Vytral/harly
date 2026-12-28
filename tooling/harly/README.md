@@ -180,7 +180,7 @@ Important `init` flags:
 | --- | --- |
 | `--url <origin>` | Complete HTTP(S) origin, for example `https://careers.example.com`. |
 | `--domain <hostname>` | Convenience form normalized to an HTTPS origin. |
-| `--proxy <caddy\|external\|local>` | Select HTTPS, an external proxy, or local development mode. |
+| `--proxy <caddy\|external\|local>` | Select Caddy, an external proxy, or an internal-only installation. |
 | `--port <number>` | Host port for `external` and `local` modes. |
 | `--email <address>` | Initial owner email. |
 | `--organization <name>` | Organization display name. |
@@ -276,7 +276,7 @@ Example:
 ```bash
 harly --json init ./harly \
   --dry-run \
-  --url http://127.0.0.1:3000 \
+  --url https://careers.internal.example \
   --proxy local \
   --email owner@example.com
 ```
@@ -311,7 +311,7 @@ Profiles are selected from free memory after Harly's reservations:
 | --- | --- |
 | `caddy` | Harly owns HTTPS and ports 80/443. |
 | `external` | Nginx, Traefik, or another proxy terminates TLS. |
-| `local` | Development or private HTTP testing. |
+| `local` | Internal-only installation: no public DNS check, you terminate TLS in front of the loopback port. |
 
 For Caddy, point an A/AAAA record at the VPS and allow TCP 80/443 plus UDP
 443. The installer checks DNS and reports the process or container holding a

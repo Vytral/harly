@@ -12,12 +12,12 @@
 //    ones, so the size is the same from any folder.
 //    Checked: putting the long paths back gives the original bytes.
 // 4. Next compiles one library once per webpack layer. Module factories that
-//    differ only in the large integers they use (the modules they import) are
-//    written once, with those passed in. Every module id keeps its own
-//    instance. A factory that reads anything declared around it, uses `eval` or
-//    `require`, or is an arrow using `this` or `arguments`, stays where it is.
-//    Checked: each template, filled with a copy's integers, minifies to the same
-//    text as that copy and holds the same integers in the same places.
+//    are the same byte for byte, apart from the module numbers they require,
+//    are written once, with those passed in. Every module id keeps its own
+//    instance. A factory stays where it is if it reads anything declared around
+//    it other than an import, uses `eval`, `require` or a tagged template, or
+//    is an arrow using `this` or `arguments`.
+//    Checked: each template, filled with a copy's numbers, is that copy.
 //
 // It only reads and writes files under `.open-next`: no network, and the same
 // input gives the same output.
@@ -42,6 +42,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
+import { analyze } from "eslint-scope";
 import { transformSync } from "esbuild";
 
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -64,7 +65,7 @@ function walk(node, visit) {
 
 // A bundle's syntax tree takes close to 2 GB: parse each once per step and let
 // go of it before the next one.
-const parseModule = (code) => parse(code, { ecmaVersion: "latest", sourceType: "module" });
+const parseModule = (code) => parse(code, { ecmaVersion: "latest", sourceType: "module", ranges: true });
 
 /** The CommonJS modules esbuild wrapped, by their path inside the bundle. */
 function commonJsModules(tree) {
@@ -92,71 +93,14 @@ function splice(code, edits) {
   return result + code.slice(position);
 }
 
-/** Names a factory reads without declaring them. Errs on the side of reporting more. */
-function freeNames(node) {
-  const declared = new Set();
-  const used = new Set();
-  const declare = (pattern) => walk(pattern, (child) => {
-    if (child.type === "Identifier") declared.add(child.name);
-    if (child.type === "AssignmentPattern") { declare(child.left); walk(child.right, visit); return false; }
-    if (child.type === "Property") { if (child.computed) walk(child.key, visit); declare(child.value); return false; }
-  });
-  const visit = (child) => {
-    if (child.type === "Identifier") used.add(child.name);
-    if (child.type === "MemberExpression" && !child.computed) { walk(child.object, visit); return false; }
-    if (["Property", "MethodDefinition", "PropertyDefinition"].includes(child.type) && !child.computed) {
-      if (child.value) walk(child.value, visit);
-      return false;
-    }
-    if (["LabeledStatement", "BreakStatement", "ContinueStatement", "MetaProperty"].includes(child.type)) {
-      if (child.body) walk(child.body, visit);
-      return false;
-    }
-    if (child.type === "VariableDeclarator") declare(child.id);
-    if (/Function/.test(child.type)) { if (child.id) declare(child.id); child.params.forEach(declare); }
-    if (/^Class/.test(child.type) && child.id) declare(child.id);
-    if (child.type === "CatchClause" && child.param) declare(child.param);
-  };
-  walk(node, visit);
-  return [...used].filter((name) => !declared.has(name));
-}
-
-/** What the bundles import at the top, which shadows the globals of the same name. */
-function importedNames(...bundles) {
-  const names = bundles.flatMap((code) => [...code.matchAll(/^import\s*\{([^}]*)\}\s*from\s*"[^"]+";?/gm)]
-    .flatMap(([, list]) => list.split(",").map((name) => name.trim().split(/\s+as\s+/).at(-1))));
-  // `Buffer` is the global under either name, so nothing has to be passed.
-  return new Set(names.filter((name) => name && name !== "Buffer"));
-}
-
-const isFunction = (node) => /^(Arrow)?Function(Expression|Declaration)$|^ArrowFunctionExpression$/.test(node.type);
-
-/** What a function, or a module, declares itself, leaving out its nested functions. */
-function declaredIn(scope) {
-  const names = new Set();
-  const declare = (pattern) => walk(pattern, (node) => { if (node.type === "Identifier") names.add(node.name); });
-  if (scope.params) scope.params.forEach(declare);
-  walk(scope.body, (node) => {
-    if (node.type === "VariableDeclarator") declare(node.id);
-    if ((node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") && node.id) declare(node.id);
-    if (node.type === "CatchClause" && node.param) declare(node.param);
-    // `node:buffer` exports the very object that is the global `Buffer`.
-    if (node.type === "ImportDeclaration") {
-      for (const { local } of node.specifiers) {
-        if (!(local.name === "Buffer" && node.source.value === "node:buffer")) declare(local);
-      }
-    }
-    return !isFunction(node);
-  });
-  return names;
-}
+const analyzeScopes = (tree) => analyze(tree, { ecmaVersion: 2024, sourceType: "module", fallback: "iteration" });
 
 /** `this` or `arguments` that an arrow function takes from around it. */
 function takesFromOutside(node) {
   let found = false;
   walk(node, (child) => {
     if (child.type === "ThisExpression" || (child.type === "Identifier" && child.name === "arguments")) found = true;
-    return child.type === "ArrowFunctionExpression" || !isFunction(child);
+    return child.type === "ArrowFunctionExpression" || !/^Function/.test(child.type);
   });
   return node.type === "ArrowFunctionExpression" && found;
 }
@@ -164,30 +108,27 @@ function takesFromOutside(node) {
 /**
  * The imports a factory reads, which each bundle then passes to the shared copy
  * so that it keeps using its own. `null` when the factory cannot leave its
- * bundle: it reads something else declared around it, or uses `require`. Any
- * other name it does not declare is a global, the same from every module.
- *
- * `around` holds the names declared by each scope that encloses the factory.
+ * module: it reads something else declared around it, or uses `require` or
+ * `eval`. A name declared in no enclosing scope is a global, the same from
+ * every module. `wrappers` are the functions that already receive imports.
  */
-function bindings(node, bound, around) {
-  const free = freeNames(node);
-  if (free.some((name) => name === "require" || name === "eval" ||
-      (!bound.has(name) && around.some((names) => names.has(name))))) {
-    return null;
-  }
-  if (takesFromOutside(node)) return null;
-  return free.filter((name) => bound.has(name)).sort();
-}
-
-/** Visits every node together with the names declared by the scopes around it. */
-function walkScopes(node, around, visit) {
-  walk(node, (child) => {
-    if (visit(child, around) === false) return false;
-    if (child !== node && isFunction(child)) {
-      walkScopes(child, [...around, declaredIn(child)], visit);
-      return false;
+function importsOf(scopes, node, wrappers = new Set()) {
+  const scope = scopes.acquire(node);
+  if (!scope || takesFromOutside(node)) return null;
+  const imports = new Set();
+  for (const { identifier: { name }, resolved } of scope.through) {
+    if (name === "require" || name === "eval") return null;
+    if (!resolved) continue;
+    const [definition] = resolved.defs;
+    if (definition?.type === "ImportBinding") {
+      // `node:buffer` exports the very object that is the global `Buffer`.
+      if (name === "Buffer" && definition.parent.source.value === "node:buffer") continue;
+    } else if (!(definition?.type === "Parameter" && wrappers.has(definition.node))) {
+      return null;
     }
-  });
+    imports.add(name);
+  }
+  return [...imports].sort();
 }
 
 /**
@@ -197,11 +138,10 @@ function walkScopes(node, around, visit) {
 const canonical = (source) => transformSync(`export default function${source}`, { minify: true }).code;
 
 export function shareChunks(server, middleware) {
-  const bound = importedNames(server, middleware);
   const serverTree = parseModule(server);
   const middlewareTree = parseModule(middleware);
   const serverModules = commonJsModules(serverTree);
-  const around = [declaredIn(serverTree), declaredIn(middlewareTree)];
+  const scopes = { server: analyzeScopes(serverTree), middleware: analyzeScopes(middlewareTree) };
   const shared = [];
   const serverEdits = [];
   const middlewareEdits = [];
@@ -209,9 +149,9 @@ export function shareChunks(server, middleware) {
     const twin = serverModules.get(id);
     if (!id.includes("/.next/server/chunks/") || !twin) continue;
     const source = middleware.slice(property.value.start, property.value.end);
-    // The twin reads the same names, so what either bundle declares counts.
-    const uses = bindings(property.value, bound, around);
-    if (!uses) continue;
+    // Both copies have to be able to leave, needing the same imports.
+    const uses = importsOf(scopes.middleware, property.value);
+    if (!uses || String(importsOf(scopes.server, twin.value)) !== String(uses)) continue;
     if (canonical(server.slice(twin.value.start, twin.value.end)) !== canonical(source)) continue;
     const name = `chunk${shared.length}`;
     shared.push(`export const ${name}=(${uses})=>function${source};`);
@@ -306,93 +246,96 @@ export function shareManifestEntries(server) {
   return { code: result, sections: sections.length, entries: entries.size };
 }
 
-/** The module numbers, and any other large integer, that can become a parameter. */
-function integers(node) {
+/**
+ * The integers that are module numbers: direct arguments of calls on the
+ * factory's third parameter, webpack's require, as `c(N)`, `c.bind(c,N)`,
+ * `c.t.bind(c,N,mode)` and `c.e(N)`. Nothing else may differ between copies.
+ */
+function moduleNumbers(scopes, factory) {
+  const [, , parameter] = factory.params;
+  if (parameter?.type !== "Identifier") return [];
+  const scope = scopes.acquire(factory);
+  const variable = scope?.set.get(parameter.name) ?? scope?.childScopes[0]?.set.get(parameter.name);
+  const calls = new Set((variable?.references ?? []).map((reference) => reference.identifier));
   const found = [];
-  const keys = new Set();
-  walk(node, (child) => {
-    if (child.type === "Property" && !child.computed) keys.add(child.key);
-    if (child.type === "Literal" && typeof child.value === "number" && Number.isInteger(child.value) &&
-        child.value >= 100 && !keys.has(child)) found.push(child);
+  walk(factory, (node) => {
+    if (node.type !== "CallExpression") return;
+    const { callee } = node;
+    const member = (object, name) => object.type === "MemberExpression" && !object.computed && object.property.name === name;
+    let argument;
+    if (calls.has(callee)) argument = node.arguments[0];
+    else if (member(callee, "e") && calls.has(callee.object)) argument = node.arguments[0];
+    else if (member(callee, "bind") && calls.has(node.arguments[0]) &&
+        (calls.has(callee.object) || (member(callee.object, "t") && calls.has(callee.object.object)))) {
+      argument = node.arguments[1];
+    }
+    if (argument?.type === "Literal" && Number.isInteger(argument.value)) found.push(argument);
   });
   return found.sort((a, b) => a.start - b.start);
 }
 
-/** `source` with the integers at `literals` rewritten, offsets relative to `base`. */
-const replaceIntegers = (source, base, literals, text) => splice(source, literals
-  .map((literal, index) => [literal.start - base, literal.end - base, text(literal, index)])
-  .filter(([, , replacement]) => replacement !== undefined));
+/** `source` with the text of `literals` replaced, their offsets relative to `base`. */
+const replaceNumbers = (source, base, literals, text) => splice(source, literals
+  .map((literal, index) => [literal.start - base, literal.end - base, text(literal, index)]));
+
+const hasTaggedTemplate = (node) => {
+  let found = false;
+  walk(node, (child) => { found ||= child.type === "TaggedTemplateExpression"; });
+  return found;
+};
 
 /**
- * Equal outputs mean two factories are the same code around different integers:
- * each integer becomes a name of its own, so esbuild cannot merge or fold any.
- * Different outputs only mean the copies stay as they are.
+ * Writes once the factories whose source is the same byte for byte, apart from
+ * their module numbers. `files` are bundles; `specifiers` of each returned
+ * rewrite is where the templates are imported from.
  */
-function shape(source, base, literals) {
-  const blank = replaceIntegers(source, base, literals, (_, index) => `__harlyId${index}`);
-  return transformSync(`export default ${blank}`, { minify: true }).code;
-}
-
-export function shareModules(files, { minimumLength = 300, bound = importedNames(...files) } = {}) {
-  // A cheap grouping first: only factories that look alike go through esbuild.
-  const candidates = new Map();
+export function shareModules(files, { minimumLength = 300 } = {}) {
+  const groups = new Map();
   files.forEach((code, file) => {
+    assert(!code.includes("__harlyModule"), "the bundle already contains the template names.");
     const tree = parseModule(code);
-    walkScopes(tree, [declaredIn(tree)], (node, around) => {
+    const scopes = analyzeScopes(tree);
+    // The shared chunks already take each bundle's imports as parameters.
+    const wrappers = new Set(tree.body.flatMap((statement) => statement.declaration?.declarations ?? [])
+      .filter(({ id }) => /^chunk\d+$/.test(id.name)).map(({ init }) => init));
+    walk(tree, (node) => {
       if (node.type !== "Property" || node.computed || node.method || typeof node.key.value !== "number") return;
       const { value } = node;
       if (!["ArrowFunctionExpression", "FunctionExpression"].includes(value.type) || value.params.length > 3) return;
       if (value.end - value.start < minimumLength) return;
-      // Moved to another module it can only reach globals, and `require` would
-      // be resolved differently there.
-      const uses = bindings(value, bound, around);
-      if (!uses) return;
       const source = code.slice(value.start, value.end);
-      const look = source.replace(/[A-Za-z_$][\w$]*/g, "i").replace(/\d{3,}/g, "n");
-      const alike = candidates.get(look) ?? [];
-      alike.push({ file, source, start: value.start, end: value.end, literals: integers(value), uses });
-      candidates.set(look, alike);
+      // A tagged template is one object per place in the source, and the shared
+      // copy would be one place.
+      if (source.includes("__harlyIds") || hasTaggedTemplate(value)) return;
+      const uses = importsOf(scopes, value, wrappers);
+      if (!uses) return;
+      const literals = moduleNumbers(scopes, value);
+      const key = JSON.stringify([replaceNumbers(source, value.start, literals, () => "\0"), uses]);
+      const group = groups.get(key) ?? [];
+      group.push({ file, source, start: value.start, end: value.end, literals, uses });
+      groups.set(key, group);
       return false;
     });
   });
 
-  const groups = new Map();
-  for (const alike of candidates.values()) {
-    if (alike.length < 2) continue;
-    for (const copy of alike) {
-      const key = shape(copy.source, copy.start, copy.literals);
-      const group = groups.get(key) ?? [];
-      group.push(copy);
-      groups.set(key, group);
-    }
-  }
-
   const edits = files.map(() => []);
   const used = files.map(() => new Set());
   const templates = [];
-  for (const [key, group] of groups) {
+  for (const group of groups.values()) {
     if (group.length < 2) continue;
     const [first] = group;
-    assert(group.every((copy) => copy.literals.length === first.literals.length));
     const varying = first.literals.map((_, index) =>
-      group.some((copy) => copy.literals[index].value !== first.literals[index].value));
-    const parameters = new Map();
-    varying.forEach((differs, index) => { if (differs) parameters.set(index, parameters.size); });
-    const template = replaceIntegers(first.source, first.start, first.literals,
-      (_, index) => parameters.has(index) ? `__harlyIds[${parameters.get(index)}]` : undefined);
+      group.some((copy) => copy.literals[index].raw !== first.literals[index].raw));
+    const slots = first.literals.filter((_, index) => varying[index]);
+    const template = replaceNumbers(first.source, first.start, slots, (_, slot) => `__harlyIds[${slot}]`);
     const name = `__harlyModule${templates.length}`;
-    const extra = first.uses.map((used) => `,${used}`).join("");
+    const extra = first.uses.map((use) => `,${use}`).join("");
     templates.push(`export const ${name}=(__harlyIds${extra})=>${template};`);
     for (const copy of group) {
-      const values = [...parameters.keys()].map((index) => copy.literals[index].value);
-      // What the template builds for this copy is the code of this copy, with
-      // the same integers in the same places.
-      const rebuilt = replaceIntegers(first.source, first.start, first.literals,
-        (_, index) => parameters.has(index) ? String(values[parameters.get(index)]) : undefined);
-      const literals = integers(parse(`0,${rebuilt}`, { ecmaVersion: "latest" }));
-      assert(shape(`0,${rebuilt}`.slice(2), 2, literals) === key &&
-        literals.every((literal, index) => literal.value === copy.literals[index].value),
-      "A shared module differs from the one it replaces.");
+      const values = copy.literals.filter((_, index) => varying[index]).map((literal) => literal.raw);
+      // The template with this copy's numbers is this copy, byte for byte.
+      assert(template.replace(/__harlyIds\[(\d+)\]/g, (_, slot) => values[slot]) === copy.source,
+        "A shared module differs from the one it replaces.");
       edits[copy.file].push([copy.start, copy.end, `${name}([${values}]${extra})`]);
       used[copy.file].add(name);
     }
@@ -516,7 +459,7 @@ export function optimize({ server, middleware }, { repository, specifiers }) {
   // After the paths: what gets grouped must not depend on the build folder.
   attempt("Repeated module factories", () => {
     const names = ["server", "shared"].filter((name) => result[name] !== undefined);
-    const modules = shareModules(names.map((name) => result[name]), { bound: importedNames(result.server) });
+    const modules = shareModules(names.map((name) => result[name]));
     assert(modules.copies, "no factory is repeated.");
     const rewritten = modules.files.map((rewrite, index) => rewrite(specifiers.factories[names[index]]));
     for (const code of [...rewritten, modules.shared]) parseModule(code);

@@ -11,9 +11,10 @@ import {
 } from "@harly/db";
 
 import { privateTextMatcher } from "@/features/evaluations/private-text";
-import { actorHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { getTranslations } from "@/i18n/server";
 import { logAuditEvent } from "@/lib/audit-log";
+import { seesOfferTerms, seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 import { assertAutomationsManage } from "../activity/access";
 import { createWorkflow, getWorkflow } from "../data";
@@ -67,7 +68,7 @@ async function audit(
 
 /** True for text that repeats a private criterion the actor may not read. */
 async function hiddenText(actor: WorkspaceSearchActor): Promise<((text: string) => boolean) | undefined> {
-  if (actorHasPermission(actor, "jobs:view")) return undefined;
+  if (seesPrivateCriteria(actor.permissions)) return undefined;
   const repeats = await privateTextMatcher(actor.workspaceId, null);
   return (text) => repeats(text);
 }
@@ -208,7 +209,7 @@ export async function exportWorkflow(
   const source = await loadSide(actor, id, side);
   const [directory, hidden] = await Promise.all([loadDirectory(actor), hiddenText(actor)]);
   const portable = toPortable(source.graph, directory, {
-    offers: actorHasPermission(actor, "offers:manage"),
+    offers: seesOfferTerms(actor.permissions),
     hidden,
   });
   const prose = (text: string) => (hidden?.(text) ? unmatched("privateText") : scrubText(text));
@@ -382,7 +383,7 @@ export async function viewGraph(
   graph: WorkflowGraphV2,
 ): Promise<{ graph: WorkflowGraphV2; withheld: boolean }> {
   const hidden = await hiddenText(actor);
-  const offers = actorHasPermission(actor, "offers:manage");
+  const offers = seesOfferTerms(actor.permissions);
   let withheld = false;
   const seen = walkGraph(graph, (value, { rule }) => {
     if (rule === "offerTerm" && !offers) {
@@ -414,8 +415,13 @@ export async function diffVersions(
     loadDirectory(actor),
     hiddenText(actor),
   ]);
-  const offers = actorHasPermission(actor, "offers:manage");
+  const offers = seesOfferTerms(actor.permissions);
   let withheld = false;
+  const prose = (text: string) => {
+    if (!hidden?.(text)) return text;
+    withheld = true;
+    return unmatched("privateText");
+  };
 
   const side = (source: (typeof sides)[number]): DiffSide => {
     const graph = walkGraph(source.graph, (value, { rule }) => {
@@ -442,7 +448,7 @@ export async function diffVersions(
       graph,
       named,
       layout: source.layout,
-      settings: { name: source.name, description: source.description ?? null, ...source.limits },
+      settings: { name: prose(source.name), description: source.description ? prose(source.description) : null, ...source.limits },
     };
   };
 

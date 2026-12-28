@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createPublicApplication: vi.fn(),
+  promised: vi.fn(),
   getContext: vi.fn(),
   parse: vi.fn(),
   select: vi.fn(),
 }));
 
+vi.mock("@/features/applications/response-promise", () => ({ promisedResponseDays: mocks.promised }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
@@ -69,6 +71,7 @@ describe("submitApplicationAction", () => {
     });
     mocks.parse.mockReturnValue({ email: "ada@example.com", questionAnswers: {} });
     mocks.select.mockReturnValue([]);
+    mocks.promised.mockResolvedValue(null);
   });
 
   it.each(["alreadyApplied", "duplicateApplication"])(
@@ -79,6 +82,19 @@ describe("submitApplicationAction", () => {
       expect(result).toEqual({ status: "success", message: "received" });
     },
   );
+
+  it("adds the response time where one is set, the same for a repeated application", async () => {
+    mocks.promised.mockResolvedValue(7);
+    const answers = [];
+    for (const outcome of [{ ok: true, candidateId: "c" }, { ok: false, code: "alreadyApplied", message: "x" }]) {
+      mocks.createPublicApplication.mockResolvedValueOnce(outcome);
+      answers.push(await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, form()));
+    }
+    expect(answers).toEqual([
+      { status: "success", message: "received replyWithin" },
+      { status: "success", message: "received replyWithin" },
+    ]);
+  });
 
   it("creates nothing when the form changed since the page was opened", async () => {
     mocks.getContext.mockResolvedValue({

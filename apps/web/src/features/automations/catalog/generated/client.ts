@@ -47,6 +47,21 @@ export const CATALOG: CatalogDto = {
           "kind": "stage"
         },
         {
+          "key": "candidateEmail",
+          "kind": "select",
+          "options": [
+            {
+              "value": "rule"
+            },
+            {
+              "value": "send"
+            },
+            {
+              "value": "skip"
+            }
+          ]
+        },
+        {
           "key": "rejectionReasonCode",
           "kind": "text",
           "maxLength": 64,

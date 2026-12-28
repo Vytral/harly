@@ -66,6 +66,7 @@ vi.mock("@/lib/ai/config", () => ({
     apiKey: "test",
     resumeAnonymization: false,
   })),
+  getWorkspaceAiStatus: vi.fn(async () => ({ resumeAnonymization: false })),
 }));
 vi.mock("@/lib/ai/registry", () => ({ getModel: () => ({ fake: true }) }));
 vi.mock("@/lib/ai/usage", () => ({ recordAiUsage: vi.fn() }));
@@ -95,6 +96,7 @@ import { loadConditionContext } from "@/features/automations/conditions";
 import { generateEmailDraftAction } from "@/features/candidates/actions";
 import { getCandidateProfile } from "@/features/candidates/data";
 import { jobPostingJsonLd } from "@/features/career-page/seo";
+import { readJobFeed } from "@/features/job-feed/feed";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { getPipelineData } from "@/features/pipeline/data";
 import { listRankedApplications } from "@/features/pipeline/ranking";
@@ -115,6 +117,7 @@ const APP = path.resolve(__dirname, "../../app");
 type JsonSchema = {
   type?: string | string[];
   format?: string;
+  pattern?: string;
   enum?: unknown[];
   anyOf?: JsonSchema[];
   minimum?: number;
@@ -127,6 +130,17 @@ function routeFiles(dir: string): string[] {
     const child = path.join(dir, entry.name);
     return entry.isDirectory() ? routeFiles(child) : entry.name === "route.ts" ? [child] : [];
   });
+}
+
+/** The XML job feed is public once a workspace turns it on. */
+async function publishedFeed(workspaceId: string, slug: string) {
+  await db
+    .insert(workspaceSettings)
+    .values({ organizationId: workspaceId, jobFeedEnabled: true })
+    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { jobFeedEnabled: true } });
+  const feed = await readJobFeed(slug);
+  expect(feed).toContain("<job>");
+  return feed;
 }
 
 describe.skipIf(!runPipelineIntegration)("private criteria never reach outward surfaces", () => {
@@ -284,7 +298,7 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
     );
   });
 
-  it("the career page, structured data and every REST and public route", async () => {
+  it("the career page, structured data and every REST and public route", { timeout: 60_000 }, async () => {
     actAs(reader, reader);
     const [job] = await db.select().from(jobs).where(eq(jobs.id, ids.jobId));
     const keyFor = async (createdById: string, type: "secret" | "publishable") => {
@@ -354,6 +368,7 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
         `https://ci.example.invalid/jobs/${jobSlug}`,
       ),
       sitemap: JSON.stringify(await (await import("@/app/sitemap")).default()),
+      jobFeed: await publishedFeed(fx.workspaceId, workspaceSlug),
     });
   });
 
@@ -376,6 +391,8 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
           return node.anyOf.some((option) => option.type === "null") ? null : fill(field, node.anyOf[0]!);
         }
         if (node.enum) return node.enum[0];
+        // One side of an automation comparison.
+        if (node.pattern?.includes("draft")) return "draft";
         if (Array.isArray(node.type)) return node.type.includes("null") ? null : fill(field, { ...node, type: node.type[0] });
         if (node.type === "boolean") return false;
         if (node.type === "integer" || node.type === "number") return node.minimum ?? 1;

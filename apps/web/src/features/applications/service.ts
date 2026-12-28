@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, asc, desc, eq, exists, getTableColumns, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { effectiveStageKindSql, type StageKind } from "@harly/db/stage-kind";
+import { and, asc, desc, eq, exists, getTableColumns, isNull, lt, ne, or, sql, gt, inArray } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
 import {
@@ -11,6 +12,7 @@ import {
   candidates,
   jobs,
   type Application,
+  jobStages,
 } from "@harly/db";
 import {
   DEFAULT_REJECTION_REASON_CODE,
@@ -63,6 +65,11 @@ export async function listApplicationsForApi(input: {
   status?: Application["status"];
   stageId?: string;
   candidateId?: string;
+  /** Of the current stage, whatever it is called. */
+  stageKind?: StageKind[];
+  /** Any of these owners; `none` is an application without one. */
+  ownerId?: string[];
+  appliedAfter?: Date;
   /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
   updatedSince?: UpdatedSince;
   cursor: Cursor | null;
@@ -109,6 +116,27 @@ export async function listApplicationsForApi(input: {
         input.candidateId
           ? eq(applications.candidateId, input.candidateId)
           : undefined,
+        input.stageKind?.length
+          ? exists(
+              db
+                .select({ id: jobStages.id })
+                .from(jobStages)
+                .where(
+                  and(
+                    eq(jobStages.id, applications.currentStageId),
+                    eq(jobStages.workspaceId, input.workspaceId),
+                    inArray(effectiveStageKindSql(jobStages), input.stageKind),
+                  ),
+                ),
+            )
+          : undefined,
+        input.ownerId?.length
+          ? or(
+              input.ownerId.includes("none") ? isNull(applications.ownerId) : undefined,
+              inArray(applications.ownerId, input.ownerId.filter((id) => id !== "none")),
+            )
+          : undefined,
+        input.appliedAfter ? gt(applications.appliedAt, input.appliedAfter) : undefined,
         sync
           ? updatedSinceWhere(sync, applications.updatedAt, applications.id)
           : cursorWhere(input.cursor),

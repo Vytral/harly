@@ -121,7 +121,8 @@ export function FreeTimes({
             {data.people.map((person) => {
               const notes = [
                 person.reason ? reasons(person.reason) : null,
-                person.notShared
+                // With a private feed of their own, say what that shows.
+                  person.notShared && (!person.calendar || person.calendar === "harly_only_not_connected")
                   ? invitations("calendarNotShared")
                   : person.calendar
                     ? invitations(`calendarUse.${person.calendar}`)

@@ -11,6 +11,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { cancelScheduledCandidateEmail } from "@/features/pipeline/actions";
+import { toast } from "@/lib/notification-island/toast";
 import { Redact } from "@/features/candidates/IdentityShield";
 import { stageLabel } from "@/features/pipeline/stage-label";
 
@@ -76,6 +79,22 @@ export function CommunicationLog({
   const when = (value: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   const headingId = `communication-log-${candidateId}`;
+  const confirm = useConfirm();
+
+  async function cancel(workspaceId: string, item: Communication) {
+    const ok = await confirm({
+      tone: "warning",
+      title: t("cancelTitle"),
+      description: t("cancelBody"),
+      confirmLabel: t("cancelConfirm"),
+      cancelLabel: t("keep"),
+    });
+    if (!ok) return;
+    const result = await cancelScheduledCandidateEmail({ workspaceId, target: { outboxId: item.id } });
+    if (result.success) toast.success(t("cancelDone"));
+    else toast.error(result.error);
+    void load(null);
+  }
 
   return (
     <section aria-labelledby={headingId} className="rounded-xl border bg-card p-4">
@@ -119,7 +138,14 @@ export function CommunicationLog({
       {page && page.items.length > 0 ? (
         <ul className="mt-3 divide-y">
           {page.items.map((item) => (
-            <Row key={item.id} item={item} candidateId={candidateId} when={when} mayOpenDeliveryLog={page.mayOpenDeliveryLog} />
+            <Row
+              key={item.id}
+              item={item}
+              candidateId={candidateId}
+              when={when}
+              mayOpenDeliveryLog={page.mayOpenDeliveryLog}
+              onCancel={() => void cancel(page.workspaceId, item)}
+            />
           ))}
         </ul>
       ) : null}
@@ -149,11 +175,13 @@ function Row({
   candidateId,
   when,
   mayOpenDeliveryLog,
+  onCancel,
 }: {
   item: Communication;
   candidateId: string;
   when: (value: string) => string;
   mayOpenDeliveryLog: boolean;
+  onCancel: () => void;
 }) {
   const t = useTranslations("features.commsLog");
   const locale = useLocale();
@@ -194,13 +222,29 @@ function Row({
       ) : null}
       {item.reason ? <p className="mt-0.5 text-sm break-words">{t(`reason.${item.reason}`)}</p> : null}
       {item.scheduledFor ? <p className="mt-0.5 text-sm">{t("sendsAt", { date: when(item.scheduledFor) })}</p> : null}
+      {item.cancelled ? (
+        <p className="mt-0.5 text-sm break-words">
+          {item.cancelled.by
+            ? t("cancelledBy", { name: item.cancelled.by, date: when(item.cancelled.at) })
+            : t("cancelledOn", { date: when(item.cancelled.at) })}
+        </p>
+      ) : null}
       <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
         <time dateTime={item.at}>{when(item.sentAt ?? item.at)}</time>
         {details.map((detail) => (
           <span key={detail}>{detail}</span>
         ))}
       </p>
-      <div className="flex flex-wrap gap-x-4">
+      <div className="flex flex-wrap items-center gap-x-4">
+        {item.cancellable ? (
+          <Button type="button" variant="outline" size="sm" className="mt-1 h-11 sm:h-7" onClick={onCancel}>
+            {t("cancel")}
+            <span className="sr-only">
+              {" "}
+              ({what}, {when(item.at)})
+            </span>
+          </Button>
+        ) : null}
         {href ? (
           <Link href={href as Route} className="inline-flex min-h-11 items-center text-xs font-medium underline sm:min-h-7">
             {t(`open.${item.link!.type}`)}

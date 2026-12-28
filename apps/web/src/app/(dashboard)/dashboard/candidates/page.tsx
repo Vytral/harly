@@ -118,9 +118,8 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
       : listCandidateDirectoryPage({ filter }),
     // The same source Home counts, so "Review queue · N" matches it.
     resolveSearchActor().then((actor) => getReviewQueue(actor)),
-    // The trash is not filtered by job scope, so a role limited to specific jobs
-    // does not load it (its names and emails cannot be scoped per candidate here).
-    isUnrestrictedScope(policy.scope) ? listTrashedCandidates() : Promise.resolve([]),
+    // What each role may see of it is decided there.
+    listTrashedCandidates(),
     listEmailTemplates(),
     listJobOptions(),
     listWorkspaceMembers(),
@@ -276,7 +275,7 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
           <EmptyState
             icon={Trash2}
             title={t("trashEmpty")}
-            description={t("trashEmptyDescription")}
+            description={t(isUnrestrictedScope(policy.scope) ? "trashEmptyDescription" : "trashEmptyRestricted")}
           />
         )
       ) : rows.length === 0 && !directoryNarrowed ? (

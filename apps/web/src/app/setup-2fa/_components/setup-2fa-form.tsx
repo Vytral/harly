@@ -7,6 +7,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
+import { PasskeyQuickSetup } from "@/features/security/PasskeyQuickSetup";
 
 import { authClient } from "@harly/auth/client";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ function currentIssuer(): string | undefined {
   return window.location.hostname || undefined;
 }
 
-export function Setup2FAForm() {
+export function Setup2FAForm({ destination }: { destination: "/dashboard" | "/onboarding" }) {
   const errorText = useTranslations("accessAuthErrors");
   const t = useTranslations("accessTwoFactor");
   const [step, setStep] = useState<Step>("password");
@@ -115,7 +116,7 @@ export function Setup2FAForm() {
           size="lg"
           onClick={() => {
             // A full load: the router may still hold the redirect that led here.
-            window.location.replace("/dashboard");
+            window.location.replace(destination);
           }}
         >
           {t("dashboard")}
@@ -173,6 +174,8 @@ export function Setup2FAForm() {
           {isPending && <SpinnerIcon className="mr-1.5 size-4" />}
           {t("continue")}
         </Button>
+        {/* Members who sign in by email link or SSO may have no password. */}
+        <PasskeyQuickSetup />
       </div>
     );
   }

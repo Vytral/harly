@@ -1,6 +1,8 @@
 import { ChartColumn } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { isUnrestrictedScope } from "@/features/search/scope";
 import { getReportsData } from "@/features/reports/data";
@@ -35,12 +37,19 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const policy = await getRolePolicy(context.organization.id, context.roleKey);
   if (!isUnrestrictedScope(policy.scope)) {
     const t = await getTranslations("pages.dashboardReports.page");
+    const tEvaluation = await getTranslations("features.evaluationMonitoring");
     return (
       <div className="flex flex-1 items-center justify-center p-6">
         <EmptyState
           icon={ChartColumn}
           title={t("restrictedTitle")}
           description={t("restrictedDescription")}
+          // This one report can be limited to the role's jobs.
+          action={
+            <Button asChild variant="outline">
+              <Link href="/dashboard/reports/evaluation">{tEvaluation("open")}</Link>
+            </Button>
+          }
         />
       </div>
     );

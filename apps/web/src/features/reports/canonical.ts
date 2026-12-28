@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { cache } from "react";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -122,7 +123,7 @@ export function activeAppsSql(workspaceId: string): SQL {
   // but are not hiring activity, so they never count here.
   return sql`
     active_apps as (
-      select a.id, a.candidate_id, a.job_id, a.source, a.status, a.applied_at, a.updated_at, a.current_stage_id
+      select a.id, a.candidate_id, a.job_id, ${shownSourceSql("a")} as source, a.status, a.applied_at, a.updated_at, a.current_stage_id
       from applications a
       inner join jobs j
         on j.id = a.job_id and j.workspace_id = a.workspace_id and j.deleted_at is null

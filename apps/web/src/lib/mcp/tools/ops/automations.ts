@@ -65,6 +65,7 @@ import { resolveAutomationResources } from "@/features/automations/resource-reso
 import { getWorkflowRunDiagnosis, prepareAutomationRepair } from "@/features/automations/run-repair";
 import { WORKFLOW_EVENTS } from "@/features/automations/schema";
 import { SIMULATION_SCENARIOS } from "@/features/automations/simulation-coverage";
+import { connectionHas } from "@/features/workspaces/connection-view";
 
 import { defineMcpTool, McpToolError, type McpToolDefinition } from "../../types";
 import {
@@ -202,6 +203,20 @@ async function currentContext(workflowId: string, userId: string, workspaceId: s
 const PLAN_GUIDE =
   "plan = { version: 1, name, description?, trigger: { event, filter: { field: value } }, steps?: [{ id, actionType, input: { ... }, name?, failurePolicy?: 'stop'|'route_error'|'continue' }], flow?: ordered items of { kind:'action', step } | { kind:'branch', id, conditions, trueFlow, falseFlow } | { kind:'delay', id, mode:'duration'|'next_local', durationMs } | { kind:'approval', id, eligibleActorIds, rule:'any'|'all', approvedFlow, rejectedFlow, expiredFlow } | { kind:'wait', id, waitKind:'event'|'document_package', eventName, matchedFlow, expiredFlow }, operationalPolicy? }. Prefer `flow` when order matters. Ids are alphanumeric. Valid trigger events, condition fields, and actionTypes with their inputs come from automations_catalog; stage, member, template and document ids come from automations_resolve_resources. Never invent ids.";
 
+/** Answers that show a candidate's tags, scores or profile need the scope for them. */
+function requireCandidateData() {
+  if (!connectionHas("candidates:read")) {
+    throw new McpToolError("This shows candidate data and needs the candidates:read scope.", "forbidden");
+  }
+}
+
+/** A graph without the pay it offers, for a connection that may not read offers. */
+async function withoutOfferTerms<T>(graph: T): Promise<T> {
+  if (connectionHas("offers:read") || !graph) return graph;
+  const { walkGraph } = await import("@/features/automations/portability/walk");
+  return walkGraph(graph as never, (value, { rule }) => (rule === "offerTerm" ? undefined : value)) as T;
+}
+
 export const automationsTools: McpToolDefinition[] = [
   // ----- Reads ---------------------------------------------------------------
   defineMcpTool({
@@ -266,8 +281,8 @@ export const automationsTools: McpToolDefinition[] = [
         ...(summary ?? { id: context.workflowId, name: context.name, status: context.status }),
         draftRevision: context.draftRevision,
         contentHash: context.contentHash,
-        graph: context.graph,
-        ...("subgraph" in context && context.subgraph ? { subgraph: context.subgraph } : {}),
+        graph: await withoutOfferTerms(context.graph),
+        ...("subgraph" in context && context.subgraph ? { subgraph: await withoutOfferTerms(context.subgraph) } : {}),
         validationIssues: context.validationIssues,
       };
     },
@@ -430,11 +445,17 @@ export const automationsTools: McpToolDefinition[] = [
       const result = await getRunAction(input.runId);
       assertActionOk(result, "Could not load the run.");
       const run = result.run as unknown as RunLike & { triggerPayload?: unknown };
+      // What the run was about is candidate data; how it went is not.
+      const candidateData = connectionHas("candidates:read");
       return {
         ...formatRunSummary(run),
-        untrusted_text: {
-          triggerPayload: boundJson(redactSecrets(run.triggerPayload), { maxString: 300, maxDepth: 4 }),
-        },
+        ...(candidateData
+          ? {
+              untrusted_text: {
+                triggerPayload: boundJson(redactSecrets(run.triggerPayload), { maxString: 300, maxDepth: 4 }),
+              },
+            }
+          : { limited: "Candidate data is left out: it needs the candidates:read scope." }),
         steps: (result.steps ?? []).map((step) => ({
           nodeId: step.nodeId ?? null,
           stepIndex: step.stepIndex,
@@ -445,10 +466,14 @@ export const automationsTools: McpToolDefinition[] = [
           errorCode: step.errorCode,
           startedAt: step.startedAt,
           finishedAt: step.finishedAt,
-          untrusted_text: {
-            input: boundJson(redactSecrets(step.actionInput), { maxString: 240, maxDepth: 3 }),
-            result: boundJson(redactSecrets(step.result), { maxString: 240, maxDepth: 3 }),
-          },
+          ...(candidateData
+            ? {
+                untrusted_text: {
+                  input: boundJson(redactSecrets(step.actionInput), { maxString: 240, maxDepth: 3 }),
+                  result: boundJson(redactSecrets(step.result), { maxString: 240, maxDepth: 3 }),
+                },
+              }
+            : {}),
         })),
       };
     },
@@ -465,6 +490,7 @@ export const automationsTools: McpToolDefinition[] = [
     annotations: READ,
     input: z.object({ runId: z.string().uuid().describe("Run id from automations_runs_list.") }),
     async run(input, ctx) {
+      requireCandidateData();
       const diagnosis = await guarded(
         () => getWorkflowRunDiagnosis({ workspaceId: ctx.workspaceId, actorId: ctx.userId, runId: input.runId }),
         "Could not diagnose the run.",
@@ -749,6 +775,7 @@ export const automationsTools: McpToolDefinition[] = [
       scenario: z.enum(["success", "action_failure", "uncertain_wait"]).default("success").describe("Synthetic outcome for every action."),
     }),
     async run(input, ctx) {
+      if (input.candidateId) requireCandidateData();
       const base = await currentContext(input.workflowId, ctx.userId, ctx.workspaceId);
       const result = await dryRunWorkflowAction({
         graph: parseGraph(base.graph),
@@ -874,6 +901,7 @@ export const automationsTools: McpToolDefinition[] = [
       at: z.string().datetime().optional().describe("When it was expected to run; now when omitted."),
     }),
     async run(input) {
+      requireCandidateData();
       const result = await explainNotRunAction(input);
       assertActionOk(result, "Could not explain the automation.");
       return boundJson(result.ok ? result.result : null, { maxString: 400, maxArray: 60, maxDepth: 7 });

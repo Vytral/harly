@@ -31,6 +31,16 @@ const errors = {
 };
 const ok = (schema: z.ZodTypeAny) => ({ 200: successEnvelopeSchema(schema), ...errors });
 const read = { scopes: ["automations:read"], keyTypes: ["secret"] } satisfies ContractDefinition["auth"];
+/** A test against a candidate shows their profile, tags and scores. */
+const aboutCandidates = {
+  scopes: ["automations:read", "candidates:read", "tags:read", "scorecards:read"],
+  keyTypes: ["secret"],
+} satisfies ContractDefinition["auth"];
+/** A run's detail holds what it was about. */
+const aboutRuns = {
+  scopes: ["automations:read", "candidates:read", "scorecards:read"],
+  keyTypes: ["secret"],
+} satisfies ContractDefinition["auth"];
 const write = { scopes: ["automations:write"], keyTypes: ["secret"] } satisfies ContractDefinition["auth"];
 const base: Pick<ContractDefinition, "tags" | "access"> = { tags: ["Automations"], access: { records: "none" } };
 
@@ -177,7 +187,7 @@ export const getAutomationRunContract = defineContract({
   path: "/api/v1/automations/{id}/runs/{runId}",
   operationId: "getAutomationRun",
   summary: "Read a run and its steps",
-  auth: read,
+  auth: aboutRuns,
   parameters: { path: runPath },
   responses: ok(run.partial().extend({ steps: z.array(record) })),
 });
@@ -238,7 +248,7 @@ export const whyAutomationDidNotRunContract = defineContract({
   path: "/api/v1/automations/{id}/why-not",
   operationId: "explainAutomationNotRun",
   summary: "Why an automation did not run for a candidate",
-  auth: read,
+  auth: aboutCandidates,
   parameters: {
     path: automationPath,
     query: z.object({ candidateId: uuid, applicationId: uuid.optional(), at: z.string().datetime().optional() }),
@@ -252,7 +262,7 @@ export const dryRunAutomationContract = defineContract({
   path: "/api/v1/automations/{id}/dry-run",
   operationId: "dryRunAutomation",
   summary: "Test an automation without doing anything",
-  auth: read,
+  auth: aboutCandidates,
   parameters: { path: automationPath },
   requestBody: z.object({
     definition: z.enum(["draft", "published"]).optional(),

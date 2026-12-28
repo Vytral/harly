@@ -37,6 +37,7 @@ import {
 import { isUnrestrictedScope } from "@/features/search/scope";
 import { getRolePolicy, requirePermission } from "@/features/workspaces/permissions-server";
 import { listScheduledReports } from "@/server/reports/scheduled";
+import { connectionHas } from "@/features/workspaces/connection-view";
 
 import { defineMcpTool, McpToolError, type McpToolDefinition } from "../../types";
 import { appLink, guarded, isoOrNull, pageFields } from "./shared";
@@ -361,7 +362,7 @@ export const reportsTools: McpToolDefinition[] = [
     name: "reports_dashboard_summary",
     title: "Home dashboard summary",
     description:
-      "What the Harly home dashboard shows for you: pipeline counts per stage for a job (default: the busiest open job), your open tasks and how many are due, 14-day hiring performance with trends, jobs at risk (stalled, no applicants...), candidates waiting for review, and job approvals waiting on you. Each section appears only when your role may see it (see `access`).",
+      "What the Harly home dashboard shows for you: pipeline counts per stage for a job (default: the busiest open job), your open tasks and how many are due, 14-day hiring performance with trends, jobs at risk (stalled, no applicants...), candidates waiting for review, and job approvals waiting on you. Each section appears only when your role may see it (see `access`); tasks also need tasks:read and the review queue candidates:read.",
     group: "reports",
     scope: "reports:read",
     permission: null,
@@ -373,14 +374,17 @@ export const reportsTools: McpToolDefinition[] = [
       const access = await getDashboardWidgetAccess();
       const [pipeline, myTasks, performance, atRisk, review, approvals] = await Promise.all([
         access.pipeline ? getPipelineOverview(input.jobId) : null,
-        access.tasks ? getMyDashboardTasks() : null,
+        access.tasks && connectionHas("tasks:read") ? getMyDashboardTasks() : null,
         access.performance ? getHiringPerformance() : null,
         access.performance ? getJobsAtRisk() : null,
-        access.reviewCandidates ? getCandidatesNeedingReview() : null,
+        access.reviewCandidates && connectionHas("candidates:read") ? getCandidatesNeedingReview() : null,
         access.approvals ? getInbox() : null,
       ]);
       return {
         access,
+        ...(connectionHas("tasks:read") && connectionHas("candidates:read")
+          ? {}
+          : { limited: "Your tasks need the tasks:read scope, candidates waiting for review candidates:read." }),
         pipeline: pipeline
           ? {
               selectedJob: pipeline.selected,

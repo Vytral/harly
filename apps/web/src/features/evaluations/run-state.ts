@@ -1,5 +1,6 @@
 import "server-only";
 
+import { announceRunFinished } from "@/features/comms/milestones";
 import { and, eq, inArray, max, sql } from "drizzle-orm";
 
 import { db, evaluationJobs, evaluationRubrics, evaluationRuns, type EvaluationRun } from "@harly/db";
@@ -194,4 +195,6 @@ export async function deliverRunCompleted(workspaceId: string, event: PersistedD
   } catch (error) {
     log.error({ error, workspaceId }, "evaluation_run.completed delivery failed");
   }
+  const { runId } = event.payload as { runId: string };
+  await announceRunFinished(workspaceId, runId);
 }

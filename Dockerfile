@@ -57,6 +57,8 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
 COPY --from=build --chown=node:node /src/apps/web/.next/standalone/ ./
 COPY --from=build --chown=node:node /src/apps/web/.next/static/ /app/apps/web/.next/static/
 COPY --from=build --chown=node:node /src/apps/web/public/ /app/apps/web/public/
+# Opens uploaded PDF and DOCX files in a process of its own.
+COPY --from=build --chown=node:node /src/apps/web/reader/ /app/apps/web/reader/
 COPY --from=build --chown=node:node /src/packages/db/migrations/ /app/migrations/
 COPY --from=build --chown=node:node /tmp/harly-runtime.mjs /app/runtime.mjs
 RUN mkdir -p /data/uploads /app/apps/web/.next/cache \

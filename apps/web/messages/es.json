@@ -936,6 +936,10 @@
             "title": "Alertas de empleo",
             "keywords": "suscriptores, correo de vacantes nuevas, boletín de empleo, página de empleo"
           },
+          "jobFeed": {
+            "title": "Feed de vacantes (XML)",
+            "keywords": "portal de empleo, feed XML, difusión, sindicación, Indeed"
+          },
           "accommodationContact": {
             "title": "Contacto para adaptaciones",
             "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
@@ -1129,6 +1133,10 @@
           "discord": {
             "title": "Discord",
             "keywords": "notificaciones al equipo, webhook de chat, avisos en un canal"
+          },
+          "teams-notifications": {
+            "title": "Notificaciones en un canal de Teams",
+            "keywords": "notificaciones al equipo, webhook de Microsoft Teams, workflows, avisos en un canal"
           },
           "telegram": {
             "title": "Telegram",
@@ -1726,7 +1734,8 @@
     "inviteHelp": "Este espacio de Harly ya está configurado. Pide a un administrador que invite a <strong>{email}</strong>; el enlace te asignará el rol correspondiente.",
     "signedInAs": "Sesión iniciada como <strong>{email}</strong>",
     "signingOut": "Cerrando sesión…",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "removedHelp": "¿Antes tenías acceso? Un administrador lo ha retirado o suspendido."
   },
   "accessSetup": {
     "visit": "Harly, visitar harly.dev",
@@ -2102,7 +2111,8 @@
       "sectionBenefits": "Beneficios",
       "saveError": "No se pudo guardar el puesto. Inténtalo de nuevo.",
       "savedAsDraftNoPermission": "Guardado como borrador. No tienes permiso para publicar, así que pídeselo a alguien que lo tenga.",
-      "backToJob": "Puesto"
+      "backToJob": "Puesto",
+      "criteria": "Criterios"
     },
     "table": {
       "search": "Buscar puestos…",
@@ -2902,7 +2912,8 @@
       "trashEmptyDescription": "Los candidatos que elimines aparecerán aquí y podrás restaurarlos.",
       "emptyTitle": "Aún no hay candidatos",
       "emptyDescription": "Comparte tu bolsa de trabajo pública o importa candidatos desde otro ATS.",
-      "importCandidates": "Importar candidatos"
+      "importCandidates": "Importar candidatos",
+      "trashEmptyRestricted": "Para tu rol, aquí solo aparecen las eliminaciones definitivas de tus candidatos que no pudieron terminar."
     },
     "directoryChrome": {
       "filters": "Filtros",
@@ -3889,7 +3900,8 @@
       "interviewKit": "Guía de entrevista",
       "automationRun": "Ejecución de automatización",
       "accessExport": "Exportación por solicitud de acceso",
-      "jobCompare": "Comparar candidatos"
+      "jobCompare": "Comparar candidatos",
+      "evaluationReport": "Informe de evaluación"
     },
     "portalEmailChange": {
       "page": {
@@ -3988,6 +4000,23 @@
           "comment": "¿Algo que añadir? (opcional)",
           "commentNote": "El equipo lee los comentarios tal como los escribes, y lo que digas puede identificarte. No escribas datos personales."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirar tu candidatura",
+        "validBody": "Esto cierra tu candidatura para {job} en {company} y cancela las próximas entrevistas.",
+        "validNote": "No puedes deshacerlo por tu cuenta. Puedes volver a postularte mientras el puesto siga abierto.",
+        "submit": "Retirar mi candidatura",
+        "doneTitle": "Tu candidatura está retirada",
+        "doneBody": "Tu candidatura para {job} en {company} está cerrada. No tienes que hacer nada más.",
+        "closedTitle": "Esta candidatura ya está cerrada",
+        "closedBody": "No hay nada que retirar para {job} en {company}.",
+        "usedTitle": "Este enlace ya se usó",
+        "usedBody": "Cada enlace sirve una sola vez. Contacta con {company} sobre tu candidatura para {job}.",
+        "expiredTitle": "Este enlace ha caducado",
+        "expiredBody": "Contacta con {company} para retirar tu candidatura para {job}.",
+        "acceptedTitle": "Aceptaste una oferta",
+        "acceptedBody": "Para cambiarlo, contacta con {company} sobre {job}.",
+        "openPortal": "Abrir tu candidatura"
       }
     },
     "notifications": {
@@ -4019,7 +4048,6 @@
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies de este sitio",
       "message": "Este sitio solo usa las cookies necesarias para funcionar. Los videos, mapas y otros contenidos incrustados que añade esta organización permanecen desactivados hasta que los permitas.",
       "policyLinks": "{message} <cookiePolicy>Política de cookies</cookiePolicy> y <privacyPolicy>Política de privacidad</privacyPolicy>.",
       "acceptAll": "Aceptar todas",
@@ -5166,7 +5194,8 @@
           },
           "noAccess": "{count, plural, one {# persona no podía abrir el registro y quedó fuera.} other {# personas no podían abrir el registro y quedaron fuera.}}",
           "withheld": "{count, plural, one {# persona no lo recibió: el texto tiene criterios privados o condiciones de una oferta que no puede ver.} other {# personas no lo recibieron: el texto tiene criterios privados o condiciones de una oferta que no pueden ver.}}"
-        }
+        },
+        "runExpired": "Sin terminar: esta ejecución estuvo más de tres días en espera, así que Harly la cerró sin ejecutar los pasos restantes. Reinténtala si aún la necesitas."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5874,6 +5903,10 @@
           "other": {
             "what": "El paso falló.",
             "fix": "Revisa el registro y los ajustes del paso y reintenta. El código ayuda a tu administrador a encontrarlo en los registros."
+          },
+          "expired": {
+            "what": "La ejecución quedó sin terminar más de tres días, así que Harly la cerró sin hacer el resto.",
+            "fix": "No se envió nada más. Si aún la necesitas, reinténtala."
           }
         },
         "retry": {
@@ -6561,6 +6594,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# copia} other {# copias}}",
+        "couldNotBeRead": "No se pudo leer",
         "unknownSize": "Tamaño desconocido",
         "download": "Descargar",
         "previewFor": "Vista previa de {file}",
@@ -8647,7 +8681,9 @@
           "archivedSkipped": "{archived} archivados, {skipped} omitidos (retención legal)"
         },
         "moreActions": "Más acciones",
-        "ownerLabel": "Propietario: {name}"
+        "ownerLabel": "Propietario: {name}",
+        "loadMore": "Cargar más",
+        "couldNotLoad": "No se pudieron cargar más documentos."
       },
       "documentsWorkspaceTabs": {
         "label": "Espacio de documentos",
@@ -11830,7 +11866,7 @@
         "noneSelected": "Ninguno seleccionado",
         "subscribedCount": "{count, plural, one {# evento suscrito} other {# eventos suscritos}}",
         "manageConnection": "Administrar conexión",
-        "connectDiscord": "Conectar Discord",
+        "connectTitle": "Conectar Discord",
         "webhookNote": "Tu URL de webhook se cifra en reposo y no se vuelve a mostrar.",
         "webhookDocs": "Documentación de webhooks",
         "webhookUrlLabel": "URL de webhook entrante",
@@ -11847,7 +11883,50 @@
         "disconnectedToast": "Notificaciones de Discord desactivadas",
         "sendTest": "Enviar un mensaje de prueba",
         "save": "Guardar",
-        "disconnect": "Desconectar"
+        "disconnect": "Desconectar",
+        "replaceOther": "Reemplazar el webhook de {other} guardado. El espacio de trabajo conserva un solo canal de este tipo, así que {other} dejará de recibir mensajes.",
+        "unavailable": "Este canal no está disponible en este despliegue."
+      },
+      "teamsConnectPanel": {
+        "connected": "Conectado",
+        "disabled": "Desactivado",
+        "notConnected": "No conectado",
+        "updateFailed": "No se pudo actualizar.",
+        "enableAria": "Activar las notificaciones de Teams",
+        "notificationsOn": "Notificaciones de Teams activadas",
+        "notificationsOff": "Notificaciones de Teams desactivadas",
+        "on": "Activado",
+        "off": "Desactivado",
+        "hideSettings": "Ocultar configuración",
+        "manage": "Administrar",
+        "connect": "Conectar",
+        "encryptionKeyMissing": "No se puede guardar la URL del webhook: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
+        "destination": "Destino",
+        "destinationValue": "Webhook de Teams",
+        "events": "Eventos",
+        "noneSelected": "Ninguno seleccionado",
+        "subscribedCount": "{count, plural, one {# evento suscrito} other {# eventos suscritos}}",
+        "manageConnection": "Administrar conexión",
+        "connectTitle": "Conectar un canal de Teams",
+        "webhookNote": "Tu URL de webhook se cifra en reposo y no se vuelve a mostrar.",
+        "webhookDocs": "Guía de configuración",
+        "webhookUrlLabel": "URL del webhook de Workflows",
+        "webhookUrlStoredPlaceholder": "•••••••• (guardada, deja en blanco para conservarla)",
+        "webhookSetupHelp": "En Teams, abre el menú del canal, elige Workflows, agrega «Enviar alertas de webhook a un canal» y copia la dirección. El flujo es tuyo: añade un copropietario para que siga funcionando si te vas.",
+        "notifyOn": "Notificar en",
+        "enableTitle": "Activar",
+        "enableDescription": "Si está desactivado, no se publica ningún mensaje.",
+        "testFailed": "La prueba falló.",
+        "testSent": "Mensaje de prueba enviado a Teams",
+        "couldNotSave": "No se pudo guardar.",
+        "settingsSaved": "Ajustes de Teams guardados",
+        "couldNotDisconnect": "No se pudo desconectar.",
+        "disconnectedToast": "Notificaciones de Teams desactivadas",
+        "sendTest": "Enviar un mensaje de prueba",
+        "save": "Guardar",
+        "disconnect": "Desconectar",
+        "replaceOther": "Reemplazar el webhook de {other} guardado. El espacio de trabajo conserva un solo canal de este tipo, así que {other} dejará de recibir mensajes.",
+        "unavailable": "Las notificaciones de Teams necesitan el despliegue con Node.js (Docker o un servidor). No funcionan en Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Solicitudes",
@@ -12320,7 +12399,13 @@
         "memberColumn": "Miembro",
         "roleOf": "Rol de {name}",
         "actionsColumn": "Acciones",
-        "clearFilters": "Quitar filtros"
+        "clearFilters": "Quitar filtros",
+        "newInviteLinkTitle": "¿Crear un enlace de invitación nuevo?",
+        "newInviteLinkBody": "El enlace de invitación compartido sigue funcionando. {name}, o cualquiera que lo tenga, puede usarlo para volver a entrar.",
+        "newInviteLinkConfirm": "Crear enlace nuevo",
+        "newInviteLinkKeep": "Conservar este enlace",
+        "newInviteLinkDone": "Enlace nuevo creado. El anterior ya no funciona.",
+        "newInviteLinkFailed": "No se pudo crear un enlace nuevo."
       },
       "modelCombobox": {
         "searchPlaceholder": "Busca modelos o escribe un ID…",
@@ -12829,6 +12914,49 @@
         "turnedOn": "Ahora se consultan los calendarios.",
         "turnedOff": "Ya no se consultan los calendarios y se ha borrado lo leído.",
         "failed": "No se pudo guardar."
+      },
+      "disconnectConfirm": {
+        "confirm": "Desconectar",
+        "captcha": {
+          "title": "¿Desconectar CAPTCHA?",
+          "body": "Los formularios de candidatura de este espacio dejan de pedir este CAPTCHA. Las claves guardadas se conservan."
+        },
+        "discord": {
+          "title": "¿Desconectar Discord?",
+          "body": "Harly deja de publicar en Discord. El webhook guardado se conserva."
+        },
+        "docuseal": {
+          "title": "¿Desconectar DocuSeal?",
+          "body": "Las ofertas ya no se pueden enviar a firmar con DocuSeal y vuelven a ir por correo. Harly deja de recibir noticias de los documentos ya enviados. Se borran la dirección y las claves guardadas."
+        },
+        "googleCalendar": {
+          "title": "¿Desconectar Google?",
+          "body": "Harly deja de crear eventos de Google Calendar y enlaces de Meet, y los cambios en entrevistas ya programadas no llegan a Google."
+        },
+        "jitsi": {
+          "title": "¿Desconectar Jitsi?",
+          "body": "Las entrevistas nuevas no llevan enlace de Jitsi. Los enlaces ya enviados siguen funcionando."
+        },
+        "microsoft": {
+          "title": "¿Desconectar Microsoft?",
+          "body": "Harly deja de crear eventos de Outlook y reuniones de Teams, y los cambios en entrevistas ya programadas no llegan a Microsoft. Los avisos en Outlook se detienen."
+        },
+        "slack": {
+          "title": "¿Desconectar Slack?",
+          "body": "Harly deja de publicar en Slack. Se borran la conexión, el canal y los eventos elegidos."
+        },
+        "teams": {
+          "title": "¿Desconectar los avisos de Teams?",
+          "body": "Harly deja de publicar en el canal de Teams. El webhook guardado se conserva."
+        },
+        "telegram": {
+          "title": "¿Desconectar Telegram?",
+          "body": "Harly deja de enviar a Telegram. Se borran el token del bot, el chat y los eventos elegidos."
+        },
+        "zoom": {
+          "title": "¿Desconectar Zoom?",
+          "body": "Harly deja de crear reuniones de Zoom, y los cambios en entrevistas ya programadas no llegan a Zoom."
+        }
       }
     },
     "search": {
@@ -13167,7 +13295,7 @@
         },
         "share": {
           "label": "Permitir que Harly compruebe cuándo estoy ocupado en mi calendario de Google u Outlook",
-          "hint": "Solo se leen el inicio y el fin. Si lo desactivas, Harly no usa ningún calendario tuyo al ofrecer horas a los candidatos, tampoco tu dirección privada de calendario. A tus compañeros que te programan a mano se les sigue avisando con esa dirección.",
+          "hint": "Solo se leen las horas de inicio y fin. Si lo desactivas, Harly no lee tu calendario de Google u Outlook. El feed privado de calendario que hayas añadido se sigue usando; quítalo para que deje de usarse.",
           "workspaceOff": "Tu espacio de trabajo no está consultando calendarios con su conexión en este momento.",
           "notShared": "{name} no comparte su calendario."
         }
@@ -13340,7 +13468,9 @@
           "harly_only_unreadable": "calendario ilegible: pídele que comparta su disponibilidad con la cuenta conectada o que añada una dirección privada",
           "held_back": "no se ofrecen horas hasta que se pueda volver a leer el calendario"
         },
-        "calendarNotShared": "no comparte su calendario"
+        "calendarNotShared": "no comparte su calendario",
+        "movedSinceInvited": "Cambió de etapa desde que se envió esta invitación.",
+        "jobClosed": "El puesto está cerrado, así que este enlace no admite reservas."
       },
       "dialog": {
         "tabsLabel": "Cómo programar",
@@ -14775,7 +14905,7 @@
           "hint": "Candidaturas, con un token de API"
         },
         "greenhouse": {
-          "hint": "No disponible por API: usa CSV"
+          "hint": "Beta: candidatos, con credenciales OAuth"
         }
       },
       "status": {
@@ -14813,6 +14943,12 @@
         "join": {
           "apiToken": "Token de API de JOIN",
           "help": "Créalo en JOIN en User Settings → API Credentials. JOIN solo ofrece la API en algunos de sus planes."
+        },
+        "greenhouse": {
+          "clientId": "ID de cliente de Harvest v3",
+          "clientSecret": "Secreto del cliente",
+          "userId": "ID de usuario de Greenhouse (opcional)",
+          "help": "Crea una credencial Harvest v3 (OAuth) en el Dev Center de Greenhouse y permítele listar candidatos, empleos, estudios, opciones de campos personalizados y adjuntos. Harly actúa como su usuario de integración; ese usuario, o el de la ID que indiques, debe ser Site Admin."
         }
       },
       "coverage": {
@@ -14832,14 +14968,10 @@
           "jobs": "Tus vacantes: todas las personas van a la única vacante abierta que elijas. Las cerradas y los borradores no admiten importaciones",
           "stages": "Etapas, resultados y fechas de candidatura: todos empiezan en la primera etapa, con la fecha de la importación",
           "history": "El historial: notas, comentarios, evaluaciones, mensajes, entrevistas y ofertas",
-          "updates": "Actualizaciones: quien ya está en Harly se identifica solo por el correo y su perfil no cambia. Repetir la importación solo añade lo que falta"
+          "updates": "Actualizaciones: quien ya está en Harly se identifica solo por el correo y su perfil no cambia. Repetir la importación solo añade lo que falta",
+          "privateCandidates": "Candidatos marcados como privados en Greenhouse"
         },
         "erased": "Si borraste definitivamente o anonimizaste a alguien, Harly ya no lo reconoce: volver a importarlo crea un perfil nuevo."
-      },
-      "greenhouse": {
-        "title": "La importación por API de Greenhouse ya no funciona",
-        "body": "Greenhouse retiró el 31 de agosto de 2026 la versión de la API que usaba esta importación (Harvest v1) y Harly aún no puede usar la nueva. Exporta tus candidatos de Greenhouse como CSV e impórtalo.",
-        "useCsv": "Importar un CSV"
       },
       "setup": {
         "title": "Importar desde: {source}",
@@ -14969,7 +15101,14 @@
         "forgetTitle": "¿Borrar la credencial ahora?",
         "forgetBody": "Si la importación todavía la necesita, se detiene hasta que alguien la introduzca de nuevo.",
         "stored": "La credencial está guardada cifrada y se borra como muy tarde el {date}.",
-        "startedBy": "Iniciada por {name}"
+        "startedBy": "Iniciada por {name}",
+        "missingTitle": "{source} no dejó que esta credencial leyera parte de los datos. La importación sigue sin ellos:",
+        "missing": {
+          "attachments": "Currículums",
+          "employments": "Experiencia laboral",
+          "educations": "Formación",
+          "educationNames": "Nombres de centros y títulos, así que la formación se omite"
+        }
       },
       "history": {
         "title": "Importaciones anteriores",
@@ -15035,6 +15174,11 @@
         "ack": "{count, plural, one {Entiendo que # perfil se borra para siempre} other {Entiendo que # perfiles se borran para siempre}}",
         "keptReason": "Conservado: {reason}",
         "keptTitle": "Lo que se conservó"
+      },
+      "beta": {
+        "title": "Beta",
+        "body": "La importación de {source} está hecha a partir de su API publicada y todavía no se ha probado con una cuenta real. Revisa la vista previa antes de empezar.",
+        "useCsv": "Importar un archivo CSV"
       }
     },
     "aiUsage": {
@@ -15563,6 +15707,7 @@
         "ai": "Proveedor de IA",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "Envío de correo",
         "mailbox": "Buzón (IMAP)",
         "captcha": "Protección contra bots"
@@ -15660,6 +15805,19 @@
         "updateFailed": "No se pudo guardar. Inténtalo de nuevo."
       }
     },
+    "jobFeed": {
+      "settings": {
+        "title": "Feed de vacantes para portales que aceptan XML",
+        "description": "Publica tus vacantes abiertas, con lo que muestra la página de empleo sobre ellas, en una dirección que cualquiera puede leer. Harly no lo envía a ningún sitio, y algunos portales, entre ellos Indeed, tienen que aprobar un feed antes de usarlo.",
+        "address": "Dirección del feed",
+        "copy": "Copiar",
+        "copied": "Dirección copiada",
+        "copyFailed": "No se pudo copiar la dirección.",
+        "enabled": "Feed de vacantes activado",
+        "disabled": "Feed de vacantes desactivado",
+        "updateFailed": "No se pudo actualizar."
+      }
+    },
     "commsLog": {
       "title": "Registro de comunicaciones",
       "description": "Todo lo que se ha enviado a esta persona, lo que está por enviarse y lo que se decidió no enviar. Solo lo ve tu equipo.",
@@ -15751,7 +15909,15 @@
         "application": "Abrir la candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
-      }
+      },
+      "cancel": "Cancelar correo",
+      "cancelTitle": "¿Cancelar este correo?",
+      "cancelBody": "La persona candidata no recibirá este aviso de etapa. Su etapa no cambia.",
+      "cancelConfirm": "Cancelar correo",
+      "keep": "Conservarlo",
+      "cancelDone": "Correo cancelado",
+      "cancelledBy": "Cancelado por {name} el {date}",
+      "cancelledOn": "Cancelado el {date}"
     },
     "talentConsent": {
       "consentText": "{company} puede conservar mi perfil y contactarme sobre otros puestos durante {months, plural, one {# mes} other {# meses}}. Puedo retirar este permiso cuando quiera.",
@@ -15854,6 +16020,61 @@
         "not_found": "Esa candidatura ya no está disponible.",
         "failed": "No se pudo guardar la decisión. Inténtalo de nuevo."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decide qué vas a puntuar",
+        "body": "Este puesto está publicado sin criterios, así que Harly puntúa según sus palabras clave, nivel y formación.",
+        "action": "Definir criterios",
+        "dismiss": "Descartar"
+      }
+    },
+    "decisionNote": {
+      "label": "Registra tu decisión (opcional)",
+      "help": "Por qué lo decidiste. Se guarda con la candidatura para tu equipo; la persona candidata nunca lo ve. Déjalo vacío para no registrar nada.",
+      "notRecorded": "Hecho, pero la decisión no se registró. Puedes registrarla desde Comparar.",
+      "notRecordedHidden": "Hecho, pero la decisión no se registró: envía primero tu evaluación y regístrala desde Comparar."
+    },
+    "evaluationMonitoring": {
+      "title": "Cómo se comportan las evaluaciones",
+      "subtitle": "Totales de las evaluaciones automáticas de una oferta, por versión de criterios. No se muestra ninguna cifra sobre menos de {min} personas.",
+      "back": "Informes",
+      "job": "Oferta",
+      "show": "Mostrar",
+      "emptyTitle": "Aún no hay evaluaciones que resumir",
+      "emptyDescription": "El informe se completa cuando se han evaluado candidaturas de una oferta.",
+      "heldBack": "{count, plural, one {# evaluación queda fuera hasta que envíes tu propia valoración.} other {# evaluaciones quedan fuera hasta que envíes tu propia valoración.}}",
+      "byVersion": "Por versión de criterios",
+      "version": "Versión",
+      "versionName": "Versión {version}",
+      "unpublished": "Sin criterios publicados",
+      "evaluated": "Personas evaluadas",
+      "tooFew": "Menos de {min}",
+      "noScore": "Sin puntuación",
+      "coverage": "Cobertura media de evidencia",
+      "insufficient": "Evidencia insuficiente",
+      "agreement": "Coincidencia con entrevistadores",
+      "overridden": "Veredictos cambiados por una persona",
+      "byRules": "Puntuadas con reglas fijas",
+      "fellBack": "Ejecuciones de IA que recurrieron a reglas",
+      "scores": "Puntuaciones",
+      "verdictsTitle": "Veredictos por criterio",
+      "criterion": "Criterio",
+      "agreementHint": "La coincidencia compara cumple o no cumple con la valoración media de los entrevistadores sobre el mismo criterio, por encima o por debajo de la mitad de la escala.",
+      "reviewsTitle": "Revisiones de una persona",
+      "passTitle": "Hasta dónde llegó cada recomendación",
+      "recommendation": "Recomendación",
+      "people": "Personas",
+      "reachedInterview": "Llegaron a una entrevista",
+      "notShown": "No se muestra",
+      "disclaimer": "Son recuentos descriptivos, no una conclusión sobre la existencia o ausencia de sesgo. Un guion significa que la cifra trataría de menos de {min} personas, o permitiría calcular una que sí.",
+      "reviewKinds": {
+        "confirmed": "Confirmados",
+        "raised": "Subidos",
+        "lowered": "Bajados",
+        "other": "Otro cambio"
+      },
+      "open": "Cómo se comportan las evaluaciones"
     }
   },
   "labels": {
@@ -16161,7 +16382,8 @@
               "rejectionReasonCode": "Código del motivo de rechazo",
               "rejectionNote": "Nota de rechazo (interna)",
               "sendEmail": "Enviar al candidato el correo de rechazo",
-              "withoutOfferReason": "Motivo para contratar sin una oferta aceptada"
+              "withoutOfferReason": "Motivo para contratar sin una oferta aceptada",
+              "candidateEmail": "Correo a la persona candidata"
             },
             "options": {
               "toStageKind": {
@@ -16173,6 +16395,11 @@
                 "rejected": "Rechazado (rechaza al candidato)",
                 "withdrawn": "Retirado",
                 "custom": "Personalizada"
+              },
+              "candidateEmail": {
+                "rule": "Seguir la regla de la etapa",
+                "send": "Enviar",
+                "skip": "No enviar"
               }
             },
             "placeholders": {
@@ -17128,7 +17355,8 @@
         "interviewEffectsFailed": "No se pudo completar la reserva",
         "offerRequestCreated": "El candidato preguntó por la oferta",
         "offerRequestAnswered": "Solicitud sobre la oferta respondida",
-        "humanReviewRequested": "Pidió que una persona revise su candidatura"
+        "humanReviewRequested": "Pidió que una persona revise su candidatura",
+        "importedFrom": "Importado de {system} a {job}"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -18208,6 +18436,22 @@
       "humanReviewRequested": {
         "title": "{job}: una persona candidata pide revisión humana",
         "body": "Tienes una tarea."
+      },
+      "evaluationRunFinished": {
+        "title": "Evaluación terminada en {job}",
+        "body": "{count, plural, one {# candidatura evaluada} other {# candidaturas evaluadas}}, {failed} con error."
+      },
+      "importReadyToReview": {
+        "title": "Importación lista para revisar",
+        "body": "{count, plural, one {# persona encontrada} other {# personas encontradas}}. No se escribe nada hasta que la inicies."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Ya está toda la valoración de {candidateName}",
+        "body": "En {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Ya está toda la valoración de una candidatura",
+        "body": "En {job}."
       }
     },
     "onboarding": {
@@ -18367,7 +18611,12 @@
         "direct_apply": "Postulación directa",
         "internal": "Interno",
         "email": "Correo",
-        "event": "Evento"
+        "event": "Evento",
+        "ashby_import": "Importado de Ashby",
+        "greenhouse_import": "Importado de Greenhouse",
+        "join_import": "Importado de JOIN",
+        "lever_import": "Importado de Lever",
+        "workable_import": "Importado de Workable"
       }
     }
   },
@@ -18775,7 +19024,10 @@
         "noWebhookConfigured": "Todavía no hay ningún webhook configurado.",
         "unknownProvider": "Proveedor desconocido.",
         "providerReturnedStatus": "El proveedor devolvió {status}.",
-        "providerReturnedError": "El proveedor devolvió un error."
+        "providerReturnedError": "El proveedor devolvió un error.",
+        "teamsWebhookHost": "Los webhooks de Teams creados con Workflows terminan en .environment.api.powerplatform.com. Las direcciones de los conectores antiguos ya no funcionan.",
+        "teamsNeedsNode": "Las notificaciones de Teams no funcionan en Cloudflare Workers.",
+        "replaceNotConfirmed": "Confirma que quieres reemplazar el webhook del otro canal."
       },
       "dsarActions": {
         "invalidRequestReview": "La revisión de la solicitud no es válida.",
@@ -19302,10 +19554,12 @@
         "greenhouse": {
           "unsafePagination": "Greenhouse devolvió un enlace de paginación no seguro.",
           "requestFailed": "La solicitud a Greenhouse falló.",
-          "invalidKey": "Introduce una clave de API válida de Greenhouse Harvest.",
-          "invalidResponse": "Greenhouse devolvió una respuesta de candidatos no válida.",
-          "listFailed": "Greenhouse no pudo listar los candidatos (HTTP {status}).",
-          "v1Removed": "Greenhouse no aceptó la solicitud (HTTP {status}). Greenhouse eliminó Harvest v1, que es lo que usa esta importación, el 31 de agosto de 2026, y Harly todavía no puede usar su reemplazo. Exporta tus candidatos desde Greenhouse como archivo CSV e importa ese archivo."
+          "invalidKey": "Introduce el ID y el secreto de cliente de Greenhouse Harvest v3.",
+          "invalidResponse": "Greenhouse devolvió una respuesta no válida.",
+          "invalidUserId": "El ID de usuario de Greenhouse es un número.",
+          "unauthorized": "Greenhouse rechazó el ID de cliente, el secreto o el ID de usuario.",
+          "forbidden": "Greenhouse se negó a listar los candidatos. El usuario que autoriza debe ser Site Admin y la credencial necesita el permiso harvest:candidates:list.",
+          "httpFailed": "La solicitud a Greenhouse falló (HTTP {status})."
         },
         "lever": {
           "unauthorized": "Lever rechazó la clave de API, o no tiene acceso de lectura a las oportunidades.",
@@ -19339,7 +19593,9 @@
           "invalidToken": "Introduce un token de API de JOIN válido.",
           "invalidResponse": "JOIN devolvió una respuesta de candidatos no válida.",
           "httpFailed": "La solicitud a JOIN falló (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} devolvió una y otra vez las mismas páginas, así que la importación se detuvo.",
+        "tooLarge": "{provider} envió una respuesta demasiado grande."
       },
       "duplicates": {
         "invalidRequest": "Solicitud no válida.",
@@ -19596,7 +19852,8 @@
           "invalidAnswer": "Una de las respuestas de autoidentificación no es una opción válida."
         },
         "jobClosed": "Esta oferta ya no admite candidaturas, así que no se envió nada.",
-        "formChanged": "El formulario cambió mientras tenías la página abierta, así que no se envió nada. Recarga la página: lo que escribiste se conserva en este dispositivo, salvo que lo hayas desactivado."
+        "formChanged": "El formulario cambió mientras tenías la página abierta, así que no se envió nada. Recarga la página: lo que escribiste se conserva en este dispositivo, salvo que lo hayas desactivado.",
+        "replyWithin": "{company} suele responder en un plazo de {days, plural, one {# día} other {# días}}."
       },
       "validation": {
         "urlInvalid": "Introduce una URL válida.",

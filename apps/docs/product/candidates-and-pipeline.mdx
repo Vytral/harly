@@ -827,7 +827,7 @@ Those rows are marked **Consent ended**. Anonymized people never appear.
 ## Import candidates
 
 People who can edit candidates on a job can import them into it from a CSV file,
-Ashby, Lever, Workable or JOIN. Open **Candidates → Import candidates** (the
+Ashby, Lever, Workable, JOIN or Greenhouse (beta). Open **Candidates → Import candidates** (the
 **Imports** page), choose the source, then the job. The job must be published and
 accepting applications.
 
@@ -858,7 +858,10 @@ An import is silent by default. Imported people get no email, nobody is notified
 of new applicants, they are not counted as new applicants on jobs, and no
 automation or webhook runs. You can turn on **Treat them as new applications**
 before starting. Automations you enabled may then email them, and that cannot be
-taken back. Reports count imported people by their import date, under the source
+taken back. Reports count imported people by their import date, under **CSV
+import** or **Imported from** the system the run read (Ashby, Greenhouse, JOIN,
+Lever or Workable), which is also what the profile and its timeline say. In
+automation conditions and the API the stored source of every import is still
 `csv_import`.
 
 A silent import also keeps [time triggers](/developers/automations#time-triggers)
@@ -895,7 +898,7 @@ to the job, or if the job stops accepting applications.
 
 ### Resumes
 
-For Ashby, Lever and Workable you can also import resumes. Files up to 10 MB in
+For Ashby, Lever, Workable and Greenhouse you can also import resumes. Files up to 10 MB in
 PDF, Word, JSON or plain text are stored with the candidate and are not parsed
 or scored. Downloads never follow a link into a private network. Resume
 downloads are not available on Cloudflare Workers, where the summary reports
@@ -912,10 +915,9 @@ candidate who existed before the import is never removed. Undo needs permission
 to delete candidates.
 
 See the guides for [JOIN.com](/integrations/join), [Workable](/integrations/workable),
-[Ashby](/integrations/ashby) and [Lever](/integrations/lever) for provider
-permissions and field mapping. The Greenhouse import no longer works because
-Greenhouse removed the API it uses. Import a CSV export instead, as described in
-[Greenhouse candidate import](/integrations/greenhouse).
+[Ashby](/integrations/ashby), [Lever](/integrations/lever) and
+[Greenhouse](/integrations/greenhouse) for provider permissions and field
+mapping.
 
 ## Next steps
 

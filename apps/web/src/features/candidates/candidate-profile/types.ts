@@ -51,6 +51,8 @@ export type CandidateFile = {
   parsedExperience: ResumeExperienceItem[];
   parsedEducationItems: ResumeEducationItem[];
   parsedAt: string | null;
+  /** The text of this file could not be read; it is still here to open. */
+  unreadable?: boolean;
   createdAt: string;
   uploadedByName: string | null;
   uploadedByEmail: string | null;

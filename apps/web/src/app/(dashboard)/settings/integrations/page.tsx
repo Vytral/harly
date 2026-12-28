@@ -66,6 +66,7 @@ const INTEGRATION_LOGOS: Record<IntegrationSlug, Logo> = {
   slack: svgBrand("slack", "Slack"),
   outlook: svgBrand("microsoft-outlook", "Microsoft Outlook"),
   discord: svgBrand("discord", "Discord"),
+  "teams-notifications": svgBrand("microsoft-teams", "Microsoft Teams"),
   telegram: svgBrand("telegram", "Telegram"),
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
@@ -98,7 +99,7 @@ const IMPORTERS: Importer[] = [
   },
   {
     id: "greenhouse",
-    name: "Greenhouse",
+    name: "Greenhouse (beta)",
     logo: GreenhouseImportLogo,
     href: "/dashboard/candidates/import?source=greenhouse",
   },

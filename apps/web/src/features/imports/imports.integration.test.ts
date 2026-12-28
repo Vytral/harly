@@ -1,3 +1,4 @@
+import { rateLimitBuckets } from "@harly/db";
 import { randomUUID } from "node:crypto";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +39,9 @@ vi.mock("@/lib/ssrf", async (original) => {
   const actual = await original<typeof import("@/lib/ssrf")>();
   return {
     ...actual,
-    safeFetchHttp: (url: string, init?: RequestInit) => (download.impl ?? actual.safeFetchHttp)(url, init),
+    // The source's API is the stubbed `fetch`; downloads go to `download` or the real guard.
+    safeFetchHttp: (url: string, init?: RequestInit) =>
+      new URL(url).hostname === "api.ashbyhq.com" ? fetch(url, init) : (download.impl ?? actual.safeFetchHttp)(url, init),
   };
 });
 
@@ -275,6 +278,9 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
       total: 3, newPeople: 1, existingPeople: 1, trashed: 1, alreadyInJob: 0, invalid: 0,
     });
     expect(await apps()).toHaveLength(0);
+    const waiting = await db.select().from(t.notifications).where(eq(t.notifications.workspaceId, fx.workspaceId));
+    expect(waiting.map((n) => [n.type, n.userId])).toEqual([["import.ready_to_review", actor.userId]]);
+    expect(JSON.stringify(waiting)).not.toContain(ada!.email);
 
     await service.startImportRun(actor, runId);
     await drain(runId);
@@ -554,6 +560,9 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
     const stored = await db.select().from(t.candidateFiles).where(eq(t.candidateFiles.workspaceId, fx.workspaceId));
     expect(stored).toMatchObject([{ fileName: "cv.pdf", fileType: "application/pdf" }]);
     expect(files.size).toBe(1);
+    // An import reads nothing: the scheduled reading is told to leave the file.
+    const [left] = await db.select().from(rateLimitBuckets).where(eq(rateLimitBuckets.key, `resume-tried:${stored[0]!.id}`));
+    expect(left?.count).toBe(2);
 
     const again = await fromAshby({ includeResumes: true });
     await drain(again);

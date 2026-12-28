@@ -313,6 +313,10 @@
    "mine: deleted",
    "other: kept"
   ],
+  "saved_views": [
+   "mine: updated name=\"Redacted follow up\" updated_at=\"<time>\"",
+   "other: kept"
+  ],
   "scorecards": [
    "mine: updated comment=null criteria=[{\"label\":\"Craft\",\"score\":4,\"weight\":0.5}]",
    "other: kept"

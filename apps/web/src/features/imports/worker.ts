@@ -1,6 +1,7 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { announceImportReady } from "@/features/comms/milestones";
+import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 
 import { db, importItems, importRuns, type ImportRun } from "@harly/db";
@@ -36,10 +37,23 @@ const COMMIT_BATCH = 25;
 const DETAIL_CONCURRENCY = 4;
 const MAX_FAILURES = 8;
 const MAX_LIST_RESTARTS = 3;
+/** Twice what the largest import needs at the smallest page size. */
+const MAX_PAGES = 2_000;
 const MAX_INLINE_WAIT_MS = 5_000;
 const DAY_MS = 24 * 60 * 60_000;
 
-type Cursor = { next?: string | null; listed?: boolean; rows?: number; failures?: number; restarts?: number };
+type Cursor = {
+  next?: string | null;
+  listed?: boolean;
+  rows?: number;
+  failures?: number;
+  restarts?: number;
+  /** Short hashes of the cursors and pages of this listing, to notice a loop. */
+  seen?: string[];
+  pages?: number;
+};
+
+const shortHash = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 12);
 
 /** `more`: keep stepping this run. `done`: it has no more work for now. */
 type Step = "more" | "done";
@@ -132,7 +146,15 @@ async function fetchStep(context: Context, run: ImportRun, adapter: SourceAdapte
   if (cursor.listed) return finishFetch(context, run);
 
   const page = await adapter.list(credentials, cursor.next ?? null, http);
-  if (page.next && page.next === cursor.next) throw new ProviderError(`${adapter.label} request failed.`);
+  const listedIds = page.ids ?? page.people?.map((person) => person.externalId) ?? [];
+  const marks = [
+    ...(page.next ? [shortHash(`next:${page.next}`)] : []),
+    ...(listedIds.length ? [shortHash(`page:${listedIds.join("\n")}`)] : []),
+  ];
+  const pages = (cursor.pages ?? 0) + 1;
+  if (pages > MAX_PAGES || marks.some((mark) => cursor.seen?.includes(mark))) {
+    throw new ProviderError(`${adapter.label} keeps returning the same pages.`);
+  }
   let rows = cursor.rows ?? 0;
   await db.transaction(async (tx) => {
     await lockRun(tx, run.id, context.worker, "fetching");
@@ -156,12 +178,14 @@ async function fetchStep(context: Context, run: ImportRun, adapter: SourceAdapte
     }
     const [total] = await tx.select({ n: sql<number>`count(*)::int` }).from(importItems).where(runItems(run));
     const tooMany = (total?.n ?? 0) > IMPORT_MAX_PEOPLE;
-    const unlisted = Number((run.counts as { unlisted?: number }).unlisted ?? 0) + page.unreadable;
+    const before = run.counts as { unlisted?: number; missing?: string[] };
+    const unlisted = Number(before.unlisted ?? 0) + page.unreadable;
+    const missing = [...new Set([...(before.missing ?? []), ...(page.missing ?? [])])];
     await tx
       .update(importRuns)
       .set({
-        cursor: { ...cursor, next: page.next, listed: !page.next, rows, failures: 0 },
-        counts: { unlisted },
+        cursor: { ...cursor, next: page.next, listed: !page.next, rows, failures: 0, pages, seen: [...(cursor.seen ?? []), ...marks] },
+        counts: { unlisted, ...(missing.length ? { missing } : {}) },
         lockedAt: new Date(),
         ...(tooMany ? { status: "failed", lastError: "too_many_people", finishedAt: new Date(), ...NO_CREDENTIALS } : {}),
       })
@@ -215,6 +239,7 @@ async function detailStep(
 
 async function finishFetch(context: Context, run: ImportRun): Promise<Step> {
   const options = run.options as { autoStart?: boolean; includeResumes?: boolean };
+  let found: number | null = null;
   await db.transaction(async (tx) => {
     const locked = await lockRun(tx, run.id, context.worker, "fetching");
     const counts = await countsOf(locked, tx);
@@ -235,7 +260,12 @@ async function finishFetch(context: Context, run: ImportRun): Promise<Step> {
             },
       )
       .where(eq(importRuns.id, run.id));
+    if (!unreadable && !options.autoStart) found = counts.pending;
   });
+  const userId = actorOf(run);
+  if (found !== null && userId) {
+    await announceImportReady({ workspaceId: run.workspaceId, runId: run.id, userId, found });
+  }
   return "more";
 }
 
@@ -376,7 +406,7 @@ async function recover(context: Context, run: ImportRun, error: unknown, deadlin
   }
   if (provider?.kind === "cursor" && (cursor.restarts ?? 0) < MAX_LIST_RESTARTS) {
     // The records already staged absorb the repeats.
-    await update(run, context.worker, { cursor: { ...cursor, next: null, listed: false, restarts: (cursor.restarts ?? 0) + 1 } });
+    await update(run, context.worker, { cursor: { ...cursor, next: null, listed: false, seen: [], pages: 0, restarts: (cursor.restarts ?? 0) + 1 } });
     return "more";
   }
   if (provider && provider.kind !== "transient") {

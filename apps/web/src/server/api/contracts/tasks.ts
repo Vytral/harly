@@ -2,7 +2,10 @@ import { z } from "zod";
 
 import { taskCreateSchema, taskUpdateSchema } from "@/server/api/schemas";
 
+import { TASK_DUE_VALUES, TASK_KINDS } from "@/features/tasks/url-filters";
+
 import { defineContract } from "./core";
+import { repeated } from "./list-params";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
 const taskSchema = z.object({
@@ -34,6 +37,9 @@ const taskQuery = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   candidateId: z.string().uuid().optional(),
   applicationId: z.string().uuid().optional(),
+  kind: repeated(z.enum(TASK_KINDS)),
+  /** Days are those of the member who created the key. */
+  due: repeated(z.enum(TASK_DUE_VALUES)),
   jobId: z.string().uuid().optional(),
   interviewId: z.string().uuid().optional(),
 });

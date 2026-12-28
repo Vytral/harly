@@ -2,6 +2,7 @@ import "server-only";
 
 import { ProviderError, readJson } from "./http";
 import type { ImportRow, SourceAdapter } from "./types";
+import { id as recordId, records, text as clean } from "./values";
 
 const API_ORIGIN = "https://api.join.com";
 const PAGE_SIZE = 50;
@@ -54,9 +55,7 @@ type JoinApplication = JoinCandidate & {
 };
 
 function text(value: unknown): string {
-  return typeof value === "string" || typeof value === "number"
-    ? String(value).trim()
-    : "";
+  return typeof value === "number" ? String(value) : clean(value);
 }
 
 function firstText(...values: unknown[]): string {
@@ -88,7 +87,7 @@ function professionalLink(candidate: JoinCandidate, ...types: string[]): string 
   return firstText(
     ...types.map(
       (type) =>
-        candidate.professionalLinks?.find((link) => link.type === type)?.url,
+        records<{ type?: string; url?: string }>(candidate.professionalLinks).find((link) => link.type === type)?.url,
     ),
   );
 }
@@ -123,7 +122,7 @@ function listValues(
 ): string[] {
   if (Array.isArray(value)) {
     return value
-      .map((item) => (typeof item === "string" ? text(item) : text(item.name)))
+      .map((item) => (typeof item === "string" ? text(item) : text(item?.name)))
       .filter(Boolean);
   }
   return text(value)
@@ -137,7 +136,7 @@ function entries(
   kind: "education" | "experience",
   candidateId: string,
 ): unknown[] {
-  return (value ?? [])
+  return records(value)
     .map((entry, index) => {
       const get = (...keys: string[]) =>
         firstText(...keys.map((key) => entry[key]));
@@ -260,12 +259,13 @@ export const joinSource: SourceAdapter = {
     if (!response.ok) throw new ProviderError(`JOIN request failed (HTTP ${response.status}).`);
     const applications = applicationPage(await readJson(response, "JOIN"));
     if (!applications) throw new ProviderError("JOIN returned an invalid candidate response.");
-    const people = applications.map((application) => {
+    const readable = records<JoinApplication>(applications);
+    const people = readable.map((application) => {
       const values = joinApplicationToImportRow(application, 2)?.values ?? null;
-      const externalId = text(application.id) || `email:${(values?.email ?? "").toLowerCase()}`;
+      const externalId = recordId(application.id) || `email:${(values?.email ?? "").toLowerCase()}`;
       const candidate = application.candidate ?? application.applicant;
-      return { externalId, personId: text(candidate?.id) || externalId, values };
+      return { externalId, personId: recordId(candidate?.id) || externalId, values };
     });
-    return { people, next: applications.length < PAGE_SIZE ? null : String(page + 1), unreadable: 0 };
+    return { people, next: applications.length < PAGE_SIZE ? null : String(page + 1), unreadable: applications.length - readable.length };
   },
 };

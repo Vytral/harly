@@ -48,7 +48,6 @@ const ALLOWLIST = new Map([
   ["HARLY_E2E", "test-only"],
   ["HARLY_TEST_APP", "test-only"],
   ["HARLY_SSE_CONNECTIONS", "smoke-test script only"],
-  ["HARLY_OPENAPI_URL", "OpenAPI generation script only"],
   ["HARLY_AI_TOKEN_DEBUG", "developer debugging switch, never for production"],
   // Appears only as an example name inside user-facing text.
   ["HARLY_WEBHOOK_SECRET", "example name shown next to a new webhook secret"],
@@ -61,7 +60,8 @@ const SKIPPED_DIRECTORIES = new Set([
   "node_modules", ".next", ".open-next", ".wrangler", ".turbo", ".git", "dist", "build", "coverage",
   "test", "tests", "__tests__", "e2e", "test-support",
 ]);
-const SKIPPED_PATHS = new Set(["apps/docs", "docs"]);
+// apps/web/reader is build output (the bundled file reader).
+const SKIPPED_PATHS = new Set(["apps/docs", "docs", "apps/web/reader"]);
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|tsx)$/;
 const TEST_FILE = /\.(?:test|spec)\.|\.d\.ts$|\.integration\./;
 

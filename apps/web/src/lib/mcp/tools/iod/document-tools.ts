@@ -1,8 +1,9 @@
 import "server-only";
 
+import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { createHash } from "node:crypto";
 
-import { PDFDocument } from "pdf-lib";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -31,7 +32,8 @@ import {
   setDocumentStatus,
   voidDocumentSignature,
 } from "@/features/documents/actions";
-import { getDocumentAccess, getDocumentDetail, getDocumentHubData } from "@/features/documents/data";
+import { getDocumentAccess, getDocumentDetail, listDocumentCategories } from "@/features/documents/data";
+import { searchDocuments } from "@/features/documents/list";
 import {
   getDocumentSignatureTimeline,
   remindDocumentSigner,
@@ -59,7 +61,9 @@ import {
 import { documentMagicBytesMatch } from "./file-signature";
 import { safeFetchHttp } from "@/lib/ssrf";
 import { storage } from "@/lib/storage";
-import { activityEvents, db } from "@harly/db";
+import { connectionHas } from "@/features/workspaces/connection-view";
+import { getMcpActor } from "@/lib/mcp/actor";
+import { activityEvents, db, workflowDocumentTemplates } from "@harly/db";
 import { defineMcpTool, McpToolError } from "../../types";
 import { assertOk, assertSuccess } from "./common";
 import {
@@ -188,8 +192,8 @@ async function pdfPageCountOf(documentId: string): Promise<number> {
   if (document.mimeType !== "application/pdf") {
     throw new McpToolError("Only PDF documents can be signed remotely.", "invalid_input");
   }
-  const pdf = await PDFDocument.load(await storage.read(document.storageKey), { ignoreEncryption: true });
-  return pdf.getPageCount();
+  const pageCount = await assertPdfCanBeOpened(await storage.read(document.storageKey));
+  return pageCount;
 }
 
 const fileInput = {
@@ -214,6 +218,27 @@ const signatureField = z.object({
 
 const TEMPLATE_VARIABLE_HELP = TEMPLATE_VARIABLES.map((v) => `{{${v.key}}}`).join(", ");
 
+/**
+ * A template that quotes the offer writes its terms into the answer or the
+ * file, so it needs the offers scope. Refused rather than left blank: a letter
+ * without its salary would look finished.
+ */
+async function assertMayFillOfferTerms(input: { templateId: string; offerId?: string }) {
+  if (connectionHas("offers:read")) return;
+  const [template] = await db
+    .select({ title: workflowDocumentTemplates.title, body: workflowDocumentTemplates.body })
+    .from(workflowDocumentTemplates)
+    .where(
+      and(
+        eq(workflowDocumentTemplates.workspaceId, getMcpActor()!.workspaceId),
+        eq(workflowDocumentTemplates.id, input.templateId),
+      ),
+    );
+  if (input.offerId || /\{\{\s*offer_/.test(`${template?.title} ${template?.body}`)) {
+    throw new McpToolError("This template quotes the offer, which needs the offers:read scope.", "forbidden");
+  }
+}
+
 export const documentTools = [
   defineMcpTool({
     name: "documents_list",
@@ -234,19 +259,9 @@ export const documentTools = [
       ...paginationInput,
     }),
     async run(input, ctx) {
-      const hub = await getDocumentHubData();
-      const needle = input.query?.toLowerCase();
-      const matches = hub.documents.filter(
-        (doc) =>
-          (!needle || doc.name.toLowerCase().includes(needle) || doc.originalName.toLowerCase().includes(needle)) &&
-          (!input.candidateId || doc.candidateIds.includes(input.candidateId)) &&
-          (!input.jobId || doc.jobIds.includes(input.jobId)) &&
-          (!input.status || doc.status === input.status) &&
-          (!input.signatureStatus || doc.signatureStatus === input.signatureStatus) &&
-          (!input.categoryId || doc.category?.id === input.categoryId),
-      );
       const limit = clampLimit(input.limit);
-      const page = paginate(matches.slice(input.offset, input.offset + limit + 1), limit, input.offset);
+      const found = await searchDocuments({ ...input, limit: limit + 1, offset: input.offset });
+      const page = paginate(found, limit, input.offset);
       return { documents: page.items.map((doc) => serializeDocument(doc, ctx.appOrigin)), pagination: page.pagination };
     },
   }),
@@ -480,8 +495,8 @@ export const documentTools = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({}),
     async run() {
-      const hub = await getDocumentHubData();
-      return { categories: hub.categories.map((c) => ({ id: c.id, name: c.name, active: c.active })) };
+      const categories = await listDocumentCategories();
+      return { categories: categories.map((c) => ({ id: c.id, name: c.name, active: c.active })) };
     },
   }),
 
@@ -622,6 +637,7 @@ export const documentTools = [
       offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input) {
+      await assertMayFillOfferTerms(input);
       const res = assertOk(await previewTemplateDocument(input), "Preview failed.");
       return { title: res.title, html: (res.html ?? "").slice(0, 20_000), blankVariables: res.blank ?? [] };
     },
@@ -642,6 +658,7 @@ export const documentTools = [
       offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input, ctx) {
+      await assertMayFillOfferTerms(input);
       const res = assertOk(await generateDocumentFromTemplate(input), "Document could not be generated.");
       return { documentId: res.documentId, url: documentLink(ctx.appOrigin, res.documentId!) };
     },

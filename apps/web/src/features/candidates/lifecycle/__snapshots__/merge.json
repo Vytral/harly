@@ -387,6 +387,11 @@
    "keep: kept",
    "other: kept"
   ],
+  "saved_views": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
   "scorecards": [
    "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
    "keep: kept",

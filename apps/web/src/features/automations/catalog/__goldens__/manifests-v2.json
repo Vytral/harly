@@ -78,6 +78,18 @@
         "supportsBinding": false
       },
       {
+        "name": "candidateEmail",
+        "type": "string",
+        "required": false,
+        "description": "The stage email of the move: rule (default) follows the stage and workspace rules, send emails the candidate, skip does not. Where the rule is never, send fails the step and moves nobody. Not used for a rejected destination, which sendEmail decides.",
+        "enum": [
+          "rule",
+          "send",
+          "skip"
+        ],
+        "supportsBinding": false
+      },
+      {
         "name": "withoutOfferReason",
         "type": "string",
         "required": false,

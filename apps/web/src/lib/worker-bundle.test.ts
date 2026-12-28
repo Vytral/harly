@@ -158,13 +158,51 @@ describe("shareModules", () => {
     expect(rewrite(bundleOf({ 725: named("module 4444"), 900: named("module 5555") })).copies).toBe(0);
   });
 
-  it("keeps numeric property keys, and passes the numbers that are values", () => {
-    const table = (key: number) => `(a,b,c)=>{b.table={${key}:c(1111)};${pad}}`;
-    expect(rewrite(bundleOf({ 725: table(4444), 900: table(5555) })).copies).toBe(0);
-    const cases = (value: number) => `(a,b,c)=>{b.is=(n)=>{switch(n){case ${value}:return -${value};default:return 0}};${pad}}`;
-    const after = both(bundleOf({ 725: cases(4444), 900: cases(5555) }), (require) =>
-      [725, 900].map((id) => [4444, 5555].map((n) => (require(id).is as (n: number) => number)(n))));
-    expect(after.copies).toBe(2);
+  it("varies only the module numbers a factory requires", () => {
+    const value = (n: number) => `(a,b,c)=>{b.is=()=>[${n},c(1111)];${pad}}`;
+    expect(rewrite(bundleOf({ 725: value(4444), 900: value(5555) })).copies).toBe(0);
+    const forms = (n: number) =>
+      `(a,b,c)=>{b.go=()=>[c(${n}),c.bind(c,${n}),c.t.bind(c,${n},23),c.e(${n})];${pad}}`;
+    expect(rewrite(bundleOf({ 725: forms(1111), 900: forms(2222) })).copies).toBe(2);
+    const shadowed = (n: number) => `(a,b,c)=>{b.go=(c)=>c(${n});${pad}}`;
+    expect(rewrite(bundleOf({ 725: shadowed(1111), 900: shadowed(2222) })).copies).toBe(0);
+  });
+
+  // Each of these was joined, wrongly, by comparing minified text.
+  it("keeps apart copies that differ in a local class or arrow name", () => {
+    const named = (kind: string, dependency: number) =>
+      `(a,b,c)=>{class ${kind} extends Error{};b.of=()=>[new ${kind}().constructor.name,c(${dependency})];${pad}}`;
+    expect(rewrite(bundleOf({ 725: named("NotFoundError", 1111), 900: named("ForbiddenError", 2222) })).copies).toBe(0);
+    const arrow = (name: string, dependency: number) =>
+      `(a,b,c)=>{const ${name}=()=>c(${dependency});b.of=()=>${name}.name;${pad}}`;
+    expect(rewrite(bundleOf({ 725: arrow("read", 1111), 900: arrow("write", 2222) })).copies).toBe(0);
+  });
+
+  it("leaves a factory that reads an outer name it declares again deeper down", () => {
+    const factory = (n: number) =>
+      `(a,b,c)=>{b.out=()=>crypto.kind;b.in=(x)=>{const crypto=x;return crypto};b.id=c(${n});${pad}}`;
+    const variable = bundleOf({ 725: factory(1111), 900: factory(2222) }, 'const crypto={kind:"outer"};');
+    expect(rewrite(variable).copies).toBe(0);
+  });
+
+  it("passes an import in, even when the factory declares the same name deeper down", () => {
+    const factory = (n: number) =>
+      `(a,b,c)=>{b.out=()=>crypto.kind;b.in=(x)=>{const crypto=x;return crypto};b.id=()=>c(${n});${pad}}`;
+    const source = `import{webcrypto as crypto}from"node:crypto";\n${bundleOf({ 725: factory(1111), 900: factory(2222) })}`;
+    const result = shareModules([source], { minimumLength: 100 });
+    expect(result.copies).toBe(2);
+    expect(result.shared).toContain("(__harlyIds,crypto)=>");
+    expect(result.files[0]!("./s.mjs")).toContain("([1111],crypto)");
+  });
+
+  it("leaves a factory with a tagged template, which is one object per place", () => {
+    const factory = (n: number) => `(a,b,c)=>{b.of=(tag)=>tag\`x\`;b.id=()=>c(${n});${pad}}`;
+    expect(rewrite(bundleOf({ 725: factory(1111), 900: factory(2222) })).copies).toBe(0);
+  });
+
+  it("leaves a factory that already uses the parameter's name", () => {
+    const factory = (n: number) => `(a,b,c)=>{b.__harlyIds=()=>c(${n});${pad}}`;
+    expect(rewrite(bundleOf({ 725: factory(1111), 900: factory(2222) })).copies).toBe(0);
   });
 
   it("leaves an arrow that takes `this` or `arguments` from around it", () => {

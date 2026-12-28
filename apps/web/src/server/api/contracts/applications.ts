@@ -1,3 +1,6 @@
+import { STAGE_KINDS } from "@harly/db/stage-kind";
+
+import { repeated } from "./list-params";
 import type { Application } from "@harly/db";
 import { z } from "zod";
 
@@ -42,6 +45,10 @@ const applicationQuery = z.object({
   updatedSince: z.iso.datetime({ offset: true }).optional(),
   stageId: z.string().uuid().optional(),
   candidateId: z.string().uuid().optional(),
+  stageKind: repeated(z.enum(STAGE_KINDS)),
+  /** A member's user id, `me` (who created the key) or `none`. */
+  ownerId: repeated(z.string().trim().min(1).max(200)),
+  appliedAfter: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).optional(),
 });
 
 const applicationAnswersSchema = z.object({

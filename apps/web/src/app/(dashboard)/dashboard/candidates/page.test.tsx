@@ -66,19 +66,10 @@ describe("candidates directory page: trash for job-limited roles", () => {
     mocks.getReviewQueue.mockResolvedValue({ total: 0, waitingOverWeek: 0, items: [] });
   });
 
-  it("does not load trashed candidates for a role limited to specific jobs", async () => {
+  it("asks for the trash whatever the role, and leaves the scoping to the data function", async () => {
     mocks.getRolePolicy.mockResolvedValue({ permissions: ["candidates:view"], scope: SCOPED });
 
     await CandidatesPage({ searchParams: Promise.resolve({ view: "trash" }) });
-
-    expect(mocks.listTrashedCandidates).not.toHaveBeenCalled();
-    expect(mocks.listCandidateDirectoryPage).toHaveBeenCalled();
-  });
-
-  it("loads trashed candidates for an unrestricted role", async () => {
-    mocks.getRolePolicy.mockResolvedValue({ permissions: ["candidates:view"], scope: UNRESTRICTED });
-
-    await CandidatesPage({ searchParams: Promise.resolve({}) });
 
     expect(mocks.listTrashedCandidates).toHaveBeenCalledTimes(1);
   });

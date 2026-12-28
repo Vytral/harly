@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { and, asc, desc, eq, inArray, max, sql, type SQL } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 
@@ -223,7 +224,7 @@ async function readCards(
       candidateHeadline: candidates.headline,
       candidateAvatarUrl: candidates.avatarUrl,
       candidateGithubUrl: candidates.githubUrl,
-      source: applications.source,
+      source: shownSourceSql(),
       status: applications.status,
       appliedAt: applications.appliedAt,
       createdAt: applications.createdAt,

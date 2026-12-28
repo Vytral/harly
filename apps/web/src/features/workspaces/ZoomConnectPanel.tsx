@@ -6,6 +6,7 @@ import { providerStatusLabel, providerStatusTone } from "@/features/integrations
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -56,13 +57,15 @@ export function ZoomConnectPanel({
   // Show the credentials form up-front only when nothing is configured yet.
   const [open, setOpen] = useState(!config.configured && !isConnected);
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const installUrl = `/api/integrations/zoom/install?ws=${workspaceId}`;
 
   const statusTone = providerStatusTone(health, isConnected ? "success" : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected ? t("connected") : t("notConnected"));
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("zoom"))) return;
     startDisconnect(async () => {
       const result = await uninstallZoom();
       if (!result.success) {
