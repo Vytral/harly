@@ -106,8 +106,9 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
     expect(await runs(good)).toHaveLength(1);
     expect(await pending(good)).toHaveLength(0);
 
-    // The failed ones now wait; the one that did not fit goes next.
-    await dispatchWorkflowEventsFromOutbox(100);
+    // The failed ones now wait, and the one that did not fit goes next. The
+    // batch is large because other suites leave events in the same database.
+    await dispatchWorkflowEventsFromOutbox(10_000);
     const left = await pending(bad);
     expect(left).toHaveLength(100);
     expect(left.every((row) => row.attempts === 1)).toBe(true);
@@ -126,7 +127,7 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
 
     await dispatchWorkflowEventsFromOutbox(100);
     expect(await runs(good)).toHaveLength(1);
-    await dispatchWorkflowEventsFromOutbox(100);
+    await dispatchWorkflowEventsFromOutbox(10_000);
     expect(await pending(bad)).toEqual([]);
     expect(await runs(bad)).toEqual([{ status: "failed", error: PARENT_RUN_MISSING }]);
   });
