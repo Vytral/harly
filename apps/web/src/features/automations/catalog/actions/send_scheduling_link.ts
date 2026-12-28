@@ -82,7 +82,8 @@ export default defineAction<z.infer<typeof sendSchedulingLinkSchema>>({
     try {
       const { invitation, created } = await createInvitation(
         { workspaceId: ctx.workspaceId, actorUserId: ctx.actorUserId },
-        { applicationId: application.id, templateId: input.templateId, id: invitationId, automationRunId: ctx.runId },
+        { applicationId: application.id, templateId: input.templateId },
+        { id: invitationId, automationRunId: ctx.runId },
       );
       const own = invitation.id === invitationId;
       return {

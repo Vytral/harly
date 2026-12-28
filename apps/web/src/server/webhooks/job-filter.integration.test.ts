@@ -2,9 +2,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { db, importRuns, offers, tasks } from "@harly/db";
+import { db, domainEventOutbox, importRuns, offers, tasks } from "@harly/db";
 
 import { createInterviewFixture, type InterviewFixture } from "@/features/interviews/test-fixture";
+import { deleteTaskForApi } from "@/features/tasks/service";
 import { runPipelineIntegration } from "@/test-support/pipeline-fixture";
 
 import { endpointWants, jobOfEvent } from "./filters";
@@ -56,5 +57,21 @@ describe.skipIf(!runPipelineIntegration)("job filters of webhook endpoints", () 
     await db.delete(offers).where(eq(offers.id, offer!.id));
     // The record is gone: its job cannot be told, so a limited endpoint gets nothing.
     expect(await reaches("offer.approval_decided", { offer: { id: offer!.id } }, fx.jobId)).toBe(false);
+  });
+
+  it("finds the job of a deleted task", async () => {
+    const [task] = await db
+      .insert(tasks)
+      .values({ workspaceId: fx.workspaceId, title: "T", ownerId: fx.userId, createdById: fx.userId, jobId: fx.jobId })
+      .returning({ id: tasks.id });
+    await deleteTaskForApi({ workspaceId: fx.workspaceId, actorId: fx.userId, taskId: task!.id });
+    const [event] = await db.select().from(domainEventOutbox).where(eq(domainEventOutbox.aggregateId, task!.id));
+    const data = event!.payload as Record<string, unknown>;
+    expect(data).toMatchObject({ task: { id: task!.id, jobId: fx.jobId } });
+    // Also an event stored by an older release, which only carried the id.
+    for (const payload of [data, { task: { id: task!.id } }]) {
+      expect(await reaches("task.deleted", payload, fx.jobId)).toBe(true);
+      expect(await reaches("task.deleted", payload, elsewhere)).toBe(false);
+    }
   });
 });

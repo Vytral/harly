@@ -5223,7 +5223,9 @@
           "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
           "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
         },
-        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt."
+        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt.",
+        "parentMissing": "Niet uitgevoerd: de run waar dit vandaan kwam bestaat niet meer, dus de keten kan niet worden gecontroleerd.",
+        "chainLimit": "Niet uitgevoerd: automatiseringen die elkaar starten hebben de grens van 50 runs in één keten bereikt."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5935,6 +5937,14 @@
           "expired": {
             "what": "De uitvoering bleef langer dan drie dagen onafgerond, dus Harly heeft haar beëindigd zonder de rest te doen.",
             "fix": "Er is verder niets verzonden. Als je haar nog nodig hebt, probeer haar opnieuw."
+          },
+          "parentMissing": {
+            "what": "De run die deze gebeurtenis veroorzaakte bestaat niet meer.",
+            "fix": "Je hoeft niets te doen. Start de automatisering handmatig als dat nog nodig is."
+          },
+          "chainLimit": {
+            "what": "Automatiseringen bleven elkaar starten.",
+            "fix": "Controleer welke automatiseringen elkaar activeren en doorbreek de lus."
           }
         },
         "retry": {

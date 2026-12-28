@@ -39,6 +39,9 @@ function useNotice(detail: RunDetail): string | null {
     RUN_EXPIRED: "runExpired",
     // Kept in sync with `create-run.ts`, which is server-only.
     OCCURRENCE_GONE: "occurrenceGone",
+    // Kept in sync with `refusals.ts`.
+    PARENT_RUN_MISSING: "parentMissing",
+    CHAIN_RUN_LIMIT: "chainLimit",
     // Kept in sync with `runtime/wait-until.ts`.
     WAIT_DATE_INVALID: "waitDateInvalid",
     WAIT_DATE_TOO_FAR: "waitDateTooFar",

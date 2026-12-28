@@ -9,8 +9,12 @@ import {
   webhookEndpoints,
 } from "@harly/db";
 
+import { createLogger } from "@/lib/logger";
+
 import { buildWebhookEnvelope, WEBHOOK_EVENTS, type WebhookEvent } from "./events";
 import { endpointWants, jobOfEvent } from "./filters";
+
+const log = createLogger("webhooks");
 
 /**
  * Webhook durability. `emitWebhookEvent` inserts the delivery rows after the
@@ -98,6 +102,8 @@ export async function recoverWebhookDeliveries(
   while (created < batchSize && skipped < 25 * batchSize) {
   const missing = await missingAfter(skipped);
   for (const row of missing) {
+    // One event that cannot be rebuilt must not stop the ones behind it.
+    try {
     const data = {
       ...(row.payload as Record<string, unknown>),
       eventId: row.eventId,
@@ -146,6 +152,10 @@ export async function recoverWebhookDeliveries(
       return true;
     });
     if (inserted) created += 1;
+    } catch (error) {
+      skipped += 1;
+      log.error(error, "[webhooks] a delivery could not be rebuilt", { eventId: row.eventId });
+    }
   }
   if (missing.length < batchSize) break;
   }

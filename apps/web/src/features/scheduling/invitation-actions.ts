@@ -1,5 +1,7 @@
 "use server";
 
+import { z } from "zod";
+
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -13,6 +15,7 @@ import {
   resendInvitation,
   revokeInvitation,
   updateInvitation,
+  type CreateInvitationInput,
 } from "./invitations";
 import { listTemplates } from "./templates";
 
@@ -27,9 +30,27 @@ async function run<T>(work: (ctx: SchedulingContext) => Promise<T>): Promise<Sch
   }
 }
 
-export async function createInvitationAction(input: Parameters<typeof createInvitation>[1]) {
+// A server action takes whatever its caller sends: only these fields reach the service.
+const offerSchema = {
+  rules: z.unknown(),
+  offeredSlots: z.array(z.strictObject({ start: z.string(), end: z.string() })).max(100).nullish(),
+  holdSlots: z.boolean().optional(),
+  sendEmail: z.boolean().optional(),
+};
+const createSchema = z.strictObject({
+  ...offerSchema,
+  applicationId: z.string().min(1).max(100),
+  templateId: z.string().max(100).nullish(),
+});
+const updateSchema = z.strictObject(offerSchema);
+
+const refused = { ok: false as const, error: "invalid" as const };
+
+export async function createInvitationAction(input: CreateInvitationInput) {
   assertNotDemo();
-  return run((ctx) => createInvitation(ctx, input));
+  const parsed = createSchema.safeParse(input);
+  if (!parsed.success) return refused;
+  return run((ctx) => createInvitation(ctx, parsed.data));
 }
 
 export async function updateInvitationAction(
@@ -37,7 +58,9 @@ export async function updateInvitationAction(
   input: Parameters<typeof updateInvitation>[2],
 ) {
   assertNotDemo();
-  return run((ctx) => updateInvitation(ctx, invitationId, input));
+  const parsed = updateSchema.safeParse(input);
+  if (!parsed.success) return refused;
+  return run((ctx) => updateInvitation(ctx, invitationId, parsed.data));
 }
 
 export async function resendInvitationAction(invitationId: string) {
