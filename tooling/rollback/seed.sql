@@ -161,9 +161,15 @@ insert into webhook_endpoints (id, workspace_id, url, events, secret_ciphertext,
 -- REC: the held rejection as the review session records it (portal masking reads this).
 insert into activity_events (workspace_id, entity_type, entity_id, type, metadata) values
   ('rb-ws', 'application', '70000000-0000-4000-8000-000000000203', 'application.rejected',
-   jsonb_build_object('candidateNoticeAt', now() + interval '1 hour', 'emailEventId', 'rb-held-event',
+   jsonb_build_object('candidateNoticeAt', now() + interval '1 hour', 'emailEventId', '70000000-0000-4000-8000-000000000b01',
+                      'candidateStageId', '70000000-0000-4000-8000-000000000012',
                       'previousUpdatedAt', now() - interval '1 day'));
-update email_outbox set dedupe_key = 'pipeline:rb-held-event' where id = '70000000-0000-4000-8000-000000000701';
+update email_outbox set dedupe_key = 'pipeline:70000000-0000-4000-8000-000000000b01' where id = '70000000-0000-4000-8000-000000000701';
+-- The step they were in was merged into Interview and archived while the rejection waits.
+insert into job_stages (id, workspace_id, job_id, name, "order", kind, archived_at)
+  values ('70000000-0000-4000-8000-000000000015', 'rb-ws', '70000000-0000-4000-8000-000000000001', 'Old screening', 4, 'screening', now());
+insert into application_stage_history (id, workspace_id, application_id, from_stage_id, to_stage_id, moved_by_id)
+  values ('70000000-0000-4000-8000-000000000b01', 'rb-ws', '70000000-0000-4000-8000-000000000203', '70000000-0000-4000-8000-000000000015', '70000000-0000-4000-8000-000000000014', 'rb-owner');
 
 -- COM-7: a digest claimed for delivery (held with its email) and one still waiting.
 insert into team_email_queue (workspace_id, user_id, category, type, candidate_id, mode, due_at, dedupe_key, outbox_id) values
@@ -230,3 +236,16 @@ insert into document_associations (workspace_id, document_id, target_type, targe
   values ('rb-ws', '70000000-0000-4000-8000-000000000a12', 'offer', '70000000-0000-4000-8000-000000000a11');
 insert into integration_health (workspace_id, integration, state, last_error)
   values ('rb-ws', 'email', 'needs_reconnect', 'The email provider answered HTTP 401');
+
+-- 0182 to 0184: a hold released with retention resumed (with and without its
+-- document), the two new reasons for not running, the calendar choice and job alerts.
+insert into document_legal_holds (workspace_id, document_id, reason, placed_by_id, released_by_id, released_at, release_reason, retention_resumed_at, retention_resumed_by_id)
+  select 'rb-ws', d, 'synthetic', 'rb-owner', 'rb-owner', now(), 'done', now(), 'rb-owner'
+  from (values ('70000000-0000-4000-8000-000000000a12'::uuid), (null::uuid)) v(d);
+insert into workflow_trigger_log (workspace_id, workflow_id, trigger_event, reason, occurred_on)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000507', 'application.stage_changed', 'workspace_paused', current_date),
+         ('rb-ws', '70000000-0000-4000-8000-000000000507', 'application.stage_changed', 'before_activation', current_date);
+update workspace_settings set calendar_writer = 'outlook_calendar', read_member_calendars = true, job_alerts_enabled = true
+  where organization_id = 'rb-ws';
+insert into job_alert_subscriptions (workspace_id, email, email_hash, sent_job_ids)
+  values ('rb-ws', 'scored@rollback.invalid-mail.test', 'h4', '["70000000-0000-4000-8000-000000000001"]');

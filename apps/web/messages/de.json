@@ -10994,6 +10994,7 @@
           "evaluation_jobs_held": "Zurückgehaltene Neubewertungen",
           "syncs_held": "Zurückgehaltene Kalendersynchronisierungen",
           "webhooks_off": "Deaktivierte Webhooks",
+          "held_steps_kept": "Zurückgehaltene Absagen behalten ihre Phase",
           "retention_paused": "Angehaltene Datenaufbewahrung",
           "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
           "integration_health_held": "Zurückgehaltene Integrationsstatus"

@@ -447,6 +447,26 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     });
   }
 
+  // 2b. A held rejection whose previous step was archived since: 0.7 shows the
+  // candidate the step they were moved to, 0.6 only reads the history and would
+  // show none.
+  const moved = await tx`
+    select h.id, s.id as stage_id
+    from activity_events a
+    join applications app on app.id = a.entity_id and app.status = 'rejected'
+    join application_stage_history h on h.workspace_id = a.workspace_id and h.id::text = a.metadata->>'emailEventId'
+    join job_stages s on s.workspace_id = a.workspace_id and s.id::text = a.metadata->>'candidateStageId'
+    left join email_outbox o on o.workspace_id = a.workspace_id and o.dedupe_key = 'pipeline:' || (a.metadata->>'emailEventId')
+    where a.entity_type = 'application' and a.type = 'application.rejected'
+      and h.from_stage_id is distinct from s.id
+      and o.status is distinct from 'sent'
+      and (o.status = 'cancelled' or (a.metadata->>'candidateNoticeAt')::timestamptz > now())`;
+  for (const history of moved) {
+    await change(tx, out, "held_steps_kept", "application_stage_history", "id", history.id, {
+      from_stage_id: history.stage_id,
+    });
+  }
+
   // 3. Queued email 0.6 would mark failed and never send.
   await hold(tx, out, "emails_held", "email_outbox", rowsOf(await tx`
     select to_jsonb(t) as row from email_outbox t
