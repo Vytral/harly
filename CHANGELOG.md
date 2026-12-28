@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **A notice when an interviewer can no longer attend.** The hiring team and the administrators are told about upcoming interviews whose interviewer was removed, deactivated or suspended. After upgrading, this includes interviews already scheduled.
+- A documentation page for administrators on the data that scheduling keeps, for how long and where it goes.
 - The confirmation email and the message after applying say how soon to expect an answer, where you set a response time.
 - **Withdraw from the confirmation email.** Where candidate withdrawal is on, the email that confirms an application links to a page to withdraw it, with or without the portal.
 - **Candidates can choose their language** in the portal and on the pages opened from a personal link. Emails to them follow the choice; the dashboard language is not affected.
@@ -148,6 +150,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **Deactivating a member deletes their private calendar feed, busy times and reserved times;** a reactivated member adds the feed again. Suspending a member keeps the feed.
+- **What candidates wrote on expired or withdrawn interview invitations, and their time zone, is deleted after 90 days.** The first run after upgrading deletes the older ones.
+- The file a candidate downloads from the portal includes their answers about interviews: confirmations and requests for another time.
+- Two candidates with interviews at the same time cannot be merged until one of the interviews is moved or cancelled.
 - **Automation runs of the old builder left unfinished for more than three days end without acting,** and are listed in Needs attention, where you can run them again. Earlier versions could leave such runs behind for months; upgrading does not send their old messages.
 - The report-only Content-Security-Policy lists where pictures may come from, according to your storage settings. It blocks nothing.
 - Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
@@ -242,6 +248,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Merging or restoring a candidate no longer leaves interview links or reserved times that conflict with their other interviews.
 - The Documents page loads 50 documents at a time and filters on the server. With very large libraries it could exhaust the memory of the app.
 - Signing in with a password opens the page once. It could start opening before your workspace was chosen, and then load again.
 - An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
