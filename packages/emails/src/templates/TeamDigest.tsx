@@ -49,6 +49,7 @@ const TYPES = new Set([
   "candidate_response_overdue",
   "candidate_resume_updated",
   "candidate_withdrew",
+  "candidate_request",
   "email_received",
   "evaluation_completed",
   "evaluation_run_completed",

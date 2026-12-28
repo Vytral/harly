@@ -293,6 +293,21 @@
       "heading": "Terminez votre candidature",
       "body": "Quelqu’un, sans doute vous, a enregistré un brouillon de candidature pour {job} chez {company}. Le lien fonctionne une fois. Nous conservons le brouillon jusqu’au {date}, puis nous le supprimons. Rien n’a été envoyé à l’entreprise. Si ce n’était pas vous, ignorez cet e-mail.",
       "button": "Continuer la candidature"
+    },
+    "offerReply": {
+      "subject": "Réponse à propos de votre offre pour {job}",
+      "heading": "L’équipe a répondu",
+      "body": "{company} a répondu à votre question sur votre offre pour {job}."
+    },
+    "offerDeclined": {
+      "subject": "Réponse à propos de votre offre pour {job}",
+      "heading": "L’équipe a répondu à votre demande",
+      "body": "{company} n’a pas pu donner suite à votre demande concernant votre offre pour {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Votre offre pour {job} est confirmée",
+      "heading": "Votre acceptation est confirmée",
+      "body": "{company} a confirmé que vous acceptez l’offre pour {job}. L’équipe vous contactera pour la suite."
     }
   },
   "teamDigest": {
@@ -389,7 +404,8 @@
       "interview_calendar_unreadable": "Flux d’agenda illisible",
       "update": "Nouveauté",
       "automation_team_notice": "Message d’une automatisation",
-      "integration_needs_reconnect": "Une intégration demande votre attention"
+      "integration_needs_reconnect": "Une intégration demande votre attention",
+      "candidate_request": "Demande à propos de son offre"
     }
   },
   "interviewInvitationReminder": {

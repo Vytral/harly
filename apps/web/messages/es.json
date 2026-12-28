@@ -1264,7 +1264,8 @@
         "stalled": "{count, plural, one {persona estancada, sin seguimiento} other {personas estancadas, sin seguimiento}}",
         "offerApprovals": "{count, plural, one {oferta por aprobar} other {ofertas por aprobar}}",
         "jobApprovals": "{count, plural, one {puesto por aprobar} other {puestos por aprobar}}",
-        "tasks": "{count, plural, one {tarea pendiente} other {tareas pendientes}}"
+        "tasks": "{count, plural, one {tarea pendiente} other {tareas pendientes}}",
+        "offerRequests": "{count, plural, one {oferta con una solicitud del candidato} other {ofertas con solicitudes del candidato}}"
       },
       "actions": {
         "review": "Revisar",
@@ -1276,7 +1277,8 @@
         "stalled": "Abrir",
         "offerApprovals": "Aprobar",
         "jobApprovals": "Aprobar",
-        "tasks": "Ver"
+        "tasks": "Ver",
+        "offerRequests": "Responder"
       },
       "today": {
         "title": "Tus entrevistas de hoy",
@@ -1542,6 +1544,47 @@
       "whenHeading": "Cuándo tendrás noticias",
       "expectBy": "{company} suele responder en un plazo de {days, plural, one {# día} other {# días}}. Espera noticias como muy tarde el {date}.",
       "stillOpen": "Tu candidatura sigue abierta. Cualquier novedad aparecerá en esta página."
+    },
+    "offerRequests": {
+      "askQuestion": "Hacer una pregunta",
+      "askTime": "Pedir más tiempo",
+      "accept": "Quiero aceptar",
+      "acceptHint": "Para aceptar, avisa al equipo. Ellos lo confirman.",
+      "questionTitle": "Pregunta sobre tu oferta",
+      "questionDescription": "El equipo de selección lee tu pregunta y responde aquí y por correo.",
+      "questionLabel": "Tu pregunta",
+      "timeTitle": "Pide más tiempo para responder",
+      "timeDescription": "La fecha límite no cambia hasta que el equipo acepte.",
+      "dayLabel": "Nueva fecha que pides",
+      "dayHelp": "Entre el {min} y el {max}.",
+      "reasonLabel": "Motivo (opcional)",
+      "acceptTitle": "Avisa al equipo de que quieres aceptar",
+      "acceptDescription": "Esto no es una firma ni un contrato. Sirve para decir al equipo que quieres aceptar. La oferta solo cuenta como aceptada cuando ellos la confirman.",
+      "nameLabel": "Tu nombre completo",
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "cancel": "Cancelar",
+      "sent": "Enviado al equipo de selección",
+      "listLabel": "Tus solicitudes sobre esta oferta",
+      "kind": {
+        "deadline_extension": "Más tiempo hasta el {date}",
+        "offer_counter": "Tu pregunta",
+        "offer_accept_intent": "Has dicho que quieres aceptar"
+      },
+      "state": {
+        "open": "El equipo aún no ha respondido.",
+        "openDeadline": "El equipo aún no ha respondido. La fecha límite sigue siendo el {date}.",
+        "approved": {
+          "deadline_extension": "Concedido. Tu oferta muestra la nueva fecha límite.",
+          "offer_counter": "El equipo ha respondido.",
+          "offer_accept_intent": "El equipo ha confirmado tu aceptación."
+        },
+        "declined": "El equipo no ha podido aceptarlo.",
+        "closed": "Cerrada. Ya no necesita respuesta."
+      },
+      "answerLabel": "Del equipo",
+      "expiredAskBody": "La fecha límite ha pasado. Puedes pedir una nueva al equipo.",
+      "sendFailed": "No se ha podido enviar. Inténtalo de nuevo."
     }
   },
   "accessTwoFactor": {
@@ -8951,7 +8994,8 @@
           "withdrawn": "Retiradas",
           "all": "Todas",
           "label": "Vistas de ofertas",
-          "toApprove": "Esperan mi aprobación"
+          "toApprove": "Esperan mi aprobación",
+          "requests": "Solicitudes de candidatos"
         },
         "job": "Puesto",
         "owner": "Responsable",
@@ -9005,6 +9049,35 @@
           "waiting": "Esperando al aprobador"
         },
         "emptyFilteredDescription": "Prueba otra vista o quita los filtros de puesto y responsable."
+      },
+      "requests": {
+        "title": "Solicitudes del candidato",
+        "kind": {
+          "deadline_extension": "Pide más tiempo, hasta el {date}",
+          "offer_counter": "Pregunta sobre la oferta",
+          "offer_accept_intent": "Quiere aceptar"
+        },
+        "typedName": "Nombre que escribió: {name}",
+        "status": {
+          "open": "Pendiente",
+          "approved": "Respondida",
+          "declined": "Rechazada",
+          "closed": "Cerrada"
+        },
+        "decidedBy": "Por {name}",
+        "rejectionPending": "Esta candidatura está rechazada y el candidato aún no lo sabe. Puedes responder o rechazar la solicitud; no puedes ampliar el plazo ni confirmar.",
+        "grant": "Dar más tiempo",
+        "reply": "Responder",
+        "confirm": "Confirmar aceptación",
+        "refuse": "Rechazar",
+        "grantDescription": "La fecha límite pasa al día que elijas (hora del espacio de trabajo). Se avisa al candidato.",
+        "replyDescription": "El candidato lee tu mensaje en el portal y lo recibe por correo.",
+        "confirmDescription": "Esto registra la oferta como aceptada y contrata al candidato, igual que «Marcar como aceptada».",
+        "dayLabel": "Nueva fecha límite",
+        "messageLabel": "Mensaje para el candidato",
+        "messageOptional": "Mensaje para el candidato (opcional)",
+        "cancel": "Cancelar",
+        "done": "Respuesta enviada"
       }
     },
     "people": {
@@ -10816,7 +10889,7 @@
         "showTeamDescription": "Muestra a los candidatos los nombres, cargos y fotos de perfil de los miembros de tu espacio de trabajo. Desactivado de forma predeterminada por privacidad.",
         "noSignInMethods": "Ninguno",
         "messagesTitle": "Preguntas al equipo",
-        "messagesDescription": "Los candidatos pueden escribirte desde su postulación y leer allí las respuestas. Si el envío de correo está configurado, las respuestas también se envían por correo.",
+        "messagesDescription": "Los candidatos pueden escribirte desde su postulación y leer allí las respuestas. Si el envío de correo está configurado, las respuestas también se envían por correo. También pueden preguntar por una oferta, pedir más tiempo y, sin firma electrónica, decir que quieren aceptar.",
         "responseDaysTitle": "Plazo de respuesta por defecto (días)",
         "responseDaysDescription": "Se indica a los candidatos que esperen noticias en este plazo, salvo que una etapa fije el suyo. Déjalo vacío para no prometer nada.",
         "responseDaysSaved": "Plazo de respuesta guardado",
@@ -15889,7 +15962,9 @@
         "interviewMovedByCandidate": "El candidato cambió la entrevista",
         "interviewCanceledByCandidate": "El candidato canceló la entrevista",
         "interviewMovedFromTo": "De {from} a {to}",
-        "interviewEffectsFailed": "No se pudo completar la reserva"
+        "interviewEffectsFailed": "No se pudo completar la reserva",
+        "offerRequestCreated": "El candidato preguntó por la oferta",
+        "offerRequestAnswered": "Solicitud sobre la oferta respondida"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -16271,7 +16346,8 @@
         "interviewInvitation": "Invitación para reservar",
         "interviewReminder": "Recordatorio de entrevista",
         "interviewLinkReady": "Enlace de entrevista listo",
-        "interviewTimesNeeded": "Faltan horarios"
+        "interviewTimesNeeded": "Faltan horarios",
+        "offerRequestAnswered": "Respuesta sobre una oferta"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -16918,6 +16994,18 @@
       "integrationFailing": {
         "title": "{integration, select, email {Envío de correo} mailbox {Buzón} ai {Proveedor de IA} captcha {Protección contra bots} other {{name}}} está fallando",
         "body": "Los últimos intentos de Harly no funcionaron. Mira en Ajustes qué hacer."
+      },
+      "candidateAskedForTime": {
+        "title": "{name} ha pedido más tiempo",
+        "body": "Oferta: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} tiene una pregunta sobre su oferta",
+        "body": "Oferta: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} quiere aceptar la oferta",
+        "body": "Confírmalo en la oferta: {offerTitle}"
       }
     },
     "onboarding": {
@@ -17044,6 +17132,10 @@
       "messageReceived": {
         "title": "Nuevo mensaje de {company}",
         "body": "Abre tu candidatura para leerlo."
+      },
+      "offerRequestAnswered": {
+        "title": "El equipo ha respondido sobre tu oferta",
+        "body": "Abre tu candidatura para leer la respuesta sobre {offerTitle}."
       }
     },
     "enums": {
@@ -18180,6 +18272,15 @@
         "confirm_invalid": "Este enlace ya no es válido.",
         "confirm_unavailable": "Esta dirección no se puede usar en tu cuenta.",
         "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar."
+      },
+      "offerRequests": {
+        "sessionExpired": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
+        "invalid": "Revisa lo que has escrito e inténtalo de nuevo.",
+        "failed": "No se ha podido enviar tu solicitud. Inténtalo de nuevo.",
+        "unavailable": "Esto no está disponible para esta oferta.",
+        "changed": "Tu oferta ha cambiado. Recarga la página para ver cómo está.",
+        "date": "Elige una fecha dentro del intervalo indicado.",
+        "rate_limited": "Has enviado varias solicitudes hoy. Inténtalo mañana."
       }
     },
     "applications": {
@@ -18440,6 +18541,20 @@
         "templateNotFound": "Esa plantilla de carta de oferta no está disponible.",
         "supersedesInvalid": "Elige una oferta rechazada, vencida o retirada de esta postulación para reemplazarla.",
         "providerNotRevoked": "Se retiró la oferta, pero todavía no se pudo cancelar la solicitud de firma en DocuSeal. Seguiremos intentándolo; una firma tardía se ignorará."
+      },
+      "requests": {
+        "invalid": "Revisa la respuesta e inténtalo de nuevo.",
+        "forbidden": "No tienes permiso para responder a esta solicitud.",
+        "notFound": "No se ha encontrado la solicitud.",
+        "notOpen": "Esta solicitud ya no está pendiente. Recarga para ver cómo está.",
+        "busy": "Otra persona está respondiendo a esta solicitud.",
+        "rejectionPending": "Esta candidatura está rechazada, así que no se puede ampliar ni confirmar.",
+        "messageRequired": "Escribe un mensaje para el candidato.",
+        "dateRequired": "Elige la nueva fecha límite.",
+        "signed": "El candidato ya ha firmado esta oferta.",
+        "signingUnavailable": "No se ha podido comprobar el estado de la firma. Inténtalo de nuevo.",
+        "expired": "La fecha límite ha pasado. Amplíala primero.",
+        "refused": "La oferta no admite esta respuesta. Recarga y revisa la oferta."
       }
     },
     "pool": {
