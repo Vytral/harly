@@ -4743,12 +4743,6 @@
         "selfHostNote": "Dit zijn voorbeeldrecepten. In de demo wordt niets uitgevoerd en is bewerken uitgeschakeld. <link>Host Harly zelf</link> om je eigen recepten te bouwen.",
         "opensInNewTab": "(opent in een nieuw tabblad)",
         "sampleAutomations": "Voorbeeldautomatiseringen",
-        "sampleSummaries": {
-          "applyToSlack": "Wanneer een kandidaat solliciteert, plaatst Harly een bericht met de naam en functie in het teamkanaal.",
-          "phoneScreenTask": "Wanneer een kandidaat naar de fase Telefonische screening gaat, maak je een taak aan voor de recruiter om het gesprek in te plannen.",
-          "interviewPrepTask": "Wanneer een interview is ingepland, maak je een voorbereidingstaak aan zodat de interviewer eerst het profiel bekijkt.",
-          "tagVip": "Wanneer een kandidaat solliciteert met een matchscore van 80 of hoger, krijgt die de tag high-fit en wordt het team op de hoogte gebracht."
-        },
         "lastRunAt": {
           "minutesAgo": "12 min geleden",
           "hourAgo": "1 uur geleden",
@@ -4759,8 +4753,8 @@
         "on": "Aan",
         "paused": "Gepauzeerd",
         "actionCount": "{count, plural, one {# actie} other {# acties}}",
-        "starterRecipes": "Startrecepten",
-        "starterRecipesHint": "Elke werkruimte bevat deze. In je eigen installatie kun je ervan uitgaan en elke stap aanpassen."
+        "starterRecipes": "Recepten",
+        "starterRecipesHint": "Een paar recepten van je eigen installatie: beantwoord enkele vragen en krijg een concept."
       },
       "AutomationsManager": {
         "title": "Automatiseringen",
@@ -6149,7 +6143,8 @@
           "candidateUnavailable": "Die kandidaat is niet beschikbaar.",
           "invalidMoment": "Kies een geldige datum en tijd.",
           "failed": "Dit is niet gelukt. Probeer het opnieuw."
-        }
+        },
+        "noJob": "(geen vacature)"
       },
       "portability": {
         "actions": "Meer acties voor {name}",
@@ -16471,48 +16466,6 @@
           "end": {
             "label": "Einde",
             "blurb": "Beëindig dit pad."
-          }
-        }
-      },
-      "templates": {
-        "categories": {
-          "pipeline": "Pijplijn",
-          "notification": "Melding",
-          "triage": "Triage",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Chat melden bij nieuwe sollicitatie",
-            "description": "Plaats elke keer dat een kandidaat solliciteert een bericht in je Slack- of Discord-kanaal."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Sollicitanten met een lage match markeren voor beoordeling",
-            "description": "Als iemand met een lage AI-score op een juniorfunctie solliciteert, krijgt die persoon een tag en wordt er een beoordelingstaak aangemaakt."
-          },
-          "screeningTaskOnStage": {
-            "name": "Screeningstaak maken bij faseverandering",
-            "description": "Wanneer een sollicitatie naar een screeningfase gaat, maak je een screeningstaak aan."
-          },
-          "tagVipCandidates": {
-            "name": "Sterk passende kandidaten taggen",
-            "description": "Wanneer een kandidaat solliciteert met een AI-score boven 80, tag je de kandidaat als vip."
-          },
-          "noteOnReject": {
-            "name": "Notitie loggen bij afwijzing",
-            "description": "Wanneer een kandidaat wordt afgewezen, voeg je een interne notitie toe voor het team."
-          },
-          "interviewPrepTask": {
-            "name": "Voorbereidingstaak bij ingepland gesprek",
-            "description": "Wanneer een gesprek is ingepland, maak je een voorbereidingstaak aan voor de interviewer."
-          },
-          "notifyHire": {
-            "name": "Aangenomen kandidaten vieren in chat",
-            "description": "Wanneer een kandidaat is aangenomen, plaats je een bericht in het teamkanaal."
-          },
-          "tagNewCandidate": {
-            "name": "Nieuwe kandidaten taggen op bron",
-            "description": "Wanneer een kandidaat is aangemaakt, tag je de kandidaat met de bron om later op te filteren."
           }
         }
       },

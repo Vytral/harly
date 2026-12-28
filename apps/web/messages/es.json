@@ -4743,12 +4743,6 @@
         "selfHostNote": "Estas son recetas de ejemplo. En la demo, nada se ejecuta y la edición está desactivada. <link>Aloja tu propia instancia de Harly</link> para crear las tuyas.",
         "opensInNewTab": "(se abre en una pestaña nueva)",
         "sampleAutomations": "Automatizaciones de ejemplo",
-        "sampleSummaries": {
-          "applyToSlack": "Cuando un candidato se postula, publica un mensaje en el canal del equipo con su nombre y el puesto.",
-          "phoneScreenTask": "Cuando un candidato pasa a Entrevista telefónica, crea una tarea para que el reclutador agende la llamada.",
-          "interviewPrepTask": "Cuando se programa una entrevista, crea una tarea de preparación para que el entrevistador revise antes el perfil.",
-          "tagVip": "Cuando un candidato se postula con una puntuación de coincidencia de 80 o más, etiquétalo como perfil de alto encaje y avisa al equipo."
-        },
         "lastRunAt": {
           "minutesAgo": "hace 12 min",
           "hourAgo": "hace 1 hora",
@@ -4759,8 +4753,8 @@
         "on": "Activa",
         "paused": "Pausada",
         "actionCount": "{count, plural, one {# acción} other {# acciones}}",
-        "starterRecipes": "Recetas iniciales",
-        "starterRecipesHint": "Cada espacio de trabajo incluye estas recetas. En tu instalación, puedes partir de una y ajustar cada paso."
+        "starterRecipes": "Recetas",
+        "starterRecipesHint": "Algunas de las recetas de tu propia instalación: responde unas preguntas y obtén un borrador."
       },
       "AutomationsManager": {
         "title": "Automatizaciones",
@@ -6149,7 +6143,8 @@
           "candidateUnavailable": "Ese candidato no está disponible.",
           "invalidMoment": "Elige una fecha y hora válidas.",
           "failed": "No se pudo completar. Inténtalo de nuevo."
-        }
+        },
+        "noJob": "(sin oferta)"
       },
       "portability": {
         "actions": "Más acciones para {name}",
@@ -16471,48 +16466,6 @@
           "end": {
             "label": "Fin",
             "blurb": "Termina este camino."
-          }
-        }
-      },
-      "templates": {
-        "categories": {
-          "pipeline": "Proceso",
-          "notification": "Notificación",
-          "triage": "Clasificación",
-          "onboarding": "Incorporación"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notificar en Slack al recibir una postulación",
-            "description": "Publica en tu canal de Slack o Discord cada vez que un candidato se postule."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Marcar postulaciones de baja coincidencia para revisión",
-            "description": "Cuando alguien postula a un puesto junior con una puntuación de IA baja, se le añade una etiqueta y se crea una tarea de revisión."
-          },
-          "screeningTaskOnStage": {
-            "name": "Crear tarea de preselección al cambiar de etapa",
-            "description": "Cuando una postulación pasa a una etapa de preselección, crea una tarea de preselección."
-          },
-          "tagVipCandidates": {
-            "name": "Etiquetar candidatos con buen encaje",
-            "description": "Cuando un candidato se postula con una puntuación de IA superior a 80, etiquétalo como vip."
-          },
-          "noteOnReject": {
-            "name": "Registrar una nota al rechazar",
-            "description": "Cuando se rechaza a un candidato, añade una nota interna para el equipo."
-          },
-          "interviewPrepTask": {
-            "name": "Tarea de preparación al programar una entrevista",
-            "description": "Cuando se programa una entrevista, crea una tarea de preparación para el entrevistador."
-          },
-          "notifyHire": {
-            "name": "Celebrar contrataciones en el chat",
-            "description": "Cuando se contrata a un candidato, publica un mensaje en el canal del equipo."
-          },
-          "tagNewCandidate": {
-            "name": "Etiquetar candidatos nuevos según su origen",
-            "description": "Cuando se crea un candidato, etiquétalo con su origen para filtrarlo después."
           }
         }
       },

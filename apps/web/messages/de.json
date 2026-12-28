@@ -4743,12 +4743,6 @@
         "selfHostNote": "Das sind Beispielautomatisierungen. In der Demo läuft nichts, und Bearbeiten ist deaktiviert. <link>Hoste Harly selbst</link>, um eigene zu erstellen.",
         "opensInNewTab": "(öffnet sich in einem neuen Tab)",
         "sampleAutomations": "Beispielautomatisierungen",
-        "sampleSummaries": {
-          "applyToSlack": "Wenn sich ein Kandidat bewirbt, wird eine Nachricht mit Name und Stelle im Team-Kanal gepostet.",
-          "phoneScreenTask": "Wenn ein Kandidat in die Phase Telefonscreening wechselt, wird für den Recruiter eine Aufgabe erstellt, um das Gespräch zu vereinbaren.",
-          "interviewPrepTask": "Wenn ein Vorstellungsgespräch geplant wird, entsteht eine Vorbereitungsaufgabe, damit der Interviewer das Profil zuerst durchsieht.",
-          "tagVip": "Wenn sich ein Kandidat mit einem Match-Score von 80 oder mehr bewirbt, bekommt er den Tag „High-Fit“ und das Team wird informiert."
-        },
         "lastRunAt": {
           "minutesAgo": "vor 12 Min.",
           "hourAgo": "vor 1 Stunde",
@@ -4759,8 +4753,8 @@
         "on": "An",
         "paused": "Pausiert",
         "actionCount": "{count, plural, one {# Aktion} other {# Aktionen}}",
-        "starterRecipes": "Startvorlagen",
-        "starterRecipesHint": "Jeder Arbeitsbereich enthält diese Vorlagen. In deiner eigenen Installation kannst du von einer ausgehen und jeden Schritt anpassen."
+        "starterRecipes": "Rezepte",
+        "starterRecipesHint": "Einige Rezepte deiner eigenen Installation: ein paar Fragen beantworten und einen Entwurf erhalten."
       },
       "AutomationsManager": {
         "title": "Automatisierungen",
@@ -6149,7 +6143,8 @@
           "candidateUnavailable": "Dieser Kandidat ist nicht verfügbar.",
           "invalidMoment": "Wähle ein gültiges Datum mit Uhrzeit.",
           "failed": "Das hat nicht geklappt. Versuche es noch einmal."
-        }
+        },
+        "noJob": "(keine Stelle)"
       },
       "portability": {
         "actions": "Weitere Aktionen für {name}",
@@ -16471,48 +16466,6 @@
           "end": {
             "label": "Ende",
             "blurb": "Diesen Pfad beenden."
-          }
-        }
-      },
-      "templates": {
-        "categories": {
-          "pipeline": "Pipeline",
-          "notification": "Benachrichtigung",
-          "triage": "Vorauswahl",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Chat bei neuer Bewerbung benachrichtigen",
-            "description": "Poste in deinem Slack- oder Discord-Kanal, sobald sich ein Kandidat bewirbt."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Bewerbungen mit geringer Übereinstimmung zur Prüfung markieren",
-            "description": "Wenn sich jemand mit niedriger KI-Bewertung auf eine Junior-Stelle bewirbt, wird ein Tag gesetzt und eine Prüfaufgabe erstellt."
-          },
-          "screeningTaskOnStage": {
-            "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
-            "description": "Wenn eine Bewerbung in eine Screening-Phase verschoben wird, erstelle eine Screening-Aufgabe."
-          },
-          "tagVipCandidates": {
-            "name": "Passende Kandidaten taggen",
-            "description": "Bewirbt sich ein Kandidat mit einer KI-Bewertung über 80, erhält er das Tag „vip“."
-          },
-          "noteOnReject": {
-            "name": "Notiz bei Absage festhalten",
-            "description": "Wird ein Kandidat abgelehnt, füge eine interne Notiz für das Team hinzu."
-          },
-          "interviewPrepTask": {
-            "name": "Vorbereitungsaufgabe bei geplantem Vorstellungsgespräch",
-            "description": "Wird ein Vorstellungsgespräch geplant, erstelle eine Vorbereitungsaufgabe für die interviewende Person."
-          },
-          "notifyHire": {
-            "name": "Einstellungen im Chat feiern",
-            "description": "Wird ein Kandidat eingestellt, poste eine Nachricht im Team-Kanal."
-          },
-          "tagNewCandidate": {
-            "name": "Neue Kandidaten nach Quelle taggen",
-            "description": "Wird ein Kandidat angelegt, versieh ihn mit seiner Quelle, damit du später danach filtern kannst."
           }
         }
       },

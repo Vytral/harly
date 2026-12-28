@@ -4743,12 +4743,6 @@
         "selfHostNote": "These are sample recipes. In the demo, nothing runs and editing is off. <link>Self-host Harly</link> to build your own.",
         "opensInNewTab": "(opens in a new tab)",
         "sampleAutomations": "Sample automations",
-        "sampleSummaries": {
-          "applyToSlack": "When a candidate applies, post a message to the team channel with their name and the role.",
-          "phoneScreenTask": "When a candidate moves to Phone screen, create a task for the recruiter to book the call.",
-          "interviewPrepTask": "When an interview is scheduled, create a prep task so the interviewer reviews the profile first.",
-          "tagVip": "When a candidate applies with a match score of 80 or more, tag them as high-fit and tell the team."
-        },
         "lastRunAt": {
           "minutesAgo": "12 min ago",
           "hourAgo": "1 hour ago",
@@ -4759,8 +4753,8 @@
         "on": "On",
         "paused": "Paused",
         "actionCount": "{count, plural, one {# action} other {# actions}}",
-        "starterRecipes": "Starter recipes",
-        "starterRecipesHint": "Every workspace ships with these. On your own install, you can start from one and adjust each step."
+        "starterRecipes": "Recipes",
+        "starterRecipesHint": "A few of the recipes on your own install: answer a few questions and get a draft."
       },
       "AutomationsManager": {
         "title": "Automations",
@@ -6149,7 +6143,8 @@
           "candidateUnavailable": "That candidate is not available.",
           "invalidMoment": "Choose a valid date and time.",
           "failed": "This could not be done. Try again."
-        }
+        },
+        "noJob": "(no job)"
       },
       "portability": {
         "actions": "More actions for {name}",
@@ -16471,48 +16466,6 @@
           "end": {
             "label": "End",
             "blurb": "Finish this path."
-          }
-        }
-      },
-      "templates": {
-        "categories": {
-          "pipeline": "Pipeline",
-          "notification": "Notification",
-          "triage": "Triage",
-          "onboarding": "Onboarding"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notify chat on new application",
-            "description": "Post to your Slack or Discord channel every time a candidate applies."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Flag low-match applicants for review",
-            "description": "When a candidate applies for a junior job with a low AI score, tag them and create a review task."
-          },
-          "screeningTaskOnStage": {
-            "name": "Create screening task on stage change",
-            "description": "When an application moves to a screening stage, create a screening task."
-          },
-          "tagVipCandidates": {
-            "name": "Tag high-fit candidates",
-            "description": "When a candidate applies with an AI score above 80, tag them as vip."
-          },
-          "noteOnReject": {
-            "name": "Log a note on rejection",
-            "description": "When a candidate is rejected, add an internal note for the team."
-          },
-          "interviewPrepTask": {
-            "name": "Prep task on interview scheduled",
-            "description": "When an interview is scheduled, create a prep task for the interviewer."
-          },
-          "notifyHire": {
-            "name": "Celebrate hires in chat",
-            "description": "When a candidate is hired, post a message to the team channel."
-          },
-          "tagNewCandidate": {
-            "name": "Tag new candidates by source",
-            "description": "When a candidate is created, tag them with their source for later filtering."
           }
         }
       },

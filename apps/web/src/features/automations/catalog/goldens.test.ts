@@ -40,7 +40,7 @@ import {
   triggerMeta,
 } from "../builder/catalog";
 import { describeWorkflow } from "../builder/preview";
-import { WORKFLOW_TEMPLATES } from "../builder/templates";
+import { WORKFLOW_TEMPLATES } from "../__fixtures__/starter-templates";
 import { LEGACY_ORDER } from "./legacy-order";
 
 // The MCP tool module reaches the auth and database clients at import time.

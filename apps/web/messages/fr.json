@@ -4743,12 +4743,6 @@
         "selfHostNote": "Ce sont des scénarios d’exemple. Dans la démo, rien ne s’exécute et la modification est désactivée. <link>Auto-hébergez Harly</link> pour créer les vôtres.",
         "opensInNewTab": "(s’ouvre dans un nouvel onglet)",
         "sampleAutomations": "Exemples d’automatisations",
-        "sampleSummaries": {
-          "applyToSlack": "Quand un candidat postule, publier un message dans le canal de l’équipe avec son nom et le poste.",
-          "phoneScreenTask": "Quand un candidat passe à l’étape Entretien téléphonique, créer une tâche pour que le recruteur planifie l’appel.",
-          "interviewPrepTask": "Quand un entretien est planifié, créer une tâche de préparation pour que l’interviewer consulte d’abord le profil.",
-          "tagVip": "Quand un candidat postule avec un score de correspondance de 80 ou plus, lui ajouter le tag « profil idéal » et prévenir l’équipe."
-        },
         "lastRunAt": {
           "minutesAgo": "il y a 12 min",
           "hourAgo": "il y a 1 h",
@@ -4759,8 +4753,8 @@
         "on": "Activé",
         "paused": "En pause",
         "actionCount": "{count, plural, one {# action} other {# actions}}",
-        "starterRecipes": "Scénarios de démarrage",
-        "starterRecipesHint": "Chaque espace de travail les propose. Sur votre propre installation, vous pouvez partir de l’un d’eux et ajuster chaque étape."
+        "starterRecipes": "Recettes",
+        "starterRecipesHint": "Quelques recettes de votre propre installation : répondez à quelques questions et obtenez un brouillon."
       },
       "AutomationsManager": {
         "title": "Automatisations",
@@ -6149,7 +6143,8 @@
           "candidateUnavailable": "Ce candidat n’est pas disponible.",
           "invalidMoment": "Choisissez une date et une heure valides.",
           "failed": "L’opération a échoué. Réessayez."
-        }
+        },
+        "noJob": "(aucune offre)"
       },
       "portability": {
         "actions": "Autres actions pour {name}",
@@ -16471,48 +16466,6 @@
           "end": {
             "label": "Fin",
             "blurb": "Termine ce parcours."
-          }
-        }
-      },
-      "templates": {
-        "categories": {
-          "pipeline": "Pipeline",
-          "notification": "Notification",
-          "triage": "Tri",
-          "onboarding": "Intégration"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notifier le chat à chaque nouvelle candidature",
-            "description": "Publier dans votre canal Slack ou Discord à chaque candidature."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Signaler les candidatures peu adaptées pour examen",
-            "description": "Quand une personne postule à un poste junior avec un score IA faible, un tag est ajouté et une tâche d’examen est créée."
-          },
-          "screeningTaskOnStage": {
-            "name": "Créer une tâche de présélection au changement d’étape",
-            "description": "Quand une candidature passe à une étape de présélection, créer une tâche de présélection."
-          },
-          "tagVipCandidates": {
-            "name": "Taguer les candidats très adaptés",
-            "description": "Quand un candidat postule avec un score IA supérieur à 80, lui attribuer le tag vip."
-          },
-          "noteOnReject": {
-            "name": "Ajouter une note au refus",
-            "description": "Quand un candidat est refusé, ajouter une note interne pour l’équipe."
-          },
-          "interviewPrepTask": {
-            "name": "Tâche de préparation à la planification d’un entretien",
-            "description": "Quand un entretien est planifié, créer une tâche de préparation pour l’interviewer."
-          },
-          "notifyHire": {
-            "name": "Célébrer les recrutements dans le chat",
-            "description": "Quand un candidat est recruté, publier un message dans le canal de l’équipe."
-          },
-          "tagNewCandidate": {
-            "name": "Taguer les nouveaux candidats par source",
-            "description": "Quand un candidat est créé, lui attribuer un tag selon sa source pour filtrer plus tard."
           }
         }
       },
