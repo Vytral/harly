@@ -112,14 +112,16 @@ export const assistantLifecycle: CandidateLifecycle = {
         const byId = new Map(conversations.map((row) => [row.id, row]));
         return inOrder(
           ids,
-          messages.map(({ id, parts, ...message }) => ({
+          // What was said first: the review shows it without scrolling.
+          messages.map(({ id, parts, conversationId, ...message }) => ({
             id: String(id),
             fields: {
-              chat: byId.get(message.conversationId),
-              ...message,
               text: (Array.isArray(parts) ? (parts as unknown[]) : [])
                 .flatMap((part) => (part && typeof part === "object" && "text" in part ? [String(part.text)] : []))
                 .join("\n"),
+              ...message,
+              chat: byId.get(conversationId)?.title,
+              userId: byId.get(conversationId)?.userId,
             },
           })),
         );
