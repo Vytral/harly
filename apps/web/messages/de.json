@@ -16266,6 +16266,21 @@
             "label": "Kein Termin passt",
             "blurb": "Eine Person sagt, dass keine Zeit passt, oder es ist keine mehr frei.",
             "phrase": "andere Interviewzeiten nötig sind"
+          },
+          "candidateMessageReceived": {
+            "label": "Nachricht von Kandidat",
+            "blurb": "Eine Nachricht der Person geht ein. Automatische Antworten zählen nicht.",
+            "phrase": "eine Person eine Nachricht sendet"
+          },
+          "taskDue": {
+            "label": "Aufgabe oder Wiedervorlage fällig",
+            "blurb": "Eine Aufgabe oder Wiedervorlage wird fällig.",
+            "phrase": "eine Aufgabe oder Wiedervorlage fällig wird"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-Mail nicht zugestellt",
+            "blurb": "Eine E-Mail an die Person konnte nicht zugestellt werden. Höchstens einmal am Tag pro Person.",
+            "phrase": "eine E-Mail nicht zugestellt werden kann"
           }
         },
         "operators": {
@@ -17153,7 +17168,24 @@
         "interviewInvitationCreated": "Interview-Einladung versendet",
         "interviewInvitationBooked": "Interviewtermin gebucht",
         "interviewInvitationExpired": "Interview-Einladung abgelaufen",
-        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig"
+        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig",
+        "automationPaused": "Automatisierung pausiert",
+        "automationRunFailed": "Automatisierungslauf fehlgeschlagen",
+        "candidateMerged": "Kandidaten zusammengeführt",
+        "candidateMessageReceived": "Nachricht von Kandidat erhalten",
+        "candidateRequestCreated": "Anfrage eines Kandidaten erstellt",
+        "candidateRequestDecided": "Anfrage eines Kandidaten beantwortet",
+        "candidateResumeUpdated": "Lebenslauf aktualisiert",
+        "candidateTalentConsentChanged": "Talentpool-Einwilligung geändert",
+        "documentRequestCompleted": "Dokumentenanfrage abgeschlossen",
+        "emailDeliveryFailed": "E-Mail-Zustellung fehlgeschlagen",
+        "feedbackRequested": "Feedback angefragt",
+        "importCompleted": "Import abgeschlossen",
+        "importUndone": "Import rückgängig gemacht",
+        "integrationStateChanged": "Integrationsstatus geändert",
+        "jobApprovalDecided": "Stellenfreigabe entschieden",
+        "offerApprovalDecided": "Angebotsfreigabe entschieden",
+        "taskDue": "Aufgabe fällig"
       }
     },
     "esign": {
@@ -17935,7 +17967,24 @@
           "interviewInvitationCreated": "Eine Person wurde eingeladen, ein Interview zu buchen.",
           "interviewInvitationBooked": "Eine Person hat einen Termin gebucht.",
           "interviewInvitationExpired": "Eine Einladung ist ohne Buchung abgelaufen.",
-          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten."
+          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten.",
+          "automationPaused": "Eine Automatisierung wurde nach wiederholten Fehlern pausiert.",
+          "automationRunFailed": "Ein Lauf einer Automatisierung ist fehlgeschlagen.",
+          "candidateMerged": "Zwei Kandidatendatensätze wurden zu einem.",
+          "candidateMessageReceived": "Die Person hat eine Nachricht gesendet.",
+          "candidateRequestCreated": "Die Person hat etwas zu einem Angebot gefragt.",
+          "candidateRequestDecided": "Das Team hat eine Anfrage zu einem Angebot beantwortet.",
+          "candidateResumeUpdated": "Die Person hat ihren Lebenslauf ersetzt.",
+          "candidateTalentConsentChanged": "Die Person ist dem Talentpool beigetreten oder hat ihn verlassen.",
+          "documentRequestCompleted": "Alle angeforderten Dokumente wurden angenommen.",
+          "emailDeliveryFailed": "Eine E-Mail konnte nicht zugestellt werden.",
+          "feedbackRequested": "Jemand wurde um Feedback zu einer Bewerbung gebeten.",
+          "importCompleted": "Ein Import ist abgeschlossen.",
+          "importUndone": "Ein Import wurde rückgängig gemacht.",
+          "integrationStateChanged": "Ein verbundener Dienst funktioniert nicht mehr oder wieder.",
+          "jobApprovalDecided": "Eine Stelle wurde freigegeben oder zurückgegeben.",
+          "offerApprovalDecided": "Ein Angebot wurde freigegeben oder zurückgegeben.",
+          "taskDue": "Eine Aufgabe oder Wiedervorlage ist fällig."
         }
       }
     },

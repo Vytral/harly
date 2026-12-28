@@ -32,7 +32,7 @@ const GROUP_KEYS = [
 ] as const;
 
 /** Event prefixes that belong to another group. */
-const GROUP_ALIASES: Record<string, string> = { criteria: "evaluation", evaluation_run: "evaluation" };
+const GROUP_ALIASES: Record<string, string> = { criteria: "evaluation", evaluation_run: "evaluation", document_request: "document", feedback: "scorecard" };
 
 /** Catalog key under `eventDescriptions` for each known event name. */
 const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
@@ -76,6 +76,23 @@ const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
   "criteria.published": "criteriaPublished",
   "evaluation.reviewed": "evaluationReviewed",
   "evaluation_run.completed": "evaluationRunCompleted",
+  "automation.paused": "automationPaused",
+  "automation.run_failed": "automationRunFailed",
+  "candidate.merged": "candidateMerged",
+  "candidate.message_received": "candidateMessageReceived",
+  "candidate.request_created": "candidateRequestCreated",
+  "candidate.request_decided": "candidateRequestDecided",
+  "candidate.resume_updated": "candidateResumeUpdated",
+  "candidate.talent_consent_changed": "candidateTalentConsentChanged",
+  "document_request.completed": "documentRequestCompleted",
+  "email.delivery_failed": "emailDeliveryFailed",
+  "feedback.requested": "feedbackRequested",
+  "import.completed": "importCompleted",
+  "import.undone": "importUndone",
+  "integration.state_changed": "integrationStateChanged",
+  "job.approval_decided": "jobApprovalDecided",
+  "offer.approval_decided": "offerApprovalDecided",
+  "task.due": "taskDue",
 };
 
 /** Group a flat event list by its prefix (`application.created` -> Applications). */

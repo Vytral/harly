@@ -16266,6 +16266,21 @@
             "label": "Geen tijd past",
             "blurb": "Een kandidaat meldt dat geen tijd past, of er is geen tijd meer vrij.",
             "phrase": "er andere gesprekstijden nodig zijn"
+          },
+          "candidateMessageReceived": {
+            "label": "Kandidaat stuurde een bericht",
+            "blurb": "Er komt een bericht van de kandidaat binnen. Automatische antwoorden tellen niet.",
+            "phrase": "een kandidaat een bericht stuurt"
+          },
+          "taskDue": {
+            "label": "Taak of opvolging verlopen",
+            "blurb": "Een taak of opvolging verloopt.",
+            "phrase": "een taak of opvolging verloopt"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail niet afgeleverd",
+            "blurb": "Een e-mail aan de persoon kon niet worden afgeleverd. Hoogstens eenmaal per dag per kandidaat.",
+            "phrase": "een e-mail niet kan worden afgeleverd"
           }
         },
         "operators": {
@@ -17153,7 +17168,24 @@
         "interviewInvitationCreated": "Uitnodiging voor gesprek verstuurd",
         "interviewInvitationBooked": "Gesprekstijd geboekt",
         "interviewInvitationExpired": "Uitnodiging voor gesprek verlopen",
-        "interviewInvitationTimesNeeded": "Nieuwe tijden nodig"
+        "interviewInvitationTimesNeeded": "Nieuwe tijden nodig",
+        "automationPaused": "Automatisering gepauzeerd",
+        "automationRunFailed": "Automatiseringsrun mislukt",
+        "candidateMerged": "Kandidaten samengevoegd",
+        "candidateMessageReceived": "Bericht van kandidaat ontvangen",
+        "candidateRequestCreated": "Verzoek van kandidaat aangemaakt",
+        "candidateRequestDecided": "Verzoek van kandidaat beantwoord",
+        "candidateResumeUpdated": "Cv van kandidaat bijgewerkt",
+        "candidateTalentConsentChanged": "Toestemming talentpool gewijzigd",
+        "documentRequestCompleted": "Documentverzoek voltooid",
+        "emailDeliveryFailed": "E-mail niet afgeleverd",
+        "feedbackRequested": "Feedback gevraagd",
+        "importCompleted": "Import voltooid",
+        "importUndone": "Import ongedaan gemaakt",
+        "integrationStateChanged": "Status van integratie gewijzigd",
+        "jobApprovalDecided": "Vacaturegoedkeuring beslist",
+        "offerApprovalDecided": "Aanbodgoedkeuring beslist",
+        "taskDue": "Taak verloopt"
       }
     },
     "esign": {
@@ -17935,7 +17967,24 @@
           "interviewInvitationCreated": "Een kandidaat is uitgenodigd om een gesprek te boeken.",
           "interviewInvitationBooked": "Een kandidaat heeft een tijd geboekt.",
           "interviewInvitationExpired": "Een uitnodiging is zonder boeking verlopen.",
-          "interviewInvitationTimesNeeded": "Het team moet andere tijden aanbieden."
+          "interviewInvitationTimesNeeded": "Het team moet andere tijden aanbieden.",
+          "automationPaused": "Een automatisering is gepauzeerd na herhaalde fouten.",
+          "automationRunFailed": "Een run van een automatisering is mislukt.",
+          "candidateMerged": "Twee kandidaatrecords zijn er nu één.",
+          "candidateMessageReceived": "De kandidaat heeft een bericht gestuurd.",
+          "candidateRequestCreated": "De kandidaat vroeg iets over een aanbod.",
+          "candidateRequestDecided": "Het team beantwoordde een verzoek over een aanbod.",
+          "candidateResumeUpdated": "De kandidaat heeft het cv vervangen.",
+          "candidateTalentConsentChanged": "De kandidaat ging in of uit de talentpool.",
+          "documentRequestCompleted": "Alle gevraagde documenten zijn geaccepteerd.",
+          "emailDeliveryFailed": "Een e-mail kon niet worden afgeleverd.",
+          "feedbackRequested": "Iemand is om feedback op een sollicitatie gevraagd.",
+          "importCompleted": "Een import is klaar.",
+          "importUndone": "Een import is ongedaan gemaakt.",
+          "integrationStateChanged": "Een gekoppelde dienst werkt niet meer, of weer wel.",
+          "jobApprovalDecided": "Een vacature is goedgekeurd of teruggestuurd.",
+          "offerApprovalDecided": "Een aanbod is goedgekeurd of teruggestuurd.",
+          "taskDue": "Een taak of opvolging is verlopen."
         }
       }
     },

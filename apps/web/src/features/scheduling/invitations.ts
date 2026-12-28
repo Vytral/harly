@@ -24,11 +24,9 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { isUuid } from "@/lib/is-uuid";
 import {
   persistDomainEvent,
-  type PersistedDomainEvent,
-} from "@/server/events/emit";
+  type PersistedDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import { authorizeScheduling, checkedRules, SchedulingError, type SchedulingContext } from "./access";
-import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import { holdOfferedSlots, releaseHolds, SlotTakenError } from "./holds";
 import { queueInvitationEmail } from "./invitation-email";
@@ -426,7 +424,7 @@ export async function createInvitation(
 
   let emailSent: boolean | null = null;
   if (event) {
-    await publishInvitationEvents([event]);
+    await publishPersistedDomainEvents([event]);
     await audit(ctx, "interview_invitation.created", row.id);
     if (input.sendEmail ?? true) emailSent = await email(row, ctx.actorUserId, "sent");
   }
@@ -532,7 +530,7 @@ export async function revokeInvitation(
     return announce(tx, "interview_invitation.revoked", revoked, ctx.actorUserId);
   });
   if (event) {
-    await publishInvitationEvents([event]);
+    await publishPersistedDomainEvents([event]);
     await audit(ctx, "interview_invitation.revoked", current.id);
   }
   const view = await viewOf(actor, current.id);

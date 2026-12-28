@@ -44,7 +44,7 @@ describe("webhook event contract", () => {
 
 describe("events that nothing emits yet", () => {
   const planned = Object.entries(ADDED_WEBHOOK_EVENTS)
-    .filter(([, event]) => event.status === "planned")
+    .filter(([, event]) => (event.status as string) === "planned")
     .map(([name]) => name);
 
   it("are not subscribable or listed", () => {
@@ -52,7 +52,7 @@ describe("events that nothing emits yet", () => {
       expect(isWebhookEvent(name), name).toBe(false);
       expect(WEBHOOK_EVENT_LABELS, name).not.toHaveProperty([name]);
     }
-    expect(WEBHOOK_EVENTS).toHaveLength(44);
+    expect(WEBHOOK_EVENTS).toHaveLength(61);
   });
 
   it("classifies every domain event as listed, later or never", () => {

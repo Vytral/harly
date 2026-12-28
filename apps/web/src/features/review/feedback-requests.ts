@@ -26,6 +26,7 @@ import {
   type EligibleMember,
 } from "@/features/jobs/member-access";
 import { logAuditEvent } from "@/lib/audit-log";
+import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
 
 /**
  * "Request feedback": a teammate asks colleagues for their feedback on an
@@ -241,6 +242,7 @@ export async function requestApplicationFeedback(
   const nameOf = new Map(names.map((row) => [row.id, row.name]));
   const actorName = nameOf.get(input.actorUserId) ?? "A teammate";
 
+  const events: PersistedDomainEvent[] = [];
   await db.transaction(async (tx) => {
     for (const reviewerId of reviewerIds) {
       const requestId = await upsertFeedbackRequest(tx, {
@@ -297,7 +299,23 @@ export async function requestApplicationFeedback(
         dueAt: dueAt.toISOString(),
       },
     });
+    events.push(
+      await persistDomainEvent(tx, {
+        name: "feedback.requested",
+        workspaceId: input.workspaceId,
+        actorId: input.actorUserId,
+        aggregateType: "application",
+        aggregateId: application.id,
+        payload: {
+          application: { id: application.id },
+          candidate: { id: application.candidateId },
+          reviewerIds,
+          dueAt: dueAt.toISOString(),
+        },
+      }),
+    );
   });
+  await publishPersistedDomainEvents(events);
 
   await logAuditEvent({
     workspaceId: input.workspaceId,

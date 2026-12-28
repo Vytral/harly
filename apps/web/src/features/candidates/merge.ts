@@ -61,6 +61,7 @@ import {
 import { logAuditEvent } from "@/lib/audit-log";
 import type { PersistedDomainEvent } from "@/server/events/emit";
 import { publishRecordEvents } from "@/server/events/record-events";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import {
   conflictingFields,
@@ -808,9 +809,19 @@ export async function mergeCandidates(input: {
       },
     });
 
-    return { moved, audit: context.audit };
+    const event = await persistDomainEvent(tx, {
+      name: "candidate.merged",
+      workspaceId,
+      actorId: input.actorUserId,
+      aggregateType: "candidate",
+      aggregateId: survivorId,
+      payload: { candidate: { id: survivorId }, mergedCandidateId: duplicateId },
+    });
+
+    return { moved, audit: context.audit, event };
   });
 
+  await publishPersistedDomainEvents([result.event]);
   await publishRecordEvents(tagEvents);
   const audit = {
     workspaceId,

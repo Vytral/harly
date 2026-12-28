@@ -23,6 +23,7 @@ import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { jobVisibleUnderScope } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
 import { notify } from "@/features/comms/notify";
+import { announce } from "@/server/events/product-events";
 
 import {
   applyJobStatusChange,
@@ -298,6 +299,14 @@ export async function decideJobApproval(input: {
         published.effects = change.effects;
       }
       return next;
+    });
+    await announce({
+      name: "job.approval_decided",
+      workspaceId,
+      actorId: ctx.user.id,
+      aggregateType: "job",
+      aggregateId: request.jobId,
+      payload: { job: { id: request.jobId }, decision: input.decision },
     });
   } catch (error) {
     if (error instanceof ApprovalAbort) return { ok: false, code: error.code };
