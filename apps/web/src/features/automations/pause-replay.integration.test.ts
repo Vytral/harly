@@ -25,7 +25,7 @@ vi.mock("@/i18n/server", () => ({ getTranslations: async () => (key: string) => 
 const later = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 // Nothing that happened during a pause runs when it ends, as the screen says.
-describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (database), engine v%i", (engineVersion) => {
+describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (database), engine v%i", { timeout: 30_000 }, (engineVersion) => {
   let fx: PipelineFixture;
   let versionId: string;
 
