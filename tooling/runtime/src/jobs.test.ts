@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { activeJobs, baseJobs } from "./jobs";
+import { activeJobs, baseJobs, demoResetJob } from "./jobs";
 
 const names = (demo: boolean) => activeJobs(demo).map((job) => job.name);
 
@@ -40,6 +40,22 @@ describe("job list", () => {
       );
       expect(existsSync(route), job.path).toBe(true);
     }
+  });
+
+  it("has a job for every cron route in the app", () => {
+    const app = fileURLToPath(new URL("../../../apps/web/src/app", import.meta.url));
+    const routes = readdirSync(`${app}/api/cron`, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith("route.ts"))
+      .map((file) => `/api/cron/${file.slice(0, -"/route.ts".length)}`);
+    const scheduled = [...baseJobs, demoResetJob].map((job) => job.path);
+
+    expect(routes.sort()).toEqual(scheduled.sort());
+  });
+
+  // A route that works but is marked idle is never called. Marking one has to be
+  // said here as well.
+  it("marks no job as doing nothing", () => {
+    expect(baseJobs.filter((job) => job.doesNoWorkYet).map((job) => job.name)).toEqual([]);
   });
 
   it("does not call a job that has no work yet", () => {
