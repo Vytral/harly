@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **A preparation page for each interview in the candidate portal:** date and time in the candidate's time zone, format, link or directions, what to expect, add to calendar, confirm, and move or cancel. Interview notices in the portal open it, including those already sent.
+- **A contact for people who need an adjustment,** under Settings → Hiring: a text and one email address, phone number or web address. It appears on the preparation page and beside the accommodation notice of the application form. Empty by default. Harly takes no requests and stores nothing about who needs what.
 - **Outlook Calendar.** Interview events can be written to Outlook instead of Google, once somebody chooses it in Settings → Integrations. Beta: not checked against a real Microsoft tenant.
 - **Interviewers' own calendars when offering times.** Harly can leave out the times when an interviewer is busy in Google or Outlook. It reads only when they are busy, never titles or guests. Nothing is read after upgrading until somebody turns it on; a workspace's first calendar connection turns it on and says so. Each member can refuse on their availability page.
 - **Drafts for the career page.** Save changes without touching the live page, look at them through a private link that expires after 24 hours, then publish or discard them. Two people editing at once are warned instead of overwriting each other. Company and brand settings, such as the logo and colours, still apply at once.
