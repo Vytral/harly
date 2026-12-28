@@ -18,6 +18,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
 - The AI assistant handles the content of messages more strictly.
 
+### Fixed
+
+- **Members with an authenticator app can sign in with their password again.** The sign-in page now asks for the code, or one of the backup codes. Since 0.2.4 it did not, and the sign-in could not be finished.
+
 ## [0.6.5] - 2026-12-28
 
 This patch protects signed documents and completes the anonymization of candidates by data retention. It also keeps internal mail out of the data candidates download, stops automations from revealing a rejection early, and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**

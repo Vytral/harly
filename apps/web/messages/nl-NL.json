@@ -831,6 +831,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Verificatie in twee stappen",
+    "codeHelp": "Voer de 6-cijferige code uit je authenticator-app in.",
+    "backupCodeHelp": "Voer een van je bewaarde back-upcodes in. Elke code werkt maar één keer.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Back-upcode",
+    "useBackupCode": "Een back-upcode gebruiken",
+    "useAuthenticator": "Je authenticator-app gebruiken",
+    "backToSignIn": "Terug naar inloggen",
+    "codeRejected": "Die code is onjuist of verlopen. Probeer de huidige code.",
+    "codeStartAgain": "Voer voor je veiligheid je wachtwoord opnieuw in.",
+    "codeThrottled": "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
+    "codeFailed": "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
     "invalidCredentials": "Onjuist e-mailadres of wachtwoord.",
     "magicEmailRequired": "Vul je e-mailadres in voordat je een inloglink aanvraagt.",
     "magicSendFailed": "De inloglink kon niet worden verzonden. Controleer het e-mailadres en probeer het opnieuw.",

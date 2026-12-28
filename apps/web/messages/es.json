@@ -831,6 +831,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Verificación en dos pasos",
+    "codeHelp": "Introduce el código de 6 dígitos de tu aplicación de autenticación.",
+    "backupCodeHelp": "Introduce uno de los códigos de respaldo que guardaste. Cada uno sirve una sola vez.",
+    "codeLabel": "Código",
+    "backupCodeLabel": "Código de respaldo",
+    "useBackupCode": "Usar un código de respaldo",
+    "useAuthenticator": "Usar tu aplicación de autenticación",
+    "backToSignIn": "Volver al inicio de sesión",
+    "codeRejected": "El código no es correcto o ha caducado. Prueba con el actual.",
+    "codeStartAgain": "Por tu seguridad, vuelve a introducir tu contraseña.",
+    "codeThrottled": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "codeFailed": "No se ha podido comprobar el código. Inténtalo de nuevo.",
     "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
     "magicEmailRequired": "Ingresa tu correo antes de solicitar un enlace de acceso.",
     "magicSendFailed": "No se pudo enviar el enlace de acceso. Revisa el correo e inténtalo de nuevo.",

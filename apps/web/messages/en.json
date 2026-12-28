@@ -831,6 +831,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Two-step verification",
+    "codeHelp": "Enter the 6-digit code from your authenticator app.",
+    "backupCodeHelp": "Enter one of the backup codes you saved. Each one works once.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Backup code",
+    "useBackupCode": "Use a backup code",
+    "useAuthenticator": "Use your authenticator app",
+    "backToSignIn": "Back to sign in",
+    "codeRejected": "That code is wrong or has expired. Try the current one.",
+    "codeStartAgain": "For your security, enter your password again.",
+    "codeThrottled": "Too many attempts. Wait a few minutes and try again.",
+    "codeFailed": "The code could not be checked. Try again.",
     "invalidCredentials": "Invalid email or password.",
     "magicEmailRequired": "Enter your email before requesting a magic link.",
     "magicSendFailed": "Unable to send magic link. Check the email and try again.",
