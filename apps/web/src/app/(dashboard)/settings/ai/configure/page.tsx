@@ -6,6 +6,7 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { isLocalLlmAllowed } from "@/lib/ai/local-llm";
+import { runsOnWorkers } from "@/lib/ai/official-endpoints";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
 
@@ -25,7 +26,7 @@ export default async function ConfigureAiSettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader back={{ href: "/settings/ai", label: t("backToAiSettings") }} title={titles("aiProvider")} />
-      <AiSettingsForm status={status} allowLocalLlm={isLocalLlmAllowed()} />
+      <AiSettingsForm status={status} allowLocalLlm={isLocalLlmAllowed()} onWorkers={runsOnWorkers()} />
     </div>
   );
 }

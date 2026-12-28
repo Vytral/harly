@@ -495,7 +495,10 @@
       "needsAttention": "Needs attention",
       "reconnect": "Reconnect",
       "accessRevoked": "Access was revoked or expired. Reconnect to resume.",
-      "callsFailing": "Recent calls are failing. Check the connection."
+      "callsFailing": "Recent calls are failing. Check the connection.",
+      "providerNotOnWorkers": "The chosen AI provider does not work on Cloudflare Workers, so AI features are off.",
+      "endpointNotOnWorkers": "Custom AI endpoints do not work on Cloudflare Workers, so AI features are off.",
+      "review": "Review"
     },
     "hiringPerformance": {
       "title": "Hiring performance",
@@ -11807,7 +11810,9 @@
         "autoScoreRulesDescription": "Scores every new application as it arrives, with the built-in rules while no model is on.",
         "usageTitle": "Usage and limits",
         "usageDescription": "Tokens by month, job and model, the monthly limit and a model test.",
-        "usageOpen": "View usage"
+        "usageOpen": "View usage",
+        "workersNotice": "On Cloudflare Workers, Harly connects only to each provider's official endpoint. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints need the Docker or VPS deployment.",
+        "notOnWorkers": "(not on Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant saved",
@@ -19067,7 +19072,11 @@
         "emptyResponse": "The model returned an empty response.",
         "connectionFailed": "Connection failed.",
         "connectionFailedWithReason": "Connection failed: {reason}",
-        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}"
+        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}",
+        "refusedRedirect": "The AI provider answered with a redirect, which Harly does not follow.",
+        "refusedAddress": "On Cloudflare Workers Harly only connects to the official endpoint of the chosen AI provider.",
+        "workersProviderUnavailable": "{label} can't be used on Cloudflare Workers. Choose another provider, or use the Docker or VPS deployment.",
+        "workersEndpointUnavailable": "Custom endpoints can't be used on Cloudflare Workers: Harly only connects to the official endpoint of {label}. Remove the endpoint, or use the Docker or VPS deployment."
       },
       "calSettingsActions": {
         "invalidUrl": "Enter a valid URL.",

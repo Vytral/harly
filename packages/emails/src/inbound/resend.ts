@@ -132,7 +132,11 @@ async function parse(
 
       let content: Buffer | null;
       try {
-        content = await readAttachmentBody(await fetch(signed.download_url));
+        // A redirect is not followed: the download then counts as failed.
+        content = await readAttachmentBody(await (ctx.fetch ?? fetch)(signed.download_url, {
+          redirect: "manual",
+          headers: { "accept-encoding": "identity" },
+        }));
       } catch (error) {
         warn("Inbound attachment skipped: download failed", {
           ...meta,

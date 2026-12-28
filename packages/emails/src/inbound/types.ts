@@ -85,6 +85,8 @@ export type InboundParseContext = {
   apiKey?: string;
   /** Receives a note whenever an adapter has to leave something out of the email. */
   warn?: (message: string, meta?: Record<string, unknown>) => void;
+  /** How to download attachments, where the deployment can check the address first. */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 export type InboundProviderId = "resend" | "postmark";

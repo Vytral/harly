@@ -151,6 +151,10 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 - **Automations over the API and MCP:** read, compare, export, import, test, explain, retry, cancel and acknowledge runs and change the run-as member. Creating, editing and deleting over the API stay withdrawn.
 - Three n8n example workflows, and an OpenAPI file with named objects and every webhook event and scope.
 
+#### Cloudflare Workers
+
+- **AI works on Workers** with the official endpoint of OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras, and "Connect with OpenRouter" and imports from other systems no longer fail there. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints still need Docker or a VPS; a workspace set up with one shows why AI is unavailable.
+
 #### Privacy, data and operations
 
 - **Full export of one candidate** for a formal access request: somebody reviews every entry, leaves out what concerns others with a reason and downloads one archive, all audited. It does not by itself make an answer legally complete.

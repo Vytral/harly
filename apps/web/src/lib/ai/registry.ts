@@ -16,9 +16,10 @@ import {
 import { assertSafeAiBaseUrl } from "./base-url";
 import { withAiHealth } from "./health";
 import { xaiCompatibleFetch } from "./provider-tools";
-import { safeAiFetch } from "./safe-fetch";
+import { runsOnWorkers, workersAiRefusal } from "./official-endpoints";
+import { providerFetch } from "./safe-fetch";
 
-type BuildArgs = { modelId: string; apiKey: string; baseUrl: string | undefined };
+type BuildArgs = { provider: string; modelId: string; apiKey: string; baseUrl: string | undefined };
 type FetchFn = typeof fetch;
 
 /**
@@ -34,7 +35,7 @@ export function splitAzureEndpoint(baseUrl: string): { baseURL: string; apiVersi
   return { baseURL: url.toString().replace(/\/$/, ""), apiVersion };
 }
 
-function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn = safeAiFetch): FetchFn {
+function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn): FetchFn {
   return (async (input: Parameters<FetchFn>[0], init?: Parameters<FetchFn>[1]) => {
     const headers = new Headers(init?.headers);
     headers.delete("authorization");
@@ -55,27 +56,27 @@ function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn = 
  * to `AI_PROVIDERS` with `kind: "openai-compatible"`.
  */
 const FACTORIES: Record<AiProviderKind, (args: BuildArgs) => LanguageModel> = {
-  openai: ({ modelId, apiKey, baseUrl }) =>
-    createOpenAI({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
-  anthropic: ({ modelId, apiKey, baseUrl }) =>
-    createAnthropic({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
-  google: ({ modelId, apiKey, baseUrl }) =>
-    createGoogle({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
+  openai: ({ provider, modelId, apiKey, baseUrl }) =>
+    createOpenAI({ apiKey, baseURL: baseUrl, fetch: providerFetch(provider) })(modelId),
+  anthropic: ({ provider, modelId, apiKey, baseUrl }) =>
+    createAnthropic({ apiKey, baseURL: baseUrl, fetch: providerFetch(provider) })(modelId),
+  google: ({ provider, modelId, apiKey, baseUrl }) =>
+    createGoogle({ apiKey, baseURL: baseUrl, fetch: providerFetch(provider) })(modelId),
   xai: ({ modelId, apiKey, baseUrl }) =>
     createXai({ apiKey, baseURL: baseUrl, fetch: xaiCompatibleFetch })(modelId),
-  openrouter: ({ modelId, apiKey, baseUrl }) =>
-    createOpenRouter({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
+  openrouter: ({ provider, modelId, apiKey, baseUrl }) =>
+    createOpenRouter({ apiKey, baseURL: baseUrl, fetch: providerFetch(provider) })(modelId),
   // Chat Completions is the lowest common denominator across gateways, so use
   // `.chat` rather than the Responses API that `createOpenAI()(id)` selects.
-  "openai-compatible": ({ modelId, apiKey, baseUrl }) =>
-    createOpenAI({ apiKey, baseURL: baseUrl, fetch: safeAiFetch }).chat(modelId),
-  azure: ({ modelId, apiKey, baseUrl }) => {
+  "openai-compatible": ({ provider, modelId, apiKey, baseUrl }) =>
+    createOpenAI({ apiKey, baseURL: baseUrl, fetch: providerFetch(provider) }).chat(modelId),
+  azure: ({ provider, modelId, apiKey, baseUrl }) => {
     if (!baseUrl) throw new Error("Azure OpenAI needs your resource endpoint.");
     const { baseURL, apiVersion } = splitAzureEndpoint(baseUrl);
     return createOpenAI({
       apiKey,
       baseURL,
-      fetch: azureFetch(apiKey, apiVersion),
+      fetch: azureFetch(apiKey, apiVersion, providerFetch(provider)),
     }).chat(modelId);
   },
 };
@@ -103,8 +104,12 @@ export function getModel(config: AiModelConfig): LanguageModel {
   }
   // Defense in depth: validated at save time, re-checked on every build.
   assertSafeAiBaseUrl(config.provider, baseUrl);
+  if (runsOnWorkers() && workersAiRefusal(config.provider, config.baseUrl)) {
+    throw new Error(`${info.label} cannot be used with these settings on Cloudflare Workers.`);
+  }
 
   const model = FACTORIES[info.kind]({
+    provider: config.provider,
     modelId: config.modelId,
     apiKey: config.apiKey,
     baseUrl,
@@ -117,6 +122,8 @@ export async function fetchOpenRouterModels(): Promise<OpenRouterModel[]> {
   try {
     const response = await fetch("https://openrouter.ai/api/v1/models", {
       headers: { Accept: "application/json" },
+      // Not followed: anything but the list itself counts as no list.
+      redirect: "manual",
     });
 
     if (!response.ok) {
