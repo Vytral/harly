@@ -107,7 +107,9 @@ test.describe("settings never lose what was typed", () => {
     const entity = page.locator("#legal-entity-name");
     await entity.fill("Example Holdings");
     const restore = await breakActions(page, "offline");
-    const save = page.getByRole("button", { name: "Save changes" });
+    // The legal page's own save bar comes first; the cards below have theirs.
+    const card = page.locator('[data-slot="form-footer"]').first();
+    const save = card.getByRole("button", { name: "Save changes" });
     await save.click();
     await expect(page.getByRole("alert").filter({ hasText: "Check your connection" })).toBeVisible();
     await expect(entity).toHaveValue("Example Holdings");
@@ -121,7 +123,7 @@ test.describe("settings never lose what was typed", () => {
     await leaveDialog(page).getByRole("button", { name: "Keep editing" }).click();
     await expect(page).toHaveURL(/\/settings\/legal$/);
     await expect(entity).toHaveValue("Example Holdings");
-    await page.getByRole("button", { name: "Discard" }).click();
+    await card.getByRole("button", { name: "Discard" }).click();
   });
 
   test("a switch that could not be saved goes back and says so", async ({ page }) => {
