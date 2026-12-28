@@ -2,6 +2,7 @@
 
 import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
 import { db, workspaceSettings } from "@harly/db";
@@ -11,6 +12,11 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { revalidatePublicBoard } from "@/lib/public-urls";
 
+import {
+  ACCOMMODATION_CHANNELS,
+  MAX_ACCOMMODATION_TEXT,
+  validAccommodationValue,
+} from "./accommodation-contact";
 import { hiringComplianceSettingsSchema, type HiringComplianceSettings } from "./config";
 import { getWorkspaceHiringCompliance } from "./data";
 
@@ -71,6 +77,53 @@ export async function saveHiringComplianceSettingsAction(
     },
   });
 
+  revalidatePath("/settings/hiring");
+  revalidatePublicBoard(context.organization.slug);
+  return { ok: true };
+}
+
+const accommodationSchema = z.object({
+  text: z.string().trim().max(MAX_ACCOMMODATION_TEXT),
+  channel: z.enum(ACCOMMODATION_CHANNELS).nullable(),
+  value: z.string().trim().max(2000),
+});
+
+/** The contact candidates see under "Need an adjustment?". Empty shows nothing. */
+export async function saveAccommodationContactAction(
+  input: z.input<typeof accommodationSchema>,
+): Promise<ComplianceSettingsResult> {
+  assertNotDemo();
+  const context = await requirePermission("settings:edit");
+  const t = await getTranslations("server.compliance.actions");
+  const parsed = accommodationSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: t("invalidSettings") };
+  const { text, channel, value } = parsed.data;
+  if (channel && !validAccommodationValue(channel, value)) {
+    return { ok: false, error: t(`accommodation.${channel}`) };
+  }
+  const set = {
+    accommodationContactText: text || null,
+    accommodationContactChannel: channel,
+    accommodationContactValue: channel ? value : null,
+  };
+
+  try {
+    await db
+      .insert(workspaceSettings)
+      .values({ organizationId: context.organization.id, ...set })
+      .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { ...set, updatedAt: new Date() } });
+  } catch {
+    return { ok: false, error: t("saveFailed") };
+  }
+
+  await logAuditEvent({
+    workspaceId: context.organization.id,
+    actorId: context.user.id,
+    actorEmail: context.user.email,
+    action: "settings.accommodation_contact_updated",
+    severity: "info",
+    metadata: { text: Boolean(text), channel },
+  });
   revalidatePath("/settings/hiring");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };

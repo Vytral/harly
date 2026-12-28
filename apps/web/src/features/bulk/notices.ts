@@ -1,8 +1,16 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 
-import { applications, bulkOperationItems, db, jobs, user, type BulkOperation } from "@harly/db";
+import {
+  applications,
+  bulkOperationItems,
+  db,
+  jobs,
+  jobStages,
+  user,
+  type BulkOperation,
+} from "@harly/db";
 
 import { notify, notifyMany } from "@/features/comms/notify";
 
@@ -35,24 +43,45 @@ export async function sendNotices(operation: BulkOperation): Promise<void> {
   });
 
   if (counts.done === 0) return;
+  const moved = {
+    applicationId: applications.id,
+    candidateId: applications.candidateId,
+    jobId: applications.jobId,
+    jobTitle: jobs.title,
+  };
+  const done = and(inOperation(operation), eq(bulkOperationItems.status, "done"));
   const changed = () =>
     db
-      .selectDistinctOn([applications.jobId], {
-        applicationId: applications.id,
-        candidateId: applications.candidateId,
-        jobId: applications.jobId,
-        jobTitle: jobs.title,
-      })
+      .selectDistinctOn([applications.jobId], moved)
       .from(bulkOperationItems)
       .innerJoin(applications, eq(applications.id, bulkOperationItems.applicationId))
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
-      .where(and(inOperation(operation), eq(bulkOperationItems.status, "done")))
+      .where(done)
       .orderBy(asc(applications.jobId), asc(applications.id));
+  /** Everyone who entered a stage with a team rule: its people hear of each. */
+  const enteredRuledStage = () =>
+    db
+      .select({ ...moved, stageId: applications.currentStageId })
+      .from(bulkOperationItems)
+      .innerJoin(applications, eq(applications.id, bulkOperationItems.applicationId))
+      .innerJoin(jobs, eq(jobs.id, applications.jobId))
+      .innerJoin(jobStages, eq(jobStages.id, applications.currentStageId))
+      .where(and(done, isNotNull(jobStages.teamNotice)))
+      .orderBy(asc(applications.id));
 
   if (params.action === "move" || params.action === "reject" || params.action === "undo") {
     const [actor] = await db.select({ name: user.name }).from(user).where(eq(user.id, creator));
+    // Moving back with undo tells no stage's people again.
+    const ruled = params.action === "undo" ? [] : await enteredRuledStage();
+    const ruledJobs = new Set(ruled.map((row) => row.jobId));
+    const rows = [
+      ...ruled,
+      ...(await changed())
+        .filter((row) => !ruledJobs.has(row.jobId))
+        .map((row) => ({ ...row, stageId: undefined })),
+    ];
     await notifyMany(
-      (await changed()).map((row) => ({
+      rows.map((row) => ({
         ...base,
         actorUserId: creator,
         event: {
@@ -62,6 +91,7 @@ export async function sendNotices(operation: BulkOperation): Promise<void> {
           candidateId: row.candidateId,
           jobId: row.jobId,
           audience: { admins: true },
+          ...(row.stageId ? { stageId: row.stageId } : {}),
         },
         notificationType: "application.stage_changed",
         href: `/dashboard/pipeline?jobId=${row.jobId}`,
@@ -71,6 +101,8 @@ export async function sendNotices(operation: BulkOperation): Promise<void> {
         },
         // Shared by every job: a member hears once per run.
         dedupeKey: `bulk-team:${id}`,
+        // A rule's people get one email listing everyone who entered.
+        ...(row.stageId ? { emailDedupeKey: `bulk-team:${id}:${row.applicationId}` } : {}),
       })),
     );
     return;

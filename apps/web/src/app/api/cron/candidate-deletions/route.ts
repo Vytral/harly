@@ -11,6 +11,7 @@ import {
   markCandidateDeletionCompleted,
   markCandidateDeletionFailed,
 } from "@/features/candidates/deletion-jobs";
+import { linkOutboxBacklog } from "@/features/comms/log-backfill";
 import { backfillCandidateActivity } from "@/features/filters/backfill";
 import { createLogger } from "@/lib/logger";
 import { authorizeCron } from "@/server/cron-auth";
@@ -88,7 +89,12 @@ export async function POST(request: NextRequest) {
       return 0;
     });
 
-    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled };
+    const emailsLinked = await linkOutboxBacklog().catch((error) => {
+      log.error({ error }, "communications log backfill failed");
+      return 0;
+    });
+
+    const counters = { claimed: claimed.length, succeeded, failed, blocked, activityBackfilled, emailsLinked };
     await run.finish(failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {

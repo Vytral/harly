@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, count, eq, isNull, max, or, sql } from "drizzle-orm";
 
 import { RULE_NOT_ALLOWED_CODE } from "@/features/comms/email-rules-shared";
+import { assertTeamNoticeMembers } from "@/features/comms/team-notice-members";
 import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "@/features/comms/policy";
 import { isWorkspaceTemplate } from "@/features/scheduling/defaults";
 import { ApiError } from "@harly/api";
@@ -36,6 +37,7 @@ import {
   parseStageEmailConfig,
   type StageEmailConfig,
 } from "@/features/pipeline/stage-editor/sections/email";
+import { teamNoticeSetting } from "@/features/pipeline/stage-editor/sections/team-notice";
 import {
   stageSettingWrites,
   type StageSettingPatch,
@@ -71,6 +73,9 @@ export type StagePatch = StageSettingPatch & {
   color?: string | null;
   kind?: StageKind;
 };
+
+export const TEAM_NOTICE_CONFLICT =
+  "Who is told at this stage changed while you were editing. Review it and try again.";
 
 export type ArchiveStageResult = {
   stage: JobStageSummary;
@@ -584,6 +589,12 @@ export async function updateStage(
     const settings = stageSettingWrites(patch, stage);
     if (settings.conflict) {
       throw ApiError.conflict("The stage email rule changed while you were editing. Review it and try again.");
+    }
+    if (patch.teamNotice) {
+      if (teamNoticeSetting.toColumn(patch.teamNotice, stage.teamNotice).conflict) {
+        throw ApiError.conflict(TEAM_NOTICE_CONFLICT);
+      }
+      await assertTeamNoticeMembers(tx, input.workspaceId, patch.teamNotice.to, stage.teamNotice);
     }
     if (patch.emailMode && patch.emailMode.to !== stage.emailMode) {
       await assertStageEmailRuleAllowed(tx, input, patch.emailMode.to);

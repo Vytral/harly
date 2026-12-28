@@ -45,6 +45,7 @@ import {
   purgeExpiredSignatureData,
   SIGNATURE_EVIDENCE_RETENTION_MS,
 } from "@/lib/esign/maintenance";
+import { outboxSubjectColumns } from "@/lib/email/outbox-subject";
 
 const log = createLogger("native-finalize");
 
@@ -418,7 +419,7 @@ export async function finalizeNativeSignature(input: {
         await tx.update(signatureRecipients).set({ providerRecipientId: `native-token:${sha256(Buffer.from(rawToken))}`, status: "sent", linkExpiresAt: expiresAt, invitedAt: signedAt, reminderCount: 0, lastReminderAt: null, updatedAt: signedAt }).where(eq(signatureRecipients.id, next.id));
         await tx.update(documents).set({ expiresAt }).where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, input.workspaceId)));
         await tx.insert(signatureEvents).values({ workspaceId: input.workspaceId, envelopeId: envelope.id, eventKey: `native:${envelope.id}:invitation_sent:${next.id}`, eventType: "invitation_sent", generatedAt: signedAt, payload: { recipientId: next.id, routingOrder: next.routingOrder }, processedAt: signedAt });
-        const [outbox] = await tx.insert(emailOutbox).values({ workspaceId: input.workspaceId, kind: "native.signature.invitation", payload: buildInvitationPayload({ rawToken, recipientEmail: next.email, recipientName: next.name, documentName: document.name, subject: envelope.subject && envelope.subject !== document.name ? envelope.subject : null, message: envelope.message, expiresAt, senderName: sender?.name ?? null, signerOrder: next.routingOrder, signerCount: existingRecipients.length }), dedupeKey: `native-signature:${envelope.id}:${next.id}`, actorId: input.actorId }).returning({ id: emailOutbox.id });
+        const [outbox] = await tx.insert(emailOutbox).values({ workspaceId: input.workspaceId, kind: "native.signature.invitation", payload: buildInvitationPayload({ rawToken, recipientEmail: next.email, recipientName: next.name, documentName: document.name, subject: envelope.subject && envelope.subject !== document.name ? envelope.subject : null, message: envelope.message, expiresAt, senderName: sender?.name ?? null, signerOrder: next.routingOrder, signerCount: existingRecipients.length }), dedupeKey: `native-signature:${envelope.id}:${next.id}`, ...(await outboxSubjectColumns({ workspaceId: input.workspaceId, kind: "native.signature.invitation", payload: { recipientEmail: next.email }, dedupeKey: `native-signature:${envelope.id}` }, tx)), actorId: input.actorId }).returning({ id: emailOutbox.id });
         nextOutboxId = outbox?.id ?? null;
       }
       await tx.update(signatureEnvelopes).set({ status: complete ? "completed" : "sent", completedAt: complete ? signedAt : null, lastEventAt: signedAt, fieldsSnapshot: document.fieldsSnapshot ?? null }).where(eq(signatureEnvelopes.id, envelope.id));

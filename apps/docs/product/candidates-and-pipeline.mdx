@@ -170,6 +170,12 @@ or set the job and stage rules. See
 [the candidate's email](/developers/api-reference#the-candidates-email) in the
 REST reference.
 
+The same settings card has **Application confirmation**, the email that tells a
+candidate their application arrived. It is on unless somebody switches it off.
+With the candidate portal it carries the candidate's way in, so switching it off
+means new applicants get no sign-in email. It does not silence the notice to
+someone who applies again for the same job.
+
 The wait in **Send automatically** is 2 minutes by default. Moving the
 application again before then drops the waiting email.
 
@@ -404,6 +410,31 @@ their role is limited to assigned jobs and they are not on the hiring team.
 
 Slack, Discord, Telegram and Outlook notifications go to the channel your
 workspace configured and are not filtered per person.
+
+### Also tell the team at a stage
+
+A stage can name who on the team hears that somebody entered it. In **Edit
+stages**, open **Also tell the team** under the stage and choose the application's
+owner, the whole hiring team, hiring team roles or individual members. It is
+internal: the candidate is never told, and **Never send**, which is about emails
+to candidates, does not stop it. No stage has a rule until you set one, and a
+rule is set stage by stage: there is no job or workspace default.
+
+- Each person named gets one notice in Harly per move, however many ways they
+  are named, and an email unless they or the workspace team defaults chose
+  otherwise under **Stage outcomes**. Their digest, batch and quiet hours apply.
+- The email needs the team email job (`team-digests`) to run; without it only
+  the notice in Harly arrives.
+- Moving many people at once gives each person one notice, and one email that
+  lists them.
+- The access rules above apply, so someone who may not see the candidate is not
+  told even if the rule names them. Muting the job or candidate silences it, and
+  the person who moved them is never told.
+- With review without names on, the notice in Harly and the email name nobody.
+- **Who will be told** counts these people before a move.
+- Undoing a bulk move and merging stages tell nobody. New applications have
+  their own notification.
+- Copying a job copies each stage's rule.
 
 ## Customize your pipeline
 
