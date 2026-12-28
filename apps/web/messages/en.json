@@ -11150,6 +11150,7 @@
           "evaluation_jobs_held": "Re-evaluations held",
           "syncs_held": "Calendar syncs held",
           "webhooks_off": "Webhooks turned off",
+          "held_steps_kept": "Held rejections keeping their step",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased",
           "integration_health_held": "Integration states held"

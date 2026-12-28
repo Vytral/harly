@@ -10994,6 +10994,7 @@
           "evaluation_jobs_held": "Vastgehouden herbeoordelingen",
           "syncs_held": "Vastgehouden agendasynchronisaties",
           "webhooks_off": "Uitgeschakelde webhooks",
+          "held_steps_kept": "Uitgestelde afwijzingen behouden hun fase",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import",
           "integration_health_held": "Integratiestatussen vastgehouden"

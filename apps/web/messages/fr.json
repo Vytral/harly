@@ -10994,6 +10994,7 @@
           "evaluation_jobs_held": "Réévaluations retenues",
           "syncs_held": "Synchronisations d'agenda retenues",
           "webhooks_off": "Webhooks désactivés",
+          "held_steps_kept": "Refus retenus qui conservent leur étape",
           "retention_paused": "Conservation des données suspendue",
           "import_credentials_erased": "Identifiants d'importation effacés",
           "integration_health_held": "États d’intégrations mis de côté"
