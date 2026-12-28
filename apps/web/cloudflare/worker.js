@@ -90,12 +90,15 @@ const worker = {
     // OpenNext's after() and cache work is kept like any other background work:
     // the request's connections close once it settles, or at the scope's limit.
     // Run handlers with the Worker runtime's actual bindings.
+    // A realtime answer is a stream its room owns: what OpenNext waits on for it
+    // lasts as long as the stream, and must not hold connections.
+    const stream = new URL(request.url).pathname === "/api/realtime";
     let inScope;
     const nextContext = {
       props: ctx.props,
       passThroughOnException: ctx.passThroughOnException.bind(ctx),
       waitUntil(promise) {
-        inScope(keepAlive, Promise.resolve(promise));
+        if (!stream) inScope(keepAlive, Promise.resolve(promise), "after() or page cache");
         ctx.waitUntil(promise);
       },
     };
@@ -121,7 +124,7 @@ const worker = {
         }, nextContext);
         // Realtime sends a room stream after authorization. The room owns it
         // and the HTTP request may already release its database connections.
-        if (!result.body || new URL(request.url).pathname === "/api/realtime") {
+        if (!result.body || stream) {
           resolveResponse(result);
         } else {
           const scoped = preserveResponseScope(result);

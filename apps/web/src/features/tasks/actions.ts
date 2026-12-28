@@ -271,7 +271,7 @@ export async function createTask(input: CreateTaskInput): Promise<{
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: task.id },
-    }).catch(() => undefined));
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return {
       success: true,
       taskId: task.id,
@@ -494,7 +494,7 @@ export async function updateTask(
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: updated.id },
-    }).catch(() => undefined));
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return { success: true };
   } catch (error) {
     log.error(error, "updateTask failed");
@@ -595,7 +595,7 @@ export async function completeMyOpenTasks(): Promise<{
         eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
         workspaceId: workspace.id,
         payload: { area: "tasks", count: updated.length },
-      }).catch(() => undefined));
+      }).catch(() => undefined), "emitRealtimeInvalidation");
     }
     return { success: true, updatedCount: updated.length };
   } catch (error) {
@@ -680,7 +680,7 @@ export async function deleteTask(
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: deleted[0].id },
-    }).catch(() => undefined));
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return { success: true };
   } catch (error) {
     log.error(error, "deleteTask failed");

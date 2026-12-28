@@ -70,7 +70,7 @@ Use the Docker or VPS deployment if you need any of these. "Tried" means we ran 
 
 ## Work after the response
 
-Harly sends some things without making the person wait: in-app notices and their emails, chat and calendar posts, and the first attempt at webhooks and automations. On Workers this work keeps the request's database connections open for up to 25 seconds after the response, because Cloudflare ends it at 30. If work is still running then, Harly stops waiting and logs `Harly closed a database scope with … background task(s) unfinished`.
+Harly sends some things without making the person wait: in-app notices and their emails, chat and calendar posts, and the first attempt at webhooks and automations. On Workers this work keeps the request's database connections open for up to 25 seconds after the response, because Cloudflare ends it at 30. If work is still running then, Harly stops waiting and logs `Harly closed a database scope after 25000 ms with unfinished background work`, with the name of each kind of work left. The response has already been sent, so people do not wait for it.
 
 Webhooks, automation triggers, Slack app messages and queued email are also recorded in the database, so the scheduled jobs deliver them later if an attempt is cut short. In-app notices, Slack or Discord webhook messages, Telegram, Outlook and Zoom posts are not, so one that is cut short is not sent again.
 

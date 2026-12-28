@@ -105,7 +105,7 @@ async function mintTokens(grant: GrantRow): Promise<TokenResponse> {
       expiresAt: refreshExpiry(now, grant.expiresAt),
     },
   ]);
-  keepAlive(purgeExpiredMcpSecrets().catch(() => undefined));
+  keepAlive(purgeExpiredMcpSecrets().catch(() => undefined), "purgeExpiredMcpSecrets");
   return {
     access_token: accessToken,
     token_type: "Bearer",

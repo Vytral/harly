@@ -216,7 +216,7 @@ export async function authenticateApiKey(
       .update(apiKeys)
       .set({ lastUsedAt: new Date() })
       .where(eq(apiKeys.id, row.id))
-      .catch(() => undefined));
+      .catch(() => undefined), "database write");
   }
 
   return {

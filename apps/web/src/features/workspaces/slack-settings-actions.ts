@@ -400,7 +400,7 @@ export async function replaySlackDeliveryAction(
   if (replay) {
     keepAlive(dispatchDueSlack(1, [replay.id]).catch((error) =>
       log.error(error, "Slack replay dispatch failed"),
-    ));
+    ), "dispatchDueSlack");
   }
 
   await logAuditEvent({

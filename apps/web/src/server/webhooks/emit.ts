@@ -133,7 +133,7 @@ export async function emitWebhookEvent(
         // Best-effort immediate delivery; the dispatcher is the safety net.
         keepAlive(dispatchDueWebhooks(1, [row.id]).catch((err) =>
           log.error(err, "deliverWebhook failed"),
-        ));
+        ), "dispatchDueWebhooks");
       }
     }
   } catch (error) {
@@ -145,10 +145,10 @@ export async function emitWebhookEvent(
     // event returns, and its dispatcher owns retries/dead-lettering.
     keepAlive(notifyChatEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyChatEvent failed"),
-    ));
+    ), "notifyChatEvent");
     keepAlive(notifyTelegramEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyTelegramEvent failed"),
-    ));
+    ), "notifyTelegramEvent");
     await notifySlackEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifySlackEvent failed"),
     );
@@ -160,13 +160,13 @@ export async function emitWebhookEvent(
         (typeof data.actorId === "string" ? data.actorId : undefined),
       options.eventId ??
         (typeof data.eventId === "string" ? data.eventId : undefined),
-    ).catch((err) => log.error(err, "notifyInboxEvent failed")));
+    ).catch((err) => log.error(err, "notifyInboxEvent failed")), "notifyInboxEvent");
     keepAlive(notifyOutlookEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyOutlookEvent failed"),
-    ));
+    ), "notifyOutlookEvent");
     keepAlive(notifyZoomEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyZoomEvent failed"),
-    ));
+    ), "notifyZoomEvent");
   }
 
   // Fire-and-forget: workflow automations. Finds enabled workflows whose
@@ -181,5 +181,5 @@ export async function emitWebhookEvent(
     database,
   }).catch((err) =>
     log.error(err, "dispatchWorkflowEvent failed"),
-  ));
+  ), "dispatchWorkflowEvent");
 }

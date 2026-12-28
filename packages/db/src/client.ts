@@ -75,7 +75,7 @@ type DatabaseScope = {
   lockClients: Partial<Record<AdvisoryLockScope, LockClient>>;
   closed: boolean;
   /** What `keepAlive` was given: waited for before the connections close. */
-  work: Set<PromiseLike<unknown>>;
+  work: Map<PromiseLike<unknown>, string>;
 };
 
 declare global {
@@ -121,14 +121,17 @@ async function settle(scope: DatabaseScope, limitMs: number) {
   });
   const drain = async () => {
     while (scope.work.size > 0) {
-      const batch = [...scope.work];
+      const batch = [...scope.work.keys()];
       await Promise.allSettled(batch);
       for (const work of batch) scope.work.delete(work);
     }
     return true;
   };
   if (!(await Promise.race([drain(), limit]))) {
-    console.warn(`Harly closed a database scope with ${scope.work.size} background task(s) unfinished after ${limitMs} ms.`);
+    const left = new Map<string, number>();
+    for (const origin of scope.work.values()) left.set(origin, (left.get(origin) ?? 0) + 1);
+    const named = [...left].map(([origin, count]) => `${origin} x${count}`).join(", ");
+    console.warn(`Harly closed a database scope after ${limitMs} ms with unfinished background work: ${named}.`);
   }
   clearTimeout(timer);
 }
@@ -146,7 +149,7 @@ export async function withDatabaseScope<T>(
   if (!connectionString.trim()) throw new Error("A database connection URL is required.");
   if (activeScope()?.connectionString === connectionString) return run();
 
-  const scope: DatabaseScope = { connectionString, lockClients: {}, closed: false, work: new Set() };
+  const scope: DatabaseScope = { connectionString, lockClients: {}, closed: false, work: new Map() };
   return databaseScope.run(scope, async () => {
     try {
       return await run();

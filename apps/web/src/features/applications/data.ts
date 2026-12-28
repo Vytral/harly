@@ -249,7 +249,7 @@ function noticeAfterResponse(input: { workspaceId: string; jobId: string; email:
     after(work);
   } catch {
     // No request scope (a script or a test): run it detached.
-    keepAlive(work());
+    keepAlive(work(), "application notice");
   }
 }
 

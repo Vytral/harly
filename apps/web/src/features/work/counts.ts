@@ -130,7 +130,7 @@ async function bounded(source: Source, timeoutMs: number): Promise<Count> {
     return await Promise.race([query, deadline]);
   } finally {
     clearTimeout(timer);
-    keepAlive(query.catch(() => {}));
+    keepAlive(query.catch(() => {}), "home work count");
   }
 }
 

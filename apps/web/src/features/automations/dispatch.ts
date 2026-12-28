@@ -85,12 +85,12 @@ function scheduleWorkflowRun(
         : runWorkflow(runId)
     ).catch((error) => {
       log.error(error, "[automations] runWorkflow failed", meta);
-    }));
+    }), "automation run");
   };
   try {
     after(task);
   } catch {
-    keepAlive(task());
+    keepAlive(task(), "automation run");
   }
 }
 

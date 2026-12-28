@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    keepAlive(purgeExpiredClients().catch(() => undefined));
+    keepAlive(purgeExpiredClients().catch(() => undefined), "purgeExpiredClients");
     const client = await registerDcrClient(body);
     return jsonResponse(
       {

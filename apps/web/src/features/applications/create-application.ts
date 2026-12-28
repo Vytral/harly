@@ -300,7 +300,7 @@ function runAfterResponse(work: () => Promise<void>) {
     after(guarded);
   } catch {
     // No request scope (a script or a test): run it detached.
-    keepAlive(guarded());
+    keepAlive(guarded(), "application follow-up");
   }
 }
 

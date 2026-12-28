@@ -54,7 +54,7 @@ function refresh(workspaceId: string) {
     eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
     workspaceId,
     payload: { area: "tasks" },
-  }).catch(() => undefined));
+  }).catch(() => undefined), "emitRealtimeInvalidation");
 }
 
 export async function getFollowUpStateAction(

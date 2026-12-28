@@ -38,10 +38,10 @@ export function aiHealthMiddleware(
 ): LanguageModelMiddleware {
   const fail = (error: unknown) => {
     if (isCallerAbort(error)) return;
-    keepAlive(recorder.failure(workspaceId, error).catch(() => undefined));
+    keepAlive(recorder.failure(workspaceId, error).catch(() => undefined), "recorder.failure");
   };
   const ok = (startedAt: Date) => {
-    keepAlive(recorder.success(workspaceId, startedAt).catch(() => undefined));
+    keepAlive(recorder.success(workspaceId, startedAt).catch(() => undefined), "recorder.success");
   };
 
   return {

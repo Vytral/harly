@@ -14,8 +14,8 @@ test("a scope stays open for the work kept alive, and what it starts", async () 
   await withDatabaseScope(url, () => {
     keepAlive(later(20).then(() => {
       seen.push(`first ${usable()}`);
-      keepAlive(later(20).then(() => seen.push(`second ${usable()}`)));
-    }));
+      keepAlive(later(20).then(() => seen.push(`second ${usable()}`)), "second");
+    }), "first");
   });
   assert.deepEqual(seen, ["first true", "second true"]);
 });
@@ -30,7 +30,7 @@ test("work not kept alive finds the scope closed", async () => {
 
 test("failed work neither fails the request nor holds the scope", async () => {
   const value = await withDatabaseScope(url, () => {
-    keepAlive(Promise.reject(new Error("no")));
+    keepAlive(Promise.reject(new Error("no")), "failing");
     return 1;
   });
   assert.equal(value, 1);
@@ -38,12 +38,14 @@ test("failed work neither fails the request nor holds the scope", async () => {
 
 test("the wait has a limit, and says so without any data", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
-  await withDatabaseScope(url, () => keepAlive(new Promise(() => {})), { backgroundLimitMs: 30 });
+  await withDatabaseScope(url, () => {
+    for (let i = 0; i < 2; i += 1) keepAlive(new Promise(() => {}), "notices");
+  }, { backgroundLimitMs: 30 });
   assert.equal(warn.mock.callCount(), 1);
-  assert.match(String(warn.mock.calls[0]!.arguments[0]), /1 background task\(s\) unfinished after 30 ms/);
+  assert.match(String(warn.mock.calls[0]!.arguments[0]), /after 30 ms with unfinished background work: notices x2\./);
 });
 
 test("outside a scope it does nothing", () => {
-  keepAlive(Promise.resolve());
-  keepAlive(undefined);
+  keepAlive(Promise.resolve(), "none");
+  keepAlive(undefined, "none");
 });

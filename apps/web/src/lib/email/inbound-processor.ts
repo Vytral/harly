@@ -372,7 +372,7 @@ export async function processInboundEmail(
     subject: email.subject,
     messageId,
     threadId: inserted.threadId,
-  }));
+  }), "notifyInboundEmail");
 
   const { revalidatePath } = await import("next/cache");
   if (candidateId) revalidatePath(`/dashboard/candidates/${candidateId}`);

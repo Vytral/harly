@@ -217,7 +217,7 @@ export async function replayWebhookDelivery(input: {
   if (queued) {
     keepAlive(dispatchDueWebhooks(1, [replay.id]).catch((err) =>
       log.error({ err, deliveryId: replay.id }, "replayWebhookDelivery: immediate dispatch failed"),
-    ));
+    ), "dispatchDueWebhooks");
   }
   return replay;
 }
@@ -342,7 +342,7 @@ export async function replayFailedWebhookDeliveries(input: {
   if (queuedIds.length > 0 && !endpoint.pausedAt) {
     keepAlive(dispatchDueWebhooks(10, queuedIds.slice(0, 10)).catch((err) =>
       log.error({ err, endpointId: endpoint.id }, "bulk replay: immediate dispatch failed"),
-    ));
+    ), "dispatchDueWebhooks");
   }
   return { queued: queuedIds.length, skipped, hasMore };
 }

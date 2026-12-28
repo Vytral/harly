@@ -43,5 +43,5 @@ export async function notifyZoomEvent(
     body: JSON.stringify(payload),
   }).catch((error) => {
     log.error({ error }, "failed to send webhook");
-  }));
+  }), "Zoom post");
 }

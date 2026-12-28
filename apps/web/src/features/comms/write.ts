@@ -27,7 +27,7 @@ export async function writeNotices(rows: NoticeRow[], database: CommsDatabase = 
     keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.NOTIFICATIONS_INVALIDATE,
       workspaceId,
-    }).catch(() => undefined));
+    }).catch(() => undefined), "emitRealtimeInvalidation");
   }
   return created.length;
 }

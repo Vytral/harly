@@ -729,7 +729,7 @@ export async function runWorkflowV2(
       .catch(() => {
         leaseLost = true;
         abort.abort("WORKER_HEARTBEAT_FAILED");
-      }));
+      }), "leases.renew");
   }, heartbeatMs);
 
   try {

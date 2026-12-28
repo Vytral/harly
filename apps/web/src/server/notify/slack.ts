@@ -203,7 +203,7 @@ export async function notifySlackEvent(
     if (delivery) {
       keepAlive(dispatchDueSlack(1, [delivery.id], database).catch((error) =>
         log.error({ workspaceId, deliveryId: delivery.id, error }, "Slack immediate dispatch failed"),
-      ));
+      ), "dispatchDueSlack");
     }
     // A deduplicated insert is already a durable success. This matters for a
     // retry that reaches the queue after the first worker committed the row.

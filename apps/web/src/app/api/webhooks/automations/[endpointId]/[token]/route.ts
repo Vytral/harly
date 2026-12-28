@@ -102,7 +102,7 @@ export async function POST(
       sourceEventId: result.eventId,
     })).catch(() => {
       // The committed domain outbox remains the durable retry path.
-    }));
+    }), "dispatchWorkflowEvent");
   }
 
   return NextResponse.json(

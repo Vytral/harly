@@ -757,7 +757,7 @@ export async function POST(req: Request) {
         "ai prompt usage",
       );
     })
-    .catch(() => {}));
+    .catch(() => {}), "result.usage");
 
   const uiStream = toUIMessageStream({
     stream: result.stream,
@@ -803,7 +803,7 @@ export async function POST(req: Request) {
     consumeSseStream: ({ stream }) => {
       keepAlive(consumeSseStream(stream).catch((error) => {
         log.error({ err: error }, "Failed to consume Harly AI SSE stream");
-      }));
+      }), "consumeSseStream");
     },
   });
 }
