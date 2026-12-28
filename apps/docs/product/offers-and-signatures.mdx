@@ -159,7 +159,7 @@ respond-by date.
 | Channel | What the candidate can do in the portal |
 | --- | --- |
 | Harly Sign or DocuSeal | Review the terms, **Review & sign** (with the e-sign disclosure) and **Decline**. |
-| Email only | Review the terms, download the letter and **Decline**. Acceptance is recorded by your team. |
+| Email only | Review the terms, download the letter and **Decline**. Acceptance is recorded by your team; with [candidate requests](#candidate-requests) on, the candidate can say **I want to accept**. |
 
 A DocuSeal signature can reach Harly a little after the candidate returns to
 the portal. Until it does, the offer shows that it is being confirmed and
@@ -186,6 +186,35 @@ links.
   when the notification arrived. If it cannot be applied (the offer expired
   before the signature, was withdrawn, or the application is no longer active)
   the offer keeps its state and the recruiter is notified to follow up.
+
+## Candidate requests
+
+With **Settings → Candidate portal → Questions to the team** on (off in
+workspaces that existed before 0.7.0 until you turn it on), candidates can ask
+about their offer from the portal. The offer's owner is notified, or the job's
+hiring team when the owner can no longer see the candidate. The request appears
+on the offer in the candidate's **Offers** tab, in **Hiring → Offers** under
+**Candidate requests**, and on Home under **For you today**. Answering needs
+`offers:manage` and access to the job.
+
+| Request | What you can do |
+| --- | --- |
+| More time | **Give more time** (moves the respond-by date like **Extend deadline**) or **Refuse** with a message |
+| Question | **Reply** or **Refuse** with a message |
+| Wants to accept | **Confirm acceptance** (also needs `offers:decide`) or **Refuse** with a message |
+
+- Confirming is **Mark accepted**: the offer is recorded as accepted and the
+  candidate is hired, once. The typed name is not a signature.
+- A request is answered once. If two people answer at the same time, one answer
+  is kept and the other person is told.
+- Accepting, declining or withdrawing the offer closes what is still open.
+  Extending the deadline by hand answers a request for more time. An offer that
+  expires keeps a request for more time open, so you can still grant it.
+- If the application is rejected and the candidate has not been told yet, you can
+  reply or refuse, but not extend or confirm.
+
+Requests are part of the candidate's record: their words and your answers are in
+their data export and are erased on anonymization.
 
 ## Decline and withdraw
 

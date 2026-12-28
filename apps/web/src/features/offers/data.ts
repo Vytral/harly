@@ -12,7 +12,8 @@ import {
   user as authUsers,
 } from "@harly/db";
 
-import { jobScopeSql } from "@/features/search/scope";
+import { listOfferRequestsByOffer } from "@/features/candidate-requests/staff";
+import { actorHasPermission, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can } from "@/features/workspaces/permissions-server";
@@ -105,6 +106,9 @@ export async function listOffersForCandidate(
   const approvals = rows.length
     ? await loadApprovals(workspace.id, rows.map((row) => row.id))
     : new Map<string, ApprovalRow[]>();
+  const requests = canManage && actorHasPermission(actor, "offers:manage")
+    ? await listOfferRequestsByOffer(actor, rows.map((row) => row.id))
+    : null;
 
   return rows.map(({ approvedTermsHash, ...row }) => {
     const hash = hashOfferTerms({
@@ -127,6 +131,7 @@ export async function listOffersForCandidate(
     return {
       ...row,
       status: row.status as OfferStatus,
+      requests: requests?.get(row.id) ?? [],
       declineReasonCode: row.declineReasonCode as OfferDeclineReasonCode | null,
       startDate: row.startDate?.toISOString() ?? null,
       expiresAt: row.expiresAt?.toISOString() ?? null,

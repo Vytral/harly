@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { activityEvents, db, offerApprovals, offers } from "@harly/db";
 
+import { settleOfferRequests } from "@/features/candidate-requests/state";
 import { archiveProviderSubmission, revokeProviderSubmission } from "@/lib/esign/offer-cycle";
 import { OPEN_OFFER_STATUSES } from "./shared";
 import { voidOfferSigningCycle } from "./signing-cycle";
@@ -117,6 +118,13 @@ export async function closeOffersForApplication(
         eq(offerApprovals.status, "pending"),
       ),
     );
+
+  await settleOfferRequests(tx, {
+    workspaceId: input.workspaceId,
+    offerIds: openIds,
+    change: "withdrawn",
+    actorUserId: input.actorId,
+  });
 
   const closed: ClosedOffer[] = [];
   for (const offer of open) {

@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, exists, inArray, isNull, lte, ne, or, sql, t
 
 import { candidates, db, jobs, offerApprovals, offers, user as authUsers } from "@harly/db";
 
+import { offerHasOpenRequestSql } from "@/features/candidate-requests/open";
 import { jobScopeSql, actorHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { workspaceRequiresOfferApproval } from "./approval-policy";
@@ -43,6 +44,8 @@ export type OfferInboxFilters = {
   expiringSoon?: boolean;
   /** Only offers waiting for the caller's approval. */
   toApprove?: boolean;
+  /** Only offers with a candidate request waiting; needs `offers:manage`. */
+  withRequests?: boolean;
   jobId?: string;
   ownerId?: string;
   /** Only offers still being worked on (draft or sent). */
@@ -79,6 +82,8 @@ export type OfferInbox = {
   pageSize: number;
   /** Offers per view for the current job/owner filters (ignores the status filter). */
   counts: Record<OfferInboxStatus, number> & { expiringSoon: number };
+  /** Offers with a candidate request this person can answer. */
+  requests: number;
   jobs: { id: string; title: string }[];
   owners: { id: string; name: string }[];
 };
@@ -147,6 +152,27 @@ export async function countOffersToApprove(
   return row?.value ?? 0;
 }
 
+/** Offers with a candidate request this person can answer. */
+export async function countOffersWithRequests(
+  actor: WorkspaceSearchActor,
+  database: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+): Promise<number> {
+  if (!actorHasPermission(actor, "offers:manage")) return 0;
+  const [row] = await database
+    .select({ value: count() })
+    .from(offers)
+    .innerJoin(
+      candidates,
+      and(eq(candidates.workspaceId, actor.workspaceId), eq(candidates.id, offers.candidateId), isNull(candidates.deletedAt)),
+    )
+    .innerJoin(
+      jobs,
+      and(eq(jobs.workspaceId, actor.workspaceId), eq(jobs.id, offers.jobId), isNull(jobs.deletedAt), jobScopeSql(actor)),
+    )
+    .where(and(eq(offers.workspaceId, actor.workspaceId), offerHasOpenRequestSql()));
+  return row?.value ?? 0;
+}
+
 /** Sent offers whose respond-by date is near; a draft's deadline only runs once it is sent. */
 function expiringSoonSql(now: Date): SQL {
   return and(
@@ -205,6 +231,12 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
     filters.status ? statusSql(filters.status) : undefined,
     filters.expiringSoon ? expiringSoonSql(now) : undefined,
     filters.toApprove ? approvalMineSql(actor.userId) : undefined,
+    // Without the permission the view is empty rather than unfiltered.
+    filters.withRequests
+      ? actorHasPermission(actor, "offers:manage")
+        ? offerHasOpenRequestSql()
+        : sql`false`
+      : undefined,
   ]);
 
   const [totalRow] = await selectBase().where(where);
@@ -352,12 +384,15 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
   }
   const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
 
+  const requests = actorHasPermission(actor, "offers:manage") ? await countFor(offerHasOpenRequestSql()) : 0;
+
   return {
     items,
     total,
     page,
     pageSize,
     counts: { draft, awaiting_approval: awaiting, sent, accepted, declined, expired, withdrawn, expiringSoon },
+    requests,
     jobs: [...jobOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, title: label })),
     owners: [...ownerOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, name: label })),
   };
