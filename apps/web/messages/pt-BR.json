@@ -6312,7 +6312,27 @@
         "deleted": "Candidato excluído permanentemente.",
         "deleteError": "Não foi possível excluir o candidato.",
         "confirmTitle": "Excluir candidato permanentemente?",
-        "confirmDescription": "“{name}” e todas as suas candidaturas, anotações, arquivos e mensagens serão removidos definitivamente. Qualquer solicitação de exclusão pendente será marcada como atendida. Essa ação não pode ser desfeita."
+        "confirmDescription": "“{name}” e todas as suas candidaturas, anotações, arquivos e mensagens serão removidos definitivamente. Qualquer solicitação de exclusão pendente será marcada como atendida. Essa ação não pode ser desfeita.",
+        "state": {
+          "retrying": "A exclusão não terminou. O Harly continua tentando.",
+          "blocked": "A exclusão está em espera.",
+          "stopped": "O Harly parou de tentar excluir esta pessoa."
+        },
+        "remaining": "Ainda em outros serviços:",
+        "stillConnected": "conectado",
+        "connectedHint": "O Harly remove por conta própria o que está em um serviço conectado. Se você não vai reconectar um que está falhando, desconecte-o antes em Configurações > Integrações.",
+        "tryAgain": "Tentar novamente",
+        "removedByHand": "Removi manualmente",
+        "removedTitle": "Eles foram removidos manualmente?",
+        "removedDescription": "O Harly não consegue removê-los porque o serviço está desconectado. Confira se não existem mais e se as pessoas convidadas sabem. Seu nome e esta lista ficam no registro de auditoria.",
+        "removalRecorded": "Registrado. Agora você pode excluir o candidato.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# mensagem} other {# mensagens}}",
@@ -17670,7 +17690,9 @@
         "erasureNotReady": "Esta solicitação de exclusão não está pronta para ser atendida.",
         "couldNotQueueErasure": "Não foi possível colocar a exclusão na fila.",
         "erasureInProgressOrBlocked": "Esta exclusão já está em processamento ou foi bloqueada.",
-        "erasureInProgress": "Esta exclusão já está em processamento."
+        "erasureInProgress": "Esta exclusão já está em processamento.",
+        "erasureKeepsTrying": "O Harly continuará tentando em segundo plano.",
+        "erasureStopped": "O Harly parou de tentar. Veja o candidato na lixeira."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
@@ -18097,7 +18119,12 @@
         "bulkEmailNoRecipients": "Ninguém nesta seleção pode receber o e-mail: são dados de exemplo, cancelaram o recebimento ou uma variável não tem valor para eles.",
         "candidateInTrash": "Há um candidato com este e-mail na lixeira.",
         "jobNotOpen": "Essa vaga não está aberta para candidaturas. Publique-a primeiro ou adicione o candidato sem uma vaga.",
-        "alreadyApplied": "Este candidato já tem uma candidatura ativa para essa vaga."
+        "alreadyApplied": "Este candidato já tem uma candidatura ativa para essa vaga.",
+        "deletionKeepsTrying": "O Harly continuará tentando em segundo plano.",
+        "deletionStopped": "O Harly parou de tentar. Veja o candidato na lixeira.",
+        "removalConnected": "Esse serviço está conectado, então o Harly precisa remover. Desconecte-o antes se ele não for reconectado.",
+        "removalNotRecorded": "Não foi possível anotar no registro de auditoria, então nada foi alterado.",
+        "removalNotFound": "Essa reunião ou esse evento não está mais na lista. Recarregue e confira."
       },
       "validation": {
         "noteBodyRequired": "O texto da nota é obrigatório.",

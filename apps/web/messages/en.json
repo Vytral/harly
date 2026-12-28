@@ -6312,7 +6312,27 @@
         "deleted": "Candidate deleted permanently.",
         "deleteError": "Could not delete the candidate.",
         "confirmTitle": "Delete candidate permanently?",
-        "confirmDescription": "“{name}” and all their applications, notes, files, and messages will be removed for good. Any pending erasure request will be marked fulfilled. This can't be undone."
+        "confirmDescription": "“{name}” and all their applications, notes, files, and messages will be removed for good. Any pending erasure request will be marked fulfilled. This can't be undone.",
+        "state": {
+          "retrying": "Deletion has not finished. Harly keeps trying.",
+          "blocked": "Deletion is on hold.",
+          "stopped": "Harly has stopped trying to delete this person."
+        },
+        "remaining": "Still at other services:",
+        "stillConnected": "connected",
+        "connectedHint": "Harly removes what is at a connected service itself. If you will not reconnect one that fails, disconnect it in Settings > Integrations first.",
+        "tryAgain": "Try again",
+        "removedByHand": "I removed these by hand",
+        "removedTitle": "Were these removed by hand?",
+        "removedDescription": "Harly cannot remove them because the service is disconnected. Check that they are gone and that the people invited know. Your name and this list are recorded in the audit log.",
+        "removalRecorded": "Recorded. You can delete the candidate now.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# message} other {# messages}}",
@@ -17670,7 +17690,9 @@
         "erasureNotReady": "This erasure request is not ready for fulfillment.",
         "couldNotQueueErasure": "Could not queue erasure.",
         "erasureInProgressOrBlocked": "This erasure is already being processed or blocked.",
-        "erasureInProgress": "This erasure is already being processed."
+        "erasureInProgress": "This erasure is already being processed.",
+        "erasureKeepsTrying": "Harly will keep trying in the background.",
+        "erasureStopped": "Harly has stopped trying. See the candidate in the trash."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
@@ -18097,7 +18119,12 @@
         "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them.",
         "candidateInTrash": "A candidate with this email is in the trash.",
         "jobNotOpen": "That job is not open for applications. Publish it first, or add the candidate without a job.",
-        "alreadyApplied": "This candidate already has an active application to that job."
+        "alreadyApplied": "This candidate already has an active application to that job.",
+        "deletionKeepsTrying": "Harly will keep trying in the background.",
+        "deletionStopped": "Harly has stopped trying. See the candidate in the trash.",
+        "removalConnected": "That service is connected, so Harly has to remove it itself. Disconnect it first if it will not be reconnected.",
+        "removalNotRecorded": "Could not record this in the audit log, so nothing was changed.",
+        "removalNotFound": "That meeting or event is no longer listed. Reload and check again."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",

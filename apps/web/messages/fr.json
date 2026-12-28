@@ -6312,7 +6312,27 @@
         "deleted": "Candidat supprimé définitivement.",
         "deleteError": "Impossible de supprimer le candidat.",
         "confirmTitle": "Supprimer définitivement le candidat ?",
-        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible."
+        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible.",
+        "state": {
+          "retrying": "La suppression n’est pas terminée. Harly continue d’essayer.",
+          "blocked": "La suppression est en attente.",
+          "stopped": "Harly a cessé d’essayer de supprimer cette personne."
+        },
+        "remaining": "Encore présents dans d’autres services :",
+        "stillConnected": "connecté",
+        "connectedHint": "Harly supprime lui-même ce qui se trouve dans un service connecté. Si vous ne comptez pas reconnecter un service en panne, déconnectez-le d’abord dans Réglages > Intégrations.",
+        "tryAgain": "Réessayer",
+        "removedByHand": "Je les ai supprimés à la main",
+        "removedTitle": "Ont-ils été supprimés à la main ?",
+        "removedDescription": "Harly ne peut pas les supprimer car le service est déconnecté. Vérifiez qu’ils ont disparu et que les personnes invitées sont prévenues. Votre nom et cette liste sont inscrits dans le journal d’audit.",
+        "removalRecorded": "Enregistré. Vous pouvez maintenant supprimer le candidat.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# message} other {# messages}}",
@@ -17670,7 +17690,9 @@
         "erasureNotReady": "Cette demande d’effacement n’est pas prête à être traitée.",
         "couldNotQueueErasure": "Impossible de mettre l’effacement en file d’attente.",
         "erasureInProgressOrBlocked": "Cet effacement est déjà en cours de traitement ou bloqué.",
-        "erasureInProgress": "Cet effacement est déjà en cours de traitement."
+        "erasureInProgress": "Cet effacement est déjà en cours de traitement.",
+        "erasureKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "erasureStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "Le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez AI_ENCRYPTION_KEY, ou définissez BETTER_AUTH_SECRET.",
@@ -18097,7 +18119,12 @@
         "bulkEmailNoRecipients": "Personne dans cette sélection ne peut recevoir l’e-mail : ce sont des données d’exemple, des désabonnés, ou une variable n’a pas de valeur pour eux.",
         "candidateInTrash": "Un candidat avec cet e-mail se trouve dans la corbeille.",
         "jobNotOpen": "Ce poste n’est pas ouvert aux candidatures. Publiez-le d’abord, ou ajoutez le candidat sans poste.",
-        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste."
+        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste.",
+        "deletionKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "deletionStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille.",
+        "removalConnected": "Ce service est connecté, Harly doit donc supprimer lui-même. Déconnectez-le d’abord s’il ne sera pas reconnecté.",
+        "removalNotRecorded": "Impossible de l’inscrire dans le journal d’audit, rien n’a donc été modifié.",
+        "removalNotFound": "Cette réunion ou cet événement ne figure plus dans la liste. Rechargez et vérifiez."
       },
       "validation": {
         "noteBodyRequired": "Le contenu de la note est obligatoire.",
