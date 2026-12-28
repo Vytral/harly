@@ -17755,6 +17755,7 @@
         "eraseBusy": "Uma automação ainda está em execução para este candidato. Tente novamente em alguns minutos.",
         "signatureProviderUnreachable": "Não foi possível acessar o provedor de assinatura externo. Tente novamente.",
         "cancelSignatureFailed": "Não foi possível cancelar todas as solicitações de assinatura externas. Tente novamente.",
+        "cancelZoomFailed": "O Zoom não cancelou a reunião da entrevista, por isso o candidato não foi excluído. Verifique a conexão com o Zoom em Configurações, Integrações, e tente novamente.",
         "cancelInterviewFailed": "Não foi possível cancelar todos os recursos de entrevista externos. Tente novamente.",
         "candidateHired": "Um candidato contratado não pode ser movido para a lixeira."
       },

@@ -59,7 +59,9 @@ describe("Zoom interview sync isolation", () => {
     mocks.deleteMeeting.mockReset();
     mocks.update.mockReset();
     mocks.update.mockReturnValue({
-      set: () => ({ where: async () => undefined }),
+      set: () => ({
+        where: () => Object.assign(Promise.resolve(undefined), { returning: async () => [{ id: "interview-1" }] }),
+      }),
     });
   });
 

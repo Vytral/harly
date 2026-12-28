@@ -142,7 +142,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
-- A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them. Zoom was never asked, so the deletion was always refused.
+- **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it.
+- A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
 - Archiving a stage that holds a rejection not yet sent no longer counts as a move in the funnel and time in stage reports.
 - **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
