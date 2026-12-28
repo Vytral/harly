@@ -372,6 +372,50 @@ only. While you owe feedback on an application under blind feedback, a
 condition on the automatic score is hidden and the test stops there. Offer terms
 are masked unless you manage offers.
 
+## Duplicate, export and import
+
+The menu on each automation in the list has **Duplicate** and **Export**.
+**Import** is next to the buttons that create a new one. All three need
+`automations:manage`, and each is recorded in the audit log.
+
+**Duplicate** makes a draft copy of the saved steps, switched off. Version
+history, run history, approvals and webhook addresses stay with the original.
+
+**Export** downloads a `.harly-automation.json` file. Records are described by
+what they are, never by their id:
+
+| In the automation | In the file |
+| --- | --- |
+| Stage | Its name, type and job |
+| Job, template, document, interview type, rejection reason | Its name |
+| Team member | Their role only |
+| Secret | Its name, never its value |
+
+The file does not hold secret values, people, candidates, applications, runs,
+versions or webhook addresses. Email addresses and phone numbers in texts, and
+credentials written directly into an HTTP step, are removed. Offer terms are
+left out unless you manage offers. Message texts are included, and names typed
+in them are not detected: read the file before you share it.
+
+**Import** shows the steps, the addresses HTTP steps send data to, and every
+record the file needs. Only an exact match is filled in: the same name, and for
+a stage also the same type and job. Team members are never matched for you. A
+setting you leave unfilled marks its step as incomplete, and the automation
+cannot be published until you choose it. Importing only creates a draft.
+
+The file format is versioned (`"format": "harly.automation"`,
+`"formatVersion": 1`). Harly refuses a file that is larger than 750 KB, uses a
+newer format, names an action or trigger it does not have, holds record ids or
+hidden direction characters, or was edited into a shape it does not know.
+
+## Versions
+
+Below the builder, **Versions** compares any two published versions, or the
+saved draft with what is published, step by step: added, removed, changed and
+moved steps, with changes of position listed apart. Settings you may not see,
+such as offer terms, are not compared. **Restore as draft** replaces the draft
+with a version; what is published keeps running until you publish again.
+
 ## Why didn't it run?
 
 Open it from an automation's menu, from **Activity** or from a candidate's
