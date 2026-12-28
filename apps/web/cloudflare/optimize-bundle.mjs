@@ -42,7 +42,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "acorn";
+import { Node, parse } from "acorn";
 import { analyze } from "eslint-scope";
 import { transformSync } from "esbuild";
 
@@ -94,19 +94,24 @@ function splice(code, edits) {
   return result + code.slice(position);
 }
 
+// eslint-scope reads `range`. As a getter it costs no memory: an array on every
+// node, added or deleted, does not fit the build's.
+Object.defineProperty(Node.prototype, "range", {
+  configurable: true,
+  get() {
+    return [this.start, this.end];
+  },
+});
+
 /**
- * eslint-scope's analysis of one factory on its own, handed to `read`. A whole
- * bundle at once does not fit the build's memory, and neither do the `range`
- * arrays it wants if they stay, so both are limited to the factory at hand.
+ * eslint-scope's analysis of one factory on its own, handed to `read`: a whole
+ * bundle at once does not fit the build's memory.
  */
 function withScopes(node, read) {
-  walk(node, (child) => { child.range = [child.start, child.end]; });
-  const { start, end, range } = node;
-  const statement = { type: "ExpressionStatement", expression: node, start, end, range };
-  const program = { type: "Program", sourceType: "module", body: [statement], start, end, range };
-  const result = read(analyze(program, { ecmaVersion: 2024, sourceType: "module", fallback: "iteration" }).acquire(node));
-  walk(node, (child) => { delete child.range; });
-  return result;
+  const { start, end } = node;
+  const statement = { type: "ExpressionStatement", expression: node, start, end, range: [start, end] };
+  const program = { type: "Program", sourceType: "module", body: [statement], start, end, range: [start, end] };
+  return read(analyze(program, { ecmaVersion: 2024, sourceType: "module", fallback: "iteration" }).acquire(node));
 }
 
 const isFunction = (node) => /^(FunctionExpression|FunctionDeclaration|ArrowFunctionExpression)$/.test(node.type);
@@ -215,7 +220,11 @@ function importsOf(scope, node, around, { imports, module, declared }, wrappers 
  */
 const canonical = (source) => transformSync(`export default function${source}`, { minify: true }).code;
 
-export function shareChunks(server, middleware) {
+/**
+ * Which chunks can be written once, as text edits. A function of its own, so
+ * that nothing it returns keeps either syntax tree alive.
+ */
+function planChunks(server, middleware) {
   const serverTree = parseModule(server);
   const middlewareTree = parseModule(middleware);
   const serverModules = commonJsModules(serverTree);
@@ -247,6 +256,11 @@ export function shareChunks(server, middleware) {
       edits.push([start, end, `${code.slice(key.start, key.end)}:__shared_${name}(${passed})`]);
     }
   }
+  return { shared, serverEdits, middlewareEdits };
+}
+
+export function shareChunks(server, middleware) {
+  const { shared, serverEdits, middlewareEdits } = planChunks(server, middleware);
   const importFrom = (specifier) => shared.length
     ? `import{${shared.map((_, index) => `chunk${index} as __shared_chunk${index}`)}}from${JSON.stringify(specifier)};\n`
     : "";
