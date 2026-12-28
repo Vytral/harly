@@ -1,6 +1,8 @@
 "use client";
 
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
+import type { JobAlertFormProps } from "@/features/job-alerts/JobAlertForm";
+import { JobAlertProvider } from "@/features/job-alerts/slot";
 
 import type { CareerPageConfig, CareerTemplate } from "./config";
 import type { Job } from "./types";
@@ -23,12 +25,15 @@ export function CareerPageRender({
   jobs,
   boardRoot,
   portalEnabled = false,
+  jobAlerts = null,
 }: {
   config: CareerPageConfig;
   workspace: WorkspaceBoardBranding & { id: string };
   jobs: Job[];
   boardRoot: string;
   portalEnabled?: boolean;
+  /** The job alert form of the board's footer, when it is offered. */
+  jobAlerts?: JobAlertFormProps | null;
 }) {
   const templateMap = {
     minimal: MinimalTemplate,
@@ -45,13 +50,15 @@ export function CareerPageRender({
 
   return (
     <ThemeWrapper config={config}>
-      <TemplateComponent
-        config={config}
-        workspace={workspace}
-        jobs={jobs}
-        boardRoot={boardRoot}
-        portalEnabled={portalEnabled}
-      />
+      <JobAlertProvider value={jobAlerts}>
+        <TemplateComponent
+          config={config}
+          workspace={workspace}
+          jobs={jobs}
+          boardRoot={boardRoot}
+          portalEnabled={portalEnabled}
+        />
+      </JobAlertProvider>
     </ThemeWrapper>
   );
 }

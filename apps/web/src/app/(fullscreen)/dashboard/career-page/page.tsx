@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { CareerPageBuilder } from "@/features/career-page/builder/CareerPageBuilder";
 import { getCareerPageData } from "@/features/career-page/data";
+import { getJobAlertForm } from "@/features/job-alerts/form-data";
 import { getCareerPageEditorState } from "@/features/career-page/draft";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getLegalSettingsData } from "@/features/workspaces/legal-settings-actions";
@@ -32,6 +33,8 @@ export default async function CareerPagePage() {
     notFound();
   }
 
+  const jobAlerts = await getJobAlertForm(data.workspace, data.jobs, { inert: true });
+
   const availableLegalPages = VALID_LEGAL_SLUGS.filter(
     (slug) => {
       const key = slug
@@ -48,6 +51,7 @@ export default async function CareerPagePage() {
       initialDraft={editor.hasDraft}
       initialVersion={editor.version}
       published={data.config.template !== ""}
+      jobAlerts={jobAlerts}
       workspace={data.workspace}
       boardBase={boardBase}
       presetCopies={presetCopies()}

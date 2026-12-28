@@ -193,10 +193,10 @@ export async function publishCareerPage(raw: unknown, version: string): Promise<
 
     await tx
       .update(workspaceSettings)
-      // The hiring compliance settings share this JSON column but are saved
-      // from Settings > Hiring; the builder never sends them, so keep them.
+      // The hiring compliance and job alert settings share this JSON column but
+      // are saved from Settings > Hiring; the builder never sends them, so keep them.
       .set({
-        careerPageConfig: sql`${JSON.stringify(config)}::jsonb || jsonb_strip_nulls(jsonb_build_object('compliance', ${workspaceSettings.careerPageConfig} -> 'compliance'))`,
+        careerPageConfig: sql`${JSON.stringify(config)}::jsonb || jsonb_strip_nulls(jsonb_build_object('compliance', ${workspaceSettings.careerPageConfig} -> 'compliance', 'jobAlerts', ${workspaceSettings.careerPageConfig} -> 'jobAlerts'))`,
         careerPageDraft: null,
         updatedAt: new Date(),
       })
