@@ -297,8 +297,8 @@ export async function setWorkspaceAutomationEnabled(input: {
         pausedAt: input.enabled ? null : before && !before.enabled ? before.pausedAt : sql`now()`,
         pausedById: input.enabled ? null : input.actorId,
         pauseReason: input.enabled ? null : reason,
-        updatedById: input.actorId,
-        updatedAt: sql`now()`,
+        // The end of a pause, in dispatch.ts: switching on what is on is not one.
+        ...(before?.enabled === input.enabled ? {} : { updatedById: input.actorId, updatedAt: sql`now()` }),
       })
       .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
       .returning();
