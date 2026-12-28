@@ -152,6 +152,16 @@ anonymous `GetObject`, and public CDN origins. Harly serves resumes through an
 authenticated application route with `Cache-Control: private, no-store`; do not
 configure a public CDN path for `workspaces/*/resumes/*`.
 
+### Where pictures load from
+
+Harly sends a second, report-only Content-Security-Policy. It blocks nothing:
+the browser console shows what a stricter policy would refuse. For pictures
+(`img-src`) it lists this installation, the storage you configured above
+(`S3_PUBLIC_URL`, or the bucket's own address), Gravatar, GitHub, the profile
+picture hosts of the sign-in providers and the integration logos. Public career
+pages may show pictures from any `https` address, because a workspace can link
+its own.
+
 ## Scheduler and metrics
 
 The scheduler authenticates private cron routes using `CRON_SECRET`. Harly

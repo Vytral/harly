@@ -2,7 +2,9 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 
 import { DocumentsHub } from "@/features/documents/DocumentsHub";
-import { getDocumentHubData } from "@/features/documents/data";
+import { getDocumentLibrary } from "@/features/documents/data";
+import { getDocumentSummary, getDocumentTarget, listDocumentsPage } from "@/features/documents/list";
+import { parseDocumentFilter } from "@/features/documents/list-filter";
 import { countWorkflowsUsingTemplates, listWorkflowDocumentTemplates } from "@/features/document-templates/data";
 import { DocumentTemplatesManager } from "@/features/document-templates/DocumentTemplatesManager";
 import { can, requireAnyPagePermission } from "@/features/workspaces/permissions-server";
@@ -18,18 +20,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function DocumentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    documentId?: string;
-    candidateId?: string;
-    jobId?: string;
-    view?: string;
-    focus?: string;
-    q?: string;
-    category?: string;
-    signature?: string;
-    mine?: string;
-    sort?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireAnyPagePermission(["documents:read", "templates:manage"]);
   const [canReadDocuments, canManageTemplates] = await Promise.all([
@@ -39,7 +30,7 @@ export default async function DocumentsPage({
   if (!canReadDocuments && !canManageTemplates) redirect("/dashboard" as Route);
 
   const { documentId, view, ...filters } = await searchParams;
-  if (documentId) {
+  if (typeof documentId === "string" && documentId) {
     if (!canReadDocuments) redirect("/dashboard/documents?view=templates" as Route);
     redirect(`/dashboard/documents/${documentId}` as Route);
   }
@@ -57,11 +48,24 @@ export default async function DocumentsPage({
     );
   }
 
-  const data = await getDocumentHubData();
+  const filter = parseDocumentFilter(filters);
+  const linked = filter.candidateId
+    ? ({ type: "candidate", id: filter.candidateId } as const)
+    : filter.jobId
+      ? ({ type: "job", id: filter.jobId } as const)
+      : null;
+  const [library, page, summary, linkedTarget] = await Promise.all([
+    getDocumentLibrary(),
+    listDocumentsPage(filter),
+    getDocumentSummary(),
+    linked ? getDocumentTarget(linked.type, linked.id) : null,
+  ]);
   return (
     <DocumentsHub
-      data={data}
-      initialFilters={filters}
+      library={library}
+      page={page}
+      summary={summary}
+      linkedTarget={linkedTarget}
       canManageTemplates={canManageTemplates}
     />
   );

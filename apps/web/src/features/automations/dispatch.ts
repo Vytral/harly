@@ -35,6 +35,7 @@ import { jsonValueSchema, workflowGraphV2Schema } from "./definition/schema-v2";
 import { mismatchedFilterKey } from "./conditions";
 import { AUTOMATIONS_ENABLED, legacyWorkflowDispatchDisabled } from "./status";
 import { findDueWorkflowRuns } from "./runtime/due-runs";
+import { expireLegacyRuns } from "./legacy-expiry";
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { targetFromTrigger } from "./catalog/support/runtime";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
@@ -881,6 +882,8 @@ export async function dispatchDueWorkflowRuns(limit = 50): Promise<{
   queued: number;
 }> {
   assertNotDemo();
+  const expired = await expireLegacyRuns();
+  if (expired > 0) log.warn({ expired }, "[automations] ended runs too old to be finished");
   // A failed due-queue read is an infrastructure failure, not an empty
   // queue. Let it reach the cron route so the scheduler records a failed run
   // and alerts can fire instead of silently acknowledging a DB outage.

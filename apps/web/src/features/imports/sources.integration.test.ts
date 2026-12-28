@@ -1,6 +1,6 @@
 /** Every source adapter on the engine: a crash in the middle of a page, a second run and hostile answers. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import * as t from "@harly/db";
 import { db } from "@harly/db";
@@ -26,6 +26,8 @@ vi.mock("@/lib/ssrf", async (original) => ({
   ...(await original<typeof import("@/lib/ssrf")>()),
   safeFetchHttp: (url: string, init?: RequestInit) => fetch(url, init),
 }));
+
+import { shownSourceSql } from "@/features/applications/imported";
 
 import * as service from "./service";
 import { LEASE_MS, tickImports } from "./worker";
@@ -129,6 +131,21 @@ describe.skipIf(!runPipelineIntegration)("import sources on the engine (database
       expect(run).toMatchObject({ status: "completed", hasCredentials: false, counts: { created: 9, failed: 0, pending: 0 } });
       expect((await persons()).map((p) => p.email).sort()).toEqual(dataset.map((p) => p.email).sort());
       expect(await apps()).toHaveLength(9);
+
+      // They say which system they came from, while staying out of "new applicants".
+      const shown = `${source}_import`;
+      expect((await apps()).map((a) => a.source)).toEqual(Array(9).fill("csv_import"));
+      const said = await db
+        .select({ source: shownSourceSql() })
+        .from(t.applications)
+        .where(eq(t.applications.workspaceId, fx.workspaceId));
+      expect(said.map((row) => row.source)).toEqual(Array(9).fill(shown));
+      const events = await db
+        .select({ metadata: t.activityEvents.metadata })
+        .from(t.activityEvents)
+        .where(and(eq(t.activityEvents.workspaceId, fx.workspaceId), eq(t.activityEvents.type, "application.imported")));
+      expect(events).toHaveLength(9);
+      expect(events[0]!.metadata).toMatchObject({ source, channel: "csv_import" });
 
       const again = await start(source);
       await drain(again);

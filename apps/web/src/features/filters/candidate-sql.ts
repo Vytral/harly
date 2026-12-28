@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import {
   and,
   eq,
@@ -117,7 +118,7 @@ export function applicationWhere(
     filter.stage?.length ? inArray(jobStages.name, filter.stage) : undefined,
     filter.status?.length ? inArray(applications.status, filter.status) : undefined,
     filter.owner?.length ? ownerSql(actor, filter.owner) : undefined,
-    filter.source?.length ? inArray(applications.source, filter.source) : undefined,
+    filter.source?.length ? inArray(shownSourceSql(), filter.source) : undefined,
     filter.reason?.length ? inArray(applications.rejectionReasonCode, filter.reason) : undefined,
     filter.appliedFrom
       ? gte(applications.appliedAt, new Date(`${filter.appliedFrom}T00:00:00Z`))

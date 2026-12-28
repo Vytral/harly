@@ -259,8 +259,7 @@ export type DocumentListItem = {
   currentAccessLevel: "read" | "manage";
 };
 
-export type DocumentHubData = {
-  documents: DocumentListItem[];
+export type DocumentLibrary = {
   categories: DocumentCategoryItem[];
   members: DocumentMember[];
   currentUserId: string;
@@ -270,9 +269,10 @@ export type DocumentHubData = {
   /** May open signature settings (settings:edit) to turn on a sending channel. */
   canSetUpSigning: boolean;
   remoteSignEnabled: boolean;
-  associationOptions: Array<{ type: "candidate" | "job"; id: string; label: string }>;
   esign: { connected: boolean; hasWebhookSecret: boolean };
 };
+
+export type DocumentHubData = DocumentLibrary & { documents: DocumentListItem[] };
 
 export function formatDocumentSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

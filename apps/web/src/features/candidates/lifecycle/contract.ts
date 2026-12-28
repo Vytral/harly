@@ -2,6 +2,7 @@ import type { db } from "@harly/db";
 
 import type { PersistedDomainEvent } from "@/server/events/emit";
 
+import type { ChatPerson } from "../retention-chats";
 import type { PayloadMatches, teamRecordIds } from "../retention-team-text";
 
 /**
@@ -81,6 +82,8 @@ export type RemovalContext = CandidateRef & {
   addresses: string[];
   /** Every id a stored copy may use for this candidate. */
   relatedIds: string[];
+  /** Who they are, while it could still be read: what free text is searched for. */
+  person: ChatPerson;
 };
 
 export type EraseContext = RemovalContext & {

@@ -71,6 +71,7 @@ import {
   member,
   organization,
   workspaceSettings,
+  notifications,
 } from "@harly/db";
 
 import { claimRunJob, processEvaluationRuns } from "@/features/evaluations/run-worker";
@@ -248,6 +249,19 @@ integration("re-evaluation runs", () => {
     expect(fakeModel.prompts).toHaveLength(8);
     expect((await items()).map((row) => row.status)).toEqual(Array(8).fill("completed"));
     expect(await summary()).toMatchObject({ status: "completed", counts: { done: 8 } });
+  });
+
+  it("tells who started a run that it finished, once", async () => {
+    const { fixture, userId, start } = await setup(2);
+    await start();
+    await Promise.all([tick(), tick()]);
+    await tick();
+    const told = await db
+      .select({ userId: notifications.userId, metadata: notifications.metadata })
+      .from(notifications)
+      .where(and(eq(notifications.workspaceId, fixture.workspaceId), eq(notifications.type, "evaluation_run_finished")));
+    expect(told.map((row) => row.userId)).toEqual([userId]);
+    expect(told[0]!.metadata).toMatchObject({ copy: { key: "evaluationRunFinished", values: { count: 2, failed: 0 } } });
   });
 
   it("resumes what a dead worker left, and discards that worker's late result", async () => {
