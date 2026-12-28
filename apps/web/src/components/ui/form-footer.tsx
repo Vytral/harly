@@ -40,7 +40,7 @@ function FormFooter({
     <div
       data-slot="form-footer"
       className={cn(
-        "sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-b-[var(--radius-card)] border-t border-hairline bg-card/95 px-5 py-3 backdrop-blur-sm",
+        "sticky bottom-[var(--tabbar-offset,0px)] z-10 flex items-center justify-end gap-2 rounded-b-[var(--radius-card)] border-t border-hairline bg-card/95 px-5 py-3 backdrop-blur-sm",
         className,
       )}
     >

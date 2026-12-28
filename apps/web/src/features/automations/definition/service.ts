@@ -63,7 +63,7 @@ function recipeFromInput(values: WorkflowDefinitionInput): LegacyRecipe {
   };
 }
 
-function recipeFromDefinition(def: WorkflowDefinition): LegacyRecipe {
+export function recipeFromDefinition(def: WorkflowDefinition): LegacyRecipe {
   return {
     trigger: def.trigger as Trigger,
     conditions: def.conditions as Conditions,

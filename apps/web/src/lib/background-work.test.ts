@@ -22,8 +22,9 @@ const allowed = [
   "server/webhooks/dispatch.ts: work.then",
   "lib/resume/extract-text.ts: work.catch",
   "lib/resume/extract-photo.ts: work.catch",
-  // A Set, not a promise.
+  // A Set and a list, not promises.
   "features/candidates/retention-chats.ts: remove.add",
+  "features/automations/explain/actions.ts: out.reasons.push",
   // Closes a document; no database.
   "server/api/contracts/core.ts: reader.cancel()",
   "lib/resume/extract-photo.ts: pdf.loadingTask.destroy()",
