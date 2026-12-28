@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Leistungen",
       "saveError": "Die Stelle konnte nicht gespeichert werden. Versuche es erneut.",
       "savedAsDraftNoPermission": "Als Entwurf gespeichert. Du darfst nicht veröffentlichen, bitte daher jemanden mit dieser Berechtigung.",
-      "backToJob": "Stelle"
+      "backToJob": "Stelle",
+      "criteria": "Kriterien"
     },
     "table": {
       "search": "Jobs suchen…",
@@ -15991,6 +15992,14 @@
         "changed": "Seit dem Öffnen hat sich etwas geändert. Sieh noch einmal nach und speichere dann.",
         "not_found": "Diese Bewerbung ist nicht mehr verfügbar.",
         "failed": "Die Entscheidung konnte nicht gespeichert werden. Versuche es noch einmal."
+      }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Lege fest, was bewertet wird",
+        "body": "Diese Stelle ist ohne Kriterien veröffentlicht, deshalb bewertet Harly nach Schlagwörtern, Level und Ausbildung.",
+        "action": "Kriterien festlegen",
+        "dismiss": "Ausblenden"
       }
     }
   },

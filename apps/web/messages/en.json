@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Benefits",
       "saveError": "Could not save the job. Try again.",
       "savedAsDraftNoPermission": "Saved as a draft. You do not have permission to publish, so ask someone who does.",
-      "backToJob": "Job"
+      "backToJob": "Job",
+      "criteria": "Criteria"
     },
     "table": {
       "search": "Search jobs…",
@@ -15991,6 +15992,14 @@
         "changed": "Something changed since you opened this. Look again, then save.",
         "not_found": "That application is no longer available.",
         "failed": "The decision could not be saved. Try again."
+      }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decide what you will score",
+        "body": "This job is published without criteria, so Harly scores from its keywords, level and education.",
+        "action": "Set criteria",
+        "dismiss": "Dismiss"
       }
     }
   },

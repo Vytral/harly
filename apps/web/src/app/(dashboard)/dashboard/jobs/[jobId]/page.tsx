@@ -15,6 +15,9 @@ import { FollowButton } from "@/features/comms/FollowButton";
 import { getFollowState } from "@/features/comms/follow";
 import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
 import { JobApprovalPanel } from "@/features/jobs/JobApprovalPanel";
+import { CriteriaPrompt } from "@/features/jobs/CriteriaPrompt";
+import { shouldPromptForCriteria } from "@/features/jobs/criteria-prompt";
+import { getCriteria } from "@/features/evaluations/criteria";
 import {
   JobOverviewActivity,
   JobOverviewInterviews,
@@ -127,6 +130,12 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
   const publicUrl = boardLinks.jobUrl(job.slug);
   const subtitle = labels.jobMeta(job).join(" · ");
 
+  const criteriaCheck = { status: job.status, publishedAt: job.publishedAt, canEdit };
+  // Asked only when the answer could matter.
+  const promptForCriteria =
+    shouldPromptForCriteria({ ...criteriaCheck, hasCriteria: false }) &&
+    (await getCriteria(job.id).then((state) => shouldPromptForCriteria({ ...criteriaCheck, hasCriteria: Boolean(state.published ?? state.draft) })));
+
   return (
     <div className="space-y-5">
       {justPublished ? <JobPublishedDialog jobTitle={job.title} /> : null}
@@ -180,6 +189,8 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
           </div>
         </div>
       </div>
+
+      {promptForCriteria ? <CriteriaPrompt jobId={job.id} /> : null}
 
       <Card className="p-3">
         <section aria-label={t("summary")} className="grid grid-cols-2 gap-2 lg:grid-cols-4">

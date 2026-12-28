@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { Check, ListChecks } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -23,6 +25,7 @@ export function JobEditorRail({
   onActiveChange,
   onSelect,
   secondaryActions,
+  criteriaHref,
 }: {
   sections: EditorRailSection[];
   scrollRootRef: React.RefObject<HTMLElement | null>;
@@ -34,6 +37,8 @@ export function JobEditorRail({
   /** View job / Share job / status actions and the hiring progress card. They
    *  live here instead of the top bar, which has no room for them. */
   secondaryActions?: ReactNode;
+  /** The job's scoring criteria; absent until the job has been saved once. */
+  criteriaHref?: string;
 }) {
   const t = useTranslations("jobs.form");
   useEffect(() => {
@@ -125,6 +130,16 @@ export function JobEditorRail({
           </ol>
         </nav>
 
+        {criteriaHref ? (
+          <Link
+            href={criteriaHref as Route}
+            className="flex items-center gap-3 rounded-[var(--radius-card)] bg-card px-4 py-3 text-[13.5px] font-medium text-near-ink shadow-[var(--shadow-card)] hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+          >
+            <ListChecks className="size-4 shrink-0 text-soft-ink" aria-hidden />
+            <span className="min-w-0 truncate">{t("criteria")}</span>
+          </Link>
+        ) : null}
+
         {secondaryActions ? (
           <div className="flex flex-col gap-1.5">{secondaryActions}</div>
         ) : null}
@@ -142,10 +157,12 @@ export function JobEditorMobileNav({
   sections,
   active,
   onSelect,
+  criteriaHref,
 }: {
   sections: EditorRailSection[];
   active: string;
   onSelect: (key: string) => void;
+  criteriaHref?: string;
 }) {
   const t = useTranslations("jobs.form");
   return (
@@ -170,6 +187,15 @@ export function JobEditorMobileNav({
           </button>
         );
       })}
+      {criteriaHref ? (
+        <Link
+          href={criteriaHref as Route}
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline px-3.5 py-1.5 text-[13px] font-medium text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+        >
+          <ListChecks className="size-3.5" aria-hidden />
+          {t("criteria")}
+        </Link>
+      ) : null}
     </nav>
   );
 }

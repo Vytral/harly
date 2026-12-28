@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Beneficios",
       "saveError": "No se pudo guardar el puesto. Inténtalo de nuevo.",
       "savedAsDraftNoPermission": "Guardado como borrador. No tienes permiso para publicar, así que pídeselo a alguien que lo tenga.",
-      "backToJob": "Puesto"
+      "backToJob": "Puesto",
+      "criteria": "Criterios"
     },
     "table": {
       "search": "Buscar puestos…",
@@ -15991,6 +15992,14 @@
         "changed": "Algo cambió desde que abriste esto. Revísalo y vuelve a guardar.",
         "not_found": "Esa candidatura ya no está disponible.",
         "failed": "No se pudo guardar la decisión. Inténtalo de nuevo."
+      }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decide qué vas a puntuar",
+        "body": "Este puesto está publicado sin criterios, así que Harly puntúa según sus palabras clave, nivel y formación.",
+        "action": "Definir criterios",
+        "dismiss": "Descartar"
       }
     }
   },

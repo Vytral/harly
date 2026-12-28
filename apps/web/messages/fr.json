@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Avantages",
       "saveError": "Impossible d’enregistrer le poste. Réessayez.",
       "savedAsDraftNoPermission": "Enregistré comme brouillon. Vous n’avez pas l’autorisation de publier ; demandez à une personne qui l’a.",
-      "backToJob": "Poste"
+      "backToJob": "Poste",
+      "criteria": "Critères"
     },
     "table": {
       "search": "Rechercher des emplois…",
@@ -15991,6 +15992,14 @@
         "changed": "Quelque chose a changé depuis l'ouverture. Revoyez, puis enregistrez.",
         "not_found": "Cette candidature n'est plus disponible.",
         "failed": "La décision n'a pas pu être enregistrée. Réessayez."
+      }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Décidez ce que vous allez évaluer",
+        "body": "Ce poste est publié sans critères : Harly note d’après ses mots-clés, son niveau et la formation.",
+        "action": "Définir les critères",
+        "dismiss": "Ignorer"
       }
     }
   },

@@ -2111,7 +2111,8 @@
       "sectionBenefits": "Voordelen",
       "saveError": "De vacature kon niet worden opgeslagen. Probeer het opnieuw.",
       "savedAsDraftNoPermission": "Opgeslagen als concept. Je hebt geen toestemming om te publiceren, dus vraag iemand die dat wel mag.",
-      "backToJob": "Vacature"
+      "backToJob": "Vacature",
+      "criteria": "Criteria"
     },
     "table": {
       "search": "Vacatures zoeken…",
@@ -15991,6 +15992,14 @@
         "changed": "Er is iets veranderd sinds je dit opende. Kijk opnieuw en sla dan op.",
         "not_found": "Die sollicitatie is niet meer beschikbaar.",
         "failed": "De beslissing kon niet worden opgeslagen. Probeer het opnieuw."
+      }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Bepaal wat je gaat beoordelen",
+        "body": "Deze vacature is zonder criteria gepubliceerd, dus Harly scoort op trefwoorden, niveau en opleiding.",
+        "action": "Criteria instellen",
+        "dismiss": "Sluiten"
       }
     }
   },
