@@ -125,7 +125,18 @@ kind, owner, skill, rejection reason, application dates and follow-up.
 `tasks_follow_up_set` sets a follow-up and `tasks_feedback_outstanding` lists
 feedback still owed (it needs `tasks:read` and `candidates:read`).
 `workspace_search` with `deep` also matches tags, notes, skills and past
-employers, and needs `notes:read` and `tags:read`. Bulk changes are not offered.
+employers. Assistants have no separate scope for notes, tags, scorecards or
+talent pools: `candidates:read` covers them. Bulk changes are not offered.
+
+A tool never adds what another area's scope covers:
+
+- Offer terms (in an automation, its export or a generated document) need
+  `offers:read`, and offer titles in a candidate's timeline too.
+- Private criteria need `jobs:read`.
+- The `stalled` and follow-up filters, and your tasks on the dashboard summary,
+  need `tasks:read`.
+- Testing or explaining an automation against a candidate, diagnosing a run and
+  the candidate data of a run need `candidates:read`.
 
 ## Permissions
 

@@ -107,6 +107,7 @@ import {
 } from "./candidates/resume-input";
 import { assignApplicationOwners } from "@/features/applications/ownership";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
+import { connectionHas } from "@/features/workspaces/connection-view";
 
 // Candidate and pipeline tools. Each one calls the same server actions and data
 // loaders as the dashboard, so the signed-in user's role, permissions and scope
@@ -287,10 +288,10 @@ const candidatesSearch = defineMcpTool({
     stageDaysOver: z.number().int().min(0).max(9999).optional().describe("Active and in the current stage for more than this many days."),
     contactedBefore: z.iso.date().optional().describe("No email sent to them on or after this day."),
     followUp: z.enum(FOLLOW_UP_VALUES).optional().describe("Open follow-up: due, set or none. Needs tasks:read."),
-    inPool: z.boolean().optional().describe("Only people in a talent pool. Needs pool:read."),
+    inPool: z.boolean().optional().describe("Only people in a talent pool."),
     referred: z.boolean().optional().describe("Only referred people."),
     mine: z.boolean().optional().describe("Only applications that are yours."),
-    stalled: z.boolean().optional().describe("Past the stage's time limit with no follow-up ahead."),
+    stalled: z.boolean().optional().describe("Past the stage's time limit with no follow-up ahead. Needs tasks:read."),
     sort: z.enum(["recent", "oldest", "modified", "name"]).default("recent").describe("recent = latest activity first, oldest = oldest application first, modified = last edited first, name = A-Z by last name."),
     limit: limitField,
     offset: offsetField,
@@ -300,11 +301,8 @@ const candidatesSearch = defineMcpTool({
     const offset = input.offset;
     const window = directoryWindow(offset, limit);
     const granted = getMcpActor()?.scopes ?? [];
-    if (input.followUp && !granted.includes("tasks:read")) {
-      throw new McpToolError("Filtering by follow-up needs the tasks:read scope.", "forbidden");
-    }
-    if (input.inPool && !granted.includes("pool:read")) {
-      throw new McpToolError("Filtering by talent pool needs the pool:read scope.", "forbidden");
+    if ((input.followUp || input.stalled) && !granted.includes("tasks:read")) {
+      throw new McpToolError("Filtering by follow-up or stalled needs the tasks:read scope.", "forbidden");
     }
     const one = (value: string | undefined) => (value ? [value] : undefined);
     const filters = {
@@ -534,7 +532,8 @@ const candidatesGetTimeline = defineMcpTool({
       events: page.map((event) => ({
         id: event.id,
         type: event.type,
-        label: event.label,
+        // An offer's title is the offer's: its event stays, named by its type.
+        label: event.type.startsWith("offer.") && !connectionHas("offers:read") ? event.type : event.label,
         detail: cleanText(event.detail ?? null, 500),
         applicationId: event.applicationId,
         actor: event.actorName,
