@@ -1,6 +1,6 @@
 "use server";
 
-import { getAccessExportEntries } from "./service";
+import { getAccessExportEntries, getAccessExportFailure } from "./service";
 
 /** The data function validates, authorizes and records; this only carries the call. */
 export async function accessExportEntriesAction(input: {
@@ -10,4 +10,8 @@ export async function accessExportEntriesAction(input: {
   digest: string;
 }) {
   return getAccessExportEntries(String(input?.candidateId), String(input?.section), Number(input?.page), String(input?.digest));
+}
+
+export async function accessExportFailureAction(candidateId: string) {
+  return getAccessExportFailure(String(candidateId));
 }

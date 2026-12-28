@@ -13,17 +13,43 @@ const INERT = new Set(
   "pdf doc docx odt rtf txt md csv xls xlsx ods ppt pptx odp png jpg jpeg gif webp heic bmp tif tiff ics eml msg zip mp3 mp4 mov wav".split(" "),
 );
 
+const encoder = new TextEncoder();
+
+/** As many whole characters as fit, so no file system refuses the name. */
+function cut(value: string, characters: number, bytes: number): string {
+  let out = "";
+  let used = 0;
+  let count = 0;
+  for (const character of value) {
+    used += encoder.encode(character).length;
+    count += 1;
+    if (count > characters || used > bytes) break;
+    out += character;
+  }
+  return out;
+}
+
+const trimmed = (value: string) => {
+  let end = value.length;
+  while (end > 0 && (value[end - 1] === "." || /\s/.test(value[end - 1]!))) end -= 1;
+  return value.slice(0, end);
+};
+
 /** A name fit to show and to write: no path, no control or direction characters. */
 export function safeFileName(name: string): string {
-  const bare = /(?:workspaces|mailboxes)\//.test(name) ? `file${/\.[A-Za-z0-9]{1,8}$/.exec(name)?.[0] ?? ""}` : name;
-  const cleaned = bare
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, "")
-    .replace(/[\\/:*?"<>|]+/g, "-")
-    .replace(/^[.\s-]+/, "")
-    .replace(/[.\s]+$/, "");
+  // A stored name may be huge or hold half a character.
+  const whole = name.slice(-1000).toWellFormed();
+  const bare = /(?:workspaces|mailboxes)\//.test(whole) ? `file${/\.[A-Za-z0-9]{1,8}$/.exec(whole)?.[0] ?? ""}` : whole;
+  const cleaned = trimmed(
+    bare
+      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\uFFFD]+/gu, "")
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .replace(/^[.\s-]+/, ""),
+  );
   const dot = cleaned.lastIndexOf(".");
   const extension = dot > 0 && cleaned.length - dot <= 12 ? cleaned.slice(dot) : "";
-  return `${cleaned.slice(0, cleaned.length - extension.length).slice(0, 80) || "file"}${extension}`;
+  // 180 bytes of name and at most 48 of extension leave room for the number and ".txt".
+  return `${cut(cleaned.slice(0, cleaned.length - extension.length), 80, 180) || "file"}${extension}`;
 }
 
 /**

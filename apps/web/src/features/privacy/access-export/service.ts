@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { auditLogs, db } from "@harly/db";
@@ -181,6 +181,31 @@ async function recordRead(access: AccessExportAccess, digest: string, section: s
     )
     .limit(1);
   if (!seen) await audit(access, "read", { review, section, count });
+}
+
+/**
+ * Why the member's last download of this candidate broke off, when it did: a
+ * broken connection tells the browser nothing.
+ */
+export async function getAccessExportFailure(candidateId: string): Promise<"changed" | null> {
+  const access = await authorizeAccessExport(candidateId);
+  if (!access.ok) return null;
+  const [last] = await db
+    .select({ action: auditLogs.action, metadata: auditLogs.metadata })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.workspaceId, access.context.organization.id),
+        eq(auditLogs.actorId, access.context.user.id),
+        eq(auditLogs.resourceId, access.candidate.id),
+        inArray(auditLogs.action, ["dsar.access_export.refused", "dsar.access_export.downloaded"]),
+        gt(auditLogs.createdAt, new Date(Date.now() - 10 * 60_000)),
+      ),
+    )
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(1);
+  const failed = last?.action === "dsar.access_export.refused";
+  return failed && (last.metadata as { reason?: string } | null)?.reason === "changed" ? "changed" : null;
 }
 
 const readSchema = z.object({

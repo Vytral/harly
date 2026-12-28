@@ -11,6 +11,7 @@ import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import { storage } from "@/lib/storage";
 
 import type { AccessExportAccess } from "./access";
+import { readAhead } from "./read-ahead";
 import { ENTRY_BATCH, hashOf, sha256 } from "./hash";
 import { MEMBER_KEY, type Member } from "./scrub";
 import { SECTION_ORDER } from "./sections";
@@ -119,8 +120,8 @@ export async function prepareAccessExport(access: AccessExportAccess): Promise<P
   const sections: PreparedSection[] = [];
   const named = new Set<string>();
   const stored = new Map<string, { hash: string | null; size: number | null }>();
-  // One at a time: a large candidate must not open forty queries at once, nor
-  // hold more than one batch of entries or one file.
+  // One section at a time: a large candidate must not open forty queries at
+  // once, nor hold more than one batch of entries and a few files.
   for (const section of [...found].sort((a, b) => order(a.key) - order(b.key))) {
     const refs = await section.list();
     const hashes = new Map<string, string>();
@@ -130,16 +131,12 @@ export async function prepareAccessExport(access: AccessExportAccess): Promise<P
         memberIdsIn(entry.fields, named);
       }
     }
-    const attached: PreparedSection["attached"] = [];
-    for (const file of refs.length && section.files ? await section.files() : []) {
-      let read = stored.get(file.storageKey);
-      if (!read) {
-        const bytes = await readStored(file.storageKey);
-        read = { hash: bytes ? sha256(bytes) : null, size: bytes ? bytes.length : file.size };
-        stored.set(file.storageKey, read);
-      }
-      attached.push({ ...file, ...read });
+    const files = refs.length && section.files ? await section.files() : [];
+    const unread = [...new Map(files.filter((file) => !stored.has(file.storageKey)).map((file) => [file.storageKey, file])).values()];
+    for await (const [file, bytes] of readAhead(unread, (item) => item.size, (item) => readStored(item.storageKey))) {
+      stored.set(file.storageKey, { hash: bytes ? sha256(bytes) : null, size: bytes ? bytes.length : file.size });
     }
+    const attached = files.map((file) => ({ ...file, ...stored.get(file.storageKey)! }));
     sections.push({ ...section, refs, hashes, attached });
   }
 

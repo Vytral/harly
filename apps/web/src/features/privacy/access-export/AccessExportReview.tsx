@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 
-import { accessExportEntriesAction } from "./actions";
+import { accessExportEntriesAction, accessExportFailureAction } from "./actions";
 import { humanize } from "./render";
 import { OMISSION_REASONS, type OmissionReason } from "./sections";
 import type { AccessExportOverview, ReviewEntry, ReviewSection } from "./service";
@@ -77,7 +77,9 @@ export function AccessExportReview({ candidateId, overview }: { candidateId: str
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setDone((current) => [...new Set([...current, part])]);
     } catch {
-      setError(t("errors.failed"));
+      // The stream broke off: the server recorded whether something had changed.
+      const why = await accessExportFailureAction(candidateId).catch(() => null);
+      setError(t(`errors.${why ?? "failed"}`));
     } finally {
       setBusy(null);
     }

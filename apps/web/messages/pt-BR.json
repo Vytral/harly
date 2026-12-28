@@ -14993,8 +14993,10 @@
           "memberLabel": "{role}, membro da equipe {number}",
           "formerMember": "Ex-membro da equipe",
           "fileNotRead": "{path} (não pôde ser lido)",
-          "savedAsText": "Alguns arquivos têm .txt no final do nome para abrirem como texto e não executarem nada. Remova .txt para obter o original e abra apenas se confiar nele.",
-          "formerMemberNumbered": "Ex-membro da equipe {number}"
+          "savedAsText": "Somente documentos (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, texto, CSV, eventos de calendário), imagens (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), áudio e vídeo (MP3, MP4, MOV, WAV), e-mails (.eml, .msg) e arquivos .zip mantêm o nome. Qualquer outro arquivo, como uma página web, um desenho SVG, um script ou um arquivo de tipo desconhecido, recebe .txt no final para abrir como texto.",
+          "formerMemberNumbered": "Ex-membro da equipe {number}",
+          "asReceived": "Documentos, arquivos .zip e de e-mail são repassados exatamente como foram recebidos e podem conter macros ou programas. Abra somente se confiar na origem.",
+          "readmeStart": "Abra index.html para ler esta exportação. Os arquivos estão na pasta files."
         },
         "never": {
           "signIn": "Senhas, chaves de acesso, códigos, sessões e links que permitem agir em seu nome",

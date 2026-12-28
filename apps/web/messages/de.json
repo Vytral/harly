@@ -14993,8 +14993,10 @@
           "memberLabel": "{role}, Teammitglied {number}",
           "formerMember": "Ehemaliges Teammitglied",
           "fileNotRead": "{path} (konnte nicht gelesen werden)",
-          "savedAsText": "Manche Dateien haben .txt am Ende, damit sie sich als reiner Text öffnen und nichts ausführen können. Entferne .txt, um das Original zu erhalten, und öffne es nur, wenn du ihm vertraust.",
-          "formerMemberNumbered": "Ehemaliges Teammitglied {number}"
+          "savedAsText": "Nur Dokumente (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, Text, CSV, Kalendereinträge), Bilder (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), Ton und Video (MP3, MP4, MOV, WAV), E-Mails (.eml, .msg) und .zip-Archive behalten ihren Namen. Jede andere Datei, etwa eine Webseite, eine SVG-Zeichnung, ein Skript oder eine Datei unbekannten Typs, bekommt .txt angehängt, damit sie sich als reiner Text öffnet.",
+          "formerMemberNumbered": "Ehemaliges Teammitglied {number}",
+          "asReceived": "Dokumente, .zip-Archive und E-Mail-Dateien werden so weitergegeben, wie sie eingegangen sind, und können Makros oder Programme enthalten. Öffne sie nur, wenn du der Quelle vertraust.",
+          "readmeStart": "Öffne index.html, um diesen Export zu lesen. Die Dateien liegen im Ordner files."
         },
         "never": {
           "signIn": "Passwörter, Passkeys, Anmeldecodes, Sitzungen und Links, mit denen jemand in deinem Namen handeln könnte",

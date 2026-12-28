@@ -14993,8 +14993,10 @@
           "memberLabel": "{role}, teamlid {number}",
           "formerMember": "Voormalig teamlid",
           "fileNotRead": "{path} (kon niet worden gelezen)",
-          "savedAsText": "Sommige bestanden hebben .txt achter hun naam, zodat ze als platte tekst openen en niets kunnen uitvoeren. Haal .txt weg voor het origineel en open het alleen als je het vertrouwt.",
-          "formerMemberNumbered": "Voormalig teamlid {number}"
+          "savedAsText": "Alleen documenten (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, platte tekst, CSV, agenda-items), afbeeldingen (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), geluid en video (MP3, MP4, MOV, WAV), e-mail (.eml, .msg) en .zip-archieven houden hun naam. Elk ander bestand, zoals een webpagina, een SVG-tekening, een script of een bestand van onbekend type, krijgt .txt erachter zodat het als platte tekst opent.",
+          "formerMemberNumbered": "Voormalig teamlid {number}",
+          "asReceived": "Documenten, .zip-archieven en e-mailbestanden worden doorgegeven zoals ze zijn ontvangen en kunnen macro's of programma's bevatten. Open ze alleen als je de bron vertrouwt.",
+          "readmeStart": "Open index.html om deze export te lezen. De bestanden staan in de map files."
         },
         "never": {
           "signIn": "Wachtwoorden, passkeys, inlogcodes, sessies en links waarmee iemand namens jou kan handelen",

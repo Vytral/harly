@@ -2,6 +2,7 @@ import "server-only";
 
 import type { PreparedSection } from "./prepare";
 import type { PlannedFile } from "./files";
+import { readAhead } from "./read-ahead";
 import { ENTRY_BATCH, hashOf, sha256 } from "./hash";
 import { archiveLink, escapeHtml, htmlPage, renderFields } from "./render";
 import { NEVER_INCLUDED, type OmissionReason } from "./sections";
@@ -42,13 +43,11 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
   const { t, part, parts } = input;
   const unread: string[] = [];
 
-  for (const file of input.files.filter((item) => item.part === part)) {
-    // Unreadable at review stays out: nobody saw it.
-    if (!file.hash) {
-      unread.push(file.path);
-      continue;
-    }
-    const bytes = await input.read(file.storageKey);
+  const inPart = input.files.filter((item) => item.part === part);
+  // Unreadable at review stays out: nobody saw it.
+  unread.push(...inPart.filter((file) => !file.hash).map((file) => file.path));
+  const readable = inPart.filter((file) => file.hash);
+  for await (const [file, bytes] of readAhead(readable, (item) => item.size, (item) => input.read(item.storageKey))) {
     if (!bytes || sha256(bytes) !== file.hash) throw new ChangedSinceReview(file.section);
     yield* zip.entry(file.path, bytes);
   }
@@ -116,6 +115,11 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
       : {}),
   };
   yield* zip.entry(part === 1 ? "manifest.json" : `manifest-part-${part}.json`, json(manifest));
+  // Said outside the document too, for whoever opens the files directly.
+  yield* zip.entry(
+    part === 1 ? "README.txt" : `README-part-${part}.txt`,
+    text(`${t("document.readmeStart")}\n\n${t("document.savedAsText")}\n\n${t("document.asReceived")}\n`),
+  );
 
   const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
   const heading = (key: string) => `<h2>${escapeHtml(t(`document.${key}`))}</h2>`;
@@ -147,9 +151,7 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
         (omitted.length
           ? heading("leftOut") + list(omitted.map((item) => escapeHtml(`${t(`reasons.${item.reason}`)}: ${item.count}`)))
           : "") +
-        (input.files.some((file) => file.path.endsWith(".txt") && !file.name.toLowerCase().endsWith(".txt"))
-          ? `<p>${escapeHtml(t("document.savedAsText"))}</p>`
-          : "") +
+        `<p>${escapeHtml(t("document.savedAsText"))}</p><p>${escapeHtml(t("document.asReceived"))}</p>` +
         heading("never") +
         list(NEVER_INCLUDED.map((key) => escapeHtml(t(`never.${key}`)))) +
         notRead

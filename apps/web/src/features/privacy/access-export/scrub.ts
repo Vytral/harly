@@ -6,8 +6,11 @@ export type Member = { userId: string; role: string; name: string; email: string
 const PRIVATE_KEY = /(token|secret|password|passcode|cookie|storagekey|fileurl|resumeurl|resumekey|signingurl|avatarurl)/i;
 /** Keys that hold a file's name. */
 const NAME_KEY = /(filename|originalname)$/i;
-/** A place in file storage, wherever it is quoted. */
-const STORAGE_PATH = /(?:[^\s"'<>]*\/)?(?:workspaces|mailboxes)\/[A-Za-z0-9_-]+\/[^\s"'<>]+/g;
+/** A place in file storage, wherever it is quoted. Tried run by run: see links.ts. */
+const STORAGE_PATH = /(?:workspaces|mailboxes)\/[A-Za-z0-9_-]{1,128}\/[^\s"'<>]/;
+const RUN = /[^\s"'<>]+/g;
+const removeStoragePaths = (value: string) =>
+  value.replace(RUN, (run) => (STORAGE_PATH.test(run) ? "[stored file]" : run));
 /** Keys that hold a member's id. */
 export const MEMBER_KEY = /(ById|^authorId|^userId|^ownerId|^actorId|^interviewerId|^reviewerId)$/;
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -47,7 +50,7 @@ export function createScrubber(input: {
     : null;
 
   const text = (value: string) => {
-    const safe = removeWorkingLinks(value).replace(STORAGE_PATH, "[stored file]");
+    const safe = removeStoragePaths(removeWorkingLinks(value));
     return pattern ? safe.replace(pattern, (found) => mentions.get(found.toLowerCase()) ?? found) : safe;
   };
 

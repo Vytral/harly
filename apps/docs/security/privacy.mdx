@@ -421,10 +421,14 @@ them. Their names and email addresses are replaced in text as well, but not
 inside files. Links that work by themselves, such as sign-in, scheduling,
 invitation, password reset and webhook addresses, are removed from text, also
 when a mail gateway has rewritten them. A link hidden behind a click tracker
-that cannot be decoded may remain: check messages before you hand them over.
+that cannot be decoded may remain, and so may a link split by markup other than
+`<wbr>` or zero-width characters: check messages before you hand them over.
 
-A file that could run something when opened, such as a web page or an SVG
-drawing, has `.txt` added to its name so that it opens as plain text.
+Only documents, pictures, sound and video, mail files and `.zip` archives keep
+their name. Every other attached file, such as a web page, an SVG drawing, a
+script or a file of unknown type, has `.txt` added so that it opens as plain
+text. Documents, archives and mail files are passed on as they were received and
+can contain macros or programs: the archive's `README.txt` says so.
 
 It never contains passwords, passkeys, sign-in codes or sessions, internal work
 queues, technical copies and derived data, the security log, voluntary

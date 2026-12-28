@@ -14993,8 +14993,10 @@
           "memberLabel": "{role}, team member {number}",
           "formerMember": "Former team member",
           "fileNotRead": "{path} (could not be read)",
-          "savedAsText": "Some files have .txt added to their name so that they open as plain text and cannot run anything. Remove .txt to get the original file, and open it only if you trust it.",
-          "formerMemberNumbered": "Former team member {number}"
+          "savedAsText": "Only documents (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, plain text, CSV, calendar entries), pictures (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), sound and video (MP3, MP4, MOV, WAV), mail (.eml, .msg) and .zip archives keep their name. Every other file, such as a web page, an SVG drawing, a script or a file of unknown type, has .txt added so that it opens as plain text.",
+          "formerMemberNumbered": "Former team member {number}",
+          "asReceived": "Documents, .zip archives and mail files are passed on exactly as they were received and can contain macros or programs. Open them only if you trust their source.",
+          "readmeStart": "Open index.html to read this export. The files are in the folder named files."
         },
         "never": {
           "signIn": "Passwords, passkeys, sign-in codes, sessions and links that let someone act as you",

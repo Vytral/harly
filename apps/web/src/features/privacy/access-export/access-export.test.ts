@@ -7,7 +7,8 @@ vi.mock("server-only", () => ({}));
 
 import { archiveName, planFiles, safeFileName } from "./files";
 import { removeWorkingLinks } from "./links";
-import { htmlPage, renderFields } from "./render";
+import { READ_BUDGET, READS_AT_ONCE, readAhead } from "./read-ahead";
+import { archiveLink, htmlPage, renderFields } from "./render";
 import { readZip } from "./read-zip.test-support";
 import { createScrubber } from "./scrub";
 import { crc32, zipWriter } from "./zip";
@@ -195,5 +196,92 @@ describe("attached file names", () => {
       expect(archiveName(name), name).toBe(`${name}.txt`);
     }
     for (const name of ["cv.pdf", "cv.docx", "photo.PNG", "notes.txt"]) expect(archiveName(name)).toBe(name);
+  });
+});
+
+describe("the scrubber on the largest mail", () => {
+  const scrub = createScrubber({
+    members: [{ userId: "u-1", role: "recruiter", name: "Robin Example", email: "robin@example.test" }],
+    includeNames: false,
+    labelOf: () => "team",
+    formerLabel: "former",
+    candidate: { name: "Sam Sample", email: "sam@example.test" },
+  });
+  const MB = 1024 * 1024;
+  const filled = (piece: string) => piece.repeat(Math.ceil(MB / piece.length)).slice(0, MB);
+
+  it.each([
+    ["an inline image", `data:image/png;base64,${filled("iVBORw0KGgo/AAANSUhEUg+AA")}`],
+    ["many http", filled("http:")],
+    ["many http with line breaks", filled("see http://x\n")],
+    ["many %25", filled("%25")],
+    ["many <", filled("<")],
+    ["many token routes", filled("/c/")],
+    ["many storage folders", filled("workspaces/")],
+    ["one long word then a space", `${filled("a")} end`],
+    ["many zero width characters", filled("x\u200B")],
+    ["many wbr with spaces", filled("<wbr     ")],
+    ["many equals signs", filled("token=ab&")],
+    ["long quoted wrapped lines", filled(`https://example.test/${"a".repeat(10)}=\n> `)],
+  ])("reads %s in under a second", (_, input) => {
+    const started = performance.now();
+    scrub({ textBody: input });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it("removes a link split by characters nobody sees", () => {
+    const token = "Zk3_abcDEF-ghiJKL456mnoPQR789stuVWX012yzAB_";
+    for (const split of ["\u200B", "<wbr>", "\u00AD"]) {
+      const out = removeWorkingLinks(`Open https://jobs.example.test/c/${token.slice(0, 12)}${split}${token.slice(12)} now`);
+      expect(out).toBe("Open [link removed] now");
+    }
+    const emoji = "Family 👨\u200D👩\u200D👧 and https://example.test/jobs";
+    expect(removeWorkingLinks(emoji)).toBe(emoji);
+  });
+});
+
+describe("long and broken file names", () => {
+  const archive = (name: string) => planFiles([{ entryId: "e", storageKey: "k", name, size: 1, section: "files" }])[0]!.path;
+
+  it.each([
+    ["an emoji at the cut", `${"a".repeat(79)}😀.pdf`],
+    ["long names in another script", `${"履".repeat(120)}.pdf`],
+    ["many emoji", `${"😀".repeat(90)}.docx`],
+    ["half a character", "cv\uD83D.pdf"],
+    ["dots everywhere", `${". ".repeat(100_000)}x.pdf`],
+  ])("keeps %s usable", (_, name) => {
+    const path = archive(name);
+    expect(path).toBe(path.toWellFormed());
+    expect(() => archiveLink(path, path)).not.toThrow();
+    expect(new TextEncoder().encode(`${path.split("/").pop()}`).length).toBeLessThanOrEqual(255);
+  });
+});
+
+describe("reading files a few at a time", () => {
+  it("keeps the order, never more than four at once nor more than the budget", async () => {
+    const sizes = [1, 1, 1, 1, 1, 1, READ_BUDGET * 2, 1, READ_BUDGET, 1, null, null, null];
+    let running = 0;
+    let held = 0;
+    const seen: number[] = [];
+    const peaks = { running: 0, held: 0 };
+    for await (const [, value] of readAhead(
+      sizes.map((size, index) => ({ size, index })),
+      (item) => item.size,
+      async (item) => {
+        running += 1;
+        held += item.size ?? READ_BUDGET / 2;
+        peaks.running = Math.max(peaks.running, running);
+        if (running > 1) peaks.held = Math.max(peaks.held, held);
+        await new Promise((resolve) => setTimeout(resolve, (item.index * 7) % 5));
+        running -= 1;
+        held -= item.size ?? READ_BUDGET / 2;
+        return item.index;
+      },
+    )) {
+      seen.push(value);
+    }
+    expect(seen).toEqual(sizes.map((_, index) => index));
+    expect(peaks.running).toBe(READS_AT_ONCE);
+    expect(peaks.held).toBeLessThanOrEqual(READ_BUDGET);
   });
 });
