@@ -33,8 +33,9 @@ import { invitationEventPayload } from "./events";
 import { holdOfferedSlots, releaseHolds, SlotTakenError } from "./holds";
 import { queueInvitationEmail } from "./invitation-email";
 import type { InvitationStaffState, InvitationView, SlotPreview } from "./invitation-shared";
+import { refreshExternalCalendars } from "./availability";
 import { isOffered, panelOf, slotInputFor } from "./listing";
-import { bookingRulesSchema, type BookingRules } from "./rules";
+import { bookingRulesSchema, bookingWindow, type BookingRules } from "./rules";
 import { computeSlots, explainAvailability } from "./slots";
 import { invitationUrl } from "./token";
 
@@ -120,6 +121,10 @@ function checkedOffer(offered: TimeSlot[] | null | undefined, rules: BookingRule
 }
 
 /** A transaction that may refuse because a time to hold was taken meanwhile. */
+/** Holding times checks them inside a transaction: read the calendars first. */
+const refreshForHolds = (workspaceId: string, rules: BookingRules) =>
+  refreshExternalCalendars({ workspaceId, userIds: panelOf(rules), window: bookingWindow(rules, new Date()) });
+
 async function holding<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
   try {
     return await db.transaction(work);
@@ -334,6 +339,12 @@ export type CreateInvitationInput = {
   holdSlots?: boolean;
   /** Default true. False: the team copies the link. */
   sendEmail?: boolean;
+  /**
+   * An id the caller derives from one occurrence, such as an automation step.
+   * Repeating it returns that invitation, whatever happened to it since, and
+   * completes its email.
+   */
+  id?: string;
 };
 
 /**
@@ -346,6 +357,26 @@ export async function createInvitation(
 ): Promise<{ invitation: InvitationView; created: boolean; emailSent: boolean | null }> {
   const actor = await authorizeScheduling(ctx);
   const application = await applicationFor(actor, input.applicationId);
+  const [repeated] = input.id
+    ? await db
+        .select()
+        .from(interviewInvitations)
+        .where(
+          and(
+            eq(interviewInvitations.workspaceId, ctx.workspaceId),
+            eq(interviewInvitations.applicationId, application.id),
+            eq(interviewInvitations.id, input.id),
+          ),
+        )
+    : [];
+  if (repeated) {
+    // The first attempt may have stopped before the email was queued.
+    const emailSent =
+      (input.sendEmail ?? true) && repeated.status === "open" && application.status === "active"
+        ? await email(repeated, ctx.actorUserId, "sent")
+        : null;
+    return { invitation: await viewOf(actor, repeated.id), created: false, emailSent };
+  }
   requireBookable(application);
 
   const templateId = input.templateId ?? null;
@@ -368,6 +399,7 @@ export async function createInvitation(
   }
   const rules = await checkedRules(ctx.workspaceId, source);
   const offeredSlots = checkedOffer(input.offeredSlots, rules);
+  if (input.holdSlots && offeredSlots) await refreshForHolds(ctx.workspaceId, rules);
 
   const { row, event } = await holding(async (tx) => {
     await lockApplication(tx, application.id);
@@ -376,6 +408,7 @@ export async function createInvitation(
     const [row] = await tx
       .insert(interviewInvitations)
       .values({
+        ...(input.id ? { id: input.id } : {}),
         workspaceId: ctx.workspaceId,
         applicationId: application.id,
         candidateId: application.candidateId,
@@ -414,6 +447,7 @@ export async function updateInvitation(
   requireBookable(await applicationFor(actor, current.applicationId));
   const rules = await checkedRules(ctx.workspaceId, input.rules);
   const offeredSlots = checkedOffer(input.offeredSlots, rules);
+  if (input.holdSlots && offeredSlots) await refreshForHolds(ctx.workspaceId, rules);
 
   const row = await holding(async (tx) => {
     await lockApplication(tx, current.applicationId);

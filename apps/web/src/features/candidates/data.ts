@@ -102,7 +102,7 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
-import { cancelInterviewGCalEvent } from "@/lib/gcal/sync";
+import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
 import { cancelInterviewJitsiMeeting } from "@/lib/jitsi/sync";
@@ -1796,6 +1796,8 @@ export async function getCandidateProfile(candidateId: string) {
         "offer.withdrawn": tl("offerWithdrawn"),
         "offer.expired": tl("offerExpired"),
         "offer.deadline_extended": tl("offerDeadlineExtended"),
+        "offer.request_created": tl("offerRequestCreated"),
+        "offer.request_answered": tl("offerRequestAnswered"),
         "offer.approval_requested": tl("offerApprovalRequested"),
         "offer.approval_approved": tl("offerApprovalApproved"),
         "offer.approval_rejected": tl("offerApprovalRejected"),
@@ -2424,7 +2426,8 @@ export async function permanentlyDeleteCandidate(
   }
 
   // Candidate rows cascade-delete, but object storage does not. Remove every
-  // workspace-owned resume, hub document, mail attachment, and avatar first;
+  // workspace-owned resume, hub document, mail attachment, and avatar before
+  // the rows;
   // fail closed if any object cannot be erased so the request can be retried.
   const owned = await eraseStorageKeys({
     ...ref,
@@ -2442,18 +2445,11 @@ export async function permanentlyDeleteCandidate(
           key.startsWith(`mailboxes/${workspace.id}/`),
       ),
   );
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
+  // Only DocuSeal holds a request of its own; one signed in Harly goes with the rows.
   const activeExternalSignatures = signatureEnvelopeRows.filter(
-    (row) => !["voided", "archived"].includes(row.status.toLowerCase()),
+    (row) =>
+      row.provider.toLowerCase() === "docuseal" &&
+      !["voided", "archived"].includes(row.status.toLowerCase()),
   );
   if (activeExternalSignatures.length > 0) {
     const esignConfig = await getWorkspaceEsignConfig(workspace.id);
@@ -2465,9 +2461,7 @@ export async function permanentlyDeleteCandidate(
     }
     const signatureResults = await Promise.all(
       activeExternalSignatures.map((row) =>
-        row.provider.toLowerCase() === "docuseal"
-          ? archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId)
-          : Promise.resolve(false),
+        archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId),
       ),
     );
     if (signatureResults.some((result) => !result)) {
@@ -2508,11 +2502,11 @@ export async function permanentlyDeleteCandidate(
   for (const iv of linkedInterviews) {
     const cancellations = [
       iv.gcalEventId
-        ? cancelInterviewGCalEvent({
+        ? cancelCalendarEvent({
             workspaceId: workspace.id,
             interviewId: iv.id,
-            gcalEventId: iv.gcalEventId,
-          })
+            ref: { provider: "google_calendar", eventId: iv.gcalEventId },
+          }).then((result) => result.ok)
         : Promise.resolve(true),
       iv.teamsMeetingId
         ? cancelInterviewTeamsMeeting({
@@ -2542,12 +2536,24 @@ export async function permanentlyDeleteCandidate(
     ];
     const results = await Promise.all(cancellations);
     if (results.some((result) => !result)) {
+      const [, , zoomCancelled] = results;
       return {
         ok: false,
-        error:
-          t("cancelInterviewFailed"),
+        error: zoomCancelled ? t("cancelInterviewFailed") : t("cancelZoomFailed"),
       } as const;
     }
+  }
+
+  // Files last of what cannot be undone: everything that can still refuse the
+  // deletion has been asked, so a refusal never leaves a person without them.
+  const storageResults = await Promise.allSettled(
+    [...storageKeys].map((key) => storage.delete(key)),
+  );
+  if (storageResults.some((result) => result.status === "rejected")) {
+    return {
+      ok: false,
+      error: t("eraseStorageFailed"),
+    } as const;
   }
 
   const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;

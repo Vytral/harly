@@ -140,8 +140,8 @@ export const NOTIFICATION_KINDS = {
       "interview.reschedule_requested",
       "interview.invitation_expired",
       "interview.effects_failed",
+      "interview.calendar_unreadable",
     ],
-    planned: ["interview.calendar_unreadable"],
   }),
   /** The candidate is waiting for other times: emailed unless turned off. */
   "interview.times_needed": kind({
@@ -171,9 +171,9 @@ export const NOTIFICATION_KINDS = {
       "candidate.response_overdue",
       "candidate.withdrew",
       "candidate.resume_updated",
+      "candidate.request",
     ],
     planned: [
-      "candidate.request",
       "candidate_review_requested",
     ],
   }),
@@ -222,11 +222,11 @@ export const NOTIFICATION_KINDS = {
       "privacy.request",
       "report.schedule_failing",
       "ai_budget_threshold",
+      "integration.needs_reconnect",
+      "webhook.paused",
     ],
     planned: [
       "automation.failing",
-      "integration.needs_reconnect",
-      "webhook.paused",
     ],
     inAppLocked: true,
   }),
@@ -240,6 +240,12 @@ export const NOTIFICATION_KINDS = {
       "import.ready_to_review",
       "automation.needs_reconciliation",
     ],
+  }),
+  /** "Notify the team" steps: a notice to the people the workflow names. */
+  "automation.team_notice": kind({
+    category: "mentions",
+    audience: "explicit",
+    types: ["automation.team_notice"],
   }),
   "automation.alert": kind({
     category: "mentions",

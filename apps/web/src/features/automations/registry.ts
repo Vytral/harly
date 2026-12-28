@@ -4,6 +4,8 @@ import type { z } from "zod";
 
 import { ACTION_ENTRIES } from "./catalog/generated";
 import { toDescriptor } from "./catalog/derive";
+// The actions reach it only through `import()`, and Next would ship its source.
+import "./catalog/support/subject";
 import type { ActionContext, ActionResult, CandidateVisible } from "./catalog/define";
 import type { ActionType } from "./schema";
 
@@ -73,6 +75,8 @@ export type AutomationToolDescriptor = AnyActionHandler & {
   integrationRequirements: readonly string[];
   /** Whether running it can show or send something to the candidate. */
   candidateVisible: CandidateVisible<unknown>;
+  /** See `ActionDefinition.mergedOutput`. */
+  mergedOutput?: Readonly<Record<string, unknown>>;
 };
 
 export type AutomationToolManifest = Pick<

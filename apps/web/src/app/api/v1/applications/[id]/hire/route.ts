@@ -9,6 +9,8 @@ import { hireApplicationContract } from "@/server/api/contracts/applications";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
 import { apiKeyTransitionActor } from "@/features/applications/transition-actors";
+import type { AppliedTransition } from "@/features/applications/transitions";
+import { refuseEmailThatDoesNotExist, withCandidateEmail } from "@/features/comms/email-choice";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -26,14 +28,29 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
-      const { withoutOfferReason } = applicationHireSchema.parse(body);
+      const { withoutOfferReason, notifyCandidate } = applicationHireSchema.parse(body);
+      refuseEmailThatDoesNotExist(notifyCandidate);
+      let applied: AppliedTransition | undefined;
       const application = await hireApplicationForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
         withoutOfferReason,
+        ...(notifyCandidate === undefined
+          ? {}
+          : {
+            onApplied: (result) => {
+              applied = result;
+            },
+            }),
         actor: await apiKeyTransitionActor(auth),
       });
-      const response = apiOk(serializeApplication(application));
+      const response = apiOk(
+        await withCandidateEmail(serializeApplication(application), {
+          workspaceId: auth.workspaceId,
+          choice: notifyCandidate,
+          applied,
+        }),
+      );
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

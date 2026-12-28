@@ -10,6 +10,8 @@ import { getTranslations } from "@/i18n/server";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import {
   DEFAULT_CAL_BASE_URL,
@@ -176,6 +178,7 @@ export async function saveCalSettingsAction(input: {
     });
 
   revalidatePath("/settings");
+  await auditIntegration(context, "cal", "saved");
   return { ok: true };
 }
 
@@ -189,6 +192,8 @@ export async function disableCalAction(): Promise<CalSettingsActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath("/settings");
+  await clearIntegrationHealth(context.organization.id, "cal");
+  await auditIntegration(context, "cal", "disconnected");
   return { ok: true };
 }
 
@@ -202,6 +207,7 @@ export async function testCalConnectionAction(input: {
 }): Promise<CalSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "cal", "tested");
   const t = await getTranslations("server.workspaces.calSettingsActions");
 
   let apiKey = input.apiKey?.trim() || null;

@@ -293,6 +293,21 @@
       "heading": "Finish your application",
       "body": "Someone, probably you, saved a draft application for {job} at {company}. The link works once. We keep the draft until {date}, then delete it. Nothing has been sent to the company. If it was not you, you can ignore this email.",
       "button": "Continue your application"
+    },
+    "offerReply": {
+      "subject": "An answer about your offer for {job}",
+      "heading": "The team replied",
+      "body": "{company} answered your question about your offer for {job}."
+    },
+    "offerDeclined": {
+      "subject": "An answer about your offer for {job}",
+      "heading": "The team answered your request",
+      "body": "{company} could not do what you asked about your offer for {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Your offer for {job} is confirmed",
+      "heading": "Your acceptance is confirmed",
+      "body": "{company} confirmed that you are accepting the offer for {job}. The team will be in touch with the next steps."
     }
   },
   "teamDigest": {
@@ -354,6 +369,7 @@
       "email_problem": "Email not delivered",
       "privacy_request": "Request to erase data",
       "report_schedule_failing": "Scheduled report failing",
+      "webhook_paused": "Webhook paused after repeated failures",
       "scorecard_submitted": "Scorecard submitted",
       "task_assigned": "New task for you",
       "task_due": "Task due",
@@ -385,7 +401,11 @@
       "interview_times_needed": "Interview times needed",
       "interview_invitation_expired": "Booking link expired unused",
       "interview_effects_failed": "Interview setup failed",
-      "update": "Update"
+      "interview_calendar_unreadable": "Calendar feed cannot be read",
+      "update": "Update",
+      "automation_team_notice": "A notice from an automation",
+      "integration_needs_reconnect": "An integration needs attention",
+      "candidate_request": "Asked about their offer"
     }
   },
   "interviewInvitationReminder": {

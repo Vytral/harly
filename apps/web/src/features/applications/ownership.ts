@@ -42,6 +42,19 @@ export type AssignOwnerInput = {
   ownerId: string | null;
   /** Set when a workflow step makes the change. */
   automationParentRunId?: string;
+  /**
+   * A rotation step: picks the owner inside the transaction, with the
+   * application locked, in place of `ownerId`. Null changes nothing. It must
+   * only return people who may see the application.
+   */
+  choose?: (
+    tx: Tx,
+    locked: ReadonlyArray<{ id: string; ownerId: string | null }>,
+  ) => Promise<{ ownerId: string } | null>;
+  /** Recorded on the activity entry, so a repeated step can find what it did. */
+  effectKey?: string;
+  /** Nobody is making the change, so a new owner who is also the actor is told. */
+  automated?: boolean;
   /** Default true. A bulk run sends one notice itself. */
   notifyOwner?: boolean;
   /** No per-application chat notice. */
@@ -59,6 +72,8 @@ export type AssignOwnerResult = {
   /** Applications that already had this owner. */
   unchanged: string[];
 };
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function assignApplicationOwners(
   input: AssignOwnerInput,
@@ -121,7 +136,16 @@ export async function assignApplicationOwners(
   });
   if (rows.some((row) => !actorJobs.has(row.jobId))) throw notFound();
 
+  let ownerId = input.ownerId;
   let ownerName: string | null = null;
+  const nameOf = async (userId: string, database: typeof db | Tx) => {
+    const [owner] = await database
+      .select({ name: user.name })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+    return owner?.name ?? null;
+  };
   if (input.ownerId) {
     const ownerJobs = await jobsAccessibleToMember({
       workspaceId: input.workspaceId,
@@ -134,17 +158,12 @@ export async function assignApplicationOwners(
         "That person cannot see every selected application, so they cannot own them.",
       );
     }
-    const [owner] = await db
-      .select({ name: user.name })
-      .from(user)
-      .where(eq(user.id, input.ownerId))
-      .limit(1);
-    ownerName = owner?.name ?? null;
+    ownerName = await nameOf(input.ownerId, db);
   }
 
   let changing: typeof rows = [];
   const events: PersistedDomainEvent[] = [];
-  if (rows.some((row) => row.ownerId !== input.ownerId)) {
+  if (input.choose || rows.some((row) => row.ownerId !== input.ownerId)) {
     await db.transaction(async (tx) => {
       // Read again under a lock, so two concurrent assignments record each
       // change once and with the owner it really replaced.
@@ -161,15 +180,21 @@ export async function assignApplicationOwners(
         .for("update");
       if (locked.length !== ids.length) throw notFound();
       const previous = new Map(locked.map((row) => [row.id, row.ownerId]));
+      if (input.choose) {
+        const chosen = await input.choose(tx, locked);
+        if (!chosen) return;
+        ownerId = chosen.ownerId;
+        ownerName = await nameOf(ownerId, tx);
+      }
       changing = rows
-        .filter((row) => previous.get(row.id) !== input.ownerId)
+        .filter((row) => previous.get(row.id) !== ownerId)
         .map((row) => ({ ...row, ownerId: previous.get(row.id) ?? null }));
       if (changing.length === 0) return;
       await input.inTransaction?.(tx, changing);
 
       await tx
         .update(applications)
-        .set({ ownerId: input.ownerId, updatedAt: new Date() })
+        .set({ ownerId, updatedAt: new Date() })
         .where(
           and(
             eq(applications.workspaceId, input.workspaceId),
@@ -187,7 +212,7 @@ export async function assignApplicationOwners(
             automationParentRunId: input.automationParentRunId,
             applicationId: row.id,
             fromOwnerId: row.ownerId,
-            toOwnerId: input.ownerId,
+            toOwnerId: ownerId,
           }),
         );
       }
@@ -203,25 +228,27 @@ export async function assignApplicationOwners(
             applicationId: row.id,
             jobId: row.jobId,
             fromOwnerId: row.ownerId,
-            toOwnerId: input.ownerId,
+            toOwnerId: ownerId,
             toOwnerName: ownerName,
+            ...(input.effectKey ? { effectKey: input.effectKey } : {}),
           },
         })),
       );
 
       // Tell the new owner, never the person assigning to themselves, and only
       // about the applications they may open.
-      if (input.notifyOwner !== false && input.ownerId && input.ownerId !== input.actorUserId) {
+      const actorUserId = input.automated ? null : input.actorUserId;
+      if (input.notifyOwner !== false && ownerId && ownerId !== actorUserId) {
         const notice = {
           workspaceId: input.workspaceId,
-          actorUserId: input.actorUserId,
+          actorUserId,
           surface: "system" as const,
         };
         const about = (applicationId: string) => ({
           kind: "team" as const,
           type: "assignment" as const,
           applicationId,
-          recipients: [input.ownerId!],
+          recipients: [ownerId!],
         });
         const decisions = await decideMany(
           changing.map((row) => ({ ...notice, event: about(row.id) })),
@@ -253,7 +280,7 @@ export async function assignApplicationOwners(
                     },
                   }
                 : { key: "applicationsAssigned", values: { count: told.length } },
-              dedupeKey: `application-owner:${first.id}:${input.ownerId}:${Date.now()}`,
+              dedupeKey: `application-owner:${first.id}:${ownerId}:${Date.now()}`,
             },
             tx,
           );
@@ -275,7 +302,7 @@ export async function assignApplicationOwners(
       resourceId: changing.length === 1 ? changing[0]!.id : undefined,
       metadata: {
         count: changing.length,
-        toOwnerId: input.ownerId,
+        toOwnerId: ownerId,
         applicationIds: changing.map((row) => row.id).slice(0, 20),
       },
     });

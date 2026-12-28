@@ -293,6 +293,21 @@
       "heading": "Termine sua candidatura",
       "body": "Alguém, provavelmente você, salvou um rascunho de candidatura para {job} na {company}. O link funciona uma vez. Guardamos o rascunho até {date} e depois apagamos. Nada foi enviado à empresa. Se não foi você, ignore este e-mail.",
       "button": "Continuar a candidatura"
+    },
+    "offerReply": {
+      "subject": "Resposta sobre a sua proposta para {job}",
+      "heading": "A equipe respondeu",
+      "body": "{company} respondeu à sua pergunta sobre a proposta para {job}."
+    },
+    "offerDeclined": {
+      "subject": "Resposta sobre a sua proposta para {job}",
+      "heading": "A equipe respondeu ao seu pedido",
+      "body": "{company} não pôde atender ao que você pediu sobre a proposta para {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Sua proposta para {job} está confirmada",
+      "heading": "Seu aceite está confirmado",
+      "body": "{company} confirmou que você está aceitando a proposta para {job}. A equipe entrará em contato com os próximos passos."
     }
   },
   "teamDigest": {
@@ -354,6 +369,7 @@
       "email_problem": "E-mail não entregue",
       "privacy_request": "Pedido de exclusão de dados",
       "report_schedule_failing": "Um relatório agendado está falhando",
+      "webhook_paused": "Webhook pausado após falhas repetidas",
       "scorecard_submitted": "Ficha de avaliação enviada",
       "task_assigned": "Nova tarefa para você",
       "task_due": "Tarefa no prazo final",
@@ -385,7 +401,11 @@
       "interview_times_needed": "Faltam horários para a entrevista",
       "interview_invitation_expired": "O link de reserva expirou sem uso",
       "interview_effects_failed": "Falha ao preparar a entrevista",
-      "update": "Novidade"
+      "interview_calendar_unreadable": "Não foi possível ler o feed de agenda",
+      "update": "Novidade",
+      "automation_team_notice": "Recado de uma automação",
+      "integration_needs_reconnect": "Uma integração precisa de atenção",
+      "candidate_request": "Perguntou sobre a proposta"
     }
   },
   "interviewInvitationReminder": {

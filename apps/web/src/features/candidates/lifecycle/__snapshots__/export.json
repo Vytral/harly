@@ -108,8 +108,6 @@
    "gaps": [],
    "criteria": [],
    "usedResume": false,
-   "reviewedScore": 70,
-   "reviewedAt": "<time>",
    "inputWarnings": null,
    "createdAt": "<time>",
    "updatedAt": "<time>"
@@ -165,39 +163,6 @@
    "timeZone": "mineword wrote this",
    "note": "mineword wrote this",
    "noteAt": "<time>"
-  }
- ],
- "scorecards": [
-  {
-   "applicationId": "mine.application",
-   "stage": null,
-   "result": "strong",
-   "createdAt": "<time>",
-   "reviewer": "team member",
-   "criteria": [
-    {
-     "label": "Craft",
-     "score": 4
-    }
-   ]
-  }
- ],
- "criterionReviews": [
-  {
-   "applicationId": "mine.application",
-   "previousResult": "met",
-   "result": "partial",
-   "createdAt": "<time>",
-   "criterion": "Craft",
-   "reviewer": "team member"
-  }
- ],
- "decisions": [
-  {
-   "applicationId": "mine.application",
-   "outcome": "do_not_proceed",
-   "createdAt": "<time>",
-   "decidedBy": "team member"
   }
  ],
  "filesNotIncluded": 0,

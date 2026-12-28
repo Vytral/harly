@@ -24,6 +24,9 @@ import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
 import type { ActionContext, AutomationTarget } from "../define";
+// The team steps reach this only through `import()`, and Next then ships the
+// source file itself in the standalone output, which the build rejects.
+import "./subject";
 
 export function isRetryableWorkflowError(error: unknown): boolean {
   return typeof error === "object" && error !== null &&
@@ -110,7 +113,7 @@ export async function resolveAutomationTarget(input: {
   targetFields: readonly (keyof AutomationTarget)[];
 }): Promise<
   | { ok: true; target: AutomationTarget }
-  | { ok: false; fieldPath: string; message: string }
+  | { ok: false; fieldPath: string; message: string; merged?: true }
 > {
   const { target, explicit } = resolveAutomationTargetFromInput(
     input.payload,
@@ -236,6 +239,18 @@ export async function resolveAutomationTarget(input: {
       };
     }
     if (target.candidateId && target.candidateId !== application.candidateId) {
+      const [previous] = await database
+        .select({ mergedIntoId: candidates.mergedIntoId })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.id, target.candidateId)));
+      if (previous?.mergedIntoId === application.candidateId) {
+        return {
+          ok: false,
+          fieldPath: "candidateId",
+          message: "The candidate this run started for was merged into another profile.",
+          merged: true,
+        };
+      }
       return {
         ok: false,
         fieldPath: "candidateId",

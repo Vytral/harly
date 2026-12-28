@@ -5,7 +5,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, documentAssociations, documents, offers } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { isNativeOfferSubmission } from "@/lib/esign/native/offer-signing";
-import { OFFER_LETTER_TARGET_TYPE } from "@/lib/esign/offer-cycle";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 import { buildOfferLetter } from "@/lib/esign/offer-letter";
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";

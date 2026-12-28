@@ -8,9 +8,17 @@ import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { getWorkspaceTelegramConfig } from "@/lib/telegram/config";
 import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import {
+  recordIntegrationFailure,
+  recordIntegrationSuccess,
+} from "@/features/integrations/health/repository";
 import { isDemoMode } from "@harly/config";
 
 import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
+import { createLogger } from "@/lib/logger";
+import { sanitizeErrorMessage } from "@/lib/sanitize-error";
+
+const log = createLogger("notify");
 
 /**
  * Chat notifications (Slack / Discord). Fire-and-forget: a broken or slow chat
@@ -296,6 +304,22 @@ function discordPayload(n: Normalized): unknown {
   };
 }
 
+/** Discord has no other health signal than what it answers to a real post. */
+async function reportChatDelivery(
+  workspaceId: string,
+  provider: string,
+  result: { ok: boolean; status?: number },
+): Promise<void> {
+  if (provider !== "discord") return;
+  if (result.ok) return recordIntegrationSuccess(workspaceId, "discord");
+  // A deleted or revoked webhook answers 401, 403 or 404.
+  const gone = result.status !== undefined && [401, 403, 404].includes(result.status);
+  await recordIntegrationFailure(workspaceId, "discord", result.status ? { status: result.status } : new Error("network"), {
+    ...(gone ? { kind: "auth" as const } : {}),
+    message: result.status ? `The webhook answered HTTP ${result.status}` : "The webhook could not be reached",
+  });
+}
+
 /** POST a single formatted message to the configured provider. */
 export async function sendChatMessage(
   config: ChatConfig,
@@ -392,17 +416,21 @@ export async function notifyChatEvent(
     const result = await sendChatMessage(config, event, enrichedData, branding, {
       idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
     });
+    await reportChatDelivery(workspaceId, config.provider, result);
     if (!result.ok) {
-      console.error("[notify] chat send failed", {
-        workspaceId,
-        event,
-        provider: config.provider,
-        status: result.status,
-        error: result.error,
-      });
+      log.error(
+        {
+          workspaceId,
+          event,
+          provider: config.provider,
+          status: result.status,
+          reason: sanitizeErrorMessage(result.error ?? "", 300),
+        },
+        "chat send failed",
+      );
     }
   } catch (error) {
-    console.error("[notify] chat notify failed", { workspaceId, event, error });
+    log.error({ workspaceId, event, error }, "chat notify failed");
   }
 }
 
@@ -442,6 +470,7 @@ export async function sendWorkflowChatMessage(
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
+  await reportChatDelivery(workspaceId, config.provider, result);
   if (!result.ok) {
     throw chatDeliveryError(result);
   }
@@ -508,6 +537,7 @@ export async function sendWorkflowDiscordMessage(
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
+  await reportChatDelivery(workspaceId, config.provider, result);
   if (!result.ok) throw chatDeliveryError(result);
   return { provider: "discord" };
 }
@@ -532,10 +562,6 @@ export async function notifyTelegramEvent(
       workspaceId,
     });
   } catch (error) {
-    console.error("[notify] telegram notify failed", {
-      workspaceId,
-      event,
-      error,
-    });
+    log.error({ workspaceId, event, error }, "telegram notify failed");
   }
 }

@@ -14,6 +14,7 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `add_note@1` | Add candidate note | internal_write | collab:write | — | stateful | success |
 | `add_tag@1` | Add tag | internal_write | candidates:edit | — | stateful | success |
 | `ai_score@1` | Score with AI | internal_write | candidates:edit | — | fixture | success |
+| `assign_owner@1` | Assign application owner | internal_write | candidates:edit | — | fixture | success |
 | `cancel_interview@1` | Cancel interview | external_write | interviews:manage | — | fixture | success |
 | `create_offer@1` | Create offer | internal_write | offers:manage | — | fixture | success |
 | `create_task@1` | Create task | internal_write | tasks:write | — | fixture | success |
@@ -21,8 +22,10 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `generate_document@1` | Generate document | internal_write | documents:manage | — | fixture | success |
 | `http_request@1` | HTTP request (Webhook) | external_write | integrations:manage | — | fixture | success, timeout, http_error |
 | `move_stage@1` | Move stage | internal_write | candidates:move | — | fixture | success, application_not_found |
+| `notify_team@1` | Notify the team | internal_write | collab:write | — | fixture | success |
 | `remove_tag@1` | Remove tag | internal_write | candidates:edit | — | stateful | success |
 | `request_documents@1` | Request documents | internal_write | documents:manage | — | fixture | success |
+| `request_feedback@1` | Request feedback | internal_write | collab:write | — | fixture | success |
 | `reschedule_interview@1` | Reschedule interview | external_write | interviews:manage | meeting_provider | fixture | success |
 | `schedule_interview@1` | Schedule interview | external_write | interviews:manage | meeting_provider | fixture | success |
 | `send_booking_link@1` | Send Cal.com booking link | external_write | collab:write | cal | fixture | success |
@@ -31,6 +34,7 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `send_email@1` | Send email | external_write | collab:write | email | fixture | success |
 | `send_in_app_alert@1` | Send in-app notification | internal_write | collab:write | — | fixture | success |
 | `send_offer@1` | Send offer | external_write | offers:manage | — | fixture | success |
+| `send_scheduling_link@1` | Send scheduling link | external_write | interviews:manage | — | fixture | success |
 | `send_slack@1` | Send Slack message | external_write | integrations:manage | slack | fixture | success |
 | `send_telegram@1` | Send Telegram message | external_write | integrations:manage | telegram | fixture | success |
 | `set_status@1` | Set application status | internal_write | candidates:edit | — | fixture | success |

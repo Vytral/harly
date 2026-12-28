@@ -1,0 +1,23 @@
+{
+  // What `next build` checks: the application. Tests are checked by `pnpm typecheck`,
+  // which CI runs on every change; with them the image build runs out of memory.
+  "extends": "./tsconfig.json",
+  "include": [
+    "next-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "next.config.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "src/test-support",
+    "**/__mocks__/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.fixtures.ts",
+    "**/*.test-support.ts",
+    "**/*for-test.tsx"
+  ]
+}

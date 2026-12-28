@@ -179,7 +179,10 @@ export const interviewTools = [
       });
       if (availability.error) throw new McpToolError(availability.error, "unavailable");
       const busy = [
-        ...availability.gcalBusy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })),
+        ...[...availability.gcalBusy, ...availability.feedBusy].map((b) => ({
+          start: new Date(b.start),
+          end: new Date(b.end),
+        })),
         ...[...availability.internalConflicts, ...availability.candidateConflicts].map((c) => {
           const s = new Date(c.scheduledAt);
           return { start: s, end: new Date(s.getTime() + c.durationMins * 60_000) };
@@ -187,8 +190,11 @@ export const interviewTools = [
       ];
       return {
         calendarStatus: availability.gcalAvailability,
+        /** Interviewers whose own calendar could not be read: not known to be free. */
+        uncheckedInterviewerIds: availability.feedUnchecked,
         busy: [
           ...availability.gcalBusy.map((b) => ({ source: "google_calendar", start: b.start, end: b.end })),
+          ...availability.feedBusy.map((b) => ({ source: "calendar_feed", ...b })),
           ...availability.internalConflicts.map((c) => ({
             source: "harly_interview",
             interviewId: c.interviewId,

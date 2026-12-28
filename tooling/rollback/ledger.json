@@ -78,10 +78,10 @@
   "webhook_deliveries.bulk_replay": "ignored",
   "webhook_endpoints.filters": "rule:webhooks_off",
   "webhook_endpoints.paused_at": "rule:webhooks_off",
-  "webhook_endpoints.previous_secret_ciphertext": "ignored",
-  "webhook_endpoints.previous_secret_iv": "ignored",
-  "webhook_endpoints.previous_secret_tag": "ignored",
-  "webhook_endpoints.secret_switch_at": "ignored",
+  "webhook_endpoints.previous_secret_ciphertext": "rule:webhooks_secret",
+  "webhook_endpoints.previous_secret_iv": "rule:webhooks_secret",
+  "webhook_endpoints.previous_secret_tag": "rule:webhooks_secret",
+  "webhook_endpoints.secret_switch_at": "rule:webhooks_secret",
   "workflow_definitions.last_alerted_at": "ignored",
   "workflow_definitions.next_scan_at": "ignored",
   "workflow_definitions.reentry_policy": "rule:automations_paused",
@@ -114,5 +114,7 @@
   "workspace_settings.stage_email_policy": "rule:stage_emails_off",
   "workspace_settings.talent_consent_months": "ignored",
   "workspace_settings.team_notification_defaults": "ignored",
-  "workspace_settings.use_resume_photo": "ignored"
+  "workspace_settings.use_resume_photo": "ignored",
+  "document_legal_holds.retention_resumed_at": "ignored",
+  "document_legal_holds.retention_resumed_by_id": "ignored"
 }

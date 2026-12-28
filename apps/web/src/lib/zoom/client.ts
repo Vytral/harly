@@ -31,6 +31,9 @@ export class ZoomAPIError extends Error {
   }
 }
 
+/** Zoom answers in well under a second; without a limit a silent one holds whoever waits for minutes. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 function sendZoomRequest(
   token: string,
   path: string,
@@ -38,7 +41,7 @@ function sendZoomRequest(
 ): Promise<Response> {
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token}`);
-  return fetch(`https://api.zoom.us${path}`, { ...options, headers });
+  return fetch(`https://api.zoom.us${path}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...options, headers });
 }
 
 /**

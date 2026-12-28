@@ -75,6 +75,7 @@
           "integrations/lever",
           "integrations/email",
           "integrations/google-calendar",
+          "integrations/calendar-feeds",
           "integrations/microsoft",
           "integrations/video",
           "integrations/notifications",
@@ -100,6 +101,7 @@
           "developers/api-reference",
           "developers/mcp",
           "developers/webhooks",
+          "developers/webhook-events",
           "developers/realtime",
           "developers/automations"
         ]

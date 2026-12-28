@@ -491,9 +491,10 @@ export async function releaseDocumentLegalHold(input: {
       ),
     )
     .limit(1);
-  if (!hold) return { ok: false, error: t("activeHoldNotFound") };
+  const documentId = hold?.documentId;
+  if (!documentId) return { ok: false, error: t("activeHoldNotFound") };
   const access = await resolveDocumentAccessInScope({
-    documentId: hold.documentId,
+    documentId,
     workspaceId: context.organization.id,
     userId: context.user.id,
     roleKey: context.roleKey,
@@ -520,7 +521,7 @@ export async function releaseDocumentLegalHold(input: {
     await logDocumentActivity(tx, {
       workspaceId: context.organization.id,
       actorId: context.user.id,
-      documentId: hold.documentId,
+      documentId,
       type: "document.legal_hold_released",
       metadata: { holdId: parsed.data.holdId },
     });

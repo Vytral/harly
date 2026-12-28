@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, exists, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { candidates, db, jobs, offerApprovals, offers, user as authUsers } from "@harly/db";
 
-import { jobScopeSql, actorHasPermission } from "@/features/search/scope";
+import { offerHasOpenRequestSql } from "@/features/candidate-requests/open";
+import { jobScopeSql, actorHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { workspaceRequiresOfferApproval } from "./approval-policy";
 import { deriveApproval } from "./approval-state";
@@ -41,6 +42,10 @@ export const OFFER_INBOX_PAGE_SIZE = 25;
 export type OfferInboxFilters = {
   status?: OfferInboxStatus;
   expiringSoon?: boolean;
+  /** Only offers waiting for the caller's approval. */
+  toApprove?: boolean;
+  /** Only offers with a candidate request waiting; needs `offers:manage`. */
+  withRequests?: boolean;
   jobId?: string;
   ownerId?: string;
   /** Only offers still being worked on (draft or sent). */
@@ -77,6 +82,8 @@ export type OfferInbox = {
   pageSize: number;
   /** Offers per view for the current job/owner filters (ignores the status filter). */
   counts: Record<OfferInboxStatus, number> & { expiringSoon: number };
+  /** Offers with a candidate request this person can answer. */
+  requests: number;
   jobs: { id: string; title: string }[];
   owners: { id: string; name: string }[];
 };
@@ -98,6 +105,72 @@ function statusSql(status: OfferInboxStatus): SQL {
     default:
       return eq(offers.status, status);
   }
+}
+
+/** Offers waiting for this person's approval: nobody approves their own request. */
+function approvalMineSql(userId: string): SQL {
+  return and(
+    eq(offers.status, "draft"),
+    exists(
+      db
+        .select({ id: offerApprovals.id })
+        .from(offerApprovals)
+        .where(
+          and(
+            eq(offerApprovals.offerId, offers.id),
+            eq(offerApprovals.status, "pending"),
+            or(isNull(offerApprovals.requestedById), ne(offerApprovals.requestedById, userId)),
+          ),
+        ),
+    ),
+    exists(
+      db
+        .select({ id: candidates.id })
+        .from(candidates)
+        .where(and(eq(candidates.id, offers.candidateId), isNull(candidates.anonymizedAt))),
+    ),
+  )!;
+}
+
+export async function countOffersToApprove(
+  actor: WorkspaceSearchActor,
+  database: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+): Promise<number> {
+  if (!actorHasPermission(actor, "offers:approve")) return 0;
+  const [row] = await database
+    .select({ value: count() })
+    .from(offers)
+    .innerJoin(
+      candidates,
+      and(eq(candidates.workspaceId, actor.workspaceId), eq(candidates.id, offers.candidateId), isNull(candidates.deletedAt)),
+    )
+    .innerJoin(
+      jobs,
+      and(eq(jobs.workspaceId, actor.workspaceId), eq(jobs.id, offers.jobId), isNull(jobs.deletedAt), jobScopeSql(actor)),
+    )
+    .where(and(eq(offers.workspaceId, actor.workspaceId), approvalMineSql(actor.userId)));
+  return row?.value ?? 0;
+}
+
+/** Offers with a candidate request this person can answer. */
+export async function countOffersWithRequests(
+  actor: WorkspaceSearchActor,
+  database: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+): Promise<number> {
+  if (!actorHasPermission(actor, "offers:manage")) return 0;
+  const [row] = await database
+    .select({ value: count() })
+    .from(offers)
+    .innerJoin(
+      candidates,
+      and(eq(candidates.workspaceId, actor.workspaceId), eq(candidates.id, offers.candidateId), isNull(candidates.deletedAt)),
+    )
+    .innerJoin(
+      jobs,
+      and(eq(jobs.workspaceId, actor.workspaceId), eq(jobs.id, offers.jobId), isNull(jobs.deletedAt), jobScopeSql(actor)),
+    )
+    .where(and(eq(offers.workspaceId, actor.workspaceId), offerHasOpenRequestSql()));
+  return row?.value ?? 0;
 }
 
 /** Sent offers whose respond-by date is near; a draft's deadline only runs once it is sent. */
@@ -157,6 +230,13 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
   const where = base([
     filters.status ? statusSql(filters.status) : undefined,
     filters.expiringSoon ? expiringSoonSql(now) : undefined,
+    filters.toApprove ? approvalMineSql(actor.userId) : undefined,
+    // Without the permission the view is empty rather than unfiltered.
+    filters.withRequests
+      ? actorHasPermission(actor, "offers:manage")
+        ? offerHasOpenRequestSql()
+        : sql`false`
+      : undefined,
   ]);
 
   const [totalRow] = await selectBase().where(where);
@@ -304,12 +384,15 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
   }
   const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
 
+  const requests = actorHasPermission(actor, "offers:manage") ? await countFor(offerHasOpenRequestSql()) : 0;
+
   return {
     items,
     total,
     page,
     pageSize,
     counts: { draft, awaiting_approval: awaiting, sent, accepted, declined, expired, withdrawn, expiringSoon },
+    requests,
     jobs: [...jobOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, title: label })),
     owners: [...ownerOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, name: label })),
   };

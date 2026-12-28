@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  activityEvents,
   applications,
   candidatePortalNotifications,
   candidates,
@@ -131,6 +132,11 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
 
   async function newApplication() {
     const made = await fx.addApplication({ stageId: fx.stages.screening!.id });
+    // An outside applicant: the team's mail here is all at example.test.
+    await db
+      .update(candidates)
+      .set({ email: `${made.candidateId}@applicant.test` })
+      .where(eq(candidates.id, made.candidateId));
     const [row] = await db.select().from(candidates).where(eq(candidates.id, made.candidateId));
     return {
       ...made,
@@ -254,8 +260,21 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
 
   it("closes 30 days after an application ended", async () => {
     const who = await newApplication();
-    const end = (days: number) =>
-      db.update(applications).set({ status: "withdrawn", updatedAt: new Date(Date.now() - days * DAY) }).where(eq(applications.id, who.applicationId));
+    // As a withdrawal leaves it; the row itself was touched just now, which does not count.
+    const end = async (days: number) => {
+      await db.update(applications).set({ status: "withdrawn", updatedAt: new Date() }).where(eq(applications.id, who.applicationId));
+      await db
+        .delete(activityEvents)
+        .where(and(eq(activityEvents.entityId, who.applicationId), eq(activityEvents.type, "application.withdrawn")));
+      await db.insert(activityEvents).values({
+        workspaceId: fx.workspaceId,
+        actorId: null,
+        entityType: "application",
+        entityId: who.applicationId,
+        type: "application.withdrawn",
+        createdAt: new Date(Date.now() - days * DAY),
+      });
+    };
     await end(29);
     expect((await listPortalMessages(who.principal, who.applicationId))!.open).toBe(true);
     const clientId = randomUUID();
@@ -309,6 +328,29 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
       [true, "Mine"],
       [true, "By email"],
     ]);
+  });
+
+  it("shows an internal applicant only what was written in Harly", async () => {
+    const who = await newApplication();
+    const email = `${who.candidateId}@example.test`;
+    await db.update(candidates).set({ email }).where(eq(candidates.id, who.candidateId));
+    await ask(who, "Mine");
+    const [thread] = await threads(who.applicationId);
+    await db.insert(mailMessages).values({
+      workspaceId: fx.workspaceId,
+      threadId: thread!.id,
+      candidateId: who.candidateId,
+      applicationId: who.applicationId,
+      direction: "outbound",
+      fromEmail: "jobs@example.test",
+      toEmails: [email],
+      subject: "Re",
+      textBody: "Between colleagues",
+      messageId: `<${randomUUID()}@example.test>`,
+      receivedAt: new Date(Date.now() + 1000),
+    });
+
+    expect(await conversation(who)).toEqual([[true, "Mine"]]);
   });
 
   it("keeps a portal conversation with its candidate and application", async () => {

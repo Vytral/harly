@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import {
   ApiError,
@@ -13,6 +13,7 @@ import {
 import {
   db,
   apiKeys,
+  jobs,
   webhookDeliveries,
   webhookDeliveryAttempts,
   webhookEndpoints,
@@ -23,12 +24,11 @@ import {
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { hasApiScope, type ApiKeyContext } from "@/server/api/auth";
 import { encryptSecret } from "@/lib/crypto";
-import { createLogger } from "@/lib/logger";
 import { validateWebhookUrl } from "@/lib/ssrf";
 import { isWebhookEvent, type WebhookEvent } from "@/server/webhooks/events";
-import { dispatchDueWebhooks } from "@/server/webhooks/dispatch";
+import { normalizeFilters, type WebhookFilters } from "@/server/webhooks/filters";
 
-const log = createLogger("developers");
+import { WebhookRefusal } from "./webhook-refusal";
 
 /**
  * Developer-platform data layer: API keys + webhook endpoints, scoped by
@@ -169,6 +169,13 @@ export function serializeWebhookEndpoint(endpoint: WebhookEndpoint) {
     description: endpoint.description,
     events: endpoint.events as string[],
     enabled: endpoint.enabled,
+    filters: endpoint.filters ?? null,
+    pausedAt: endpoint.pausedAt?.toISOString() ?? null,
+    /** When the outgoing secret stops signing; null outside a rotation. */
+    secretSwitchAt:
+      endpoint.secretSwitchAt && endpoint.secretSwitchAt > new Date()
+        ? endpoint.secretSwitchAt.toISOString()
+        : null,
     createdAt: endpoint.createdAt.toISOString(),
   };
 }
@@ -200,6 +207,23 @@ function validateEvents(events: string[]): WebhookEvent[] {
   return valid;
 }
 
+/** Jobs chosen as a filter must be the workspace's own. */
+async function validateFilters(workspaceId: string, filters: WebhookFilters | null) {
+  const normalized = normalizeFilters(filters);
+  const asked = filters?.jobIds?.length ?? 0;
+  if (!asked) return normalized;
+  const found = normalized?.jobIds
+    ? await db
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(and(eq(jobs.workspaceId, workspaceId), inArray(jobs.id, normalized.jobIds)))
+    : [];
+  if (found.length !== new Set(filters!.jobIds).size) {
+    throw new WebhookRefusal("unknownJob", ApiError.unprocessable("A job in the filter does not exist."));
+  }
+  return normalized;
+}
+
 export async function listWebhookEndpoints(
   workspaceId: string,
 ): Promise<WebhookEndpoint[]> {
@@ -215,6 +239,7 @@ export async function createWebhookEndpoint(input: {
   url: string;
   events: string[];
   description?: string | null;
+  filters?: WebhookFilters | null;
   createdById?: string | null;
   caller?: DeveloperCaller;
 }): Promise<{ endpoint: WebhookEndpoint; secret: string }> {
@@ -225,6 +250,7 @@ export async function createWebhookEndpoint(input: {
     );
   });
   const events = validateEvents(input.events);
+  const filters = await validateFilters(input.workspaceId, input.filters ?? null);
   const secret = generateWebhookSecret();
   const enc = encryptSecret(secret);
 
@@ -238,6 +264,7 @@ export async function createWebhookEndpoint(input: {
       secretIv: enc.iv,
       secretTag: enc.tag,
       events,
+      filters,
       createdById: input.createdById ?? null,
     })
     .returning();
@@ -253,6 +280,9 @@ export async function updateWebhookEndpoint(input: {
     events?: string[];
     enabled?: boolean;
     description?: string | null;
+    filters?: WebhookFilters | null;
+    /** Paused: events still queue and nothing is sent until resumed. */
+    paused?: boolean;
   };
   caller?: DeveloperCaller;
 }): Promise<WebhookEndpoint> {
@@ -273,10 +303,21 @@ export async function updateWebhookEndpoint(input: {
   if (input.patch.enabled !== undefined) set.enabled = input.patch.enabled;
   if (input.patch.description !== undefined)
     set.description = input.patch.description;
+  if (input.patch.filters !== undefined)
+    set.filters = await validateFilters(input.workspaceId, input.patch.filters);
+
+  const paused =
+    input.patch.paused === undefined
+      ? {}
+      : {
+          pausedAt: input.patch.paused
+            ? sql`coalesce(${webhookEndpoints.pausedAt}, now())`
+            : null,
+        };
 
   const [endpoint] = await db
     .update(webhookEndpoints)
-    .set(set)
+    .set({ ...set, ...paused })
     .where(
       and(
         eq(webhookEndpoints.id, input.id),
@@ -288,20 +329,73 @@ export async function updateWebhookEndpoint(input: {
   return endpoint;
 }
 
+export const DEFAULT_ROTATION_OVERLAP_HOURS = 24;
+export const MAX_ROTATION_OVERLAP_HOURS = 168;
+
+/**
+ * A new signing secret, shown once. With an overlap the outgoing one keeps
+ * signing until the switch; with none it stops at once. A rotation that is
+ * still overlapping has to finish first, so a repeated request cannot replace a
+ * secret the receiver may already hold.
+ */
 export async function rotateWebhookSecret(input: {
   workspaceId: string;
   id: string;
+  overlapHours?: number;
   caller?: DeveloperCaller;
 }): Promise<{ endpoint: WebhookEndpoint; secret: string }> {
   await assertDeveloperAccess(input.workspaceId, "webhooks:write", input.caller);
+  const hours = input.overlapHours ?? DEFAULT_ROTATION_OVERLAP_HOURS;
+  if (!Number.isInteger(hours) || hours < 0 || hours > MAX_ROTATION_OVERLAP_HOURS) {
+    throw ApiError.badRequest("The overlap must be between 0 and 168 hours.");
+  }
   const secret = generateWebhookSecret();
   const enc = encryptSecret(secret);
+  const own = and(
+    eq(webhookEndpoints.id, input.id),
+    eq(webhookEndpoints.workspaceId, input.workspaceId),
+  );
   const [endpoint] = await db
     .update(webhookEndpoints)
     .set({
       secretCiphertext: enc.ciphertext,
       secretIv: enc.iv,
       secretTag: enc.tag,
+      // The right-hand side of an update reads the row as it was.
+      previousSecretCiphertext: hours ? sql`${webhookEndpoints.secretCiphertext}` : null,
+      previousSecretIv: hours ? sql`${webhookEndpoints.secretIv}` : null,
+      previousSecretTag: hours ? sql`${webhookEndpoints.secretTag}` : null,
+      secretSwitchAt: hours ? new Date(Date.now() + hours * 3_600_000) : null,
+      updatedAt: new Date(),
+    })
+    .where(
+      hours
+        ? and(own, or(isNull(webhookEndpoints.secretSwitchAt), lte(webhookEndpoints.secretSwitchAt, new Date())))
+        : own,
+    )
+    .returning();
+  if (endpoint) return { endpoint, secret };
+  await getWebhookEndpoint(input);
+  throw new WebhookRefusal(
+    "rotationInProgress",
+    ApiError.conflict("A rotation is still in progress. Retire the old secret first."),
+  );
+}
+
+/** Ends an overlap now: only the new secret signs from here on. */
+export async function finishWebhookSecretRotation(input: {
+  workspaceId: string;
+  id: string;
+  caller?: DeveloperCaller;
+}): Promise<void> {
+  await assertDeveloperAccess(input.workspaceId, "webhooks:write", input.caller);
+  const [row] = await db
+    .update(webhookEndpoints)
+    .set({
+      previousSecretCiphertext: null,
+      previousSecretIv: null,
+      previousSecretTag: null,
+      secretSwitchAt: null,
       updatedAt: new Date(),
     })
     .where(
@@ -310,9 +404,8 @@ export async function rotateWebhookSecret(input: {
         eq(webhookEndpoints.workspaceId, input.workspaceId),
       ),
     )
-    .returning();
-  if (!endpoint) throw ApiError.notFound("Webhook endpoint not found.");
-  return { endpoint, secret };
+    .returning({ id: webhookEndpoints.id });
+  if (!row) throw ApiError.notFound("Webhook endpoint not found.");
 }
 
 export async function deleteWebhookEndpoint(input: {
@@ -409,53 +502,4 @@ export async function listWebhookDeliveryAttempts(input: {
   await assertDeveloperAccess(input.workspaceId, "webhooks:read", input.caller);
   await getWebhookEndpoint({ workspaceId: input.workspaceId, id: input.endpointId });
   return db.select().from(webhookDeliveryAttempts).innerJoin(webhookDeliveries, eq(webhookDeliveries.id, webhookDeliveryAttempts.deliveryId)).where(and(eq(webhookDeliveryAttempts.workspaceId, input.workspaceId), eq(webhookDeliveries.endpointId, input.endpointId), eq(webhookDeliveryAttempts.deliveryId, input.deliveryId))).orderBy(webhookDeliveryAttempts.attempt);
-}
-
-/** Queue a fresh delivery from an existing record without altering its audit log. */
-export async function replayWebhookDelivery(input: {
-  workspaceId: string;
-  endpointId: string;
-  deliveryId: string;
-  caller?: DeveloperCaller;
-}): Promise<WebhookDelivery> {
-  await assertDeveloperAccess(input.workspaceId, "webhooks:write", input.caller);
-  await getWebhookEndpoint({
-    workspaceId: input.workspaceId,
-    id: input.endpointId,
-  });
-
-  const [original] = await db
-    .select()
-    .from(webhookDeliveries)
-    .where(
-      and(
-        eq(webhookDeliveries.id, input.deliveryId),
-        eq(webhookDeliveries.workspaceId, input.workspaceId),
-        eq(webhookDeliveries.endpointId, input.endpointId),
-      ),
-    )
-    .limit(1);
-  if (!original) throw ApiError.notFound("Webhook delivery not found.");
-
-  const [replay] = await db
-    .insert(webhookDeliveries)
-    .values({
-      workspaceId: input.workspaceId,
-      endpointId: input.endpointId,
-      event: original.event,
-      payload: original.payload,
-      status: "pending",
-      attempts: 0,
-      replayOfId: original.id,
-    })
-    .returning();
-
-  // Best-effort immediate delivery (matching emitWebhookEvent), so a replay
-  // actually reaches the endpoint now instead of waiting for the next cron
-  // tick. The dispatcher is the safety net if this fails.
-  void dispatchDueWebhooks(1, [replay.id]).catch((err) =>
-    log.error({ err, deliveryId: replay.id }, "replayWebhookDelivery: immediate dispatch failed"),
-  );
-
-  return replay;
 }

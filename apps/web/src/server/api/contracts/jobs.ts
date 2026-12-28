@@ -9,6 +9,7 @@ import {
   jobUpdateSchema,
 } from "@harly/validators";
 
+import { candidateEmailSchema, NO_EMAIL_NOTE } from "./candidate-email";
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -72,6 +73,7 @@ const stageListQuery = z.object({
 const jobStageArchiveResultSchema = z.object({
   stage: jobStageSchema,
   movedApplications: z.number().int().nonnegative(),
+  candidateEmail: candidateEmailSchema.optional(),
 });
 
 const idPath = z.object({ id: z.string().uuid() });
@@ -373,7 +375,7 @@ export const archiveJobStageContract = defineContract({
   operationId: "archiveJobStage",
   summary: "Archive job stage",
   description:
-    "Retire a stage and keep its history. Applications in it are moved to `mergeIntoStageId`, which must be an active stage with the same outcome (active stages merge into active stages; hired, rejected or withdrawn stages only into a stage of the same kind).",
+    "Retire a stage and keep its history. Applications in it are moved to `mergeIntoStageId`, which must be an active stage with the same outcome (active stages merge into active stages; hired, rejected or withdrawn stages only into a stage of the same kind). " + NO_EMAIL_NOTE,
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
   access: {

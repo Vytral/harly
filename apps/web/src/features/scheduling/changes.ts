@@ -24,6 +24,7 @@ import { askToReschedule } from "@/features/interviews/reschedule-request";
 import { createLogger } from "@/lib/logger";
 
 import { chooseAssignment, type Assignment } from "./assign";
+import { refreshExternalCalendars } from "./availability";
 import {
   candidateInvitationState,
   loadInvitationContext,
@@ -33,7 +34,7 @@ import { changePolicy, movedRules, type ChangeRefusal } from "./change-policy";
 import { lockApplication } from "./invitations";
 import { isOffered, panelOf, slotInputFor } from "./listing";
 import { notifyCandidateChange } from "./notices";
-import { bookingRulesSchema, type BookingRules } from "./rules";
+import { bookingRulesSchema, bookingWindow, type BookingRules } from "./rules";
 import { checkSlot, type Slot } from "./slots";
 
 /**
@@ -169,6 +170,11 @@ export async function moveBooking(
 
   const previousPeople = await loadInterviewPeople({ workspaceId, interviewId: interview.id });
   const current = teamOn(previousPeople);
+  await refreshExternalCalendars({
+    workspaceId,
+    userIds: [...new Set([...panelOf(rules), ...current.interviewerIds])],
+    window: bookingWindow(rules, now),
+  });
   const guard: SlotGuard = {
     lockUserIds: [...new Set([...panelOf(rules), ...current.interviewerIds])],
     candidateTimeZone: input.timeZone,

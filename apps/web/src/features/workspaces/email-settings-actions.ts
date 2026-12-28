@@ -11,6 +11,8 @@ import { db, workspaceSettings } from "@harly/db";
 import { createEmailSender, type EmailProviderConfig } from "@harly/emails";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
+import { auditIntegration } from "@/features/integrations/audit";
 import { MIN_WEBHOOK_SECRET_LENGTH, sealWebhookSecret } from "@/lib/webhook-secrets";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
@@ -179,6 +181,7 @@ export async function saveEmailSettingsAction(input: {
     });
 
   revalidatePath("/settings");
+  await auditIntegration(context, "email", "saved");
   return { ok: true };
 }
 
@@ -192,6 +195,8 @@ export async function disableEmailAction(): Promise<EmailSettingsActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath("/settings");
+  await clearIntegrationHealth(context.organization.id, "email");
+  await auditIntegration(context, "email", "disconnected");
   return { ok: true };
 }
 
@@ -286,6 +291,7 @@ export async function saveInboundEmailSettingsAction(input: {
 
   revalidatePath("/settings");
   revalidatePath("/settings/email");
+  await auditIntegration(context, "email", "saved");
   return { ok: true };
 }
 
@@ -300,6 +306,7 @@ export async function disableInboundEmailAction(): Promise<EmailSettingsActionRe
 
   revalidatePath("/settings");
   revalidatePath("/settings/email");
+  await auditIntegration(context, "email", "saved");
   return { ok: true };
 }
 
@@ -314,6 +321,7 @@ export async function sendTestEmailAction(input: {
 }): Promise<EmailSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  await auditIntegration(context, "email", "tested");
   const t = await getTranslations("server.workspaces.emailSettingsActions");
 
   if (!isEncryptionConfigured()) {

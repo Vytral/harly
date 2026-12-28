@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
+import { listJobsToApprove } from "@/features/jobs/approval-queue";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   listJobsWithStats,
   listTrashedJobs,
@@ -37,6 +39,8 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
   await requirePagePermission("jobs:view");
   const { view } = await searchParams;
   const isTrash = view === "trash";
+  const isApproval = view === "approval";
+  const toApprove = await listJobsToApprove(await resolveSearchActor());
 
   const [jobs, trashed, { organization: workspace }, canEdit, canCreate, canDelete, canReject] =
     await Promise.all([
@@ -73,7 +77,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         ) : null}
       </div>
 
-      {!isTrash && jobs.length > 0 ? (
+      {!isTrash && !isApproval && jobs.length > 0 ? (
         <Card className="p-3">
           <section
             aria-label={t("overview")}
@@ -110,12 +114,18 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       <div
         role="tablist"
         aria-label={t("view")}
-        className="flex w-fit items-center gap-1.5"
+        className="flex w-fit flex-wrap items-center gap-1.5"
       >
-        <Tab href="/dashboard/jobs" active={!isTrash}>
+        <Tab href="/dashboard/jobs" active={!isTrash && !isApproval}>
           {t("allJobs")}
           <span className="tabular-nums opacity-70">{jobs.length}</span>
         </Tab>
+        {toApprove.length > 0 || isApproval ? (
+          <Tab href="/dashboard/jobs?view=approval" active={isApproval}>
+            {t("toApprove")}
+            <span className="tabular-nums opacity-70">{toApprove.length}</span>
+          </Tab>
+        ) : null}
         <Tab href="/dashboard/jobs?view=trash" active={isTrash}>
           <Trash2 className="size-3.5" />
           {t("trash")}
@@ -123,7 +133,23 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         </Tab>
       </div>
 
-      {isTrash ? (
+      {isApproval ? (
+        toApprove.length > 0 ? (
+          <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
+            {toApprove.map((job) => (
+              <Link
+                key={job.id}
+                href={`/dashboard/jobs/${job.id}` as Route}
+                className="block px-4 py-3.5 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink sm:px-5"
+              >
+                <JobIdentity title={job.title} department={job.department} location={job.location} />
+              </Link>
+            ))}
+          </Card>
+        ) : (
+          <EmptyState icon={Briefcase} title={t("toApproveEmptyTitle")} description={t("toApproveEmptyDescription")} />
+        )
+      ) : isTrash ? (
         trashed.length > 0 ? (
           <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
             {trashed.map((job) => (
@@ -173,7 +199,7 @@ function Tab({
       role="tab"
       aria-selected={active}
       className={cn(
-        "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+        "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
         active
           ? "bg-near-ink text-pure-snow"
           : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",

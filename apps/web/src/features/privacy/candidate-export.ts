@@ -8,7 +8,9 @@ import {
   db,
   dsarRequests,
   jobs,
+  signatureRecipients,
 } from "@harly/db";
+import { candidateMailAddresses } from "@/features/portal/own-addresses";
 import { addressesWithOwn } from "@/features/candidates/lifecycle/context";
 import { exportDomains } from "@/features/candidates/lifecycle/registry";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
@@ -20,6 +22,36 @@ type JsonRecord = Record<string, unknown>;
 
 function valueOrNull(value: unknown) {
   return value === undefined ? null : value;
+}
+
+/**
+ * Addresses they used besides those Harly keys their data by: the ones their
+ * offers were sent to for signature, and the ones they signed in to the portal
+ * with to download their data.
+ */
+async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
+  const [signers, downloads] = await Promise.all([
+    db
+      .select({ email: signatureRecipients.email })
+      .from(signatureRecipients)
+      .where(
+        and(
+          eq(signatureRecipients.workspaceId, input.workspaceId),
+          eq(signatureRecipients.clientUserId, input.candidateId),
+        ),
+      ),
+    db
+      .select({ email: dsarRequests.requestedBy })
+      .from(dsarRequests)
+      .where(
+        and(
+          eq(dsarRequests.workspaceId, input.workspaceId),
+          eq(dsarRequests.candidateId, input.candidateId),
+          eq(dsarRequests.processedBy, "candidate-self-service"),
+        ),
+      ),
+  ]);
+  return [...signers, ...downloads].map((row) => row.email);
 }
 
 /**
@@ -77,10 +109,16 @@ export async function buildCandidateDataExport(input: {
 
   const statusSeen = new Map(candidateApplications.map((row) => [row.id, row.status]));
   const ref = { workspaceId: input.workspaceId, candidateId: input.candidateId };
+  const own = await candidateMailAddresses({
+    workspaceId: input.workspaceId,
+    profile: candidate.email,
+    others: [...(await addressesWithOwn(db, ref)), ...(await earlierAddresses(input))],
+  });
   const sections = await exportDomains({
     ...ref,
     email: candidate.email,
-    addresses: await addressesWithOwn(db, ref),
+    addresses: own.addresses,
+    mailAddresses: own.mail,
     applicationIds: candidateApplications.map((application) => application.id),
     heldApplicationIds: new Set(
       storedApplications

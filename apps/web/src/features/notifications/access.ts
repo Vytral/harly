@@ -18,6 +18,7 @@ import {
   tasks,
   user as users,
 } from "@harly/db";
+import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { visibleRecords, type ActiveMember } from "@/features/comms/audience";
 
@@ -180,6 +181,17 @@ export async function hiddenNotices(
       ),
     ]);
 
+  // A document filed under an offer (its letters) is about that offer's candidate.
+  const offerDocument = (row: { targetType: string | null }) =>
+    (OFFER_DOCUMENT_TARGET_TYPES as readonly string[]).includes(row.targetType ?? "");
+  const letterOfferIds = unique(documentRows.map((row) => (offerDocument(row) ? row.targetId : null)));
+  const letterOffers = await many(letterOfferIds, () =>
+    db
+      .select({ id: offers.id, candidateId: offers.candidateId, jobId: offers.jobId })
+      .from(offers)
+      .where(and(eq(offers.workspaceId, workspaceId), inArray(offers.id, letterOfferIds))),
+  );
+
   const applicationIds = unique([
     ...all((ref) => ref.applications),
     ...threadRows.map((row) => row.applicationId),
@@ -225,7 +237,7 @@ export async function hiddenNotices(
   const people = new Map<string, { gone: boolean; mergedInto: string | null }>();
   let wanted = unique([
     ...all((ref) => ref.candidates),
-    ...[...applicationRows, ...interviewRows, ...offerRows, ...threadRows, ...taskRows, ...outboxRows].map(
+    ...[...applicationRows, ...interviewRows, ...offerRows, ...letterOffers, ...threadRows, ...taskRows, ...outboxRows].map(
       (row) => row.candidateId,
     ),
     ...documentRows.map((row) => (row.targetType === "candidate" ? row.targetId : null)),
@@ -262,7 +274,7 @@ export async function hiddenNotices(
 
   const applicationOf = byId(applicationRows);
   const interviewOf = byId(interviewRows);
-  const offerOf = byId(offerRows);
+  const offerOf = byId([...offerRows, ...letterOffers]);
   const threadOf = byId(threadRows);
   const taskOf = byId(taskRows);
   const noteOf = byId(noteRows);
@@ -303,6 +315,8 @@ export async function hiddenNotices(
       if (rowsOfDocument.length === 0) return null;
       for (const row of rowsOfDocument) {
         if (row.targetType === "candidate") person(row.targetId);
+        const offer = offerDocument(row) && row.targetId ? offerOf.get(row.targetId) : undefined;
+        if (offer) person(offer.candidateId, offer.jobId);
         if (row.targetType === "application" && row.targetId) {
           const application = applicationOf.get(row.targetId);
           if (application) person(application.candidateId, application.jobId);

@@ -16,6 +16,7 @@ import {
   DEFAULT_REJECTION_REASON_CODE,
   TransitionError,
   transitionApplications,
+  type AppliedTransition,
   type ApplicationTransition,
   type RejectionInput,
   type TransitionActor,
@@ -38,6 +39,9 @@ import {
   updatedSinceWhere,
   type UpdatedSince,
 } from "@/server/api/updated-since";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("applications");
 
 /** Workspace-scoped application service for the REST API. */
 export { serializeApplication };
@@ -304,7 +308,7 @@ async function createBulkItem(input: {
         },
       };
     }
-    console.error("[api] bulk application item failed", error);
+    log.error({ error }, "bulk application item failed");
     return {
       candidateId: input.candidateId,
       outcome: "failed",
@@ -358,6 +362,8 @@ function mapTransitionError(error: unknown): never {
         throw ApiError.conflict(error.message);
       case "stage_emails_disabled":
         throw ApiError.unprocessable(error.message, { code: "stage_emails_disabled" });
+      case "candidate_email_not_applicable":
+        throw ApiError.unprocessable(error.message, { code: "candidate_email_not_applicable" });
       case "offerRequired":
         throw ApiError.unprocessable(error.message, { code: "offer_required" });
       default:
@@ -398,11 +404,14 @@ type ApiTransitionInput = {
   database?: typeof db;
   /** Who is calling; decides what a move without an email choice does. */
   surface?: "api" | "automation";
+  /** What the committed change was, for an answer that describes it. */
+  onApplied?: (applied: AppliedTransition) => void;
 };
 
 async function runApiTransition(
   input: ApiTransitionInput,
   transition: ApplicationTransition,
+  options: { refuseUnsendable?: boolean } = {},
 ): Promise<Application> {
   try {
     const result = await transitionApplications({
@@ -414,11 +423,30 @@ async function runApiTransition(
       retryOnConflict: input.retryOnConflict,
       database: input.database,
       source: { surface: input.surface ?? "api" },
+      ...options,
     });
+    input.onApplied?.(result.applications[0]!);
     return result.applications[0]!.application;
   } catch (error) {
     return mapTransitionError(error);
   }
+}
+
+export const CONFLICTING_EMAIL_CHOICE_MESSAGE =
+  "`notifyCandidate` and `sendEmail` say different things, so nothing was changed. Send one of them.";
+
+/** `notifyCandidate` and a rejection's `sendEmail` are one choice. */
+function rejectionWithChoice(
+  rejection: ApiRejectionInput | undefined,
+  notifyCandidate: boolean | undefined,
+): ApiRejectionInput | undefined {
+  if (notifyCandidate === undefined) return rejection;
+  if (rejection?.sendEmail !== undefined && rejection.sendEmail !== notifyCandidate) {
+    throw ApiError.unprocessable(CONFLICTING_EMAIL_CHOICE_MESSAGE, {
+      code: "candidate_email_conflict",
+    });
+  }
+  return { ...rejection, sendEmail: notifyCandidate };
 }
 
 /**
@@ -435,18 +463,29 @@ export function moveApplicationStageForApi(
     rejection?: ApiRejectionInput;
     /** For a hired destination without an accepted offer: why hire anyway. */
     withoutOfferReason?: string;
-    /** `true` is refused where stage emails are `never`. */
+    /**
+     * `true` is refused where stage emails are `never`, and for a destination
+     * that hires or withdraws. For a rejected destination it is the rejection's
+     * `sendEmail`.
+     */
     notifyCandidate?: boolean;
   },
 ): Promise<Application> {
-  return runApiTransition(input, {
-    kind: "move",
-    toStageId: input.toStageId,
-    ...(input.notifyCandidate === undefined ? {} : { notifyCandidate: input.notifyCandidate }),
-    terminalDestination: "route",
-    rejection: rejectionDecision(input.rejection, false),
-    ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
-  });
+  return runApiTransition(
+    input,
+    {
+      kind: "move",
+      toStageId: input.toStageId,
+      ...(input.notifyCandidate === undefined ? {} : { notifyCandidate: input.notifyCandidate }),
+      terminalDestination: "route",
+      rejection: rejectionDecision(
+        rejectionWithChoice(input.rejection, input.notifyCandidate),
+        false,
+      ),
+      ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
+    },
+    { refuseUnsendable: input.notifyCandidate === true },
+  );
 }
 
 /**
@@ -468,11 +507,14 @@ export function hireApplicationForApi(
  * emails the candidate, the behavior before a body existed.
  */
 export function rejectApplicationForApi(
-  input: ApiTransitionInput & { rejection?: ApiRejectionInput },
+  input: ApiTransitionInput & { rejection?: ApiRejectionInput; notifyCandidate?: boolean },
 ): Promise<Application> {
   return runApiTransition(input, {
     kind: "reject",
-    rejection: rejectionDecision(input.rejection, true),
+    rejection: rejectionDecision(
+      rejectionWithChoice(input.rejection, input.notifyCandidate),
+      true,
+    ),
   });
 }
 

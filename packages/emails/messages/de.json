@@ -293,6 +293,21 @@
       "heading": "Schließe deine Bewerbung ab",
       "body": "Jemand, wahrscheinlich du, hat einen Bewerbungsentwurf für {job} bei {company} gespeichert. Der Link funktioniert einmal. Wir behalten den Entwurf bis zum {date} und löschen ihn dann. An das Unternehmen wurde nichts gesendet. Wenn du das nicht warst, ignoriere diese E-Mail.",
       "button": "Bewerbung fortsetzen"
+    },
+    "offerReply": {
+      "subject": "Antwort zu deinem Angebot für {job}",
+      "heading": "Das Team hat geantwortet",
+      "body": "{company} hat deine Frage zu deinem Angebot für {job} beantwortet."
+    },
+    "offerDeclined": {
+      "subject": "Antwort zu deinem Angebot für {job}",
+      "heading": "Das Team hat auf deine Anfrage geantwortet",
+      "body": "{company} konnte deiner Anfrage zu deinem Angebot für {job} nicht entsprechen."
+    },
+    "offerConfirmed": {
+      "subject": "Dein Angebot für {job} ist bestätigt",
+      "heading": "Deine Zusage ist bestätigt",
+      "body": "{company} hat bestätigt, dass du das Angebot für {job} annimmst. Das Team meldet sich bei dir mit den nächsten Schritten."
     }
   },
   "teamDigest": {
@@ -354,6 +369,7 @@
       "email_problem": "E-Mail nicht zugestellt",
       "privacy_request": "Antrag auf Datenlöschung",
       "report_schedule_failing": "Geplanter Bericht schlägt fehl",
+      "webhook_paused": "Webhook nach wiederholten Fehlern pausiert",
       "scorecard_submitted": "Bewertungsbogen eingereicht",
       "task_assigned": "Neue Aufgabe für dich",
       "task_due": "Aufgabe fällig",
@@ -385,7 +401,11 @@
       "interview_times_needed": "Interviewtermine benötigt",
       "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
-      "update": "Neuigkeit"
+      "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
+      "update": "Neuigkeit",
+      "automation_team_notice": "Mitteilung einer Automatisierung",
+      "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
+      "candidate_request": "Anfrage zum Angebot"
     }
   },
   "interviewInvitationReminder": {

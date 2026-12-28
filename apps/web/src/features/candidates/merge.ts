@@ -47,6 +47,7 @@ import {
   signatureEvidenceEvents,
   tasks,
 } from "@harly/db";
+import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
@@ -429,7 +430,7 @@ async function underLegalHold(
           .where(
             and(
               eq(documentAssociations.workspaceId, workspaceId),
-              eq(documentAssociations.targetType, "offer"),
+              inArray(documentAssociations.targetType, [...OFFER_DOCUMENT_TARGET_TYPES]),
               inArray(documentAssociations.targetId, offerIds),
             ),
           );

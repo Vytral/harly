@@ -4,6 +4,8 @@ import { and, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import { db, workflowRuns } from "@harly/db";
 
+import { ADMITTED_RUN } from "../create-run";
+
 const WORKFLOW_LEASE_MS = 5 * 60_000;
 
 /**
@@ -15,7 +17,15 @@ const WORKFLOW_LEASE_MS = 5 * 60_000;
 export async function findDueWorkflowRuns(
   database: typeof db = db,
   limit = 50,
-): Promise<Array<{ id: string; engineVersion: number; workspaceId: string; workflowId: string; logicalStatus: string | null }>> {
+): Promise<Array<{
+  id: string;
+  engineVersion: number;
+  workspaceId: string;
+  workflowId: string;
+  logicalStatus: string | null;
+  /** Charged when it was created, and no worker has taken it since. */
+  paid: boolean;
+}>> {
   const now = new Date();
   return database
     .select({
@@ -24,6 +34,8 @@ export async function findDueWorkflowRuns(
       workspaceId: workflowRuns.workspaceId,
       workflowId: workflowRuns.workflowId,
       logicalStatus: workflowRuns.logicalStatus,
+      paid: sql<boolean>`coalesce(${workflowRuns.definitionSnapshot} ->> ${ADMITTED_RUN}::text = ${workflowRuns.id}::text, false)
+        and ${workflowRuns.fenceToken} = 0 and ${workflowRuns.attemptCount} = 0`,
     })
     .from(workflowRuns)
     .where(
@@ -32,7 +44,10 @@ export async function findDueWorkflowRuns(
         // callback is best-effort; the scheduler must still discover it if
         // that callback was lost after the domain transaction committed.
         or(
-          lte(workflowRuns.nextAttemptAt, now),
+          // Runs are dated by the database, waits and retries by either clock.
+          // A database a little ahead of this process must not hold a new run
+          // back until the next tick.
+          lte(workflowRuns.nextAttemptAt, sql`greatest(${now.toISOString()}::timestamptz, clock_timestamp())`),
           and(
             eq(workflowRuns.engineVersion, 2),
             eq(workflowRuns.logicalStatus, "waiting"),

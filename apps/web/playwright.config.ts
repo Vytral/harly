@@ -65,6 +65,10 @@ export default defineConfig({
       // The SMTP capture server listens on loopback, which outbound mail
       // refuses by default (private and internal hosts are blocked).
       HARLY_ALLOW_PRIVATE_MAIL_HOSTS: "true",
+      // The webhook settings story points an endpoint at loopback.
+      HARLY_ALLOW_PRIVATE_WEBHOOKS: "true",
+      // The calendar feed story serves its calendar on loopback.
+      HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS: "true",
       // Workspace email configuration is intentionally fail-closed when the
       // installation has no encryption key, even for this passwordless SMTP
       // fixture. Keep the key deterministic and scoped to the disposable E2E

@@ -49,6 +49,7 @@ const TYPES = new Set([
   "candidate_response_overdue",
   "candidate_resume_updated",
   "candidate_withdrew",
+  "candidate_request",
   "email_received",
   "evaluation_completed",
   "evaluation_run_completed",
@@ -72,6 +73,7 @@ const TYPES = new Set([
   "bulk_stopped",
   "bulk_completed",
   "import_finished",
+  "integration_needs_reconnect",
   "feedback_requested",
   "feedback_requested_many",
   "feedback_reminder",
@@ -85,6 +87,7 @@ const TYPES = new Set([
   "interview_times_needed",
   "interview_invitation_expired",
   "interview_effects_failed",
+  "interview_calendar_unreadable",
   "job_published",
   "job_closed",
   "job_team_added",
@@ -94,11 +97,13 @@ const TYPES = new Set([
   "offer_declined",
   "privacy_request",
   "report_schedule_failing",
+  "webhook_paused",
   "scorecard_submitted",
   "task_assigned",
   "task_due",
   "task_completed",
   "workflow_alert",
+  "automation_team_notice",
 ]);
 
 const GROUPS: [RegExp, string][] = [

@@ -40,6 +40,7 @@ export const sideEffectSurfaces: Surface[] = [
         "http_request",
         "send_email",
         "send_booking_link",
+        "send_scheduling_link",
       ],
     },
     reveals: "after",
@@ -76,6 +77,67 @@ export const sideEffectSurfaces: Surface[] = [
         }
       }
       return runs;
+    },
+  }),
+  // Not candidate-visible, so never held: running them must not reach the candidate either.
+  defineSurface({
+    name: "team steps of an automation",
+    covers: {},
+    reveals: "never",
+    acts: true,
+    observe: async (world) => {
+      const { count, eq, sql } = await import("drizzle-orm");
+      const { candidatePortalNotifications, db, emailOutbox, workflowDefinitions } = await import("@harly/db");
+      const { getAutomationTool } = await import("@/features/automations/registry");
+      const reaching = async () => {
+        const [mail] = await db
+          .select({ total: count() })
+          .from(emailOutbox)
+          .where(sql`${emailOutbox.workspaceId} = ${world.workspaceId} and position(${world.email} in ${emailOutbox.payload}::text) > 0`);
+        const [portal] = await db
+          .select({ total: count() })
+          .from(candidatePortalNotifications)
+          .where(eq(candidatePortalNotifications.workspaceId, world.workspaceId));
+        return { mail: mail!.total, portal: portal!.total };
+      };
+      const before = await reaching();
+      const [workflow] = await db
+        .insert(workflowDefinitions)
+        .values({
+          workspaceId: world.workspaceId,
+          name: "Team steps",
+          triggerEvent: "application.rejected",
+          createdById: world.userId,
+          trigger: { event: "application.rejected" },
+          conditions: [],
+          actions: [],
+          enabled: false,
+        })
+        .returning({ id: workflowDefinitions.id });
+      const payload = {
+        application: { id: world.ids.application, candidateId: world.ids.candidate, jobId: world.ids.job },
+      };
+      const steps = [
+        ["assign_owner", { pool: "members", members: [world.userId] }],
+        ["request_feedback", { reviewers: "members", members: [world.userId] }],
+        ["notify_team", { members: [world.userId], title: "Look at this application" }],
+      ] as const;
+      for (const [type, input] of steps) {
+        const tool = getAutomationTool(type, 1)!;
+        const result = await tool.run(tool.schema.parse(input), {
+          workspaceId: world.workspaceId,
+          actorUserId: world.userId,
+          triggerEvent: "application.rejected",
+          triggerPayload: payload,
+          effectKey: `secrecy:${workflow!.id}:${type}`,
+          nodeId: type,
+          runId: workflow!.id,
+          workflowId: workflow!.id,
+        });
+        if (!result.success) throw new Error(`${type}: ${result.error}`);
+      }
+      const after = await reaching();
+      return { mail: after.mail - before.mail, portal: after.portal - before.portal };
     },
   }),
 ];

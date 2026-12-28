@@ -57,7 +57,9 @@ describe("endpoint health", () => {
     createdAt: "2026-01-01T00:00:00Z",
   });
   it("derives a single status", () => {
-    expect(endpointHealth(false, delivery("success"))).toBe("paused");
+    expect(endpointHealth(false, delivery("success"))).toBe("off");
+    expect(endpointHealth(false, delivery("success"), true)).toBe("off");
+    expect(endpointHealth(true, delivery("success"), true)).toBe("paused");
     expect(endpointHealth(true, null)).toBe("new");
     expect(endpointHealth(true, delivery("success"))).toBe("active");
     expect(endpointHealth(true, delivery("pending"))).toBe("active");

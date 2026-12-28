@@ -2,6 +2,9 @@ import { getLocale } from "next-intl/server";
 
 import { listInterviewsForRange } from "@/features/interviews/data";
 import { CalendarBoard } from "@/features/interviews/CalendarBoard";
+import { MyTodayList } from "@/features/interviews/MyTodayList";
+import { listMyInterviewsToday } from "@/features/interviews/my-today";
+import { personTimeZone } from "@/features/work/time-zone";
 import { listJobOptions } from "@/features/jobs/data";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
 import { CalendarTabs } from "@/features/scheduling/CalendarTabs";
@@ -65,6 +68,11 @@ export default async function CalendarsPage({ searchParams }: CalendarsPageProps
   const scope = canSeeEveryone && scopeRaw !== "mine" ? "all" : "mine";
 
   // Invitations are for those who send them.
+  if (tab === "today") {
+    const timeZone = await personTimeZone(actor.workspaceId, actor.userId);
+    return <MyTodayList timeZone={timeZone} interviews={await listMyInterviewsToday(actor, { timeZone })} />;
+  }
+
   const invitations = canSeeEveryone
     ? await listInvitations({ workspaceId: context.organization.id, actorUserId: context.user.id })
     : null;

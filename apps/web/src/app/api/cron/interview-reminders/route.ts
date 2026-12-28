@@ -8,6 +8,7 @@ import {
 } from "@/features/interviews/reminders";
 import { revokeLeftoverInvitations } from "@/features/scheduling/closed";
 import { expireInvitations, remindUnbookedInvitations } from "@/features/scheduling/upkeep";
+import { pruneBusyCache } from "@/lib/calendar/feeds";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
 
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest) {
     const revoked = await revokeLeftoverInvitations();
     const expired = await expireInvitations({ now });
     const invitationsReminded = await remindUnbookedInvitations({ now });
+    // Busy times read from private calendars are not kept longer than a day.
+    await pruneBusyCache(now);
     const counters = { reminded, feedbackRequests, nudged, revoked, expired, invitationsReminded };
     await run.finish("succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });

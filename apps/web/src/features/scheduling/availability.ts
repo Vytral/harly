@@ -19,6 +19,7 @@ import {
 import { localDateKey, normalizeTimeZone } from "@/features/reports/window";
 import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { logAuditEvent } from "@/lib/audit-log";
+import { readFeeds } from "@/lib/calendar/feeds";
 
 import {
   availabilityInputSchema,
@@ -54,7 +55,7 @@ export type AvailabilityContext = { workspaceId: string; actorUserId: string };
 
 type Database = Pick<typeof db, "select">;
 
-/** External calendars, per person. Nothing is connected until the calendar port lands. */
+/** External calendars, per person; anyone absent has none connected. */
 export type ExternalCalendars = (input: {
   workspaceId: string;
   userIds: string[];
@@ -62,7 +63,27 @@ export type ExternalCalendars = (input: {
   to: Date;
 }) => Promise<ReadonlyMap<string, CalendarState>>;
 
-export const noExternalCalendars: ExternalCalendars = async () => new Map();
+/**
+ * The members' own calendars. With `database` (a booking transaction) only what
+ * was last read is used: nothing is downloaded while locks are held.
+ */
+const ownCalendars =
+  (database?: Database): ExternalCalendars =>
+  (input) =>
+    readFeeds({ ...input, cached: database });
+
+/**
+ * Read the calendars again just before a booking takes its locks, so the check
+ * inside the transaction sees what is on them now.
+ */
+export async function refreshExternalCalendars(input: {
+  workspaceId: string;
+  userIds: string[];
+  window: { from: Date; to: Date };
+}): Promise<void> {
+  const { workspaceId, userIds } = input;
+  await readFeeds({ workspaceId, userIds, ...loadRange(input.window), maxAgeMs: 30_000 });
+}
 
 export type LoadedSlotPeople = {
   /** Requested people who are not active members are absent. */
@@ -152,7 +173,7 @@ export async function loadSlotPeople(input: {
   // Exception dates are local to each person, so take a day or two either side.
   const firstDate = shiftDateKey(localDateKey(from, "UTC"), -2);
   const lastDate = shiftDateKey(localDateKey(to, "UTC"), 2);
-  const external = input.externalCalendars ?? noExternalCalendars;
+  const external = input.externalCalendars ?? ownCalendars(input.database);
 
   const [settings, exceptions, booked, holds, calendars] = await Promise.all([
     database
@@ -384,7 +405,13 @@ async function previewSpans(workspaceId: string, userId: string, now: Date) {
       .where(eq(workspaceSettings.organizationId, workspaceId)),
   ]);
   const person = people.get(userId);
-  if (!person) return [];
+  if (!person) return { preview: [], calendar: "not_connected" as const };
+  const calendar =
+    person.calendar.status === "not_connected"
+      ? ("not_connected" as const)
+      : person.calendar.status === "ok"
+        ? ("feed" as const)
+        : ("feed_unreadable" as const);
   const { slots } = computeSlots({
     window,
     segments: [rules],
@@ -408,10 +435,13 @@ async function previewSpans(workspaceId: string, userId: string, now: Date) {
       spans.push({ startsAt: slot.startsAt, endsAt: slot.endsAt });
     }
   }
-  return spans.map((span) => ({
-    startsAt: span.startsAt.toISOString(),
-    endsAt: span.endsAt.toISOString(),
-  }));
+  return {
+    calendar,
+    preview: spans.map((span) => ({
+      startsAt: span.startsAt.toISOString(),
+      endsAt: span.endsAt.toISOString(),
+    })),
+  };
 }
 
 export async function getAvailability(
@@ -421,7 +451,7 @@ export async function getAvailability(
 ): Promise<AvailabilityView> {
   await authorize(ctx, userId);
   const person = await activeMember(db, ctx.workspaceId, userId);
-  const [stored, [settings], preview] = await Promise.all([
+  const [stored, [settings], { preview, calendar }] = await Promise.all([
     readStored(db, ctx.workspaceId, userId, now),
     db
       .select({
@@ -445,7 +475,7 @@ export async function getAvailability(
     zone: zone(stored.timeZone),
     inheritedHours: hours(null),
     inheritedZone: zone(null),
-    calendar: "not_connected",
+    calendar,
     preview,
   };
 }

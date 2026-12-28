@@ -1,0 +1,80 @@
+---
+title: "Busy time from any calendar"
+description: "Each member can give Harly the private ICS address of their own calendar, so self-booking never offers a time they are already busy, without Google or Microsoft."
+---
+
+Most calendars can publish a **private ICS address** (sometimes called a secret
+address, subscription link or published calendar). Paste it into Harly and your
+own busy time is taken into account when candidates book a time with you and
+when a colleague schedules you by hand. Nothing is written to your calendar.
+
+This works with any server that publishes such an address over HTTPS, for
+example Nextcloud, Fastmail, or the secret address of Google Calendar and the
+published calendar of Outlook. The individual providers have not each been
+verified; use **Test address** to see what Harly reads from yours.
+
+## Add your calendar
+
+<Steps>
+  <Step title="Copy the address from your calendar">
+    In your calendar's settings, look for the private or secret ICS address, or
+    publish the calendar and copy the ICS link. Publishing "availability only"
+    or "free/busy" is enough.
+  </Step>
+  <Step title="Paste it into Harly">
+    Open your account. Under **Calendar feed**, paste the address, choose
+    **Test address** to see how many busy times are found in the next two weeks,
+    then **Add feed**. An address Harly cannot read is not saved.
+  </Step>
+</Steps>
+
+You can only add, see and remove your own feed. You need permission to manage
+interviews or to give interview feedback.
+
+## What Harly reads
+
+- Only the **start and end** of busy times are kept. Titles, people, places and
+  descriptions are never stored, and nobody else can see them in Harly. People
+  who schedule see that a time is busy, not why.
+- Repeating events, moved and cancelled occurrences, all-day events and time
+  zones, daylight saving included, are followed.
+- Events marked **free** (transparent) or **cancelled** are ignored. Tentative
+  events count as busy.
+- All-day events and times written without a time zone are read in the
+  calendar's own time zone, or otherwise in your interview time zone.
+
+The address works like a password, so Harly stores it encrypted, never shows it
+again and leaves it out of logs, the audit log and exports. To change it, paste
+a new one. Removing the feed, or removing the member from the workspace, deletes
+the address and the cached busy times. A suspended member's feed is not read.
+
+## When the feed cannot be read
+
+A feed that cannot be read is **not checked**, never "free".
+
+| Situation | What happens |
+| --- | --- |
+| Read in the last 5 minutes | The cached busy times are used |
+| Booking a time | The feed is read again before the booking is made |
+| Failing, last read within 6 hours | The last busy times are used |
+| Failing for longer | Self-booking stops offering times with you (unless the interview type is set to offer times from Harly data only during outages), and you get one notification per outage |
+
+People scheduling by hand are warned that your time was not checked. Cached
+busy times are deleted after a day.
+
+## Limits
+
+- The file may be at most 5 MB and must answer within 5 seconds. Up to five
+  redirects are followed.
+- Harly refuses a calendar it cannot read faithfully, rather than guessing:
+  rules that repeat hourly or more often, week-number rules, `THISANDFUTURE`
+  changes, time zones that are neither standard nor described in the file, and
+  files with more than about 20,000 events.
+- Not available on [Cloudflare Workers](/deployment/cloudflare-workers).
+
+## Calendar servers on a private network
+
+Harly only connects to public addresses over HTTPS. If your calendar server is
+on your own network, the operator can set
+`HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS=true`, which also allows plain HTTP. See
+[configuration](/deployment/configuration#security-sensitive-settings).

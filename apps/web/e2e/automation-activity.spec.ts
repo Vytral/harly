@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { expect, test, type Page } from "./test-fixtures";
 
 import {
@@ -74,6 +74,19 @@ async function seedFailedRun() {
     await sql.end({ timeout: 1 });
   }
 }
+
+// A published automation acts on every new applicant in the workspace, so it
+// must not outlive these tests.
+test.afterAll(async () => {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  try {
+    await db
+      .delete(workflowDefinitions)
+      .where(and(eq(workflowDefinitions.workspaceId, FIXTURE.workspaceId), like(workflowDefinitions.name, "Advance applicants %")));
+  } finally {
+    await sql.end({ timeout: 1 });
+  }
+});
 
 async function login(page: Page) {
   await page.goto("/login");

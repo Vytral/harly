@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  replayWebhookDelivery,
-  serializeDelivery,
-} from "@/features/developers/data";
+import { serializeDelivery } from "@/features/developers/data";
+import { replayWebhookDelivery } from "@/features/developers/delivery-log";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { replayWebhookDeliveryContract } from "@/server/api/contracts/webhooks";
 import {

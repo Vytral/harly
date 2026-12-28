@@ -61,6 +61,9 @@ export const OLD_EMAIL_KINDS = [
     automation.email candidate.bulk privacy.request.received`),
 ];
 
+/** Health keys 0.6 can name; its dashboard breaks on any other that needs attention. */
+const OLD_HEALTH_KEYS = set("zoom gcal outlook slack telegram jitsi docuseal ai");
+
 const OLD_SYNC_PROVIDERS = ["google_calendar", "zoom", "microsoft_teams", "jitsi"];
 
 /** For the harness, which checks it against the old release itself. */
@@ -445,6 +448,11 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     select to_jsonb(t) as row from email_outbox t
     where status in ('pending', 'processing', 'failed') and kind <> all(${OLD_EMAIL_KINDS})`));
 
+  // Integrations 0.6 does not track, so its dashboard has no name for them.
+  await hold(tx, out, "integration_health_held", "integration_health", rowsOf(await tx`
+    select to_jsonb(t) as row from integration_health t
+    where state <> 'connected' and integration <> all(${[...OLD_HEALTH_KEYS]})`));
+
   // 4. Events 0.6 would drop, and scoreless ones its conditions would misread.
   await hold(tx, out, "events_held", "domain_event_outbox", rowsOf(await tx`
     select to_jsonb(t) as row from domain_event_outbox t
@@ -475,6 +483,23 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     where enabled and (paused_at is not null or filters is not null)`;
   for (const endpoint of endpoints) {
     await change(tx, out, "webhooks_off", "webhook_endpoints", "id", endpoint.id, { enabled: false });
+  }
+
+  // 7b. 0.6 signs with one secret. Half way through a rotation that has to be the
+  //     outgoing one, which is what signs the usual header until the switch.
+  const rotating = await tx`select id, url, secret_switch_at, previous_secret_ciphertext, previous_secret_iv, previous_secret_tag
+    from webhook_endpoints where secret_switch_at > now() and previous_secret_ciphertext is not null`;
+  for (const endpoint of rotating) {
+    await change(tx, out, "webhooks_secret", "webhook_endpoints", "id", endpoint.id, {
+      secret_ciphertext: endpoint.previous_secret_ciphertext,
+      secret_iv: endpoint.previous_secret_iv,
+      secret_tag: endpoint.previous_secret_tag,
+    });
+  }
+  if (rotating.length > 0) {
+    out.warnings.push(
+      `${rotating.length} webhook secret rotations are half way. 0.6 signs with the old secret until you upgrade again: a receiver that already dropped it must take it back.`,
+    );
   }
 
   // 8. 0.6 retention does not know talent consent and anonymisation is final.

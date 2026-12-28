@@ -334,6 +334,8 @@ export async function digestContent(
         actor: actors.get(text(row, "actorId") ?? "") ?? null,
         path: row.type === "feedback.requested_many"
           ? "/dashboard/tasks/feedback"
+          : row.type === "integration.needs_reconnect"
+          ? "/settings/integrations"
           : person
           ? `/dashboard/candidates/${person.id}${row.applicationId ? `?application=${row.applicationId}` : ""}`
           : row.jobId
