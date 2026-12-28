@@ -3,7 +3,7 @@ import "server-only";
 import { shownSourceSql } from "@/features/applications/imported";
 import { and, isNull, sql, type SQL } from "drizzle-orm";
 
-import { applications, candidates } from "@harly/db";
+import { candidates } from "@harly/db";
 
 import type { CandidateFilter } from "@/features/filters/candidate-filter";
 import { applicationWhere, candidateFilterSql } from "@/features/filters/candidate-sql";
