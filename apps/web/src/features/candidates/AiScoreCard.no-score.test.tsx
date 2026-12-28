@@ -42,6 +42,7 @@ describe("an evaluation without a score", () => {
             reviewedEvidenceCoverage: null,
             confidence: 0,
             requiresHumanReview: true,
+            materialChanged: false,
             provider: "harly",
             modelId: "rules-v6",
             score: null,

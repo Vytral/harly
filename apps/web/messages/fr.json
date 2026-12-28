@@ -12883,7 +12883,9 @@
           "job": "Page de l’offre",
           "form": "Formulaire de candidature",
           "both": "Page de l’offre et formulaire de candidature"
-        }
+        },
+        "draftFromSettings": "Rédiger d'après les réglages",
+        "draftFailed": "Impossible de rédiger l'avis."
       },
       "notices": {
         "titles": {
@@ -12995,6 +12997,13 @@
           "saved": "Contact enregistré",
           "saveFailed": "Impossible d’enregistrer le contact. Réessayez."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} utilise l'intelligence artificielle, via {provider}, pour aider à évaluer les candidatures selon les critères du poste.",
+        "software": "{company} peut utiliser un logiciel pour comparer les candidatures aux critères du poste. Aucun service d'IA externe n'est utilisé pour cela.",
+        "anonymized": "Votre nom et vos coordonnées sont retirés avant que l'IA évalue votre candidature.",
+        "person": "Une note ou une recommandation automatique n'écarte jamais une candidature sans l'accord d'une personne de notre équipe.",
+        "questions": "Si vous avez une question sur l'évaluation de votre candidature, contactez-nous."
       }
     },
     "scheduling": {
@@ -14359,7 +14368,8 @@
         "unsupported": "La citation n’étaye pas le verdict.",
         "unverifiable": "La citation n’a pas pu être vérifiée."
       },
-      "criteriaWithheld": "Ces critères sont privés. Vous voyez la note, mais pas chaque verdict."
+      "criteriaWithheld": "Ces critères sont privés. Vous voyez la note, mais pas chaque verdict.",
+      "materialChanged": "Fiches fusionnées après la notation : à renoter"
     },
     "evaluationRuns": {
       "title": "Réévaluation",

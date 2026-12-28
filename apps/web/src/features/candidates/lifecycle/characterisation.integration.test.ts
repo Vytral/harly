@@ -92,6 +92,12 @@ function normaliser(fx: PipelineFixture, seeded: Record<string, SeededCandidate>
   };
 }
 
+/** `search_text` is sorted by value in the database, and the seeded words are random. */
+function stable(column: string, shown: string) {
+  if (column !== "search_text" || shown === "null") return shown;
+  return JSON.stringify((JSON.parse(shown) as string).split("\n").sort().join("\n"));
+}
+
 /** What happened, per table, to the rows that belong to each seeded candidate. */
 async function record(
   fx: PipelineFixture,
@@ -130,7 +136,7 @@ async function record(
       const changed = Object.keys(row)
         .filter((column) => JSON.stringify(row[column]) !== JSON.stringify(next[column]))
         .sort()
-        .map((column) => `${column}=${normalise(JSON.stringify(next[column]))}`);
+        .map((column) => `${column}=${stable(column, normalise(JSON.stringify(next[column])))}`);
       add(`${owner(row)}: ${changed.length ? `updated ${changed.join(" ")}` : "kept"}`);
     }
     for (const [key, row] of now) {

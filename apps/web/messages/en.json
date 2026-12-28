@@ -7901,7 +7901,9 @@
           "job": "Job page",
           "form": "Application form",
           "both": "Job page and application form"
-        }
+        },
+        "draftFromSettings": "Draft from current settings",
+        "draftFailed": "Couldn't draft the notice."
       },
       "canada": {
         "templateLabel": "Canadian template",
@@ -8014,6 +8016,13 @@
           "saved": "Contact saved",
           "saveFailed": "Could not save the contact. Try again."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} uses artificial intelligence, through {provider}, to help assess applications against the criteria for the job.",
+        "software": "{company} may use software to compare applications with the criteria for the job. No external AI service is used for this.",
+        "anonymized": "Your name and contact details are removed before the AI assesses your application.",
+        "person": "An automatic score or recommendation never rejects an application unless a person on our team approves it.",
+        "questions": "If you have a question about how your application is assessed, contact us."
       }
     },
     "dashboard": {
@@ -14359,7 +14368,8 @@
         "unsupported": "The quote does not support the verdict.",
         "unverifiable": "The quote could not be checked."
       },
-      "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict."
+      "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict.",
+      "materialChanged": "Records merged since scoring: rate again"
     },
     "evaluationRuns": {
       "title": "Re-evaluation",
