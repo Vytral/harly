@@ -3946,7 +3946,8 @@
         "withdrawnTitle": "Retirado",
         "withdrawnBody": "Seu consentimento foi encerrado.",
         "answeredTitle": "Obrigado",
-        "answeredBody": "Suas respostas foram enviadas."
+        "answeredBody": "Suas respostas foram enviadas.",
+        "retry": "Não deu certo. Tente de novo em alguns minutos."
       },
       "firstEntry": {
         "validTitle": "Ver sua candidatura",

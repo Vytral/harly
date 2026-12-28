@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, organization, type CandidateLink } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
+import { OfferSigningRevocationError } from "@/features/offers/close-for-application";
 import { isPortalEnabled } from "@/lib/portal-auth";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/features/portal/withdraw";
 
 import { candidateAt } from "../first-entry";
-import { defineLinkPurpose } from "./define";
+import { CandidateLinkBusy, defineLinkPurpose } from "./define";
 
 /** The link's candidate and application, only while both are as they were. */
 async function subject(link: CandidateLink) {
@@ -70,12 +71,17 @@ export default defineLinkPurpose({
       note: "",
     });
     // Already withdrawn spends the link; any other answer keeps it.
+    if ("ok" in prepared && !prepared.ok && prepared.reason === "try_again") throw new CandidateLinkBusy();
     if ("ok" in prepared) return prepared.ok ? { done: true as const } : null;
     return { done: false as const, prepared };
   },
   async redeem(tx, _link, request) {
     if (request.done) return {};
-    const { result, followUp } = await applyWithdrawal(tx, request.prepared);
+    const { result, followUp } = await applyWithdrawal(tx, request.prepared).catch((error) => {
+      // The signature request could not be revoked: nothing was changed.
+      if (error instanceof OfferSigningRevocationError) throw new CandidateLinkBusy();
+      throw error;
+    });
     return result.ok ? { after: followUp } : null;
   },
 });

@@ -3946,7 +3946,8 @@
         "withdrawnTitle": "Accord retiré",
         "withdrawnBody": "Votre accord a pris fin.",
         "answeredTitle": "Merci",
-        "answeredBody": "Vos réponses ont été envoyées."
+        "answeredBody": "Vos réponses ont été envoyées.",
+        "retry": "Cela n’a pas fonctionné. Réessaie dans quelques minutes."
       },
       "firstEntry": {
         "validTitle": "Voir votre candidature",

@@ -11,6 +11,7 @@ import {
   candidateLinks,
   candidates,
   db,
+  offers,
   rateLimitBuckets,
   workspaceSettings,
 } from "@harly/db";
@@ -21,16 +22,35 @@ import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } f
 const state = vi.hoisted(() => ({
   mail: [] as Array<{ to: string; react: never }>,
   pending: [] as Promise<unknown>[],
+  session: undefined as string | undefined,
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined, set: () => undefined, delete: () => undefined }),
+  cookies: async () => ({ get: () => (state.session ? { value: state.session } : undefined), set: () => undefined, delete: () => undefined }),
   headers: async () => new Headers(),
 }));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: (work: () => Promise<unknown>) => void state.pending.push(Promise.resolve().then(work)),
 }));
+// What the signature provider does while a sent offer is being closed.
+const provider = vi.hoisted(() => ({ silent: false, refusesToRevoke: false }));
+vi.mock("@/lib/esign/offer-signature-state", () => ({
+  readOfferSignatureState: async () => (provider.silent ? "unknown" : "none"),
+}));
+vi.mock("@/features/applications/transitions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/applications/transitions")>();
+  const { OfferSigningRevocationError } = await import("@/features/offers/close-for-application");
+  return {
+    ...actual,
+    applyTransitionInTx: async (...args: Parameters<typeof actual.applyTransitionInTx>) => {
+      const applied = await actual.applyTransitionInTx(...args);
+      // Thrown once everything is written: the transaction has to take it back.
+      if (provider.refusesToRevoke) throw new OfferSigningRevocationError("synthetic");
+      return applied;
+    },
+  };
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 vi.mock("@/lib/email", async (importOriginal) => {
@@ -54,6 +74,9 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
   beforeEach(async () => {
     process.env.BETTER_AUTH_SECRET ??= "test-only-secret";
     state.mail.length = 0;
+    state.session = undefined;
+    provider.silent = false;
+    provider.refusesToRevoke = false;
     await db.delete(rateLimitBuckets).where(like(rateLimitBuckets.key, "portal:link%"));
     fixture = await createPipelineFixture();
     fixtures.push(fixture);
@@ -91,9 +114,9 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
     return { text, token: /\/c\/([\w-]{43})/.exec(text)?.[1] ?? null };
   }
 
-  async function page(token: string) {
+  async function page(token: string, query: { retry?: string } = {}) {
     const Page = (await import("@/app/(public)/c/[token]/page")).default;
-    const tree = await Page({ params: Promise.resolve({ token }), searchParams: Promise.resolve({}) });
+    const tree = await Page({ params: Promise.resolve({ token }), searchParams: Promise.resolve(query) });
     const { toData } = await import("@/test-support/secrecy/compare");
     return JSON.stringify(await toData(tree)).replaceAll(token, "<token>");
   }
@@ -153,6 +176,18 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
     expect(await page(token!)).not.toContain("Withdraw my application");
   });
 
+  it("still says what happened to a candidate who is signed in", async () => {
+    await settings({ candidatePortalEnabled: true });
+    const who = await applicant();
+    const { token } = await confirmation(who);
+    await post(token!);
+    const { createPortalSession } = await import("@/lib/portal-auth");
+    state.session = await createPortalSession(who.candidateId, workspaceId);
+    const shown = await page(token!);
+    expect(shown).toContain("Your application is withdrawn");
+    expect(shown).toContain(`/portal/applications/${who.applicationId}`);
+  });
+
   it("reads and works the same while a rejection is held back", async () => {
     const plain = await applicant();
     const held = await applicant();
@@ -174,6 +209,29 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
     expect(await statusOf(plain.applicationId)).toBe("withdrawn");
     expect(await statusOf(held.applicationId)).toBe("withdrawn");
   });
+
+  it.each(["silent", "refusesToRevoke"] as const)(
+    "asks to try again and keeps the link when the signature provider is %s",
+    async (failure) => {
+      const who = await applicant();
+      const { token } = await confirmation(who);
+      const { offerId } = await fixture.addAcceptedOffer(who.applicationId);
+      await db.update(offers).set({ status: "sent", decidedAt: null, decisionSource: null }).where(eq(offers.id, offerId));
+      provider[failure] = true;
+
+      const refused = await post(token!);
+      expect(refused.headers.get("location")).toBe(`https://ci.example.invalid/c/${token}?retry=1`);
+      expect(await statusOf(who.applicationId)).toBe("active");
+      expect((await linkOf(who.applicationId)).usedAt).toBeNull();
+      expect(await withdrawals(who.applicationId)).toHaveLength(0);
+      expect(await page(token!, { retry: "1" })).toContain("Try again in a few minutes");
+      expect(await page(token!)).not.toContain("Try again in a few minutes");
+
+      provider[failure] = false;
+      await post(token!);
+      expect(await statusOf(who.applicationId)).toBe("withdrawn");
+    },
+  );
 
   it("keeps the link and says whom to ask once an offer was accepted", async () => {
     const who = await applicant();

@@ -161,7 +161,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - **Automation runs of the old builder left unfinished for more than three days end without acting,** and are listed in Needs attention, where you can run them again. Earlier versions could leave such runs behind for months; upgrading does not send their old messages.
 - The report-only Content-Security-Policy lists where pictures may come from, according to your storage settings. It blocks nothing.
 - Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
-- The cookie notice is compact: one line on wide screens and two on phones, with the same choices. Its heading and icon are gone.
+- The cookie notice is compact, about a quarter of a phone screen, with the same choices. Its heading and icon are gone. Escape closes it like the close button. On phones it no longer covers the bottom tab bar of the signed-in portal.
 - **API keys and assistant connections see only what their scopes cover.** Some answers about automations, generated documents, the dashboard summary and the candidate timeline now need the scope of the data inside them, such as `offers:read` for a salary. If a client loses something it needs, create a key or reconnect it with that scope.
 - The assistant explains a score by its criteria and compares candidates without ranking them or advising whom to reject. `candidates_compare` in MCP returns applications in the order asked.
 - The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.

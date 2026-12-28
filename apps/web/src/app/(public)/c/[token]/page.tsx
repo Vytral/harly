@@ -40,9 +40,9 @@ export default async function CandidateLinkPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ sent?: string | string[]; thanks?: string | string[] }>;
+  searchParams: Promise<{ sent?: string | string[]; thanks?: string | string[]; retry?: string | string[] }>;
 }) {
-  const [{ token }, { sent, thanks }] = await Promise.all([params, searchParams]);
+  const [{ token }, { sent, thanks, retry }] = await Promise.all([params, searchParams]);
   const t = await getTranslations("pages.candidateLinks.page");
 
   const origin = await currentOriginHash();
@@ -68,7 +68,8 @@ export default async function CandidateLinkPage({
     ownSession = Boolean(session && found && session.candidateId === found.link.candidateId);
   }
   // Their own link, already spent in this browser: nothing left to ask for.
-  const done = found?.state === "used" && ownSession;
+  // A withdraw link still has something to tell: what happened to the application.
+  const done = found?.state === "used" && ownSession && !(found.link.purpose === "withdraw" && view);
 
   const title = fixed ? t(`${fixed}Title`) : done ? t("doneTitle") : (view?.title ?? t("invalidTitle"));
   const body = fixed ? t(`${fixed}Body`) : done ? t("doneBody") : (view?.body ?? t("invalidBody"));
@@ -86,6 +87,11 @@ export default async function CandidateLinkPage({
         {account ? (
           <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-foreground break-words">
             {t("switchAccount", { email: account })}
+          </p>
+        ) : null}
+        {retry && view?.submit && !done ? (
+          <p role="alert" className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-foreground">
+            {t("retry")}
           </p>
         ) : null}
         {view?.submit && !done ? (

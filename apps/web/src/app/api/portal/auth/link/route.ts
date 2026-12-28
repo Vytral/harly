@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest, after } from "next/server";
 
 import { linkPurposeHandler } from "@/features/candidate-links/purposes";
+import { CandidateLinkBusy } from "@/features/candidate-links/purposes/define";
 import { redeemCandidateLink } from "@/features/candidate-links/redeem";
 import { readCandidateLink } from "@/features/candidate-links/service";
 import { createLogger } from "@/lib/logger";
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest) {
     }
     return response;
   } catch (error) {
+    if (error instanceof CandidateLinkBusy) return redirectTo(`${page}?retry=1`);
     log.error({ error }, "candidate link could not be redeemed");
     return redirectTo(page);
   }
