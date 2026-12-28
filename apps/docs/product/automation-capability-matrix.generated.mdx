@@ -71,6 +71,9 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `interview.scheduled` | interview, application, candidate, job |
 | `interview.starting_soon` | application, candidate, interview, job |
 | `interview.time_passed` | application, candidate, interview, job |
+| `interview_invitation.booked` | interview, application, candidate, job |
+| `interview_invitation.expired` | application, candidate, job |
+| `interview_invitation.times_needed` | application, candidate, job |
 | `job.closed` | job |
 | `job.published` | job |
 | `job.updated` | job |
@@ -100,6 +103,7 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `application.appliedAt` | date | within_last, before_now_by, is_set, is_empty | — | triggers with an application | `before_now_by "7d"` |
 | `application.currentStageId` | id | eq, ne, in, not_in, is_set, is_empty | stages | triggers with an application | `eq "<stage id>"` |
 | `application.daysInStage` | number | gte, gt, lte, lt, eq, ne, is_set, is_empty | — | triggers with an application | `gte 5` |
+| `application.hasOpenInvitation` | flag | eq | yesNo | triggers with an application | `eq false` |
 | `application.hasUpcomingInterview` | flag | eq | yesNo | triggers with an application | `eq false` |
 | `application.jobId` | id | eq, ne, in, not_in, is_set, is_empty | jobs | triggers with an application | `eq "<job id>"` |
 | `application.ownerId` | id | eq, ne, in, not_in, is_set, is_empty | members | triggers with an application | `is_empty null` |

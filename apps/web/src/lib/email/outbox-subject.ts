@@ -57,6 +57,9 @@ const CANDIDATE_KINDS: Record<string, (payload: Payload, key: string | null) => 
   "interview.invitation": (payload) => id("invitation", payload.invitationId),
   "candidate.bulk": byApplication,
   "candidate.entry.link": byApplication,
+  "talent.consent.confirmed": (payload) => id("candidate", payload.candidateId),
+  "talent.consent.reminder": (payload) => id("candidate", payload.candidateId),
+  "survey.invitation": byApplication,
   "portal.email.change": byApplication,
   "privacy.request.received": (_payload, key) => keyId("dsar", key, "privacy-request"),
   "automation.email": (payload) => {

@@ -50,6 +50,16 @@ export function interviewSample(status: string) {
   });
 }
 
+/** Invitation events carry ids and times only. */
+export function invitationSample(extra: (records: TriggerSampleRecords) => Record<string, unknown> = () => ({})) {
+  return (records: TriggerSampleRecords) => ({
+    invitationId: "sample-invitation",
+    ...ids(records),
+    expiresAt: SAMPLE_DATE,
+    ...extra(records),
+  });
+}
+
 export function taskSample(records: TriggerSampleRecords) {
   return {
     task: {

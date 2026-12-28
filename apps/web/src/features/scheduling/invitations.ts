@@ -24,11 +24,11 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { isUuid } from "@/lib/is-uuid";
 import {
   persistDomainEvent,
-  publishPersistedDomainEvents,
   type PersistedDomainEvent,
 } from "@/server/events/emit";
 
 import { authorizeScheduling, checkedRules, SchedulingError, type SchedulingContext } from "./access";
+import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import { holdOfferedSlots, releaseHolds, SlotTakenError } from "./holds";
 import { queueInvitationEmail } from "./invitation-email";
@@ -426,7 +426,7 @@ export async function createInvitation(
 
   let emailSent: boolean | null = null;
   if (event) {
-    await publishPersistedDomainEvents([event]);
+    await publishInvitationEvents([event]);
     await audit(ctx, "interview_invitation.created", row.id);
     if (input.sendEmail ?? true) emailSent = await email(row, ctx.actorUserId, "sent");
   }
@@ -532,7 +532,7 @@ export async function revokeInvitation(
     return announce(tx, "interview_invitation.revoked", revoked, ctx.actorUserId);
   });
   if (event) {
-    await publishPersistedDomainEvents([event]);
+    await publishInvitationEvents([event]);
     await audit(ctx, "interview_invitation.revoked", current.id);
   }
   const view = await viewOf(actor, current.id);
@@ -561,6 +561,64 @@ export async function listInvitations(
     .orderBy(desc(interviewInvitations.createdAt))
     .limit(LIST_LIMIT);
   return views(actor, rows.map((row) => row.invitation));
+}
+
+export type InvitationRecord = InvitationView & { jobId: string; createdAt: Date };
+
+const records = async (actor: ActorAccess, rows: InterviewInvitation[]): Promise<InvitationRecord[]> => {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return (await views(actor, rows)).map((view) => ({
+    ...view,
+    jobId: byId.get(view.id)!.jobId,
+    createdAt: byId.get(view.id)!.createdAt,
+  }));
+};
+
+export async function getInvitation(ctx: SchedulingContext, invitationId: string): Promise<InvitationRecord> {
+  const actor = await authorizeScheduling(ctx);
+  const [record] = await records(actor, [await invitationFor(actor, invitationId)]);
+  if (!record) throw new SchedulingError("not_found");
+  return record;
+}
+
+/** Newest first, one row more than `limit` when there are more. */
+export async function pageInvitations(
+  ctx: SchedulingContext,
+  filter: {
+    status?: InterviewInvitation["status"];
+    jobId?: string;
+    applicationId?: string;
+    candidateId?: string;
+  },
+  page: { limit: number; cursor?: { createdAt: string; id: string } | null },
+): Promise<InvitationRecord[]> {
+  const actor = await authorizeScheduling(ctx);
+  const ids = [filter.jobId, filter.applicationId, filter.candidateId, page.cursor?.id];
+  if (ids.some((id) => id !== undefined && !isUuid(id))) return [];
+  const after = page.cursor ? new Date(page.cursor.createdAt) : null;
+  if (after && Number.isNaN(after.getTime())) return [];
+  // Milliseconds, as the cursor carries them.
+  const createdAt = sql`date_trunc('milliseconds', ${interviewInvitations.createdAt})`;
+  const rows = await db
+    .select({ invitation: interviewInvitations })
+    .from(interviewInvitations)
+    .innerJoin(candidates, and(eq(candidates.id, interviewInvitations.candidateId), isNull(candidates.deletedAt)))
+    .where(
+      and(
+        eq(interviewInvitations.workspaceId, ctx.workspaceId),
+        jobInScopeSql(actor, interviewInvitations.jobId),
+        filter.status ? eq(interviewInvitations.status, filter.status) : undefined,
+        filter.jobId ? eq(interviewInvitations.jobId, filter.jobId) : undefined,
+        filter.applicationId ? eq(interviewInvitations.applicationId, filter.applicationId) : undefined,
+        filter.candidateId ? eq(interviewInvitations.candidateId, filter.candidateId) : undefined,
+        after
+          ? sql`(${createdAt}, ${interviewInvitations.id}) < (${after.toISOString()}::timestamptz, ${page.cursor!.id}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(sql`${createdAt} desc`, desc(interviewInvitations.id))
+    .limit(page.limit + 1);
+  return records(actor, rows.map((row) => row.invitation));
 }
 
 /** What the candidate would be offered now, and for the recruiter why not. */

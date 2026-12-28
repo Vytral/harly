@@ -1702,6 +1702,37 @@ export const CATALOG: CatalogDto = {
       }
     },
     {
+      "id": "interview_invitation.booked",
+      "tone": "interview",
+      "noSelfTrigger": true,
+      "provides": [
+        "interview",
+        "application",
+        "candidate",
+        "job"
+      ]
+    },
+    {
+      "id": "interview_invitation.expired",
+      "tone": "interview",
+      "noSelfTrigger": true,
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ]
+    },
+    {
+      "id": "interview_invitation.times_needed",
+      "tone": "interview",
+      "noSelfTrigger": true,
+      "provides": [
+        "application",
+        "candidate",
+        "job"
+      ]
+    },
+    {
       "id": "job.closed",
       "tone": "job",
       "provides": [
@@ -2431,6 +2462,23 @@ export const CATALOG: CatalogDto = {
       "example": {
         "op": "gte",
         "value": 5
+      }
+    },
+    {
+      "kind": "application",
+      "path": "hasOpenInvitation",
+      "quickPick": false,
+      "type": "flag",
+      "operators": [
+        "eq"
+      ],
+      "options": "yesNo",
+      "requires": "application",
+      "unknownWhenMissing": true,
+      "alwaysPresent": true,
+      "example": {
+        "op": "eq",
+        "value": false
       }
     },
     {

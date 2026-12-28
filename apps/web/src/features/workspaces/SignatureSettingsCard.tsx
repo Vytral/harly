@@ -8,6 +8,8 @@ import {
   PenLineIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 
 import { SectionHeader } from "@/features/workspaces/settings-ui";
@@ -204,6 +206,7 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
 
 function SavedSignaturesCard() {
 const t = useTranslations("features.workspaces.savedSignaturesCard");
+  const confirm = useConfirm();
 const [signatures, setSignatures] = useState<SavedSignature[]>([]);
 const [loading, setLoading] = useState(true);
 
@@ -213,8 +216,8 @@ useEffect(() => {
     .finally(() => setLoading(false));
 }, []);
 
-function remove(id: string) {
-  if (!window.confirm(t("removeConfirm"))) return;
+async function remove(id: string) {
+  if (!(await confirm({ tone: "destructive", title: t("removeConfirm"), confirmLabel: t("deleteSignature") }))) return;
   void deleteSavedSignature({ id }).then((result) => {
     if (!result.ok) {
       toast.error(result.error ?? t("deleteError"));

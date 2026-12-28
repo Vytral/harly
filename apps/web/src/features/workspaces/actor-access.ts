@@ -7,6 +7,8 @@ import {
   candidateRequests,
   candidates,
   db,
+  interviewFeedbackRequests,
+  interviewInvitations,
   interviews,
   jobs,
   offers,
@@ -47,7 +49,9 @@ export type ScopedResource =
   | "offer"
   | "candidateRequest"
   | "task"
-  | "poolEntry";
+  | "poolEntry"
+  | "interviewInvitation"
+  | "feedbackRequest";
 
 /**
  * The actor's current access, or null when they are no longer an active member.
@@ -244,6 +248,41 @@ export async function actorCanAccess(
               eq(tasks.workspaceId, workspaceId),
               isNull(tasks.deletedAt),
               taskScopeSql(actor),
+            ),
+          )
+          .limit(1),
+      );
+    case "interviewInvitation":
+      return exists(
+        database,
+        database
+          .select({ id: interviewInvitations.id })
+          .from(interviewInvitations)
+          .where(
+            and(
+              eq(interviewInvitations.id, id),
+              eq(interviewInvitations.workspaceId, workspaceId),
+              jobInScopeSql(actor, interviewInvitations.jobId),
+            ),
+          )
+          .limit(1),
+      );
+    case "feedbackRequest":
+      return exists(
+        database,
+        database
+          .select({ id: interviewFeedbackRequests.id })
+          .from(interviewFeedbackRequests)
+          .leftJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+          .innerJoin(
+            applications,
+            eq(applications.id, sql`coalesce(${interviewFeedbackRequests.applicationId}, ${interviews.applicationId})`),
+          )
+          .where(
+            and(
+              eq(interviewFeedbackRequests.id, id),
+              eq(interviewFeedbackRequests.workspaceId, workspaceId),
+              jobInScopeSql(actor, applications.jobId),
             ),
           )
           .limit(1),

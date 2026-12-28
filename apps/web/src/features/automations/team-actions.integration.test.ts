@@ -166,7 +166,9 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
           workflowId: workflow!.id,
           triggerEvent: event,
           triggerPayload: payload,
-          nextAttemptAt: new Date(Date.now() - 60_000),
+          // Held: the database is shared, and another suite's scheduler takes a
+          // due run before this one has changed what the step should find.
+          nextAttemptAt: new Date(Date.now() + 86_400_000),
           engineVersion: 2,
           versionId: version!.id,
           logicalStatus: "queued",
@@ -195,6 +197,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
 
   /** Runs it, or waits for another suite's scheduler, which shares the database and may take it. */
   async function go(runId: string) {
+    await wake(runId);
     const outcome = await runWorkflowV2(runId);
     if (outcome.status !== "not_claimed") return;
     await vi.waitFor(async () => expect(["queued", "running"]).not.toContain((await runOf(runId)).logicalStatus), 5_000);
@@ -219,6 +222,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       lost = true;
       return { status: "failed" as const, code: "RECEIPT_LOST", retryable: true };
     };
+    await wake(runId);
     await runWorkflowV2(runId, { actionAdapter: { execute } });
     await wake(runId);
     await runWorkflowV2(runId, { actionAdapter: { execute } });
@@ -306,6 +310,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       const workflow = await publish([step()]);
       const targets = await Promise.all(Array.from({ length: 6 }, newTarget));
       const runs = await Promise.all(targets.map((target) => workflow.start(payloadFor(target))));
+      await Promise.all(runs.map(wake));
       await Promise.all(runs.flatMap((runId) => [runWorkflowV2(runId), runWorkflowV2(runId)]));
       const owners = await Promise.all(targets.map(ownerOf));
       for (const userId of [ana, bo, cy]) expect(owners.filter((owner) => owner === userId)).toHaveLength(2);
@@ -575,7 +580,9 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       const workflow = await publish([step()]);
       const adapter = createRegistryActionAdapter();
       const real: ActionExecutionRequest[] = [];
-      await runWorkflowV2(await workflow.start(payloadFor(target)), {
+      const held = await workflow.start(payloadFor(target));
+      await wake(held);
+      await runWorkflowV2(held, {
         actionAdapter: { execute: (request) => (real.push(request), adapter.execute(request)) },
       });
       await db
@@ -721,6 +728,7 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       const workflow = await publish([node]);
       const first = await workflow.start(payloadFor(target));
       const real = createRegistryActionAdapter();
+      await wake(first);
       await runWorkflowV2(first, {
         actionAdapter: {
           execute: async (request) => {

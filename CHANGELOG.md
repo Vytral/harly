@@ -16,8 +16,23 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 ### Added
 
 - **AI on Cloudflare Workers.** The assistant, scoring, resume reading and drafting work with the official endpoint of OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints still need Docker or a VPS; a workspace set up with one shows AI as unavailable and says why. "Connect with OpenRouter" and imports from other systems no longer fail on Workers.
+- **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
+- The API lists outstanding interview feedback, sends its reminders and reads recorded hiring decisions. MCP has more candidate filters, a tool for outstanding feedback and an optional deeper search.
+- **Greenhouse import (beta)** with Harvest v3 OAuth credentials: profiles, work experience, education and, if you want, resumes, into one job. It has not been tried with a real account yet; stages, history and notes are not imported.
+- **Notifications in a Microsoft Teams channel,** through a Workflows webhook. A workspace keeps either Teams or Discord. Not available on Cloudflare Workers.
+- **Job feed in XML** for boards that accept one. Off until you turn it on in Settings → Hiring; it carries exactly what the career page shows.
+- **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
+- Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
+- **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
+- **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
+- **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
+- Evaluations show when a newer resume arrived after scoring. The score stays.
+- **Keep me in mind.** Set a consent duration in **Settings → Legal** and candidates can agree to be contacted about later roles, renew or withdraw, in the portal or from an emailed link. While a consent is valid, automatic retention does not anonymize the person. Off until you set it.
+- **Candidate survey**, off by default: three questions after an application ends, answers kept apart from any person, shown in Reports and `GET /api/v1/candidate-survey/summary` only for finished months and in groups of at least five.
+- When an application ends, the portal shows other open roles, job alerts and a way to delete one's data.
 - The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
 - **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
+- **Automations over the API and MCP.** API keys can list and read automations, compare versions, export and import them, read runs and their steps, retry, cancel and acknowledge runs, test one without doing anything, ask why it did not run and change who it runs as. MCP gains the same tools. Creating, editing and deleting over the API stay withdrawn.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
 - **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
 - Compare two versions of an automation, or the draft with what is published, step by step.
@@ -123,9 +138,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
+- The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
 - The import preview of an automation shows its run limits, and conditions read by the name of their field.
+- `GET /api/v1/automations` and its sub-paths answer again instead of `410 Gone`, for secret keys with `automations:read` or `automations:write` whose creator may manage automations. A key created with those scopes before now can use them.
 - **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
 - **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
 - The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
@@ -187,9 +205,27 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Pausing automations returns without waiting for actions already running. No new action starts after it, but one already started can still send its email.
 - Turning on the candidate portal in a second workspace of the same installation is refused. It used to keep signed-out candidates from either sign-in page.
 - Updated dependencies to current patch and minor releases, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
+- Side panels work the same way everywhere (tasks, team invitations, pipeline
+  stages, inbox, offers, roles, sign-in providers, candidates): a panel with
+  unsaved changes asks before it closes, focus returns to what opened it, and
+  phones get a bottom sheet.
+- Deleting a custom role, removing a sign-in or single sign-on provider,
+  disconnecting a candidate portal sign-in, deleting a saved signature and
+  turning off a portal sign-in method now ask first, in Harly's own dialog
+  instead of the browser's.
+- Secondary grey text, the error red and avatar colours are darker (lighter in
+  dark mode) so they are readable against every background.
+
+### Removed
+
+- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the new Harvest v3 import.
 
 ### Fixed
 
+- An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
+- The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
+- Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
+- An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
 - Pressing Enter after changing a search opens the first result, not an item of the previous search.
@@ -229,9 +265,16 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
 - An evaluation that finishes after two candidate records were merged stays with the person who was kept.
 - An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
+- On phones, closing a side panel returns focus to the button that opened it.
+- The legal hold notice on a document says that it also prevents deletion and
+  anonymization, not only archiving.
+- The candidate survey card on Reports lines up with the other cards.
 
 ### Security
 
+- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
+- Import requests go only to the addresses of each provider, and the size of an answer is limited.
+- The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
 - Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
 - **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.

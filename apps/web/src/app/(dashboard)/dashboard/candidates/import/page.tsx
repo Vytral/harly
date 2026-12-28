@@ -29,39 +29,34 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const name = (source: SourceMeta) => source.name ?? t("sources.csv.name");
 
   if (selected) {
-    const jobs = selected.unavailable
-      ? []
-      : (await listJobOptions()).filter((job) => job.status === "open").map(({ id, title }) => ({ id, title }));
+    const jobs = (await listJobOptions()).filter((job) => job.status === "open").map(({ id, title }) => ({ id, title }));
     return (
       <div className="space-y-6">
         <PageHeader back={{ href: HOME, label: t("title") }} title={t("setup.title", { source: name(selected) })} />
-        {selected.unavailable ? (
-          <Callout tone="warning" title={t("greenhouse.title")}>
-            <p>{t("greenhouse.body")}</p>
+        {selected.beta ? (
+          <Callout tone="warning" title={t("beta.title")}>
+            <p>{t("beta.body", { source: name(selected) })}</p>
             <Link className="mt-2 inline-flex min-h-6 items-center font-medium text-near-ink underline" href={`${HOME}?source=csv` as Route}>
-              {t("greenhouse.useCsv")}
+              {t("beta.useCsv")}
             </Link>
           </Callout>
-        ) : (
-          <>
-            <Card>
-              <CardContent className="grid gap-5 md:grid-cols-2">
-                {(["brings", "leavesOut"] as const).map((side) => (
-                  <section key={side} className="space-y-2">
-                    <h2 className="text-[15px] font-semibold text-near-ink">{t(`coverage.${side}Title`)}</h2>
-                    <ul className="list-disc space-y-1 pl-5 text-small text-soft-ink">
-                      {selected[side].map((item) => (
-                        <li key={item}>{t(`coverage.${side}.${item}` as never)}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-                <p className="text-small text-soft-ink md:col-span-2">{t("coverage.erased")}</p>
-              </CardContent>
-            </Card>
-            <SourceSetup key={selected.key} source={selected.key} jobs={jobs} />
-          </>
-        )}
+        ) : null}
+        <Card>
+          <CardContent className="grid gap-5 md:grid-cols-2">
+            {(["brings", "leavesOut"] as const).map((side) => (
+              <section key={side} className="space-y-2">
+                <h2 className="text-[15px] font-semibold text-near-ink">{t(`coverage.${side}Title`)}</h2>
+                <ul className="list-disc space-y-1 pl-5 text-small text-soft-ink">
+                  {selected[side].map((item) => (
+                    <li key={item}>{t(`coverage.${side}.${item}` as never)}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            <p className="text-small text-soft-ink md:col-span-2">{t("coverage.erased")}</p>
+          </CardContent>
+        </Card>
+        <SourceSetup key={selected.key} source={selected.key} jobs={jobs} />
       </div>
     );
   }

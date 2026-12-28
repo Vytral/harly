@@ -38,7 +38,10 @@ export function stagedItem(run: ImportRun, person: SourcePerson, rowNumber: numb
 export async function stageItems(executor: Tx | typeof db, items: ReturnType<typeof stagedItem>[]) {
   if (items.length === 0) return;
   // A page that moved under the reader repeats records; the first one stands.
-  await executor.insert(importItems).values(items).onConflictDoNothing();
+  // Postgres takes 65,535 parameters in one statement.
+  for (let at = 0; at < items.length; at += 1_000) {
+    await executor.insert(importItems).values(items.slice(at, at + 1_000)).onConflictDoNothing();
+  }
 }
 
 export const runItems = (run: Pick<ImportRun, "id" | "workspaceId">) =>

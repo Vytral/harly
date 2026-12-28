@@ -113,6 +113,8 @@ export async function buildWorld(input: {
     candidatePortalEnabled: true,
     candidateMessagesEnabled: true,
     candidateWithdrawEnabled: true,
+    talentConsentMonths: 12,
+    candidateSurveyEnabled: true,
   });
 
   async function addJob(label: string, title: string, jobSlug: string, publishedAt: Date) {

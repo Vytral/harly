@@ -16,6 +16,7 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -116,7 +117,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
         counts={data.ranking}
         stages={data.stages}
         aiConfigured={
-          aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady
+          isAiUsable(aiStatus)
         }
       />
       {view === "list" ? (

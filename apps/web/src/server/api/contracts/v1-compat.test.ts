@@ -9,12 +9,19 @@ import { apiContracts } from "./registry";
  * query filters are the only change allowed; anything else breaks a client.
  */
 const ADDED_QUERY_PARAMETERS: Record<string, string[]> = {
-  listCandidates: ["email", "q", "updatedSince", "tag"],
-  listApplications: ["updatedSince", "stageId", "candidateId"],
+  listCandidates: [
+    "email", "q", "updatedSince", "tag",
+    "job", "dept", "role", "stageKind", "stage", "status", "owner", "source", "tagMode", "skill", "reason",
+    "appliedFrom", "appliedTo", "stageDaysOver", "contactedBefore", "followUp", "inPool", "referred", "mine",
+    "stalled", "sort", "search",
+  ],
+  listApplications: ["updatedSince", "stageId", "candidateId", "stageKind", "ownerId", "appliedAfter"],
+  listTasks: ["kind", "due"],
   listJobs: ["updatedSince"],
 };
 
 const ADDED_OPERATIONS = new Set<string>([
+  "getCandidateSurveySummary",
   "getCandidateFileContent",
   "uploadCandidateFile",
   "getApplicationAnswers",
@@ -28,6 +35,9 @@ const ADDED_OPERATIONS = new Set<string>([
   "publishJobCriteria",
   "listCandidateRequests",
   "decideCandidateRequest",
+  "listFeedbackRequests",
+  "remindFeedbackRequest",
+  "listHiringDecisions",
   "setFollowUp",
   "deleteFollowUp",
   "getJobEmailPolicy",
@@ -37,6 +47,23 @@ const ADDED_OPERATIONS = new Set<string>([
   "getJobTeamNotices",
   "updateStageTeamNotice",
   "listCandidateCommunications",
+  "listAutomations",
+  "listAllAutomationRuns",
+  "bulkRetryAutomationRuns",
+  "acknowledgeAutomationRuns",
+  "importAutomation",
+  "getAutomation",
+  "listAutomationVersions",
+  "compareAutomationVersions",
+  "exportAutomation",
+  "duplicateAutomation",
+  "transferAutomation",
+  "explainAutomationNotRun",
+  "dryRunAutomation",
+  "listAutomationRuns",
+  "getAutomationRun",
+  "retryAutomationRun",
+  "cancelAutomationRun",
 ]);
 
 /** The optional candidate email choice and its answer, on operations that already existed. */

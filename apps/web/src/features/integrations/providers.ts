@@ -24,12 +24,14 @@ import { getWorkspaceOutlookConfig } from "@/lib/outlook/config";
 import { createSlackClient } from "@/lib/slack/client";
 import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { safeFetchHttp, safeFetchWebhook } from "@/lib/ssrf";
+import { postTeams, TEAMS_EMPTY_MESSAGE } from "@/server/notify/teams";
 import { getTelegramBotInfo } from "@/lib/telegram/client";
 import { getWorkspaceTelegramConfig } from "@/lib/telegram/config";
 import { zoomFetch } from "@/lib/zoom/client";
 import { SAMPLE_CRITERIA, SAMPLE_INPUT } from "@/features/ai-usage/sample";
 
 import type { IntegrationKey } from "./catalog";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 /**
  * The server half of every manifest in `catalog.ts`: what the settings say
@@ -141,7 +143,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationKey, IntegrationProvider> 
   },
   ai: {
     describe: ({ ai }) => ({
-      configured: ai.enabled && ai.hasApiKey && ai.encryptionReady,
+      configured: isAiUsable(ai),
       account: ai.provider && ai.modelId ? `${ai.provider} / ${ai.modelId}` : ai.provider,
     }),
     // A made-up person against made-up criteria: no record of the workspace is read.
@@ -180,6 +182,18 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationKey, IntegrationProvider> 
       if (!config || config.provider !== "discord") return "not_connected";
       // Reading a webhook describes it; only a POST would write to the channel.
       return expectOk(await safeFetchHttp(config.webhookUrl, { method: "GET", signal: timeout() }));
+    },
+  },
+  teams: {
+    describe: ({ chat }) => ({
+      configured: chat.enabled && chat.provider === "teams" && chat.hasWebhook,
+      account: null,
+    }),
+    probe: async (workspaceId) => {
+      const config = await getWorkspaceChatConfig(workspaceId);
+      if (!config || config.provider !== "teams") return "not_connected";
+      // The flow only answers a POST. One with no card writes nothing to the channel.
+      return expectOk(await postTeams(config.webhookUrl, TEAMS_EMPTY_MESSAGE, { signal: timeout() }));
     },
   },
   email: {

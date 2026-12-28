@@ -85,6 +85,19 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/server/reports/scheduled", () => ({ listScheduledReports: vi.fn() }));
 
+vi.mock("@/features/automations/activity/actions", () => ({
+  acknowledgeRunsAction: vi.fn(),
+  bulkRetryAction: vi.fn(),
+  listAttentionAction: vi.fn(),
+}));
+vi.mock("@/features/automations/explain/server-actions", () => ({ explainNotRunAction: vi.fn() }));
+vi.mock("@/features/automations/portability/actions", () => ({
+  diffVersionsAction: vi.fn(),
+  duplicateAutomationAction: vi.fn(),
+  exportAutomationAction: vi.fn(),
+  importAutomationAction: vi.fn(),
+  previewImportAction: vi.fn(),
+}));
 vi.mock("@/features/automations/actions", () => ({
   approveWorkflowAction: vi.fn(),
   cancelRunAction: vi.fn(),

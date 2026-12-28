@@ -186,3 +186,11 @@ describe("an AI endpoint refusal", () => {
     expect(officialAiUrl("openai", "https://api.together.ai/v1/chat")).toBeNull();
   });
 });
+
+describe("whether AI is usable", () => {
+  it("is asked of isAiUsable(), never rebuilt from the switch and the key", () => {
+    const bare = /(\w+)\.enabled\s*&&\s*\1\.hasApiKey/;
+    const offenders = files.filter(([, code]) => bare.test(code)).map(([file]) => file.replaceAll(path.sep, "/"));
+    expect(offenders).toEqual(["lib/ai/availability-shared.ts"]);
+  });
+});

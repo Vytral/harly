@@ -74,8 +74,8 @@ describe("Automations page demo branch", () => {
         {resolved}
       </NextIntlClientProvider>,
     );
-    expect(markup).toContain("Notify chat on new application");
-    expect(markup).toContain("Starter recipes");
+    expect(markup).toContain("Announce new applications in chat");
+    expect(markup).toContain("Recipes");
     expect(markup).toContain("View only");
     expect(markup).toContain("nothing runs and editing is off");
     expect(markup).toContain("Self-host Harly");

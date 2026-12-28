@@ -14,6 +14,7 @@ import { getIntegrationHealth } from "@/features/integrations/health/repository"
 import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function AiSettingsPage() {
   // recorded health is how a broken model or key becomes visible here.
   const health = buildIntegrationHealthView(
     "ai",
-    status.enabled && status.hasApiKey && status.encryptionReady,
+    isAiUsable(status),
     storedHealth.ai ?? null,
   );
   const canEdit = role === "owner" || role === "admin";

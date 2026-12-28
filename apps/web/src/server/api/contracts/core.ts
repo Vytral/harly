@@ -68,6 +68,8 @@ const RESOURCE_LABEL: Record<ScopedResource, string> = {
   candidateRequest: "Request",
   task: "Task",
   poolEntry: "Pool entry",
+  interviewInvitation: "Invitation",
+  feedbackRequest: "Feedback request",
 };
 
 export type ContractDefinition = {
@@ -95,6 +97,8 @@ export type ContractDefinition = {
   /** Role-scope behavior; see {@link ContractAccess}. */
   access: ContractAccess;
   idempotent?: boolean;
+  /** What is kept for an idempotent replay, when the response holds a secret. */
+  storedResponse?: (body: unknown) => unknown;
   parameters?: {
     path?: z.ZodObject<z.ZodRawShape>;
     query?: z.ZodObject<z.ZodRawShape>;
@@ -153,15 +157,26 @@ export function defineContract<const T extends ContractDefinition>(
   return contract;
 }
 
+/** A list parameter takes every value of its key; any other takes the last. */
+function takesList(field: unknown): boolean {
+  const inner = field instanceof z.ZodOptional ? field.unwrap() : field;
+  return inner instanceof z.ZodArray;
+}
+
 function parseObject<T extends z.ZodObject<z.ZodRawShape> | undefined>(
   schema: T,
   raw: Record<string, string>,
+  all?: URLSearchParams,
 ): z.infer<NonNullable<T>> {
   if (!schema) return {} as z.infer<NonNullable<T>>;
   const parsed = {} as Record<string, unknown>;
   for (const [key, field] of Object.entries(schema.shape)) {
     const value = raw[key];
     if (value === undefined) continue;
+    if (all && takesList(field)) {
+      parsed[key] = all.getAll(key);
+      continue;
+    }
     if (field instanceof z.ZodNumber) {
       parsed[key] = Number(value);
       continue;
@@ -292,9 +307,11 @@ export function buildRouteHandler<
       const params = parseObject(contract.parameters?.path, {
         ...(await Promise.resolve(context.params ?? {})),
       } as Record<string, string>);
+      const searchParams = new URL(request.url).searchParams;
       const query = parseObject(
         contract.parameters?.query,
-        Object.fromEntries(new URL(request.url).searchParams.entries()),
+        Object.fromEntries(searchParams.entries()),
+        searchParams,
       );
       const body = (await parseBody(request, contract.requestBody)) as TBody;
       await enforceContractAccess(contract.access, auth, { params, query, body });
@@ -310,7 +327,7 @@ export function buildRouteHandler<
       if (idempotency?.kind === "reserved") {
         await idempotency.complete({
           status: response.status,
-          body: await response.clone().json(),
+          body: (contract.storedResponse ?? ((body: unknown) => body))(await response.clone().json()),
         });
       }
       return response;

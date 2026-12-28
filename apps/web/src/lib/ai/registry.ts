@@ -122,6 +122,8 @@ export async function fetchOpenRouterModels(): Promise<OpenRouterModel[]> {
   try {
     const response = await fetch("https://openrouter.ai/api/v1/models", {
       headers: { Accept: "application/json" },
+      // Not followed: anything but the list itself counts as no list.
+      redirect: "manual",
     });
 
     if (!response.ok) {

@@ -404,6 +404,11 @@ async function subjectOf(workspaceId: string, data: EventPayload) {
  */
 const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
   "job.updated",
+  // The team hears of invitations through its own notices.
+  "interview_invitation.booked",
+  "interview_invitation.created",
+  "interview_invitation.expired",
+  "interview_invitation.times_needed",
   "application.owner_changed",
   "candidate.tag_added",
   "candidate.tag_removed",
