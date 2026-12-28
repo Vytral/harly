@@ -84,7 +84,7 @@ const FOLD_OVERRIDES: Record<string, string> = {
 const PREFILTER_SPECIAL_RE = /[łøđħŧıŀßæœ]/gu;
 const PREFILTER_SPECIAL: Record<string, string> = { ...FOLD_OVERRIDES, ß: "ss", æ: "ae", œ: "oe" };
 
-function prefilterFold(value: string): string {
+export function foldName(value: string): string {
   return value
     .toLowerCase()
     .normalize("NFD")
@@ -147,7 +147,7 @@ function tokenize(text: string): NameToken[] {
       start,
       end: start + match[0].length,
       raw: match[0],
-      folded: prefilterFold(match[0]),
+      folded: foldName(match[0]),
     });
   }
   return tokens;
@@ -201,7 +201,7 @@ export function createNameRedactor(
   for (const identity of identities) {
     const variants: NameVariantWords[] = [];
     for (const variant of nameVariants(identity)) {
-      const words = prefilterFold(variant).split(/[\s\-._,'’]+/u).filter((word) => word.length > 0);
+      const words = foldName(variant).split(/[\s\-._,'’]+/u).filter((word) => word.length > 0);
       if (words.length === 0) continue;
       variants.push({ words, singleWord: !/[\s\-._,'’]/u.test(variant.trim()) });
     }
