@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
+- Compare two versions of an automation, or the draft with what is published, step by step.
 - **Search finds people by more than their name.** ⌘K and the candidate list also match tags, notes, skills, employers and job titles, and ⌘K says why each person matched.
 - Act on a search result without opening it: email, note, schedule, follow-up, move, owner, talent pool or assign to a job. Saved views open from ⌘K too.
 - **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
@@ -174,6 +176,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- The version history of an automation can be reached again, in the Versions tab of the builder.
 - Pressing Enter after changing a search opens the first result, not an item of the previous search.
 - Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
 - Messages, save bars and bulk action bars no longer cover the navigation on phones.
