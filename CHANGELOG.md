@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Search finds people by more than their name.** ⌘K and the candidate list also match tags, notes, skills, employers and job titles, and ⌘K says why each person matched.
+- Act on a search result without opening it: email, note, schedule, follow-up, move, owner, talent pool or assign to a job. Saved views open from ⌘K too.
 - **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
 - **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
 - **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
@@ -111,6 +113,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
 - **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
 - The dashboard appears without waiting for counts and notifications, and they never hold up a page.
 - Events skipped because automations were paused or had not started listening are recorded with their reason.
@@ -170,6 +173,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Pressing Enter after changing a search opens the first result, not an item of the previous search.
 - Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
 - Messages, save bars and bulk action bars no longer cover the navigation on phones.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
