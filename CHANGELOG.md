@@ -141,6 +141,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Resuming the automations of a workspace no longer runs everything that happened during the pause.** Every event was kept and ran at once, although the screen says otherwise. What had already started before the pause still goes on. Runs that an earlier version kept are cancelled on resuming.
 - The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
 - The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
 - Export shows how many people it takes when everyone who matches is selected.
