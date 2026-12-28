@@ -95,7 +95,9 @@
     "thanks": "Bedankt dat je de tijd hebt genomen om te solliciteren.",
     "application": "Je sollicitatie bekijken",
     "profile": "Je profiel aanvullen",
-    "jobs": "Andere vacatures bekijken"
+    "jobs": "Andere vacatures bekijken",
+    "withdraw": "Deze sollicitatie intrekken",
+    "replyWithin": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} heeft gesolliciteerd naar {job}",
@@ -402,6 +404,7 @@
       "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
       "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
+      "interview_interviewer_unavailable": "Een gesprekspartner is niet meer beschikbaar",
       "update": "Nieuws",
       "automation_team_notice": "Bericht van een automatisering",
       "automation_failing": "Een automatisering blijft mislukken",
@@ -409,7 +412,10 @@
       "automation_approval_requested": "Een automatisering wacht op je goedkeuring",
       "automation_approval_expiring": "Een goedkeuring van een automatisering verloopt bijna",
       "integration_needs_reconnect": "Een integratie vraagt aandacht",
-      "candidate_request": "Heeft iets gevraagd over het aanbod"
+      "candidate_request": "Heeft iets gevraagd over het aanbod",
+      "import_ready_to_review": "Import klaar om te controleren",
+      "evaluation_run_finished": "Beoordeling klaar",
+      "feedback_all_submitted": "Alle feedback is binnen"
     }
   },
   "interviewInvitationReminder": {

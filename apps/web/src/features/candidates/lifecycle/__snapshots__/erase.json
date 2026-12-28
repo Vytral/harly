@@ -317,6 +317,10 @@
    "mine: deleted",
    "other: kept"
   ],
+  "saved_views": [
+   "mine: updated name=\"Redacted follow up\" updated_at=\"<time>\"",
+   "other: kept"
+  ],
   "scorecards": [
    "mine: deleted",
    "other: kept"

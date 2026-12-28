@@ -4,16 +4,17 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  applicationStageHistory,
   applications,
   candidates,
   customRoles,
   db,
   domainEventOutbox,
   emailOutbox,
-  interviewerAvailability,
-  interviewerAvailabilityExceptions,
   interviewInvitations,
   interviewParticipants,
+  interviewerAvailability,
+  interviewerAvailabilityExceptions,
   interviews,
   jobs,
   member,
@@ -511,6 +512,31 @@ describe.skipIf(!runPipelineIntegration)("interview invitations and booking (dat
   });
 
   describe("what the team does", () => {
+    it("is told that the person moved since the invitation, and that the job closed", async () => {
+      const invitation = await invite();
+      const flags = async () => {
+        const [listed] = await listInvitations(ctx(), { applicationId: invitation.applicationId });
+        return { moved: listed!.movedSinceInvited, closed: listed!.jobClosed };
+      };
+      expect(await flags()).toEqual({ moved: false, closed: false });
+
+      await db.insert(applicationStageHistory).values({
+        workspaceId: fx.workspaceId,
+        applicationId: invitation.applicationId,
+        fromStageId: fx.stages.interview!.id,
+        toStageId: fx.stages.offer!.id,
+        createdAt: new Date(Date.now() + 1000),
+      });
+      expect(await flags()).toEqual({ moved: true, closed: false });
+
+      await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, invitation.jobId));
+      try {
+        expect(await flags()).toEqual({ moved: true, closed: true });
+      } finally {
+        await db.update(jobs).set({ status: "open" }).where(eq(jobs.id, invitation.jobId));
+      }
+    });
+
     it("makes one invitation however often it is created at once, and emails it once", async () => {
       const results = await Promise.all(
         Array.from({ length: 8 }, () => createInvitation(ctx(), { applicationId: fx.applicationId, rules: rules() })),

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ResetPasswordForm } from "@/features/portal/PortalCodeForms";
 import { getSinglePortalWorkspace } from "@/lib/portal-auth";
 import { portalDestination } from "@/lib/portal-destination";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,6 +41,9 @@ export default async function PortalCodePage({
             {t("unavailable")}
           </p>
         )}
+        <div className="flex justify-center">
+          <CandidateLanguageSelector />
+        </div>
       </div>
     </main>
   );

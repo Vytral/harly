@@ -69,6 +69,7 @@ Use the Docker or VPS deployment if you need any of these. "Tried" means we ran 
 | Resume files during an import from Ashby, Lever, Workable or Greenhouse. The import itself works: it only calls the system's fixed API address. The summary reports the files as not imported | From the code |
 | Inbound automation webhooks: creating one fails, because checking its payload schema needs code generation, which Workers forbids | Tried |
 | Photos taken from resumes: the image library they use does not load. Candidates keep their initials or a photo you upload, and the setting says so | Tried |
+| Reading PDF and Word files in a separate process. Workers cannot start one, so a file is read inside the request, within the limits of the platform | From the code |
 
 ## Work after the response
 

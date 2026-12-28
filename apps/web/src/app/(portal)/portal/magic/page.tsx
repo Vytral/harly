@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { portalPrimaryButtonClass } from "@/features/portal/portal-form-ui";
 import { portalDestination, withPortalDestination } from "@/lib/portal-destination";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,9 @@ export default async function PortalMagicLinkPage({
             {t("backToLogin")}
           </a>
         )}
+        <div className="flex justify-center">
+          <CandidateLanguageSelector />
+        </div>
       </div>
     </main>
   );

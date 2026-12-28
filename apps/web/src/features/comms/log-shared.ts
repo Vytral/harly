@@ -64,6 +64,10 @@ export type Communication = {
   /** A portal notice, to be worded in the reader's language. */
   notice: { type: string; title: string; params: unknown } | null;
   link: CommunicationLink | null;
+  /** The reader may still stop it: a stage update that has not left. */
+  cancellable: boolean;
+  /** Who stopped it, and when; null when nobody did or it was not recorded. */
+  cancelled: { by: string | null; at: string } | null;
 };
 
 /** The message key of a kind: catalog keys cannot hold dots. */

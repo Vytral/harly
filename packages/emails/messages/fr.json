@@ -95,7 +95,9 @@
     "thanks": "Merci d’avoir pris le temps de postuler.",
     "application": "Consulter ma candidature",
     "profile": "Compléter mon profil",
-    "jobs": "Voir les autres postes ouverts"
+    "jobs": "Voir les autres postes ouverts",
+    "withdraw": "Retirer cette candidature",
+    "replyWithin": "{company} répond généralement sous {days, plural, one {# jour} other {# jours}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} a postulé au poste {job}",
@@ -402,6 +404,7 @@
       "interview_invitation_expired": "Lien de réservation expiré sans usage",
       "interview_effects_failed": "Échec de la préparation de l’entretien",
       "interview_calendar_unreadable": "Flux d’agenda illisible",
+      "interview_interviewer_unavailable": "Un intervieweur n'est plus disponible",
       "update": "Nouveauté",
       "automation_team_notice": "Message d’une automatisation",
       "automation_failing": "Une automatisation échoue sans arrêt",
@@ -409,7 +412,10 @@
       "automation_approval_requested": "Une automatisation attend ton approbation",
       "automation_approval_expiring": "Une approbation d'automatisation expire bientôt",
       "integration_needs_reconnect": "Une intégration demande votre attention",
-      "candidate_request": "Demande à propos de son offre"
+      "candidate_request": "Demande à propos de son offre",
+      "import_ready_to_review": "Import prêt à vérifier",
+      "evaluation_run_finished": "Évaluation terminée",
+      "feedback_all_submitted": "Tous les retours sont là"
     }
   },
   "interviewInvitationReminder": {

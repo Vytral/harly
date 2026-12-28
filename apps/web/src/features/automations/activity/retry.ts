@@ -20,6 +20,7 @@ import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { getTranslations } from "@/i18n/server";
 
 import { compileGraph, type CompiledPlan } from "../definition/compile";
+import { retriedMarker } from "../legacy-expiry";
 import { occurrenceStillHolds } from "../time/occurrence";
 import { assertAutomationsManage } from "./access";
 import { errorCode } from "./error-text";
@@ -233,7 +234,8 @@ export async function retryRun(actor: WorkspaceSearchActor, input: RetryInput): 
               leaseUntil: null,
               nextAttemptAt: due(input.delayMs),
             }
-          : { ...reset, nextAttemptAt: due(input.delayMs) },
+          : // A person's decision: the age limit counts from here.
+            { ...reset, retryNodeId: retriedMarker(), nextAttemptAt: due(input.delayMs) },
       )
       .where(and(eq(workflowRuns.workspaceId, actor.workspaceId), eq(workflowRuns.id, run.id)))
       .returning();

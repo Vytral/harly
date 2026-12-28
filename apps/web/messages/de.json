@@ -2128,7 +2128,8 @@
       "sectionBenefits": "Leistungen",
       "saveError": "Die Stelle konnte nicht gespeichert werden. Versuche es erneut.",
       "savedAsDraftNoPermission": "Als Entwurf gespeichert. Du darfst nicht veröffentlichen, bitte daher jemanden mit dieser Berechtigung.",
-      "backToJob": "Stelle"
+      "backToJob": "Stelle",
+      "criteria": "Kriterien"
     },
     "table": {
       "search": "Jobs suchen…",
@@ -4016,6 +4017,23 @@
           "comment": "Möchtest du etwas ergänzen? (optional)",
           "commentNote": "Das Team liest Kommentare wortgetreu, und dein Text kann auf dich schließen lassen. Schreib keine persönlichen Angaben."
         }
+      },
+      "withdraw": {
+        "validTitle": "Bewerbung zurückziehen",
+        "validBody": "Damit wird deine Bewerbung für {job} bei {company} geschlossen, und anstehende Vorstellungsgespräche werden abgesagt.",
+        "validNote": "Du kannst das nicht selbst rückgängig machen. Solange die Stelle offen ist, kannst du dich erneut bewerben.",
+        "submit": "Bewerbung zurückziehen",
+        "doneTitle": "Deine Bewerbung ist zurückgezogen",
+        "doneBody": "Deine Bewerbung für {job} bei {company} ist geschlossen. Du musst nichts weiter tun.",
+        "closedTitle": "Diese Bewerbung ist bereits geschlossen",
+        "closedBody": "Für {job} bei {company} gibt es nichts zurückzuziehen.",
+        "usedTitle": "Dieser Link wurde bereits verwendet",
+        "usedBody": "Jeder Link funktioniert nur einmal. Wende dich wegen deiner Bewerbung für {job} an {company}.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Wende dich an {company}, um deine Bewerbung für {job} zurückzuziehen.",
+        "acceptedTitle": "Du hast ein Angebot angenommen",
+        "acceptedBody": "Wenn du das ändern möchtest, wende dich wegen {job} an {company}.",
+        "openPortal": "Deine Bewerbung öffnen"
       }
     },
     "notifications": {
@@ -4054,7 +4072,6 @@
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies auf dieser Website",
       "message": "Diese Website verwendet nur die Cookies, die für ihren Betrieb nötig sind. Videos, Karten und andere Einbettungen dieser Organisation bleiben deaktiviert, bis du sie erlaubst.",
       "policyLinks": "{message} Lies auch die <cookiePolicy>Cookie-Richtlinie</cookiePolicy> und die <privacyPolicy>Datenschutzerklärung</privacyPolicy>.",
       "acceptAll": "Alle akzeptieren",
@@ -5201,7 +5218,8 @@
           },
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
           "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
-        }
+        },
+        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5909,6 +5927,10 @@
           "other": {
             "what": "Der Schritt ist fehlgeschlagen.",
             "fix": "Prüfe den Datensatz und die Schritteinstellungen und wiederhole dann. Mit dem Code findet deine Administration den Fehler in den Protokollen."
+          },
+          "expired": {
+            "what": "Der Lauf blieb länger als drei Tage unvollendet, daher hat Harly ihn beendet, ohne den Rest auszuführen.",
+            "fix": "Es wurde nichts weiter gesendet. Wenn du ihn noch brauchst, starte ihn erneut."
           }
         },
         "retry": {
@@ -6596,6 +6618,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# Kopie} other {# Kopien}}",
+        "couldNotBeRead": "Konnte nicht gelesen werden",
         "unknownSize": "Unbekannte Größe",
         "download": "Herunterladen",
         "previewFor": "Vorschau von {file}",
@@ -7419,7 +7442,8 @@
           "legalHold": "Dokumente von einem der beiden unterliegen einer rechtlichen Aufbewahrungssperre. Hebe sie vor dem Zusammenführen auf.",
           "bulkRunning": "Eine Hintergrundaktion bearbeitet noch einen von beiden. Warte, bis sie fertig ist, oder stoppe sie.",
           "rejectionPending": "Eine Absage-E-Mail an einen von beiden wurde noch nicht gesendet. Führe sie zusammen, nachdem sie verschickt ist.",
-          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu."
+          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu.",
+          "interviewOverlap": "Beide Personen haben zur selben Zeit ein Interview. Verschiebe oder sage zuerst eines ab."
         },
         "stays": "Bleibt",
         "goes": "Wird hineingeführt",
@@ -8682,7 +8706,9 @@
           "archivedSkipped": "{archived} archiviert, {skipped} übersprungen (Rechtssperre)"
         },
         "moreActions": "Weitere Aktionen",
-        "ownerLabel": "Verantwortlich: {name}"
+        "ownerLabel": "Verantwortlich: {name}",
+        "loadMore": "Mehr laden",
+        "couldNotLoad": "Weitere Dokumente konnten nicht geladen werden."
       },
       "documentsWorkspaceTabs": {
         "label": "Dokumente-Arbeitsbereich",
@@ -13467,7 +13493,9 @@
           "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
           "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
         },
-        "calendarNotShared": "gibt den Kalender nicht frei"
+        "calendarNotShared": "gibt den Kalender nicht frei",
+        "movedSinceInvited": "Seit dieser Einladung in eine andere Phase verschoben.",
+        "jobClosed": "Die Stelle ist geschlossen, über diesen Link kann nicht gebucht werden."
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",
@@ -15906,7 +15934,15 @@
         "application": "Bewerbung öffnen",
         "interview": "Interviews öffnen",
         "offer": "Angebote öffnen"
-      }
+      },
+      "cancel": "E-Mail abbrechen",
+      "cancelTitle": "Diese E-Mail abbrechen?",
+      "cancelBody": "Die Person erhält diese Phasenmitteilung nicht. An der Phase ändert sich nichts.",
+      "cancelConfirm": "E-Mail abbrechen",
+      "keep": "Behalten",
+      "cancelDone": "E-Mail abgebrochen",
+      "cancelledBy": "Abgebrochen von {name} am {date}",
+      "cancelledOn": "Abgebrochen am {date}"
     },
     "talentConsent": {
       "consentText": "{company} darf mein Profil {months, plural, one {# Monat} other {# Monate}} lang aufbewahren und mich zu anderen Stellen kontaktieren. Ich kann das jederzeit widerrufen.",
@@ -16009,6 +16045,20 @@
         "not_found": "Diese Bewerbung ist nicht mehr verfügbar.",
         "failed": "Die Entscheidung konnte nicht gespeichert werden. Versuche es noch einmal."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Lege fest, was bewertet wird",
+        "body": "Diese Stelle ist ohne Kriterien veröffentlicht, deshalb bewertet Harly nach Schlagwörtern, Level und Ausbildung.",
+        "action": "Kriterien festlegen",
+        "dismiss": "Ausblenden"
+      }
+    },
+    "decisionNote": {
+      "label": "Entscheidung festhalten (optional)",
+      "help": "Warum du so entschieden hast. Wird für dein Team bei der Bewerbung gespeichert; die Person sieht es nie. Leer lassen, um nichts festzuhalten.",
+      "notRecorded": "Erledigt, aber die Entscheidung wurde nicht festgehalten. Du kannst das unter Vergleichen nachholen.",
+      "notRecordedHidden": "Erledigt, aber die Entscheidung wurde nicht festgehalten: Gib zuerst deine Bewertung ab und halte sie dann unter Vergleichen fest."
     },
     "evaluationMonitoring": {
       "title": "Wie sich Bewertungen verhalten",
@@ -16357,7 +16407,8 @@
               "rejectionReasonCode": "Code des Ablehnungsgrunds",
               "rejectionNote": "Ablehnungsnotiz (intern)",
               "sendEmail": "Dem Kandidaten die Absage per E-Mail senden",
-              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot"
+              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot",
+              "candidateEmail": "E-Mail an die Person"
             },
             "options": {
               "toStageKind": {
@@ -16369,6 +16420,11 @@
                 "rejected": "Abgelehnt (lehnt den Kandidaten ab)",
                 "withdrawn": "Zurückgezogen",
                 "custom": "Benutzerdefiniert"
+              },
+              "candidateEmail": {
+                "rule": "Regel der Phase befolgen",
+                "send": "Senden",
+                "skip": "Nicht senden"
               }
             },
             "placeholders": {
@@ -17324,7 +17380,8 @@
         "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden",
         "offerRequestCreated": "Anfrage zum Angebot erhalten",
         "offerRequestAnswered": "Anfrage zum Angebot beantwortet",
-        "humanReviewRequested": "Hat um Prüfung durch eine Person gebeten"
+        "humanReviewRequested": "Hat um Prüfung durch eine Person gebeten",
+        "importedFrom": "Aus {system} in {job} importiert"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -18401,9 +18458,29 @@
         "body": "Bestätige es beim Angebot: {offerTitle}"
       },
       "hiddenName": "[Name ausgeblendet]",
+      "interviewerUnavailable": {
+        "title": "Interviewer nicht mehr verfügbar für {candidateName}",
+        "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: Bitte um Prüfung durch eine Person",
         "body": "Du hast eine Aufgabe dazu."
+      },
+      "evaluationRunFinished": {
+        "title": "Bewertung für {job} abgeschlossen",
+        "body": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} bewertet, {failed} fehlgeschlagen."
+      },
+      "importReadyToReview": {
+        "title": "Import bereit zur Prüfung",
+        "body": "{count, plural, one {# Person} other {# Personen}} gefunden. Es wird nichts geschrieben, bis du ihn startest."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alles Feedback zu {candidateName} ist da",
+        "body": "Für {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alles Feedback zu einer Bewerbung ist da",
+        "body": "Für {job}."
       }
     },
     "onboarding": {
@@ -18563,7 +18640,12 @@
         "direct_apply": "Direktbewerbung",
         "internal": "Intern",
         "email": "E-Mail",
-        "event": "Veranstaltung"
+        "event": "Veranstaltung",
+        "ashby_import": "Aus Ashby importiert",
+        "greenhouse_import": "Aus Greenhouse importiert",
+        "join_import": "Aus JOIN importiert",
+        "lever_import": "Aus Lever importiert",
+        "workable_import": "Aus Workable importiert"
       }
     }
   },
@@ -19799,7 +19881,8 @@
           "invalidAnswer": "Eine der Antworten zur Selbstauskunft ist keine gültige Option."
         },
         "jobClosed": "Für diese Stelle werden keine Bewerbungen mehr angenommen, deshalb wurde nichts gesendet.",
-        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast."
+        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast.",
+        "replyWithin": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}."
       },
       "validation": {
         "urlInvalid": "Gib eine gültige URL ein.",
