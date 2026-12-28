@@ -936,6 +936,10 @@
             "title": "Job alerts",
             "keywords": "subscribers, new roles email, career page newsletter, weekly jobs"
           },
+          "jobFeed": {
+            "title": "Job feed (XML)",
+            "keywords": "job board, XML feed, distribution, syndication, Indeed"
+          },
           "accommodationContact": {
             "title": "Accommodation contact",
             "keywords": "accommodation, adjustment, accessibility, disability, contact"
@@ -1129,6 +1133,10 @@
           "discord": {
             "title": "Discord",
             "keywords": "team notifications, chat webhook, channel alerts"
+          },
+          "teams-notifications": {
+            "title": "Teams channel notifications",
+            "keywords": "team notifications, Microsoft Teams webhook, workflows, channel alerts"
           },
           "telegram": {
             "title": "Telegram",
@@ -11995,7 +12003,7 @@
         "noneSelected": "None selected",
         "subscribedCount": "{count, plural, one {# event subscribed} other {# events subscribed}}",
         "manageConnection": "Manage connection",
-        "connectDiscord": "Connect Discord",
+        "connectTitle": "Connect Discord",
         "webhookNote": "Your webhook URL is encrypted at rest and never shown again.",
         "webhookDocs": "Webhook docs",
         "webhookUrlLabel": "Incoming webhook URL",
@@ -12012,7 +12020,50 @@
         "disconnectedToast": "Discord notifications disabled",
         "sendTest": "Send a test message",
         "save": "Save",
-        "disconnect": "Disconnect"
+        "disconnect": "Disconnect",
+        "replaceOther": "Replace the saved {other} webhook. A workspace keeps one of these channels at a time, so {other} stops receiving messages.",
+        "unavailable": "This channel is not available on this deployment."
+      },
+      "teamsConnectPanel": {
+        "connected": "Connected",
+        "disabled": "Disabled",
+        "notConnected": "Not connected",
+        "updateFailed": "Could not update.",
+        "enableAria": "Enable Teams notifications",
+        "notificationsOn": "Teams notifications on",
+        "notificationsOff": "Teams notifications off",
+        "on": "On",
+        "off": "Off",
+        "hideSettings": "Hide settings",
+        "manage": "Manage",
+        "connect": "Connect",
+        "encryptionKeyMissing": "The webhook URL can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
+        "destination": "Destination",
+        "destinationValue": "Teams webhook",
+        "events": "Events",
+        "noneSelected": "None selected",
+        "subscribedCount": "{count, plural, one {# event subscribed} other {# events subscribed}}",
+        "manageConnection": "Manage connection",
+        "connectTitle": "Connect a Teams channel",
+        "webhookNote": "Your webhook URL is encrypted at rest and never shown again.",
+        "webhookDocs": "Setup guide",
+        "webhookUrlLabel": "Workflows webhook URL",
+        "webhookUrlStoredPlaceholder": "•••••••• (stored, leave blank to keep)",
+        "webhookSetupHelp": "In Teams, open the channel menu, choose Workflows, add “Send webhook alerts to a channel” and copy the address. The flow belongs to you: add a co-owner so it keeps running if you leave.",
+        "notifyOn": "Notify on",
+        "enableTitle": "Enable",
+        "enableDescription": "When off, no messages are posted.",
+        "testFailed": "Test failed.",
+        "testSent": "Test message sent to Teams",
+        "couldNotSave": "Could not save.",
+        "settingsSaved": "Teams settings saved",
+        "couldNotDisconnect": "Could not disconnect.",
+        "disconnectedToast": "Teams notifications disabled",
+        "sendTest": "Send a test message",
+        "save": "Save",
+        "disconnect": "Disconnect",
+        "replaceOther": "Replace the saved {other} webhook. A workspace keeps one of these channels at a time, so {other} stops receiving messages.",
+        "unavailable": "Teams notifications need the Node.js deployment (Docker or a server). They do not work on Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Requests",
@@ -15563,6 +15614,7 @@
         "ai": "AI provider",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "Email sending",
         "mailbox": "Mailbox (IMAP)",
         "captcha": "Bot protection"
@@ -15658,6 +15710,19 @@
         "enabled": "Job alerts are on.",
         "disabled": "Job alerts are off. No alert email will be sent.",
         "updateFailed": "Could not save. Try again."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Job feed for boards that accept XML",
+        "description": "Publishes your open jobs, with what the career page shows about them, at an address anyone can read. Harly does not send it anywhere, and some boards, Indeed among them, must approve a feed before using it.",
+        "address": "Feed address",
+        "copy": "Copy",
+        "copied": "Address copied",
+        "copyFailed": "Could not copy the address.",
+        "enabled": "Job feed on",
+        "disabled": "Job feed off",
+        "updateFailed": "Could not update."
       }
     },
     "commsLog": {
@@ -18775,7 +18840,10 @@
         "noWebhookConfigured": "No webhook configured yet.",
         "unknownProvider": "Unknown provider.",
         "providerReturnedStatus": "Provider returned {status}.",
-        "providerReturnedError": "Provider returned an error."
+        "providerReturnedError": "Provider returned an error.",
+        "teamsWebhookHost": "Teams webhooks created with Workflows end in .environment.api.powerplatform.com. Old connector addresses no longer work.",
+        "teamsNeedsNode": "Teams notifications do not work on Cloudflare Workers.",
+        "replaceNotConfirmed": "Confirm that you want to replace the other channel’s webhook."
       },
       "dsarActions": {
         "invalidRequestReview": "Invalid request review.",

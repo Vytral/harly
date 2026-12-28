@@ -936,6 +936,10 @@
             "title": "Alertas de empleo",
             "keywords": "suscriptores, correo de vacantes nuevas, boletín de empleo, página de empleo"
           },
+          "jobFeed": {
+            "title": "Feed de vacantes (XML)",
+            "keywords": "portal de empleo, feed XML, difusión, sindicación, Indeed"
+          },
           "accommodationContact": {
             "title": "Contacto para adaptaciones",
             "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
@@ -1129,6 +1133,10 @@
           "discord": {
             "title": "Discord",
             "keywords": "notificaciones al equipo, webhook de chat, avisos en un canal"
+          },
+          "teams-notifications": {
+            "title": "Notificaciones en un canal de Teams",
+            "keywords": "notificaciones al equipo, webhook de Microsoft Teams, workflows, avisos en un canal"
           },
           "telegram": {
             "title": "Telegram",
@@ -11830,7 +11838,7 @@
         "noneSelected": "Ninguno seleccionado",
         "subscribedCount": "{count, plural, one {# evento suscrito} other {# eventos suscritos}}",
         "manageConnection": "Administrar conexión",
-        "connectDiscord": "Conectar Discord",
+        "connectTitle": "Conectar Discord",
         "webhookNote": "Tu URL de webhook se cifra en reposo y no se vuelve a mostrar.",
         "webhookDocs": "Documentación de webhooks",
         "webhookUrlLabel": "URL de webhook entrante",
@@ -11847,7 +11855,50 @@
         "disconnectedToast": "Notificaciones de Discord desactivadas",
         "sendTest": "Enviar un mensaje de prueba",
         "save": "Guardar",
-        "disconnect": "Desconectar"
+        "disconnect": "Desconectar",
+        "replaceOther": "Reemplazar el webhook de {other} guardado. El espacio de trabajo conserva un solo canal de este tipo, así que {other} dejará de recibir mensajes.",
+        "unavailable": "Este canal no está disponible en este despliegue."
+      },
+      "teamsConnectPanel": {
+        "connected": "Conectado",
+        "disabled": "Desactivado",
+        "notConnected": "No conectado",
+        "updateFailed": "No se pudo actualizar.",
+        "enableAria": "Activar las notificaciones de Teams",
+        "notificationsOn": "Notificaciones de Teams activadas",
+        "notificationsOff": "Notificaciones de Teams desactivadas",
+        "on": "Activado",
+        "off": "Desactivado",
+        "hideSettings": "Ocultar configuración",
+        "manage": "Administrar",
+        "connect": "Conectar",
+        "encryptionKeyMissing": "No se puede guardar la URL del webhook: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
+        "destination": "Destino",
+        "destinationValue": "Webhook de Teams",
+        "events": "Eventos",
+        "noneSelected": "Ninguno seleccionado",
+        "subscribedCount": "{count, plural, one {# evento suscrito} other {# eventos suscritos}}",
+        "manageConnection": "Administrar conexión",
+        "connectTitle": "Conectar un canal de Teams",
+        "webhookNote": "Tu URL de webhook se cifra en reposo y no se vuelve a mostrar.",
+        "webhookDocs": "Guía de configuración",
+        "webhookUrlLabel": "URL del webhook de Workflows",
+        "webhookUrlStoredPlaceholder": "•••••••• (guardada, deja en blanco para conservarla)",
+        "webhookSetupHelp": "En Teams, abre el menú del canal, elige Workflows, agrega «Enviar alertas de webhook a un canal» y copia la dirección. El flujo es tuyo: añade un copropietario para que siga funcionando si te vas.",
+        "notifyOn": "Notificar en",
+        "enableTitle": "Activar",
+        "enableDescription": "Si está desactivado, no se publica ningún mensaje.",
+        "testFailed": "La prueba falló.",
+        "testSent": "Mensaje de prueba enviado a Teams",
+        "couldNotSave": "No se pudo guardar.",
+        "settingsSaved": "Ajustes de Teams guardados",
+        "couldNotDisconnect": "No se pudo desconectar.",
+        "disconnectedToast": "Notificaciones de Teams desactivadas",
+        "sendTest": "Enviar un mensaje de prueba",
+        "save": "Guardar",
+        "disconnect": "Desconectar",
+        "replaceOther": "Reemplazar el webhook de {other} guardado. El espacio de trabajo conserva un solo canal de este tipo, así que {other} dejará de recibir mensajes.",
+        "unavailable": "Las notificaciones de Teams necesitan el despliegue con Node.js (Docker o un servidor). No funcionan en Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Solicitudes",
@@ -15563,6 +15614,7 @@
         "ai": "Proveedor de IA",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "Envío de correo",
         "mailbox": "Buzón (IMAP)",
         "captcha": "Protección contra bots"
@@ -15658,6 +15710,19 @@
         "enabled": "Alertas de empleo activadas.",
         "disabled": "Alertas de empleo desactivadas. No se enviará ninguna.",
         "updateFailed": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Feed de vacantes para portales que aceptan XML",
+        "description": "Publica tus vacantes abiertas, con lo que muestra la página de empleo sobre ellas, en una dirección que cualquiera puede leer. Harly no lo envía a ningún sitio, y algunos portales, entre ellos Indeed, tienen que aprobar un feed antes de usarlo.",
+        "address": "Dirección del feed",
+        "copy": "Copiar",
+        "copied": "Dirección copiada",
+        "copyFailed": "No se pudo copiar la dirección.",
+        "enabled": "Feed de vacantes activado",
+        "disabled": "Feed de vacantes desactivado",
+        "updateFailed": "No se pudo actualizar."
       }
     },
     "commsLog": {
@@ -18775,7 +18840,10 @@
         "noWebhookConfigured": "Todavía no hay ningún webhook configurado.",
         "unknownProvider": "Proveedor desconocido.",
         "providerReturnedStatus": "El proveedor devolvió {status}.",
-        "providerReturnedError": "El proveedor devolvió un error."
+        "providerReturnedError": "El proveedor devolvió un error.",
+        "teamsWebhookHost": "Los webhooks de Teams creados con Workflows terminan en .environment.api.powerplatform.com. Las direcciones de los conectores antiguos ya no funcionan.",
+        "teamsNeedsNode": "Las notificaciones de Teams no funcionan en Cloudflare Workers.",
+        "replaceNotConfirmed": "Confirma que quieres reemplazar el webhook del otro canal."
       },
       "dsarActions": {
         "invalidRequestReview": "La revisión de la solicitud no es válida.",

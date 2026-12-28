@@ -34,7 +34,8 @@ const saveSchema = z.object({
   // Optional: when blank, the previously stored token is kept.
   botToken: z.string().trim().max(200).optional(),
   chatId: z.string().trim().max(100),
-  events: z.array(z.string()).max(20),
+  // The form ticks every event by default, and there are more than 20.
+  events: z.array(z.string()).max(200),
 });
 
 export async function saveTelegramSettingsAction(input: {

@@ -20,7 +20,7 @@ import { getIntegrationHub } from "@/features/integrations/hub";
 import { IntegrationRow } from "@/features/integrations/ui/IntegrationRow";
 import { StatusRowProvider } from "@/features/integrations/ui/StatusRowSlot";
 import { CalConnectPanel } from "@/features/workspaces/CalConnectPanel";
-import { DiscordConnectPanel } from "@/features/workspaces/DiscordConnectPanel";
+import { ChatWebhookPanel } from "@/features/workspaces/ChatWebhookPanel";
 import { EsignConnectPanel } from "@/features/workspaces/EsignConnectPanel";
 import { HarlySignConnectPanel } from "@/features/workspaces/HarlySignConnectPanel";
 import { GCalConnectPanel } from "@/features/workspaces/GCalConnectPanel";
@@ -49,6 +49,7 @@ import { getWorkspaceJitsiStatus } from "@/lib/jitsi/config";
 import { getWorkspaceChatStatus } from "@/lib/notify/config";
 import { getWorkspaceOutlookStatus } from "@/lib/outlook/config";
 import { getWorkspaceSlackStatus } from "@/lib/slack/config";
+import { teamsSupported } from "@/lib/notify/teams-url";
 import { getWorkspaceTelegramStatus } from "@/lib/telegram/config";
 import { getWorkspaceCaptchaStatus } from "@/lib/captcha";
 import { getZoomConfig } from "@/lib/zoom/config";
@@ -89,6 +90,7 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   slack: svgBrand("slack", "Slack"),
   outlook: svgBrand("microsoft-outlook", "Microsoft Outlook"),
   discord: svgBrand("discord", "Discord"),
+  "teams-notifications": svgBrand("microsoft-teams", "Microsoft Teams"),
   telegram: svgBrand("telegram", "Telegram"),
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
@@ -317,10 +319,13 @@ async function renderPanel(
         />
       );
     }
-    case "discord": {
+    case "discord":
+    case "teams-notifications": {
       const status = await getWorkspaceChatStatus(ctx.organizationId);
       return (
-        <DiscordConnectPanel
+        <ChatWebhookPanel
+          provider={integration.slug === "discord" ? "discord" : "teams"}
+          available={integration.slug === "discord" || teamsSupported()}
           status={status}
           events={ctx.eventOptions}
           canEdit={ctx.canEdit}
