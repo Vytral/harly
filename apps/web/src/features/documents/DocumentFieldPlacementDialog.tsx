@@ -24,7 +24,7 @@ export function DocumentFieldPlacementDialog({
 }) {
   const router = useRouter();
   const t = useTranslations("features.documents.documentFieldPlacementDialog");
-  const tCommon = useTranslations();
+  const tSign = useTranslations("pages.sign.nativeSigningPage");
   return (
     <PrepareSigningDialog
       open={open}
@@ -33,7 +33,7 @@ export function DocumentFieldPlacementDialog({
       subjectName={document.name}
       mode={{ kind: "multi", showMessage: true }}
       submitLabel={t("submitLabel")}
-      pendingLabel={tCommon("pages.sign.nativeSigningPage.sending")}
+      pendingLabel={tSign("sending")}
       onSubmit={async (payload) => {
         const result = await saveDocumentSignatureFieldsAndSend({
           documentId: document.id,

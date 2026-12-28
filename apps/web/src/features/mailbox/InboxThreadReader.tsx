@@ -243,8 +243,8 @@ export function InboxThreadReader({
   // A portal conversation is answered in the portal with or without email.
   const sendable = canReply || Boolean(thread.portal);
   const canSendReply = sendable && Boolean(thread.participantEmail);
-  const tRoot = useTranslations();
-  const participantName = threadPersonName(thread, tRoot);
+  const tMailbox = useTranslations("labels.mailbox");
+  const participantName = threadPersonName(thread, tMailbox);
   const replySubject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;
   const chronological = useMemo(() => [...messages].reverse(), [messages]);
   const [showEarlier, setShowEarlier] = useState(false);

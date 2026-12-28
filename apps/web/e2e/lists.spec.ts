@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
-import type { Page } from "@playwright/test";
+import type { Page } from "./test-fixtures";
 
 import { applications, candidates, createDatabaseClient, defaultStageRows, jobStages, jobs } from "@harly/db";
 

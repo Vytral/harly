@@ -28,7 +28,8 @@
     "ai:gcal-smoke": "LIVE_GCAL_CONNECTION_SMOKE=1 vitest run src/lib/ai/live-gcal-connection-smoke.test.ts",
     "test:watch": "vitest",
     "check:i18n:references": "tsx scripts/i18n/check-references.ts",
-    "inventory:i18n": "tsx scripts/i18n/inventory-literals.ts"
+    "inventory:i18n": "tsx scripts/i18n/inventory-literals.ts",
+    "generate:client-namespaces": "tsx scripts/i18n/client-namespaces.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
