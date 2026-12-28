@@ -4,11 +4,18 @@ import { z } from "zod";
 
 import { offerRequestApiError, serializeOfferRequest } from "@/features/candidate-requests/api";
 import { OFFER_REQUEST_ANSWER_MAX_LENGTH, OFFER_REQUEST_STATUSES } from "@/features/candidate-requests/shared";
-import { answerOfferRequest, listOfferRequests } from "@/features/candidate-requests/staff";
-import { resolveSearchActor } from "@/features/search/workspace-search";
 
 import { defineMcpTool } from "../../types";
 import { failWith } from "./common";
+
+/** Loaded when a tool runs: the registry is imported where the offer services are not. */
+async function staff() {
+  const [requests, search] = await Promise.all([
+    import("@/features/candidate-requests/staff"),
+    import("@/features/search/workspace-search"),
+  ]);
+  return { ...requests, actor: await search.resolveSearchActor() };
+}
 
 export const offerRequestTools = [
   defineMcpTool({
@@ -27,7 +34,8 @@ export const offerRequestTools = [
       limit: z.number().int().min(1).max(100).default(25).describe("Max rows (default 25, max 100)."),
     }),
     async run(input) {
-      const rows = await listOfferRequests(await resolveSearchActor(), input);
+      const { listOfferRequests, actor } = await staff();
+      const rows = await listOfferRequests(actor, input);
       return { requests: rows.map(serializeOfferRequest) };
     },
   }),
@@ -48,7 +56,8 @@ export const offerRequestTools = [
       day: z.iso.date().optional().describe("New respond-by day (yyyy-mm-dd) when granting more time."),
     }),
     async run({ requestId, ...input }) {
-      const result = await answerOfferRequest(await resolveSearchActor(), { id: requestId, ...input });
+      const { answerOfferRequest, actor } = await staff();
+      const result = await answerOfferRequest(actor, { id: requestId, ...input });
       if (!result.ok) failWith(offerRequestApiError(result.reason, result.code).message, "The request could not be answered.");
       return serializeOfferRequest(result.request);
     },

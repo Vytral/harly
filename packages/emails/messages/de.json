@@ -404,7 +404,8 @@
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
-      "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit"
+      "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
+      "candidate_request": "Anfrage zum Angebot"
     }
   },
   "interviewInvitationReminder": {

@@ -404,7 +404,8 @@
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
       "update": "Nieuws",
       "automation_team_notice": "Bericht van een automatisering",
-      "integration_needs_reconnect": "Een integratie vraagt aandacht"
+      "integration_needs_reconnect": "Een integratie vraagt aandacht",
+      "candidate_request": "Heeft iets gevraagd over het aanbod"
     }
   },
   "interviewInvitationReminder": {
