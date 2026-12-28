@@ -1296,6 +1296,20 @@
       "when": 1798428618193,
       "tag": "0184_job_alert_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1798440483682,
+      "tag": "0185_measured_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798440484953,
+      "tag": "0186_contact_search_trgm_indexes",
+      "breakpoints": true
     }
   ]
 }
