@@ -20,6 +20,7 @@ import {
   type ShownUiBlocks,
   type CandidateAction,
   type UiBlock,
+  taskHref,
 } from "@/lib/ai/agent/ui-blocks-schema";
 
 type Send = (message: string) => void;
@@ -170,6 +171,7 @@ function TaskList({ block }: { block: Extract<UiBlock, { kind: "task_list" }> })
       <ul className="divide-y divide-hairline">
         {block.items.map((item, index) => {
           const checked = item.done || (item.taskId ? done[item.taskId] : false);
+          const href = taskHref(item.href);
           return (
             <li key={item.taskId ?? index} className="flex items-start gap-2.5 px-3 py-2">
               {item.taskId ? (
@@ -184,8 +186,8 @@ function TaskList({ block }: { block: Extract<UiBlock, { kind: "task_list" }> })
                 <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-quiet-mist" />
               )}
               <div className="min-w-0 flex-1">
-                {item.href ? (
-                  <Link href={item.href as Route} className={cn("block text-[13px] text-near-ink hover:underline", checked && "text-soft-ink line-through")}>
+                {href ? (
+                  <Link href={href as Route} className={cn("block text-[13px] text-near-ink hover:underline", checked && "text-soft-ink line-through")}>
                     {item.title}
                   </Link>
                 ) : (

@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { toast } from "@/lib/notification-island/toast";
 
 import { completeForcedPasswordChangeAction } from "@/features/security/actions";
@@ -13,7 +12,6 @@ import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 
 export function ChangePasswordForm() {
   const t = useTranslations("accessChangePassword");
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -30,8 +28,8 @@ export function ChangePasswordForm() {
         return;
       }
       toast.success(t("updated"));
-      router.replace("/dashboard");
-      router.refresh();
+      // A full load: the next rule may redirect, and the router would keep that.
+      window.location.replace("/dashboard");
     });
   }
 

@@ -21,6 +21,8 @@ export default async function NoWorkspacePage() {
 
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: false,
+    // Routing only: the destination applies the security policy.
+    enforcePolicy: false,
   });
   if (context) redirect("/dashboard");
   if (!(await organizationExists())) redirect("/onboarding");

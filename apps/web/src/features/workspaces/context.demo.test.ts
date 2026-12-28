@@ -11,6 +11,21 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
+vi.mock("@/server/security/session-policy", () => ({
+  SETUP_WAIVER_HEADER: "x-harly-setup-waiver",
+  readStaffAccess: async () => ({
+    membership: {
+      organizationId: "org-1",
+      organizationName: "Syntrix",
+      organizationSlug: "sbx-1",
+      organizationLogo: null,
+      memberId: "m-1",
+      role: "owner",
+      status: "active",
+    },
+    judge: async () => null,
+  }),
+}));
 vi.mock("@/features/demo/sandbox-state", () => ({
   isLiveSandboxWorkspace: async () => mocks.live,
 }));

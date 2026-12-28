@@ -218,3 +218,30 @@ export async function setFixtureApplicationConfig(
     await sql.end();
   }
 }
+
+/** Makes the fixture job accept applications, whatever earlier specs left. */
+export async function openFixtureJob() {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  try {
+    const [previous] = await db
+      .select({ status: jobs.status, publishedAt: jobs.publishedAt, validThrough: jobs.validThrough, deletedAt: jobs.deletedAt })
+      .from(jobs)
+      .where(eq(jobs.id, FIXTURE.jobId))
+      .limit(1);
+    if (!previous) throw new Error("The E2E fixture job is missing.");
+    await db
+      .update(jobs)
+      .set({ status: "open", publishedAt: null, validThrough: null, deletedAt: null })
+      .where(eq(jobs.id, FIXTURE.jobId));
+    return async () => {
+      const again = createDatabaseClient(E2E_DATABASE_URL);
+      try {
+        await again.db.update(jobs).set(previous).where(eq(jobs.id, FIXTURE.jobId));
+      } finally {
+        await again.sql.end();
+      }
+    };
+  } finally {
+    await sql.end();
+  }
+}

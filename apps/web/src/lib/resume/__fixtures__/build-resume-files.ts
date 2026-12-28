@@ -60,7 +60,7 @@ function crc32(data: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function zipStored(files: Array<{ name: string; data: Buffer }>): Buffer {
+export function zipStored(files: Array<{ name: string; data: Buffer }>): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;

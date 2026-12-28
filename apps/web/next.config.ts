@@ -63,7 +63,9 @@ const nextConfig: NextConfig = {
     ],
     // Native signing embeds this font in offer letters and signed PDFs; it is
     // read from disk at runtime (src/lib/esign/native/unicode-font-node.ts).
-    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf"],
+    // The reader is started from disk (src/lib/reader/run.ts), so a standalone
+    // server needs it next to the server, in Docker or not.
+    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf", "./reader/reader.mjs"],
   },
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping

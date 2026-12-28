@@ -20,7 +20,13 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { createLogger } from "@/lib/logger";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
-import { normalizeSecurityPolicy } from "@/server/security/policy";
+import { evaluateSessionPolicy } from "@/server/security/session-policy";
+import {
+  getTrustedClientIp,
+  isEmailDomainAllowed,
+  isIpAllowed,
+  normalizeSecurityPolicy,
+} from "@/server/security/policy";
 import { requireSensitiveReauth } from "@/server/security/reauth";
 import {
   LOGIN_METHODS,
@@ -112,6 +118,16 @@ export async function updateAdvancedSecurityPolicyAction(input: {
     if (roleKey !== "owner") throw new Error(t("ownersOnlySecurityPolicy"));
     await requireSensitiveReauth(user.id, organization.id);
     const policy = normalizeSecurityPolicy(input);
+    // Saving a rule that excludes its own author would lock them out of this page.
+    const clientIp = getTrustedClientIp({ headers: await headers() });
+    if (!isIpAllowed(clientIp, policy.ipAllowlist)) {
+      // The list matches IPv4 only, so adding an IPv6 address would not help.
+      const overIpv6 = clientIp?.replace(/^::ffff:/i, "").includes(":");
+      return { ok: false, error: overIpv6 ? t("allowlistNoIpv6") : t("allowlistExcludesYou") };
+    }
+    if (!isEmailDomainAllowed(user.email, policy.allowedDomains)) {
+      return { ok: false, error: t("domainsExcludeYou") };
+    }
     await db.insert(workspaceSettings).values({
       organizationId: organization.id,
       securityIpAllowlist: policy.ipAllowlist,
@@ -453,6 +469,18 @@ export async function completeForcedPasswordChangeAction(input: {
     if (!userRow?.mustChangePassword) {
       return { ok: false, error: t("noPasswordChangeRequired") };
     }
+
+    // The change ends every other session, so whoever may not be here may not
+    // make it. The setup rules are waived: this is how one of them is met.
+    const blocked = await evaluateSessionPolicy({
+      userId: session.user.id,
+      email: session.user.email,
+      sessionId: session.session.id,
+      activeOrganizationId: session.session.activeOrganizationId,
+      headers: await headers(),
+      waiveSetup: true,
+    });
+    if (blocked) return { ok: false, error: blocked.message };
 
     const { hashPassword } = await import("better-auth/crypto");
     const passwordHash = await hashPassword(input.password);

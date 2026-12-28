@@ -1,10 +1,10 @@
 {
   "name": "web",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "node scripts/build-reader.mjs && next build --webpack",
     "build:workers": "sh cloudflare/build.sh",
     "check:workers": "sh cloudflare/check-package.sh",
     "check:workers:baseline": "HARLY_WORKERS_BASELINE=1 sh cloudflare/check-package.sh",

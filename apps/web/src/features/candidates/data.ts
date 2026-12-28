@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
@@ -30,6 +31,7 @@ import {
   applicationQuestions,
   candidates,
   candidateFiles,
+  rateLimitBuckets,
   candidateNotes,
   candidateReferrals,
   candidateTags,
@@ -1164,11 +1166,13 @@ export async function getCandidateProfile(candidateId: string) {
       parsedEducationItems: candidateFiles.parsedEducationItems,
       parsedAt: candidateFiles.parsedAt,
       createdAt: candidateFiles.createdAt,
+      readingStatus: rateLimitBuckets.count,
       uploadedByName: authUsers.name,
       uploadedByEmail: authUsers.email,
     })
     .from(candidateFiles)
     .leftJoin(authUsers, eq(authUsers.id, candidateFiles.uploadedById))
+    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, unreadableKeyOfFile))
     .where(
       and(
         eq(candidateFiles.workspaceId, workspace.id),
@@ -2317,7 +2321,7 @@ export async function permanentlyDeleteCandidate(
         ),
       ),
     db
-      .select({ id: candidateFiles.id, fileUrl: candidateFiles.fileUrl })
+      .select({ id: candidateFiles.id, fileUrl: candidateFiles.fileUrl, contentHash: candidateFiles.contentHash })
       .from(candidateFiles)
       .where(
         and(
@@ -2625,6 +2629,7 @@ export async function permanentlyDeleteCandidate(
     // Voluntary self-identification answers go explicitly (the FK would also
     // cascade), so erasure never depends on a constraint staying in place.
     await deleteSelfIdentification({ workspaceId: workspace.id, candidateId }, tx);
+    await forgetReadings(candidateFileRows, tx);
     // Remove polymorphic/history rows before the candidate FK is gone. These
     // are the records that previously survived as orphaned traces.
     await tx

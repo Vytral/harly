@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 
 import { auth } from "@/lib/auth";
-import { db, member as authMembers, organization, passkeys } from "@harly/db";
+import { db, member as authMembers, organization, passkeys, user } from "@harly/db";
 import { Setup2FAForm } from "./_components/setup-2fa-form";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
@@ -35,9 +35,16 @@ export default async function Setup2FAPage() {
     .where(eq(passkeys.userId, session.user.id))
     .limit(1);
 
-  // Already has 2FA , send to dashboard.
+  // The onboarding also sends members here before they have finished it.
+  const [account] = await db
+    .select({ onboardingCompletedAt: user.onboardingCompletedAt })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+  const destination = account?.onboardingCompletedAt ? "/dashboard" : "/onboarding";
+
   if (twoFactorEnabled || existingPasskey) {
-    redirect("/dashboard");
+    redirect(destination);
   }
 
   // Fetch workspace logo for display
@@ -92,7 +99,7 @@ export default async function Setup2FAPage() {
             </p>
 
             <div className="mt-10">
-              <Setup2FAForm />
+              <Setup2FAForm destination={destination} />
             </div>
           </div>
         </main>

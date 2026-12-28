@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getSessionCookie } from "@harly/auth/cookies";
+import { PENDING_SIGN_IN_COOKIES, SIGN_IN_VERIFY_ENDPOINTS } from "@harly/auth/endpoint-policy";
 
 import {
   isNoindexPath,
@@ -10,17 +11,21 @@ import {
   REQUEST_PATHNAME_HEADER,
   matchesPathPrefix,
   requiresSession,
+  staffSessionPolicy,
+  STAFF_OR_PORTAL_PATHS,
+  type StaffSessionPolicy,
 } from "@/lib/proxy-routes";
 import { storableError } from "@/lib/sanitize-error";
-import { mustSetUp2fa } from "@/lib/two-factor";
-import { detectSuspiciousSession, getTrustedClientIp, isEmailDomainAllowed, isIpAllowed } from "@/server/security/policy";
+import {
+  evaluateSessionPolicy,
+  SETUP_WAIVER_HEADER,
+  type PolicyBlock,
+} from "@/server/security/session-policy";
 
 const PORTAL_SESSION_COOKIE = "harly_portal_session";
+const SIGN_IN_VERIFY_PATHS = SIGN_IN_VERIFY_ENDPOINTS.map((path) => `/api/auth${path}`);
 
-const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account", "/api"];
-// Reachable while a forced password change is pending, so the member can
-// actually complete it (and sign out) without bouncing back here.
-const CHANGE_PASSWORD_EXEMPT = ["/change-password", "/api", "/setup-2fa"];
+const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account"];
 
 // Portal protected paths , require portal session cookie (no DB needed)
 const PORTAL_PROTECTED = ["/portal/dashboard", "/portal/applications", "/portal/jobs", "/portal/profile", "/portal/notifications"];
@@ -73,10 +78,12 @@ function isMcpPath(pathname: string) {
 /**
  * Continue to the route, telling it which path is rendering (the career
  * site's language is chosen per path in i18n/request.ts). A client-sent value
- * of either header is always replaced.
+ * of any of these headers is always replaced.
  */
-function passThrough(request: NextRequest): NextResponse {
+function passThrough(request: NextRequest, waiveSetup = false): NextResponse {
   const headers = new Headers(request.headers);
+  if (waiveSetup) headers.set(SETUP_WAIVER_HEADER, "1");
+  else headers.delete(SETUP_WAIVER_HEADER);
   headers.set(REQUEST_PATHNAME_HEADER, request.nextUrl.pathname);
   headers.set(PORTAL_DESTINATION_HEADER, request.nextUrl.pathname + request.nextUrl.search);
   return NextResponse.next({ request: { headers } });
@@ -121,6 +128,25 @@ async function route(request: NextRequest): Promise<NextResponse> {
   }
   // ────────────────────────────────────────────────────────────────────────
 
+  // ── Route handlers that act with the staff session ──────────────────────
+  // Decided by the route, not by who else is signed in: a portal session or an
+  // API key on the same request changes nothing, except on the routes that
+  // serve both and check each side themselves. Whether there is a session is
+  // never guessed from the cookie names here: two parsers can disagree about a
+  // repeated cookie, so only the lookup the route itself uses decides.
+  const apiPolicy = staffSessionPolicy(pathname);
+  const portalMayServe =
+    STAFF_OR_PORTAL_PATHS.includes(pathname) && request.cookies.has(PORTAL_SESSION_COOKIE);
+  // A sign-in waiting for its code is not judged by a session the browser still
+  // holds: the auth endpoint checks the attempt and drops that session.
+  const finishingSignIn =
+    SIGN_IN_VERIFY_PATHS.includes(pathname) &&
+    PENDING_SIGN_IN_COOKIES.some((name) => request.cookies.has(name));
+  if (apiPolicy !== "none" && !portalMayServe && !finishingSignIn) {
+    const refusal = await refuseStaffRequest(request, apiPolicy);
+    if (refusal) return refusal;
+  }
+
   if (!requiresSession(pathname)) {
     return passThrough(request);
   }
@@ -133,11 +159,13 @@ async function route(request: NextRequest): Promise<NextResponse> {
 
   // Workspace security enforcement for protected paths. The IP allowlist,
   // email-domain and session-risk checks always apply; only the "set up a
-  // factor / change password first" redirects are waived for the security
-  // pages themselves, and never for server actions.
+  // factor / change password first" redirects are waived for reading the
+  // security pages themselves, never for server actions or form posts.
   if (isProtected(pathname)) {
-    const skipSetupGates =
-      isSecurityExempt(pathname) && !isServerActionRequest(request);
+    const waiveSetup =
+      isSecurityExempt(pathname) &&
+      !isServerActionRequest(request) &&
+      (request.method === "GET" || request.method === "HEAD");
     const { auth } = await import("@harly/auth");
     const session = await auth.api.getSession({ headers: request.headers });
 
@@ -148,136 +176,124 @@ async function route(request: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      const { db, workspaceSettings } = await import("@harly/db");
-      const { and, eq } = await import("drizzle-orm");
-
-      const { member: authMembers, user: userTable, passkeys, session: authSessions } = await import("@harly/db");
-
-      // Resolve org: activeOrganizationId → first membership (same as workspace/context.ts)
-      const activeOrgId = (session.session as Record<string, unknown>).activeOrganizationId as string | undefined;
-      let orgId = activeOrgId;
-      if (!orgId) {
-        const [firstMember] = await db
-          .select({ orgId: authMembers.organizationId })
-          .from(authMembers)
-          .where(eq(authMembers.userId, session.user.id))
-          .limit(1);
-        orgId = firstMember?.orgId;
+      const blocked = await evaluatePolicy(request, session, waiveSetup);
+      if (blocked?.gate) {
+        return NextResponse.redirect(publicRedirectUrl(request, blocked.gate));
       }
-
-      if (orgId) {
-        const [[wsRow], [memberRow], [userRow], [existingPasskey], [sessionMeta]] = await Promise.all([
-          db
-            .select({
-              require2fa: workspaceSettings.require2fa,
-              ipAllowlist: workspaceSettings.securityIpAllowlist,
-              allowedDomains: workspaceSettings.securityAllowedDomains,
-              requirePasskey: workspaceSettings.securityRequirePasskey,
-              riskDetectionEnabled: workspaceSettings.securityRiskDetectionEnabled,
-            })
-            .from(workspaceSettings)
-            .where(eq(workspaceSettings.organizationId, orgId))
-            .limit(1),
-          db
-            .select({ role: authMembers.role })
-            .from(authMembers)
-            .where(
-              and(
-                eq(authMembers.userId, session.user.id),
-                eq(authMembers.organizationId, orgId),
-              ),
-            )
-            .limit(1),
-          db
-            .select({
-              twoFactorEnabled: userTable.twoFactorEnabled,
-              mustChangePassword: userTable.mustChangePassword,
-            })
-            .from(userTable)
-            .where(eq(userTable.id, session.user.id))
-            .limit(1),
-          db
-            .select({ id: passkeys.id })
-            .from(passkeys)
-            .where(eq(passkeys.userId, session.user.id))
-            .limit(1),
-          db
-            .select({ ipAddress: authSessions.ipAddress, userAgent: authSessions.userAgent })
-            .from(authSessions)
-            .where(eq(authSessions.id, session.session.id))
-            .limit(1),
-        ]);
-
-        const requestIp = getTrustedClientIp(request);
-        const ipAllowlist = Array.isArray(wsRow?.ipAllowlist) ? wsRow.ipAllowlist as string[] : [];
-        if (!isIpAllowed(requestIp, ipAllowlist)) {
-          return new NextResponse("Workspace access is restricted by IP policy.", { status: 403 });
-        }
-        const allowedDomains = Array.isArray(wsRow?.allowedDomains) ? wsRow.allowedDomains as string[] : [];
-        if (!isEmailDomainAllowed(session.user.email, allowedDomains)) {
-          return new NextResponse("Your email domain is not allowed for this workspace.", { status: 403 });
-        }
-        if (
-          // Same default as the schema and the settings UI (enabled).
-          (wsRow?.riskDetectionEnabled ?? true) &&
-          detectSuspiciousSession({
-            previousIp: sessionMeta?.ipAddress,
-            currentIp: requestIp,
-            previousUserAgent: sessionMeta?.userAgent,
-            currentUserAgent: request.headers.get("user-agent"),
-          })
-        ) {
-          await db.delete(authSessions).where(eq(authSessions.id, session.session.id));
-          return new NextResponse("Suspicious session activity detected. Please sign in again.", {
-            status: 403,
-            headers: { "x-harly-security-event": "reauthentication-required" },
-          });
-        }
-
-        // A forced password change takes priority over the 2FA gate: the member
-        // must replace the owner-set temporary password before anything else.
-        if (
-          !skipSetupGates &&
-          userRow?.mustChangePassword &&
-          !CHANGE_PASSWORD_EXEMPT.some((p) => pathname.startsWith(p))
-        ) {
-          return NextResponse.redirect(
-            publicRedirectUrl(request, "/change-password"),
-          );
-        }
-
-        // A passkey is a valid second factor too, not just TOTP.
-        if (
-          !skipSetupGates &&
-          mustSetUp2fa({
-            workspaceRequires2fa: wsRow?.require2fa ?? false,
-            userHas2fa: Boolean(userRow?.twoFactorEnabled) || Boolean(existingPasskey),
-            roleKey: memberRow?.role,
-          })
-        ) {
-          return NextResponse.redirect(publicRedirectUrl(request, "/setup-2fa"));
-        }
-
-        if (!skipSetupGates && wsRow?.requirePasskey && !existingPasskey) {
-          return NextResponse.redirect(publicRedirectUrl(request, "/setup-2fa"));
-        }
+      if (blocked?.code === "session_ended") {
+        return endSession(request, NextResponse.redirect(publicRedirectUrl(request, "/login")));
+      }
+      if (blocked) {
+        return new NextResponse(blocked.message, { status: 403, headers: securityEventHeaders(blocked) });
       }
     } catch (error) {
-      // Fail closed: when the policy lookup errors we cannot tell whether an
-      // IP allowlist, domain restriction, forced 2FA or password change
-      // applies, so serving the page would silently bypass those policies.
-      // The server logger cannot be loaded here, so keep to a line without values.
-      console.error("[proxy] workspace security policy lookup failed:", storableError(error, "unknown error"));
+      logPolicyFailure(error);
       return new NextResponse("Service temporarily unavailable. Please retry shortly.", {
         status: 503,
         headers: { "retry-after": "5" },
       });
     }
+    return passThrough(request, waiveSetup);
   }
 
   return passThrough(request);
 }
 
+type StaffSession = {
+  user: { id: string; email: string };
+  session: { id: string; activeOrganizationId?: string | null };
+};
+
+function evaluatePolicy(
+  request: NextRequest,
+  session: StaffSession,
+  waiveSetup: boolean,
+  everyWorkspace = false,
+) {
+  return evaluateSessionPolicy({
+    userId: session.user.id,
+    email: session.user.email,
+    sessionId: session.session.id,
+    activeOrganizationId: session.session.activeOrganizationId,
+    headers: request.headers,
+    waiveSetup,
+    everyWorkspace,
+  });
+}
+
+/**
+ * JSON and file requests are refused with a code instead of redirected. Without
+ * a valid session the route answers as it always has. A long response (the
+ * realtime stream, an AI reply) is judged when it starts; a policy change
+ * applies to the next request or reconnection.
+ */
+async function refuseStaffRequest(
+  request: NextRequest,
+  policy: Exclude<StaffSessionPolicy, "none">,
+): Promise<NextResponse | null> {
+  try {
+    const { auth } = await import("@harly/auth");
+    const session = await auth.api.getSession({
+      headers: request.headers,
+      // The route refreshes the session and is the one that can set the cookie.
+      query: { disableRefresh: true },
+    });
+    if (!session?.user) return null;
+    const blocked = await evaluatePolicy(
+      request,
+      session,
+      policy === "setup",
+      policy === "every-workspace",
+    );
+    if (!blocked) return null;
+    const response = NextResponse.json(
+      { error: blocked.message, code: blocked.code },
+      {
+        status: blocked.code === "session_ended" ? 401 : 403,
+        headers: { "cache-control": "no-store", ...securityEventHeaders(blocked) },
+      },
+    );
+    return blocked.code === "session_ended" ? endSession(request, response) : response;
+  } catch (error) {
+    logPolicyFailure(error);
+    return NextResponse.json(
+      { error: "Service temporarily unavailable. Please retry shortly.", code: "policy_unavailable" },
+      { status: 503, headers: { "retry-after": "5" } },
+    );
+  }
+}
+
+function securityEventHeaders(blocked: PolicyBlock): Record<string, string> {
+  return blocked.code === "session_suspicious"
+    ? { "x-harly-security-event": "reauthentication-required" }
+    : {};
+}
+
+/** Drop the cookies of a session that no longer exists, or sign-in would loop. */
+function endSession(request: NextRequest, response: NextResponse): NextResponse {
+  for (const { name } of request.cookies.getAll()) {
+    if (/^(__Secure-)?better-auth\.session_(token|data)/.test(name)) {
+      response.cookies.set(name, "", { maxAge: 0, path: "/", secure: name.startsWith("__Secure-") });
+    }
+  }
+  return response;
+}
+
+// Fail closed: when the policy lookup errors we cannot tell whether an IP
+// allowlist, domain restriction, forced 2FA or password change applies, so
+// serving the request would silently bypass those policies. The server logger
+// cannot be loaded here, so keep to a line without values.
+function logPolicyFailure(error: unknown) {
+  console.error("[proxy] workspace security policy lookup failed:", storableError(error, "unknown error"));
+}
+
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // A route parameter can end like an image name.
+    "/api/:path*",
+    // Server actions and the headers this proxy owns are handled on any path.
+    { source: "/:path*", has: [{ type: "header", key: "next-action" }] },
+    { source: "/:path*", has: [{ type: "header", key: "x-harly-setup-waiver" }] },
+  ],
 };
