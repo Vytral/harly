@@ -184,6 +184,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
 - Pressing Enter after changing a search opens the first result, not an item of the previous search.
