@@ -80,7 +80,7 @@ test.describe("calendar feed", () => {
     await field.press("Enter");
     await expect(page.getByText("A calendar feed is connected.")).toBeVisible();
     await expect(page.getByLabel("New address")).toHaveValue("");
-    await expect(page.getByText("Times that are busy in the connected calendar feed are not offered.")).toBeVisible();
+    await expect(page.getByText("Calendar feed: busy times are not offered.")).toBeVisible();
 
     // Neither the page nor what a reload sends holds the address again.
     await page.reload();
