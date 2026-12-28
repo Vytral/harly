@@ -7,7 +7,7 @@ import { db, domainEventOutbox, member, workflowDefinitions, workflowRuns } from
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
 import { dispatchWorkflowEventsFromOutbox } from "./dispatch";
-import { CHAIN_RUN_LIMIT, MAX_CHAIN_RUNS, PARENT_RUN_MISSING } from "./refusals";
+import { CHAIN_RUN_LIMIT, EVENT_PAYLOAD_UNREADABLE, MAX_CHAIN_RUNS, PARENT_RUN_MISSING } from "./refusals";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/i18n/server", () => ({ getTranslations: async () => (key: string) => key }));
@@ -132,7 +132,7 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
     expect(await runs(bad)).toEqual([{ status: "failed", error: PARENT_RUN_MISSING }]);
   });
 
-  async function chain(fx: PipelineFixture, workflowId: string, length: number) {
+  async function chain(fx: PipelineFixture, workflowId: string, length: number, ageMs = 0) {
     const root = randomUUID();
     const rows = Array.from({ length }, (_, index) => ({
       id: index === 0 ? root : randomUUID(),
@@ -142,6 +142,7 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
       status: "succeeded" as const,
       rootRunId: root,
       lineageDepth: Math.min(index, 3),
+      startedAt: new Date(Date.now() - ageMs),
     }));
     await db.insert(workflowRuns).values(rows);
     return rows.at(-1)!.id;
@@ -163,5 +164,32 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
     const all = await runs(good);
     expect(all).toHaveLength(MAX_CHAIN_RUNS);
     expect(all.some((run) => run.error === CHAIN_RUN_LIMIT)).toBe(false);
+  });
+
+  it("counts only the last day of a chain that lives long", async () => {
+    const parent = await chain(good, goodWorkflow, MAX_CHAIN_RUNS, 25 * 60 * 60_000);
+    await events(good, 1, { ageMs: 1_000, parent });
+    await dispatchWorkflowEventsFromOutbox(100);
+    const all = await runs(good);
+    expect(all).toHaveLength(MAX_CHAIN_RUNS + 1);
+    expect(all.some((run) => run.error === CHAIN_RUN_LIMIT)).toBe(false);
+  });
+
+  it("ends an event whose data cannot be processed, and says so", async () => {
+    let nested: unknown = "bottom";
+    for (let depth = 0; depth < 5_000; depth += 1) nested = { nested };
+    await db.insert(domainEventOutbox).values({
+      workspaceId: bad.workspaceId,
+      eventId: randomUUID(),
+      eventName: EVENT,
+      eventVersion: 1,
+      schemaVersion: 1,
+      aggregateType: "application",
+      payload: { application: { id: randomUUID(), jobId: bad.jobId }, nested },
+      publishedAt: new Date(),
+    });
+    await dispatchWorkflowEventsFromOutbox(10_000);
+    expect(await pending(bad)).toEqual([]);
+    expect(await runs(bad)).toEqual([{ status: "failed", error: EVENT_PAYLOAD_UNREADABLE }]);
   });
 });

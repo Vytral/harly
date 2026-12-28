@@ -71,6 +71,28 @@ describe("triggers added after the split", () => {
     if (!entry.filters) expect(matchesTriggerFilter({ jobId: "job-1" }, sample)).toBe(true);
   });
 
+  it("says for every event when it is raised", () => {
+    for (const [event, entry] of TRIGGER_ENTRIES) {
+      expect(["during-run", "after-run"], event).toContain(entry.raised);
+      // Only the clock raises these.
+      if (entry.schedule) expect(entry.raised, event).toBe("after-run");
+    }
+    // What a person or the clock raises after the run: one run per event.
+    for (const event of [
+      "candidate.message_received",
+      "task.due",
+      "email.delivery_failed",
+      "document.signature_changed",
+      "offer.accepted",
+      "offer.declined",
+      "interview_invitation.booked",
+      "interview_invitation.expired",
+      "interview_invitation.times_needed",
+    ]) {
+      expect(TRIGGER_ENTRIES.get(event)?.raised, event).toBe("after-run");
+    }
+  });
+
   it("has a query and a valid default for every time trigger", () => {
     expect([...timed].sort()).toEqual([...TIME_TRIGGER_SOURCES].sort());
     for (const event of timed) {

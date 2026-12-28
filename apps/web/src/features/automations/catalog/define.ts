@@ -262,6 +262,13 @@ export type TriggerDefinition = {
   filters?: readonly TriggerFilterKey[];
   /** Set on time triggers: no domain event, the scheduled scan starts them. */
   schedule?: TriggerSchedule;
+  /**
+   * When an event that names a run is raised. "during-run": the run emits it
+   * itself, so one run starts an automation once. "after-run": a person or the
+   * passing of time raises it later, so each event starts its own run, and an
+   * automation never starts again through its own chain.
+   */
+  raised: "during-run" | "after-run";
   /** Never started by an event that its own chain of runs caused. */
   noSelfTrigger?: boolean;
   /**

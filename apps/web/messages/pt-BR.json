@@ -5225,7 +5225,8 @@
         },
         "runExpired": "Não concluída: esta execução ficou aguardando por mais de três dias, então o Harly a encerrou sem executar as etapas restantes. Tente novamente se você ainda precisar.",
         "parentMissing": "Não executada: a execução que originou o evento não existe mais, então a cadeia não pode ser verificada.",
-        "chainLimit": "Não executada: automações que iniciam umas às outras chegaram ao limite de 50 execuções em uma cadeia."
+        "chainLimit": "Não executada: automações que iniciam umas às outras chegaram ao limite de 50 execuções de uma cadeia em 24 horas.",
+        "eventData": "Não executada: os dados deste evento não podem ser processados."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5945,6 +5946,10 @@
           "chainLimit": {
             "what": "As automações continuavam iniciando umas às outras.",
             "fix": "Veja quais automações disparam umas às outras e interrompa o ciclo."
+          },
+          "eventData": {
+            "what": "Os dados do evento não podem ser processados.",
+            "fix": "Envie-o novamente com dados menos aninhados."
           }
         },
         "retry": {

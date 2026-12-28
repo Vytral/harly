@@ -1,14 +1,14 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, notInArray, or, sql } from "drizzle-orm";
 
 import { applications, db, workflowRuns } from "@harly/db";
 
 import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
 
 import type { JsonValue } from "./definition/schema-v2";
-import { CHAIN_RUN_LIMIT, MAX_CHAIN_RUNS, PARENT_RUN_MISSING } from "./refusals";
+import { CHAIN_WINDOW_MS, MAX_CHAIN_RUNS, REFUSED_RUN_CODES } from "./refusals";
 import { reserveRunAdmissionPolicy, type RunAdmissionReservation } from "./runtime/operational-policy";
 import type { WorkflowEvent } from "./schema";
 import type { ReentryPolicy } from "./time/config";
@@ -67,6 +67,8 @@ export type CreatedRun =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuidOrNull = (value: string | null) => (value && UUID.test(value) ? value : null);
 
+const notRefused = or(isNull(workflowRuns.error), notInArray(workflowRuns.error, [...REFUSED_RUN_CODES]));
+
 /**
  * The only place a trigger starts a run: the "run again" rule, the run and its
  * admission commit together, so two deliveries or two schedulers can neither
@@ -92,7 +94,8 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
       );
     }
     // Without a rule the unique index alone settles duplicates.
-    if (input.sourceEventId && workflow.reentryPolicy) {
+    // A redelivery must be known before a limit can count against it.
+    if (input.sourceEventId && (workflow.reentryPolicy || input.parent)) {
       const [existing] = await tx
         .select({ id: workflowRuns.id })
         .from(workflowRuns)
@@ -117,7 +120,8 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
           and(
             eq(workflowRuns.workspaceId, workspaceId),
             or(eq(workflowRuns.rootRunId, input.parent.rootRunId), eq(workflowRuns.id, input.parent.rootRunId)),
-            sql`coalesce(${workflowRuns.error}, '') not in (${CHAIN_RUN_LIMIT}, ${PARENT_RUN_MISSING})`,
+            gt(workflowRuns.startedAt, new Date(now.getTime() - CHAIN_WINDOW_MS)),
+            notRefused,
           ),
         );
       if (chain!.runs >= MAX_CHAIN_RUNS) return { kind: "chain_limit" } as const;
@@ -222,7 +226,8 @@ export async function alreadyRan(
         eq(workflowRuns.workspaceId, workspaceId),
         eq(workflowRuns.workflowId, workflowId),
         eq(workflowRuns.applicationId, applicationId),
-        sql`coalesce(${workflowRuns.error}, '') not in (${OCCURRENCE_GONE}, ${CHAIN_RUN_LIMIT}, ${PARENT_RUN_MISSING})`,
+        sql`${workflowRuns.error} is distinct from ${OCCURRENCE_GONE}`,
+        notRefused,
         since,
       ),
     )

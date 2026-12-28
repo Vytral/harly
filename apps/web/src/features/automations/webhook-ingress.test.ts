@@ -188,6 +188,24 @@ describe("receiveWorkflowWebhook", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("refuses a body nested too deeply before creating a receipt", async () => {
+    mocks.select.mockReturnValue(query([{ ...endpoint, payloadSchema: {} }]));
+    const body = `{"a":${"[".repeat(5_000)}${"]".repeat(5_000)}}`;
+    const timestamp = String(Math.floor(Date.now() / 1_000));
+
+    const result = await receiveWorkflowWebhook({
+      endpointId: endpoint.id,
+      token,
+      rawBody: body,
+      signature: signature(timestamp, body),
+      timestamp,
+      externalEventId: null,
+    });
+
+    expect(result).toEqual({ ok: false, status: 400, error: "Webhook payload is nested more than 32 levels deep." });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("records one receipt and one durable outbox event for a matching payload", async () => {
     const body = JSON.stringify({ id: "candidate-created-17", candidateId: "candidate-17" });
     const timestamp = String(Math.floor(Date.now() / 1_000));

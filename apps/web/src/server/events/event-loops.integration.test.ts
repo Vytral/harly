@@ -197,6 +197,82 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
     expect(await runsOf(workflow)).toHaveLength(1);
   }, 60_000);
 
+  const receiveReply = (threadId: string) =>
+    db.transaction((tx) =>
+      onInboundCandidateMessage(
+        {
+          workspaceId: fx.workspaceId,
+          candidateId: fx.candidateId,
+          threadId,
+          messageId: randomUUID(),
+          channel: "provider",
+        },
+        tx,
+      ),
+    );
+
+  it("three replies start another automation three times, and the sender's not again", async () => {
+    const sender = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("candidate.message_received", [actionStep("send_email", { subject: "Thanks", body: "<p>Got it</p>" })]),
+    );
+    await receiveReply(randomUUID());
+    await work(sender);
+    const [queued] = await automationEmails();
+    await db.update(emailOutbox).set({ status: "sent", sentAt: new Date() }).where(eq(emailOutbox.id, queued!.id));
+    await recordOutboundConversation({
+      workspaceId: fx.workspaceId,
+      toEmail: (queued!.payload as { to: string }).to,
+      subject: "Thanks",
+      delivered: { messageId: "<x@example.test>", from: "team@example.test", text: "Got it" },
+      outboxRowId: queued!.id,
+      candidateId: fx.candidateId,
+    });
+    const [sent] = await db
+      .select({ threadId: mailMessages.threadId })
+      .from(mailMessages)
+      .where(and(eq(mailMessages.workspaceId, fx.workspaceId), eq(mailMessages.direction, "outbound")));
+    const other = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("candidate.message_received", [actionStep("create_task", { title: "Answer the reply" })]),
+    );
+    for (let reply = 0; reply < 3; reply += 1) {
+      await receiveReply(sent!.threadId);
+      await work(other);
+    }
+    expect(await runsOf(other)).toHaveLength(3);
+    expect(await runsOf(sender)).toHaveLength(1);
+  }, 60_000);
+
+  it("two tasks one run creates come due as two runs", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const creator = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("application.hired", [
+        actionStep("create_task", { title: "First", dueDate: today }),
+        actionStep("create_task", { title: "Second", dueDate: today }, "second"),
+      ]),
+    );
+    const follower = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("task.due", [actionStep("create_task", { title: "Look" })]),
+    );
+    const { dispatchWorkflowEvent } = await import("@/features/automations/dispatch");
+    await dispatchWorkflowEvent(fx.workspaceId, "application.hired", {
+      application: { id: fx.applicationId },
+      candidate: { id: fx.candidateId },
+    });
+    await work(creator);
+    await notifyDueTasks(new Date());
+    await work(follower);
+    expect(await runsOf(follower)).toHaveLength(2);
+    expect(await runsOf(creator)).toHaveLength(1);
+  }, 60_000);
+
   it("automation.run_failed: its webhook names the run behind it", async () => {
     await db.insert(webhookEndpoints).values({
       workspaceId: fx.workspaceId,

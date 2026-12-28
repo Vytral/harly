@@ -38,7 +38,16 @@ import { expireLegacyRuns } from "./legacy-expiry";
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { targetFromTrigger } from "./catalog/support/runtime";
 import { dueEvents, failureNote } from "@/server/events/queue";
-import { CHAIN_RUN_LIMIT, PARENT_RUN_MISSING, PARENT_RUN_WAIT_MS } from "./refusals";
+import {
+  cannotEverWork,
+  CHAIN_RUN_LIMIT,
+  CHAIN_WINDOW_MS,
+  deeperThan,
+  EVENT_PAYLOAD_UNREADABLE,
+  MAX_EVENT_DEPTH,
+  PARENT_RUN_MISSING,
+  PARENT_RUN_WAIT_MS,
+} from "./refusals";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
@@ -166,9 +175,14 @@ export async function dispatchWorkflowEvent(
     if (waiting) return false;
   }
 
+  const unreadable = deeperThan(data, MAX_EVENT_DEPTH);
+  if (unreadable) {
+    log.error({ workspaceId, event }, "[automations] the data of an event is nested too deeply to process");
+  }
+
   // Event waits are resolved before creating new trigger runs. Each waiter
   // has its own durable fence; a matching event never mutates it directly.
-  if (!parentLineage || parentLineage.depth < MAX_LINEAGE_DEPTH) {
+  if (!unreadable && (!parentLineage || parentLineage.depth < MAX_LINEAGE_DEPTH)) {
     await resumeWorkflowEventWaits(
       {
         workspaceId,
@@ -308,7 +322,7 @@ export async function dispatchWorkflowEvent(
       payload = { ...data, ...found.payload };
       matchData = { ...payload, ...found.match };
     }
-    if (entry?.noSelfTrigger && options.parentRunId) {
+    if ((entry?.noSelfTrigger || entry?.raised === "after-run") && options.parentRunId) {
       ancestors = await loadChainWorkflowIds(workspaceId, options.parentRunId, database);
     }
   } catch (error) {
@@ -335,6 +349,19 @@ export async function dispatchWorkflowEvent(
     await flushSkips();
     return true;
   }
+
+  /** Says on the automation's history that this event cannot be processed. */
+  const refuseEvent = (workflow: (typeof workflows)[number]) =>
+    recordRefusedRun(database, {
+      workspaceId,
+      workflow,
+      versionId: null,
+      triggerEvent,
+      payload: idsOf(records),
+      records,
+      sourceEventId,
+      error: EVENT_PAYLOAD_UNREADABLE,
+    });
 
   for (const workflow of workflows) {
     const trigger = workflow.trigger as {
@@ -378,6 +405,16 @@ export async function dispatchWorkflowEvent(
       continue;
     }
 
+    if (unreadable) {
+      try {
+        await refuseEvent(workflow);
+      } catch (error) {
+        log.error(error, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
+        return false;
+      }
+      continue;
+    }
+
     // Once the v2 drain switch is enabled, never create another run for the
     // historical linear runner. Returning false keeps the durable outbox row
     // retryable instead of acknowledging an event that still needs migration
@@ -398,8 +435,10 @@ export async function dispatchWorkflowEvent(
     // outbox retries instead of creating a run while loop detection is blind.
     let reentrant: boolean;
     try {
+      // An event raised after the run is its own occasion: one run per event,
+      // which the unique index holds, and the chain guard above.
       reentrant = options.parentRunId
-        ? await hasChildRun(
+        ? !(entry?.raised === "after-run" && sourceEventId) && await hasChildRun(
             workspaceId,
             workflow.id,
             triggerEvent,
@@ -550,7 +589,13 @@ export async function dispatchWorkflowEvent(
         workflowId: workflow.id,
         event,
       });
-      return false;
+      if (!cannotEverWork(error)) return false;
+      try {
+        await refuseEvent(workflow);
+      } catch (failure) {
+        log.error(failure, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
+        return false;
+      }
     }
   }
   await flushSkips();
@@ -673,6 +718,9 @@ async function recordRefusedRun(
           eq(workflowRuns.workspaceId, input.workspaceId),
           eq(workflowRuns.workflowId, input.workflow.id),
           eq(workflowRuns.error, input.error),
+          input.error === CHAIN_RUN_LIMIT
+            ? gt(workflowRuns.startedAt, new Date(Date.now() - CHAIN_WINDOW_MS))
+            : undefined,
           chain.rootRunId
             ? eq(workflowRuns.rootRunId, chain.rootRunId)
             : eq(workflowRuns.parentRunId, chain.parentRunId),
