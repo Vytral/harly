@@ -13,9 +13,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
-vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ "x-forwarded-for": "10.1.2.3" }),
-}));
+const requestHeaders = vi.hoisted(() => new Headers({ "x-forwarded-for": "10.1.2.3" }));
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("drizzle-orm", () => ({
   and: (...a: unknown[]) => ({ and: a }),
   eq: (a: unknown, b: unknown) => ({ eq: [a, b] }),
@@ -145,6 +144,17 @@ describe("security actions", () => {
       const result = await updateAdvancedSecurityPolicyAction({ ...input, ipAllowlist: ["192.0.2.0/24"] });
       expect(result).toMatchObject({ ok: false, error: expect.stringContaining("lock you out") });
       expect(mocks.insertValues).not.toHaveBeenCalled();
+    });
+
+    it("tells an IPv6 client that the list only works with IPv4", async () => {
+      requestHeaders.set("x-forwarded-for", "2001:db8::7");
+      try {
+        const result = await updateAdvancedSecurityPolicyAction(input);
+        expect(result).toMatchObject({ ok: false, error: expect.stringContaining("only works with IPv4") });
+        expect(mocks.insertValues).not.toHaveBeenCalled();
+      } finally {
+        requestHeaders.set("x-forwarded-for", "10.1.2.3");
+      }
     });
 
     it("refuses allowed domains that exclude the owner's own email", async () => {

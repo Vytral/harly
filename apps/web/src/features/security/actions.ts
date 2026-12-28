@@ -118,8 +118,11 @@ export async function updateAdvancedSecurityPolicyAction(input: {
     await requireSensitiveReauth(user.id, organization.id);
     const policy = normalizeSecurityPolicy(input);
     // Saving a rule that excludes its own author would lock them out of this page.
-    if (!isIpAllowed(getTrustedClientIp({ headers: await headers() }), policy.ipAllowlist)) {
-      return { ok: false, error: t("allowlistExcludesYou") };
+    const clientIp = getTrustedClientIp({ headers: await headers() });
+    if (!isIpAllowed(clientIp, policy.ipAllowlist)) {
+      // The list matches IPv4 only, so adding an IPv6 address would not help.
+      const overIpv6 = clientIp?.replace(/^::ffff:/i, "").includes(":");
+      return { ok: false, error: overIpv6 ? t("allowlistNoIpv6") : t("allowlistExcludesYou") };
     }
     if (!isEmailDomainAllowed(user.email, policy.allowedDomains)) {
       return { ok: false, error: t("domainsExcludeYou") };

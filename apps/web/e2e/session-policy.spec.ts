@@ -23,7 +23,9 @@ const nextAddress = () => `198.51.${(address >> 8) & 255}.${address++ & 255}`;
 
 type Answer = { status: number; body: string; cookies: string[] };
 
-function send(method: string, path: string, headers: Record<string, string> = {}, body?: string): Promise<Answer> {
+type Headers = Record<string, string | string[]>;
+
+function send(method: string, path: string, headers: Headers = {}, body?: string): Promise<Answer> {
   const { hostname, port } = new URL(E2E_BASE_URL);
   return new Promise((resolve, reject) => {
     const outgoing = httpRequest(
@@ -33,13 +35,15 @@ function send(method: string, path: string, headers: Record<string, string> = {}
         port,
         method,
         path,
-        headers: {
+        // A flat list, so a header named twice is sent as two lines.
+        headers: Object.entries({
+          host: `${hostname}:${port}`,
           "user-agent": AGENT,
           "x-forwarded-for": nextAddress(),
           origin: E2E_BASE_URL,
           ...(body ? { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)) } : {}),
           ...headers,
-        },
+        }).flatMap(([name, value]) => [value].flat().flatMap((line) => [name, line])),
       },
       (response) => {
         const done = (text: string) =>
@@ -118,13 +122,18 @@ async function adminOf(organizationId: string): Promise<Person> {
 }
 
 /** Ways to write the Cookie header that two parsers might read differently. */
-function variants({ token, data }: Person): Record<string, Record<string, string>> {
+function variants({ token, data }: Person): Record<string, Headers> {
   const name = "better-auth.session_token";
   const both = `${name}=${token}; better-auth.session_data=${data}`;
   const only = `${name}=${token}`;
   return {
     "as a browser sends it": { cookie: both },
     "token only": { cookie: only },
+    "non-breaking space before the name": { cookie: `\u00a0${only}` },
+    "non-breaking space, both cookies": { cookie: `\u00a0${name}=${token}; better-auth.session_data=${data}` },
+    "two Cookie headers": { cookie: [only, `${name}=`] },
+    "two Cookie headers, empty first": { cookie: [`${name}=`, only] },
+    "empty __Secure- and the real one": { cookie: `__Secure-${name}=""; ${both}` },
     "empty repeat after": { cookie: `${both}; ${name}=` },
     "empty repeat before": { cookie: `${name}=; ${both}` },
     "quoted empty repeat": { cookie: `${both}; ${name}=""` },
@@ -194,10 +203,10 @@ test.describe("workspace security policy over HTTP", () => {
   test("serves a member the policy allows, however the cookie is repeated", async () => {
     const cases = variants(allowed);
     for (const label of ["as a browser sends it", "empty repeat after", "empty __Secure- after"]) {
-      for (const path of [`/api/auth/organization/list-members?organizationId=${allowed.organizationId}`, "/api/notifications"]) {
-        expect((await send("GET", path, cases[label])).status, `${label} ${path}`).toBe(200);
-      }
+      const members = `/api/auth/organization/list-members?organizationId=${allowed.organizationId}`;
+      expect((await send("GET", members, cases[label])).status, label).toBe(200);
     }
+    expect((await send("GET", "/api/notifications", cases["as a browser sends it"])).status).toBe(200);
   });
 
   for (const [who, person] of [

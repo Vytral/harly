@@ -28,7 +28,7 @@ export type PolicyBlock = {
   code: PolicyBlockCode;
   message: string;
   /** The page where the member can satisfy the policy, when there is one. */
-  gate?: "/change-password" | "/setup-2fa" | "/account" | "/no-workspace";
+  gate?: "/change-password" | "/setup-2fa" | "/account?tab=security" | "/no-workspace";
 };
 
 /**
@@ -68,23 +68,20 @@ export type SessionPolicyInput = {
   everyWorkspace?: boolean;
 };
 
-/** A stored list that cannot be read must not count as "no restriction". */
-function readList(value: unknown): string[] {
-  if (value === null || value === undefined) return [];
-  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value;
-  throw new Error("The workspace security policy is unreadable.");
-}
-
-/**
- * Returns what keeps this session out of its workspace, or null. A suspicious
- * session is deleted here. Lookup errors propagate: callers fail closed.
- */
-export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<PolicyBlock | null> {
+/** The membership a session acts in, and the facts the policy judges it by. */
+export async function readStaffAccess(input: SessionPolicyInput) {
   const { db, member, organization, passkeys, session, user, workspaceSettings } = await import("@harly/db");
   const { asc, desc, eq, sql } = await import("drizzle-orm");
 
+  // One query: each one costs round trips, on every request.
   const memberships = db
     .select({
+      organizationId: organization.id,
+      organizationName: organization.name,
+      organizationSlug: organization.slug,
+      organizationLogo: organization.logo,
+      memberId: member.id,
+      role: member.role,
       status: member.status,
       require2fa: workspaceSettings.require2fa,
       ipAllowlist: workspaceSettings.securityIpAllowlist,
@@ -113,12 +110,32 @@ export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<
     );
   const rows = await (input.everyWorkspace ? memberships : memberships.limit(1));
 
-  // No membership: there is no workspace to reach.
-  for (const facts of rows) {
-    const blocked = await judge(input, facts);
-    if (blocked) return blocked;
-  }
-  return null;
+  return {
+    membership: rows[0] ?? null,
+    /**
+     * What keeps the session out, or null. A suspicious session is deleted
+     * here. No membership: there is no workspace to reach.
+     */
+    async judge(): Promise<PolicyBlock | null> {
+      for (const facts of rows) {
+        const blocked = await judge(input, facts);
+        if (blocked) return blocked;
+      }
+      return null;
+    },
+  };
+}
+
+/** What keeps this session out of its workspace, or null. Lookup errors propagate: callers fail closed. */
+export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<PolicyBlock | null> {
+  return (await readStaffAccess(input)).judge();
+}
+
+/** A stored list that cannot be read must not count as "no restriction". */
+function readList(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value;
+  throw new Error("The workspace security policy is unreadable.");
 }
 
 type Facts = {
@@ -185,7 +202,7 @@ async function judge(input: SessionPolicyInput, facts: Facts): Promise<PolicyBlo
   // /setup-2fa sends anyone who already has a second factor away, so a member
   // with an authenticator app adds the passkey on their account page.
   if (facts.requirePasskey && !hasPasskey) {
-    return block("passkey_required", facts.twoFactorEnabled ? "/account" : "/setup-2fa");
+    return block("passkey_required", facts.twoFactorEnabled ? "/account?tab=security" : "/setup-2fa");
   }
 
   return null;
