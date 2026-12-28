@@ -22,10 +22,11 @@ import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } f
 const state = vi.hoisted(() => ({
   mail: [] as Array<{ to: string; react: never }>,
   pending: [] as Promise<unknown>[],
+  session: undefined as string | undefined,
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined, set: () => undefined, delete: () => undefined }),
+  cookies: async () => ({ get: () => (state.session ? { value: state.session } : undefined), set: () => undefined, delete: () => undefined }),
   headers: async () => new Headers(),
 }));
 vi.mock("next/server", async (importOriginal) => ({
@@ -73,6 +74,7 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
   beforeEach(async () => {
     process.env.BETTER_AUTH_SECRET ??= "test-only-secret";
     state.mail.length = 0;
+    state.session = undefined;
     provider.silent = false;
     provider.refusesToRevoke = false;
     await db.delete(rateLimitBuckets).where(like(rateLimitBuckets.key, "portal:link%"));
@@ -172,6 +174,18 @@ describe.skipIf(!runPipelineIntegration)("withdraw link (database)", { timeout: 
     expect((await linkOf(who.applicationId)).usedAt).not.toBeNull();
     expect(await page(token!)).toContain("Your application is withdrawn");
     expect(await page(token!)).not.toContain("Withdraw my application");
+  });
+
+  it("still says what happened to a candidate who is signed in", async () => {
+    await settings({ candidatePortalEnabled: true });
+    const who = await applicant();
+    const { token } = await confirmation(who);
+    await post(token!);
+    const { createPortalSession } = await import("@/lib/portal-auth");
+    state.session = await createPortalSession(who.candidateId, workspaceId);
+    const shown = await page(token!);
+    expect(shown).toContain("Your application is withdrawn");
+    expect(shown).toContain(`/portal/applications/${who.applicationId}`);
   });
 
   it("reads and works the same while a rejection is held back", async () => {

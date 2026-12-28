@@ -68,7 +68,8 @@ export default async function CandidateLinkPage({
     ownSession = Boolean(session && found && session.candidateId === found.link.candidateId);
   }
   // Their own link, already spent in this browser: nothing left to ask for.
-  const done = found?.state === "used" && ownSession;
+  // A withdraw link still has something to tell: what happened to the application.
+  const done = found?.state === "used" && ownSession && !(found.link.purpose === "withdraw" && view);
 
   const title = fixed ? t(`${fixed}Title`) : done ? t("doneTitle") : (view?.title ?? t("invalidTitle"));
   const body = fixed ? t(`${fixed}Body`) : done ? t("doneBody") : (view?.body ?? t("invalidBody"));
