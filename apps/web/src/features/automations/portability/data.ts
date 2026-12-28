@@ -11,7 +11,7 @@ import {
 } from "@harly/db";
 
 import { privateTextMatcher } from "@/features/evaluations/private-text";
-import { actorHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { getTranslations } from "@/i18n/server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { seesOfferTerms, seesPrivateCriteria } from "@/features/workspaces/connection-view";

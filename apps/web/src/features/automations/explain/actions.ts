@@ -34,7 +34,7 @@ import { getTranslations } from "@/i18n/server";
 import { interpolateTemplate, interpolateTemplateHtml, type TemplateValues } from "@/features/email-templates/interpolate";
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
-import { actorHasPermission as viewerHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceChatConfig } from "@/lib/notify/config";
 import { getWorkspaceSlackConfig } from "@/lib/slack/config";
