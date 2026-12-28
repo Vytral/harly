@@ -252,6 +252,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Cloudflare Workers:** a scheduled job that fails without reporting it is now recorded and shown in the health checks.
 - Building Harly yourself needs about half the memory it did: a production build peaks at about 4.3 GB, and fits in the image's build limit.
 - Merging or restoring a candidate no longer leaves interview links or reserved times that conflict with their other interviews.
 - The Documents page loads 50 documents at a time and filters on the server. With very large libraries it could exhaust the memory of the app.
