@@ -6,6 +6,7 @@ import { providerStatusLabel, providerStatusTone } from "@/features/integrations
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -63,6 +64,7 @@ export function EsignConnectPanel({
   const connected = status.enabled && status.hasToken;
   const [open, setOpen] = useState(false);
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   return (
     <div className="space-y-6">
@@ -143,7 +145,8 @@ export function EsignConnectPanel({
                 variant="ghost"
                 size="sm"
                 className="text-destructive hover:text-destructive"
-                onClick={() =>
+                onClick={async () => {
+                  if (!(await confirmDisconnect("docuseal"))) return;
                   startDisconnect(async () => {
                     const result = await disconnectEsignAction();
                     if (!result.ok) {
@@ -152,8 +155,8 @@ export function EsignConnectPanel({
                     }
                     toast.success(t("disconnected"));
                     router.refresh();
-                  })
-                }
+                  });
+                }}
                 disabled={disconnecting}
               >
                 {t("disconnect")}

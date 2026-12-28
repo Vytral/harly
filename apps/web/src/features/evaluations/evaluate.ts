@@ -390,14 +390,14 @@ export async function evaluateApplication(
     inputWarnings: inputWarnings.length > 0 ? inputWarnings : null,
     candidateFactsSnapshot: rules.candidateFacts,
     skillProfilesSnapshot: rules.skillProfiles,
-    evaluationMetadataSnapshot: rubric
-      ? {
-          ...rules.metadata,
-          rubricId: rubric.id,
-          ...(ai ? { modelId: ai.modelId, promptVersion: VERDICT_PROMPT_VERSION } : {}),
-          ...(limited ? { aiLimitReached: true } : {}),
-        }
-      : { ...rules.metadata, ...(limited ? { aiLimitReached: true } : {}) },
+    evaluationMetadataSnapshot: {
+      ...rules.metadata,
+      ...(rubric ? { rubricId: rubric.id } : {}),
+      ...(rubric && ai ? { modelId: ai.modelId, promptVersion: VERDICT_PROMPT_VERSION } : {}),
+      ...(limited ? { aiLimitReached: true } : {}),
+      // A model was asked and the fixed rules answered: the monitoring report counts these.
+      ...(outcome.aiFellBack ? { aiFellBack: true } : {}),
+    },
     impactHighlightsSnapshot: rules.impactHighlights,
     usedResume: resume.text !== null,
     generatedById: input.actor?.id ?? null,

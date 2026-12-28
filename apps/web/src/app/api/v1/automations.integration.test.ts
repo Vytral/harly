@@ -39,7 +39,7 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 vi.mock("@/i18n/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: async () => "en" }));
 
-const SCOPES = ["automations:read", "automations:write"];
+const SCOPES = ["automations:read", "automations:write", "candidates:read", "tags:read", "scorecards:read", "offers:read", "jobs:read"];
 
 describe.skipIf(!runPipelineIntegration)("automations over REST (database)", () => {
   let fx: PipelineFixture;

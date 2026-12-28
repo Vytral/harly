@@ -119,6 +119,7 @@ import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
 import { eraseStoredFiles } from "@/lib/storage-erase";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
@@ -1267,7 +1268,7 @@ export async function getCandidateProfile(candidateId: string) {
     loadScorecardEdits(workspace.id, visibleScorecardRows.map((row) => row.id)),
     loadRubricVersions(workspace.id, visibleScorecardRows.map((row) => row.rubricId)),
   ]);
-  const seesPrivateCriteria = actor.permissions.includes("jobs:view");
+  const seesPrivate = seesPrivateCriteria(actor.permissions);
 
   const aiEvaluationRows = await db
     .select({
@@ -2070,7 +2071,7 @@ export async function getCandidateProfile(candidateId: string) {
       comment: row.comment,
       stageName: row.stageName,
       interviewId: row.interviewId,
-      criteria: structuredEntries(row.criteria, seesPrivateCriteria),
+      criteria: structuredEntries(row.criteria, seesPrivate),
       criteriaVersion: row.rubricId ? (scorecardVersions.get(row.rubricId) ?? null) : null,
       editedAt: scorecardEdits.get(row.id)?.toISOString() ?? null,
       isMine: row.authorId === actor.userId,
@@ -2183,7 +2184,12 @@ export type TrashedCandidateItem = {
   deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
-/** Candidates moved to the trash (soft-deleted), most recently deleted first. */
+/**
+ * Candidates moved to the trash (soft-deleted), most recently deleted first. A
+ * role limited to some jobs gets only the deletions of its own people that
+ * could not finish, and only when it may delete; the rest of the trash is for
+ * unrestricted roles.
+ */
 export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
@@ -2211,8 +2217,9 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
 
   const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
   const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  const listed = isUnrestrictedScope(actor.scope) ? rows : rows.filter((row) => unfinished.has(row.id));
   return Promise.all(
-    rows.map(async (row) => {
+    listed.map(async (row) => {
       const state = unfinished.get(row.id);
       return {
         id: row.id,

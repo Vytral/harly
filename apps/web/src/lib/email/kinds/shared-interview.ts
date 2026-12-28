@@ -346,3 +346,16 @@ export function defineInterviewKind(definition: {
     },
   });
 }
+
+export async function interviewCandidateId(
+  workspaceId: string,
+  interviewId: string,
+  database: typeof db,
+): Promise<string | null> {
+  const [row] = await database
+    .select({ candidateId: interviews.candidateId })
+    .from(interviews)
+    .where(and(eq(interviews.workspaceId, workspaceId), eq(interviews.id, interviewId)))
+    .limit(1);
+  return row?.candidateId ?? null;
+}

@@ -65,9 +65,7 @@ the other is stored asks you to confirm that you are replacing it. Slack
 installed through OAuth and Telegram are separate and can run beside either.
 
 A card holds the event, the candidate and job, and the same details as the
-Discord message. While **review without names** is on, Teams cards leave out the
-candidate's name and interview and task titles; a message you wrote in an
-automation is sent as written. Harly stays under the 28 KB Teams limit by
+Discord message. Harly stays under the 28 KB Teams limit by
 shortening long text. The **Send Slack/Discord message** automation step also
 posts to Teams when Teams is the saved channel and Slack is not installed.
 
@@ -167,6 +165,15 @@ candidate events.
   </Step>
 </Steps>
 
+## Review without names
+
+While **review without names** is on, everything Harly posts outside itself
+about a candidate leaves their name, email and phone out: Slack (the app and
+webhooks), Discord, Teams, Telegram, the Outlook notice and the Zoom post. This
+includes messages written in an automation, and interview and task titles are
+dropped. The link into Harly stays. A Slack message already queued when you turn
+the setting on is sent as it was written.
+
 ## Delivery and safety
 
 Notification delivery is asynchronous and at-least-once. A provider outage
@@ -175,7 +182,8 @@ transient failures through the scheduler, honors Slack rate-limit backoff, and
 dead-letters permanent failures for operator review.
 
 <Warning>
-  Slack messages contain event summaries, candidate names, and job titles only.
+  Slack messages contain event summaries, candidate names (unless review without
+  names is on), and job titles only.
   Harly does not send resumes, email addresses, phone numbers, personal contact
   data, or full candidate notes to Slack. Prefer a private channel and links
   back to Harly.

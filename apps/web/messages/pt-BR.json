@@ -1734,7 +1734,8 @@
     "inviteHelp": "Este espaço do Harly já está configurado. Peça a um administrador para convidar <strong>{email}</strong>; o link dará acesso à função correta.",
     "signedInAs": "Conectado como <strong>{email}</strong>",
     "signingOut": "Saindo…",
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "removedHelp": "Você tinha acesso antes? Um administrador o removeu ou suspendeu."
   },
   "accessSetup": {
     "visit": "Harly, visitar harly.dev",
@@ -2910,7 +2911,8 @@
       "trashEmptyDescription": "Candidatos excluídos aparecem aqui e podem ser restaurados.",
       "emptyTitle": "Ainda não há candidatos",
       "emptyDescription": "Compartilhe seu mural público de vagas ou importe candidatos de outro ATS.",
-      "importCandidates": "Importar candidatos"
+      "importCandidates": "Importar candidatos",
+      "trashEmptyRestricted": "Para a sua função, aqui aparecem somente as exclusões definitivas dos seus candidatos que não puderam ser concluídas."
     },
     "directoryChrome": {
       "filters": "Filtros",
@@ -3897,7 +3899,8 @@
       "interviewKit": "Roteiro de entrevista",
       "automationRun": "Execução de automação",
       "accessExport": "Exportação para pedido de acesso",
-      "jobCompare": "Comparar candidatos"
+      "jobCompare": "Comparar candidatos",
+      "evaluationReport": "Relatório de avaliação"
     },
     "portalEmailChange": {
       "page": {
@@ -12371,7 +12374,13 @@
         "memberColumn": "Membro",
         "roleOf": "Função de {name}",
         "actionsColumn": "Ações",
-        "clearFilters": "Limpar filtros"
+        "clearFilters": "Limpar filtros",
+        "newInviteLinkTitle": "Criar um novo link de convite?",
+        "newInviteLinkBody": "O link de convite compartilhado ainda funciona. {name}, ou qualquer pessoa que o tenha, pode usá-lo para entrar de novo.",
+        "newInviteLinkConfirm": "Criar novo link",
+        "newInviteLinkKeep": "Manter este link",
+        "newInviteLinkDone": "Novo link criado. O antigo não funciona mais.",
+        "newInviteLinkFailed": "Não foi possível criar um novo link."
       },
       "modelCombobox": {
         "searchPlaceholder": "Buscar modelos ou digitar um ID…",
@@ -12880,6 +12889,49 @@
         "turnedOn": "As agendas agora são consultadas.",
         "turnedOff": "As agendas não são mais consultadas e o que foi lido foi apagado.",
         "failed": "Não foi possível salvar."
+      },
+      "disconnectConfirm": {
+        "confirm": "Desconectar",
+        "captcha": {
+          "title": "Desconectar CAPTCHA?",
+          "body": "Os formulários de candidatura deste espaço deixam de pedir este CAPTCHA. As chaves salvas são mantidas."
+        },
+        "discord": {
+          "title": "Desconectar Discord?",
+          "body": "O Harly deixa de publicar no Discord. O webhook salvo é mantido."
+        },
+        "docuseal": {
+          "title": "Desconectar DocuSeal?",
+          "body": "As propostas não podem mais ser enviadas para assinatura pelo DocuSeal e voltam a ir por e-mail. O Harly deixa de saber sobre documentos já enviados. O endereço e as chaves salvos são excluídos."
+        },
+        "googleCalendar": {
+          "title": "Desconectar Google?",
+          "body": "O Harly deixa de criar eventos no Google Agenda e links do Meet, e mudanças em entrevistas já agendadas não chegam mais ao Google."
+        },
+        "jitsi": {
+          "title": "Desconectar Jitsi?",
+          "body": "Novas entrevistas não recebem link do Jitsi. Os links já enviados continuam funcionando."
+        },
+        "microsoft": {
+          "title": "Desconectar Microsoft?",
+          "body": "O Harly deixa de criar eventos no Outlook e reuniões no Teams, e mudanças em entrevistas já agendadas não chegam mais à Microsoft. Os avisos no Outlook param."
+        },
+        "slack": {
+          "title": "Desconectar Slack?",
+          "body": "O Harly deixa de publicar no Slack. A conexão, o canal e os eventos escolhidos são excluídos."
+        },
+        "teams": {
+          "title": "Desconectar as notificações do Teams?",
+          "body": "O Harly deixa de publicar no canal do Teams. O webhook salvo é mantido."
+        },
+        "telegram": {
+          "title": "Desconectar Telegram?",
+          "body": "O Harly deixa de enviar para o Telegram. O token do bot, o chat e os eventos escolhidos são excluídos."
+        },
+        "zoom": {
+          "title": "Desconectar Zoom?",
+          "body": "O Harly deixa de criar reuniões no Zoom, e mudanças em entrevistas já agendadas não chegam mais ao Zoom."
+        }
       }
     },
     "search": {
@@ -13218,7 +13270,7 @@
         },
         "share": {
           "label": "Permitir que o Harly verifique quando estou ocupado na minha agenda do Google ou do Outlook",
-          "hint": "Apenas início e fim são lidos. Desativado, o Harly não usa nenhuma agenda sua ao oferecer horários a candidatos, nem o seu feed de agenda privado. Colegas que agendam você manualmente continuam sendo avisados pelo feed.",
+          "hint": "Somente os horários de início e fim são lidos. Desativado, o Harly não lê sua agenda do Google ou Outlook. Um feed privado de agenda que você adicionou continua sendo usado; remova-o para parar.",
           "workspaceOff": "Seu espaço de trabalho não está consultando agendas pela conexão no momento.",
           "notShared": "{name} não compartilha a própria agenda."
         }
@@ -15933,6 +15985,47 @@
         "not_found": "Essa candidatura não está mais disponível.",
         "failed": "Não foi possível salvar a decisão. Tente de novo."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Como as avaliações se comportam",
+      "subtitle": "Totais das avaliações automáticas de uma vaga, por versão dos critérios. Números sobre menos de {min} pessoas não são exibidos.",
+      "back": "Relatórios",
+      "job": "Vaga",
+      "show": "Mostrar",
+      "emptyTitle": "Ainda não há avaliações para apresentar",
+      "emptyDescription": "O relatório é preenchido quando candidaturas de uma vaga são avaliadas.",
+      "heldBack": "{count, plural, one {# avaliação fica de fora até você enviar seu próprio parecer.} other {# avaliações ficam de fora até você enviar seu próprio parecer.}}",
+      "byVersion": "Por versão dos critérios",
+      "version": "Versão",
+      "versionName": "Versão {version}",
+      "unpublished": "Sem critérios publicados",
+      "evaluated": "Pessoas avaliadas",
+      "tooFew": "Menos de {min}",
+      "noScore": "Sem pontuação",
+      "coverage": "Cobertura média de evidências",
+      "insufficient": "Evidência insuficiente",
+      "agreement": "Concordância com entrevistadores",
+      "overridden": "Vereditos alterados por uma pessoa",
+      "byRules": "Pontuadas por regras fixas",
+      "fellBack": "Execuções de IA que recorreram às regras",
+      "scores": "Pontuações",
+      "verdictsTitle": "Vereditos por critério",
+      "criterion": "Critério",
+      "agreementHint": "A concordância compara atende ou não atende com a nota média dos entrevistadores para o mesmo critério, acima ou abaixo do meio da escala.",
+      "reviewsTitle": "Revisões feitas por uma pessoa",
+      "passTitle": "Até onde cada recomendação chegou",
+      "recommendation": "Recomendação",
+      "people": "Pessoas",
+      "reachedInterview": "Chegaram a uma entrevista",
+      "notShown": "Não exibido",
+      "disclaimer": "São contagens descritivas, não uma constatação de viés ou da sua ausência. Um traço indica que o número trataria de menos de {min} pessoas, ou permitiria calcular um que trataria.",
+      "reviewKinds": {
+        "confirmed": "Confirmados",
+        "raised": "Elevados",
+        "lowered": "Rebaixados",
+        "other": "Outra mudança"
+      },
+      "open": "Como as avaliações se comportam"
     }
   },
   "labels": {

@@ -23,6 +23,7 @@ import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { createLogger } from "@/lib/logger";
 import { recordSlackDelivery } from "@/server/observability/metrics";
 import { inTurns } from "@/server/queue-turns";
+import { withoutCandidateNames } from "@/server/notify/names";
 import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
 import { keepAlive } from "@harly/db/background";
 
@@ -184,7 +185,7 @@ export async function notifySlackEvent(
 
     const eventId = typeof data.eventId === "string" ? data.eventId : null;
     const payload: SlackPayload = {
-      ...buildSlackPayload(event, data),
+      ...buildSlackPayload(event, await withoutCandidateNames(workspaceId, data, database)),
       _harly: sourceIds(data),
     };
     const [delivery] = await database

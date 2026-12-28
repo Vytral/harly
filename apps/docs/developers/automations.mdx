@@ -808,6 +808,11 @@ role scope apply as on screen. Offer terms need `offers:manage`, private criteri
 `jobs:view`, and a candidate they cannot open answers `404`. Credentials typed
 into a request step are masked.
 
+A key's scopes narrow this further: offer terms need `offers:read` and private
+criteria `jobs:read`. `why-not` and `dry-run` also need `candidates:read`,
+`tags:read` and `scorecards:read`; one run's detail needs `candidates:read` and
+`scorecards:read`.
+
 | Request | What it does |
 | --- | --- |
 | `GET /api/v1/automations`, `GET /{id}` | List and read (the saved draft) |
