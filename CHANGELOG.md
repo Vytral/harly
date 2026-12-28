@@ -20,7 +20,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
-- **Members with an authenticator app can sign in with their password again.** The sign-in page now asks for the code, or one of the backup codes. Since 0.2.4 it did not, and the sign-in could not be finished.
+- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
 
 ## [0.6.5] - 2026-12-28
 
