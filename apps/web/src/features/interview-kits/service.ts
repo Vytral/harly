@@ -41,6 +41,7 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { isUuid } from "@/lib/is-uuid";
 import { lintQuestion } from "@/lib/evaluation/question-lint";
 import { enforceRateLimit } from "@/server/api/ratelimit";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 import { itemsForType, kitInputSchema, type Kit, type KitInput, type KitItem } from "./model";
 import { findKit } from "./pin";
@@ -406,7 +407,7 @@ export async function loadInterviewKit(interviewId: string): Promise<InterviewKi
   const jobId = interview.jobId;
   const applicationId = interview.applicationId;
   const permissions = await getMemberPermissions(workspaceId, userId);
-  const seesPrivate = permissions.includes("jobs:view");
+  const seesPrivate = seesPrivateCriteria(permissions);
 
   const [kitRow, own, [invitation], [file], mayGiveFeedback] = await Promise.all([
     findKit({ workspaceId, jobId, stageId }),

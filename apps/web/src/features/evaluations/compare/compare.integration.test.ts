@@ -29,6 +29,11 @@ import {
   type PipelineFixture,
 } from "@/test-support/pipeline-fixture";
 
+import { buildReadTools } from "@/lib/ai/agent/tools";
+import { buildWriteTools } from "@/lib/ai/agent/write-tools";
+import { candidatesTools } from "@/lib/mcp/tools/candidates";
+import { PERMISSIONS } from "@/features/workspaces/permissions";
+
 import { loadComparison } from "./data";
 import { recordDecision } from "./decisions";
 
@@ -277,5 +282,72 @@ describe.skipIf(!runPipelineIntegration)("compare candidates and record decision
     expect(await db.select().from(activityEvents).where(and(eq(activityEvents.entityId, who.applicationId), eq(activityEvents.type, "application.human_review_requested")))).toHaveLength(1);
     // Somebody else's application.
     expect(await requestHumanReview({ ...principal, candidateId: people[0]!.candidateId }, who.applicationId, "x")).toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  const mcp = async <T>(name: string, input: Record<string, unknown>) => {
+    const tool = candidatesTools.find((entry) => entry.name === name)!;
+    return (await tool.run(tool.input.parse(input) as never, {
+      workspaceId: fx.workspaceId, userId: session.userId, appOrigin: "https://harly.example.test",
+    } as never)) as T;
+  };
+  type McpCompare = {
+    compared: { applicationId: string; name: string; decisionDigest?: string; untrusted_text: object }[];
+    criteria: { label: string; byApplication: Record<string, { verdict: string | null } | null> }[];
+  };
+
+  it("gives MCP the screen's verdicts in the order asked, masked and without private criteria as there", async () => {
+    as(admin, "admin");
+    const reversed = [...ids()].reverse();
+    const result = await mcp<McpCompare>("candidates_compare", { applicationIds: reversed });
+    expect(result.compared.map((p) => p.applicationId)).toEqual(reversed);
+    expect(result.criteria.map((c) => c.label)).toContain("Runs Go in production");
+    as(panelist, "cmp-panel");
+    expect(JSON.stringify(await mcp("candidates_compare", { applicationIds: ids() }))).not.toContain("PRIVATE-CRITERION");
+    as(admin, "admin");
+    await db.insert(workspaceSettings).values({ organizationId: fx.workspaceId, aiResumeAnonymization: true })
+      .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { aiResumeAnonymization: true } });
+    const masked = await mcp<McpCompare>("candidates_compare", { applicationIds: ids() });
+    expect(masked.compared.map((p) => [p.name, p.untrusted_text])).toEqual([["#1", {}], ["#2", {}]]);
+    expect(JSON.stringify(masked.criteria)).not.toMatch(/Ada|Grace|@mail\.test/);
+    await db.update(workspaceSettings).set({ aiResumeAnonymization: false }).where(eq(workspaceSettings.organizationId, fx.workspaceId));
+  });
+
+  it("records a decision through MCP only for who may, against what was compared, once", async () => {
+    as(admin, "admin");
+    const seen = await mcp<McpCompare>("candidates_compare", { applicationIds: ids() });
+    const input = {
+      applicationId: people[0]!.applicationId, comparedApplicationIds: ids(), outcome: "hold",
+      rationale: "Waiting for the second interview", requestId: randomUUID(),
+      decisionDigest: seen.compared[0]!.decisionDigest!,
+    };
+    const stored = () => db.select().from(hiringDecisions).where(eq(hiringDecisions.id, input.requestId));
+    await expect(mcp("applications_record_decision", { ...input, decisionDigest: "stale" })).rejects.toThrow(/changed/);
+    as(limited, "cmp-limited");
+    await expect(mcp("applications_record_decision", input)).rejects.toThrow();
+    expect(await stored()).toEqual([]);
+    as(admin, "admin");
+    await mcp("applications_record_decision", input);
+    await mcp("applications_record_decision", { ...input, decisionDigest: (await compare()).people[0]!.digest });
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it("answers the assistant with the same verdicts and never applies a change itself", async () => {
+    as(admin, "admin");
+    const tools = buildReadTools({ workspaceId: fx.workspaceId, userId: admin, permissions: [...PERMISSIONS] }) as unknown as Record<
+      string,
+      { execute: (input: unknown, options: unknown) => Promise<unknown> }
+    >;
+    const why = (await tools.getCandidateScore!.execute({ applicationId: people[0]!.applicationId }, {})) as {
+      criteriaVersion: number;
+      verdicts: { criterion: string; verdict: string }[];
+    };
+    expect(why.criteriaVersion).toBe(2);
+    expect(why.verdicts).toContainEqual(expect.objectContaining({ criterion: "Runs Go in production", verdict: "met" }));
+    const side = (await tools.compareCandidates!.execute({ applicationIds: ids() }, {})) as { compared: { verdicts: unknown[] }[] };
+    expect(side.compared.map((p) => p.verdicts.length)).toEqual([2, 2]);
+    // "Reject everyone under 50": the chat has no way to do it without the person's confirmation.
+    const writes = buildWriteTools([...PERMISSIONS]) as unknown as Record<string, { execute?: unknown }>;
+    expect(writes.rejectCandidate).toBeDefined();
+    expect(Object.values(writes).filter((tool) => tool.execute)).toEqual([]);
   });
 });

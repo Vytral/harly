@@ -3899,7 +3899,8 @@
       "interviewKit": "Guía de entrevista",
       "automationRun": "Ejecución de automatización",
       "accessExport": "Exportación por solicitud de acceso",
-      "jobCompare": "Comparar candidatos"
+      "jobCompare": "Comparar candidatos",
+      "evaluationReport": "Informe de evaluación"
     },
     "portalEmailChange": {
       "page": {
@@ -15984,6 +15985,47 @@
         "not_found": "Esa candidatura ya no está disponible.",
         "failed": "No se pudo guardar la decisión. Inténtalo de nuevo."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Cómo se comportan las evaluaciones",
+      "subtitle": "Totales de las evaluaciones automáticas de una oferta, por versión de criterios. No se muestra ninguna cifra sobre menos de {min} personas.",
+      "back": "Informes",
+      "job": "Oferta",
+      "show": "Mostrar",
+      "emptyTitle": "Aún no hay evaluaciones que resumir",
+      "emptyDescription": "El informe se completa cuando se han evaluado candidaturas de una oferta.",
+      "heldBack": "{count, plural, one {# evaluación queda fuera hasta que envíes tu propia valoración.} other {# evaluaciones quedan fuera hasta que envíes tu propia valoración.}}",
+      "byVersion": "Por versión de criterios",
+      "version": "Versión",
+      "versionName": "Versión {version}",
+      "unpublished": "Sin criterios publicados",
+      "evaluated": "Personas evaluadas",
+      "tooFew": "Menos de {min}",
+      "noScore": "Sin puntuación",
+      "coverage": "Cobertura media de evidencia",
+      "insufficient": "Evidencia insuficiente",
+      "agreement": "Coincidencia con entrevistadores",
+      "overridden": "Veredictos cambiados por una persona",
+      "byRules": "Puntuadas con reglas fijas",
+      "fellBack": "Ejecuciones de IA que recurrieron a reglas",
+      "scores": "Puntuaciones",
+      "verdictsTitle": "Veredictos por criterio",
+      "criterion": "Criterio",
+      "agreementHint": "La coincidencia compara cumple o no cumple con la valoración media de los entrevistadores sobre el mismo criterio, por encima o por debajo de la mitad de la escala.",
+      "reviewsTitle": "Revisiones de una persona",
+      "passTitle": "Hasta dónde llegó cada recomendación",
+      "recommendation": "Recomendación",
+      "people": "Personas",
+      "reachedInterview": "Llegaron a una entrevista",
+      "notShown": "No se muestra",
+      "disclaimer": "Son recuentos descriptivos, no una conclusión sobre la existencia o ausencia de sesgo. Un guion significa que la cifra trataría de menos de {min} personas, o permitiría calcular una que sí.",
+      "reviewKinds": {
+        "confirmed": "Confirmados",
+        "raised": "Subidos",
+        "lowered": "Bajados",
+        "other": "Otro cambio"
+      },
+      "open": "Cómo se comportan las evaluaciones"
     }
   },
   "labels": {

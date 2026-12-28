@@ -42,6 +42,7 @@ const READERS: Record<string, string> = {
   "features/privacy/access-export/prepare.ts": "ids only, to flag entries for a member who must hold jobs:view",
   "features/review-session/card.ts": "blanks text for members without jobs:view",
   "features/sample-data/service.ts": "writes and deletes demo rows",
+  "features/reports/evaluation/data.ts": "counts only; private criteria left out without jobs:view",
   "lib/ai/agent/tools.ts": "blanks text for members without jobs:view",
   "lib/ai/agent/write-actions.ts": "blanks text for members without jobs:view",
   "lib/mcp/tools/candidates/queries.ts": "blanks text for members without jobs:view",

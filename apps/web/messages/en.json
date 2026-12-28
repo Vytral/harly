@@ -3899,7 +3899,8 @@
       "interviewKit": "Interview kit",
       "automationRun": "Automation run",
       "accessExport": "Access request export",
-      "jobCompare": "Compare candidates"
+      "jobCompare": "Compare candidates",
+      "evaluationReport": "Evaluation report"
     },
     "portalEmailChange": {
       "page": {
@@ -15984,6 +15985,47 @@
         "not_found": "That application is no longer available.",
         "failed": "The decision could not be saved. Try again."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "How evaluations behave",
+      "subtitle": "Totals of automatic evaluations for one job, by criteria version. A figure about fewer than {min} people is not shown.",
+      "back": "Reports",
+      "job": "Job",
+      "show": "Show",
+      "emptyTitle": "No evaluations to report yet",
+      "emptyDescription": "The report fills in once applications for a job have been evaluated.",
+      "heldBack": "{count, plural, one {# evaluation is left out until you send your own feedback.} other {# evaluations are left out until you send your own feedback.}}",
+      "byVersion": "By criteria version",
+      "version": "Version",
+      "versionName": "Version {version}",
+      "unpublished": "Without published criteria",
+      "evaluated": "People evaluated",
+      "tooFew": "Fewer than {min}",
+      "noScore": "No score",
+      "coverage": "Average evidence coverage",
+      "insufficient": "Not enough evidence",
+      "agreement": "Agreement with interviewers",
+      "overridden": "Verdicts changed by a person",
+      "byRules": "Scored by fixed rules",
+      "fellBack": "AI runs that fell back to rules",
+      "scores": "Scores",
+      "verdictsTitle": "Verdicts by criterion",
+      "criterion": "Criterion",
+      "agreementHint": "Agreement compares met or not met with the interviewers' average rating of the same criterion, above or below the middle of the scale.",
+      "reviewsTitle": "Reviews by a person",
+      "passTitle": "How far each recommendation got",
+      "recommendation": "Recommendation",
+      "people": "People",
+      "reachedInterview": "Reached an interview",
+      "notShown": "Not shown",
+      "disclaimer": "These are descriptive counts, not a finding of bias or its absence. A dash means the figure would be about fewer than {min} people, or could be worked out from one that is.",
+      "reviewKinds": {
+        "confirmed": "Confirmed",
+        "raised": "Raised",
+        "lowered": "Lowered",
+        "other": "Other change"
+      },
+      "open": "How evaluations behave"
     }
   },
   "labels": {

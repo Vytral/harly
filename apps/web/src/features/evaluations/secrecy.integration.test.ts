@@ -66,6 +66,7 @@ vi.mock("@/lib/ai/config", () => ({
     apiKey: "test",
     resumeAnonymization: false,
   })),
+  getWorkspaceAiStatus: vi.fn(async () => ({ resumeAnonymization: false })),
 }));
 vi.mock("@/lib/ai/registry", () => ({ getModel: () => ({ fake: true }) }));
 vi.mock("@/lib/ai/usage", () => ({ recordAiUsage: vi.fn() }));

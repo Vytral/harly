@@ -1,9 +1,8 @@
 import { expect, test } from "./test-fixtures";
-import { readFileSync, statSync } from "node:fs";
-import { simpleParser } from "mailparser";
 
-import { E2E_SMTP_CAPTURE, FIXTURE } from "./constants";
+import { FIXTURE } from "./constants";
 import { closeJob, createOwnJob, readHiringState } from "./db";
+import { captureSize, waitForMailedLink } from "./mail";
 
 // Hiring closes the job, so this flow hires into one of its own.
 let jobId: string;
@@ -305,7 +304,13 @@ test.describe("candidate-to-hire native signing flow", () => {
     ).toBeVisible({
       timeout: 30_000,
     });
-    const magicLink = await waitForMagicLink(captureOffset);
+    // Emails link to the confirmation page; links sent before it existed point at
+    // the API route, which redirects to the same page.
+    const magicLink = await waitForMailedLink(
+      captureOffset,
+      FIXTURE.candidateEmail,
+      /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=[A-Za-z0-9_-]+(?:&(?:amp;)?next=[A-Za-z0-9%._-]+)?/,
+    );
     // Opening the link only shows a confirmation page; the one-time token is
     // used when the candidate presses the button (so mail scanners can't burn it).
     await candidatePage.goto(magicLink, { waitUntil: "domcontentloaded" });
@@ -403,39 +408,3 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage.close();
   });
 });
-
-function captureSize() {
-  try {
-    return statSync(E2E_SMTP_CAPTURE).size;
-  } catch {
-    return 0;
-  }
-}
-
-async function waitForMagicLink(offset: number) {
-  const deadline = Date.now() + 30_000;
-  // Emails link to the confirmation page; links sent before it existed point at
-  // the API route, which redirects to the same page.
-  const pattern =
-    /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=[A-Za-z0-9_-]+(?:&(?:amp;)?next=[A-Za-z0-9%._-]+)?/;
-
-  while (Date.now() < deadline) {
-    try {
-      const raw = readFileSync(E2E_SMTP_CAPTURE, "utf8").slice(offset);
-      const message = raw.replace(/^\s*---HARLY_E2E_MESSAGE---\s*/, "");
-      const parsed = await simpleParser(message);
-      const decoded = [parsed.text, parsed.html].filter(Boolean).join("\n");
-      const match = decoded.match(pattern);
-      if (match?.[0]) {
-        return match[0].replaceAll("&amp;", "&");
-      }
-    } catch {
-      // The SMTP process may not have flushed its first capture yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-
-  throw new Error(
-    `No portal magic link appeared in ${E2E_SMTP_CAPTURE} after the portal form submission.`,
-  );
-}
