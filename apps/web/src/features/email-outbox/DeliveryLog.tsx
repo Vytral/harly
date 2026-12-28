@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DataTable, type Column } from "@/components/ui/data-table";
 import {
   cancelEmailDeliveryAction,
   listEmailDeliveryLogAction,
@@ -76,6 +77,61 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
     }, () => setBusyId(null));
   }
 
+  const time = (value: string | null) => formatTime(value, locale, timeZone);
+  const email = (row: DeliveryLogRow) => (
+    <div className="min-w-40">
+      <div>{row.kindLabel}</div>
+      <div className="text-xs text-muted-foreground">{row.summary}</div>
+    </div>
+  );
+  const status = (row: DeliveryLogRow) => (
+    <span
+      className={cn(
+        (row.status === "failed" || row.status === "bounced" || row.status === "complained") && "text-destructive",
+      )}
+    >
+      {isStatusKey(row.status) ? t(`statuses.${row.status}`) : row.status}
+    </span>
+  );
+  const actions = (row: DeliveryLogRow) =>
+    row.canRetry ? (
+      <div className="flex gap-2 whitespace-nowrap">
+        <Button type="button" size="sm" variant="outline" disabled={busyId === row.id} onClick={() => act(row, "retry")}>
+          {t("retry")}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => act(row, "cancel")}>
+          {t("cancel")}
+        </Button>
+      </div>
+    ) : null;
+  const columns: Column<DeliveryLogRow>[] = [
+    { id: "email", header: t("columns.email"), cell: email },
+    {
+      id: "recipient",
+      header: t("columns.recipient"),
+      cell: (row) => <span className="break-all">{row.recipient ?? "—"}</span>,
+    },
+    { id: "status", header: t("columns.status"), cell: status },
+    { id: "queued", sortKey: "queued", header: t("columns.queued"), priority: "md", cell: (row) => time(row.createdAt) },
+    { id: "attempts", header: t("columns.attempts"), priority: "xl", cell: (row) => row.attempts },
+    {
+      id: "lastError",
+      header: t("columns.lastError"),
+      priority: "lg",
+      cell: (row) => (
+        <span className="block max-w-[220px] break-words text-muted-foreground">{row.lastError ?? "—"}</span>
+      ),
+    },
+    {
+      id: "nextAttempt",
+      header: t("columns.nextAttempt"),
+      priority: "xl",
+      cell: (row) => time(row.nextRetryAt ?? row.sendAt),
+    },
+    { id: "sent", header: t("columns.sent"), priority: "xl", cell: (row) => time(row.sentAt) },
+    { id: "actions", header: <span className="sr-only">{t("columns.actions")}</span>, cell: actions },
+  ];
+
   return (
     <Card id="email-log" className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
@@ -104,72 +160,31 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
 
-      {data.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("empty")}</p>
-      ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-3 font-medium">{t("columns.queued")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.email")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.recipient")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.status")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.attempts")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.lastError")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.nextAttempt")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.sent")}</th>
-                <th className="py-2 font-medium"><span className="sr-only">{t("columns.actions")}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((row) => (
-                <tr key={row.id} className="border-t border-border align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.createdAt, locale, timeZone)}</td>
-                  <td className="py-2 pr-3">
-                    <div>{row.kindLabel}</div>
-                    <div className="text-xs text-muted-foreground">{row.summary}</div>
-                  </td>
-                  <td className="py-2 pr-3 break-all">{row.recipient ?? "—"}</td>
-                  <td className={cn("py-2 pr-3", (row.status === "failed" || row.status === "bounced" || row.status === "complained") && "text-destructive")}>
-                    {isStatusKey(row.status) ? t(`statuses.${row.status}`) : row.status}
-                  </td>
-                  <td className="py-2 pr-3">{row.attempts}</td>
-                  <td className="py-2 pr-3 max-w-[220px] break-words text-muted-foreground">
-                    {row.lastError ?? "—"}
-                  </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.nextRetryAt ?? row.sendAt, locale, timeZone)}</td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.sentAt, locale, timeZone)}</td>
-                  <td className="py-2 whitespace-nowrap">
-                    {row.canRetry ? (
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={busyId === row.id}
-                          onClick={() => act(row, "retry")}
-                        >
-                          {t("retry")}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={busyId === row.id}
-                          onClick={() => act(row, "cancel")}
-                        >
-                          {t("cancel")}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* One card of rows inside this one: edge to edge. */}
+      <div className="-mx-5 border-t border-hairline">
+        <DataTable<DeliveryLogRow>
+          label={t("title")}
+          rows={data.rows}
+          rowId={(row) => row.id}
+          rowLabel={(row) => row.kindLabel}
+          columns={columns}
+          // Newest first: announced, not chosen.
+          sort={{ key: "queued", dir: "desc" }}
+          renderMobileRow={(row) => (
+            <div className="min-w-0 space-y-1 text-sm [overflow-wrap:anywhere]">
+              {email(row)}
+              <p>{row.recipient ?? "—"}</p>
+              <p className="flex flex-wrap gap-x-2">
+                {status(row)}
+                <span className="text-muted-foreground">{time(row.createdAt)}</span>
+              </p>
+              {row.lastError ? <p className="text-muted-foreground">{row.lastError}</p> : null}
+              {actions(row)}
+            </div>
+          )}
+          empty={<p className="px-5 py-4 text-sm text-muted-foreground">{t("empty")}</p>}
+        />
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <Button
