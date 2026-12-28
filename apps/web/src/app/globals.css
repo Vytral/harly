@@ -1268,8 +1268,9 @@ html body[data-scroll-locked] {
   }
 }
 
-/* A dialog covers the bar: nothing inside it needs to make room. */
-[role="dialog"],
+/* A dialog covers the bar: nothing inside it needs to make room. A page notice
+   (the cookie banner) covers nothing and sits above the bar like the rest. */
+[role="dialog"]:not([data-page-notice]),
 [role="alertdialog"] {
   --tabbar-offset: 0px;
 }

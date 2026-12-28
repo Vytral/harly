@@ -255,6 +255,7 @@ function PortalTabBar({ pathname, unread }: { pathname: string; unread: number }
   return (
     <nav
       aria-label={t("portal")}
+      data-tabbar
       className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-warm-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-4">
