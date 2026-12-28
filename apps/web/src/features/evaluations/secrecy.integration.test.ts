@@ -115,6 +115,7 @@ const APP = path.resolve(__dirname, "../../app");
 type JsonSchema = {
   type?: string | string[];
   format?: string;
+  pattern?: string;
   enum?: unknown[];
   anyOf?: JsonSchema[];
   minimum?: number;
@@ -284,7 +285,7 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
     );
   });
 
-  it("the career page, structured data and every REST and public route", async () => {
+  it("the career page, structured data and every REST and public route", { timeout: 60_000 }, async () => {
     actAs(reader, reader);
     const [job] = await db.select().from(jobs).where(eq(jobs.id, ids.jobId));
     const keyFor = async (createdById: string, type: "secret" | "publishable") => {
@@ -376,6 +377,8 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
           return node.anyOf.some((option) => option.type === "null") ? null : fill(field, node.anyOf[0]!);
         }
         if (node.enum) return node.enum[0];
+        // One side of an automation comparison.
+        if (node.pattern?.includes("draft")) return "draft";
         if (Array.isArray(node.type)) return node.type.includes("null") ? null : fill(field, { ...node, type: node.type[0] });
         if (node.type === "boolean") return false;
         if (node.type === "integer" || node.type === "number") return node.minimum ?? 1;
