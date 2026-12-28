@@ -61,14 +61,29 @@ test.describe("stage email settings", () => {
     await card.getByRole("button", { name: "Show preview" }).click();
     await expect(card.frameLocator('iframe[title="Email preview"]').getByText("Alex", { exact: false }).first()).toBeVisible();
 
-    await page.goto(`/dashboard/pipeline?jobId=${FIXTURE.jobId}`);
-    await page.getByRole("button", { name: "Edit stages" }).click();
+    const openEditor = async () => {
+      await page.goto(`/dashboard/pipeline?jobId=${FIXTURE.jobId}`);
+      await page.getByRole("button", { name: "Edit stages" }).click();
+    };
+    await openEditor();
     const editor = page.getByRole("dialog", { name: "Pipeline stages" });
+    const jobRule = editor.getByLabel("Stage emails for this job");
     const stage = editor.locator(`#stage-email-rule-${STAGE_IDS[2]}`);
     const inForce = editor.locator(`#stage-email-rule-${STAGE_IDS[2]}-effective`);
     await expect(inForce).toHaveText("In force: Never send, set by the workspace.");
+    // A workspace that never sends is a ceiling: the job can only agree.
+    await expect(jobRule.locator("option")).toHaveText(["Workspace setting (Never send)", "Never send"]);
 
-    await editor.getByLabel("Stage emails for this job").selectOption("automatic");
+    await page.goto("/settings/email");
+    await card.getByRole("radio", { name: "Ask each time" }).check();
+    await save.click();
+    await expect(save).toBeDisabled();
+    await page.reload();
+    await expect(card.getByRole("radio", { name: "Ask each time" })).toBeChecked();
+
+    await openEditor();
+    await expect(inForce).toHaveText("In force: Ask each time, set by the workspace.");
+    await jobRule.selectOption("automatic");
     await expect(inForce).toHaveText("In force: Send automatically, set by the job.");
 
     await stage.selectOption("ask");

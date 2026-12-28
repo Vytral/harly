@@ -16,6 +16,7 @@ import {
 import { generateOpaqueToken, sha256Hex, verifyPkceS256 } from "./crypto";
 import { purgeExpiredMcpSecrets, revokeMcpGrant } from "./grants";
 import { resourceMatches } from "./authorize";
+import { keepAlive } from "@harly/db/background";
 
 export type TokenResponse = {
   access_token: string;
@@ -104,7 +105,7 @@ async function mintTokens(grant: GrantRow): Promise<TokenResponse> {
       expiresAt: refreshExpiry(now, grant.expiresAt),
     },
   ]);
-  void purgeExpiredMcpSecrets().catch(() => undefined);
+  keepAlive(purgeExpiredMcpSecrets().catch(() => undefined), "purgeExpiredMcpSecrets");
   return {
     access_token: accessToken,
     token_type: "Bearer",

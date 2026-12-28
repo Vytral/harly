@@ -44,6 +44,16 @@ export type NoticeSettings = {
   enabled: boolean;
   text: string;
   placement: NoticePlacement;
+  /** `aiInHiring` only, written by the server: what applicants could read, and from when. */
+  versions?: NoticeVersion[];
+};
+
+export type NoticeVersion = {
+  version: number;
+  enabled: boolean;
+  text: string;
+  /** ISO time it was saved; null for the text in place before versions were kept. */
+  since: string | null;
 };
 
 export type HiringComplianceSettings = {
@@ -127,7 +137,25 @@ export const hiringComplianceSettingsSchema = z.object({
     .object({
       eeo: noticeSchema("eeo"),
       payTransparency: noticeSchema("payTransparency"),
-      aiInHiring: noticeSchema("aiInHiring"),
+      aiInHiring: z
+        .object({
+          enabled: z.boolean().default(false),
+          text: z.string().trim().max(MAX_NOTICE_LENGTH).default(""),
+          placement: z.enum(NOTICE_PLACEMENTS).default(DEFAULT_NOTICE_PLACEMENT.aiInHiring),
+          versions: z
+            .array(
+              z.object({
+                version: z.number().int().positive(),
+                enabled: z.boolean(),
+                text: z.string(),
+                since: z.string().nullable(),
+              }),
+            )
+            .optional()
+            .catch(undefined),
+        })
+        .catch(defaultHiringComplianceSettings.notices.aiInHiring)
+        .default(defaultHiringComplianceSettings.notices.aiInHiring),
       accommodation: noticeSchema("accommodation"),
       privacy: noticeSchema("privacy"),
     })

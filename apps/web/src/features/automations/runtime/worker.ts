@@ -28,6 +28,7 @@ import {
   workflowNodeExecutions,
   workflowRuns,
 } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 
 import {
   evaluateConditions,
@@ -717,7 +718,7 @@ export async function runWorkflowV2(
     options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_INTERVAL_MS,
   );
   const heartbeat = setInterval(() => {
-    void leases
+    keepAlive(leases
       .renew(lease)
       .then((ok) => {
         if (!ok) {
@@ -728,7 +729,7 @@ export async function runWorkflowV2(
       .catch(() => {
         leaseLost = true;
         abort.abort("WORKER_HEARTBEAT_FAILED");
-      });
+      }), "leases.renew");
   }, heartbeatMs);
 
   try {

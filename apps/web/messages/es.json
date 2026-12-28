@@ -12878,7 +12878,9 @@
           "job": "Página del puesto",
           "form": "Formulario de postulación",
           "both": "Página del puesto y formulario de postulación"
-        }
+        },
+        "draftFromSettings": "Redactar según la configuración",
+        "draftFailed": "No se pudo redactar el aviso."
       },
       "notices": {
         "titles": {
@@ -12990,6 +12992,13 @@
           "saved": "Contacto guardado",
           "saveFailed": "No se pudo guardar el contacto. Inténtalo de nuevo."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} usa inteligencia artificial, a través de {provider}, para ayudar a evaluar las candidaturas según los criterios del puesto.",
+        "software": "{company} puede usar un programa para comparar las candidaturas con los criterios del puesto. Para ello no se usa ningún servicio de IA externo.",
+        "anonymized": "Tu nombre y tus datos de contacto se eliminan antes de que la IA evalúe tu candidatura.",
+        "person": "Una puntuación o recomendación automática nunca descarta una candidatura sin que una persona de nuestro equipo lo apruebe.",
+        "questions": "Si tienes alguna pregunta sobre cómo se evalúa tu candidatura, escríbenos."
       }
     },
     "scheduling": {
@@ -14354,7 +14363,8 @@
         "unsupported": "La cita no respalda el veredicto.",
         "unverifiable": "No se pudo comprobar la cita."
       },
-      "criteriaWithheld": "Estos criterios son privados. Puedes ver la puntuación, pero no cada veredicto."
+      "criteriaWithheld": "Estos criterios son privados. Puedes ver la puntuación, pero no cada veredicto.",
+      "materialChanged": "Fichas fusionadas después de puntuar: vuelve a puntuar"
     },
     "evaluationRuns": {
       "title": "Reevaluación",

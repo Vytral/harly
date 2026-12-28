@@ -80,6 +80,11 @@ before an upgrade that widens what it removes.
   dates, outcome and rejection reason code, its stage history, and the offered
   title, salary and equity. Criterion names and equity are free text, so they
   keep whatever was typed into them.
+- **Evaluation records.** Automated evaluations, their criterion results and
+  earlier runs are removed. Your team's criterion reviews, decisions and
+  scorecards stay as figures: verdict, outcome, rating, criterion, author and
+  date, without notes, comments or rationale. AI usage records (model, token
+  count, job) name no candidate and are kept.
 
 ### Signed documents
 
@@ -247,6 +252,12 @@ single-use links sent to either of them. Consent moves exactly as it was given,
 and the audit log entry of the merge names the grants that came from the
 duplicate. A merge never extends a talent pool consent: a withdrawal on either
 record ends an earlier grant on the other.
+
+Evaluations, reviews, decisions and scorecards of both records move to the one
+you keep. If the merged record's headline, skills, years of experience or latest
+resume differ from what an evaluation was read from, that score is retired: it
+stays in the evaluation's history, and the application shows no score until
+someone rates it again. **Rate missing or outdated** includes these.
 
 ### How runs work
 
@@ -432,6 +443,19 @@ Do not rely solely on Harly's consent records. Maintain your own canonical
 register if your regulatory context requires one.
 
 ## AI features and data
+
+### Telling applicants about AI
+
+**Settings → Hiring → Hiring notices** has an AI notice. **Draft from current
+settings** writes a first text from how your workspace is set up: whether an AI
+provider is connected and which, whether names are removed before the AI reads
+an application, and that an automatic score never rejects anyone without a
+person's approval. Edit it, then turn it on. Harly keeps each version of the
+notice with the date it was saved, so you can tell what an applicant could read
+when they applied.
+
+The draft describes your configuration. It is not legal advice and does not make
+a hiring process meet any law; have it reviewed for the places you hire in.
 
 ## Automatic candidate evaluation without AI
 

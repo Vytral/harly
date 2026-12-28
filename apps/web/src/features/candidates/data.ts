@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
@@ -277,6 +278,8 @@ export type CandidateAiEvaluationItem = {
   detail?: EvaluationDetail;
   confidence: number | null;
   requiresHumanReview: boolean;
+  /** The score was retired: the records it was scored on have since been merged. */
+  materialChanged: boolean;
   provider: string;
   modelId: string;
   score: number | null;
@@ -1274,6 +1277,7 @@ export async function getCandidateProfile(candidateId: string) {
       evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      evaluationStatus: aiEvaluations.evaluationStatus,
       provider: aiEvaluations.provider,
       modelId: aiEvaluations.modelId,
       score: aiEvaluations.score,
@@ -2078,6 +2082,7 @@ export async function getCandidateProfile(candidateId: string) {
       detail: evaluationDetails.get(row.applicationId),
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
+      materialChanged: row.evaluationStatus === MATERIAL_CHANGED,
       provider: row.provider,
       modelId: row.modelId,
       score: row.score,

@@ -21,7 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
-import { saveHiringComplianceSettingsAction } from "./actions";
+import { draftAiNoticeAction, saveHiringComplianceSettingsAction } from "./actions";
 import { canadianNoticeTemplate, canadianTemplateChoices } from "./canada-notice-templates";
 import {
   MAX_NOTICE_LENGTH,
@@ -55,6 +55,12 @@ export function HiringNoticesSettingsCard({
 
   function update(kind: NoticeKind, patch: Partial<NoticeSettings>) {
     setDraft((current) => ({ ...current, [kind]: { ...current[kind], ...patch } }));
+  }
+
+  function draftFromSettings() {
+    draftAiNoticeAction()
+      .then((text) => update("aiInHiring", { text }))
+      .catch(() => toast.error(t("draftFailed")));
   }
 
   function save() {
@@ -140,6 +146,11 @@ export function HiringNoticesSettingsCard({
                           ))}
                         </SelectContent>
                       </Select>
+                    ) : null}
+                    {kind === "aiInHiring" ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={draftFromSettings}>
+                        {t("draftFromSettings")}
+                      </Button>
                     ) : null}
                     <Button
                       type="button"

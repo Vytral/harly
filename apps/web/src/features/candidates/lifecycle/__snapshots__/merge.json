@@ -26,12 +26,14 @@
   ],
   "ai_evaluation_revisions": [
    "gone: kept",
+   "keep+gone: inserted application_id=\"gone.application\" evaluation_id=\"gone.evaluation\" revision=2 snapshot={\"id\":\"gone.evaluation\",\"gaps\":[],\"jobId\":\"JOB\",\"score\":null,\"engine\":\"harly\",\"source\":\"ai\",\"modelId\":\"rules-v2\",\"summary\":\"goneword wrote this\",\"criteria\":[],\"provider\":\"rules\",\"rubricId\":null,\"createdAt\":\"<time>\",\"inputHash\":null,\"strengths\":[],\"updatedAt\":\"<time>\",\"confidence\":null,\"outputHash\":null,\"reviewedAt\":\"<time>\",\"usedResume\":false,\"candidateId\":\"keep.candidate\",\"workspaceId\":\"WS\",\"reviewedById\":\"USER\",\"applicationId\":\"gone.application\",\"engineVersion\":\"legacy\",\"generatedById\":null,\"inputWarnings\":null,\"reviewedScore\":70,\"rubricVersion\":\"legacy\",\"recommendation\":\"maybe\",\"rubricSnapshot\":null,\"evaluationStatus\":\"completed\",\"evidenceCoverage\":null,\"requiresHumanReview\":true,\"skillProfilesSnapshot\":null,\"candidateFactsSnapshot\":null,\"criterionDetailsSnapshot\":null,\"impactHighlightsSnapshot\":null,\"evaluationMetadataSnapshot\":null} workspace_id=\"WS\"",
+   "keep: inserted application_id=\"keep.application\" evaluation_id=\"keep.evaluation\" revision=2 snapshot={\"id\":\"keep.evaluation\",\"gaps\":[],\"jobId\":\"JOB\",\"score\":null,\"engine\":\"harly\",\"source\":\"ai\",\"modelId\":\"rules-v2\",\"summary\":\"keepword wrote this\",\"criteria\":[],\"provider\":\"rules\",\"rubricId\":null,\"createdAt\":\"<time>\",\"inputHash\":null,\"strengths\":[],\"updatedAt\":\"<time>\",\"confidence\":null,\"outputHash\":null,\"reviewedAt\":\"<time>\",\"usedResume\":false,\"candidateId\":\"keep.candidate\",\"workspaceId\":\"WS\",\"reviewedById\":\"USER\",\"applicationId\":\"keep.application\",\"engineVersion\":\"legacy\",\"generatedById\":null,\"inputWarnings\":null,\"reviewedScore\":70,\"rubricVersion\":\"legacy\",\"recommendation\":\"maybe\",\"rubricSnapshot\":null,\"evaluationStatus\":\"completed\",\"evidenceCoverage\":null,\"requiresHumanReview\":true,\"skillProfilesSnapshot\":null,\"candidateFactsSnapshot\":null,\"criterionDetailsSnapshot\":null,\"impactHighlightsSnapshot\":null,\"evaluationMetadataSnapshot\":null} workspace_id=\"WS\"",
    "keep: kept",
    "other: kept"
   ],
   "ai_evaluations": [
-   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
-   "keep: kept",
+   "gone: updated candidate_id=\"keep.candidate\" evaluation_status=\"material_changed\" recommendation=\"needs_information\" reviewed_score=null updated_at=\"<time>\"",
+   "keep: updated evaluation_status=\"material_changed\" recommendation=\"needs_information\" reviewed_score=null updated_at=\"<time>\"",
    "other: kept"
   ],
   "ai_messages": [
@@ -195,7 +197,7 @@
   ],
   "candidates": [
    "gone: updated address=null avatar_url=null deleted_at=\"<time>\" earliest_start_date=null education_entries=[] email=\"merged-gone.candidate@merged.invalid\" experience_entries=[] first_name=\"Merged\" github_url=null headline=null interview_availability=null last_activity_at=\"<time>\" last_name=\"duplicate\" linkedin_url=null location=null merged_at=\"<time>\" merged_into_id=\"keep.candidate\" notice_period=null phone=null search_text=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
-   "keep: updated last_activity_at=\"<time>\" skills=[\"keepword wrote this\",\"goneword wrote this\"] updated_at=\"<time>\"",
+   "keep: updated last_activity_at=\"<time>\" search_text=\"goneword wrote this\\nkeepword wrote this\" skills=[\"keepword wrote this\",\"goneword wrote this\"] updated_at=\"<time>\"",
    "other: kept"
   ],
   "consent_records": [
