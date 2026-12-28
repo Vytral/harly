@@ -12516,7 +12516,9 @@
           "job": "Vacaturepagina",
           "form": "Sollicitatieformulier",
           "both": "Vacaturepagina en sollicitatieformulier"
-        }
+        },
+        "draftFromSettings": "Opstellen op basis van instellingen",
+        "draftFailed": "De melding kon niet worden opgesteld."
       },
       "notices": {
         "titles": {
@@ -12628,6 +12630,13 @@
           "saved": "Contact opgeslagen",
           "saveFailed": "Het contact kon niet worden opgeslagen. Probeer het opnieuw."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} gebruikt kunstmatige intelligentie, via {provider}, om sollicitaties te helpen beoordelen aan de hand van de criteria van de functie.",
+        "software": "{company} kan software gebruiken om sollicitaties met de criteria van de functie te vergelijken. Daarvoor wordt geen externe AI-dienst gebruikt.",
+        "anonymized": "Je naam en contactgegevens worden verwijderd voordat de AI je sollicitatie beoordeelt.",
+        "person": "Een automatische score of aanbeveling leidt nooit tot een afwijzing zonder goedkeuring van iemand uit ons team.",
+        "questions": "Heb je een vraag over hoe je sollicitatie wordt beoordeeld, neem dan contact met ons op."
       }
     },
     "scheduling": {
@@ -13992,7 +14001,8 @@
         "unsupported": "Het citaat ondersteunt het oordeel niet.",
         "unverifiable": "Het citaat kon niet worden gecontroleerd."
       },
-      "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel."
+      "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel.",
+      "materialChanged": "Profielen samengevoegd na de score: beoordeel opnieuw"
     },
     "evaluationRuns": {
       "title": "Herbeoordeling",

@@ -12516,7 +12516,9 @@
           "job": "Página da vaga",
           "form": "Formulário de candidatura",
           "both": "Página da vaga e formulário de candidatura"
-        }
+        },
+        "draftFromSettings": "Redigir a partir das configurações",
+        "draftFailed": "Não foi possível redigir o aviso."
       },
       "notices": {
         "titles": {
@@ -12628,6 +12630,13 @@
           "saved": "Contato salvo",
           "saveFailed": "Não foi possível salvar o contato. Tente novamente."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} usa inteligência artificial, por meio de {provider}, para ajudar a avaliar candidaturas conforme os critérios da vaga.",
+        "software": "{company} pode usar um software para comparar candidaturas com os critérios da vaga. Nenhum serviço de IA externo é usado para isso.",
+        "anonymized": "Seu nome e seus dados de contato são removidos antes de a IA avaliar sua candidatura.",
+        "person": "Uma pontuação ou recomendação automática nunca recusa uma candidatura sem a aprovação de uma pessoa da nossa equipe.",
+        "questions": "Se você tiver alguma dúvida sobre como sua candidatura é avaliada, fale conosco."
       }
     },
     "scheduling": {
@@ -13992,7 +14001,8 @@
         "unsupported": "A citação não sustenta o veredito.",
         "unverifiable": "Não foi possível verificar a citação."
       },
-      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
+      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito.",
+      "materialChanged": "Cadastros unificados após a nota: avalie de novo"
     },
     "evaluationRuns": {
       "title": "Reavaliação",

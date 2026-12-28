@@ -12516,7 +12516,9 @@
           "job": "Stellenseite",
           "form": "Bewerbungsformular",
           "both": "Stellenseite und Bewerbungsformular"
-        }
+        },
+        "draftFromSettings": "Aus den Einstellungen entwerfen",
+        "draftFailed": "Der Hinweis konnte nicht entworfen werden."
       },
       "notices": {
         "titles": {
@@ -12628,6 +12630,13 @@
           "saved": "Kontakt gespeichert",
           "saveFailed": "Der Kontakt konnte nicht gespeichert werden. Versuch es noch einmal."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} nutzt künstliche Intelligenz über {provider}, um Bewerbungen anhand der Kriterien der Stelle mit zu bewerten.",
+        "software": "{company} kann Software einsetzen, um Bewerbungen mit den Kriterien der Stelle zu vergleichen. Dafür wird kein externer KI-Dienst genutzt.",
+        "anonymized": "Dein Name und deine Kontaktdaten werden entfernt, bevor die KI deine Bewerbung bewertet.",
+        "person": "Eine automatische Punktzahl oder Empfehlung führt nie zu einer Absage, ohne dass eine Person aus unserem Team sie bestätigt.",
+        "questions": "Wenn du Fragen dazu hast, wie deine Bewerbung bewertet wird, melde dich bei uns."
       }
     },
     "scheduling": {
@@ -13992,7 +14001,8 @@
         "unsupported": "Das Zitat stützt das Urteil nicht.",
         "unverifiable": "Das Zitat konnte nicht geprüft werden."
       },
-      "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile."
+      "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile.",
+      "materialChanged": "Profile nach der Bewertung zusammengeführt: neu bewerten"
     },
     "evaluationRuns": {
       "title": "Neubewertung",
