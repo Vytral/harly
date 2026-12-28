@@ -67,6 +67,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { SaveError } from "@/components/ui/save-error";
 import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 function providerLabel(id: string | null) {
   return id ? (getProvider(id)?.label ?? id) : null;
@@ -365,7 +366,7 @@ function AutoScoreFeatureCard({
       <SettingRow
         icon={<GaugeIcon />}
         title={t("autoScore")}
-        description={status.enabled && status.hasApiKey ? t("autoScoreDescription") : t("autoScoreRulesDescription")}
+        description={isAiUsable(status) ? t("autoScoreDescription") : t("autoScoreRulesDescription")}
         control={
           <Switch id="ai-auto-score"
           checked={optimistic}
