@@ -1,5 +1,5 @@
 // Runs after `opennextjs-cloudflare build` and rewrites what wrangler is about to
-// bundle, to keep the Worker under Cloudflare's 64 MiB limit. Three rewrites,
+// bundle, to keep the Worker under Cloudflare's 64 MiB limit. Four rewrites,
 // none of which changes what the code does:
 //
 // 1. Webpack chunks that the middleware and the server both carry are moved into
@@ -11,6 +11,13 @@
 // 3. Build machine paths, which Next uses as client module ids, become short
 //    ones, so the size is the same from any folder.
 //    Checked: putting the long paths back gives the original bytes.
+// 4. Next compiles one library once per webpack layer. Module factories that
+//    differ only in the large integers they use (the modules they import) are
+//    written once, with those passed in. Every module id keeps its own
+//    instance. A factory that reads anything declared around it, uses `eval` or
+//    `require`, or is an arrow using `this` or `arguments`, stays where it is.
+//    Checked: each template, filled with a copy's integers, minifies to the same
+//    text as that copy and holds the same integers in the same places.
 //
 // It only reads and writes files under `.open-next`: no network, and the same
 // input gives the same output.
@@ -43,6 +50,7 @@ const output = path.join(app, ".open-next");
 const serverFile = path.join(output, "server-functions/default/apps/web/handler.mjs");
 const middlewareFile = path.join(output, "middleware/handler.mjs");
 const sharedFile = path.join(output, "shared-chunks.mjs");
+const factoriesFile = path.join(output, "shared-modules.mjs");
 
 /** Visits every node of a syntax tree; `visit` returns false to skip the children. */
 function walk(node, visit) {
@@ -163,11 +171,23 @@ function takesFromOutside(node) {
  */
 function bindings(node, bound, around) {
   const free = freeNames(node);
-  if (free.some((name) => name === "require" || (!bound.has(name) && around.some((names) => names.has(name))))) {
+  if (free.some((name) => name === "require" || name === "eval" ||
+      (!bound.has(name) && around.some((names) => names.has(name))))) {
     return null;
   }
   if (takesFromOutside(node)) return null;
   return free.filter((name) => bound.has(name)).sort();
+}
+
+/** Visits every node together with the names declared by the scopes around it. */
+function walkScopes(node, around, visit) {
+  walk(node, (child) => {
+    if (visit(child, around) === false) return false;
+    if (child !== node && isFunction(child)) {
+      walkScopes(child, [...around, declaredIn(child)], visit);
+      return false;
+    }
+  });
 }
 
 /**
@@ -286,6 +306,108 @@ export function shareManifestEntries(server) {
   return { code: result, sections: sections.length, entries: entries.size };
 }
 
+/** The module numbers, and any other large integer, that can become a parameter. */
+function integers(node) {
+  const found = [];
+  const keys = new Set();
+  walk(node, (child) => {
+    if (child.type === "Property" && !child.computed) keys.add(child.key);
+    if (child.type === "Literal" && typeof child.value === "number" && Number.isInteger(child.value) &&
+        child.value >= 100 && !keys.has(child)) found.push(child);
+  });
+  return found.sort((a, b) => a.start - b.start);
+}
+
+/** `source` with the integers at `literals` rewritten, offsets relative to `base`. */
+const replaceIntegers = (source, base, literals, text) => splice(source, literals
+  .map((literal, index) => [literal.start - base, literal.end - base, text(literal, index)])
+  .filter(([, , replacement]) => replacement !== undefined));
+
+/**
+ * Equal outputs mean two factories are the same code around different integers:
+ * each integer becomes a name of its own, so esbuild cannot merge or fold any.
+ * Different outputs only mean the copies stay as they are.
+ */
+function shape(source, base, literals) {
+  const blank = replaceIntegers(source, base, literals, (_, index) => `__harlyId${index}`);
+  return transformSync(`export default ${blank}`, { minify: true }).code;
+}
+
+export function shareModules(files, { minimumLength = 300, bound = importedNames(...files) } = {}) {
+  // A cheap grouping first: only factories that look alike go through esbuild.
+  const candidates = new Map();
+  files.forEach((code, file) => {
+    const tree = parseModule(code);
+    walkScopes(tree, [declaredIn(tree)], (node, around) => {
+      if (node.type !== "Property" || node.computed || node.method || typeof node.key.value !== "number") return;
+      const { value } = node;
+      if (!["ArrowFunctionExpression", "FunctionExpression"].includes(value.type) || value.params.length > 3) return;
+      if (value.end - value.start < minimumLength) return;
+      // Moved to another module it can only reach globals, and `require` would
+      // be resolved differently there.
+      const uses = bindings(value, bound, around);
+      if (!uses) return;
+      const source = code.slice(value.start, value.end);
+      const look = source.replace(/[A-Za-z_$][\w$]*/g, "i").replace(/\d{3,}/g, "n");
+      const alike = candidates.get(look) ?? [];
+      alike.push({ file, source, start: value.start, end: value.end, literals: integers(value), uses });
+      candidates.set(look, alike);
+      return false;
+    });
+  });
+
+  const groups = new Map();
+  for (const alike of candidates.values()) {
+    if (alike.length < 2) continue;
+    for (const copy of alike) {
+      const key = shape(copy.source, copy.start, copy.literals);
+      const group = groups.get(key) ?? [];
+      group.push(copy);
+      groups.set(key, group);
+    }
+  }
+
+  const edits = files.map(() => []);
+  const used = files.map(() => new Set());
+  const templates = [];
+  for (const [key, group] of groups) {
+    if (group.length < 2) continue;
+    const [first] = group;
+    assert(group.every((copy) => copy.literals.length === first.literals.length));
+    const varying = first.literals.map((_, index) =>
+      group.some((copy) => copy.literals[index].value !== first.literals[index].value));
+    const parameters = new Map();
+    varying.forEach((differs, index) => { if (differs) parameters.set(index, parameters.size); });
+    const template = replaceIntegers(first.source, first.start, first.literals,
+      (_, index) => parameters.has(index) ? `__harlyIds[${parameters.get(index)}]` : undefined);
+    const name = `__harlyModule${templates.length}`;
+    const extra = first.uses.map((used) => `,${used}`).join("");
+    templates.push(`export const ${name}=(__harlyIds${extra})=>${template};`);
+    for (const copy of group) {
+      const values = [...parameters.keys()].map((index) => copy.literals[index].value);
+      // What the template builds for this copy is the code of this copy, with
+      // the same integers in the same places.
+      const rebuilt = replaceIntegers(first.source, first.start, first.literals,
+        (_, index) => parameters.has(index) ? String(values[parameters.get(index)]) : undefined);
+      const literals = integers(parse(`0,${rebuilt}`, { ecmaVersion: "latest" }));
+      assert(shape(`0,${rebuilt}`.slice(2), 2, literals) === key &&
+        literals.every((literal, index) => literal.value === copy.literals[index].value),
+      "A shared module differs from the one it replaces.");
+      edits[copy.file].push([copy.start, copy.end, `${name}([${values}]${extra})`]);
+      used[copy.file].add(name);
+    }
+  }
+
+  return {
+    templates: templates.length,
+    copies: edits.reduce((total, list) => total + list.length, 0),
+    shared: `${templates.join("\n")}\n`,
+    files: files.map((code, file) => (specifiers) => (used[file].size
+      ? `import{${[...used[file]]}}from${JSON.stringify(specifiers)};\n`
+      : "") + splice(code, edits[file])),
+  };
+}
+
 const directories = ["apps", "node_modules", "packages"];
 // The configuration also records the folder itself.
 const rootSetting = "((?:outputFileTracingRoot|repoRoot|root)\\\\?\"?:\\s*\\\\?\")";
@@ -340,7 +462,7 @@ export function shortenPaths(files, repository) {
  * may be missing. Returns the new text of each file and what was left alone.
  */
 export function optimize({ server, middleware }, { repository, specifiers }) {
-  const result = { server, middleware, shared: undefined, done: [], warnings: [] };
+  const result = { server, middleware, shared: undefined, factories: undefined, done: [], warnings: [] };
   const attempt = (name, rewrite) => {
     try {
       result.done.push(rewrite());
@@ -391,6 +513,18 @@ export function optimize({ server, middleware }, { repository, specifiers }) {
     return "build paths shortened";
   });
 
+  // After the paths: what gets grouped must not depend on the build folder.
+  attempt("Repeated module factories", () => {
+    const names = ["server", "shared"].filter((name) => result[name] !== undefined);
+    const modules = shareModules(names.map((name) => result[name]), { bound: importedNames(result.server) });
+    assert(modules.copies, "no factory is repeated.");
+    const rewritten = modules.files.map((rewrite, index) => rewrite(specifiers.factories[names[index]]));
+    for (const code of [...rewritten, modules.shared]) parseModule(code);
+    names.forEach((name, index) => { result[name] = rewritten[index]; });
+    result.factories = modules.shared;
+    return `${modules.copies} module copies written as ${modules.templates}`;
+  });
+
   return result;
 }
 
@@ -404,15 +538,24 @@ function main() {
   }
   const started = Date.now();
   const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
-  const specifier = (from) => path.relative(path.dirname(from), sharedFile).replace(/^(?!\.)/, "./");
+  const relative = (from, to) => path.relative(path.dirname(from), to).replace(/^(?!\.)/, "./");
+  const specifier = (from) => relative(from, sharedFile);
   const result = optimize(
     { server: read(serverFile), middleware: read(middlewareFile) },
-    { repository: root, specifiers: { server: specifier(serverFile), middleware: specifier(middlewareFile) } },
+    {
+      repository: root,
+      specifiers: {
+        server: specifier(serverFile),
+        middleware: specifier(middlewareFile),
+        factories: { server: relative(serverFile, factoriesFile), shared: relative(sharedFile, factoriesFile) },
+      },
+    },
   );
 
   // Everything is written aside first and then renamed, the shared module before
   // the bundles that import it: stopping half way leaves a bundle that works.
-  const files = [[sharedFile, result.shared], [middlewareFile, result.middleware], [serverFile, result.server]]
+  const files = [[factoriesFile, result.factories], [sharedFile, result.shared],
+    [middlewareFile, result.middleware], [serverFile, result.server]]
     .filter(([, code]) => code !== undefined);
   for (const [file, code] of files) writeFileSync(`${file}.tmp`, code);
   for (const [file] of files) renameSync(`${file}.tmp`, file);
