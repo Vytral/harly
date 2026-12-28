@@ -26,6 +26,8 @@ import candidateEntryLink from "./candidate.entry.link";
 import portalEmailChange from "./portal.email.change";
 import applicationDraftCandidate from "./application.draft.candidate";
 import teamDigest from "./team.digest";
+import jobAlertConfirm from "./job.alert.confirm";
+import jobAlertDigest from "./job.alert.digest";
 import type { OutboxKind } from "./define";
 
 /** Every email the outbox can deliver. A new kind is a new file and one line here. */
@@ -59,5 +61,7 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     portalEmailChange,
     applicationDraftCandidate,
     teamDigest,
+    jobAlertConfirm,
+    jobAlertDigest,
   ].map((definition) => [definition.kind, definition]),
 );

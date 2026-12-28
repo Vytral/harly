@@ -3835,12 +3835,42 @@
         "closedTitle": "This job no longer accepts applications",
         "closedBody": "Your draft for {job} at {company} was never sent. It will be deleted on {date}.",
         "closedSubmit": "Delete the draft now"
+      },
+      "jobAlert": {
+        "validTitle": "Confirm your job alerts",
+        "validBody": "Get a weekly email when {company} has new roles.",
+        "validNote": "If you did not ask for this, close the page. Nothing will be sent.",
+        "submit": "Confirm",
+        "usedTitle": "Already confirmed",
+        "usedBody": "Your job alerts from {company} are on.",
+        "manage": "Change preferences",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Subscribe again on the career page to get a new one.",
+        "openBoard": "See open roles"
       }
     },
     "notifications": {
       "title": "Notifications",
       "settings": "Choose what reaches you",
       "loading": "Loading notifications"
+    },
+    "jobAlerts": {
+      "title": "Your job alerts",
+      "intro": "{company} emails {email} at most once a week when there are new roles.",
+      "pending": "{email} is not confirmed yet. Use the button in the email from {company}.",
+      "confirmed": "Subscription confirmed.",
+      "saved": "Preferences saved.",
+      "chooseHint": "Choose nothing to hear about every new role.",
+      "departments": "Departments",
+      "locations": "Locations",
+      "save": "Save preferences",
+      "unsubscribeHint": "Unsubscribing stops the alerts at once and deletes your address from them.",
+      "unsubscribe": "Unsubscribe",
+      "openBoard": "See open roles",
+      "goneTitle": "You are unsubscribed",
+      "goneBody": "No more job alerts will be sent to this address.",
+      "invalidTitle": "This link is not active",
+      "invalidBody": "There is no job alert behind it. You can subscribe again on the career page."
     }
   },
   "ui": {
@@ -14526,6 +14556,39 @@
         "attention": "Needed attention",
         "recovered": "Working again"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Get job alerts",
+        "body": "A weekly email when there are new roles. Nothing otherwise.",
+        "email": "Email",
+        "submit": "Subscribe",
+        "sending": "Sending…",
+        "choose": "Choose departments or locations",
+        "chooseHint": "Choose nothing to hear about every new role.",
+        "departments": "Departments",
+        "locations": "Locations",
+        "sent": "Check your inbox. If this address can receive alerts, we have sent an email to it.",
+        "privacy": "We keep your email, your choices and your language only to send these alerts. Unsubscribe at any time and they are deleted.",
+        "privacyLink": "Privacy policy",
+        "inactive": "Preview: this form is inactive here.",
+        "errors": {
+          "invalid": "Enter a valid email address.",
+          "captcha": "Complete the verification and try again.",
+          "busy": "Too many requests. Try again later.",
+          "unavailable": "Job alerts are not available right now.",
+          "offline": "Could not send. Check your connection and try again."
+        }
+      },
+      "settings": {
+        "title": "Job alerts",
+        "description": "Visitors of your career page can ask for a weekly email about new roles, after confirming their address.",
+        "subscribers": "{count, plural, one {# confirmed subscriber.} other {# confirmed subscribers.}}",
+        "needsEmail": "Set up an email provider first. Until then the form is not shown.",
+        "enabled": "Job alerts are on.",
+        "disabled": "Job alerts are off. No alert email will be sent.",
+        "updateFailed": "Could not save. Try again."
+      }
     }
   },
   "labels": {
@@ -16202,7 +16265,9 @@
         "interviewReminder": "Interview reminder",
         "interviewLinkReady": "Interview link ready",
         "interviewTimesNeeded": "Other times needed",
-        "offerRequestAnswered": "Answer about an offer"
+        "offerRequestAnswered": "Answer about an offer",
+        "jobAlertConfirm": "Job alert confirmation",
+        "jobAlertDigest": "Job alert"
       },
       "summary": {
         "applicationFallback": "Application",

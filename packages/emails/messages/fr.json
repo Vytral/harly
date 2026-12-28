@@ -429,5 +429,27 @@
     "note": "{name} indique qu’aucun des créneaux proposés pour {job} ne convient. Sa note figure sur l’invitation.",
     "noSlots": "Il ne reste aucun créneau à proposer à {name} pour {job}. Élargissez la période ou ajoutez des intervieweurs.",
     "action": "Ouvrir dans Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Confirmez vos alertes emploi de {company}",
+      "heading": "Confirmez vos alertes emploi",
+      "body": "Quelqu’un a demandé que cette adresse reçoive un e-mail quand {company} a de nouveaux postes. Confirmez sous 48 heures.",
+      "button": "Confirmer",
+      "note": "Si ce n’était pas vous, ignorez cet e-mail. Rien d’autre ne sera envoyé."
+    },
+    "manage": {
+      "subject": "Vos alertes emploi de {company}",
+      "heading": "Vous recevez déjà les alertes emploi",
+      "body": "Cette adresse est déjà abonnée aux nouveaux postes de {company}. Vous pouvez modifier vos choix ou vous désabonner.",
+      "button": "Modifier les préférences",
+      "note": "Si vous n’avez pas demandé cet e-mail, rien ne change."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# nouveau poste} other {# nouveaux postes}} chez {company}",
+      "heading": "Nouveaux postes",
+      "body": "Ces postes ont ouvert chez {company} depuis votre dernière alerte.",
+      "manage": "Modifier les préférences ou me désabonner"
+    }
   }
 }

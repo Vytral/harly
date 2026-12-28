@@ -3835,12 +3835,42 @@
         "closedTitle": "Esta vaga não aceita mais candidaturas",
         "closedBody": "Seu rascunho para {job} na {company} nunca foi enviado. Ele será apagado em {date}.",
         "closedSubmit": "Apagar o rascunho agora"
+      },
+      "jobAlert": {
+        "validTitle": "Confirme seus alertas de vagas",
+        "validBody": "Receba um e-mail semanal quando {company} tiver vagas novas.",
+        "validNote": "Se você não pediu isso, feche a página. Nada será enviado.",
+        "submit": "Confirmar",
+        "usedTitle": "Já confirmado",
+        "usedBody": "Seus alertas de vagas de {company} estão ativos.",
+        "manage": "Alterar preferências",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Inscreva-se de novo na página de carreiras para receber outro.",
+        "openBoard": "Ver vagas abertas"
       }
     },
     "notifications": {
       "title": "Notificações",
       "settings": "Escolha o que chega até você",
       "loading": "Carregando notificações"
+    },
+    "jobAlerts": {
+      "title": "Seus alertas de vagas",
+      "intro": "{company} envia e-mail para {email} no máximo uma vez por semana quando há vagas novas.",
+      "pending": "{email} ainda não foi confirmado. Use o botão no e-mail de {company}.",
+      "confirmed": "Inscrição confirmada.",
+      "saved": "Preferências salvas.",
+      "chooseHint": "Não marque nada para saber de todas as vagas novas.",
+      "departments": "Departamentos",
+      "locations": "Locais",
+      "save": "Salvar preferências",
+      "unsubscribeHint": "Ao cancelar, os alertas param na hora e seu endereço é excluído deles.",
+      "unsubscribe": "Cancelar inscrição",
+      "openBoard": "Ver vagas abertas",
+      "goneTitle": "Inscrição cancelada",
+      "goneBody": "Nenhum outro alerta de vaga será enviado para este endereço.",
+      "invalidTitle": "Este link não está ativo",
+      "invalidBody": "Não há nenhum alerta ligado a ele. Você pode se inscrever de novo na página de carreiras."
     }
   },
   "ui": {
@@ -14526,6 +14556,39 @@
         "attention": "Precisava de atenção",
         "recovered": "Voltou a funcionar"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Receba alertas de vagas",
+        "body": "Um e-mail por semana quando houver vagas novas. Fora isso, nada.",
+        "email": "E-mail",
+        "submit": "Inscrever-me",
+        "sending": "Enviando…",
+        "choose": "Escolher departamentos ou locais",
+        "chooseHint": "Não marque nada para saber de todas as vagas novas.",
+        "departments": "Departamentos",
+        "locations": "Locais",
+        "sent": "Confira sua caixa de entrada. Se este endereço puder receber alertas, enviamos um e-mail para ele.",
+        "privacy": "Guardamos seu e-mail, suas escolhas e seu idioma apenas para enviar estes alertas. Cancele quando quiser e eles são excluídos.",
+        "privacyLink": "Política de privacidade",
+        "inactive": "Pré-visualização: este formulário está inativo aqui.",
+        "errors": {
+          "invalid": "Digite um e-mail válido.",
+          "captcha": "Conclua a verificação e tente novamente.",
+          "busy": "Muitas solicitações. Tente mais tarde.",
+          "unavailable": "Os alertas de vagas não estão disponíveis agora.",
+          "offline": "Não foi possível enviar. Verifique a conexão e tente novamente."
+        }
+      },
+      "settings": {
+        "title": "Alertas de vagas",
+        "description": "Quem visita sua página de carreiras pode pedir um e-mail semanal sobre vagas novas, depois de confirmar o endereço.",
+        "subscribers": "{count, plural, one {# inscrito confirmado.} other {# inscritos confirmados.}}",
+        "needsEmail": "Configure primeiro um provedor de e-mail. Até lá o formulário não aparece.",
+        "enabled": "Alertas de vagas ativados.",
+        "disabled": "Alertas de vagas desativados. Nenhum será enviado.",
+        "updateFailed": "Não foi possível salvar. Tente novamente."
+      }
     }
   },
   "labels": {
@@ -16202,7 +16265,9 @@
         "interviewReminder": "Lembrete de entrevista",
         "interviewLinkReady": "Link da entrevista pronto",
         "interviewTimesNeeded": "Novos horários necessários",
-        "offerRequestAnswered": "Resposta sobre uma proposta"
+        "offerRequestAnswered": "Resposta sobre uma proposta",
+        "jobAlertConfirm": "Confirmação de alerta de vagas",
+        "jobAlertDigest": "Alerta de vagas"
       },
       "summary": {
         "applicationFallback": "Candidatura",

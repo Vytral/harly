@@ -3835,12 +3835,42 @@
         "closedTitle": "Für diese Stelle werden keine Bewerbungen mehr angenommen",
         "closedBody": "Dein Entwurf für {job} bei {company} wurde nie gesendet. Er wird am {date} gelöscht.",
         "closedSubmit": "Entwurf jetzt löschen"
+      },
+      "jobAlert": {
+        "validTitle": "Bestätige deine Job-Benachrichtigungen",
+        "validBody": "Erhalte eine wöchentliche E-Mail, wenn {company} neue Stellen hat.",
+        "validNote": "Wenn du das nicht angefordert hast, schließ die Seite. Es wird nichts gesendet.",
+        "submit": "Bestätigen",
+        "usedTitle": "Bereits bestätigt",
+        "usedBody": "Deine Job-Benachrichtigungen von {company} sind aktiv.",
+        "manage": "Einstellungen ändern",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Melde dich auf der Karriereseite erneut an, um einen neuen zu erhalten.",
+        "openBoard": "Offene Stellen ansehen"
       }
     },
     "notifications": {
       "title": "Benachrichtigungen",
       "settings": "Wähle, was bei dir ankommt",
       "loading": "Benachrichtigungen werden geladen"
+    },
+    "jobAlerts": {
+      "title": "Deine Job-Benachrichtigungen",
+      "intro": "{company} schreibt höchstens einmal pro Woche an {email}, wenn es neue Stellen gibt.",
+      "pending": "{email} ist noch nicht bestätigt. Nutze den Button in der E-Mail von {company}.",
+      "confirmed": "Abo bestätigt.",
+      "saved": "Einstellungen gespeichert.",
+      "chooseHint": "Wähl nichts aus, um von jeder neuen Stelle zu erfahren.",
+      "departments": "Abteilungen",
+      "locations": "Standorte",
+      "save": "Einstellungen speichern",
+      "unsubscribeHint": "Wenn du dich abmeldest, enden die Benachrichtigungen sofort und deine Adresse wird daraus gelöscht.",
+      "unsubscribe": "Abmelden",
+      "openBoard": "Offene Stellen ansehen",
+      "goneTitle": "Du bist abgemeldet",
+      "goneBody": "An diese Adresse werden keine Job-Benachrichtigungen mehr gesendet.",
+      "invalidTitle": "Dieser Link ist nicht aktiv",
+      "invalidBody": "Dahinter steckt keine Benachrichtigung. Du kannst dich auf der Karriereseite erneut anmelden."
     }
   },
   "ui": {
@@ -14526,6 +14556,39 @@
         "attention": "Brauchte Aufmerksamkeit",
         "recovered": "Funktioniert wieder"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Job-Benachrichtigungen erhalten",
+        "body": "Eine E-Mail pro Woche, wenn es neue Stellen gibt. Sonst nichts.",
+        "email": "E-Mail",
+        "submit": "Abonnieren",
+        "sending": "Wird gesendet…",
+        "choose": "Abteilungen oder Standorte wählen",
+        "chooseHint": "Wähl nichts aus, um von jeder neuen Stelle zu erfahren.",
+        "departments": "Abteilungen",
+        "locations": "Standorte",
+        "sent": "Sieh in dein Postfach. Wenn diese Adresse Benachrichtigungen erhalten kann, haben wir ihr eine E-Mail geschickt.",
+        "privacy": "Wir speichern deine E-Mail-Adresse, deine Auswahl und deine Sprache nur für diese Benachrichtigungen. Du kannst dich jederzeit abmelden, dann werden sie gelöscht.",
+        "privacyLink": "Datenschutzerklärung",
+        "inactive": "Vorschau: Dieses Formular ist hier inaktiv.",
+        "errors": {
+          "invalid": "Gib eine gültige E-Mail-Adresse ein.",
+          "captcha": "Schließ die Überprüfung ab und versuch es noch einmal.",
+          "busy": "Zu viele Anfragen. Versuch es später noch einmal.",
+          "unavailable": "Job-Benachrichtigungen sind gerade nicht verfügbar.",
+          "offline": "Senden fehlgeschlagen. Prüf deine Verbindung und versuch es noch einmal."
+        }
+      },
+      "settings": {
+        "title": "Job-Benachrichtigungen",
+        "description": "Besucher deiner Karriereseite können nach Bestätigung ihrer Adresse eine wöchentliche E-Mail zu neuen Stellen erhalten.",
+        "subscribers": "{count, plural, one {# bestätigter Abonnent.} other {# bestätigte Abonnenten.}}",
+        "needsEmail": "Richte zuerst einen E-Mail-Anbieter ein. Bis dahin wird das Formular nicht angezeigt.",
+        "enabled": "Job-Benachrichtigungen sind aktiv.",
+        "disabled": "Job-Benachrichtigungen sind aus. Es wird keine gesendet.",
+        "updateFailed": "Speichern fehlgeschlagen. Versuch es noch einmal."
+      }
     }
   },
   "labels": {
@@ -16202,7 +16265,9 @@
         "interviewReminder": "Gesprächserinnerung",
         "interviewLinkReady": "Gesprächslink verfügbar",
         "interviewTimesNeeded": "Neue Termine nötig",
-        "offerRequestAnswered": "Antwort zu einem Angebot"
+        "offerRequestAnswered": "Antwort zu einem Angebot",
+        "jobAlertConfirm": "Bestätigung der Job-Benachrichtigungen",
+        "jobAlertDigest": "Job-Benachrichtigung"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
