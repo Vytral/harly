@@ -22,6 +22,7 @@ const READERS: Record<string, string> = {
   "features/candidates/retention.ts": "deletes rows, returns nothing",
   "features/evaluations/reviews.ts": "writes reviews; refuses a member who cannot read the criteria",
   "features/evaluations/run-estimate.ts": "criterion text is only measured; returns counts",
+  "features/evaluations/api-view.ts": "REST evaluation: blind feedback, private criteria by the member and the key's jobs:read",
   "features/evaluations/compare/data.ts": "applies scope, blind feedback, private criteria and masking itself; team only",
   "features/evaluations/merge-material.ts": "copies an evaluation into its own history; returns a count",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
@@ -75,6 +76,9 @@ const REACHABLE = new Set([
   "features/evaluations/shareable-text.ts",
   // The portal export reads through the lifecycle registry.
   "features/candidates/lifecycle/evaluations.ts",
+  // REST reads of one application's evaluation, as its screen shows it to the key's creator.
+  "features/evaluations/api-view.ts",
+  "features/evaluations/view.ts",
   // The REST criteria routes, for secret keys with access to the job.
   "features/evaluations/criteria.ts",
   "features/evaluations/published-criteria.ts",

@@ -597,5 +597,18 @@ data. See [Webhooks](/developers/webhooks) for signatures, retries and replays.
 The same list is available from \`GET /api/v1/webhooks/events\`.
 
 ${sections.join("\n\n")}
+
+## Not offered
+
+| Event | Why |
+| --- | --- |
+| \`hiring_decision.recorded\` | A recorded outcome can name a rejection the candidate has not been told about. |
+| \`interview_invitation.revoked\` | The reason an invitation was withdrawn can name the same. |
+| \`candidate.note_added\` | Team notes are the team's own work. Automations can start on it. |
+| \`bulk_operation.finished\` | Progress of an action inside Harly; each record it changes sends its own event. |
+| \`webhook_endpoint.paused\` | It is about your endpoints; the team is told in Harly. |
+
+Some events are delivered by a background job and can arrive a few minutes after
+the fact: a completed document request, a candidate message and task events.
 `;
 }

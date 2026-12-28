@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   enqueue: vi.fn(),
   process: vi.fn(),
   notifyPrivacyRequest: vi.fn(),
+  persist: vi.fn(),
+  webhook: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -20,6 +22,14 @@ vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => [column, value],
   inArray: vi.fn(),
   isNull: (column: unknown) => ["isNull", column],
+}));
+vi.mock("@/server/events/emit", () => ({
+  persistDomainEvent: mocks.persist,
+  publishPersistedDomainEvents: vi.fn(async () => undefined),
+}));
+vi.mock("@/server/webhooks/emit", () => ({
+  emitWebhookEvent: mocks.webhook,
+  webhookOptionsAfterPersist: () => ({}),
 }));
 vi.mock("@harly/db", () => ({
   candidates: {
@@ -31,6 +41,9 @@ vi.mock("@harly/db", () => ({
     deletedAt: "candidate.deletedAt",
   },
   db: {
+    async transaction(work: (tx: unknown) => unknown) {
+      return work(this);
+    },
     select: () => {
       const chain: Record<string, unknown> = {};
       chain.from = () => chain;
@@ -71,7 +84,11 @@ vi.mock("@/lib/email/outbox-processor", () => ({
 }));
 vi.mock("@/server/notify/inbox", () => ({ notifyPrivacyRequest: mocks.notifyPrivacyRequest }));
 
-import { requestPortalErasureAction, updatePortalEmailPreferenceAction } from "./profile-actions";
+import {
+  requestPortalErasureAction,
+  updatePortalEmailPreferenceAction,
+  updatePortalProfileAction,
+} from "./profile-actions";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -137,6 +154,38 @@ describe("updatePortalEmailPreferenceAction", () => {
       updatePortalEmailPreferenceAction({ preferredEmailLocale: "es" }),
     ).resolves.toEqual({ ok: false, error: "Unauthorized." });
     expect(mocks.set).not.toHaveBeenCalled();
+  });
+});
+
+describe("updatePortalProfileAction", () => {
+  const profile = {
+    firstName: "Casey",
+    lastName: "Doe",
+    phone: null,
+    location: null,
+    linkedinUrl: null,
+    githubUrl: null,
+    websiteUrl: null,
+    headline: null,
+  };
+
+  it("announces one candidate.updated for one save", async () => {
+    mocks.persist.mockResolvedValue({ eventId: "event-1", payload: { candidate: { id: SESSION.candidateId } } });
+    await expect(updatePortalProfileAction(profile as never)).resolves.toEqual({ ok: true });
+    expect(mocks.webhook).toHaveBeenCalledTimes(1);
+    expect(mocks.webhook).toHaveBeenCalledWith(
+      SESSION.workspaceId,
+      "candidate.updated",
+      { candidate: { id: SESSION.candidateId } },
+      { quiet: true },
+    );
+  });
+
+  it("announces nothing when nobody was saved", async () => {
+    mocks.returning.mockResolvedValue([]);
+    await expect(updatePortalProfileAction(profile as never)).resolves.toMatchObject({ ok: false });
+    expect(mocks.persist).not.toHaveBeenCalled();
+    expect(mocks.webhook).not.toHaveBeenCalled();
   });
 });
 

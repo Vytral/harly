@@ -111,7 +111,7 @@ export const NOTIFICATION_KINDS = {
       "webhook.received",
       "criteria.published",
     ],
-    planned: ["feedback_all_submitted"],
+    planned: ["candidate.merged", "candidate.talent_consent_changed", "feedback_all_submitted"],
   }),
   "interview.invite": kind({
     category: "interviews",
@@ -177,7 +177,7 @@ export const NOTIFICATION_KINDS = {
       "candidate.resume_updated",
       "candidate.request",
     ],
-    planned: [
+    planned: ["candidate.message_received", "candidate.request_created", "candidate.request_decided", 
       "candidate_review_requested",
     ],
   }),
@@ -195,6 +195,7 @@ export const NOTIFICATION_KINDS = {
       "automation.approval_requested",
       "automation.approval_expiring",
     ],
+    planned: ["job.approval_decided", "offer.approval_decided"],
   }),
   documents_offers: kind({
     category: "documents_offers",
@@ -216,6 +217,7 @@ export const NOTIFICATION_KINDS = {
       "document.signature_changed",
       "document.signature_voided",
     ],
+    planned: ["document_request.completed"],
   }),
   system: kind({
     category: "delivery_privacy",
@@ -232,13 +234,14 @@ export const NOTIFICATION_KINDS = {
       "automation.failing",
     ],
     inAppLocked: true,
+    planned: ["automation.paused", "automation.run_failed", "email.delivery_failed", "integration.state_changed"],
   }),
   /** The result of something one person started. */
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
     types: ["bulk.completed", "bulk.stopped", "import.finished", "automation.needs_reconciliation"],
-    planned: [
+    planned: ["import.completed", "import.undone", 
       "evaluation_run_finished",
       "import.ready_to_review",
     ],
