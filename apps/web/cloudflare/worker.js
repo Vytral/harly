@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { supportedEmailLocales } from "@harly/config/email-locale";
 import { withDatabaseScope } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 import releasePackage from "../../../package.json" with { type: "json" };
 import openNext from "../.open-next/worker.js";
 import { seedSchedules } from "./jobs.js";
@@ -86,14 +87,15 @@ const worker = {
         headers: { "Cache-Control": "no-store" },
       });
     }
-    // Track OpenNext's after() and cache work before disposing request-owned
-    // connections. Run handlers with the Worker runtime's actual bindings.
-    const pending = [];
+    // OpenNext's after() and cache work is kept like any other background work:
+    // the request's connections close once it settles, or at the scope's limit.
+    // Run handlers with the Worker runtime's actual bindings.
+    let inScope;
     const nextContext = {
       props: ctx.props,
       passThroughOnException: ctx.passThroughOnException.bind(ctx),
       waitUntil(promise) {
-        pending.push(Promise.resolve(promise));
+        inScope(keepAlive, Promise.resolve(promise));
         ctx.waitUntil(promise);
       },
     };
@@ -104,6 +106,7 @@ const worker = {
       rejectResponse = reject;
     });
     const lifetime = withDatabaseScope(env.DATABASE_URL, async () => {
+      inScope = AsyncLocalStorage.snapshot();
       try {
         const catalogs = await getCatalogs(request, env.ASSETS);
         const readFont = () => getFont(request, env.ASSETS);
@@ -127,12 +130,6 @@ const worker = {
         }
       } catch (error) {
         rejectResponse(error);
-      } finally {
-        for (let index = 0; index < pending.length;) {
-          const batch = pending.slice(index);
-          index += batch.length;
-          await Promise.allSettled(batch);
-        }
       }
     }).catch(rejectResponse);
     ctx.waitUntil(lifetime);
