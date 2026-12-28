@@ -467,6 +467,51 @@ provider again, and writes the decision to the audit log.
   reports it.
 </Warning>
 
+## Alerts
+
+When runs keep failing, owners, admins and the member the automation runs as get one
+notice. "Keep failing" means as many failures in a row as the automation's limit
+(five unless changed), whatever step failed. The next notice can only follow a run
+that succeeded. Harly does not pause the automation for this.
+
+A run whose outcome is [unknown](#unknown-outcomes) is announced once to the member it
+runs as. Notices follow each person's notification preferences and quiet hours and
+name the automation, never a candidate.
+
+## Approvals
+
+Everyone listed on an approval step is told when a run waits for them, and reminded
+four hours before it expires if they have not decided. They decide under
+`/dashboard/approvals` and do **not** need permission to manage automations. They do
+need to be an active member and to be able to open the record the run is about.
+They see the automation's name, the event, the candidate's name and the deadline.
+
+If nobody listed can decide, because they left or their role no longer reaches the
+record, the people who manage automations are told so they can choose others.
+
+## Who an automation runs as
+
+Steps run with the permissions and role scope of one member, normally whoever created
+the automation. The list shows who, and warns when that member has left, is suspended
+or can no longer do one of the steps.
+
+**Change** hands it to another member. It is refused unless that member can do every
+step, you can too, and your role reaches at least what theirs does: a member limited
+to some departments or regions can only hand it to somebody with the same limits.
+Runs that already started keep the previous member. The change is recorded in the
+audit log.
+
+Publishing a change to an automation that runs as somebody else needs one of the
+author, the approver or the publisher to be able to do what its steps do.
+
+## Limits
+
+**Advanced: limits** in the builder sets how many runs and outside calls an automation
+may make per minute, after how many failures in a row it pauses new runs, and for how
+long. The workspace limits still apply on top. Loosening a limit turns a published
+automation back into a draft until it is approved and published again, and is
+recorded in the audit log.
+
 ## Delayed rejection emails
 
 While a rejection email is [held back](/product/candidates-and-pipeline), steps

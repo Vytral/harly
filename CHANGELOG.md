@@ -15,6 +15,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Automations tell you when they need somebody.** One notice when runs keep failing, one for a run whose outcome is unknown, and notices to approvers when a step waits for them and before it expires.
+- **Approvers no longer need permission to manage automations.** Anyone listed on an approval step who can open the record decides it under `/dashboard/approvals`.
+- **Change who an automation runs as,** with a warning when that member has left, is suspended or can no longer do its steps. Also in MCP (`automations_transfer_owner`).
+- The limits of each automation can be edited in the builder under **Advanced**.
 - **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
 - **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
 - **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
@@ -111,6 +115,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Publishing a change to an automation that runs as another member is refused unless the author, the approver or the publisher can do what its steps do. Before, the change took that member's permissions whoever wrote it.
+- A suspended member, or one whose role cannot open the record, can no longer decide an approval.
 - **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
 - The dashboard appears without waiting for counts and notifications, and they never hold up a page.
 - Events skipped because automations were paused or had not started listening are recorded with their reason.
@@ -170,6 +176,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Two people approving the same step at once no longer lose one of the votes, and the first of several required approvals is no longer answered with an error.
 - Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
 - Messages, save bars and bulk action bars no longer cover the navigation on phones.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
