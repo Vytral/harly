@@ -47,7 +47,7 @@ describe("the messages sent to the browser", () => {
   });
 
   it("sees a namespace however it is written, and says when it cannot", () => {
-    const module = readModule(
+    const found = readModule(
       "Example.tsx",
       `"use client";
       import { useTranslations as useWords } from "next-intl";
@@ -64,8 +64,8 @@ describe("the messages sent to the browser", () => {
         return import("./Later");
       }`,
     );
-    expect(module.imports).toEqual(["next-intl", "./Later"]);
-    expect(module.namespaces).toEqual(["features.zero", "features.one", "features.two", "features.three"]);
-    expect(module.problems).toHaveLength(2);
+    expect(found.imports).toEqual(["next-intl", "./Later"]);
+    expect(found.namespaces).toEqual(["features.zero", "features.one", "features.two", "features.three"]);
+    expect(found.problems).toHaveLength(2);
   });
 });

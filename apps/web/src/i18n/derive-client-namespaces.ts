@@ -52,7 +52,7 @@ export function readModule(file: string, text = readFileSync(file, "utf8")): Mod
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       const bindings = clause?.namedBindings && ts.isNamedImports(clause.namedBindings) ? clause.namedBindings.elements : null;
-      const typeOnly = clause?.isTypeOnly || (!!bindings && !clause.name && bindings.length > 0 && bindings.every((b) => b.isTypeOnly));
+      const typeOnly = clause?.isTypeOnly || (!!bindings && !clause?.name && bindings.length > 0 && bindings.every((b) => b.isTypeOnly));
       if (!typeOnly) found.imports.push(node.moduleSpecifier.text);
       if (node.moduleSpecifier.text === "next-intl") {
         for (const binding of bindings ?? []) {

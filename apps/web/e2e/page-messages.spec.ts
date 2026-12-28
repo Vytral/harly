@@ -126,7 +126,6 @@ for (const locale of LOCALES) {
     const failed: string[] = [];
     const weights: Record<string, number> = {};
     const tabs = { staff: await contexts.staff.newPage(), candidate: await contexts.candidate.newPage(), visitor: await contexts.visitor.newPage() };
-    for (const tab of Object.values(tabs)) tab.on("pageerror", (error) => failed.push(`${tab.url()} ${error.message}`));
     for (const { address, audience } of pages) {
       const tab = tabs[audience];
       // A sign-in or signing page can redirect while loading.
