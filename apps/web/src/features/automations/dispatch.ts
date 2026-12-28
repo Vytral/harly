@@ -40,6 +40,7 @@ import { targetFromTrigger } from "./catalog/support/runtime";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("automations");
 
@@ -78,18 +79,18 @@ function scheduleWorkflowRun(
   database: typeof db = db,
 ) {
   const task = () => {
-    void (
+    keepAlive((
       engineVersion === 2
         ? runWorkflowV2(runId, { database })
         : runWorkflow(runId)
     ).catch((error) => {
       log.error(error, "[automations] runWorkflow failed", meta);
-    });
+    }), "automation run");
   };
   try {
     after(task);
   } catch {
-    void task();
+    keepAlive(task(), "automation run");
   }
 }
 
@@ -171,6 +172,18 @@ export async function dispatchWorkflowEvent(
     );
   }
 
+  // Paused for the whole workspace: what happens meanwhile is not kept to run
+  // later, all at once. A pause that arrives after this check leaves a run
+  // waiting, which resuming closes. Asked before the workflows are read: a
+  // resume in between then shows in when they started listening.
+  let paused: boolean;
+  try {
+    paused = !(await workspaceAutomationsEnabled(workspaceId, database));
+  } catch (error) {
+    log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
+    return false;
+  }
+
   let workflows: Array<
     RunnableWorkflow & {
       publishedVersionId: string | null;
@@ -238,17 +251,6 @@ export async function dispatchWorkflowEvent(
   }
   if (tooEarly.length > 0) await logBeforeActivation(database, workspaceId, triggerEvent, data, tooEarly, options.sourceEventId);
   if (workflows.length === 0) return true;
-
-  // Paused for the whole workspace: what happens meanwhile is not kept to run
-  // later, all at once. A pause that arrives after this check leaves a run
-  // waiting, which resuming closes.
-  let paused: boolean;
-  try {
-    paused = !(await workspaceAutomationsEnabled(workspaceId, database));
-  } catch (error) {
-    log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
-    return false;
-  }
 
   const skips: TriggerSkip[] = [];
   const target = targetFromTrigger(data);

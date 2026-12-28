@@ -25,6 +25,7 @@ import {
   legacyMailFingerprint,
 } from "@/lib/mail/canonical";
 import { htmlToPlainText } from "@/lib/mail/html-text";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("inbound-email");
 
@@ -363,7 +364,7 @@ export async function processInboundEmail(
 
   // A notification failure must never make a verified provider retry the
   // inbound message. The reply is already durable at this point.
-  void notifyInboundEmail({
+  keepAlive(notifyInboundEmail({
     workspaceId,
     jobId: target?.jobId ?? null,
     candidateId,
@@ -371,7 +372,7 @@ export async function processInboundEmail(
     subject: email.subject,
     messageId,
     threadId: inserted.threadId,
-  });
+  }), "notifyInboundEmail");
 
   const { revalidatePath } = await import("next/cache");
   if (candidateId) revalidatePath(`/dashboard/candidates/${candidateId}`);

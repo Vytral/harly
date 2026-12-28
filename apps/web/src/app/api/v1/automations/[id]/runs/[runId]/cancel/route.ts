@@ -1,9 +1,10 @@
-import { apiError, withApi } from "@/server/api/respond";
-import { AUTOMATIONS_API_GONE_MESSAGE } from "@/features/automations/status";
+import { cancelRunForApi } from "@/features/automations/api";
+import { buildRouteHandler } from "@/server/api/contracts";
+import { cancelAutomationRunContract } from "@/server/api/contracts/automations";
+import { apiOk, withApi } from "@/server/api/respond";
 
 export const runtime = "nodejs";
 
-/** The public Automations HTTP API is withdrawn: answer 410 in the standard error envelope. */
-const gone = withApi(async () => apiError("gone", AUTOMATIONS_API_GONE_MESSAGE));
-
-export const POST = gone;
+export const POST = withApi(
+  buildRouteHandler(cancelAutomationRunContract, async ({ params, auth }) => apiOk(await cancelRunForApi(auth.access, params.id!, params.runId!))),
+);

@@ -99,6 +99,7 @@ import {
   mailMessages,
   offers,
   organization,
+  talentConsents,
   user,
   workspaceSettings,
 } from "@harly/db";
@@ -426,6 +427,24 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
     await db.update(jobAlertSubscriptions).set({ confirmedAt: new Date() }).where(eq(jobAlertSubscriptions.id, alert!.id));
     await queue("job.alert.digest", { ...subscriber, jobIds: [world.ids.job] });
 
+    // Consent to be kept in mind, with its confirmation and reminder.
+    const [consent] = await db
+      .insert(talentConsents)
+      .values({
+        workspaceId: world.workspaceId,
+        candidateId: world.ids.candidate,
+        purpose: "talent_pool",
+        textVersion: "1",
+        textHash: "h",
+        locale: "en",
+        source: "portal",
+        expiresAt: new Date(Date.now() + 10 * 86_400_000),
+      })
+      .returning({ id: talentConsents.id });
+    const agreed = { candidateId: world.ids.candidate, consentId: consent!.id, recipientEmail: world.email };
+    await queue("talent.consent.confirmed", agreed);
+    await queue("talent.consent.reminder", agreed);
+
     // Last: it closes the application.
     await transition(world, {
       kind: "reject",
@@ -433,6 +452,12 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
     });
     await moveNotice(world, new Date(Date.now() - 10_000));
     await processEmailOutbox({ workspaceId: world.workspaceId });
+    // The survey is only ever asked about an outcome the candidate can see.
+    await db
+      .update(workspaceSettings)
+      .set({ candidateSurveyEnabled: true })
+      .where(eq(workspaceSettings.organizationId, world.workspaceId));
+    await queue("survey.invitation", { applicationId: world.ids.application, candidateId: world.ids.candidate, recipientEmail: world.email });
     await settle();
 
     const rows = await db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, world.workspaceId));

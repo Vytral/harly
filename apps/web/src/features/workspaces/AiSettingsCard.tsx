@@ -608,7 +608,6 @@ export function AiSettingsForm({
     <DrawerLayout
       title={t("configureTitle")}
       description={t("configureDescription")}
-      surface="page"
     >
       {/* autoComplete="off" + masked text inputs (no password field) keep
           browsers and password managers from filling a saved login in here. */}

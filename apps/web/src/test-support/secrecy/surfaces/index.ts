@@ -1,4 +1,5 @@
 import { candidateLinkSurfaces } from "./candidate-links";
+import { surveySurface } from "./survey";
 import { offerRequestSurface } from "./offer-requests";
 import { applyAgainSurfaces, portalActionSurfaces } from "./portal-actions";
 import { portalMessageSurfaces } from "./portal-messages";
@@ -19,6 +20,7 @@ export const surfaces = [
   ...portalMessageSurfaces,
   ...portalActionSurfaces,
   ...candidateLinkSurfaces,
+  surveySurface,
   ...selfServiceSurfaces,
   ...applyAgainSurfaces,
   // Booking adds an interview the surfaces above would count, and withdrawing

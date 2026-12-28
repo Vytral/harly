@@ -9,6 +9,7 @@ import { getWorkspaceTimeZone } from "@/features/reports/canonical";
 import { resolveWindow } from "@/features/reports/window";
 import { normalizeReportRange } from "@/features/reports/ranges";
 import { ReportsDashboard } from "@/features/reports/ReportsDashboard";
+import { SurveyReportCard } from "@/features/survey/SurveyReportCard";
 import {
   getRolePermissions,
   getRolePolicy,
@@ -61,5 +62,10 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     ),
   ]);
 
-  return <ReportsDashboard data={data} diversity={diversity} canViewCandidates={permissions.includes("candidates:view")} canViewJobs={permissions.includes("jobs:view")} />;
+  return (
+    <div className="space-y-5">
+      <ReportsDashboard data={data} diversity={diversity} canViewCandidates={permissions.includes("candidates:view")} canViewJobs={permissions.includes("jobs:view")} />
+      <SurveyReportCard workspaceId={workspaceId} />
+    </div>
+  );
 }

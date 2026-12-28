@@ -184,6 +184,19 @@ withheld. The numbers come from the optional questions candidates answer under
 [voluntary self-identification](/product/jobs#voluntary-self-identification-and-notices);
 the report also says how many applicants answered at all.
 
+### Candidate survey
+
+With the [candidate survey](/security/privacy#candidate-survey) on, **Reports**
+shows the average rating and whether candidates knew where they stood, by month
+and by job, plus comments in random order without dates. A month appears once it
+is over, and only answers that form a group of at least five are counted: a
+job's month with five, and the rest of a month together when they reach five.
+Comments are shown only for the whole workspace. Like the rest of Reports, it
+needs `reports:read` and a role that is not limited to specific jobs.
+
+`GET /api/v1/candidate-survey/summary` returns the same figures to a secret key
+with `activity:read`, with optional `jobId` and `from=YYYY-MM` filters.
+
 ## Export and API
 
 For custom analysis or dashboards outside Harly, use the API:

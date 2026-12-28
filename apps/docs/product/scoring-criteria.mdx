@@ -164,6 +164,30 @@ English, Spanish, German, French, Dutch and Portuguese. It is a word list: it
 misses things, it can flag harmless wording, it never blocks, and it is not legal
 advice.
 
+## Compare candidates and record a decision
+
+Select two to four people in a job's pipeline list and choose **Compare**, or
+open **Compare and record a decision** from a candidate's Evaluation tab. The
+table has a row per criterion and a column per person, in the order you picked
+them. Each cell keeps the automatic verdict, with its evidence, apart from your
+interviewers' ratings, and marks ratings two or more points apart. Scores show
+their evidence coverage. Harly adds no total, ranks nobody and suggests no one
+to reject.
+
+- People scored on different criteria versions are flagged, and a criterion
+  whose wording changed has a row for each wording.
+- Blind feedback applies: until you send your own feedback you see no score,
+  verdict or other person's rating, and you cannot decide.
+- Private criteria need permission to view jobs. With resume anonymization on,
+  columns are numbered instead of named.
+
+**Record decision** writes down Advance, Hold, Do not proceed or Hire, why, and
+what was on screen for that person. Do not proceed also needs a rejection
+reason. It needs the `candidates:move` permission (and `candidates:reject` for
+Do not proceed). Recording moves nobody and sends nothing. Entries cannot be
+edited or removed: to correct one, add another. If something changed while you
+had the page open, Harly asks you to look again before saving.
+
 ## Permissions, API and MCP
 
 Viewing criteria needs access to the job (`jobs:view`); editing, publishing and

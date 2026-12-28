@@ -50,4 +50,32 @@ export const withdrawSurface = defineSurface({
   },
 });
 
-export const selfServiceSurfaces: Surface[] = [replaceResumeSurface];
+/** Offered where the workspace tells candidates about AI, whatever was decided. */
+export const humanReviewSurface = defineSurface({
+  name: "ask for a person to review",
+  covers: { actions: ["portal/self-service-actions#requestHumanReviewAction"] },
+  reveals: "never",
+  acts: true,
+  observe: async (world) => {
+    const { db, workspaceSettings } = await import("@harly/db");
+    const careerPageConfig = {
+      compliance: { notices: { aiInHiring: { enabled: true, text: "Software helps us read applications.", placement: "both" } } },
+    };
+    await db
+      .insert(workspaceSettings)
+      .values({ organizationId: world.workspaceId, careerPageConfig })
+      .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { careerPageConfig } });
+    const { loadReviewPanel } = await import("@/features/portal/human-review");
+    const { requestHumanReviewAction } = await import("@/features/portal/self-service-actions");
+    const principal = { workspaceId: world.workspaceId, candidateId: world.ids.candidate };
+    const panel = async () => {
+      const found = await loadReviewPanel(principal, world.ids.application);
+      return found && { ...found, requestedAt: Boolean(found.requestedAt) };
+    };
+    const before = await panel();
+    const answer = await requestHumanReviewAction({ applicationId: world.ids.application, message: "Please look again." });
+    return { before, answer, after: await panel() };
+  },
+});
+
+export const selfServiceSurfaces: Surface[] = [replaceResumeSurface, humanReviewSurface];

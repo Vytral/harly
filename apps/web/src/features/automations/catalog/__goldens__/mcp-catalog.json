@@ -75,6 +75,10 @@
         "values": "true or false, with eq."
       },
       {
+        "field": "application.hasOpenInvitation",
+        "values": "true or false, with eq. An unanswered invitation to book."
+      },
+      {
         "field": "candidate.preferredEmailLocale",
         "values": "en, es, de, fr, nl-NL or pt-BR."
       },
@@ -652,6 +656,10 @@
       {
         "field": "application.hasUpcomingInterview",
         "values": "true or false, with eq."
+      },
+      {
+        "field": "application.hasOpenInvitation",
+        "values": "true or false, with eq. An unanswered invitation to book."
       },
       {
         "field": "candidate.preferredEmailLocale",

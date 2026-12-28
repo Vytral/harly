@@ -52,7 +52,7 @@ describe("events that nothing emits yet", () => {
       expect(isWebhookEvent(name), name).toBe(false);
       expect(WEBHOOK_EVENT_LABELS, name).not.toHaveProperty([name]);
     }
-    expect(WEBHOOK_EVENTS).toHaveLength(40);
+    expect(WEBHOOK_EVENTS).toHaveLength(44);
   });
 
   it("classifies every domain event as listed, later or never", () => {

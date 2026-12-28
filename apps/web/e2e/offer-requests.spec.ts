@@ -11,11 +11,12 @@ import {
   workspaceSettings,
 } from "@harly/db";
 
-import { E2E_BASE_URL, E2E_DATABASE_URL, FIXTURE, STAGE_IDS } from "./constants";
+import { E2E_BASE_URL, E2E_DATABASE_URL, FIXTURE } from "./constants";
+import { closeJob, createOwnJob } from "./db";
 import { expect, test, type Page } from "./test-fixtures";
 
 /** A signed-in candidate with an offer out that has no electronic signature. */
-async function candidateWithOffer() {
+async function candidateWithOffer(jobId: string, stageId: string) {
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
   try {
     await db
@@ -36,8 +37,8 @@ async function candidateWithOffer() {
       .values({
         workspaceId: FIXTURE.workspaceId,
         candidateId: candidate!.id,
-        jobId: FIXTURE.jobId,
-        currentStageId: STAGE_IDS[3],
+        jobId,
+        currentStageId: stageId,
         status: "active",
       })
       .returning({ id: applications.id });
@@ -47,7 +48,7 @@ async function candidateWithOffer() {
         workspaceId: FIXTURE.workspaceId,
         applicationId: application!.id,
         candidateId: candidate!.id,
-        jobId: FIXTURE.jobId,
+        jobId,
         status: "sent",
         title: "Product Engineer",
         sentAt: new Date(),
@@ -90,7 +91,9 @@ const fitsTheScreen = (page: Page) =>
 
 test("a candidate asks for more time and to accept, and the team answers", async ({ browser, page }, testInfo) => {
   test.setTimeout(240_000);
-  const { candidateId, applicationId, offerId, token } = await candidateWithOffer();
+  // Confirming the acceptance hires, and hiring closes the job.
+  const job = await createOwnJob("offer-requests");
+  const { candidateId, applicationId, offerId, token } = await candidateWithOffer(job.jobId, job.stageIds[3]!);
 
   const candidateContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -152,4 +155,5 @@ test("a candidate asks for more time and to accept, and the team answers", async
   await candidate.screenshot({ path: testInfo.outputPath("portal-accepted.png"), fullPage: true });
 
   await candidateContext.close();
+  await closeJob(job.jobId);
 });

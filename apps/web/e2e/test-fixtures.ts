@@ -13,4 +13,17 @@ export const test = base.extend({
       "x-forwarded-for": `198.18.${hash[0]}.${hash[1]}`,
     });
   },
+  page: async ({ page }, runWithPage) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      const response = await goto(url, options);
+      // React swaps streamed sections in after `load`. Until it has, a section
+      // is also in a hidden copy, and a locator finds every field twice.
+      if (options?.waitUntil !== "commit") {
+        await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'));
+      }
+      return response;
+    };
+    await runWithPage(page);
+  },
 });

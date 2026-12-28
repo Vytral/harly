@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -114,6 +115,29 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       <UnsavedChangesDialog {...discardDialogProps} />
     </UnsavedChangesContext.Provider>
   );
+}
+
+/**
+ * Collects the unsaved state of what it wraps, for a surface that asks before
+ * it closes itself (a side panel). Programmatic exits still ask the page.
+ */
+export function DirtyScope({ onDirtyChange, children }: { onDirtyChange(dirty: boolean): void; children: ReactNode }) {
+  const parent = useContext(UnsavedChangesContext);
+  const ids = useRef(new Set<string>());
+  const register = useCallback(
+    (id: string, dirty: boolean) => {
+      if (dirty) ids.current.add(id);
+      else ids.current.delete(id);
+      onDirtyChange(ids.current.size > 0);
+    },
+    [onDirtyChange],
+  );
+  const confirmDiscard = parent?.confirmDiscard;
+  const value = useMemo(
+    () => ({ register, confirmDiscard: confirmDiscard ?? (() => Promise.resolve(true)) }),
+    [register, confirmDiscard],
+  );
+  return <UnsavedChangesContext.Provider value={value}>{children}</UnsavedChangesContext.Provider>;
 }
 
 /** For editors that are not a `FormSection`. Needs the provider. */
