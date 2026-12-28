@@ -25,13 +25,7 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   JobStageEmailRule,
@@ -122,24 +116,17 @@ export function StageEditor({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-xl"
-        onEscapeKeyDown={(event) => {
-          // Escape inside an unsaved stage name reverts the name (in the row),
-          // it must not close the editor and lose the other stages' context.
-          const target = event.target;
-          if (target instanceof HTMLElement && target.closest("[data-name-editing='true']")) {
-            event.preventDefault();
-          }
-        }}
-      >
-        <SheetHeader className="border-b border-hairline px-5 py-4 text-left">
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription>{t("description", { jobTitle })}</SheetDescription>
-        </SheetHeader>
-
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+    <>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("title")}
+      description={t("description", { jobTitle })}
+      size="lg"
+      // Escape inside a stage name being edited reverts the name, in the row.
+      keepOnEscape={(target) => target instanceof HTMLElement && Boolean(target.closest("[data-name-editing='true']"))}
+    >
+        <div className="space-y-6">
           <p className="sr-only" role="status" aria-live="polite">
             {state.announcement}
           </p>
@@ -294,7 +281,7 @@ export function StageEditor({
             </StageEmailRulesContext.Provider>
           ) : null}
         </div>
-      </SheetContent>
+    </SidePanel>
 
       <ArchiveStageDialog
         stage={archiveStage}
@@ -320,6 +307,6 @@ export function StageEditor({
           if (removed) setDeleteId(null);
         }}
       />
-    </Sheet>
+    </>
   );
 }

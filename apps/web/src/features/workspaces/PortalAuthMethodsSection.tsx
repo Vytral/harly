@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { useConfirm } from "@/components/ui/confirm-dialog";
+
 import { savePortalAuthMethodsAction } from "@/features/workspaces/portal-settings-actions";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -50,10 +52,11 @@ export function PortalAuthMethodsSection({
   const t = useTranslations("features.workspaces.portalAuthMethodsSection");
   const tAuth = useTranslations("labels.portal.authMethods");
   const router = useRouter();
+  const confirm = useConfirm();
   const [state, setState] = useState(config);
   const [pending, start] = useSafeToggle();
 
-  function toggle(key: PortalMethodKey, value: boolean) {
+  async function toggle(key: PortalMethodKey, value: boolean) {
     const next = { ...state, [key]: value };
     const verdict = validatePortalAuthConfig(next, requirements);
     if (!verdict.ok) {
@@ -62,12 +65,17 @@ export function PortalAuthMethodsSection({
     }
     const methodTitle = t(`methods.${key}.title`);
     if (!value && hasDisableWarning(key)) {
-      const ok = window.confirm(
-        t("confirmDisable", {
-          method: methodTitle,
-          warning: t(`disableWarning.${key}`),
-        }),
-      );
+      // One message holds the question and what turning it off means.
+      const [title, ...warning] = t("confirmDisable", {
+        method: methodTitle,
+        warning: t(`disableWarning.${key}`),
+      }).split("\n\n");
+      const ok = await confirm({
+        tone: "warning",
+        title,
+        description: warning.join(" "),
+        confirmLabel: t("disableAction", { method: methodTitle }),
+      });
       if (!ok) return;
     }
     const previous = state;

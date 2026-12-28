@@ -11,11 +11,11 @@ export type SourceMeta = {
   logo: ComponentType<{ className?: string }>;
   /** Vendor name; CSV has a translated one. */
   name?: string;
-  credentials: { key: string; secret: boolean }[];
+  credentials: { key: string; secret: boolean; optional?: boolean }[];
   brings: string[];
   leavesOut: string[];
-  /** The source's API no longer answers this importer. */
-  unavailable?: boolean;
+  /** Built from the source's documentation and not yet run against an account. */
+  beta?: boolean;
 };
 
 const NEVER = ["jobs", "stages", "history", "updates"];
@@ -57,7 +57,19 @@ export const SOURCES: SourceMeta[] = [
     brings: ["contact", "tags", "career"],
     leavesOut: ["resumes", ...NEVER],
   },
-  { key: "greenhouse", logo: GreenhouseLogo, name: "Greenhouse", credentials: [], brings: [], leavesOut: [], unavailable: true },
+  {
+    key: "greenhouse",
+    logo: GreenhouseLogo,
+    name: "Greenhouse",
+    credentials: [
+      { key: "clientId", secret: false },
+      { key: "clientSecret", secret: true },
+      { key: "userId", secret: false, optional: true },
+    ],
+    brings: ["contact", "tags", "career", "resumesOptional"],
+    leavesOut: ["privateCandidates", ...NEVER],
+    beta: true,
+  },
 ];
 
 export const sourceMeta = (key: string | undefined) => SOURCES.find((source) => source.key === key);

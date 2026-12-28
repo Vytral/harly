@@ -6,6 +6,7 @@ import { resolveEmailLocale } from "@harly/config/email-locale";
 import { interviewInvitations, member, notifications } from "@harly/db";
 import { InterviewTimesNeeded, interviewTimesNeededSubject } from "@harly/emails";
 
+import { teamEmailMask } from "@/features/comms/team-mask";
 import { loadTeamMemberEmailLocale } from "@/lib/email/application-email";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 
@@ -74,10 +75,12 @@ export default defineOutboxKind({
       await loadTeamMemberEmailLocale(payload.recipientEmail, database),
     );
     const branding = await getWorkspaceEmailBranding(row.workspaceId);
+    const mask = await teamEmailMask({ workspaceId: row.workspaceId, locale, database });
+    const candidateName = mask ? mask.hidden : payload.candidateName;
     const delivered = await send(
       {
         to: payload.recipientEmail,
-        subject: interviewTimesNeededSubject({ candidateName: payload.candidateName, locale }),
+        subject: interviewTimesNeededSubject({ candidateName, locale }),
         react: createElement(InterviewTimesNeeded, {
           locale,
           reason: payload.reason,
@@ -87,7 +90,7 @@ export default defineOutboxKind({
           hideBranding: branding.hideBranding,
           accentColor: branding.primaryColor ?? undefined,
           socialLinks: branding.socialLinks,
-          candidateName: payload.candidateName,
+          candidateName,
           jobTitle: payload.jobTitle,
           candidateUrl: payload.candidateUrl,
         }),

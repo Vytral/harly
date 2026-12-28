@@ -11,6 +11,7 @@ import { getWorkspaceOutlookConfig, recordOutlookCallFailure } from "@/lib/outlo
 import { getMe, sendMail } from "@/lib/outlook/client";
 import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
 import { createLogger } from "@/lib/logger";
+import { withoutCandidateNames } from "@/server/notify/names";
 
 const log = createLogger("notify-outlook");
 
@@ -77,7 +78,7 @@ export async function notifyOutlookEvent(
 
     const emoji = EVENT_EMOJI[event] ?? "🔔";
     const title = WEBHOOK_EVENT_LABELS[event] ?? event;
-    const detail = describe(event, data);
+    const detail = describe(event, await withoutCandidateNames(workspaceId, data));
 
     const subject = detail ? `${title} , ${detail}` : title;
     // Names come from candidates: never markup.

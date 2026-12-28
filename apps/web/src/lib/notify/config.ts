@@ -8,14 +8,14 @@ import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { isWebhookEvent, type WebhookEvent } from "@/server/webhooks/events";
 
 /**
- * Chat-notification provider config. Slack and Discord both accept a single
- * incoming-webhook URL and a JSON POST , no OAuth, no env vars. The URL is the
- * only secret; we store it encrypted at rest.
+ * Chat-notification provider config. Slack, Discord and Teams each accept a
+ * single webhook URL and a JSON POST , no OAuth, no env vars. The URL is the
+ * only secret; we store it encrypted at rest. A workspace holds one of them.
  */
-export type ChatProviderId = "slack" | "discord";
+export type ChatProviderId = "slack" | "discord" | "teams";
 
 export function isChatProviderId(value: string): value is ChatProviderId {
-  return value === "slack" || value === "discord";
+  return value === "slack" || value === "discord" || value === "teams";
 }
 
 export type WorkspaceChatStatus = {

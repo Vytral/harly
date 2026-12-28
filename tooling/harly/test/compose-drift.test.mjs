@@ -38,7 +38,7 @@ exit 0
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
       HARLY_PROXY_MODE: "local",
-      HARLY_URL: "http://localhost:3999",
+      HARLY_URL: "https://careers.internal.example",
       HARLY_INITIAL_ADMIN_EMAIL: "owner@example.com",
       HARLY_ORGANIZATION: "Drift Test",
       HARLY_RESOURCE_PROFILE: "compact",

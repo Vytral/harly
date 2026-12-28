@@ -16,17 +16,18 @@ export function getInitials(name: string): string {
 }
 
 export function getAvatarColor(name: string): string {
+  // The 700 shades: white initials keep 4.5:1 on every one.
   const colors = [
-    "bg-red-500",
-    "bg-orange-500",
-    "bg-amber-500",
-    "bg-emerald-500",
-    "bg-teal-500",
-    "bg-cyan-500",
-    "bg-blue-500",
-    "bg-violet-500",
-    "bg-purple-500",
-    "bg-pink-500",
+    "bg-red-700",
+    "bg-orange-700",
+    "bg-amber-700",
+    "bg-emerald-700",
+    "bg-teal-700",
+    "bg-cyan-700",
+    "bg-blue-700",
+    "bg-violet-700",
+    "bg-purple-700",
+    "bg-pink-700",
   ];
   let hash = 0;
 
@@ -34,5 +35,5 @@ export function getAvatarColor(name: string): string {
     hash = name.charCodeAt(index) + ((hash << 5) - hash);
   }
 
-  return colors[Math.abs(hash) % colors.length] ?? "bg-stone-500";
+  return colors[Math.abs(hash) % colors.length] ?? "bg-stone-700";
 }

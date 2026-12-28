@@ -10,7 +10,10 @@ export function useReturnFocus() {
   const opener = useRef<HTMLElement | null>(null);
   return {
     remember() {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const active = document.activeElement;
+      // A bottom sheet asks to be focused twice; the second time the opener is
+      // already behind it and only `body` is left to see.
+      if (active instanceof HTMLElement && active !== document.body) opener.current = active;
     },
     restore(event: Event) {
       const element = opener.current;

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "@/i18n/server";
 
 import type { CareerPageConfig } from "./config";
+import { publicJobHtml, type JobHeadings } from "./public-job-html";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import type { Job } from "@harly/db";
 import type { Locale } from "@/i18n/config";
@@ -100,36 +101,67 @@ export async function publicJobMetadata(
   };
 }
 
+const EMPLOYMENT_TYPE: Record<Job["employmentType"], string> = {
+  full_time: "FULL_TIME", part_time: "PART_TIME", contract: "CONTRACTOR", internship: "INTERN",
+};
+
+const SALARY_UNIT: Record<string, string> = { annual: "YEAR", monthly: "MONTH", hourly: "HOUR" };
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+
+function eligibleCountries(value: unknown) {
+  const codes = Array.isArray(value) ? value : [];
+  return codes.flatMap((code) => {
+    const name = typeof code === "string" && /^[A-Z]{2}$/.test(code) ? regionNames.of(code) : undefined;
+    return name ? [{ "@type": "Country", name }] : [];
+  });
+}
+
+/** A logo stored by Harly is a path; search engines need the whole address. */
+function absoluteUrl(value: string | null, base: string) {
+  if (!value) return undefined;
+  return URL.canParse(value, base) ? new URL(value, base).toString() : undefined;
+}
+
 /**
  * schema.org JobPosting for a public job page. `url` is the job's canonical
  * URL (the same one the page declares as canonical and the sitemap lists), and
- * `identifier` is the job's stable id within the hiring workspace.
+ * `identifier` is the job's stable id within the hiring workspace. Null for a
+ * job with no text: a posting without a description is not allowed.
  */
-export function jobPostingJsonLd(workspace: WorkspaceBoardBranding, job: Job, url: string) {
-  const employmentType: Record<Job["employmentType"], string> = {
-    full_time: "FULL_TIME", part_time: "PART_TIME", contract: "CONTRACTOR", internship: "INTERN",
-  };
+export function jobPostingJsonLd(
+  workspace: WorkspaceBoardBranding,
+  job: Job,
+  url: string,
+  headings: JobHeadings = { requirements: "Requirements", benefits: "Benefits" },
+) {
+  const description = publicJobHtml(job, headings);
+  if (!description) return null;
   const posting: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     url,
     identifier: { "@type": "PropertyValue", name: workspace.name, value: job.id },
     title: job.title,
-    description: job.description,
+    description,
     datePosted: (job.publishedAt ?? job.createdAt).toISOString(),
-    employmentType: employmentType[job.employmentType],
-    hiringOrganization: { "@type": "Organization", name: workspace.name, sameAs: workspace.websiteUrl ?? undefined, logo: workspace.logoUrl ?? undefined },
+    employmentType: EMPLOYMENT_TYPE[job.employmentType],
+    hiringOrganization: { "@type": "Organization", name: workspace.name, sameAs: workspace.websiteUrl ?? undefined, logo: absoluteUrl(workspace.logoUrl, url) },
+    // Candidates apply on Harly's own form, one step from the job page.
+    directApply: true,
   };
   if (job.validThrough) posting.validThrough = job.validThrough.toISOString();
   if (job.workplaceType === "remote") {
     posting.jobLocationType = "TELECOMMUTE";
-    const countries = Array.isArray(job.remoteEligibleCountries) ? job.remoteEligibleCountries.filter((value): value is string => typeof value === "string") : [];
-    if (countries.length) posting.applicantLocationRequirements = countries.map((addressCountry) => ({ "@type": "Country", addressCountry }));
+    // None listed means worldwide in Harly, so no country is made up.
+    const countries = eligibleCountries(job.remoteEligibleCountries);
+    if (countries.length) posting.applicantLocationRequirements = countries;
   } else if (job.location || job.jobLocationCountry) {
     posting.jobLocation = { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location ?? undefined, addressRegion: job.jobLocationRegion ?? undefined, addressCountry: job.jobLocationCountry ?? undefined } };
   }
-  if (job.salaryMin != null && job.salaryMax != null && job.currency && job.salaryPeriod) {
-    posting.baseSalary = { "@type": "MonetaryAmount", currency: job.currency, value: { "@type": "QuantitativeValue", minValue: job.salaryMin, maxValue: job.salaryMax, unitText: job.salaryPeriod === "annual" ? "YEAR" : job.salaryPeriod === "hourly" ? "HOUR" : "MONTH" } };
+  const unit = job.salaryPeriod ? SALARY_UNIT[job.salaryPeriod] : undefined;
+  if (job.salaryMin != null && job.salaryMax != null && job.currency && unit) {
+    posting.baseSalary = { "@type": "MonetaryAmount", currency: job.currency, value: { "@type": "QuantitativeValue", minValue: job.salaryMin, maxValue: job.salaryMax, unitText: unit } };
   }
   return posting;
 }

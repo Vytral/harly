@@ -1,8 +1,11 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import Link from "next/link";
 import type { Route } from "next";
@@ -21,8 +24,6 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
 import { PortalAuthMethodsSection } from "@/features/workspaces/PortalAuthMethodsSection";
@@ -40,7 +41,7 @@ import { Callout } from "@/components/ui/callout";
 import { PortalFacts } from "@/features/portal-setup/PortalFacts";
 import type { PortalOverview } from "@/features/portal-setup/overview-model";
 import { SaveError } from "@/components/ui/save-error";
-import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useDirtyState, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 // Inline SVG logos , no external deps
 function GoogleLogo({ className }: { className?: string }) {
@@ -96,8 +97,9 @@ function OAuthProviderSection({
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
   const t = useTranslations("features.workspaces.candidatePortalCard");
+  const confirm = useConfirm();
 
-  const markSaved = useDirtyValues([clientId, clientSecret]);
+  const [dirty, markSaved] = useDirtyState([clientId, clientSecret]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -126,7 +128,14 @@ function OAuthProviderSection({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    const ok = await confirm({
+      tone: "warning",
+      title: t("disconnectTitle", { provider: label }),
+      description: t("disconnectBody", { provider: label }),
+      confirmLabel: t("disconnect"),
+    });
+    if (!ok) return;
     startDisconnect(async () => {
       const result = await disconnectPortalOAuthAction(provider);
       if (!result.ok) {
@@ -164,8 +173,10 @@ function OAuthProviderSection({
           </span>
         )}
         {canEdit ? (
-          <Sheet open={open} onOpenChange={handleOpenChange} mobilePresentation="bottom-on-mobile">
-            <SheetTrigger asChild>
+          <SidePanel
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={
               <Button
                 variant={configured ? "ghost" : "outline"}
                 size="sm"
@@ -173,8 +184,9 @@ function OAuthProviderSection({
               >
                 {configured ? t("edit") : t("configure")}
               </Button>
-            </SheetTrigger>
-            <DrawerLayout
+      }
+      dirty={dirty}
+      busy={saving}
               title={t("configureTitle", { provider: label })}
               description={t("configureDescription", { provider: label })}
               footer={
@@ -192,14 +204,14 @@ function OAuthProviderSection({
                       {t("disconnect")}
                     </Button>
                   ) : null}
-                  <SheetClose asChild>
+                  <SidePanelClose>
                     <Button
                       variant="outline"
                       disabled={saving || disconnecting}
                     >
                       {t("cancel")}
                     </Button>
-                  </SheetClose>
+                  </SidePanelClose>
                   <Button
                     onClick={save}
                     disabled={saving || disconnecting || !clientId.trim()}
@@ -209,7 +221,7 @@ function OAuthProviderSection({
                   </Button>
                 </>
               }
-            >
+    >
               <div className="space-y-5">
                 <div className="rounded-lg border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
                   <p>{t("credentialsNote")}</p>
@@ -254,8 +266,7 @@ function OAuthProviderSection({
                   </p>
                 </div>
               </div>
-            </DrawerLayout>
-          </Sheet>
+            </SidePanel>
         ) : null}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { htmlToPlainText } from "@/lib/mail/html-text";
 
 import { ProviderError, readJson, type ProviderHttp } from "./http";
 import type { ImportRow, SourceAdapter, SourcePerson } from "./types";
+import { id as recordId, records, text } from "./values";
 
 type WorkableCandidateListItem = { id?: string | null };
 // https://workable.readme.io/reference/job-candidates-show
@@ -27,10 +28,6 @@ type WorkableCandidate = {
   tags?: Array<string | { name?: string | null }>;
 };
 
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function splitName(candidate: WorkableCandidate): [string, string] {
   const first = text(candidate.firstname);
   const last = text(candidate.lastname);
@@ -39,18 +36,20 @@ function splitName(candidate: WorkableCandidate): [string, string] {
   return [first || parts[0] || "", last || parts.slice(1).join(" ") || ""];
 }
 
+type SocialProfile = { type?: string | null; url?: string | null };
+
 function profileUrl(candidate: WorkableCandidate, kind: "linkedin" | "github"): string {
-  return candidate.social_profiles?.find((profile) => {
+  return text(records<SocialProfile>(candidate.social_profiles).find((profile) => {
     const url = text(profile.url).toLowerCase();
     return text(profile.type).toLowerCase() === kind || url.includes(`${kind}.com`);
-  })?.url?.trim() ?? "";
+  })?.url);
 }
 
 function websiteUrl(candidate: WorkableCandidate): string {
-  return candidate.social_profiles?.find((profile) => {
+  return text(records<SocialProfile>(candidate.social_profiles).find((profile) => {
     const url = text(profile.url).toLowerCase();
     return url && !url.includes("linkedin.com") && !url.includes("github.com");
-  })?.url?.trim() ?? "";
+  })?.url);
 }
 
 export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNumber: number): ImportRow | null {
@@ -58,7 +57,7 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
   const email = text(candidate.email);
   if (!firstName || !lastName || !email) return null;
   const names = (items: WorkableCandidate["skills"]) =>
-    (Array.isArray(items) ? items : []).map((item) => typeof item === "string" ? text(item) : text(item.name)).filter(Boolean);
+    (Array.isArray(items) ? items : []).map((item) => typeof item === "string" ? text(item) : text(item?.name)).filter(Boolean);
   const skills = names(candidate.skills);
   const tags = names(candidate.tags);
   return {
@@ -68,13 +67,13 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
       linkedinUrl: profileUrl(candidate, "linkedin"), githubUrl: profileUrl(candidate, "github"),
       websiteUrl: websiteUrl(candidate), headline: text(candidate.headline), summary: text(candidate.summary),
       skills: JSON.stringify([...new Set([...skills, ...tags])].slice(0, 100)),
-      educationEntries: JSON.stringify((candidate.education_entries ?? []).map((education, index) => ({
+      educationEntries: JSON.stringify(records<NonNullable<WorkableCandidate["education_entries"]>[number]>(candidate.education_entries).map((education, index) => ({
         id: `workable-education-${candidate.id ?? rowNumber}-${education.id ?? index}`,
         school: text(education.school), degree: text(education.degree) || null,
         field: text(education.field_of_study) || null, startDate: text(education.start_date) || null,
         endDate: text(education.end_date) || null, description: null,
       })).filter((education) => education.school)),
-      experienceEntries: JSON.stringify((candidate.experience_entries ?? []).map((experience, index) => ({
+      experienceEntries: JSON.stringify(records<NonNullable<WorkableCandidate["experience_entries"]>[number]>(candidate.experience_entries).map((experience, index) => ({
         id: `workable-experience-${candidate.id ?? rowNumber}-${experience.id ?? index}`,
         company: text(experience.company), title: text(experience.title),
         startDate: text(experience.start_date) || null, endDate: text(experience.end_date) || null,
@@ -103,6 +102,7 @@ async function get(url: string, token: string, http: ProviderHttp): Promise<unkn
 function safeNext(next: unknown, subdomain: string): string | null {
   if (typeof next !== "string" || !next) return null;
   const origin = `https://${subdomain}.workable.com`.toLowerCase();
+  if (!URL.canParse(next, origin)) throw new ProviderError("Workable returned an unsafe pagination URL.");
   const url = new URL(next, origin);
   const accountPage = url.origin === "https://www.workable.com" &&
     url.pathname.toLowerCase().startsWith(`/spi/v3/accounts/${subdomain.toLowerCase()}/`);
@@ -116,7 +116,7 @@ async function show(credentials: Record<string, string>, id: string, http: Provi
   // The record comes wrapped in `candidate`; the documented field table does
   // not mention the wrapper, so a bare record is accepted too.
   const record = body?.candidate ?? body;
-  if (typeof record !== "object" || record === null || !text(record.id)) throw new ProviderError("Workable returned an invalid candidate response.");
+  if (typeof record !== "object" || record === null || !recordId(record.id)) throw new ProviderError("Workable returned an invalid candidate response.");
   return record;
 }
 
@@ -137,7 +137,7 @@ export const workableSource: SourceAdapter = {
     const body = await get(url, apiToken, http);
     if (typeof body !== "object" || body === null || !Array.isArray((body as { candidates?: unknown }).candidates)) throw new ProviderError("Workable returned an invalid candidate response.");
     const page = (body as { candidates: WorkableCandidateListItem[] }).candidates;
-    const ids = page.map((candidate) => text(candidate.id)).filter(Boolean);
+    const ids = records<WorkableCandidateListItem>(page).map((candidate) => recordId(candidate.id)).filter(Boolean);
     return { ids, next: safeNext((body as { paging?: { next?: unknown } }).paging?.next, subdomain), unreadable: page.length - ids.length };
   },
   async detail(credentials, id, http): Promise<SourcePerson> {

@@ -209,6 +209,8 @@ export async function listCandidatePage(
     /** `capped` stops counting at {@link COUNT_CAP}. */
     count?: "capped" | "exact";
     registry?: readonly CandidateFilterField[];
+    /** Predicates over `candidates` of a caller with parameters of its own. */
+    extra?: SQL[];
   },
 ): Promise<CandidateIdPage> {
   if (!actorHasPermission(actor, "candidates:view")) {
@@ -216,7 +218,7 @@ export async function listCandidatePage(
   }
   const registry = options.registry ?? candidateFilterFields;
   const sort = filter.sort ?? "recent";
-  const where = candidateFilterSql(actor, filter, registry);
+  const where = [...candidateFilterSql(actor, filter, registry), ...(options.extra ?? [])];
   const cursor = options.cursor ? decodeCursor(options.cursor, sort) : null;
   const ordering = await candidateOrdering(actor, filter, registry);
 

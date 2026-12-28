@@ -54,6 +54,7 @@ export type IntegrationSlug =
   | "slack"
   | "outlook"
   | "discord"
+  | "teams-notifications"
   | "telegram"
   | "gmail"
   | "linkedin"
@@ -194,6 +195,14 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       "Send new applications, stage moves, hires and more to a Discord channel via an incoming webhook. No OAuth needed.",
     // Blurple Discord mark on the dark tile, as Discord draws it.
     tileSurface: "dark",
+  },
+  {
+    slug: "teams-notifications",
+    name: "Teams channel",
+    category: "communication",
+    description: "Post hiring updates to a Teams channel.",
+    detail:
+      "Send new applications, stage moves, hires and more to a Microsoft Teams channel through a Workflows webhook you create in Teams. No app registration needed.",
   },
   {
     slug: "telegram",
@@ -388,6 +397,8 @@ function isConfiguredWithoutHealth(
       return (
         statuses.chat.provider === "discord" && statuses.chat.hasWebhook
       );
+    case "teams-notifications":
+      return statuses.chat.provider === "teams" && statuses.chat.hasWebhook;
     case "harly-sign":
       // Built-in, no external connection required — always on.
       return true;

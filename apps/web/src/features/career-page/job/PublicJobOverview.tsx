@@ -1,3 +1,4 @@
+import { getTranslations } from "@/i18n/server";
 import type { getPublicJobDetail } from "@/features/jobs/data";
 
 import { canonicalBoardLinks, jobPostingJsonLd, serializeJsonLd } from "../seo";
@@ -29,9 +30,14 @@ export async function PublicJobOverview({
     normalizeJobApplicationConfig(job.applicationConfig).compliance,
     "job",
   );
-  const jsonLd = config.seo.indexable
-    ? jobPostingJsonLd(workspace, job, (await canonicalBoardLinks(workspace.slug)).jobUrl(job.slug))
-    : null;
+  let jsonLd = null;
+  if (config.seo.indexable) {
+    const t = await getTranslations("features.careerPage.jobOverviewBody");
+    jsonLd = jobPostingJsonLd(workspace, job, (await canonicalBoardLinks(workspace.slug)).jobUrl(job.slug), {
+      requirements: t("requirements"),
+      benefits: t("benefits"),
+    });
+  }
 
   return (
     <>

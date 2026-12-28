@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -7,9 +8,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { AiButton } from "@/components/ui/AiButton";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { createCandidateNote } from "@/features/candidates/actions";
 import { summarizeInterviewNotesAction } from "@/features/interviews/actions";
 import {
@@ -110,9 +109,11 @@ export function SummarizeNotesSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={setOpen}
+      trigger={trigger}
+      dirty={rawNotes.trim() !== ""}
         title={t("title")}
         description={`${interview.title ?? interviewTypeLabel(interview.type, ilt)} · ${interview.jobTitle}`}
         footer={
@@ -127,7 +128,7 @@ export function SummarizeNotesSheet({
             </Button>
           ) : undefined
         }
-      >
+    >
         <div className="space-y-4">
           {!summary ? (
             <>
@@ -215,7 +216,6 @@ export function SummarizeNotesSheet({
             </div>
           )}
         </div>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
