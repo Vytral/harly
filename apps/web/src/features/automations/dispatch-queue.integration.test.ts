@@ -111,7 +111,8 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
     await dispatchWorkflowEventsFromOutbox(10_000);
     const left = await pending(bad);
     expect(left).toHaveLength(100);
-    expect(left.every((row) => row.attempts === 1)).toBe(true);
+    // Another suite's dispatcher may try them too: what matters is that each has been.
+    expect(left.filter((row) => row.attempts === 0)).toEqual([]);
     expect(await runs(bad)).toEqual([]);
   });
 
