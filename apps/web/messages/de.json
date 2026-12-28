@@ -15380,7 +15380,10 @@
         "privacy_request_received": "Datenschutzanfrage eingegangen",
         "automation_email": "Automatische E-Mail",
         "native_signature_invitation": "Signaturanfrage",
-        "native_signature_notice": "Signaturhinweis"
+        "native_signature_notice": "Signaturhinweis",
+        "talent_consent_confirmed": "Talentpool-Einwilligung bestätigt",
+        "talent_consent_reminder": "Erinnerung zur Einwilligung",
+        "survey_invitation": "Bewerberumfrage"
       },
       "state": {
         "queued": "In der Warteschlange",
@@ -15444,7 +15447,7 @@
       "settings": {
         "title": "Talentpool-Einwilligung und Bewerberumfrage",
         "monthsLabel": "Dauer der Einwilligung in Monaten",
-        "monthsHelp": "Leer: Bewerbende werden nicht gefragt. Solange eine Einwilligung gilt, anonymisiert die automatische Aufbewahrung diese Person nicht. Läuft sie ab, gelten wieder deine Fristen. Sie verhindert nie eine Löschanfrage.",
+        "monthsHelp": "Leer: Bewerbende werden nicht gefragt. Solange eine Einwilligung gilt, anonymisiert die automatische Aufbewahrung diese Person nicht. Läuft sie ab, gelten wieder deine Fristen. Eine Einwilligung verhindert nie eine Löschanfrage.",
         "preview": "Bewerbende sehen diesen Text in ihrer Sprache:",
         "surveyLabel": "Umfrage nach Abschluss einer Bewerbung",
         "surveyHelp": "Eine E-Mail mit Link, drei Tage nach einer für die Person sichtbaren Absage, einem Rückzug oder einer Einstellung. Antworten sind niemandem zugeordnet und erscheinen nur in Gruppen von mindestens fünf. Gefragt wird nur zu Ergebnissen ab jetzt.",

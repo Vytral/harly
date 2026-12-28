@@ -15380,7 +15380,10 @@
         "privacy_request_received": "Demande de confidentialité reçue",
         "automation_email": "E-mail automatique",
         "native_signature_invitation": "Demande de signature",
-        "native_signature_notice": "Avis de signature"
+        "native_signature_notice": "Avis de signature",
+        "talent_consent_confirmed": "Accord au vivier confirmé",
+        "talent_consent_reminder": "Rappel de l’accord",
+        "survey_invitation": "Enquête candidat"
       },
       "state": {
         "queued": "En file d’attente",

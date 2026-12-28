@@ -15380,7 +15380,10 @@
         "privacy_request_received": "Privacyverzoek ontvangen",
         "automation_email": "Automatische e-mail",
         "native_signature_invitation": "Verzoek om te ondertekenen",
-        "native_signature_notice": "Melding over ondertekening"
+        "native_signature_notice": "Melding over ondertekening",
+        "talent_consent_confirmed": "Toestemming talentpool bevestigd",
+        "talent_consent_reminder": "Herinnering toestemming",
+        "survey_invitation": "Kandidatenenquête"
       },
       "state": {
         "queued": "In de wachtrij",

@@ -464,7 +464,7 @@
     "consentReminder": {
       "subject": "Soll {company} dein Profil behalten?",
       "heading": "Deine Einwilligung läuft bald aus",
-      "body": "Sie endet am {date}. Verlängere sie, wenn {company} dich weiter zu anderen Stellen kontaktieren soll.",
+      "body": "Die Einwilligung endet am {date}. Verlängere sie, wenn {company} dich weiter zu anderen Stellen kontaktieren soll.",
       "button": "Verlängern",
       "withdraw": "Stattdessen jetzt widerrufen",
       "note": "Wenn du nichts tust, endet sie an diesem Datum."

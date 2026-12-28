@@ -15380,7 +15380,10 @@
         "privacy_request_received": "Solicitud de privacidad recibida",
         "automation_email": "Correo automático",
         "native_signature_invitation": "Solicitud de firma",
-        "native_signature_notice": "Aviso de firma"
+        "native_signature_notice": "Aviso de firma",
+        "talent_consent_confirmed": "Permiso para la bolsa confirmado",
+        "talent_consent_reminder": "Recordatorio del permiso",
+        "survey_invitation": "Encuesta al candidato"
       },
       "state": {
         "queued": "En cola",
