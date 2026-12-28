@@ -449,7 +449,7 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       });
       const { applicationId, candidateId } = await add();
       const shown = (await preview([applicationId]))!;
-      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"] });
+      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"], byRule: 0 });
 
       await notifyInboxEvent(
         fx.workspaceId,
