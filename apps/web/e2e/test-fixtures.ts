@@ -1,9 +1,28 @@
 import { createHash } from "node:crypto";
-import { test as base } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 
 export { expect, type Page } from "@playwright/test";
 
-export const test = base.extend({
+// React swaps streamed sections in after `load`. Until it has, a section is
+// also in a hidden copy, and a locator finds it twice. A not found page leaves
+// an empty one behind for good, which doubles nothing.
+function waitForStreamedSections(page: Page) {
+  const settled = () => page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"] > :not(template)'));
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    const response = await goto(url, options);
+    if (options?.waitUntil !== "commit") await settled();
+    return response;
+  };
+  const reload = page.reload.bind(page);
+  page.reload = async (options) => {
+    const response = await reload(options);
+    if (options?.waitUntil !== "commit") await settled();
+    return response;
+  };
+}
+
+export const test = base.extend<{ streamedPages: void }>({
   extraHTTPHeaders: async ({ extraHTTPHeaders }, runWithHeaders, testInfo) => {
     // Independent browser stories are independent clients. Keep production
     // auth throttling enabled without sharing one loopback IP's login budget.
@@ -13,18 +32,18 @@ export const test = base.extend({
       "x-forwarded-for": `198.18.${hash[0]}.${hash[1]}`,
     });
   },
-  page: async ({ page }, runWithPage) => {
-    const goto = page.goto.bind(page);
-    page.goto = async (url, options) => {
-      const response = await goto(url, options);
-      // React swaps streamed sections in after `load`. Until it has, a section
-      // is also in a hidden copy, and a locator finds every field twice. A not
-      // found page leaves an empty one behind for good, which doubles nothing.
-      if (options?.waitUntil !== "commit") {
-        await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"] > :not(template)'));
-      }
-      return response;
-    };
-    await runWithPage(page);
-  },
+  // Every context a test opens, its own and the ones it creates for a second person.
+  streamedPages: [
+    async ({ browser }, run) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => {
+        const context = await newContext(options);
+        context.on("page", waitForStreamedSections);
+        return context;
+      };
+      await run();
+      browser.newContext = newContext;
+    },
+    { auto: true, box: true },
+  ],
 });
