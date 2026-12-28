@@ -16316,7 +16316,8 @@
               "rejectionReasonCode": "Code des Ablehnungsgrunds",
               "rejectionNote": "Ablehnungsnotiz (intern)",
               "sendEmail": "Dem Kandidaten die Absage per E-Mail senden",
-              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot"
+              "withoutOfferReason": "Grund für Einstellung ohne angenommenes Angebot",
+              "candidateEmail": "E-Mail an die Person"
             },
             "options": {
               "toStageKind": {
@@ -16328,6 +16329,11 @@
                 "rejected": "Abgelehnt (lehnt den Kandidaten ab)",
                 "withdrawn": "Zurückgezogen",
                 "custom": "Benutzerdefiniert"
+              },
+              "candidateEmail": {
+                "rule": "Regel der Phase befolgen",
+                "send": "Senden",
+                "skip": "Nicht senden"
               }
             },
             "placeholders": {

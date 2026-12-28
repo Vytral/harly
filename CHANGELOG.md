@@ -139,6 +139,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Rejecting one person or drafting an offer can record the decision and why, as from Compare. It is optional.
 - Interview invitations say when the person changed stage since they were invited, or the job closed.
 - Harly now sends the notices for a finished re-evaluation, for all requested feedback being in, and for an import from another system that is ready to review.
+- The "Move to stage" automation step can send or skip the stage email. Existing automations keep following the stage rule.
 
 ### Changed
 

@@ -16316,7 +16316,8 @@
               "rejectionReasonCode": "Code voor afwijzingsreden",
               "rejectionNote": "Afwijzingsnotitie (intern)",
               "sendEmail": "De kandidaat de afwijzing per e-mail sturen",
-              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding"
+              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding",
+              "candidateEmail": "E-mail aan de kandidaat"
             },
             "options": {
               "toStageKind": {
@@ -16328,6 +16329,11 @@
                 "rejected": "Afgewezen (wijst de kandidaat af)",
                 "withdrawn": "Teruggetrokken",
                 "custom": "Aangepast"
+              },
+              "candidateEmail": {
+                "rule": "De regel van de fase volgen",
+                "send": "Versturen",
+                "skip": "Niet versturen"
               }
             },
             "placeholders": {

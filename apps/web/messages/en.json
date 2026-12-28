@@ -16316,7 +16316,8 @@
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
               "sendEmail": "Email the candidate the rejection",
-              "withoutOfferReason": "Reason to hire without an accepted offer"
+              "withoutOfferReason": "Reason to hire without an accepted offer",
+              "candidateEmail": "Candidate email"
             },
             "options": {
               "toStageKind": {
@@ -16328,6 +16329,11 @@
                 "rejected": "Rejected (rejects the candidate)",
                 "withdrawn": "Withdrawn",
                 "custom": "Custom"
+              },
+              "candidateEmail": {
+                "rule": "Follow the stage rule",
+                "send": "Send",
+                "skip": "Do not send"
               }
             },
             "placeholders": {

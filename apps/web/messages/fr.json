@@ -16316,7 +16316,8 @@
               "rejectionReasonCode": "Code du motif de refus",
               "rejectionNote": "Note de refus (interne)",
               "sendEmail": "Envoyer au candidat l’e-mail de refus",
-              "withoutOfferReason": "Motif d’embauche sans offre acceptée"
+              "withoutOfferReason": "Motif d’embauche sans offre acceptée",
+              "candidateEmail": "E-mail à la personne candidate"
             },
             "options": {
               "toStageKind": {
@@ -16328,6 +16329,11 @@
                 "rejected": "Refusé (refuse le candidat)",
                 "withdrawn": "Retiré",
                 "custom": "Personnalisé"
+              },
+              "candidateEmail": {
+                "rule": "Suivre la règle de l’étape",
+                "send": "Envoyer",
+                "skip": "Ne pas envoyer"
               }
             },
             "placeholders": {

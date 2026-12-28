@@ -705,8 +705,12 @@ and `candidates:reject` for a rejection) and access to the job.
 
 **Move stage** emails the candidate the stage update when the move is forward
 and the destination stage has candidate updates on, the same rule as the REST
-API. A move into an offer stage stays quiet until an offer has been sent. It has
-no per-step switch; turn the stage's setting off to keep a workflow quiet. A
+API. A move into an offer stage stays quiet until an offer has been sent. The
+step's **Candidate email** can change that for one workflow: **Follow the stage
+rule** (the default, and what existing workflows do), **Send**, or **Do not
+send**. **Send** never goes above the rule: where it is **Never**, or the
+destination hires or withdraws, the step fails and nobody is moved. A move to a
+rejected stage is decided by `sendEmail` instead. A
 [stage email rule](/product/candidates-and-pipeline#stage-email-rule) applies to
 workflows too, and a **Set status** step that reopens with `sendEmail` fails,
 changing nothing, where the rule is **Never**. A workspace or job set to
