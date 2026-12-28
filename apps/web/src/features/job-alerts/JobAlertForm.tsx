@@ -86,12 +86,12 @@ export function JobAlertForm({
                 maxLength={320}
                 aria-invalid={result?.email || undefined}
                 aria-describedby={`${id}-status`}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-transparent px-3 text-base text-near-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-near-ink"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-soft-ink/70 bg-transparent px-3 text-base text-near-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-near-ink"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-11 rounded-lg border border-hairline px-4 font-semibold text-near-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-near-ink disabled:opacity-60"
+                className="min-h-11 rounded-lg border border-soft-ink/70 px-4 font-semibold text-near-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-near-ink disabled:opacity-60"
               >
                 {t(busy ? "sending" : "submit")}
               </button>
