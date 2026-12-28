@@ -48,7 +48,6 @@ const ALLOWLIST = new Map([
   ["HARLY_E2E", "test-only"],
   ["HARLY_TEST_APP", "test-only"],
   ["HARLY_SSE_CONNECTIONS", "smoke-test script only"],
-  ["HARLY_OPENAPI_URL", "OpenAPI generation script only"],
   ["HARLY_AI_TOKEN_DEBUG", "developer debugging switch, never for production"],
   // Appears only as an example name inside user-facing text.
   ["HARLY_WEBHOOK_SECRET", "example name shown next to a new webhook secret"],
