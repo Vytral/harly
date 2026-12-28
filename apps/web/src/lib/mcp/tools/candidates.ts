@@ -1,5 +1,6 @@
 import "server-only";
 
+import { decodeCursor, paginate } from "@harly/api";
 import { HIDDEN_EVALUATION_NOTE } from "@/features/evaluations/blind";
 import { coverageFields } from "@/lib/evaluation/score-facts";
 
@@ -38,6 +39,8 @@ import {
   type CandidateEmailAnswer,
   type NotifyCandidate,
 } from "@/features/comms/email-choice";
+import { listCandidateCommunications } from "@/features/comms/log";
+import { communicationCursorSchema, serializeCommunication } from "@/features/comms/log-api";
 import { previewMove } from "@/features/comms/move-preview";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import { generateJobMatchesAction } from "@/features/matching/actions";
@@ -523,6 +526,43 @@ const candidatesListNotes = defineMcpTool({
     };
   },
 });
+
+const candidatesListCommunications = defineMcpTool({
+  name: "candidates_list_communications",
+  title: "List what was sent to a candidate",
+  description:
+    "Answers 'did we tell them?': emails, messages and portal notices to one candidate, waiting ones included, and decisions not to send with the reason. Newest first, with state (queued, scheduled, held, sent, bounced, complained, failed, cancelled, not_sent), sender and language. Read only; it returns no message bodies, and delivery or reading beyond what the provider reported is unknown.",
+  group: "candidates",
+  scope: "candidates:read",
+  permission: "candidates:view",
+  annotations: READ,
+  input: z.object({
+    candidateId: candidateIdField,
+    applicationId: applicationIdField.optional().describe("Only what concerns this application."),
+    limit: limitField,
+    cursor: z.string().max(200).optional().describe("Pass nextCursor from the previous response."),
+  }),
+  async run(input) {
+    const raw = input.cursor ? guardCursor(input.cursor) : null;
+    const limit = clampLimit(input.limit);
+    const rows = await listCandidateCommunications(await resolveSearchActor(), input.candidateId, {
+      applicationId: input.applicationId,
+      cursor: raw,
+      limit,
+    });
+    if (!rows) throw new McpToolError("Candidate not found, or outside your access.", "not_found");
+    const { items, meta } = paginate(rows, limit, (row) => ({ createdAt: row.at, id: row.id }));
+    return { communications: items.map(serializeCommunication), nextCursor: meta.nextCursor };
+  },
+});
+
+function guardCursor(value: string) {
+  try {
+    return communicationCursorSchema.parse(decodeCursor(value));
+  } catch {
+    throw new McpToolError("Invalid cursor. Pass nextCursor exactly as returned.", "invalid_input");
+  }
+}
 
 const candidatesListScorecards = defineMcpTool({
   name: "candidates_list_scorecards",
@@ -1881,6 +1921,7 @@ export const candidatesTools: McpToolDefinition[] = [
   candidatesGetResume,
   candidatesGetTimeline,
   candidatesListNotes,
+  candidatesListCommunications,
   candidatesAddNote,
   candidatesAddTag,
   candidatesRemoveTag,
