@@ -95,7 +95,8 @@
     "thanks": "Agradecemos pelo tempo dedicado à candidatura.",
     "application": "Revisar sua candidatura",
     "profile": "Completar seu perfil",
-    "jobs": "Ver outras vagas"
+    "jobs": "Ver outras vagas",
+    "withdraw": "Retirar esta candidatura"
   },
   "applicationRecruiter": {
     "subject": "{candidate} se candidatou para {job}",

@@ -95,7 +95,8 @@
     "thanks": "Bedankt dat je de tijd hebt genomen om te solliciteren.",
     "application": "Je sollicitatie bekijken",
     "profile": "Je profiel aanvullen",
-    "jobs": "Andere vacatures bekijken"
+    "jobs": "Andere vacatures bekijken",
+    "withdraw": "Deze sollicitatie intrekken"
   },
   "applicationRecruiter": {
     "subject": "{candidate} heeft gesolliciteerd naar {job}",

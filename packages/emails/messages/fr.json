@@ -95,7 +95,8 @@
     "thanks": "Merci d’avoir pris le temps de postuler.",
     "application": "Consulter ma candidature",
     "profile": "Compléter mon profil",
-    "jobs": "Voir les autres postes ouverts"
+    "jobs": "Voir les autres postes ouverts",
+    "withdraw": "Retirer cette candidature"
   },
   "applicationRecruiter": {
     "subject": "{candidate} a postulé au poste {job}",

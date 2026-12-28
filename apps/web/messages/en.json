@@ -3996,6 +3996,23 @@
           "comment": "Anything to add? (optional)",
           "commentNote": "The team reads comments as you write them, and what you say may identify you. Do not write personal details."
         }
+      },
+      "withdraw": {
+        "validTitle": "Withdraw your application",
+        "validBody": "This closes your application for {job} at {company} and cancels upcoming interviews.",
+        "validNote": "You cannot undo it yourself. You can apply again while the job is open.",
+        "submit": "Withdraw my application",
+        "doneTitle": "Your application is withdrawn",
+        "doneBody": "Your application for {job} at {company} is closed. You do not need to do anything else.",
+        "closedTitle": "This application is already closed",
+        "closedBody": "There is nothing to withdraw for {job} at {company}.",
+        "usedTitle": "This link was already used",
+        "usedBody": "Each link works once. Contact {company} about your application for {job}.",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Contact {company} to withdraw your application for {job}.",
+        "acceptedTitle": "You accepted an offer",
+        "acceptedBody": "To change that, contact {company} about {job}.",
+        "openPortal": "Open your application"
       }
     },
     "notifications": {

@@ -1,4 +1,4 @@
-import { Button, Section, Text } from "react-email";
+import { Button, Link, Section, Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
@@ -19,6 +19,8 @@ export type ApplicationReceivedCandidateProps = {
   profileUrl?: string;
   /** `portalUrl` signs the reader in, once. */
   signsIn?: boolean;
+  /** Opens the page where the application can be withdrawn. */
+  withdrawUrl?: string;
 };
 
 export function applicationReceivedCandidateSubject({
@@ -42,6 +44,7 @@ export function ApplicationReceivedCandidate({
   portalUrl,
   profileUrl,
   signsIn,
+  withdrawUrl,
 }: ApplicationReceivedCandidateProps) {
   const t = emailTranslator(locale);
   return (
@@ -103,6 +106,13 @@ export function ApplicationReceivedCandidate({
           </Button>
           <EmailFallbackLink url={jobBoardUrl} locale={locale} />
         </Section>
+      ) : null}
+      {withdrawUrl ? (
+        <Text className="text-[13px] leading-[1.5] font-inter text-fg-3 m-0 mt-5">
+          <Link href={withdrawUrl} className="text-fg-3 underline">
+            {t("applicationCandidate.withdraw")}
+          </Link>
+        </Text>
       ) : null}
     </WorkspaceLayout>
   );

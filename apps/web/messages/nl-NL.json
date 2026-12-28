@@ -3996,6 +3996,23 @@
           "comment": "Nog iets toe te voegen? (optioneel)",
           "commentNote": "Het team leest opmerkingen zoals je ze schrijft, en de inhoud kan je verraden. Schrijf geen persoonlijke gegevens."
         }
+      },
+      "withdraw": {
+        "validTitle": "Je sollicitatie intrekken",
+        "validBody": "Hiermee sluit je je sollicitatie voor {job} bij {company} en worden geplande gesprekken geannuleerd.",
+        "validNote": "Je kunt dit niet zelf ongedaan maken. Zolang de vacature open is, kun je opnieuw solliciteren.",
+        "submit": "Mijn sollicitatie intrekken",
+        "doneTitle": "Je sollicitatie is ingetrokken",
+        "doneBody": "Je sollicitatie voor {job} bij {company} is gesloten. Je hoeft verder niets te doen.",
+        "closedTitle": "Deze sollicitatie is al gesloten",
+        "closedBody": "Voor {job} bij {company} valt er niets in te trekken.",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Elke link werkt één keer. Neem contact op met {company} over je sollicitatie voor {job}.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Neem contact op met {company} om je sollicitatie voor {job} in te trekken.",
+        "acceptedTitle": "Je hebt een aanbod geaccepteerd",
+        "acceptedBody": "Wil je daar iets aan veranderen, neem dan contact op met {company} over {job}.",
+        "openPortal": "Je sollicitatie openen"
       }
     },
     "notifications": {

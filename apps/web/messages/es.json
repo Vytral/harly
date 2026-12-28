@@ -3996,6 +3996,23 @@
           "comment": "¿Algo que añadir? (opcional)",
           "commentNote": "El equipo lee los comentarios tal como los escribes, y lo que digas puede identificarte. No escribas datos personales."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirar tu candidatura",
+        "validBody": "Esto cierra tu candidatura para {job} en {company} y cancela las próximas entrevistas.",
+        "validNote": "No puedes deshacerlo por tu cuenta. Puedes volver a postularte mientras el puesto siga abierto.",
+        "submit": "Retirar mi candidatura",
+        "doneTitle": "Tu candidatura está retirada",
+        "doneBody": "Tu candidatura para {job} en {company} está cerrada. No tienes que hacer nada más.",
+        "closedTitle": "Esta candidatura ya está cerrada",
+        "closedBody": "No hay nada que retirar para {job} en {company}.",
+        "usedTitle": "Este enlace ya se usó",
+        "usedBody": "Cada enlace sirve una sola vez. Contacta con {company} sobre tu candidatura para {job}.",
+        "expiredTitle": "Este enlace ha caducado",
+        "expiredBody": "Contacta con {company} para retirar tu candidatura para {job}.",
+        "acceptedTitle": "Aceptaste una oferta",
+        "acceptedBody": "Para cambiarlo, contacta con {company} sobre {job}.",
+        "openPortal": "Abrir tu candidatura"
       }
     },
     "notifications": {

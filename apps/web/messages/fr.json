@@ -3996,6 +3996,23 @@
           "comment": "Quelque chose à ajouter ? (facultatif)",
           "commentNote": "L’équipe lit les commentaires tels quels et ce que vous écrivez peut vous identifier. N’indiquez pas de données personnelles."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirer ta candidature",
+        "validBody": "Cela clôt ta candidature au poste {job} chez {company} et annule les entretiens à venir.",
+        "validNote": "Tu ne peux pas annuler toi-même. Tu peux postuler à nouveau tant que le poste est ouvert.",
+        "submit": "Retirer ma candidature",
+        "doneTitle": "Ta candidature est retirée",
+        "doneBody": "Ta candidature au poste {job} chez {company} est close. Tu n’as rien d’autre à faire.",
+        "closedTitle": "Cette candidature est déjà close",
+        "closedBody": "Il n’y a rien à retirer pour le poste {job} chez {company}.",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Chaque lien ne sert qu’une fois. Contacte {company} au sujet de ta candidature au poste {job}.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Contacte {company} pour retirer ta candidature au poste {job}.",
+        "acceptedTitle": "Tu as accepté une offre",
+        "acceptedBody": "Pour changer cela, contacte {company} au sujet du poste {job}.",
+        "openPortal": "Ouvrir ta candidature"
       }
     },
     "notifications": {

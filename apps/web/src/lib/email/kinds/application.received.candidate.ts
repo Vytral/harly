@@ -8,6 +8,7 @@ import {
 } from "@harly/emails";
 
 import { firstEntryUrl } from "@/features/candidate-links/first-entry";
+import { withdrawLinkUrl } from "@/features/candidate-links/withdraw-link";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 import { getPublicBoardLinks } from "@/lib/public-urls";
 
@@ -71,6 +72,11 @@ export default defineOutboxKind({
     // The profile would only meet them with a sign-in form.
     const profileUrl =
       payload.portalEnabled && !entryUrl ? `${appBaseUrl()}/portal/profile` : undefined;
+    const withdrawUrl = await withdrawLinkUrl({
+      workspaceId: row.workspaceId,
+      applicationId: payload.applicationId ?? null,
+      email: payload.candidateEmail,
+    });
     const candidateSubject = applicationReceivedCandidateSubject({
       jobTitle: payload.jobTitle ?? "",
       companyName: payload.workspaceName ?? "",
@@ -92,6 +98,7 @@ export default defineOutboxKind({
         portalUrl,
         profileUrl,
         signsIn: Boolean(entryUrl),
+        withdrawUrl: withdrawUrl ?? undefined,
       }),
       ...(await candidateOptions({
         email: payload.candidateEmail,

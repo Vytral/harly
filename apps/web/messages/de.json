@@ -3996,6 +3996,23 @@
           "comment": "Möchtest du etwas ergänzen? (optional)",
           "commentNote": "Das Team liest Kommentare wortgetreu, und dein Text kann auf dich schließen lassen. Schreib keine persönlichen Angaben."
         }
+      },
+      "withdraw": {
+        "validTitle": "Bewerbung zurückziehen",
+        "validBody": "Damit wird deine Bewerbung für {job} bei {company} geschlossen, und anstehende Vorstellungsgespräche werden abgesagt.",
+        "validNote": "Du kannst das nicht selbst rückgängig machen. Solange die Stelle offen ist, kannst du dich erneut bewerben.",
+        "submit": "Bewerbung zurückziehen",
+        "doneTitle": "Deine Bewerbung ist zurückgezogen",
+        "doneBody": "Deine Bewerbung für {job} bei {company} ist geschlossen. Du musst nichts weiter tun.",
+        "closedTitle": "Diese Bewerbung ist bereits geschlossen",
+        "closedBody": "Für {job} bei {company} gibt es nichts zurückzuziehen.",
+        "usedTitle": "Dieser Link wurde bereits verwendet",
+        "usedBody": "Jeder Link funktioniert nur einmal. Wende dich wegen deiner Bewerbung für {job} an {company}.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Wende dich an {company}, um deine Bewerbung für {job} zurückzuziehen.",
+        "acceptedTitle": "Du hast ein Angebot angenommen",
+        "acceptedBody": "Wenn du das ändern möchtest, wende dich wegen {job} an {company}.",
+        "openPortal": "Deine Bewerbung öffnen"
       }
     },
     "notifications": {
