@@ -436,6 +436,7 @@ export async function noteFor(context: InvitationContext, note: string, now: Dat
     if (!notify) return null;
     return persistDomainEvent(tx, {
       name: "interview_invitation.times_needed",
+      causedByPerson: true,
       workspaceId,
       aggregateType: "interview_invitation",
       aggregateId: id,

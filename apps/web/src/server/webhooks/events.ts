@@ -202,6 +202,9 @@ export type WebhookEnvelopeInput = {
  */
 export function buildWebhookEnvelope(input: WebhookEnvelopeInput): Record<string, unknown> {
   const occurredAt = input.occurredAt ?? new Date().toISOString();
+  // Ours, to tell a person's act from an automation's: not part of the event.
+  const data = { ...input.data };
+  delete data.causedByPerson;
   return {
     event: input.event,
     eventId: input.eventId ?? null,
@@ -215,6 +218,6 @@ export function buildWebhookEnvelope(input: WebhookEnvelopeInput): Record<string
     aggregate: input.aggregateType || input.aggregateId
       ? { type: input.aggregateType ?? null, id: input.aggregateId ?? null }
       : null,
-    data: input.data,
+    data,
   };
 }

@@ -73,22 +73,30 @@ describe("triggers added after the split", () => {
 
   it("says for every event when it is raised", () => {
     for (const [event, entry] of TRIGGER_ENTRIES) {
-      expect(["during-run", "after-run"], event).toContain(entry.raised);
+      expect(["during-run", "after-run", "by-person"], event).toContain(entry.raised);
       // Only the clock raises these.
       if (entry.schedule) expect(entry.raised, event).toBe("after-run");
     }
-    // What a person or the clock raises after the run: one run per event.
-    for (const event of [
-      "candidate.message_received",
-      "task.due",
-      "email.delivery_failed",
+    const listed = (raised: string) => [...TRIGGER_ENTRIES.values()].filter((entry) => entry.raised === raised).map((entry) => entry.id).sort();
+    // Somebody acts on purpose: a new chain.
+    expect(listed("by-person")).toEqual([
+      "application.withdrawn",
       "document.signature_changed",
+      "document.signature_voided",
+      "interview.canceled",
+      "interview.completed",
+      "interview.no_show",
+      "interview.rescheduled",
+      "interview_invitation.booked",
+      "interview_invitation.times_needed",
       "offer.accepted",
       "offer.declined",
-      "interview_invitation.booked",
-      "interview_invitation.expired",
-      "interview_invitation.times_needed",
-    ]) {
+      "scorecard.submitted",
+      "task.completed",
+      "webhook.received",
+    ]);
+    // Nobody decides it, or nobody can tell: the chain's limits apply.
+    for (const event of ["candidate.message_received", "task.due", "email.delivery_failed", "interview_invitation.expired", "offer.expired"]) {
       expect(TRIGGER_ENTRIES.get(event)?.raised, event).toBe("after-run");
     }
   });

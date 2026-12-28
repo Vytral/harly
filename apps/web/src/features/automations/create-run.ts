@@ -50,6 +50,8 @@ export type TriggeredRun = {
   applicationId: string | null;
   candidateId: string | null;
   parent?: { runId: string; rootRunId: string; depth: number } | null;
+  /** The run a person's act followed: shown, but the chain starts anew. */
+  referenceRunId?: string | null;
   /**
    * Charge the per-minute budget now. Without it the due queue charges when it
    * picks the run up.
@@ -174,7 +176,7 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
               contextSnapshot: input.context,
             }
           : {}),
-        parentRunId: input.parent?.runId ?? null,
+        parentRunId: input.parent?.runId ?? input.referenceRunId ?? null,
         rootRunId: input.parent?.rootRunId ?? runId,
         lineageDepth: input.parent ? input.parent.depth + 1 : 0,
         ...(input.now ? { startedAt: input.now, nextAttemptAt: input.now } : { nextAttemptAt: sql`clock_timestamp()` }),

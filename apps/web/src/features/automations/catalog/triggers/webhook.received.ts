@@ -2,7 +2,7 @@ import { defineTrigger } from "../define";
 
 export default defineTrigger({
   id: "webhook.received",
-  raised: "after-run",
+  raised: "by-person",
   tone: "job",
   provides: [],
 });

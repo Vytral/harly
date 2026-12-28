@@ -19,6 +19,7 @@ import {
   publishPersistedDomainEvents,
   type PersistedDomainEvent,
 } from "@/server/events/emit";
+import { runOfEffect } from "@/server/events/run-of";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { lockInterviewerSchedule } from "./booking-lock";
 import {
@@ -828,6 +829,7 @@ export async function updateInterview(
       });
       pending.events.push(
         await persistDomainEvent(tx, {
+          automationParentRunId: await runOfEffect(ctx.workspaceId, options.workflowEffectId, tx),
           name: "interview.rescheduled",
           workspaceId: ctx.workspaceId,
           actorId: ctx.actorUserId ?? undefined,
@@ -872,6 +874,7 @@ export async function updateInterview(
         actorId: ctx.actorUserId ?? undefined,
         skipDomainEvent: true,
         eventId: event.eventId,
+        parentRunId: event.automationParentRunId,
         database,
       },
     );
@@ -983,6 +986,7 @@ export async function closeInterview(
     }
     pending.events.push(
       await persistDomainEvent(tx, {
+        automationParentRunId: await runOfEffect(ctx.workspaceId, options.workflowEffectId, tx),
         name: eventName,
         workspaceId: ctx.workspaceId,
         actorId: ctx.actorUserId ?? undefined,
@@ -1028,6 +1032,7 @@ export async function closeInterview(
       actorId: ctx.actorUserId ?? undefined,
       skipDomainEvent: true,
       eventId: event.eventId,
+      parentRunId: event.automationParentRunId,
       database,
     },
   );

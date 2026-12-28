@@ -1407,7 +1407,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.withdrawn",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1417,7 +1417,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.accepted",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1427,7 +1427,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.declined",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1437,7 +1437,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "scorecard.submitted",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "candidate"
@@ -1476,7 +1476,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.rescheduled",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1487,7 +1487,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.completed",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1498,7 +1498,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.canceled",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1509,7 +1509,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.completed",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": []
     },
@@ -1533,7 +1533,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document.signature_changed",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1543,7 +1543,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document.signature_voided",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1563,7 +1563,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "webhook.received",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "job",
       "provides": []
     },
@@ -1720,7 +1720,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.no_show",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1771,7 +1771,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview_invitation.booked",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "noSelfTrigger": true,
       "provides": [
@@ -1794,7 +1794,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview_invitation.times_needed",
-      "raised": "after-run",
+      "raised": "by-person",
       "tone": "interview",
       "noSelfTrigger": true,
       "provides": [

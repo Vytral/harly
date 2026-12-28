@@ -2,7 +2,7 @@ import { defineTrigger } from "../define";
 
 export default defineTrigger({
   id: "document.signature_voided",
-  raised: "after-run",
+  raised: "by-person",
   tone: "outcome",
   provides: [],
   mayProvide: ["application", "candidate"],

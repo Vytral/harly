@@ -196,6 +196,7 @@ function guardFor(input: {
       return [
         await persistDomainEvent(tx, {
           name: "interview_invitation.booked",
+          causedByPerson: true,
           workspaceId,
           aggregateType: "interview_invitation",
           aggregateId: id,

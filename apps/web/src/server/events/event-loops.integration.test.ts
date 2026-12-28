@@ -11,6 +11,7 @@ import {
   db,
   domainEventOutbox,
   emailOutbox,
+  interviews,
   mailMessages,
   tasks,
   webhookDeliveries,
@@ -282,6 +283,106 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
     expect(due.map((event) => event.parent)).toEqual([made!.id, made!.id]);
     expect(await runsOf(follower)).toHaveLength(2);
     expect(await runsOf(creator)).toHaveLength(1);
+  }, 60_000);
+
+  const taskRows = () => db.select().from(tasks).where(eq(tasks.workspaceId, fx.workspaceId)).orderBy(tasks.createdAt);
+
+  it("a recurring task runs every time a person completes it, and not when its own run does", async () => {
+    const { updateTaskForApi } = await import("@/features/tasks/service");
+    const { emitDomainEvent } = await import("@/server/events/emit");
+    const workflow = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("task.completed", [actionStep("create_task", { title: "Call again" })]),
+    );
+    await db.insert(tasks).values({ workspaceId: fx.workspaceId, title: "Call", ownerId: fx.userId, createdById: fx.userId });
+    for (let round = 0; round < 15; round += 1) {
+      const open = (await taskRows()).find((task) => task.status !== "completed");
+      await updateTaskForApi({ workspaceId: fx.workspaceId, actorId: fx.userId, taskId: open!.id, values: { status: "completed" } });
+      await work(workflow);
+    }
+    expect(await runsOf(workflow)).toHaveLength(15);
+
+    // The same, done by the run that made the task.
+    const [open] = (await taskRows()).filter((task) => task.status !== "completed");
+    const [maker] = (await runsOf(workflow)).filter((run) => open!.workflowEffectId?.includes(run.id));
+    await emitDomainEvent({
+      name: "task.completed",
+      workspaceId: fx.workspaceId,
+      aggregateType: "task",
+      aggregateId: open!.id,
+      payload: { task: { id: open!.id } },
+      automationParentRunId: maker!.id,
+    });
+    await work(workflow);
+    expect(await runsOf(workflow)).toHaveLength(15);
+  }, 120_000);
+
+  it("a person's act starts a new chain each time, past the depth of one", async () => {
+    const { emitDomainEvent } = await import("@/server/events/emit");
+    const workflow = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("document.signature_changed", [actionStep("create_task", { title: "Send the next" })]),
+    );
+    let last: string | undefined;
+    for (let round = 0; round < 15; round += 1) {
+      const documentId = randomUUID();
+      await emitDomainEvent({
+        name: "document.signature_changed",
+        workspaceId: fx.workspaceId,
+        aggregateType: "document",
+        aggregateId: documentId,
+        payload: { document: { id: documentId }, status: "signed" },
+        automationParentRunId: last,
+        causedByPerson: true,
+      });
+      await work(workflow);
+      const runs = await runsOf(workflow);
+      expect(runs).toHaveLength(round + 1);
+      last = runs.find((run) => (run.triggerPayload as { document: { id: string } }).document.id === documentId)!.id;
+    }
+    const runs = await runsOf(workflow);
+    // Each is its own chain, and still says which run it followed.
+    expect(runs.every((run) => run.rootRunId === run.id && run.lineageDepth === 0)).toBe(true);
+    expect(runs.filter((run) => run.parentRunId)).toHaveLength(14);
+  }, 120_000);
+
+  it("an automation that moves an interview does not start itself by it", async () => {
+    const { updateInterviewForApi } = await import("@/features/interviews/service");
+    const at = (days: number) => new Date(Math.floor(Date.now() / 60_000) * 60_000 + days * DAY);
+    const [interview] = await db
+      .insert(interviews)
+      .values({
+        workspaceId: fx.workspaceId,
+        applicationId: fx.applicationId,
+        candidateId: fx.candidateId,
+        jobId: fx.jobId,
+        title: "Call",
+        scheduledAt: at(2),
+      })
+      .returning();
+    const workflow = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("interview.rescheduled", [actionStep("reschedule_interview", { scheduledAt: at(5).toISOString() })]),
+    );
+    await updateInterviewForApi({
+      workspaceId: fx.workspaceId,
+      actorUserId: fx.userId,
+      interviewId: interview!.id,
+      values: { scheduledAt: at(3) },
+    });
+    await work(workflow);
+    await work(workflow);
+    const [run] = await runsOf(workflow);
+    const moved = await db
+      .select({ parent: domainEventOutbox.automationParentRunId })
+      .from(domainEventOutbox)
+      .where(and(eq(domainEventOutbox.workspaceId, fx.workspaceId), eq(domainEventOutbox.eventName, "interview.rescheduled")))
+      .orderBy(domainEventOutbox.id);
+    expect(moved.map((event) => event.parent)).toEqual([null, run!.id]);
+    expect(await runsOf(workflow)).toHaveLength(1);
   }, 60_000);
 
   it("automation.run_failed: its webhook names the run behind it", async () => {

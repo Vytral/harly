@@ -57,6 +57,7 @@ export async function persistOfferEvent(
   options: {
     actorUserId?: string | null;
     automationParentRunId?: string;
+    causedByPerson?: boolean;
     extra?: Record<string, unknown>;
   } = {},
 ): Promise<PersistedOfferEvent> {
@@ -68,6 +69,7 @@ export async function persistOfferEvent(
     aggregateType: "offer",
     aggregateId: offer.id,
     automationParentRunId: options.automationParentRunId,
+    causedByPerson: options.causedByPerson,
     payload,
   });
   return { name, event, payload };

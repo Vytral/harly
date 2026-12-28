@@ -369,10 +369,17 @@ workflow is started once by each run. Everything that started from one first run
 counts as one chain, and a chain has at most 50 runs in 24 hours: after that, an
 automation that would have started shows one failed run that says so.
 
-Some events are raised after the run that led to them: a candidate's reply or
-booking, a task coming due, an email that bounces. Each of those events starts
-its own run, so three replies give three runs. An automation still never starts
-again from an event of its own chain.
+What somebody does on purpose starts a new chain: completing a task, signing a
+document, accepting an offer, finishing or moving an interview, submitting a
+scorecard, withdrawing, booking a time, or a call to an inbound webhook. So
+"when a task is completed, create the next one" keeps working however many times
+it is done. When an automation does one of these itself, the limits above apply
+and it cannot start itself again.
+
+A reply, a task coming due, an email that bounces or something expiring starts
+its own run each time, so three replies give three runs. An automation still
+never starts again from an event of its own chain, since nobody can tell a
+person's reply from an auto-responder's.
 
 If the run that caused an event no longer exists, no automation starts from that
 event. Harly waits ten minutes for the run to appear, and then each automation

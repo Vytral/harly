@@ -48,6 +48,9 @@ function buildDomainEvent(input: DomainEventInput): PersistedDomainEvent {
   };
 }
 
+/** In a stored event's data: its parent run is a reference, not its cause. */
+export const CAUSED_BY_PERSON = "causedByPerson";
+
 /** What happens to an invitation an automation sent is that run's doing. */
 async function runThatInvited(tx: DatabaseTransaction, input: DomainEventInput): Promise<string | undefined> {
   if (!input.name.startsWith("interview_invitation.") || input.name === "interview_invitation.created") return undefined;
@@ -74,6 +77,9 @@ export async function persistDomainEvent(
   const event = buildDomainEvent(input);
   const definition = EVENT_REGISTRY[input.name];
   event.automationParentRunId = input.automationParentRunId ?? (await runThatInvited(tx, input));
+  if (input.causedByPerson && event.automationParentRunId) {
+    event.payload = { ...event.payload, [CAUSED_BY_PERSON]: true };
+  }
 
   if (definition.durable) {
     try {
@@ -209,6 +215,8 @@ export type DomainEventInput = {
   aggregateId?: string;
   payload: Record<string, unknown>;
   automationParentRunId?: string;
+  /** Somebody did this on purpose; the run it names is only where it started. */
+  causedByPerson?: boolean;
 };
 
 export async function emitDomainEvent(

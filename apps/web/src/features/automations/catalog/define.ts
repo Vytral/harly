@@ -264,11 +264,14 @@ export type TriggerDefinition = {
   schedule?: TriggerSchedule;
   /**
    * When an event that names a run is raised. "during-run": the run emits it
-   * itself, so one run starts an automation once. "after-run": a person or the
-   * passing of time raises it later, so each event starts its own run, and an
-   * automation never starts again through its own chain.
+   * itself, so one run starts an automation once. "after-run": it happens later
+   * without anyone deciding it (the clock, a failed delivery), or nobody can
+   * tell (a reply may be an auto-responder's): each event starts its own run,
+   * and an automation never starts again through its own chain. "by-person":
+   * somebody acts on purpose, which starts a new chain; when an automation did
+   * it instead, the chain's limits apply.
    */
-  raised: "during-run" | "after-run";
+  raised: "during-run" | "after-run" | "by-person";
   /** Never started by an event that its own chain of runs caused. */
   noSelfTrigger?: boolean;
   /**
