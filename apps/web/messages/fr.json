@@ -15881,7 +15881,15 @@
         "application": "Ouvrir la candidature",
         "interview": "Ouvrir les entretiens",
         "offer": "Ouvrir les offres"
-      }
+      },
+      "cancel": "Annuler l’e-mail",
+      "cancelTitle": "Annuler cet e-mail ?",
+      "cancelBody": "La personne candidate ne recevra pas cette information d’étape. Son étape ne change pas.",
+      "cancelConfirm": "Annuler l’e-mail",
+      "keep": "Le conserver",
+      "cancelDone": "E-mail annulé",
+      "cancelledBy": "Annulé par {name} le {date}",
+      "cancelledOn": "Annulé le {date}"
     },
     "talentConsent": {
       "consentText": "{company} peut conserver mon profil et me contacter pour d’autres postes pendant {months, plural, one {# mois} other {# mois}}. Je peux retirer cet accord à tout moment.",

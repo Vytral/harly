@@ -134,6 +134,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Setting up a workspace asks whether to turn on the candidate portal. Existing workspaces with the portal off see a notice that can be dismissed. Nothing is turned on by itself.
 - Settings search finds every setting by the words people use, in all six languages, also from the command menu.
 - `HARLY_AI_SUPPORT_CHECK=off` skips the second AI request that checks evaluation quotes.
+- The communications log on a candidate can cancel a stage email that has not left, and says who cancelled it and when.
 
 ### Changed
 

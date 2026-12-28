@@ -15881,7 +15881,15 @@
         "application": "Open the application",
         "interview": "Open interviews",
         "offer": "Open offers"
-      }
+      },
+      "cancel": "Cancel email",
+      "cancelTitle": "Cancel this email?",
+      "cancelBody": "The candidate will not receive this stage update. Their stage does not change.",
+      "cancelConfirm": "Cancel email",
+      "keep": "Keep it",
+      "cancelDone": "Email cancelled",
+      "cancelledBy": "Cancelled by {name} on {date}",
+      "cancelledOn": "Cancelled on {date}"
     },
     "talentConsent": {
       "consentText": "{company} may keep my profile and contact me about other roles for {months, plural, one {# month} other {# months}}. I can withdraw this at any time.",

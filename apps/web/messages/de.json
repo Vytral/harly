@@ -15881,7 +15881,15 @@
         "application": "Bewerbung öffnen",
         "interview": "Interviews öffnen",
         "offer": "Angebote öffnen"
-      }
+      },
+      "cancel": "E-Mail abbrechen",
+      "cancelTitle": "Diese E-Mail abbrechen?",
+      "cancelBody": "Die Person erhält diese Phasenmitteilung nicht. Ihre Phase bleibt unverändert.",
+      "cancelConfirm": "E-Mail abbrechen",
+      "keep": "Behalten",
+      "cancelDone": "E-Mail abgebrochen",
+      "cancelledBy": "Abgebrochen von {name} am {date}",
+      "cancelledOn": "Abgebrochen am {date}"
     },
     "talentConsent": {
       "consentText": "{company} darf mein Profil {months, plural, one {# Monat} other {# Monate}} lang aufbewahren und mich zu anderen Stellen kontaktieren. Ich kann das jederzeit widerrufen.",

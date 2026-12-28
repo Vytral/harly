@@ -15881,7 +15881,15 @@
         "application": "Sollicitatie openen",
         "interview": "Gesprekken openen",
         "offer": "Aanbiedingen openen"
-      }
+      },
+      "cancel": "E-mail annuleren",
+      "cancelTitle": "Deze e-mail annuleren?",
+      "cancelBody": "De kandidaat ontvangt dit fasebericht niet. De fase verandert niet.",
+      "cancelConfirm": "E-mail annuleren",
+      "keep": "Behouden",
+      "cancelDone": "E-mail geannuleerd",
+      "cancelledBy": "Geannuleerd door {name} op {date}",
+      "cancelledOn": "Geannuleerd op {date}"
     },
     "talentConsent": {
       "consentText": "{company} mag mijn profiel {months, plural, one {# maand} other {# maanden}} bewaren en mij benaderen over andere functies. Ik kan dit op elk moment intrekken.",
