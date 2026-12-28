@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- preloaded with --require */
 // Preloaded by check-build-memory.mjs into every Node process of `next build`:
 // each one records the largest heap that survived a full collection.
 const fs = require("node:fs");
@@ -13,9 +14,8 @@ if (report) {
     for (const event of profiler.stop().statistics) {
       if (event.gcType === "MarkSweepCompact") peak = Math.max(peak, event.afterGC.heapStatistics.usedHeapSize);
     }
-    // Enough to tell the compile from the type check and the page workers.
-    const process_ = `${path.basename(process.argv[1] || "node")}${process.env.NEXT_PRIVATE_WORKER_ID ? ` worker ${process.env.NEXT_PRIVATE_WORKER_ID}` : ""}`;
-    fs.appendFileSync(report, `${JSON.stringify({ pid: process.pid, process: process_, peak })}\n`);
+    // The name tells the compile from the type check.
+    fs.appendFileSync(report, `${JSON.stringify({ pid: process.pid, process: path.basename(process.argv[1] || "node"), peak })}\n`);
     profiler = new v8.GCProfiler();
     profiler.start();
   };
