@@ -521,3 +521,26 @@ export type UnfinishedDeletion = {
   state: "retrying" | "blocked" | "stopped";
   reason: string | null;
 };
+
+/** Hand back claimed jobs that a run had no time for. They have not been tried. */
+export async function releaseCandidateDeletionJobs(jobIds: string[], workerId: string) {
+  if (jobIds.length === 0) return;
+  await db
+    .update(candidateDeletionJobs)
+    .set({
+      status: "pending",
+      phase: "queued",
+      attempts: sql`${candidateDeletionJobs.attempts} - 1`,
+      lockedAt: null,
+      lockedBy: null,
+      startedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        inArray(candidateDeletionJobs.id, jobIds),
+        eq(candidateDeletionJobs.status, "processing"),
+        eq(candidateDeletionJobs.lockedBy, workerId),
+      ),
+    );
+}

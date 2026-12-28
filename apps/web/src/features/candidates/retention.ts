@@ -14,7 +14,7 @@ import {
   evaluationJobs,
 } from "@harly/db";
 
-import { storage } from "@/lib/storage";
+import { eraseStoredFiles } from "@/lib/storage-erase";
 import { createLogger } from "@/lib/logger";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 import {
@@ -134,10 +134,7 @@ async function blockedBy(tx: Tx, candidateId: string) {
  * no file of an application that just arrived is lost.
  */
 async function eraseFiles(keys: Iterable<string>, kept: ReadonlySet<string>) {
-  const results = await Promise.allSettled(
-    [...new Set(keys)].filter((key) => !kept.has(key)).map((key) => storage.delete(key)),
-  );
-  if (results.some((result) => result.status === "rejected")) {
+  if (!(await eraseStoredFiles([...new Set(keys)].filter((key) => !kept.has(key))))) {
     throw new Error("Could not erase every stored object.");
   }
 }

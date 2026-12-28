@@ -93,13 +93,18 @@ export class S3Adapter implements StorageAdapter {
   }
 
   async delete(key: string) {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: this.config.bucket,
-        Key: key,
-      }),
-      { abortSignal: AbortSignal.timeout(this.config.deleteTimeoutMs ?? DELETE_TIMEOUT_MS) },
-    );
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.config.bucket,
+          Key: key,
+        }),
+        { abortSignal: AbortSignal.timeout(this.config.deleteTimeoutMs ?? DELETE_TIMEOUT_MS) },
+      );
+    } catch (error) {
+      // S3 answers success for a missing object; some compatible stores do not.
+      if (!(error instanceof Error && error.name === "NoSuchKey")) throw error;
+    }
   }
 
   async list(prefix: string) {

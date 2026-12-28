@@ -116,7 +116,7 @@ import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
-import { storage } from "@/lib/storage";
+import { eraseStoredFiles } from "@/lib/storage-erase";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
@@ -2588,10 +2588,7 @@ export async function permanentlyDeleteCandidate(
     const rows = await tx.delete(candidates).where(trashed).returning({ id: candidates.id });
     // Files last of what cannot be undone: everything that can still refuse the
     // deletion has been asked, so a refusal never leaves a person without them.
-    const storageResults = await Promise.allSettled(
-      [...storageKeys].map((key) => storage.delete(key)),
-    );
-    if (storageResults.some((result) => result.status === "rejected")) {
+    if (!(await eraseStoredFiles([...storageKeys]))) {
       storageFailed = true;
       // Rolls the rows back, so the deletion can be retried.
       tx.rollback();

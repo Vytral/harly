@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import * as t from "@harly/db";
 import { db } from "@harly/db";
@@ -38,6 +38,7 @@ vi.mock("@/server/cron-auth", () => ({
   authorizeCron: vi.fn(async () => ({ ok: true, release: async () => {} })),
 }));
 
+import { POST as runDeletions } from "@/app/api/cron/candidate-deletions/route";
 import { POST as runRetention } from "@/app/api/cron/retention-enforcement/route";
 import { permanentlyDeleteCandidate } from "@/features/candidates/data";
 import { anonymizeCandidateForRetention, findDueCandidatesForRetention } from "@/features/candidates/retention";
@@ -558,6 +559,40 @@ describe.skipIf(!runPipelineIntegration)("lifting a legal hold (database)", { ti
       await expect(db.delete(t.documents).where(eq(t.documents.id, resume))).rejects.toThrow();
       expect(await deleteDocument({ documentId: resume })).toMatchObject({ ok: false });
     });
+  });
+
+  it("a slow storage does not let the deletion run outlast its lease", async () => {
+    const people = [];
+    for (let i = 0; i < 3; i += 1) {
+      const person = await addCandidate({ deletedAt: new Date() });
+      await addDocument([person]);
+      await db.insert(t.candidateDeletionJobs).values({
+        workspaceId: fx.workspaceId,
+        candidateId: person,
+        dedupeKey: `candidate:${person}`,
+        requestType: "candidate_delete",
+        status: "pending",
+      });
+      people.push(person);
+    }
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      storageDelete.mockImplementation(async () => {
+        vi.setSystemTime(Date.now() + 61_000);
+      });
+      const response = await runDeletions({} as never);
+      expect(await response.json()).toMatchObject({ claimed: 3, deferred: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
+    const jobs = await db
+      .select({ status: t.candidateDeletionJobs.status, attempts: t.candidateDeletionJobs.attempts, lockedBy: t.candidateDeletionJobs.lockedBy })
+      .from(t.candidateDeletionJobs)
+      .where(inArray(t.candidateDeletionJobs.candidateId, people));
+    // The two left over wait, untried, for the next run.
+    expect(jobs.filter((job) => job.status === "pending")).toEqual(
+      [0, 1].map(() => ({ status: "pending", attempts: 0, lockedBy: null })),
+    );
   });
 
   describe("at the same time", () => {
