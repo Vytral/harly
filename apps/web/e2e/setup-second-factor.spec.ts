@@ -40,7 +40,9 @@ for (const rule of ["require2fa", "requirePasskey"] as const) test(`a member wit
     expect(signedIn.status()).toBe(200);
     await db.delete(account).where(eq(account.userId, id));
 
-    await page.goto(`${E2E_RUNTIME_URL}/onboarding`);
+    // With the passkey rule alone the onboarding itself opens, and offers the
+    // passkey in its security step: the gate is met on the way into the app.
+    await page.goto(`${E2E_RUNTIME_URL}/${rule === "require2fa" ? "onboarding" : "dashboard"}`);
     await expect(page).toHaveURL(/\/setup-2fa$/);
     await expect(page.getByRole("button", { name: "Add passkey" })).toBeVisible();
     // Browsers refuse to create passkeys on an IP address, which is where this
