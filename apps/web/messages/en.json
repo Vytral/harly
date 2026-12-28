@@ -6232,7 +6232,9 @@
           "leave": "Leave unfilled",
           "unfilled": "{count, plural, one {# step will be incomplete. Finish it before publishing.} other {# steps will be incomplete. Finish them before publishing.}}",
           "create": "Create draft",
-          "done": "“{name}” was imported as a draft."
+          "done": "“{name}” was imported as a draft.",
+          "limits": "Run limits",
+          "limitsHelp": "The file sets these. They apply to the draft."
         },
         "history": {
           "title": "Versions",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, one {# hour} other {# hours}}",
           "yes": "yes",
           "no": "no"
-        }
+        },
+        "choose": "Choose…"
       },
       "recipes": {
         "title": "New automation",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (once per application)",
           "stage": "{trigger} (once per stay in a stage)",
           "cooldown": "{trigger} (again only after {days, plural, one {# day} other {# days}})"
-        }
+        },
+        "toChoose": "still to choose"
       },
       "nodes": {
         "kind": {

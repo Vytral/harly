@@ -45,7 +45,7 @@ describe("preview — describeConditions", () => {
       op: "eq",
       value: "Ada",
     };
-    expect(describeConditions([leaf], t)).toBe('candidate.firstName equals "Ada"');
+    expect(describeConditions([leaf], t)).toBe('First name equals "Ada"');
   });
 
   it("renders an AND group", () => {
@@ -56,7 +56,7 @@ describe("preview — describeConditions", () => {
         { type: "leaf", field: { kind: "ai", path: "score" }, op: "lt", value: 40 },
       ],
     };
-    expect(describeConditions([node], t)).toBe('job.seniority equals "junior" and ai.score is less than 40');
+    expect(describeConditions([node], t)).toBe('job.seniority equals "junior" and AI match score is less than 40');
   });
 
   it("renders is_set without a value", () => {
@@ -66,7 +66,7 @@ describe("preview — describeConditions", () => {
       op: "is_set",
       value: null,
     };
-    expect(describeConditions([leaf], t)).toBe("candidate.email is set");
+    expect(describeConditions([leaf], t)).toBe("Email is set");
   });
 
   it("truncates long values with an ellipsis inside the quotes", () => {
@@ -127,7 +127,7 @@ describe("preview — describeWorkflow (full sentence)", () => {
       },
       t,
     );
-    expect(out).toBe('When a candidate applies, if ai.score is at least 80, then add the "vip" tag.');
+    expect(out).toBe('When a candidate applies, if AI match score is at least 80, then add the "vip" tag.');
   });
 
   it("omits the if clause when there are no conditions", () => {

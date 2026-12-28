@@ -6232,7 +6232,9 @@
           "leave": "Leeg laten",
           "unfilled": "{count, plural, one {# stap blijft onvolledig. Vul die aan vóór publicatie.} other {# stappen blijven onvolledig. Vul die aan vóór publicatie.}}",
           "create": "Concept maken",
-          "done": "“{name}” is als concept geïmporteerd."
+          "done": "“{name}” is als concept geïmporteerd.",
+          "limits": "Uitvoeringslimieten",
+          "limitsHelp": "Het bestand stelt ze in; ze gelden voor het concept."
         },
         "history": {
           "title": "Versies",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, other {# uur}}",
           "yes": "ja",
           "no": "nee"
-        }
+        },
+        "choose": "Kies…"
       },
       "recipes": {
         "title": "Nieuwe automatisering",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (één keer per sollicitatie)",
           "stage": "{trigger} (één keer per verblijf in een fase)",
           "cooldown": "{trigger} (pas opnieuw na {days, plural, one {# dag} other {# dagen}})"
-        }
+        },
+        "toChoose": "nog te kiezen"
       },
       "nodes": {
         "kind": {

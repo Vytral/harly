@@ -6232,7 +6232,9 @@
           "leave": "Dejar sin elegir",
           "unfilled": "{count, plural, one {# paso quedará incompleto. Complétalo antes de publicar.} other {# pasos quedarán incompletos. Complétalos antes de publicar.}}",
           "create": "Crear borrador",
-          "done": "«{name}» se importó como borrador."
+          "done": "«{name}» se importó como borrador.",
+          "limits": "Límites de ejecución",
+          "limitsHelp": "Los fija el archivo y se aplican al borrador."
         },
         "history": {
           "title": "Versiones",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, one {# hora} other {# horas}}",
           "yes": "sí",
           "no": "no"
-        }
+        },
+        "choose": "Elige…"
       },
       "recipes": {
         "title": "Nueva automatización",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (una vez por candidatura)",
           "stage": "{trigger} (una vez por paso por una etapa)",
           "cooldown": "{trigger} (de nuevo solo tras {days, plural, one {# día} other {# días}})"
-        }
+        },
+        "toChoose": "por elegir"
       },
       "nodes": {
         "kind": {

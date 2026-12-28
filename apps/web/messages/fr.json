@@ -6232,7 +6232,9 @@
           "leave": "Laisser vide",
           "unfilled": "{count, plural, one {# étape restera incomplète. Terminez-la avant de publier.} other {# étapes resteront incomplètes. Terminez-les avant de publier.}}",
           "create": "Créer le brouillon",
-          "done": "« {name} » a été importée en brouillon."
+          "done": "« {name} » a été importée en brouillon.",
+          "limits": "Limites d’exécution",
+          "limitsHelp": "Le fichier les fixe ; elles s’appliquent au brouillon."
         },
         "history": {
           "title": "Versions",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, one {# heure} other {# heures}}",
           "yes": "oui",
           "no": "non"
-        }
+        },
+        "choose": "Choisir…"
       },
       "recipes": {
         "title": "Nouvelle automatisation",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (une fois par candidature)",
           "stage": "{trigger} (une fois par passage dans une étape)",
           "cooldown": "{trigger} (à nouveau seulement après {days, plural, one {# jour} other {# jours}})"
-        }
+        },
+        "toChoose": "à choisir"
       },
       "nodes": {
         "kind": {

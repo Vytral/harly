@@ -6232,7 +6232,9 @@
           "leave": "Deixar em branco",
           "unfilled": "{count, plural, one {# etapa ficará incompleta. Complete-a antes de publicar.} other {# etapas ficarão incompletas. Complete-as antes de publicar.}}",
           "create": "Criar rascunho",
-          "done": "“{name}” foi importada como rascunho."
+          "done": "“{name}” foi importada como rascunho.",
+          "limits": "Limites de execução",
+          "limitsHelp": "O arquivo os define e eles valem para o rascunho."
         },
         "history": {
           "title": "Versões",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, one {# hora} other {# horas}}",
           "yes": "sim",
           "no": "não"
-        }
+        },
+        "choose": "Escolha…"
       },
       "recipes": {
         "title": "Nova automação",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (uma vez por candidatura)",
           "stage": "{trigger} (uma vez por passagem em uma etapa)",
           "cooldown": "{trigger} (de novo só após {days, plural, one {# dia} other {# dias}})"
-        }
+        },
+        "toChoose": "a escolher"
       },
       "nodes": {
         "kind": {

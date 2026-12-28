@@ -6232,7 +6232,9 @@
           "leave": "Offen lassen",
           "unfilled": "{count, plural, one {# Schritt bleibt unvollständig. Ergänze ihn vor dem Veröffentlichen.} other {# Schritte bleiben unvollständig. Ergänze sie vor dem Veröffentlichen.}}",
           "create": "Entwurf erstellen",
-          "done": "„{name}“ wurde als Entwurf importiert."
+          "done": "„{name}“ wurde als Entwurf importiert.",
+          "limits": "Ausführungsgrenzen",
+          "limitsHelp": "Die Datei legt sie fest; sie gelten für den Entwurf."
         },
         "history": {
           "title": "Versionen",
@@ -6273,7 +6275,8 @@
           "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
           "yes": "ja",
           "no": "nein"
-        }
+        },
+        "choose": "Wählen…"
       },
       "recipes": {
         "title": "Neue Automatisierung",
@@ -16189,7 +16192,8 @@
           "once": "{trigger} (einmal pro Bewerbung)",
           "stage": "{trigger} (einmal pro Aufenthalt in einer Phase)",
           "cooldown": "{trigger} (erneut erst nach {days, plural, one {# Tag} other {# Tagen}})"
-        }
+        },
+        "toChoose": "noch zu wählen"
       },
       "nodes": {
         "kind": {
