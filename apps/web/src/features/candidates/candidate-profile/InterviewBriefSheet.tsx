@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -7,8 +8,6 @@ import { AlertTriangle, BrainCircuit } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import { AiButton } from "@/components/ui/AiButton";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { generateInterviewBriefAction } from "@/features/interviews/actions";
 import {
   interviewTypeLabel,
@@ -47,9 +46,12 @@ export function InterviewBriefSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+{trigger}
+      }
         title={t("title")}
         description={`${interview.title ?? interviewTypeLabel(interview.type, ilt)} · ${interview.jobTitle}`}
         footer={
@@ -63,7 +65,7 @@ export function InterviewBriefSheet({
             {brief ? t("regenerate") : t("generate")}
           </AiButton>
         }
-      >
+    >
         {brief ? (
           <div className="space-y-5 text-sm">
             <div>
@@ -136,7 +138,6 @@ export function InterviewBriefSheet({
             </p>
           </div>
         )}
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }

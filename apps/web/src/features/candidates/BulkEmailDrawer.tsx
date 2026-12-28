@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 const BULK_VARIABLES = variablesForType("general");
@@ -132,11 +132,14 @@ export function BulkEmailDrawer({
         onOpenChange={onOpenChange}
         title={t("title", { count: candidateIds.length })}
         description={t("variablesHint", { example: "{{candidate_first_name}}" })}
+        dirty={open && (subject.trim() !== "" || body.trim() !== "")}
         footer={
           <>
-            <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
-              {t("cancel")}
-            </Button>
+            <SidePanelClose>
+              <Button variant="outline" disabled={isPending}>
+                {t("cancel")}
+              </Button>
+            </SidePanelClose>
             <Button
               variant="outline"
               onClick={() => showPreview(preview?.sample?.candidateId)}

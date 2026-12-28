@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -18,14 +19,11 @@ import {
   type OAuthProvider,
   type OAuthProviderConfig,
 } from "@/features/security/actions";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { SaveError } from "@/components/ui/save-error";
-import { useRegisterDirty } from "@/components/ui/form-section";
 import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type ProviderInfo = {
@@ -89,12 +87,11 @@ export function SsoConfigDrawer({
     setEnabled(existingConfig?.enabled ?? true);
   }
 
-  useRegisterDirty(
+  const dirty =
     open &&
       (clientId !== (existingConfig?.clientId ?? "") ||
         clientSecret !== "" ||
-        enabled !== (existingConfig?.enabled ?? true)),
-  );
+        enabled !== (existingConfig?.enabled ?? true));
 
   function handleOpenChange(next: boolean) {
     if (!next) reset();
@@ -150,17 +147,16 @@ export function SsoConfigDrawer({
   }
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={handleOpenChange}
-      mobilePresentation="bottom-on-mobile"
-    >
-      <SheetTrigger asChild>
+      trigger={
         <Button variant="outline" size="sm">
           {isEditing ? t("configure") : t("setUp")}
         </Button>
-      </SheetTrigger>
-      <DrawerLayout
+      }
+      dirty={dirty}
+      busy={saving || deleting}
         title={t("title", { name: info.name })}
         description={t(`providers.${info.id}.description`)}
         footer={
@@ -210,7 +206,7 @@ export function SsoConfigDrawer({
             </>
           )
         }
-      >
+    >
         <div className="space-y-5">
           {/* Link to provider docs */}
           <a
@@ -299,7 +295,6 @@ export function SsoConfigDrawer({
           </div>
         </div>
   <SaveError failure={saveFailure} className="pt-3" />
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }

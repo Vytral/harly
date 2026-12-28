@@ -8473,7 +8473,7 @@
         "deleteConfirmLabel": "Dokument löschen",
         "restrictedByAcl": "Eine Zugriffsregel beschränkt dich bei diesem Dokument auf Lesen. Verwaltungsaktionen sind deshalb nicht verfügbar, auch wenn du Dokumente allgemein verwalten darfst.",
         "legalHoldTitle": "Dieses Dokument unterliegt einer rechtlichen Sperre",
-        "legalHoldBody": "{reasons}. Es kann erst archiviert werden, wenn alle Sperren aufgehoben sind.",
+        "legalHoldBody": "{reasons}. Bis alle Sperren aufgehoben sind, kann es weder archiviert noch gelöscht werden, und die betroffenen Personen werden weder anonymisiert noch gelöscht.",
         "archivedNotice": "Archivierte Dokumente sind schreibgeschützt. Stelle sie über das Menü wieder her, um sie zu bearbeiten oder zu senden.",
         "tabs": {
           "preview": "Vorschau",
@@ -12462,7 +12462,8 @@
           "linkedin": "LinkedIn braucht OAuth-Zugangsdaten. Richte sie zuerst ein."
         },
         "lastUsable": "Letzte verfügbare Methode: Aktiviere zuerst eine andere, bevor du diese deaktivierst.",
-        "couldNotUpdate": "Konnte nicht aktualisiert werden."
+        "couldNotUpdate": "Konnte nicht aktualisiert werden.",
+        "disableAction": "{method} deaktivieren"
       },
       "replyHandlingSettingsCard": {
         "title": "Antwortverarbeitung",

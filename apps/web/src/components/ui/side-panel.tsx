@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl"
 import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDialog"
 import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChangesGuard"
 import { Button } from "@/components/ui/button"
+import { DirtyScope } from "@/components/ui/form-section"
 import { useReturnFocus } from "@/components/ui/return-focus"
 import {
   Sheet,
@@ -39,6 +40,8 @@ type SidePanelProps = {
   initialFocusRef?: React.RefObject<HTMLElement | null>
   /** Beside the close button, such as previous and next record. */
   headerActions?: React.ReactNode
+  /** Escape belongs to what has focus, such as a name being edited in place. */
+  keepOnEscape?: (target: EventTarget | null) => boolean
 }
 
 const sizes = { md: "sm:max-w-md", lg: "sm:max-w-[640px]", xl: "sm:max-w-[896px]" } as const
@@ -87,7 +90,10 @@ function SidePanel(props: SidePanelProps) {
   const isMobile = useMediaQuery("(max-width: 767px)")
   const focus = useReturnFocus()
   const guard = React.useRef<Guard | null>(null)
-  const { onOpenChange, busy, initialFocusRef } = props
+  const { onOpenChange, busy, initialFocusRef, keepOnEscape } = props
+  // What the panel holds says so itself (`useDirtyValues`, `useRegisterDirty`).
+  const [childDirty, setChildDirty] = React.useState(false)
+  const dirty = props.dirty === undefined && !childDirty ? undefined : Boolean(props.dirty) || childDirty
 
   const requestClose = React.useCallback(() => {
     if (busy) return
@@ -109,11 +115,14 @@ function SidePanel(props: SidePanelProps) {
   }
   const panel: PanelProps = {
     ...props,
+    dirty,
+    children: <DirtyScope onDirtyChange={setChildDirty}>{props.children}</DirtyScope>,
     onOpenChange: (next) => (next ? onOpenChange(true) : requestClose()),
     requestClose,
     guardRef: guard,
     contentProps: {
       onEscapeKeyDown: (event) => {
+        if (keepOnEscape?.(event.target)) return event.preventDefault()
         if (!guard.current?.cancel) return intercept(event)
         event.preventDefault()
         guard.current.cancel()

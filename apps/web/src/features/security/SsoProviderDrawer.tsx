@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,14 +24,11 @@ import {
   type SSORegisterInput,
 } from "@/features/security/sso-actions";
 import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SaveError } from "@/components/ui/save-error";
-import { useRegisterDirty } from "@/components/ui/form-section";
 import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type SSOProviderType = "oidc" | "saml";
@@ -86,13 +84,12 @@ export function SsoProviderDrawer({
     setVerificationToken("");
   }
 
-  useRegisterDirty(
+  const dirty =
     open &&
       (providerId !== (existingProvider?.providerId ?? "") ||
         issuer !== (existingProvider?.issuer ?? "") ||
         domain !== (existingProvider?.domain ?? "") ||
-        [oidcClientId, oidcClientSecret, samlEntryPoint, samlCert, samlAudience, samlMetadata, samlPrivateKey].some(Boolean)),
-  );
+        [oidcClientId, oidcClientSecret, samlEntryPoint, samlCert, samlAudience, samlMetadata, samlPrivateKey].some(Boolean));
 
   function handleOpenChange(next: boolean) {
     if (!next) reset();
@@ -216,9 +213,11 @@ export function SsoProviderDrawer({
   }
 
   return (
-    <Sheet open={open} onOpenChange={handleOpenChange} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>
-        {isEditing ? (
+    <SidePanel
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={
+        isEditing ? (
           <Button variant="outline" size="sm">
             {t("configure")}
           </Button>
@@ -227,9 +226,10 @@ export function SsoProviderDrawer({
             <Plus className="size-4 mr-1" />
             {t("addProvider")}
           </Button>
-        )}
-      </SheetTrigger>
-      <DrawerLayout
+        )
+      }
+      dirty={dirty}
+      busy={saving || deleting}
         title={isEditing ? t("title") : t("addTitle")}
         description={t("description")}
         className="sm:max-w-2xl"
@@ -275,7 +275,7 @@ export function SsoProviderDrawer({
             </>
           )
         }
-      >
+    >
         <div className="space-y-5">
           {/* Provider Type Tabs */}
           <Tabs value={providerType} onValueChange={(v) => setProviderType(v as SSOProviderType)}>
@@ -507,7 +507,6 @@ export function SsoProviderDrawer({
             {t("docsLink")}
           </a>
         </div>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }

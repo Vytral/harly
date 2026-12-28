@@ -8473,7 +8473,7 @@
         "deleteConfirmLabel": "Eliminar documento",
         "restrictedByAcl": "Una regla de acceso te limita a solo lectura en este documento, así que las acciones de gestión no están disponibles, aunque en general puedas gestionar documentos.",
         "legalHoldTitle": "Este documento está bajo retención legal",
-        "legalHoldBody": "{reasons}. No se puede archivar hasta que se levanten todas las retenciones.",
+        "legalHoldBody": "{reasons}. No se puede archivar ni eliminar, y las personas a las que afecta no se anonimizan ni se borran, hasta que se levanten todas las retenciones.",
         "archivedNotice": "Los documentos archivados son de solo lectura. Restáuralo desde el menú para editarlo o enviarlo.",
         "tabs": {
           "preview": "Vista previa",
@@ -12462,7 +12462,8 @@
           "linkedin": "LinkedIn necesita credenciales OAuth. Configúralas primero."
         },
         "lastUsable": "Último método disponible: activa otro antes de desactivar este.",
-        "couldNotUpdate": "No se pudo actualizar."
+        "couldNotUpdate": "No se pudo actualizar.",
+        "disableAction": "Desactivar {method}"
       },
       "replyHandlingSettingsCard": {
         "title": "Gestión de respuestas",

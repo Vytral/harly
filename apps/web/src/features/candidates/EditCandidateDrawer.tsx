@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 export type EditableCandidate = {
@@ -55,6 +55,7 @@ export function EditCandidateDrawer({
     candidate.experienceEntries,
   );
 
+  const [touched, setTouched] = useState(false);
   const experienceChanged =
     JSON.stringify(experience) !== JSON.stringify(candidate.experienceEntries);
 
@@ -67,17 +68,25 @@ export function EditCandidateDrawer({
     <SidePanel
       open={open}
       onOpenChange={(next) => {
-        if (next) setExperience(candidate.experienceEntries);
+        if (next) {
+          setExperience(candidate.experienceEntries);
+          setAvatarUrl(candidate.avatarUrl ?? "");
+          setTouched(false);
+        }
         setOpen(next);
       }}
       trigger={trigger}
       title={t("title")}
       description={t("description")}
+      dirty={open && (touched || experienceChanged || avatarUrl !== (candidate.avatarUrl ?? ""))}
+      busy={isPending}
       footer={
         <>
-          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
-            {t("cancel")}
-          </Button>
+          <SidePanelClose>
+            <Button variant="outline" disabled={isPending}>
+              {t("cancel")}
+            </Button>
+          </SidePanelClose>
           <Button type="submit" form="edit-candidate-form" disabled={isPending}>
             {isPending ? t("saving") : t("save")}
           </Button>
@@ -87,6 +96,7 @@ export function EditCandidateDrawer({
       <form
           id="edit-candidate-form"
           className="space-y-4"
+          onChange={() => setTouched(true)}
           action={(formData) => {
             if (
               experienceChanged &&

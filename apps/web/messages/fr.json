@@ -8473,7 +8473,7 @@
         "deleteConfirmLabel": "Supprimer le document",
         "restrictedByAcl": "Une règle d’accès vous limite à la lecture seule sur ce document. Les actions de gestion sont donc indisponibles, même si vous pouvez gérer les documents en général.",
         "legalHoldTitle": "Ce document est sous conservation légale",
-        "legalHoldBody": "{reasons}. Il ne peut pas être archivé tant que toutes les conservations ne sont pas levées.",
+        "legalHoldBody": "{reasons}. Tant que toutes les conservations ne sont pas levées, il ne peut être ni archivé ni supprimé, et les personnes concernées ne sont ni anonymisées ni effacées.",
         "archivedNotice": "Les documents archivés sont en lecture seule. Restaurez-le depuis le menu pour le modifier ou l’envoyer.",
         "tabs": {
           "preview": "Aperçu",
@@ -12462,7 +12462,8 @@
           "linkedin": "LinkedIn nécessite des identifiants OAuth. Configurez-les d’abord."
         },
         "lastUsable": "Dernière méthode utilisable : activez-en une autre avant de désactiver celle-ci.",
-        "couldNotUpdate": "Mise à jour impossible."
+        "couldNotUpdate": "Mise à jour impossible.",
+        "disableAction": "Désactiver {method}"
       },
       "replyHandlingSettingsCard": {
         "title": "Gestion des réponses",
