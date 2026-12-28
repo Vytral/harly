@@ -10,6 +10,7 @@ import { maskEmail } from "@/features/candidate-links/purposes/first-entry";
 import { readCandidateLink } from "@/features/candidate-links/service";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { currentOriginHash, passesPortalRateLimit } from "@/lib/portal-rate-limit";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +107,9 @@ export default async function CandidateLinkPage({
             {action.label}
           </Link>
         ) : null}
+        <div className="flex justify-center">
+          <CandidateLanguageSelector />
+        </div>
       </div>
     </main>
   );

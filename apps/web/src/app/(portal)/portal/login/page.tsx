@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, jobs, organization, workspaceSettings } from "@harly/db";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { isDemoMode } from "@harly/config";
 import { DemoPortalEntry } from "@/features/demo/DemoPortalEntry";
@@ -81,6 +82,7 @@ export default async function PortalLoginPage() {
             {t("unavailableBody")}
           </p>
           {isDemoMode() ? <div className="pt-4"><DemoPortalEntry /></div> : null}
+          <div className="pt-4"><CandidateLanguageSelector /></div>
         </div>
       </main>
     );
@@ -203,6 +205,10 @@ export default async function PortalLoginPage() {
               }}
             />
           </Suspense>
+
+          <div className="flex justify-center">
+            <CandidateLanguageSelector />
+          </div>
 
           <p className="text-center text-xs text-muted-foreground">
             {t.rich("poweredBy", {
