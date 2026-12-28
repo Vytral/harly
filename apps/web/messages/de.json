@@ -15887,7 +15887,7 @@
       },
       "cancel": "E-Mail abbrechen",
       "cancelTitle": "Diese E-Mail abbrechen?",
-      "cancelBody": "Die Person erhält diese Phasenmitteilung nicht. Ihre Phase bleibt unverändert.",
+      "cancelBody": "Die Person erhält diese Phasenmitteilung nicht. An der Phase ändert sich nichts.",
       "cancelConfirm": "E-Mail abbrechen",
       "keep": "Behalten",
       "cancelDone": "E-Mail abgebrochen",

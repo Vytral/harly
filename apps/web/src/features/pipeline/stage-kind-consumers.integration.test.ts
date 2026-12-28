@@ -67,7 +67,7 @@ import { createJob } from "@/features/jobs/data";
 import { decideOfferForApi } from "@/features/offers/service";
 import { getPipelineData } from "@/features/pipeline/data";
 import { updateApplicationStatus } from "@/features/pipeline/actions";
-import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
+import { sendPipelineEmails } from "@/features/pipeline/emails";
 import { allowAllActor } from "@/test-support/transition-actor";
 
 async function stagesOf(jobId: string) {
@@ -514,8 +514,9 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         automationContext(applicationId),
       );
       const queued = vi
-        .mocked(enqueueEmailOutbox)
-        .mock.calls.filter(([, kind, payload]) => kind === "pipeline.stage" && payload.applicationId === applicationId);
+        .mocked(sendPipelineEmails)
+        .mock.calls.flatMap(([, emails]) => emails)
+        .filter((email) => email.type === "stage" && email.applicationId === applicationId);
       return { success: result.success, emails: queued.length, stageId: (await applicationOf(applicationId)).currentStageId };
     };
     const stageUpdates = (notifyCandidates: boolean) =>
