@@ -30,6 +30,7 @@ const change = <From extends z.ZodType, To extends z.ZodType>(from: From, to: To
 export const candidateEmailChangesSchema = z
   .object({
     policy: change(setting.nullable(), setting),
+    receivedEmail: change(z.boolean().nullable(), z.boolean()),
     delayMinutes: change(z.number().int().nullable(), z.number().int().min(0).max(1440)),
     senderMode: change(senderMode.nullable(), senderMode),
     senderName: change(z.string().nullable(), z.string().trim().max(SENDER_NAME_MAX).nullable()),
@@ -41,6 +42,8 @@ export type CandidateEmailChanges = z.infer<typeof candidateEmailChangesSchema>;
 /** The stored columns: NULL was never chosen. */
 export type CandidateEmailSettings = {
   policy: StageEmailSetting | null;
+  /** NULL: the confirmation is sent. */
+  receivedEmail: boolean | null;
   delayMinutes: number | null;
   senderMode: "member" | "workspace" | null;
   senderName: string | null;

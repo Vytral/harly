@@ -41,6 +41,7 @@ export type NotificationCategoryPreferences = Record<
 export type StageTeamNotice = {
   owner?: boolean;
   team?: boolean;
+  roles?: ("recruiter" | "hiring_manager" | "interviewer")[];
   userIds?: string[];
 };
 

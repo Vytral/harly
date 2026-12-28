@@ -11,6 +11,8 @@ import {
   setJobEmailRule,
   setStageEmailRule,
 } from "@/features/comms/job-email-policy";
+import { teamNoticeSchema } from "@/features/comms/team-notice";
+import { getJobTeamNotices, setStageTeamNotice } from "@/features/comms/team-notice-rules";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
 import {
@@ -1018,6 +1020,60 @@ const jobsSetEmailPolicy = defineMcpTool({
   },
 });
 
+const jobsGetTeamNotices = defineMcpTool({
+  name: "jobs_get_team_notices",
+  title: "Get who the team is told per stage",
+  description:
+    "For each open stage of a job, who of the team is told when an application moves into it (owner, hiring team, roles, named members), beyond those who hear of every move. It is internal: candidates are never told, and candidate email rules do not govern it.",
+  group: "jobs",
+  scope: "jobs:read",
+  permission: "jobs:view",
+  annotations: READ,
+  input: z.object({ jobId: jobIdField }),
+  async run({ jobId }, ctx) {
+    try {
+      await requireJobPermission("jobs:view", jobId);
+      return await getJobTeamNotices(ctx.workspaceId, jobId);
+    } catch (error) {
+      return mapActionError(error);
+    }
+  },
+});
+
+const jobsSetTeamNotice = defineMcpTool({
+  name: "jobs_set_team_notice",
+  title: "Set who the team is told at a stage",
+  description:
+    "Replace one stage's team rule, or clear it with null. The people it names get a notice in Harly and, unless they chose otherwise, an email whenever somebody moves into the stage, so confirm with the user first. Only members can be named (workspace_members_list); those who may not see a candidate are not told about them.",
+  group: "jobs",
+  scope: "jobs:write",
+  permission: "jobs:edit",
+  annotations: WRITE_IDEMPOTENT,
+  input: z.object({
+    jobId: jobIdField,
+    stageId: z.uuid().describe("Stage id from jobs_list_stages."),
+    teamNotice: teamNoticeSchema.nullable().describe("The rule; null or nobody chosen clears it."),
+  }),
+  async run({ jobId, stageId, teamNotice }, ctx) {
+    try {
+      assertNotDemo();
+      await requireJobPermission("jobs:edit", jobId);
+      return await setStageTeamNotice({
+        workspaceId: ctx.workspaceId,
+        jobId,
+        stageId,
+        teamNotice,
+        actorUserId: ctx.userId,
+        surface: "mcp",
+      });
+    } catch (error) {
+      const code = (error as { details?: { code?: string } }).details?.code;
+      if (code) throw new McpToolError(`${code}: ${(error as Error).message}`, "invalid_input");
+      return mapActionError(error);
+    }
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Trash
 // ---------------------------------------------------------------------------
@@ -1142,6 +1198,8 @@ export const jobsTools: McpToolDefinition[] = [
   jobsArchiveStage,
   jobsGetEmailPolicy,
   jobsSetEmailPolicy,
+  jobsGetTeamNotices,
+  jobsSetTeamNotice,
   jobsTrash,
   jobsRestore,
   jobsGenerateDescription,

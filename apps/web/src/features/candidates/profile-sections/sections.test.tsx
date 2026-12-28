@@ -42,7 +42,7 @@ describe("candidate profile tab sections", () => {
     expect(Object.fromEntries(["profile", "interviews", "communication", "evaluation", "offers", "activity", "privacy"].map((tab) => [tab, inTab(tab, context)]))).toEqual({
       profile: ["ai-summary", "documents", "details"],
       interviews: ["interviews"],
-      communication: ["conversations"],
+      communication: ["conversations", "communication-log"],
       evaluation: ["scorecards", "ai-evaluation"],
       offers: ["offers"],
       activity: ["notes", "portal-access", "timeline"],

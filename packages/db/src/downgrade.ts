@@ -107,6 +107,8 @@ export const DOWNGRADE_NOTICES = {
   importsCancelled: (v) =>
     `${v.count} unfinished ${plural(v.count, "import is", "imports are")} cancelled. After upgrading again, run ${plural(v.count, "it", "them")} again: nothing is added twice.`,
   receivedEmail: () => "0.6 cannot turn off the application confirmation email: new applicants will receive it again.",
+  teamNotice: (v) =>
+    `0.6 ignores the team rules of ${v.count} pipeline ${plural(v.count, "stage", "stages")}: nobody is told because of them. The rules are kept.`,
   teamSender: () => "0.6 sends candidate email under the member's name, not the team name.",
   preferences: () => "0.6 ignores personal notification preferences: team members may receive email they had turned off.",
   bookingLinks: (v) => `${v.count} open booking ${plural(v.count, "link", "links")} will not work until you upgrade again.`,
@@ -542,12 +544,14 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select
     (select count(*) from workspace_settings where application_received_email = false)::int as received_off,
+    (select count(*) from job_stages where team_notice is not null)::int as team_notice,
     (select count(*) from workspace_settings where candidate_sender_mode = 'workspace')::int as team_sender,
     (select count(*) from notification_preferences)::int as preferences,
     (select count(*) from interview_invitations where status = 'open')::int as invitations,
     (select count(*) from candidate_links where used_at is null and revoked_at is null and expires_at > now())::int as links,
     (select count(*) from bulk_operations where status in ('queued', 'running'))::int as bulk`;
   if (gaps!.received_off > 0) notice(out, "receivedEmail");
+  if (gaps!.team_notice > 0) notice(out, "teamNotice", { count: gaps!.team_notice });
   if (gaps!.team_sender > 0) notice(out, "teamSender");
   if (gaps!.preferences > 0) notice(out, "preferences");
   if (gaps!.invitations > 0) notice(out, "bookingLinks", { count: gaps!.invitations });

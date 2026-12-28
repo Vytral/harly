@@ -10,6 +10,7 @@ import { Callout } from "@/components/ui/callout";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { FormSection } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { useSafeAction } from "@/components/ui/use-safe-action";
 import { toast } from "@/lib/notification-island/toast";
 
@@ -38,6 +39,7 @@ type Draft = {
   delay: number;
   senderMode: "member" | "workspace";
   senderName: string;
+  receivedEmail: boolean;
 };
 
 const draftOf = (settings: CandidateEmailSettings): Draft => ({
@@ -45,6 +47,7 @@ const draftOf = (settings: CandidateEmailSettings): Draft => ({
   delay: settings.delayMinutes ?? DEFAULT_DELAY_MINUTES,
   senderMode: settings.senderMode ?? "member",
   senderName: settings.senderName ?? "",
+  receivedEmail: settings.receivedEmail !== false,
 });
 
 /** Only what differs from what was loaded, so nothing else is ever written. */
@@ -56,6 +59,9 @@ function changesBetween(base: CandidateEmailSettings, draft: Draft): CandidateEm
   }
   if (draft.mode === "automatic" && draft.delay !== before.delay) {
     changes.delayMinutes = { from: base.delayMinutes, to: draft.delay };
+  }
+  if (draft.receivedEmail !== before.receivedEmail) {
+    changes.receivedEmail = { from: base.receivedEmail, to: draft.receivedEmail };
   }
   if (draft.senderMode !== before.senderMode) {
     changes.senderMode = { from: base.senderMode, to: draft.senderMode };
@@ -327,6 +333,18 @@ export function CandidateEmailsCard({
             ))}
           </ul>
         ) : null}
+      </Group>
+
+      <Group title={t("received.title")}>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-near-ink sm:min-h-9">
+          <Switch
+            checked={draft.receivedEmail}
+            onCheckedChange={(receivedEmail) => edit({ receivedEmail })}
+          />
+          {t("received.title")}
+        </label>
+        <p className="text-small text-soft-ink">{t("received.help")}</p>
+        <p className="text-small text-soft-ink">{t("received.repeat")}</p>
       </Group>
 
       <Group title={t("sender.title")}>

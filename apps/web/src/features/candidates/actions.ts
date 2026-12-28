@@ -12,6 +12,7 @@ import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/ne
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
+import { recordSkippedBulkEmail } from "@/features/comms/log-skipped";
 import { notify } from "@/features/comms/notify";
 import type { PersistedDomainEvent } from "@/server/events/emit";
 import { persistNoteAddedEvent, persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
@@ -1772,6 +1773,14 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: loaded.error, queued: 0, sent: 0, failed: 0, skipped: none };
   }
   const { workspace, prepared } = loaded.context;
+  const { user } = await getWorkspaceContext();
+  const batchId = parsed.data.batchId ?? randomUUID();
+  await recordSkippedBulkEmail({
+    workspaceId: workspace.id,
+    actorId: user.id,
+    batchId,
+    skipped: prepared.skippedIds,
+  }).catch((error) => emailLog.error({ err: error, workspaceId: workspace.id }, "skipped bulk email not recorded"));
   if (prepared.recipients.length === 0) {
     return {
       success: false,
@@ -1789,8 +1798,6 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: t("emailNotConfigured"), queued: 0, sent: 0, failed: 0, skipped: prepared.skipped };
   }
 
-  const { user } = await getWorkspaceContext();
-  const batchId = parsed.data.batchId ?? randomUUID();
   const ids: string[] = [];
   let unqueued = 0;
   for (const recipient of prepared.recipients) {

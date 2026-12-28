@@ -10705,7 +10705,8 @@
           "skippedChanged": "{record}: gewijzigd of verwijderd tijdens 0.6",
           "skippedErased": "{record}: de kandidaat is gewist of geanonimiseerd",
           "skippedNewer": "{record}: een nieuwere rij is ervoor in de plaats gekomen",
-          "skippedParent": "{record}: het bovenliggende item is verwijderd"
+          "skippedParent": "{record}: het bovenliggende item is verwijderd",
+          "teamNotice": "0.6 negeert de teamregels van {count, plural, one {# pipelinefase} other {# pipelinefases}}: niemand krijgt er bericht van. De regels blijven bewaard."
         }
       }
     },
@@ -13303,6 +13304,11 @@
           "written": "Berichten die iemand zelf schrijft, ook e-mail aan veel kandidaten.",
           "transactional": "E-mails over gesprekken, aanbiedingen en ondertekening, de ontvangstbevestiging en inloglinks voor het portaal.",
           "workflows": "‘E-mail versturen’ en andere berichtstappen in workflows."
+        },
+        "received": {
+          "title": "Ontvangstbevestiging",
+          "help": "De e-mail die de kandidaat laat weten dat de sollicitatie is aangekomen. Met het kandidatenportaal staat daar ook de toegang in.",
+          "repeat": "Wie opnieuw op dezelfde vacature solliciteert, krijgt nog steeds bericht dat de sollicitatie al binnen is."
         }
       },
       "stageRule": {
@@ -13380,7 +13386,8 @@
           "rejection_not_told": "de afwijzingsmail is geannuleerd",
           "status_hidden": "deze werkruimte verbergt de status voor kandidaten",
           "not_applicable": "voor deze persoon verandert niets"
-        }
+        },
+        "teamByRule": "{count, plural, one {# daarvan vanwege de teamregel van deze fase.} other {# daarvan vanwege de teamregel van deze fase.}}"
       },
       "preferences": {
         "category": "Waar het over gaat",
@@ -13521,6 +13528,24 @@
             "team": "Je krijgt meldingen omdat je in het hiringteam zit."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Ook het team informeren",
+        "internal": "Intern. De kandidaat krijgt hier nooit bericht van.",
+        "neverSend": "‘Nooit versturen’ gaat over e-mails aan kandidaten. Dit houdt het niet tegen.",
+        "owner": "Eigenaar van de sollicitatie",
+        "team": "Het hele wervingsteam",
+        "roles": {
+          "recruiter": "Recruiters",
+          "hiring_manager": "Hiringmanagers",
+          "interviewer": "Interviewers"
+        },
+        "members": "Leden",
+        "loading": "Leden laden…",
+        "loadFailed": "De leden konden niet worden geladen. Sluit dit en open het opnieuw.",
+        "delivery": "Iedereen krijgt één melding in Harly en, tenzij je anders koos, een e-mail. Bij het verplaatsen van veel mensen tegelijk gaat er één e-mail met de lijst uit. Alleen wie de kandidaat mag zien, krijgt bericht, nooit degene die verplaatste.",
+        "noScheduler": "De taak voor teammails is nog nooit uitgevoerd, dus voorlopig komt alleen de melding in Harly aan.",
+        "summary": "{count, plural, =0 {Ook het team informeren: niemand extra} one {Ook het team informeren: # keuze} other {Ook het team informeren: # keuzes}}"
       }
     },
     "evaluationView": {
@@ -14801,6 +14826,96 @@
         "tested": "Getest",
         "attention": "Had aandacht nodig",
         "recovered": "Werkt weer"
+      }
+    },
+    "commsLog": {
+      "title": "Communicatielogboek",
+      "description": "Alles wat aan deze kandidaat is verzonden, nog wordt verzonden of bewust niet is verzonden. Alleen je team ziet dit.",
+      "filter": "Filteren op sollicitatie",
+      "allApplications": "Alle sollicitaties",
+      "loading": "Communicatielogboek laden…",
+      "empty": "Er is nog niets aan deze kandidaat verzonden",
+      "emptyDescription": "E-mails, portaalmeldingen en besluiten om niets te sturen verschijnen hier.",
+      "showOlder": "Oudere tonen",
+      "count": "{count, plural, one {# item getoond} other {# items getoond}}",
+      "linking": "Oudere e-mails worden nog aan kandidaten gekoppeld. Sommige ontbreken misschien nog.",
+      "completeSince": "Volledig vanaf {date}. Oudere e-mails staan er alleen als Harly zeker wist voor wie ze waren.",
+      "heldNotice": "Deze kandidaat weet nog niet van een afwijzing. Noem die niet vóór {date}.",
+      "sendsAt": "Wordt verzonden op {date}",
+      "by": "Door {name}",
+      "openDeliveryLog": "Bezorglogboek openen",
+      "kind": {
+        "message": "Bericht",
+        "stage_email": "Fase-e-mail",
+        "portal_notice": "Portaalmelding",
+        "application_received_candidate": "Sollicitatie ontvangen",
+        "application_repeated_candidate": "Melding: al gesolliciteerd",
+        "pipeline_stage": "Fase-update",
+        "pipeline_rejected": "Afwijzing",
+        "offer_extended": "Aanbod",
+        "offer_reminder": "Herinnering aanbod",
+        "offer_request_answered": "Antwoord over het aanbod",
+        "offer_withdrawn": "Aanbod ingetrokken",
+        "interview_scheduled": "Uitnodiging voor gesprek",
+        "interview_rescheduled": "Gesprek verplaatst",
+        "interview_canceled": "Gesprek geannuleerd",
+        "interview_reminder": "Herinnering gesprek",
+        "interview_link_ready": "Gesprekslink",
+        "interview_invitation": "Boekingslink",
+        "candidate_bulk": "Bulk-e-mail",
+        "candidate_entry_link": "Aanmeldlink voor het portaal",
+        "portal_email_change": "Wijziging e-mailadres",
+        "privacy_request_received": "Privacyverzoek ontvangen",
+        "automation_email": "Automatische e-mail",
+        "native_signature_invitation": "Verzoek om te ondertekenen",
+        "native_signature_notice": "Melding over ondertekening"
+      },
+      "state": {
+        "queued": "In de wachtrij",
+        "scheduled": "Gepland",
+        "held": "Vastgehouden",
+        "sent": "Verzonden",
+        "bounced": "Onbestelbaar",
+        "complained": "Als spam gemeld",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd",
+        "not_sent": "Niet verzonden"
+      },
+      "reason": {
+        "policy_never": "De regel voor fase-e-mails is nooit verzenden.",
+        "stage_off": "Updates aan kandidaten staan uit voor deze fase.",
+        "not_forward": "De verplaatsing ging niet vooruit in de pipeline.",
+        "offer_not_sent": "Er was nog geen aanbod verzonden.",
+        "needs_choice": "Niemand koos ervoor het te versturen.",
+        "caller_skipped": "Wie de wijziging deed, koos ervoor niets te sturen.",
+        "not_applicable": "Harly stuurt geen e-mail voor dit soort wijziging.",
+        "no_address": "Er is geen e-mailadres.",
+        "suppressed": "Dit adres staat op de blokkeerlijst (afmelding, bounce of klacht).",
+        "consent_ended": "De toestemming voor de talentpool is verlopen.",
+        "missing_value": "Het bericht gebruikte een gegeven dat bij deze persoon ontbreekt.",
+        "unreachable": "Deze persoon kon niet worden gemaild (geen adres, afgemeld of een openstaande afwijzing).",
+        "rejection_pending": "Een afwijzing had deze persoon nog niet bereikt, dus er is niets anders gestuurd.",
+        "sample": "Voorbeeldgegevens krijgen nooit e-mail.",
+        "superseded": "De sollicitatie wijzigde weer vóór verzending.",
+        "unknown_outcome": "De mailserver bevestigde de bezorging niet.",
+        "delivery_failed": "De e-mailprovider accepteerde het niet."
+      },
+      "sender": {
+        "automation": "een automatisering",
+        "api": "de API",
+        "mcp": "een AI-client (MCP)",
+        "assistant": "de Harly-assistent",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Kandidatenportaal"
+      },
+      "open": {
+        "thread": "Gesprek openen",
+        "application": "Sollicitatie openen",
+        "interview": "Gesprekken openen",
+        "offer": "Aanbiedingen openen"
       }
     }
   },
@@ -18808,7 +18923,8 @@
         "kindChangeHistory": "Sollicitaties zijn al door deze fase gegaan, en rapporten gebruiken die geschiedenis om aannames en afwijzingen te dateren. Het type wijzigen naar of van een eindresultaat zou die geschiedenis herschrijven. Maak een nieuwe fase aan van het gewenste type en archiveer deze in plaats daarvan.",
         "shapeNoActiveStage": "De pipeline heeft minstens één actieve fase nodig die niet is aangenomen, afgewezen of teruggetrokken, zodat nieuwe sollicitanten ergens kunnen beginnen.",
         "shapeEmptyName": "Fasenamen mogen niet leeg zijn.",
-        "emailRuleChanged": "De e-mailregel van de fase is gewijzigd terwijl je bezig was. Controleer hem en probeer het opnieuw."
+        "emailRuleChanged": "De e-mailregel van de fase is gewijzigd terwijl je bezig was. Controleer hem en probeer het opnieuw.",
+        "teamNoticeChanged": "Wie bij deze fase bericht krijgt, is intussen gewijzigd. Controleer het en probeer opnieuw."
       }
     },
     "mailbox": {

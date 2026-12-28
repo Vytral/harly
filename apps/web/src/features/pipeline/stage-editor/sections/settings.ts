@@ -1,4 +1,4 @@
-import type { jobStages } from "@harly/db";
+import type { jobStages, StageTeamNotice } from "@harly/db";
 
 import type { StageEmailSetting } from "@/features/comms/policy";
 
@@ -9,6 +9,7 @@ import { emailRuleSetting, type StageEmailRuleChange } from "./email-rule";
 import { interviewTypeSetting } from "./interview-type";
 import { publicNameSetting } from "./public-name";
 import { slaSetting } from "./sla";
+import { teamNoticeSetting, type StageTeamNoticeChange } from "./team-notice";
 
 /**
  * The data half of `jobStageSections` (`./index.ts`). All sections share one
@@ -24,6 +25,7 @@ import { slaSetting } from "./sla";
 export const stageSettings = [
   emailSetting,
   emailRuleSetting,
+  teamNoticeSetting,
   publicNameSetting,
   slaSetting,
   candidateNextStepSetting,
@@ -35,6 +37,7 @@ export const stageSettings = [
 export type StageSettingValues = {
   emailConfig: StageEmailConfig;
   emailMode: StageEmailSetting | null;
+  teamNotice: StageTeamNotice | null;
   publicName: string | null;
   slaDays: number | null;
   candidateNextStep: string | null;
@@ -46,6 +49,7 @@ export type StageSettingValues = {
 export type StageSettingPatch = {
   emailConfig?: StageEmailConfig;
   emailMode?: StageEmailRuleChange;
+  teamNotice?: StageTeamNoticeChange;
   publicName?: string | null;
   slaDays?: number | null;
   candidateNextStep?: string | null;
@@ -69,6 +73,7 @@ export function stageSettingInputShape() {
   return Object.fromEntries(defs.map((def) => [def.key, def.input])) as {
     emailConfig: (typeof emailSetting)["input"];
     emailMode: (typeof emailRuleSetting)["input"];
+    teamNotice: (typeof teamNoticeSetting)["input"];
     publicName: (typeof publicNameSetting)["input"];
     slaDays: (typeof slaSetting)["input"];
     candidateNextStep: (typeof candidateNextStepSetting)["input"];
