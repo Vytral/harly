@@ -28,6 +28,7 @@ import {
   withdrawOffer,
 } from "@/features/offers/actions";
 import { OfferDrawer } from "@/features/offers/OfferDrawer";
+import { OfferRequests } from "@/features/offers/OfferRequests";
 import {
   OfferDeclineDialog,
   OfferExtendDialog,
@@ -403,6 +404,8 @@ export function OffersPanel({
                       {offer.notes}
                     </p>
                   ) : null}
+
+                  <OfferRequests requests={offer.requests ?? []} canDecide={canDecide} />
 
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     {offer.createdByName ? (

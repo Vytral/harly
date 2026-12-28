@@ -10,7 +10,7 @@ import { countCandidates } from "@/features/filters/candidate-page";
 import { countMyInterviewsToday } from "@/features/interviews/my-today";
 import { countJobsToApprove } from "@/features/jobs/approval-queue";
 import { countWaitingThreads } from "@/features/mailbox/data";
-import { countOffersToApprove } from "@/features/offers/inbox";
+import { countOffersToApprove, countOffersWithRequests } from "@/features/offers/inbox";
 import { localDateKey } from "@/features/reports/window";
 import { countReviewQueue } from "@/features/review/queue";
 import { REVIEW_QUEUE_HREF } from "@/features/review/rules";
@@ -36,6 +36,7 @@ export const WORK_KINDS = [
   "feedbackAsked",
   "stalled",
   "offerApprovals",
+  "offerRequests",
   "jobApprovals",
   "tasks",
 ] as const;
@@ -101,6 +102,9 @@ function sources(actor: WorkspaceSearchActor, timeZone: string, now: Date): Part
     ...(has("tasks:read") && { followUps: tasksDue("follow_up"), tasks: tasksDue("task") }),
     ...(has("offers:approve") && {
       offerApprovals: { href: "/dashboard/offers?view=approve", count: (database) => of(countOffersToApprove(actor, database)) },
+    }),
+    ...(has("offers:manage") && {
+      offerRequests: { href: "/dashboard/offers?view=requests", count: (database) => of(countOffersWithRequests(actor, database)) },
     }),
     ...(has("jobs:approve") && has("jobs:view") && {
       jobApprovals: { href: "/dashboard/jobs?view=approval", count: (database) => of(countJobsToApprove(actor, database)) },

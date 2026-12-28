@@ -315,7 +315,7 @@ export async function createOffer(input: {
           parsed.data.documentIds.map((documentId) => ({
             workspaceId,
             documentId,
-            targetType: "offer",
+            targetType: "offer" as const,
             targetId: createdOffer.id,
             createdById: context.user.id,
           })),
