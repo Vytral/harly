@@ -1,8 +1,8 @@
 {
-  "total": 63258,
+  "total": 45359,
   "parts": {
-    "server bundle": 56990,
-    "server: next": 1975,
+    "server bundle": 33349,
+    "server: next": 1977,
     "server: @swc/helpers": 2,
     "server: prettier": 265,
     "server: pino-std-serializers": 7,
@@ -76,14 +76,15 @@
     "server: mailparser": 30,
     "server: tlds": 14,
     "server: punycode.js": 4,
-    "middleware bundle": 2358,
-    "middleware: @opennextjs/aws": 174,
+    "middleware bundle": 2367,
+    "middleware: @opennextjs/aws": 178,
     "middleware: cookie": 5,
     "middleware: path-to-regexp": 9,
     "middleware: prettier": 254,
     "middleware: next": 1006,
     "middleware: nodemailer": 313,
     "middleware: @opentelemetry/api": 45,
-    "shared chunks bundle": 3235
+    "shared chunks bundle": 1528,
+    "shared modules bundle": 7381
   }
 }

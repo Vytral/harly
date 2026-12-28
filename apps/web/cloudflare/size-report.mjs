@@ -21,6 +21,7 @@ const bundles = {
   server: "server-functions/default/apps/web/handler.mjs",
   middleware: "middleware/handler.mjs",
   "shared chunks": "shared-chunks.mjs",
+  "shared modules": "shared-modules.mjs",
 };
 
 /** The uncompressed upload size, or null when wrangler did not print exactly one. */

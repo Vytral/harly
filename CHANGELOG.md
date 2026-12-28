@@ -157,6 +157,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - **What candidates wrote on expired or withdrawn interview invitations, and their time zone, is deleted after 90 days.** The first run after upgrading deletes the older ones.
 - The file a candidate downloads from the portal includes their answers about interviews: confirmations and requests for another time.
 - Two candidates with interviews at the same time cannot be merged until one of the interviews is moved or cancelled.
+- **Cloudflare Workers:** the Worker is about 18 MiB smaller, so it stays well under Cloudflare's 64 MiB upload limit. Nothing is removed: code that Next.js builds several times over is stored once.
 - **Automation runs of the old builder left unfinished for more than three days end without acting,** and are listed in Needs attention, where you can run them again. Earlier versions could leave such runs behind for months; upgrading does not send their old messages.
 - The report-only Content-Security-Policy lists where pictures may come from, according to your storage settings. It blocks nothing.
 - Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
