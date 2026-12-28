@@ -248,12 +248,13 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
 
   it("two tasks one run creates come due as two runs", async () => {
     const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + DAY).toISOString().slice(0, 10);
     const creator = await publishedWorkflow(
       fx.workspaceId,
       fx.userId,
       linearGraph("application.hired", [
         actionStep("create_task", { title: "First", dueDate: today }),
-        actionStep("create_task", { title: "Second", dueDate: today }, "second"),
+        actionStep("create_task", { title: "Second", dueDate: tomorrow }, "second"),
       ]),
     );
     const follower = await publishedWorkflow(
@@ -267,8 +268,18 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
       candidate: { id: fx.candidateId },
     });
     await work(creator);
+    // One day after the other, so that the second finds the first run already there.
     await notifyDueTasks(new Date());
     await work(follower);
+    await notifyDueTasks(new Date(Date.now() + DAY));
+    await work(follower);
+    const [made] = await runsOf(creator);
+    const due = await db
+      .select({ parent: domainEventOutbox.automationParentRunId })
+      .from(domainEventOutbox)
+      .where(and(eq(domainEventOutbox.workspaceId, fx.workspaceId), eq(domainEventOutbox.eventName, "task.due")));
+    // Both come from the one run.
+    expect(due.map((event) => event.parent)).toEqual([made!.id, made!.id]);
     expect(await runsOf(follower)).toHaveLength(2);
     expect(await runsOf(creator)).toHaveLength(1);
   }, 60_000);
