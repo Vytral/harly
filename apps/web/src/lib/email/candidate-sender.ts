@@ -33,6 +33,7 @@ export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person"
   "native.signature.otp": "automated",
   "offer.extended": "automated",
   "offer.reminder": "automated",
+  "offer.request.answered": "person",
   "offer.withdrawn": "automated",
   "pipeline.rejected": "automated",
   "pipeline.stage": "automated",

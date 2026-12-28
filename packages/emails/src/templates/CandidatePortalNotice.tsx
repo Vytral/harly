@@ -6,7 +6,7 @@ import { EmailFallbackLink } from "./EmailFallbackLink";
 import type { SocialLink } from "./HarlyLayout";
 
 export type CandidatePortalNoticeProps = {
-  variant: "alreadyReceived" | "newLink" | "resumeDraft";
+  variant: "alreadyReceived" | "newLink" | "resumeDraft" | "offerReply" | "offerDeclined" | "offerConfirmed";
   locale?: string | null;
   jobTitle: string;
   companyName: string;
@@ -19,6 +19,8 @@ export type CandidatePortalNoticeProps = {
   signsIn?: boolean;
   /** When a saved draft is deleted, already written out in the reader's language. */
   expiresOn?: string;
+  /** What a member of the team wrote, in answer to a request about an offer. */
+  message?: string;
 };
 
 export function candidatePortalNoticeSubject({
@@ -33,7 +35,7 @@ export function candidatePortalNoticeSubject({
     : t(`candidateNotice.${variant}.subject`, { job: jobTitle });
 }
 
-/** Fixed text: nothing the person who filled in a form typed is repeated back. */
+/** Nothing the person who filled in a form typed is repeated back. */
 export function CandidatePortalNotice(props: CandidatePortalNoticeProps) {
   const { variant, locale, jobTitle, companyName, url, signsIn } = props;
   const t = emailTranslator(locale);
@@ -53,6 +55,11 @@ export function CandidatePortalNotice(props: CandidatePortalNoticeProps) {
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
         {t(`candidateNotice.${variant}.body`, { job: jobTitle, company: companyName, date: props.expiresOn ?? "" })}
       </Text>
+      {props.message ? (
+        <Text className="text-[14px] leading-[1.5] font-inter text-fg m-0 mb-4 whitespace-pre-line">
+          {props.message}
+        </Text>
+      ) : null}
       {url ? (
         <Section className="mt-2">
           <Button
