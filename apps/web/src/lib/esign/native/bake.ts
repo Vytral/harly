@@ -1,5 +1,6 @@
 import "server-only";
 
+import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { PDFDocument } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { renderSvgToPng } from "@/lib/image-processor-node";
@@ -105,6 +106,7 @@ export async function assertNativeSignablePdf(pdfBytes: Buffer): Promise<number>
   if (pdfBytes.byteLength <= 0 || pdfBytes.byteLength > NATIVE_ENVELOPE_MAX_BYTES) {
     throw new Error("The source PDF is empty or exceeds the 20 MB limit.");
   }
+  await assertPdfCanBeOpened(pdfBytes);
   const pdf = await PDFDocument.load(pdfBytes, { updateMetadata: false });
   const pageCount = pdf.getPageCount();
   if (pageCount < 1) throw new Error("The PDF has no pages.");
@@ -142,6 +144,7 @@ export async function bakeFieldsIntoPdf(input: {
     }
   }
 
+  await assertPdfCanBeOpened(input.pdfBytes);
   const pdf = await PDFDocument.load(input.pdfBytes, { updateMetadata: false });
 
   for (const field of input.fields) {

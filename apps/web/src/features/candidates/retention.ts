@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetReadings } from "@/lib/resume/reading-status";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
 import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
@@ -205,7 +206,7 @@ export async function anonymizeCandidateForRetention(
       const owned = await candidateOwnedIds(tx, ref);
       const theirs = await candidateDocuments(tx, ref, owned);
       const files = await tx
-        .select({ fileUrl: candidateFiles.fileUrl })
+        .select({ id: candidateFiles.id, fileUrl: candidateFiles.fileUrl, contentHash: candidateFiles.contentHash })
         .from(candidateFiles)
         .where(eq(candidateFiles.candidateId, candidateId));
       const urlKeys = [...files.map((file) => file.fileUrl), candidate.avatarUrl]
@@ -226,6 +227,7 @@ export async function anonymizeCandidateForRetention(
       await tx.delete(aiEvaluations).where(eq(aiEvaluations.candidateId, candidateId));
       await tx.delete(candidateEmbeddings).where(eq(candidateEmbeddings.candidateId, candidateId));
       await tx.delete(evaluationJobs).where(eq(evaluationJobs.candidateId, candidateId));
+      await forgetReadings(files, tx);
       await tx.delete(candidateFiles).where(eq(candidateFiles.candidateId, candidateId));
       // Self-identification is special-category data: once the retention
       // period ends it goes, even though anonymized pipeline metrics stay.
