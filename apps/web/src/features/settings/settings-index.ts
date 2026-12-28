@@ -97,6 +97,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/hiring", "interview-types", "hiring.interviewTypes", { permission: "interviews:manage" }),
   card("/settings/hiring", "self-identification", "hiring.selfIdentification"),
   card("/settings/hiring", "hiring-notices", "hiring.notices"),
+  card("/settings/hiring", "accommodation-contact", "hiring.accommodationContact"),
 
   card("/settings/portal", "candidate-portal", "portal.enable"),
   card("/settings/portal", "portal-sign-in", "portal.signIn"),
