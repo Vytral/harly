@@ -88,7 +88,6 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
       return;
     }
     let done = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let poll: ReturnType<typeof setTimeout> | undefined;
     const finish = (settle: () => void) => {
       if (done) return;
@@ -112,7 +111,7 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
       if (!done) poll = setTimeout(watch, READER_LIMITS.pollMs);
     };
 
-    timer = setTimeout(() => stop("time"), READER_LIMITS.timeMs);
+    const timer = setTimeout(() => stop("time"), READER_LIMITS.timeMs);
     child.on("message", (reply: Reply) => {
       if ("ready" in reply) {
         child.send({ task, bytes: buffer }, (error) => error && stop("send"));

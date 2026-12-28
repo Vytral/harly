@@ -19,8 +19,6 @@ export const OUTPUT_SIZE = 512;
 export const MAX_SOURCE_PIXELS = 25_000_000;
 export const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 export const MAX_CANDIDATES = 12;
-const EXTRACTION_TIMEOUT_MS = 10_000;
-const OUTPUT_QUALITY = 85;
 
 /** A decoded or encoded source image plus where and how big it was placed. */
 export type Candidate = {

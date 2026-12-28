@@ -157,6 +157,14 @@ describe("HTML mail keeps its text", () => {
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 
+  it("keeps the text after a large picture written into the HTML", () => {
+    const picture = `<img src="data:image/png;base64,${"iVBORw0KGgo".repeat(200_000)}">`;
+    expect(htmlToPlainText(`${picture}<p>One sentence.</p>`)).toBe("One sentence.");
+    expect(htmlToPlainText(`<style>b{background:url(data:image/png;base64,${"A".repeat(MAX_HTML_CHARS)})}</style><p>After.</p>`)).toBe(
+      "After.",
+    );
+  });
+
   it("converts as before", { timeout: 60_000 }, () => {
     const next = numbers(7);
     const pieces = [

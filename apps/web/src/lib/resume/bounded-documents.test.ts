@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { buildResumeDocx, buildResumePdf, FIXTURE_RESUME_LINES, zipStored } from "@/lib/resume/__fixtures__/build-resume-files";
+import { buildResumeDocx, FIXTURE_RESUME_LINES, zipStored } from "@/lib/resume/__fixtures__/build-resume-files";
 import { MAX_DOCX_XML_BYTES, MAX_DOCX_XML_ELEMENTS } from "@/lib/resume/docx-archive";
 import { extractResumePhoto } from "@/lib/resume/extract-photo";
 import { extractResumeText } from "@/lib/resume/extract-text";
