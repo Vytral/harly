@@ -184,6 +184,11 @@ the next request.
 Harly refuses an IP allowlist or a domain list that would exclude the owner who
 is saving it.
 
+An IP allowlist accepts IPv4 addresses and CIDR blocks only, separated by
+commas. Once the list has an entry, members who connect over IPv6 are blocked.
+An owner connected over IPv6 cannot save a list, so connect over IPv4 or leave
+the list empty.
+
 ### If every owner is locked out
 
 Another owner who still satisfies the rules can change them in **Settings →
