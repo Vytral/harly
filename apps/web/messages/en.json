@@ -2047,7 +2047,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Unassigned",
       "hires": "{hired} of {openings}",
-      "hired": "{hired}/{openings} hired"
+      "hired": "{hired}/{openings} hired",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Could not load more jobs. Try again.",
+      "noMatchesDescription": "Try a different search or remove a filter."
     },
     "list": {
       "title": "Jobs",
@@ -11198,7 +11201,7 @@
         "settingsSaved": "Discord settings saved",
         "couldNotDisconnect": "Could not disconnect.",
         "disconnectedToast": "Discord notifications disabled",
-        "sendTest": "Send test",
+        "sendTest": "Send a test message",
         "save": "Save",
         "disconnect": "Disconnect"
       },
@@ -11264,8 +11267,6 @@
         "sendTestEmail": "Send test email"
       },
       "esignConnectPanel": {
-        "connectionWorking": "DocuSeal connection is working!",
-        "testFailed": "DocuSeal connection test failed.",
         "connected": "Connected",
         "notConnected": "Not connected",
         "hideSettings": "Hide settings",
@@ -11273,9 +11274,6 @@
         "connect": "Connect",
         "encryptionWarning": "The DocuSeal API token can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instance",
-        "status": "Status",
-        "testing": "Testing…",
-        "testConnection": "Test connection",
         "editionNote": "Sending from Harly needs DocuSeal Pro. With the open-source edition the connection test passes, but sending offers and documents fails.",
         "webhook": "Webhook",
         "webhookInstructions": "In your DocuSeal instance → Settings → Webhooks, add this endpoint for the <code>form.completed</code>, <code>form.declined</code>, and <code>submission.*</code> events. The URL contains only the workspace selector.",
@@ -11305,8 +11303,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Calendar disconnected",
         "disconnectFailed": "Could not disconnect.",
-        "connectionWorking": "Connection is working!",
-        "testFailed": "Connection test failed.",
         "connected": "Connected",
         "disabled": "Disabled",
         "notConnected": "Not connected",
@@ -11318,10 +11314,7 @@
         "account": "Account",
         "calendar": "Calendar",
         "primaryCalendar": "Primary calendar",
-        "notSelected": "Not selected",
-        "status": "Status",
-        "testing": "Testing…",
-        "testConnection": "Test connection"
+        "notSelected": "Not selected"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Could not load calendars.",
@@ -11339,8 +11332,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet disconnected",
         "disconnectFailed": "Could not disconnect.",
-        "connectionWorking": "Connection is working!",
-        "testFailed": "Connection test failed.",
         "connected": "Connected",
         "disabled": "Disabled",
         "notConnected": "Not connected",
@@ -11353,9 +11344,6 @@
         "meet": "Meet",
         "ready": "Ready",
         "notEnabled": "Not enabled",
-        "status": "Status",
-        "testing": "Testing…",
-        "testConnection": "Test connection",
         "description": "Meet creates a video link for every video interview scheduled through Google Calendar. Calendar selection lives on the Google Calendar card.",
         "disconnect": "Disconnect",
         "manageCalendar": "Manage calendar"
@@ -11684,7 +11672,10 @@
         "creating": "Creating…",
         "memberAdded": "{name} added. Share their password securely.",
         "createMemberFailed": "Could not create member.",
-        "memberColumn": "Member"
+        "memberColumn": "Member",
+        "roleOf": "Role of {name}",
+        "actionsColumn": "Actions",
+        "clearFilters": "Clear filters"
       },
       "modelCombobox": {
         "searchPlaceholder": "Search models or type an ID…",
@@ -11704,19 +11695,14 @@
         "notConnected": "Not connected",
         "disconnectFailed": "Could not disconnect.",
         "disconnected": "Microsoft Teams disconnected",
-        "connectionWorking": "Connection is working!",
-        "connectionFailed": "Connection test failed.",
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectMicrosoft": "Connect Microsoft",
         "credentialsNotSet": "Credentials not set",
         "credentialsHint": "Set <code>MICROSOFT_CLIENT_ID</code> and <code>MICROSOFT_CLIENT_SECRET</code> on the server to enable Microsoft Teams.",
         "accountLabel": "Account",
-        "statusLabel": "Status",
         "ready": "Ready",
         "notEnabled": "Not enabled",
-        "testing": "Testing…",
-        "testConnection": "Test connection",
         "teamsDescription": "Teams creates a meeting link for every video interview scheduled through Outlook. Calendar selection lives on the Outlook card.",
         "disconnect": "Disconnect",
         "manageCalendar": "Manage calendar"
@@ -11776,7 +11762,7 @@
           "enableTitle": "Enable",
           "enableDescription": "When off, no notifications are sent.",
           "disconnect": "Disconnect",
-          "sendTest": "Send test"
+          "sendTest": "Send a test email"
         }
       },
       "portalAuthMethodsSection": {
@@ -12044,7 +12030,7 @@
         "whenOffNoPosts": "When off, no messages are posted.",
         "disconnect": "Disconnect",
         "testSent": "Test message sent to Slack!",
-        "sendTest": "Send test",
+        "sendTest": "Send a test message",
         "save": "Save",
         "settingsSaved": "Slack settings saved",
         "recentDeliveries": "Recent deliveries",
@@ -12096,7 +12082,7 @@
         "whenOffNoMessages": "When off, no messages are sent.",
         "testFailed": "Test failed.",
         "testSent": "Test message sent to Telegram",
-        "sendTest": "Send test",
+        "sendTest": "Send a test message",
         "save": "Save",
         "settingsSaved": "Telegram settings saved",
         "disconnected": "Telegram disconnected",
@@ -12106,8 +12092,6 @@
         "couldNotSave": "Could not save.",
         "couldNotDisconnect": "Could not disconnect.",
         "disconnected": "Zoom disconnected",
-        "connectionWorking": "Zoom connection is working",
-        "connectionTestFailed": "Zoom connection test failed.",
         "connected": "Connected",
         "notConnected": "Not connected",
         "manage": "Manage",
@@ -12117,8 +12101,6 @@
         "account": "Account",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom profile",
-        "testing": "Testing…",
-        "testConnection": "Test connection",
         "disconnectZoom": "Disconnect Zoom",
         "manageZoom": "Manage Zoom",
         "savedCredentialsDescription": "Your credentials are saved. Click Connect to authorize Zoom, or paste new credentials to replace them.",

@@ -39,10 +39,11 @@ vi.mock("@/lib/ssrf", () => ({
   safeFetchHttp: mocks.safeFetchHttp,
 }));
 
-import {
-  saveEsignSettingsAction,
-  testEsignAction,
-} from "./esign-settings-actions";
+import { INTEGRATION_PROVIDERS } from "@/features/integrations/providers";
+
+import { saveEsignSettingsAction } from "./esign-settings-actions";
+
+vi.mock("server-only", () => ({}));
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -82,7 +83,7 @@ describe("DocuSeal outbound security", () => {
     });
     mocks.safeFetchHttp.mockResolvedValue(new Response(null, { status: 200 }));
 
-    await expect(testEsignAction()).resolves.toEqual({ ok: true });
+    await expect(INTEGRATION_PROVIDERS.docuseal.probe("ws-1")).resolves.toBe("ok");
     expect(mocks.safeFetchHttp).toHaveBeenCalledWith(
       "https://sign.example.com/api/templates?limit=1",
       expect.objectContaining({

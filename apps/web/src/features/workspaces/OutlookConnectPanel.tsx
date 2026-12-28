@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState } from "react";
@@ -162,7 +162,7 @@ export function OutlookConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">

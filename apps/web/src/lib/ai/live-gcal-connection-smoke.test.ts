@@ -30,7 +30,7 @@ describe.skipIf(!live)("live Google Calendar connection smoke test", () => {
       import("@harly/db"),
       import("drizzle-orm"),
     ]);
-    const { testGCalConnectionAction } = await import(
+    const { listGCalCalendarsAction } = await import(
       "@/features/workspaces/gcal-settings-actions"
     );
 
@@ -41,9 +41,9 @@ describe.skipIf(!live)("live Google Calendar connection smoke test", () => {
     expect(workspace?.id).toBeTruthy();
     liveState.workspaceId = workspace!.id;
 
-    const result = await testGCalConnectionAction();
+    const result = await listGCalCalendarsAction();
     if (result.ok) {
-      expect(result).toEqual({ ok: true });
+      expect(result.ok).toBe(true);
       return;
     }
 

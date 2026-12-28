@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -134,6 +135,7 @@ export function DiscordConnectPanel({
           ) : null
         }
       />
+      <StatusRowSlot />
 
       {!status.encryptionReady ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
