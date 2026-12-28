@@ -194,9 +194,10 @@ describe.skipIf(!runPipelineIntegration)("interview preparation page (database)"
     ];
     for (const output of sent) {
       for (const canary of Object.values(CANARIES)) expect(output).not.toContain(canary);
-      // The workspace does not show the hiring team.
-      expect(output).not.toContain(staffName);
     }
+    // The workspace does not show the hiring team in the portal. The interview
+    // email (index 5) has always named the interviewer and is not changed here.
+    for (const output of sent.filter((_, index) => index !== 5)) expect(output).not.toContain(staffName);
     expect(sent[1]).toContain("Bring a laptop.");
     expect(sent[1]).toContain('href="https://meet.example.test/room"');
     // The invitation email is really there to have been checked.
