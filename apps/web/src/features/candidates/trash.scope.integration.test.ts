@@ -99,7 +99,8 @@ describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate s
       )
       .returning({ id: candidateDeletionJobs.id });
     const role = and(eq(customRoles.workspaceId, fx.workspaceId), eq(customRoles.key, fx.roleKeys.scoped));
-    const [{ permissions }] = await db.select({ permissions: customRoles.permissions }).from(customRoles).where(role);
+    const [stored] = await db.select({ permissions: customRoles.permissions }).from(customRoles).where(role);
+    const permissions = stored!.permissions as string[];
     actAs("scoped");
     try {
       await db.update(customRoles).set({ permissions: [...permissions.filter((p) => p !== "candidates:delete"), "candidates:delete"] }).where(role);
