@@ -4,6 +4,8 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@harly/db";
 
+import { RECORDED_ACTIVITY } from "@/features/filters/backfill";
+
 /**
  * Keeps `candidates.search_text` (lower-cased skills, employers and titles from
  * the profile and its parsed resumes). A cron fills it; whatever removes some of
@@ -43,10 +45,10 @@ const SEARCH_TEXT = sql.raw(`lower(coalesce((
  * first (without blocking a new application that references them), so the statement that reads their resumes starts after anyone who held
  * them has committed and cannot put back what that one removed.
  */
-async function write(tx: Tx, ids: SQL, only: SQL = sql`true`): Promise<number> {
+async function write(tx: Tx, ids: SQL, only: SQL = sql`true`, also: SQL = sql``): Promise<number> {
   await tx.execute(sql`select 1 from candidates where id in (${ids}) order by id for no key update`);
   const rows = await tx.execute(sql`
-    update candidates set search_text = ${SEARCH_TEXT}
+    update candidates set search_text = ${SEARCH_TEXT}${also}
     where candidates.id in (${ids}) and candidates.anonymized_at is null and ${only}
     returning candidates.id
   `);
@@ -87,8 +89,15 @@ export async function refreshCandidateSearchText(
       limit ${batch}
     `)) as unknown as { id: string }[];
     if (pending.length === 0) break;
+    // After an upgrade the activity date is missing too. One write for both:
+    // every rewrite of a row adds an entry to each of its indexes.
     updated += await db.transaction((tx) =>
-      write(tx, uuids(pending.map((row) => row.id)), sql`candidates.search_text is null`),
+      write(
+        tx,
+        uuids(pending.map((row) => row.id)),
+        sql`candidates.search_text is null`,
+        sql`, last_activity_at = coalesce(candidates.last_activity_at, ${RECORDED_ACTIVITY})`,
+      ),
     );
     if (pending.length < batch) break;
   }

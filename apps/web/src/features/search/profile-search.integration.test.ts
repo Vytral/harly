@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -25,6 +25,7 @@ import {
 
 import type { WorkspaceSearchHit } from "./results";
 import type { WorkspaceSearchActor } from "./scope";
+import { backfillCandidateActivity } from "@/features/filters/backfill";
 import { refreshCandidateSearchText, rewriteSearchText } from "./search-text";
 import { searchWorkspaceForActor } from "./workspace-search";
 
@@ -224,6 +225,22 @@ describe.skipIf(!runPipelineIntegration)("search beyond contact details (databas
     expect(await text("Employed")).toBeNull();
     expect(await found("quorvex")).toEqual([]);
     expect(await refreshCandidateSearchText(JOB)).toBe(0);
+  });
+
+  it("fills the activity date in the same write as the text, once", async () => {
+    const id = await person("Legacy", fx);
+    const state = async () =>
+      (await db.execute(sql`select xmin::text as version, updated_at = last_activity_at as recorded, search_text is null as missing from candidates where id = ${id}::uuid`))[0] as {
+        version: string; recorded: boolean | null; missing: boolean;
+      };
+    await db.execute(sql`update candidates set search_text = null, last_activity_at = null, updated_at = now() + interval '1 day' where id = ${id}::uuid`);
+
+    await refreshCandidateSearchText(JOB);
+
+    const filled = await state();
+    expect(filled).toMatchObject({ recorded: true, missing: false });
+    await backfillCandidateActivity();
+    expect((await state()).version).toBe(filled.version);
   });
 
   it("stops finding a removed resume or entry when the removal commits, with no cron", async () => {

@@ -16,6 +16,7 @@ import {
   type StageKind,
 } from "@harly/db";
 
+import { executeWithoutJit } from "@/lib/db-jit";
 import { realStageMoveSql } from "@/features/pipeline/history-sql";
 
 import { notSampleRecordRawSql, notSampleRecordSql } from "./sample-records";
@@ -262,7 +263,7 @@ export async function getPopulationCounts(workspaceId: string) {
 
 async function computeApplicationsReceived({ workspaceId, window }: ScopedWindow): Promise<number> {
   const result = rowsOf<{ n: number }>(
-    await db.execute(sql`
+    await executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select count(*)::int as n from active_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
@@ -303,7 +304,7 @@ async function computeHireStats({ workspaceId, window }: ScopedWindow): Promise<
     (b, i) => sql`(select count(*)::int from durations where ${bucketPredicate(b.min, b.max)}) as b${sql.raw(String(i))}`,
   );
   const [row] = rowsOf<Record<string, number | string | null>>(
-    await db.execute(sql`
+    await executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)},
       in_window as (
         select * from hires
@@ -343,7 +344,7 @@ export const getHireStats = memoForWindow(computeHireStats);
 
 async function computeHiresByJob({ workspaceId, window }: ScopedWindow): Promise<Map<string, number>> {
   const rows = rowsOf<{ job_id: string; n: number }>(
-    await db.execute(sql`
+    await executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)}
       select job_id, count(*)::int as n
       from hires
@@ -361,7 +362,7 @@ export const getHiresByJob = memoForWindow(computeHiresByJob);
 
 async function computeOfferAcceptance({ workspaceId, window }: ScopedWindow): Promise<OfferAcceptance> {
   const [row] = rowsOf<{ accepted: number; declined: number }>(
-    await db.execute(sql`
+    await executeWithoutJit(sql`
       select
         count(*) filter (where o.status = 'accepted')::int as accepted,
         count(*) filter (where o.status = 'declined')::int as declined
@@ -423,7 +424,7 @@ async function computeWorkspaceFunnel({ workspaceId, window }: ScopedWindow): Pr
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     )`;
   const [reachRows, currentRows, receivedRows] = await Promise.all([
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}, ${cohortCte},
       reach as (
         select h.application_id, ${effectiveStageKindSql(jobStages)} as kind
@@ -441,7 +442,7 @@ async function computeWorkspaceFunnel({ workspaceId, window }: ScopedWindow): Pr
       from reach
       group by kind
     `),
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}, ${cohortCte}
       select ${effectiveStageKindSql(jobStages)} as kind, count(*)::int as n
       from cohort c
@@ -512,7 +513,7 @@ export async function getJobFunnel({
         and applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     )`;
   const [reachRows, currentRows, receivedRows] = await Promise.all([
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}, ${cohortCte},
       reach as (
         select h.application_id, h.to_stage_id as stage_id
@@ -527,14 +528,14 @@ export async function getJobFunnel({
       from reach
       group by stage_id
     `),
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}, ${cohortCte}
       select current_stage_id as stage_id, count(*)::int as n
       from cohort
       where status = 'active'
       group by current_stage_id
     `),
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select count(*)::int as n from active_apps
       where job_id = ${jobId}::uuid
@@ -567,14 +568,14 @@ export async function getJobFunnel({
 
 async function computeSourceEffectiveness({ workspaceId, window }: ScopedWindow): Promise<SourceEffectiveness[]> {
   const [applicationRows, hireRows] = await Promise.all([
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select coalesce(source, 'unknown') as source, count(*)::int as n
       from active_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
       group by 1
     `),
-    db.execute(sql`
+    executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)}
       select coalesce(source, 'unknown') as source, count(*)::int as n
       from hires
@@ -619,7 +620,7 @@ async function computeDailyCounts(
   const tz = window.timeZone;
   let result: unknown;
   if (metric === "applications") {
-    result = await db.execute(sql`
+    result = await executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select to_char(applied_at at time zone ${tz}, 'YYYY-MM-DD') as bucket, count(*)::int as n
       from active_apps
@@ -627,7 +628,7 @@ async function computeDailyCounts(
       group by 1
     `);
   } else if (metric === "hires") {
-    result = await db.execute(sql`
+    result = await executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)}
       select to_char(hired_at at time zone ${tz}, 'YYYY-MM-DD') as bucket, count(*)::int as n
       from hires
@@ -635,7 +636,7 @@ async function computeDailyCounts(
       group by 1
     `);
   } else {
-    result = await db.execute(sql`
+    result = await executeWithoutJit(sql`
       select to_char(i.scheduled_at at time zone ${tz}, 'YYYY-MM-DD') as bucket, count(*)::int as n
       from interviews i
       inner join candidates c
@@ -678,14 +679,14 @@ async function computeMonthlyCounts(
   const tz = window.timeZone;
   const result =
     metric === "applications"
-      ? await db.execute(sql`
+      ? await executeWithoutJit(sql`
           with ${activeAppsSql(workspaceId)}
           select to_char(applied_at at time zone ${tz}, 'YYYY-MM') as bucket, count(*)::int as n
           from active_apps
           where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
           group by 1
         `)
-      : await db.execute(sql`
+      : await executeWithoutJit(sql`
           with ${hireCtesSql(workspaceId)}
           select to_char(hired_at at time zone ${tz}, 'YYYY-MM') as bucket, count(*)::int as n
           from hires

@@ -13,9 +13,11 @@ export function MyWorkSkeleton() {
   return <div aria-hidden className={`${tileClass} h-44 animate-pulse motion-reduce:animate-none`} />;
 }
 
+type StalledList = Promise<Awaited<ReturnType<typeof getNoMovementApplications>> | null>;
+
 /** The people behind the "stalled" row. A failure here only hides the list. */
-async function Stalled({ total }: { total: number }) {
-  const data = await getNoMovementApplications().catch(() => null);
+async function Stalled({ total, list }: { total: number; list: StalledList }) {
+  const data = await list;
   if (!data) return null;
   // The row counts people, so one person is listed once.
   const items = [...new Map(data.items.map((item) => [item.candidateId, item])).values()];
@@ -23,6 +25,8 @@ async function Stalled({ total }: { total: number }) {
 }
 
 export async function MyWork() {
+  // Read beside the counts, not after them: it is the slowest of the two.
+  const list: StalledList = getNoMovementApplications().catch(() => null);
   const work = await getWork(await resolveSearchActor()).catch(() => null);
   if (!work?.available) return null;
   const stalled = work.rows.find((row) => row.kind === "stalled");
@@ -37,7 +41,7 @@ export async function MyWork() {
           </summary>
           <div className="pt-2">
             <Suspense fallback={<MyWorkSkeleton />}>
-              <Stalled total={stalled.count} />
+              <Stalled total={stalled.count} list={list} />
             </Suspense>
           </div>
         </details>

@@ -96,12 +96,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Upgrade backfill, a few thousand rows per run; a failure must not fail erasures.
-    const activityBackfilled = await backfillCandidateActivity().catch((error) => {
-      log.error({ error }, "candidate activity backfill failed");
-      return 0;
-    });
-
     const emailsLinked = await linkOutboxBacklog().catch((error) => {
       log.error({ error }, "communications log backfill failed");
       return 0;
@@ -111,6 +105,13 @@ export async function POST(request: NextRequest) {
     const searchTextUpdated = await refreshCandidateSearchText(CRON_KEY).catch((error) => {
       log.error({ error }, "candidate search text refresh failed");
       return undefined;
+    });
+
+    // Upgrade backfill, a few thousand rows per run. After the search text, which
+    // fills the activity date of the rows it writes; a failure must not fail erasures.
+    const activityBackfilled = await backfillCandidateActivity().catch((error) => {
+      log.error({ error }, "candidate activity backfill failed");
+      return 0;
     });
 
     const counters = { claimed: claimed.length, succeeded, failed, blocked, deferred, activityBackfilled, emailsLinked, searchTextUpdated };
