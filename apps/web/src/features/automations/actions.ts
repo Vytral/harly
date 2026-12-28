@@ -1148,34 +1148,3 @@ export async function previewTimeTriggerAction(
     return { ok: false, error: errorMessage(error, t("previewFailed")) };
   }
 }
-
-/**
- * Create a workflow from a prebuilt template (FASE 4). The template supplies a
- * full WorkflowDefinitionInput; we validate it with the shared Zod schema
- * before persisting (never trust a constant blindly — the catalog is code, but
- * the contract is the schema). Gated by automations:manage.
- */
-export async function createWorkflowFromTemplateAction(
-  values: WorkflowDefinitionInput,
-): Promise<
-  AutomationsActionResult & { workflow?: ReturnType<typeof serializeWorkflow> }
-> {
-  const t = await getTranslations("server.automations.actions");
-  try {
-    const { organization, user } = await requireAutomationsMutationPermission();
-    const parsed = workflowInputSchema.parse(values);
-    const workflow = await createWorkflow({
-      workspaceId: organization.id,
-      values: parsed,
-      createdById: user.id,
-    });
-    revalidatePath(AUTOMATIONS_PATH);
-    return { ok: true, workflow: serializeWorkflow(workflow) };
-  } catch (error) {
-    log.error(error, "[automations] createWorkflowFromTemplateAction failed");
-    return {
-      ok: false,
-      error: errorMessage(error, t("createFromTemplateFailed")),
-    };
-  }
-}

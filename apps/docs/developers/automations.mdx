@@ -28,11 +28,45 @@ Typical examples:
 - Interview completed → request a scorecard from the interviewer.
 - Offer accepted → notify the hiring team.
 
+## Recipes
+
+**New automation** offers recipes before the blank editor. A recipe asks two to
+four questions, says in one sentence what it will do and to whom, and creates a
+draft. **Create and test** also runs the test described below, without sending
+or changing anything, and lets you ask for approval. Nothing is published by the
+dialog: someone else with `automations:manage` approves it first.
+
+| Recipe | When | What it does |
+| --- | --- | --- |
+| Share out new applications | Application submitted | Assigns an owner, in turns |
+| Announce new applications in chat | Application submitted | Posts to Slack or Discord |
+| Flag applications with no movement | Days without a stage change | Notifies your team |
+| Send a booking link at a stage | Application reaches a stage of a type | **Emails the candidate** a booking link |
+| Ask the panel for feedback | Interview completed | Requests feedback from its panel |
+| Chase overdue feedback | Feedback past its due date | Notifies your team |
+| Follow up a no-show | Interview marked as no-show | Creates a task |
+| Warn before an offer expires | Days before a sent offer expires | Notifies your team |
+| Tell the team about a hire | Application hired | Notifies your team |
+| Chase unfinished document requests | Days after the due date | Notifies your team, not the candidate |
+
+Only the booking link writes to candidates, and the dialog asks you to confirm
+it. It is sent once per application and stage, waits while a rejection email is
+held, and is not a stage email, so a **Never send** rule for stage emails does
+not stop it.
+
+A recipe that needs email, Slack or Discord, an interview type, or a permission
+you do not have is listed with that reason and cannot be created until it is in
+place.
+
+The eight starter templates of earlier versions are no longer offered.
+Automations already created from them are not changed.
+
 ## Configure a workflow
 
 <Steps>
   <Step title="Open Automations">
-    Select **Automations** in the left sidebar and choose **New workflow**.
+    Select **Automations** in the left sidebar, choose **New automation** and
+    then **Blank automation**.
   </Step>
   <Step title="Choose a trigger">
     Select a supported trigger event:
