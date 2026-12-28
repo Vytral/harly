@@ -356,7 +356,7 @@ describe.skipIf(!runPipelineIntegration)("job alerts", () => {
     const url = alertUnsubscribeHeaders({ workspaceId: fx.workspaceId, subscriptionId: leaving.id })["List-Unsubscribe"]!.slice(1, -1);
     const call = (method: "GET" | "POST") => Object.assign(new Request(url, { method }), { nextUrl: new URL(url) }) as never;
     // Following the link, as a scanner does, leaves the subscription.
-    const got = unsubscribeGet(call("GET"));
+    const got = await unsubscribeGet(call("GET"));
     expect(got.status).toBe(303);
     expect(await rowOf(leaving.email)).toBeDefined();
     expect((await unsubscribePost(call("POST"))).status).toBe(200);
