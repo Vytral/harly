@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Candidates can ask about an offer from the portal.** They can ask a question, ask for more time and, for offers without an electronic signature, say that they want to accept. The team answers on the offer or under Offers → Candidate requests, and the candidate gets a portal notice and an email in their language. An intent to accept is not a signature: the offer is accepted, and the candidate hired, only when somebody who may record offer decisions confirms it.
+- REST endpoints and MCP tools to list and answer candidate requests about offers.
 **Candidates**
 
 - **REST and MCP can say whether a change emails the candidate.** `notifyCandidate` takes `true`, `false` or `"policy"`, and the answer then says what happened to the email. Without it, responses are the same as before. If you go back to 0.6, that version ignores the field, so an integration that sends `false` could email candidates again: pause it first.
@@ -96,6 +98,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The "Candidate messages" setting also turns on requests about offers. It stays off in existing workspaces until you turn it on.
+- Extending an offer is refused if the application stops being active while the date is being moved.
 - The `retention-enforcement` job may take up to two minutes on large workspaces. If you call the scheduled jobs yourself, allow it that long.
 - With "Ask each time" or "Never send", moves through the API or MCP that do not ask for an email send none.
 - The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.

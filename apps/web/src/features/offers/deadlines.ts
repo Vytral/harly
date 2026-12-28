@@ -13,6 +13,7 @@ import {
   type Offer,
 } from "@harly/db";
 
+import { settleOfferRequests } from "@/features/candidate-requests/state";
 import { getTranslations } from "@/i18n/server";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
@@ -286,6 +287,8 @@ export async function extendOfferDeadline(input: {
   actorUserId: string;
   offerId: string;
   expiresAt: Date;
+  /** Runs in the transaction that moves the date; a throw keeps the old date. */
+  onExtend?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<void>;
 }): Promise<OfferRecord> {
   const { workspaceId, actorUserId } = input;
   const offer = await getOfferRecord(workspaceId, input.offerId);
@@ -321,28 +324,44 @@ export async function extendOfferDeadline(input: {
   const prospective: Offer = { ...offer, expiresAt: input.expiresAt };
   await refreshSigningForNewDeadline(workspaceId, prospective, offer);
 
+  // A signature request was rebuilt for this offer as it was read: if it expired
+  // meanwhile, expiry voided the new request too, so the member has to try again.
+  const from: Offer["status"][] = offer.esignSubmissionId ? [offer.status] : ["sent", "expired"];
   const now = new Date();
-  const [updated] = await db
-    .update(offers)
-    .set({
-      expiresAt: input.expiresAt,
-      status: "sent",
-      decidedAt: null,
-      decisionSource: null,
-      reminderCount: 0,
-      lastReminderAt: now,
-      expiryWarningSentAt: null,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(offers.workspaceId, workspaceId),
-        eq(offers.id, offer.id),
-        inArray(offers.status, ["sent", "expired"]),
-      ),
-    )
-    .returning();
-  if (!updated) throw new OfferLifecycleError("offerChanged");
+  const updated = await db.transaction(async (tx) => {
+    // Held against a rejection landing while the date moves (same order as a decision).
+    const [locked] = await tx
+      .select({ status: applications.status })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, offer.applicationId)))
+      .for("share")
+      .limit(1);
+    if (locked?.status !== "active") throw new OfferLifecycleError("applicationNotActive");
+    const [row] = await tx
+      .update(offers)
+      .set({
+        expiresAt: input.expiresAt,
+        status: "sent",
+        decidedAt: null,
+        decisionSource: null,
+        reminderCount: 0,
+        lastReminderAt: now,
+        expiryWarningSentAt: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(offers.workspaceId, workspaceId),
+          eq(offers.id, offer.id),
+          inArray(offers.status, from),
+        ),
+      )
+      .returning();
+    if (!row) throw new OfferLifecycleError("offerChanged");
+    await input.onExtend?.(tx);
+    await settleOfferRequests(tx, { workspaceId, offerIds: [offer.id], change: "extended", actorUserId });
+    return row;
+  });
 
   await db.insert(activityEvents).values({
     workspaceId,

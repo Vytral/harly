@@ -25,6 +25,7 @@ const KIND_KEYS: Record<string, string> = {
   "offer.extended": "offerExtended",
   "offer.reminder": "offerReminder",
   "offer.withdrawn": "offerWithdrawn",
+  "offer.request.answered": "offerRequestAnswered",
   "application.received.candidate": "applicationReceivedCandidate",
   "application.received.recruiter": "applicationReceivedRecruiter",
   "native.signature.invitation": "nativeSignatureInvitation",

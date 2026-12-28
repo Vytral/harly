@@ -171,9 +171,9 @@ export const NOTIFICATION_KINDS = {
       "candidate.response_overdue",
       "candidate.withdrew",
       "candidate.resume_updated",
+      "candidate.request",
     ],
     planned: [
-      "candidate.request",
       "candidate_review_requested",
     ],
   }),

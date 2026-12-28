@@ -223,7 +223,7 @@ export const selfServiceLifecycle: CandidateLifecycle = {
     await tx.delete(candidateLinks).where(linksOf(workspaceId, [candidateId], applicationIds));
     await deleteByAddress(context);
   },
-  async export({ workspaceId, candidateId, addresses, applicationIds, heldApplicationIds }) {
+  async export({ workspaceId, candidateId, addresses, applicationIds }) {
     const [requests, consents, alerts, drafts] = await Promise.all([
       applicationIds.length === 0
         ? []
@@ -286,12 +286,9 @@ export const selfServiceLifecycle: CandidateLifecycle = {
             .orderBy(asc(applicationDrafts.updatedAt)),
     ]);
     return {
-      candidateRequests: requests.map((row) =>
-        // A held rejection may already have closed the request.
-        heldApplicationIds.has(row.applicationId)
-          ? { ...row, status: "open", answerNote: null, decidedAt: null }
-          : row,
-      ),
+      // A rejection settles no request, held or not. A grant in progress
+      // stamps a request that is still open: that is not a decision.
+      candidateRequests: requests.map((row) => (row.status === "open" ? { ...row, decidedAt: null } : row)),
       talentConsents: consents,
       jobAlerts: alerts,
       applicationDrafts: drafts,
