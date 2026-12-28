@@ -3899,7 +3899,8 @@
       "interviewKit": "Interviewgids",
       "automationRun": "Uitvoering van automatisering",
       "accessExport": "Export voor een inzageverzoek",
-      "jobCompare": "Kandidaten vergelijken"
+      "jobCompare": "Kandidaten vergelijken",
+      "evaluationReport": "Beoordelingsrapport"
     },
     "portalEmailChange": {
       "page": {
@@ -15984,6 +15985,47 @@
         "not_found": "Die sollicitatie is niet meer beschikbaar.",
         "failed": "De beslissing kon niet worden opgeslagen. Probeer het opnieuw."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Hoe beoordelingen zich gedragen",
+      "subtitle": "Totalen van de automatische beoordelingen van één vacature, per versie van de criteria. Cijfers over minder dan {min} personen worden niet getoond.",
+      "back": "Rapporten",
+      "job": "Vacature",
+      "show": "Tonen",
+      "emptyTitle": "Nog geen beoordelingen om te tonen",
+      "emptyDescription": "Het rapport vult zich zodra sollicitaties op een vacature zijn beoordeeld.",
+      "heldBack": "{count, plural, one {# beoordeling blijft buiten beschouwing tot je je eigen feedback hebt verstuurd.} other {# beoordelingen blijven buiten beschouwing tot je je eigen feedback hebt verstuurd.}}",
+      "byVersion": "Per versie van de criteria",
+      "version": "Versie",
+      "versionName": "Versie {version}",
+      "unpublished": "Zonder gepubliceerde criteria",
+      "evaluated": "Beoordeelde personen",
+      "tooFew": "Minder dan {min}",
+      "noScore": "Geen score",
+      "coverage": "Gemiddelde onderbouwing",
+      "insufficient": "Onvoldoende onderbouwing",
+      "agreement": "Overeenstemming met interviewers",
+      "overridden": "Oordelen gewijzigd door een persoon",
+      "byRules": "Gescoord met vaste regels",
+      "fellBack": "AI-runs die terugvielen op regels",
+      "scores": "Scores",
+      "verdictsTitle": "Oordelen per criterium",
+      "criterion": "Criterium",
+      "agreementHint": "De overeenstemming vergelijkt voldaan of niet voldaan met de gemiddelde waardering van interviewers voor hetzelfde criterium, boven of onder het midden van de schaal.",
+      "reviewsTitle": "Controles door een persoon",
+      "passTitle": "Hoe ver elke aanbeveling kwam",
+      "recommendation": "Aanbeveling",
+      "people": "Personen",
+      "reachedInterview": "Kwam tot een gesprek",
+      "notShown": "Niet getoond",
+      "disclaimer": "Dit zijn beschrijvende tellingen, geen vaststelling van vooringenomenheid of het ontbreken ervan. Een streepje betekent dat het cijfer over minder dan {min} personen zou gaan, of er zo een uit te rekenen zou zijn.",
+      "reviewKinds": {
+        "confirmed": "Bevestigd",
+        "raised": "Verhoogd",
+        "lowered": "Verlaagd",
+        "other": "Andere wijziging"
+      },
+      "open": "Hoe beoordelingen zich gedragen"
     }
   },
   "labels": {
