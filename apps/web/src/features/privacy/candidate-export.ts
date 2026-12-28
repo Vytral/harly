@@ -1,8 +1,9 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
+  activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
   applicationAnswers,
@@ -63,6 +64,25 @@ async function earlierAddresses(input: { candidateId: string; workspaceId: strin
       ),
   ]);
   return [...signers, ...downloads].map((row) => row.email);
+}
+
+/**
+ * Files a member attached, from the activity it leaves. The file itself loses
+ * its uploader when that account is deleted, and then looks like the candidate's.
+ */
+async function teamUploads(input: { workspaceId: string; candidateId: string }): Promise<Set<unknown>> {
+  const rows = await db
+    .select({ fileUrl: sql<string | null>`${activityEvents.metadata}->>'fileUrl'` })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.workspaceId, input.workspaceId),
+        eq(activityEvents.entityType, "candidate"),
+        eq(activityEvents.entityId, input.candidateId),
+        eq(activityEvents.type, "file.uploaded"),
+      ),
+    );
+  return new Set(rows.map((row) => row.fileUrl));
 }
 
 /**
@@ -302,7 +322,10 @@ export async function buildCandidateDataExport(input: {
   });
   const ownMessages = messages.filter((message) => isMailOfCandidate(message, addresses));
   const resumeUrls = new Set(snapshots.map((snapshot) => snapshot.resumeUrl));
-  const ownFiles = files.filter((file) => file.uploadedById === null || resumeUrls.has(file.fileUrl));
+  const ofTeam = await teamUploads(input);
+  const ownFiles = files.filter(
+    (file) => resumeUrls.has(file.fileUrl) || (file.uploadedById === null && !ofTeam.has(file.fileUrl)),
+  );
 
   return {
     schemaVersion: "1.0",

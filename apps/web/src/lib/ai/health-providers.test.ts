@@ -62,16 +62,25 @@ describe("AI health with every supported provider", () => {
     expect(message).not.toContain("Casey");
   });
 
-  it("records a refused stream and a refused embedding", async () => {
+  it("records a refused stream", async () => {
     answer.respond = refuse(404, { code: "model_not_found" });
     const { textStream } = streamText({ model: getModel(config("openai")), prompt: RESUME, maxRetries: 0, onError: () => undefined });
     await (async () => {
       for await (const _ of textStream) void _;
     })().catch(() => undefined);
-    await expect(embedText(config("openai"), RESUME)).rejects.toThrow();
-    expect(record.failure.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(record.failure).toHaveBeenCalled();
     for (const call of record.failure.mock.calls) {
       expect(call[3]).toMatchObject({ forceState: "error", message: "The AI provider answered HTTP 404 (model_not_found)" });
     }
+  });
+
+  it("says nothing about the chosen model when an embedding is refused or works, as it uses another model", async () => {
+    answer.respond = refuse(403, { code: "insufficient_permissions" });
+    await expect(embedText(config("openai"), RESUME)).rejects.toThrow();
+    answer.respond = () =>
+      Response.json({ object: "list", model: "m", data: [{ object: "embedding", index: 0, embedding: [0.1] }], usage: { prompt_tokens: 1, total_tokens: 1 } });
+    await expect(embedText(config("openai"), RESUME)).resolves.toEqual([0.1]);
+    expect(record.failure).not.toHaveBeenCalled();
+    expect(record.success).not.toHaveBeenCalled();
   });
 });

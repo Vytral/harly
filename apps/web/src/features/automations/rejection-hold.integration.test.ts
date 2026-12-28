@@ -119,9 +119,7 @@ describe.skipIf(!runPipelineIntegration)("automations and a delayed rejection (d
         .where(and(eq(emailOutbox.kind, "pipeline.rejected"), sql`${emailOutbox.payload}->>'applicationId' = ${target.applicationId}`))
     )[0]!;
 
-  /** Move the due time ten minutes into the past. */
-  async function letTheDelayPass(target: Target, runId: string) {
-    const due = new Date(Date.now() - 10 * 60_000);
+  async function dueAt(target: Target, due: Date) {
     await db
       .update(emailOutbox)
       .set({ updatedAt: new Date(due.getTime() - 60_000) })
@@ -130,6 +128,11 @@ describe.skipIf(!runPipelineIntegration)("automations and a delayed rejection (d
       .update(activityEvents)
       .set({ metadata: sql`${activityEvents.metadata} || jsonb_build_object('candidateNoticeAt', ${due.toISOString()}::text)` })
       .where(and(eq(activityEvents.entityId, target.applicationId), eq(activityEvents.type, "application.rejected")));
+  }
+
+  /** Move the due time ten minutes into the past. */
+  async function letTheDelayPass(target: Target, runId: string) {
+    await dueAt(target, new Date(Date.now() - 10 * 60_000));
     await wake(runId);
   }
 
@@ -236,6 +239,27 @@ describe.skipIf(!runPipelineIntegration)("automations and a delayed rejection (d
 
         await letTheDelayPass(target, runId);
         await reclaimStalledWorkflowRuns();
+        await go(runId);
+        expect(await emailed(target)).toBe(1);
+        expect(await runOf(runId)).toMatchObject({ status: "succeeded", error: null });
+      });
+
+      it("goes on within about a minute of the rejection email leaving", async () => {
+        const target = await rejected();
+        const runId = await start(target, [email()]);
+        // Due a moment ago, and the email is still in the queue.
+        await dueAt(target, new Date(Date.now() - 5_000));
+        await go(runId);
+        const waiting = await runOf(runId);
+        expect(waiting).toMatchObject({ status: "running", error: WAITING });
+        expect(waiting.nextAttemptAt.getTime()).toBeLessThan(Date.now() + 90_000);
+        expect(await emailed(target)).toBe(0);
+
+        await db
+          .update(emailOutbox)
+          .set({ status: "sent", sentAt: new Date() })
+          .where(eq(emailOutbox.id, (await rejectionEmail(target)).id));
+        await wake(runId);
         await go(runId);
         expect(await emailed(target)).toBe(1);
         expect(await runOf(runId)).toMatchObject({ status: "succeeded", error: null });
