@@ -13,8 +13,13 @@ import {
   isApplicationStatusHidden,
   setJobStageEmailRule,
 } from "./email-rules";
-import { DEFAULT_DELAY_MINUTES, ruleInForce } from "./email-rules-shared";
-import type { StageEmailMode, StageEmailSetting } from "./policy";
+import { DEFAULT_DELAY_MINUTES, RULE_NOT_ALLOWED_CODE, ruleInForce } from "./email-rules-shared";
+import {
+  isRuleInEffect,
+  neverSendsAbove,
+  type StageEmailMode,
+  type StageEmailSetting,
+} from "./policy";
 
 /**
  * A job's stage email rules as REST and MCP read and write them. Callers
@@ -32,6 +37,8 @@ export type JobEmailPolicy = {
   jobId: string;
   workspaceRule: StageEmailSetting | null;
   jobRule: StageEmailSetting | null;
+  /** False when `jobRule` is stored but the workspace never sends. */
+  jobRuleInEffect: boolean;
   /** The rule of the job's stages that have none of their own. */
   effective: EmailRuleInForce;
   /** How long an `automatic` stage email waits, and can be cancelled. */
@@ -43,6 +50,8 @@ export type JobEmailPolicy = {
     name: string;
     kind: StageKind;
     rule: StageEmailSetting | null;
+    /** False when `rule` is stored but the job or the workspace never sends. */
+    ruleInEffect: boolean;
     candidateUpdatesEnabled: boolean;
     /** Null for hired, rejected and withdrawn stages, which have no stage email. */
     effective: EmailRuleInForce | null;
@@ -94,6 +103,7 @@ export async function getJobEmailPolicy(
     jobId,
     workspaceRule: settings.policy,
     jobRule: job.rule,
+    jobRuleInEffect: isRuleInEffect(job.rule, neverSendsAbove("job", rules)),
     effective: inForce(rules),
     delayMinutes: settings.delayMinutes ?? DEFAULT_DELAY_MINUTES,
     statusHidden,
@@ -113,6 +123,7 @@ export async function getJobEmailPolicy(
         name: stage.name,
         kind,
         rule: stage.emailMode,
+        ruleInEffect: isRuleInEffect(stage.emailMode, neverSendsAbove("stage", rules)),
         candidateUpdatesEnabled: enabled,
         effective,
         emailsByDefault,
@@ -130,6 +141,15 @@ type RuleWrite = {
   actorUserId: string;
   surface: "api" | "mcp";
 };
+
+/** "Never" above cannot be loosened: say what is in force and where from. */
+function assertRuleAllowed(rule: StageEmailSetting | null, above: "workspace" | "job" | null) {
+  if (isRuleInEffect(rule, above)) return;
+  throw ApiError.unprocessable(
+    `Stage emails are set to never send by the ${above}, so this can only be "never" or null. Rule in force: never, from the ${above}.`,
+    { code: RULE_NOT_ALLOWED_CODE, rule: "never", source: above },
+  );
+}
 
 const audit = (
   input: RuleWrite,
@@ -153,6 +173,8 @@ const audit = (
 
 export async function setJobEmailRule(input: RuleWrite): Promise<JobEmailPolicy> {
   const { rule: from } = await findJob(input.workspaceId, input.jobId);
+  const { policy } = await getCandidateEmailSettings(input.workspaceId);
+  assertRuleAllowed(input.rule, neverSendsAbove("job", { workspace: policy }));
   if (from !== input.rule) {
     const saved = await setJobStageEmailRule({
       workspaceId: input.workspaceId,
@@ -169,7 +191,7 @@ export async function setJobEmailRule(input: RuleWrite): Promise<JobEmailPolicy>
 export async function setStageEmailRule(
   input: RuleWrite & { stageId: string },
 ): Promise<JobEmailPolicy> {
-  await findJob(input.workspaceId, input.jobId);
+  const job = await findJob(input.workspaceId, input.jobId);
   const [stage] = await db
     .select()
     .from(jobStages)
@@ -182,6 +204,8 @@ export async function setStageEmailRule(
       { code: "stage_has_no_stage_email" },
     );
   }
+  const { policy } = await getCandidateEmailSettings(input.workspaceId);
+  assertRuleAllowed(input.rule, neverSendsAbove("stage", { workspace: policy, job: job.rule }));
   if (stage.emailMode !== input.rule) {
     await updateStage({
       workspaceId: input.workspaceId,

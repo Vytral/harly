@@ -2047,7 +2047,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Nicht zugewiesen",
       "hires": "{hired} von {openings}",
-      "hired": "{hired}/{openings} eingestellt"
+      "hired": "{hired}/{openings} eingestellt",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Weitere Jobs konnten nicht geladen werden. Versuch es noch einmal.",
+      "noMatchesDescription": "Versuch eine andere Suche oder entferne einen Filter."
     },
     "list": {
       "title": "Jobs",
@@ -3131,7 +3134,7 @@
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
       "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor.",
-      "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
+      "feedUnchecked": "{count, plural, one {Der Kalender von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
     },
     "duplicates": {
       "tab": "Dubletten",
@@ -6164,7 +6167,7 @@
         "sectionPeople": "Interviewer:innen",
         "sectionWhere": "Wo",
         "sectionMessages": "Nachrichten",
-        "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
+        "feedUnchecked": "{count, plural, one {Der Kalender von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -6745,17 +6748,25 @@
         "title": "Karriereseite",
         "exit": "Beenden",
         "viewLive": "Live ansehen",
-        "publish": "Änderungen veröffentlichen",
+        "publish": "Veröffentlichen",
         "publishing": "Wird veröffentlicht…",
-        "published": "Veröffentlicht",
-        "publishShortcutTitle": "Änderungen veröffentlichen ({shortcut})",
         "publishedJustNow": "Gerade veröffentlicht",
         "status": {
           "never": "Noch nicht veröffentlicht",
-          "dirty": "Nicht veröffentlichte Änderungen",
+          "dirty": "Nicht gespeicherte Änderungen",
+          "draft": "Entwurf mit Änderungen",
+          "saving": "Wird gespeichert…",
           "publishing": "Wird veröffentlicht…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Entwurf speichern",
+        "saveShort": "Speichern",
+        "savingDraft": "Wird gespeichert…",
+        "saveShortcutTitle": "Entwurf speichern ({shortcut})",
+        "discard": "Entwurf verwerfen",
+        "preview": "Vorschau",
+        "previewTitle": "Öffnet den Entwurf in einem neuen Tab. Der Link läuft nach 24 Stunden ab.",
+        "savedJustNow": "Entwurf gespeichert"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6765,9 +6776,9 @@
         },
         "devicePreview": "Vorschau {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {# Feld} other {# Felder}} zum Veröffentlichen beheben",
-        "published": "Veröffentlicht. Deine Seite ist jetzt live.",
-        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es erneut.",
+        "fixFields": "Korrigiere zuerst {count, plural, one {# Feld} other {# Felder}}",
+        "published": "Veröffentlicht. Deine Seite ist live.",
+        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es noch einmal.",
         "linkInactive": "Links sind in der Vorschau nicht aktiv",
         "externalLinkDisabled": "Externe Links sind in der Vorschau deaktiviert",
         "jobPageNewTab": "Stellenseiten öffnen sich nach dem Veröffentlichen in einem neuen Tab.",
@@ -6776,7 +6787,20 @@
         "previewMeta": "· {width} px breit · Links sind inaktiv",
         "viewLabel": "Ansicht",
         "edit": "Bearbeiten",
-        "previewSize": "Vorschaugröße"
+        "previewSize": "Vorschaugröße",
+        "draftSaved": "Entwurf gespeichert. Die Live-Seite ist unverändert.",
+        "draftDiscarded": "Entwurf verworfen. Du bearbeitest die Live-Seite.",
+        "saveFailed": "Speichern fehlgeschlagen. Versuch es noch einmal.",
+        "popupBlocked": "Dein Browser hat den Vorschau-Tab blockiert. Erlaube Pop-ups für Harly und versuch es noch einmal.",
+        "discardTitle": "Entwurf verwerfen?",
+        "discardDescription": "Der Editor kehrt zur Live-Seite zurück. Vorschaulinks für diesen Entwurf funktionieren dann nicht mehr.",
+        "discardConfirm": "Entwurf verwerfen",
+        "keepEditing": "Weiter bearbeiten",
+        "conflictTitle": "Die Seite wurde geändert, während du sie bearbeitet hast",
+        "conflictDraftBy": "{name} hat am {date} einen Entwurf gespeichert. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOther": "Jemand anderes hat Änderungen veröffentlicht oder verworfen. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOverwrite": "Mit meiner ersetzen",
+        "conflictLoad": "Andere Version laden"
       },
       "ContrastNotice": {
         "useReadableShade": "Lesbaren Farbton {color} verwenden"
@@ -11011,7 +11035,7 @@
         "settingsSaved": "Discord-Einstellungen gespeichert",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnectedToast": "Discord-Benachrichtigungen deaktiviert",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "disconnect": "Trennen"
       },
@@ -11077,8 +11101,6 @@
         "sendTestEmail": "Test-E-Mail senden"
       },
       "esignConnectPanel": {
-        "connectionWorking": "Die DocuSeal-Verbindung funktioniert!",
-        "testFailed": "DocuSeal-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "hideSettings": "Einstellungen ausblenden",
@@ -11086,9 +11108,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Das DocuSeal-API-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instanz",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "editionNote": "Zum Senden aus Harly brauchst du DocuSeal Pro. Mit der Open-Source-Edition gelingt der Verbindungstest, aber das Senden von Angeboten und Dokumenten schlägt fehl.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
@@ -11118,8 +11137,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Kalender getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11132,9 +11149,7 @@
         "calendar": "Kalender",
         "primaryCalendar": "Hauptkalender",
         "notSelected": "Nicht ausgewählt",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen"
+        "outlookWrites": "Neue Interviewtermine werden in den Outlook-Kalender eingetragen, wie in den Outlook-Einstellungen gewählt. Google Calendar wird weiterhin für belegte Zeiten gelesen."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11152,8 +11167,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11166,9 +11179,6 @@
         "meet": "Meet",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "description": "Meet erstellt für jedes über Google Kalender geplante Videointerview einen Videolink. Die Kalenderauswahl befindet sich auf der Karte Google Kalender.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11497,7 +11507,10 @@
         "creating": "Wird angelegt…",
         "memberAdded": "{name} hinzugefügt. Teile das Passwort sicher mit der Person.",
         "createMemberFailed": "Mitglied konnte nicht angelegt werden.",
-        "memberColumn": "Mitglied"
+        "memberColumn": "Mitglied",
+        "roleOf": "Rolle von {name}",
+        "actionsColumn": "Aktionen",
+        "clearFilters": "Filter zurücksetzen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",
@@ -11517,19 +11530,14 @@
         "notConnected": "Nicht verbunden",
         "disconnectFailed": "Trennen nicht möglich.",
         "disconnected": "Microsoft Teams getrennt",
-        "connectionWorking": "Verbindung funktioniert!",
-        "connectionFailed": "Verbindungstest fehlgeschlagen.",
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Zugangsdaten nicht festgelegt",
         "credentialsHint": "Lege <code>MICROSOFT_CLIENT_ID</code> und <code>MICROSOFT_CLIENT_SECRET</code> auf dem Server fest, um Microsoft Teams zu aktivieren.",
         "accountLabel": "Konto",
-        "statusLabel": "Status",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "teamsDescription": "Teams erstellt für jedes über Outlook geplante Videointerview einen Meeting-Link. Die Kalenderauswahl findest du auf der Outlook-Karte.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11589,7 +11597,12 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test senden"
+          "sendTest": "Test-E-Mail senden",
+          "writeTitle": "Interviewtermine in diesen Kalender eintragen",
+          "writeDescription": "Harly legt hier den Termin jedes Interviews an, verschiebt und entfernt ihn, und Outlook lädt die Teilnehmenden ein.",
+          "writeInsteadOfGoogle": "Google Calendar ist ebenfalls verbunden. Solange dies aktiv ist, werden neue Interviewtermine hier und nicht in Google eingetragen. Vorhandene Termine in Google bleiben dort.",
+          "personalAccount": "Dies ist ein persönliches Microsoft-Konto. Es kann die Frei/Gebucht-Zeiten von Kolleginnen und Kollegen nicht lesen (nur die eigenen) und keine Teams-Besprechungen anlegen. Verbinde dafür ein Geschäfts- oder Schulkonto.",
+          "accountUnknown": "Harly konnte nicht erkennen, ob es ein geschäftliches oder persönliches Konto ist. Frei/Gebucht der anderen und Teams-Besprechungen brauchen ein Geschäfts- oder Schulkonto."
         }
       },
       "portalAuthMethodsSection": {
@@ -11857,7 +11870,7 @@
         "whenOffNoPosts": "Wenn deaktiviert, werden keine Nachrichten gepostet.",
         "disconnect": "Trennen",
         "testSent": "Testnachricht an Slack gesendet!",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Slack-Einstellungen gespeichert",
         "recentDeliveries": "Letzte Zustellungen",
@@ -11909,7 +11922,7 @@
         "whenOffNoMessages": "Wenn deaktiviert, werden keine Nachrichten gesendet.",
         "testFailed": "Test fehlgeschlagen.",
         "testSent": "Testnachricht an Telegram gesendet",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Telegram-Einstellungen gespeichert",
         "disconnected": "Telegram getrennt",
@@ -11919,8 +11932,6 @@
         "couldNotSave": "Konnte nicht gespeichert werden.",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnected": "Zoom getrennt",
-        "connectionWorking": "Zoom-Verbindung funktioniert",
-        "connectionTestFailed": "Zoom-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "manage": "Verwalten",
@@ -11930,8 +11941,6 @@
         "account": "Konto",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom-Profil",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "disconnectZoom": "Zoom trennen",
         "manageZoom": "Zoom verwalten",
         "savedCredentialsDescription": "Deine Zugangsdaten sind gespeichert. Klicke auf Verbinden, um Zoom zu autorisieren, oder füge neue Zugangsdaten ein, um sie zu ersetzen.",
@@ -11994,6 +12003,19 @@
           "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuche es erneut.",
           "encryption": "Der Server hat keinen nutzbaren Verschlüsselungsschlüssel."
         }
+      },
+      "memberCalendars": {
+        "title": "Kalender der Interviewenden beim Anbieten von Terminen prüfen",
+        "what": "Harly liest nur, wann jemand belegt ist (Beginn und Ende), nie Titel oder Teilnehmende. Gefragt wird nach den aktiven Interviewenden mit der E-Mail-Adresse ihres Harly-Kontos, und jede Person kann ablehnen.",
+        "who": {
+          "gcal": "Lesbar: Kolleginnen und Kollegen, deren Frei/Gebucht das verbundene Google-Konto sehen darf.",
+          "outlook": "Lesbar: Personen in deiner Microsoft-Organisation, die Frei/Gebucht freigeben. Ein persönliches Konto liest nur den eigenen Kalender."
+        },
+        "onConnect": "Bei der ersten Kalenderverbindung eines Workspace von Anfang an aktiv.",
+        "turnOn": "Aktivieren",
+        "turnedOn": "Kalender werden jetzt geprüft.",
+        "turnedOff": "Kalender werden nicht mehr geprüft, das Gelesene ist gelöscht.",
+        "failed": "Speichern fehlgeschlagen."
       }
     },
     "search": {
@@ -12281,8 +12303,26 @@
         },
         "calendar": {
           "not_connected": "Es wird kein Kalender geprüft. Harly verwendet diese Zeiten und die in Harly erfassten Interviews.",
-          "feed": "Zeiten, die im verbundenen Kalender-Feed belegt sind, werden nicht angeboten.",
-          "feed_unreadable": "Der verbundene Kalender-Feed konnte nicht gelesen werden und gilt als ungeprüft."
+          "status": {
+            "ok": "{source}: Belegte Zeiten werden nicht angeboten.",
+            "stale": "{source}: länger nicht gelesen, die letzten belegten Zeiten gelten.",
+            "unreadable": "{source}: konnte nicht gelesen werden, diese Zeit ist ungeprüft."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Outlook-Kalender",
+            "ics_feed": "Kalender-Feed"
+          },
+          "fix": {
+            "account": "Gib deine Frei/Gebucht-Zeiten für das Konto frei, das dein Workspace verbunden hat, oder füge unten einen Kalender-Feed hinzu.",
+            "feed": "Öffne unten den Kalender-Feed und teste die Adresse."
+          }
+        },
+        "share": {
+          "label": "Harly darf prüfen, wann ich in meinem Google- oder Outlook-Kalender belegt bin",
+          "hint": "Gelesen werden nur Beginn und Ende. Ist dies aus, nutzt Harly beim Anbieten von Terminen an Bewerbende keinen deiner Kalender, auch nicht deinen privaten Kalender-Feed. Wer dich von Hand einplant, wird weiterhin anhand des Feeds gewarnt.",
+          "workspaceOff": "Dein Workspace prüft derzeit keine Kalender über seine Verbindung.",
+          "notShared": "{name} gibt den eigenen Kalender nicht frei."
         }
       },
       "public": {
@@ -12364,7 +12404,7 @@
         "everyone": "Alle diese nehmen teil",
         "oneOf": "Zusätzlich eine dieser Personen",
         "noTemplate": "Kein Interviewtyp",
-        "calendarUnknown": "Belegte Zeiten außerhalb von Harly sind nicht bekannt: Es wird kein externer Kalender gelesen. Die Termine ergeben sich aus den Interviewzeiten und den Interviews in Harly.",
+        "calendarNote": "Belegte Zeiten kommen aus dem Kalender jeder Person, wenn die Verbindung des Workspace ihn lesen kann oder sie einen Kalender-Feed hinzugefügt hat. Sonst ergeben sich die Termine nur aus Interviewzeiten und Interviews in Harly.",
         "checkTimes": "Verfügbare Termine prüfen",
         "previewCount": "{count, plural, one {# Termin für den Kandidaten verfügbar} other {# Termine für den Kandidaten verfügbar}}",
         "previewNone": "Keine Termine verfügbar. Vergrößere den Zeitraum, füge Interviewer hinzu oder verkürze den Vorlauf. Du kannst trotzdem senden.",
@@ -12445,7 +12485,15 @@
         "offeredOnly": "{count, plural, one {# Zeit angeboten} other {# Zeiten angeboten}}",
         "peopleGone": "Nicht mehr im Team oder gesperrt: {names}. Ändere oder widerrufe die Einladung.",
         "onHoldNote": "Eine Absage wurde noch nicht verschickt. Der Link funktioniert, bis die Person informiert ist.",
-        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben."
+        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben.",
+        "calendarUse": {
+          "calendar": "Kalender geprüft",
+          "stale_calendar": "Kalender länger nicht gelesen",
+          "harly_only_not_connected": "kein Kalender geprüft: Die Person kann im eigenen Konto einen Kalender-Feed hinzufügen",
+          "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
+          "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
+        },
+        "calendarNotShared": "gibt den Kalender nicht frei"
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",
@@ -13092,7 +13140,7 @@
           "legacy": "Es hängt davon ab, wo verschoben wird. So arbeitet dein Arbeitsbereich heute.",
           "ask": "Ein Update wird nur gesendet, wenn jemand sich dafür entscheidet.",
           "automatic": "Verschiebungen senden das Update nach kurzer Wartezeit.",
-          "never": "Es wird kein Phasen-Update gesendet."
+          "never": "Es wird kein Phasen-Update gesendet, und keine Stelle oder Phase kann eines senden."
         },
         "legacyNotice": "Für diesen Arbeitsbereich wurde noch keine Regel gewählt. Nichts ändert sich, bis du eine wählst und speicherst. Danach ist „Wie bisher“ nicht mehr wählbar.",
         "delayLabel": "Wartezeit vor dem Senden",
@@ -13127,7 +13175,7 @@
           "single": "Es wird nichts gesendet und keine Ansicht bietet die E-Mail an. Der Grund wird genannt, mit einem Link für alle, die die Regel ändern dürfen.",
           "bulk": "Es wird nichts gesendet. Die Bestätigung nennt den Grund und bietet keine E-Mail an.",
           "automations": "Verschiebungen senden nichts, und ein Verschiebeschritt kann das nicht umgehen.",
-          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden, wird abgelehnt."
+          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden oder eine Stelle oder Phase darauf einzustellen, wird abgelehnt."
         },
         "always": {
           "forwardOnly": "Eine Verschiebung zurück sendet nichts.",
@@ -13136,7 +13184,7 @@
           "reopen": "Das Wiedereröffnen einer Bewerbung sendet nichts, außer jemand wählt es aus.",
           "assistant": "Verschiebungen durch den integrierten Assistenten senden von sich aus nichts.",
           "sendStep": "Ein Schritt „E-Mail senden“ in einem Workflow ist eine eigene Nachricht: Diese Regel hält ihn nicht auf.",
-          "scheduled": "Ein Update, das bereits auf den Versand wartet, geht auch dann raus, wenn du die Regel änderst."
+          "scheduled": "Ein bereits wartendes Update geht auch dann raus, wenn du die Regel änderst, außer du stellst sie auf „Nie senden“: Dann wird es nicht gesendet."
         },
         "rejections": {
           "title": "Absagen",
@@ -13144,14 +13192,19 @@
           "hold": "Eine Absage-E-Mail kann verzögert werden. Bis sie fällig ist, zeigt das Portal die Bewerbung unverändert an, und E-Mails aus Workflows dazu warten ebenfalls. Wird die Bewerbung in dieser Zeit wiedereröffnet, entfällt die Absage-E-Mail.",
           "review": "{minutes, plural, =0 {Absage-E-Mails aus einer Prüfsitzung werden sofort gesendet.} one {Absage-E-Mails aus einer Prüfsitzung werden # Minute zurückgehalten.} other {Absage-E-Mails aus einer Prüfsitzung werden # Minuten zurückgehalten.}}",
           "notHeld": "Von Personen geschriebene Nachrichten sowie E-Mails zu Gesprächen, Angeboten und Signaturen werden nicht zurückgehalten. Webhooks und Chat-Benachrichtigungen an dein Team werden nicht verzögert.",
-          "reviewLink": "Wartezeit der Prüfsitzung ändern"
+          "reviewLink": "Wartezeit der Prüfsitzung ändern",
+          "defaults": "Über die API und in Workflows sendet eine Absage die E-Mail, sofern nichts anderes angegeben ist. Das Verschieben in eine Absagephase sendet keine, sofern sie nicht verlangt wird."
         },
         "overrides": {
           "title": "Stellen und Phasen mit eigener Regel",
           "summary": "Eigene Regel: {stages, plural, =0 {keine Phase} one {# Phase} other {# Phasen}} und {jobs, plural, =0 {keine Stelle} one {# Stelle} other {# Stellen}}.",
-          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, auch wenn hier „Nie senden“ gewählt ist. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
+          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, außer bei „Nie senden“: Steht es hier oder bei einer Stelle, kann darunter nichts senden. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
           "job": "Ganze Stelle: {rule}",
-          "stage": "Phase {stage}: {rule}"
+          "stage": "Phase {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Ohne Wirkung, weil dein Arbeitsbereich nie sendet.",
+            "job": "Ohne Wirkung, weil diese Stelle nie sendet."
+          }
         },
         "sender": {
           "title": "Absender der E-Mails an Kandidaten",
@@ -13185,12 +13238,19 @@
           "title": "Ab jetzt „{rule}“ verwenden?",
           "ask": "Verschiebungen über API, MCP und Automatisierungen senden dann keine E-Mails mehr an Kandidaten. „Wie bisher“ ist danach nicht mehr wählbar.",
           "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails, und Bestätigungen haben die E-Mail anfangs eingeschaltet. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
-          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, außer eine Stelle oder Phase hat eine eigene Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, auch nicht von Stellen und Phasen mit eigener Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
           "confirm": "Regel ändern"
         },
         "saved": "Einstellungen für Kandidaten-E-Mails gespeichert.",
         "conflict": "Jemand anderes hat diese Einstellungen geändert. Die aktuellen Werte werden angezeigt; nimm deine Änderung erneut vor.",
-        "invalid": "Prüf die Werte und versuch es erneut."
+        "invalid": "Prüf die Werte und versuch es erneut.",
+        "notCovered": {
+          "title": "Was „Nie senden“ nicht aufhält",
+          "rejections": "Absage-E-Mails, über die bei jeder Absage entschieden wird.",
+          "written": "Nachrichten, die eine Person schreibt, auch E-Mails an viele Kandidaten.",
+          "transactional": "E-Mails zu Gesprächen, Angeboten und Signaturen, die Eingangsbestätigung und Anmeldelinks zum Portal.",
+          "workflows": "„E-Mail senden“ und andere Nachrichtenschritte in Workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "Phasen-E-Mails für diese Stelle",
@@ -13209,7 +13269,16 @@
           "load": "Die E-Mail-Regeln der Phasen konnten nicht geladen werden.",
           "save": "Die Regel konnte nicht gespeichert werden. Versuch es erneut.",
           "conflict": "Jemand anderes hat diese Regel geändert. Die aktuelle wird angezeigt."
-        }
+        },
+        "notInEffect": {
+          "workspace": "„{rule}“ hat keine Wirkung, weil dein Arbeitsbereich nie sendet.",
+          "job": "„{rule}“ hat keine Wirkung, weil diese Stelle nie sendet."
+        },
+        "limit": {
+          "workspace": "Dein Arbeitsbereich sendet nie, also kann hier nichts gesendet werden.",
+          "job": "Diese Stelle sendet nie, also kann hier nichts gesendet werden."
+        },
+        "workspaceLink": "Einstellung des Arbeitsbereichs öffnen"
       },
       "movePreview": {
         "checking": "Wird geprüft, wer informiert wird…",
@@ -16841,6 +16910,10 @@
         "title": "Harly kann deinen Kalender-Feed nicht lesen",
         "body": "Bis dahin gelten deine Zeiten als ungeprüft. Öffne dein Konto und teste die Adresse."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly kann deinen Kalender nicht lesen",
+        "body": "Bis dahin gelten deine Zeiten als ungeprüft. Gib Frei/Gebucht für das verbundene Konto frei oder füge in deinem Konto einen Kalender-Feed hinzu."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}}: neu verbinden",
         "body": "Harly kann sich nicht mehr anmelden. Verbinde es in den Einstellungen neu."
@@ -18198,7 +18271,9 @@
         "noPermission": "Du hast keine Berechtigung, die Einstellungen zu bearbeiten.",
         "demoDisabled": "Diese Aktion ist in der Demo deaktiviert.",
         "invalidFields": "Einige Felder sind ungültig. Prüfe sie und versuche es erneut.",
-        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut."
+        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut.",
+        "noDraft": "Es gibt keinen Entwurf für eine Vorschau.",
+        "previewFailed": "Die Vorschau konnte nicht erstellt werden. Versuch es noch einmal."
       },
       "seo": {
         "boardTitleFallback": "Karriere",
@@ -18265,7 +18340,11 @@
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
         "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
         "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht.",
-        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert."
+        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert.",
+        "outlookNeedsReconnect": "Der Outlook-Kalender muss erneut verbunden werden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookNotConnected": "Der Outlook-Kalender ist nicht verbunden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookUpdateFailed": "Der Outlook-Kalender konnte nicht aktualisiert werden. Das Vorstellungsgespräch wurde gespeichert und lässt sich später synchronisieren.",
+        "meetNeedsGoogleCalendar": "Google Meet braucht die Termine in Google Calendar, sie werden aber in Outlook eingetragen. Das Vorstellungsgespräch wurde ohne Videolink gespeichert."
       },
       "apiSideEffects": {
         "notifications": {

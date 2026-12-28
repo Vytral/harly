@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { actorHasPermission } from "@/features/search/scope";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireJobPermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 
@@ -68,7 +70,11 @@ export async function previewCandidateEmailAction(locale: string) {
 export async function loadStageEmailRulesAction(jobId: string): Promise<StageEmailRules> {
   const id = z.uuid().parse(jobId);
   const context = await requireJobPermission("jobs:view", id);
-  return getStageEmailRules(context.organization.id, id);
+  const [rules, actor] = await Promise.all([
+    getStageEmailRules(context.organization.id, id),
+    resolveSearchActor(),
+  ]);
+  return { ...rules, canChangeWorkspace: actorHasPermission(actor, "settings:edit") };
 }
 
 export async function saveJobStageEmailRuleAction(

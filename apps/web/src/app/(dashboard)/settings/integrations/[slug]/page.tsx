@@ -18,6 +18,7 @@ import { integrationHealthKeyForSlug } from "@/features/integrations/health/regi
 import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
 import { getIntegrationHub } from "@/features/integrations/hub";
 import { IntegrationRow } from "@/features/integrations/ui/IntegrationRow";
+import { StatusRowProvider } from "@/features/integrations/ui/StatusRowSlot";
 import { CalConnectPanel } from "@/features/workspaces/CalConnectPanel";
 import { DiscordConnectPanel } from "@/features/workspaces/DiscordConnectPanel";
 import { EsignConnectPanel } from "@/features/workspaces/EsignConnectPanel";
@@ -41,7 +42,9 @@ import {
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { memberCalendarsChoice, outlookIsWriter } from "@/lib/calendar/writer";
 import { getWorkspaceGCalStatus } from "@/lib/gcal/config";
+import { outlookAccountKind } from "@/lib/outlook/account";
 import { getWorkspaceJitsiStatus } from "@/lib/jitsi/config";
 import { getWorkspaceChatStatus } from "@/lib/notify/config";
 import { getWorkspaceOutlookStatus } from "@/lib/outlook/config";
@@ -98,6 +101,14 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   hcaptcha: HCaptchaLogo,
 };
 
+/** The integrations that are connected by signing in at the provider. */
+const OAUTH_INSTALL: Partial<Record<string, string>> = {
+  zoom: "zoom",
+  gcal: "google",
+  outlook: "outlook",
+  slack: "slack",
+};
+
 type DetailPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -144,6 +155,25 @@ export default async function IntegrationDetailPage({
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
   const tNav = await getTranslations("shell.settingsNav");
 
+  // Test, last problem and activity, the same for every provider.
+  const manifest = INTEGRATION_CATALOG.find((entry) =>
+    (entry.slugs as readonly string[]).includes(integration.slug),
+  );
+  const check = manifest
+    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
+    : undefined;
+  const signIn = manifest ? OAUTH_INSTALL[manifest.key] : undefined;
+  const statusRow =
+    check && check.state !== "not_connected" && !demoLocked ? (
+      <ul className="border-y border-hairline">
+        <IntegrationRow
+          entry={check}
+          onOwnPage
+          reconnectHref={canEdit && signIn ? `/api/integrations/${signIn}/install?ws=${organization.id}` : undefined}
+        />
+      </ul>
+    ) : null;
+
   const panel = await renderPanel(integration, {
     organizationId: organization.id,
     canEdit,
@@ -152,14 +182,6 @@ export default async function IntegrationDetailPage({
     health: healthKey ? statuses.health[healthKey] : undefined,
   });
 
-  // Test, last problem and activity, the same for every provider.
-  const manifest = INTEGRATION_CATALOG.find((entry) =>
-    (entry.slugs as readonly string[]).includes(integration.slug),
-  );
-  const check = manifest
-    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
-    : undefined;
-
   return (
     // The integration header carries the one way back to the catalogue.
     <div className="space-y-6">
@@ -167,7 +189,9 @@ export default async function IntegrationDetailPage({
         <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
       ) : null}
 
-      {panel ?? (
+      {panel ? (
+        <StatusRowProvider row={statusRow}>{panel}</StatusRowProvider>
+      ) : (
         <ComingSoon
           integration={integration}
           title={t("comingSoon")}
@@ -175,12 +199,6 @@ export default async function IntegrationDetailPage({
           backLabel={tNav("integrations")}
         />
       )}
-
-      {check && check.state !== "not_connected" && !demoLocked ? (
-        <ul className="border-t border-hairline">
-          <IntegrationRow entry={check} onOwnPage />
-        </ul>
-      ) : null}
     </div>
   );
 }
@@ -242,9 +260,15 @@ async function renderPanel(
       );
     }
     case "google-calendar": {
-      const status = await getWorkspaceGCalStatus(ctx.organizationId);
+      const [status, outlookWrites, readMembers] = await Promise.all([
+        getWorkspaceGCalStatus(ctx.organizationId),
+        outlookIsWriter(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
+      ]);
       return (
         <GCalConnectPanel
+          outlookWrites={outlookWrites}
+          readMembers={readMembers}
           health={ctx.health}
           status={status}
           canEdit={ctx.canEdit}
@@ -320,9 +344,17 @@ async function renderPanel(
     }
     case "outlook":
     case "outlook-calendar": {
-      const status = await getWorkspaceOutlookStatus(ctx.organizationId);
+      const [status, google, accountKind, readMembers] = await Promise.all([
+        getWorkspaceOutlookStatus(ctx.organizationId),
+        getWorkspaceGCalStatus(ctx.organizationId),
+        outlookAccountKind(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
+      ]);
       return (
         <OutlookConnectPanel
+          accountKind={accountKind}
+          readMembers={readMembers}
+          googleConnected={google.enabled && google.hasRefreshToken}
           health={ctx.health}
           status={status}
           events={ctx.eventOptions}

@@ -37,7 +37,7 @@ vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ error: vi.fn() }),
 }));
 
-import { testGCalConnectionAction } from "./gcal-settings-actions";
+import { listGCalCalendarsAction } from "./gcal-settings-actions";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -51,7 +51,7 @@ describe("Google Calendar settings connection errors", () => {
       new Error("invalid_client: The provided client secret is invalid."),
     );
 
-    const result = await testGCalConnectionAction();
+    const result = await listGCalCalendarsAction();
 
     expect(result).toEqual({
       ok: false,
@@ -72,7 +72,7 @@ describe("Google Calendar settings connection errors", () => {
   it("keeps the reconnect guidance for a revoked refresh token", async () => {
     listCalendars.mockRejectedValueOnce(new Error("invalid_grant"));
 
-    const result = await testGCalConnectionAction();
+    const result = await listGCalCalendarsAction();
 
     expect(result).toEqual({
       ok: false,

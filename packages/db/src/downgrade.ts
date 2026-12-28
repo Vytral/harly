@@ -431,11 +431,13 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   }
 
   // 2. "Never" and "ask first" for stage emails: 0.6 only knows the stage switch.
+  // "Never" on the workspace or job outranks what is below, as in features/comms/policy.ts.
   const stages = await tx`
     select s.id, s.email_config from job_stages s
     join jobs j on j.id = s.job_id
     left join workspace_settings w on w.organization_id = j.workspace_id
-    where coalesce(s.email_mode, j.stage_email_mode, w.stage_email_policy) in ('never', 'ask')
+    where ('never' in (w.stage_email_policy, j.stage_email_mode)
+        or coalesce(s.email_mode, j.stage_email_mode, w.stage_email_policy) in ('never', 'ask'))
       and coalesce((s.email_config->>'candidateUpdatesEnabled')::boolean, true)`;
   for (const stage of stages) {
     await change(tx, out, "stage_emails_off", "job_stages", "id", stage.id, {

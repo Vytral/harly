@@ -5,7 +5,6 @@ import { embed } from "@/lib/ai/generate";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
-import { reportAiCall } from "@/lib/ai/health";
 import { providerFetch } from "@/lib/ai/safe-fetch";
 import { meterCall, estimateTokens } from "@/lib/ai/metered";
 import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
@@ -26,7 +25,11 @@ export function supportsEmbeddings(
   return Boolean(config && getProvider(config.provider)?.supportsEmbeddings);
 }
 
-/** Embed a single piece of text. Caps input to keep cost and latency bounded. */
+/**
+ * Embed a single piece of text. Caps input to keep cost and latency bounded.
+ * Not reported to the workspace's AI health, which is about the model it chose:
+ * a key may allow one and not the other.
+ */
 export async function embedText(config: AiModelConfig, text: string): Promise<number[]> {
   assertSafeAiBaseUrl(config.provider, config.baseUrl);
   if (runsOnWorkers() && workersAiRefusal(config.provider, config.baseUrl)) {
@@ -41,9 +44,7 @@ export async function embedText(config: AiModelConfig, text: string): Promise<nu
   );
   let result;
   try {
-    result = await reportAiCall(config.healthWorkspaceId, () =>
-      embed({ model: openai.embeddingModel(EMBEDDING_MODEL_ID), value }),
-    );
+    result = await embed({ model: openai.embeddingModel(EMBEDDING_MODEL_ID), value });
   } catch (error) {
     await meter.failed(error);
     throw error;

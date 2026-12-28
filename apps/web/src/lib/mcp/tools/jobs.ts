@@ -993,7 +993,7 @@ const jobsSetEmailPolicy = defineMcpTool({
   name: "jobs_set_email_policy",
   title: "Set a job's or stage's candidate email rule",
   description:
-    "Set the stage email rule of a job, or of one stage when stageId is given: 'never', 'ask', 'automatic', or null to follow the level above. This changes who gets emailed by every later move, including the team's and automations', so confirm it with the user first and tell them the effect. The workspace rule is changed in Harly's settings.",
+    "Set the stage email rule of a job, or of one stage when stageId is given: 'never', 'ask', 'automatic', or null to follow the level above. Under a workspace or job set to 'never' only 'never' or null can be set. This changes who gets emailed by every later move, including the team's and automations', so confirm it with the user first and tell them the effect. The workspace rule is changed in Harly's settings.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:edit",
@@ -1010,6 +1010,9 @@ const jobsSetEmailPolicy = defineMcpTool({
       const write = { workspaceId: ctx.workspaceId, jobId, rule, actorUserId: ctx.userId, surface: "mcp" as const };
       return stageId ? await setStageEmailRule({ ...write, stageId }) : await setJobEmailRule(write);
     } catch (error) {
+      // A refused rule keeps the stable code REST answers with.
+      const code = (error as { details?: { code?: string } }).details?.code;
+      if (code) throw new McpToolError(`${code}: ${(error as Error).message}`, "invalid_input");
       return mapActionError(error);
     }
   },

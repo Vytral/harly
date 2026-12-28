@@ -20,7 +20,9 @@ loses the interview.
 Connect the providers you use in **Settings → Integrations**:
 
 - A calendar — [Google Calendar](/integrations/google-calendar) or
-  [Microsoft Outlook](/integrations/microsoft).
+  [Microsoft Outlook](/integrations/microsoft). Events are written to one of
+  them; with both connected it is Google unless
+  [Outlook is chosen](/integrations/microsoft#interview-events-in-outlook).
 - A video provider — [Zoom, Teams, Meet, or Jitsi](/integrations/video).
 
 Without a calendar connection, Harly still records the interview; it just
@@ -74,8 +76,8 @@ hand, and Harly only warns if a time is held by an invitation.
 
 The picked time is shown in your time zone, each interviewer's and the
 candidate's, with the offset in force on that day. When Harly does not know the
-candidate's time zone it says so. Interviewers who added their own
-[calendar feed](/integrations/calendar-feeds) are checked against it too.
+candidate's time zone it says so. Interviewers' own calendars are checked too,
+[where Harly can read them](#whose-calendar-harly-reads).
 
 ### Panels
 
@@ -86,11 +88,9 @@ owes their own feedback. Harly warns you when the candidate already has another
 interview at an overlapping time and refuses an interviewer double booking.
 
 <Note>
-  The availability check reads the one Google Calendar connected to the
-  workspace, the [calendar feed](/integrations/calendar-feeds) of each
-  interviewer who added one, and every interviewer's and the candidate's
-  interviews in Harly. A connected workspace calendar alone cannot tell Harly
-  what is on an individual's agenda.
+  The availability check reads the Google Calendar connected to the workspace,
+  [each interviewer's calendar where Harly can](#whose-calendar-harly-reads), and
+  every interviewer's and the candidate's interviews in Harly.
 </Note>
 
 ### Reminders
@@ -122,7 +122,7 @@ You choose:
 - **How long the link lasts** (14 days unless changed).
 - **What the candidate sees.** A name for the interview, a place or meeting
   link, a message, and whether interviewer names are shown. With names hidden,
-  the candidate is not added as a guest of the Google Calendar event; they get
+  the candidate is not added as a guest of the calendar event; they get
   the calendar file by email.
 
 **Check available times** shows how many times the candidate would be offered
@@ -132,11 +132,59 @@ copy link** makes the invitation without sending an email.
 Times come from [interview availability](#interview-availability), Harly
 interviews and each person's daily and weekly limits.
 
+### Whose calendar Harly reads
+
+#### Turning it on
+
+Reading interviewers' calendars is a choice of the workspace, made with **Check
+interviewers' calendars when offering times** in the Google Calendar or
+Microsoft Outlook settings (needs **Manage integrations**). One switch covers
+both connections.
+
+- **After upgrading it is off.** The settings show an invitation; until somebody
+  accepts, Harly asks neither provider about anybody, stores nothing and offers
+  the same times as before.
+- A workspace's **first** calendar connection turns it on. Signing in again, or
+  adding a second provider to a workspace that already had one, changes nothing.
+- Turning it off deletes the busy times read through Google and Microsoft.
+
+Each member can refuse: **Interview availability** in their account, **Let Harly
+check when I am busy**. Harly then does not name them to either provider, keeps
+nothing about their calendar and sends them no notice about it. It covers their
+private calendar feed too when times are offered to candidates; a colleague
+scheduling them by hand is still warned from the feed. Managers see that the
+person does not share their calendar, not why.
+
+#### What is read
+
+Harly has one Google or Microsoft connection per workspace, not one per person.
+For each interviewer it reads what that connection is allowed to see under the
+email address of their Harly account, plus their own
+[calendar feed](/integrations/calendar-feeds) if they added one. Only start and
+end times are kept.
+
+| Source | Who can be read |
+| --- | --- |
+| [Google](/integrations/google-calendar#interviewers-busy-time) | People whose free/busy the connected account may see, normally the same Workspace domain |
+| [Microsoft work or school](/integrations/microsoft#interviewers-busy-time) | Colleagues in the organization who share free/busy (not verified against a real tenant) |
+| Microsoft personal account | Only the connected account itself |
+| Calendar feed | Whoever added one, with any provider |
+
+Recruiters see the state of each person under **Check available times** and the
+free times of the dialog. Interviewers see theirs under **Interview
+availability** in their account.
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| Checked | Busy times are not offered | Nothing |
+| Not read recently | The provider did not answer; the last good read, up to 6 hours old, is used | Nothing, or check the integration's health |
+| Not readable | Never read: only Harly hours and interviews apply, and you are warned | Share free/busy with the connected account, or add a calendar feed |
+| Could be read before | After 6 hours no times are offered with them, unless the interview type offers Harly-only times during outages; they are notified once if their own calendar stopped being shared | Restore sharing or the connection |
+| Not connected | Nothing to read | Add a calendar feed, or keep hours and time off up to date |
+
 <Warning>
-  An interviewer's own calendar is only read when they added its
-  [calendar feed](/integrations/calendar-feeds). Without one, a meeting that
-  exists only in their Google or Outlook calendar does not block a time: keep
-  availability and time off up to date in Harly.
+  For anyone Harly cannot read, a meeting that exists only in their calendar does
+  not block a time. Keep their availability and time off up to date.
 </Warning>
 
 ### Offer specific times
@@ -319,7 +367,7 @@ interview hours**.
 
 Changing hours, limits or time off never moves or cancels an interview that is
 already scheduled. Harly checks these hours, the interviews recorded in Harly and,
-for someone who added one, their [calendar feed](/integrations/calendar-feeds). Availability belongs to one workspace, so
+their own calendar [where it can read it](#whose-calendar-harly-reads). Availability belongs to one workspace, so
 someone in two workspaces keeps two, and interviews in one do not block the other.
 
 ## Reschedule and cancel

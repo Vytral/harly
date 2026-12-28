@@ -26,6 +26,7 @@ import { isWebhookEvent } from "@/server/webhooks/events";
 import { logAuditEvent } from "@/lib/audit-log";
 import { dispatchDueSlack } from "@/server/notify/slack";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { getTranslations } from "@/i18n/server";
 
 const log = createLogger("workspace-slack-settings");
@@ -295,6 +296,8 @@ export async function disconnectSlackAction(): Promise<SlackActionResult> {
 export async function testSlackAction(): Promise<SlackActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "slack");
+  if (limited) return { ok: false, error: limited };
   await auditIntegration(context, "slack", "tested");
   const t = await getTranslations("server.workspaces.slackSettingsActions");
   const config = await getWorkspaceSlackConfig(context.organization.id);

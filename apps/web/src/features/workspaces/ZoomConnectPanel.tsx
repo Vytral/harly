@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import { toast } from "@/lib/notification-island/toast";
 
 import {
   saveZoomCredentialsAction,
-  testZoomConnectionAction,
   uninstallZoom,
 } from "@/features/workspaces/zoom-settings-actions";
 import type { ZoomConfig } from "@/lib/zoom/config";
@@ -54,7 +53,6 @@ export function ZoomConnectPanel({
   const isConnected = health
     ? health.connected
     : config.installationState === "installed";
-  const [testing, startTest] = useSafeRequest();
   // Show the credentials form up-front only when nothing is configured yet.
   const [open, setOpen] = useState(!config.configured && !isConnected);
   const [disconnecting, startDisconnect] = useSafeRequest();
@@ -72,18 +70,6 @@ export function ZoomConnectPanel({
         return;
       }
       toast.success(t("disconnected"));
-      router.refresh();
-    });
-  }
-
-  function testConnection() {
-    startTest(async () => {
-      const result = await testZoomConnectionAction();
-      if (result.success) {
-        toast.success(t("connectionWorking"));
-      } else {
-        toast.error(result.error ?? t("connectionTestFailed"));
-      }
       router.refresh();
     });
   }
@@ -119,7 +105,7 @@ export function ZoomConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!config.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
@@ -156,14 +142,6 @@ export function ZoomConnectPanel({
 
       {isConnected && canEdit ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={testConnection}
-            disabled={testing}
-          >
-            {testing ? t("testing") : t("testConnection")}
-          </Button>
           <Button
             variant="ghost"
             size="sm"
