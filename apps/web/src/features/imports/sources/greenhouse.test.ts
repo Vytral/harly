@@ -175,6 +175,6 @@ describe("Greenhouse v3 import", () => {
     { clientId: "client-id-123", clientSecret: "short" },
     { clientId: "client-id-123", clientSecret: "s".repeat(32), userId: "admin@example.com" },
   ])("refuses %o before calling anything", (input) => {
-    expect(() => greenhouseSource.credentials(input)).toThrow(/Greenhouse/);
+    expect(() => greenhouseSource.credentials(input as Record<string, string>)).toThrow(/Greenhouse/);
   });
 });

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import type { ImportMissing } from "../types";
 import { ProviderError, readJson, type ProviderHttp } from "./http";
 import type { Credentials, ImportRow, SourceAdapter, SourcePerson } from "./types";
 import { id as recordId, records, text } from "./values";
@@ -263,7 +264,7 @@ export const greenhouseSource: SourceAdapter = {
     }
     const candidates = records<Candidate>(listed.body).filter((candidate) => /^\d+$/.test(recordId(candidate.id)));
     const ids = candidates.map((candidate) => recordId(candidate.id));
-    const missing: string[] = [];
+    const missing: ImportMissing[] = [];
     // Said at the start, not once per person when the files are copied.
     if (!cursor && !(await page(`${API_URL}/attachments?per_page=1`, credentials, http))) missing.push("attachments");
 

@@ -126,12 +126,18 @@ export async function readJson(response: Response, provider: string): Promise<un
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
-    for await (const chunk of response.body ?? []) {
-      size += chunk.byteLength;
-      if (size > MAX_RESPONSE_BYTES) throw new ProviderError(`${provider} sent a response that is too large.`);
-      chunks.push(chunk);
+    // A response without a body has no JSON in it either.
+    const reader = response.body!.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      size += value.byteLength;
+      if (size > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new ProviderError(`${provider} sent a response that is too large.`);
+      }
+      chunks.push(value);
     }
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     throw new ProviderError(`${provider} request failed.`, "transient");
