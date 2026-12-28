@@ -116,7 +116,9 @@ import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 export { workspaceStorageKeyFromUrl };
 import { addressesWithOwn, candidateDocumentIds } from "./lifecycle/context";
 import { eraseDomains, eraseStorageKeys } from "./lifecycle/registry";
-import { findCandidatePayloads } from "./retention-copies";
+import { detachLiftedHolds, redactHoldRecords } from "./retention-holds";
+import { holdBlocks } from "./retention-rules";
+import { findCandidatePayloads, personOf } from "./retention-copies";
 import { CandidateBusyError } from "./retention-team-text";
 
 export type CandidateApplicationStatus =
@@ -2304,6 +2306,27 @@ export async function restoreCandidate(
     : ({ ok: false, error: t("candidateNotFound") } as const);
 }
 
+/** Whether a legal hold still protects any of these documents. */
+async function blockedByHold(
+  executor: Pick<typeof db, "select">,
+  workspaceId: string,
+  documentIds: string[],
+): Promise<boolean> {
+  if (documentIds.length === 0) return false;
+  const [held] = await executor
+    .select({ id: documentLegalHolds.id })
+    .from(documentLegalHolds)
+    .where(
+      and(
+        eq(documentLegalHolds.workspaceId, workspaceId),
+        inArray(documentLegalHolds.documentId, documentIds),
+        holdBlocks('"document_legal_holds"'),
+      ),
+    )
+    .limit(1);
+  return Boolean(held);
+}
+
 /** Permanently delete a trashed candidate and all related records (cascade). */
 export async function permanentlyDeleteCandidate(
   candidateId: string,
@@ -2406,15 +2429,7 @@ export async function permanentlyDeleteCandidate(
           )
       : [];
 
-  const [heldDocument] =
-    uniqueDocumentIds.length > 0
-      ? await db
-          .select({ id: documentLegalHolds.id })
-          .from(documentLegalHolds)
-          .where(inArray(documentLegalHolds.documentId, uniqueDocumentIds))
-          .limit(1)
-      : [];
-  if (heldDocument) {
+  if (await blockedByHold(db, workspace.id, uniqueDocumentIds)) {
     return {
       ok: false,
       error: t("legalHoldBlocksErase"),
@@ -2542,21 +2557,11 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Files last of what cannot be undone: everything that can still refuse the
-  // deletion has been asked, so a refusal never leaves a person without them.
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
   const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;
 
   const now = new Date();
+  let held = false;
+  let storageFailed = false;
   const purge = db.transaction(async (tx) => {
     const trashed = and(
       eq(candidates.id, candidateId),
@@ -2566,13 +2571,35 @@ export async function permanentlyDeleteCandidate(
     // Restored or deleted since the checks above: leave everything as it is.
     const [locked] = await tx.select({ id: candidates.id }).from(candidates).where(trashed).for("update");
     if (!locked) return [];
+    // Placing a hold takes the same lock, so one placed since the check above is seen here.
+    const documentIds = await candidateDocumentIds(tx, ref, applicationIds);
+    if (await blockedByHold(tx, workspace.id, documentIds)) {
+      held = true;
+      return [];
+    }
+    await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
+    await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });
-    return tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    const rows = await tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    // Files last of what cannot be undone: everything that can still refuse the
+    // deletion has been asked, so a refusal never leaves a person without them.
+    const storageResults = await Promise.allSettled(
+      [...storageKeys].map((key) => storage.delete(key)),
+    );
+    if (storageResults.some((result) => result.status === "rejected")) {
+      storageFailed = true;
+      // Rolls the rows back, so the deletion can be retried.
+      tx.rollback();
+    }
+    return rows;
   });
   const [deleted] = await purge.catch((error: unknown) => {
     if (error instanceof CandidateBusyError) return [null];
+    if (storageFailed) return [];
     throw error;
   });
+  if (storageFailed) return { ok: false, error: t("eraseStorageFailed") } as const;
+  if (held) return { ok: false, error: t("legalHoldBlocksErase"), legalHold: true } as const;
   if (deleted === null) return { ok: false, error: t("eraseBusy") } as const;
 
   if (deleted) {

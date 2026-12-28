@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { HoldsAwaitingRetentionCard } from "@/features/documents/HoldsAwaitingRetentionCard";
+import { listHoldsAwaitingRetention } from "@/features/documents/legal-hold-awaiting";
 import { LegalSettings } from "@/features/workspaces/LegalSettingsCard";
 import { DsarRequestsSection } from "@/features/workspaces/DsarRequestsSection";
 import { getDsarRequests } from "@/features/workspaces/dsar-actions";
@@ -22,14 +24,16 @@ export default async function LegalSettingsPage() {
   ]);
   if (!canEditSettings && !canManageDsar) redirect("/dashboard");
 
-  const [settings, requests] = await Promise.all([
+  const [settings, requests, holds] = await Promise.all([
     canEditSettings ? getLegalSettingsData() : null,
     canManageDsar ? getDsarRequests() : [],
+    listHoldsAwaitingRetention(),
   ]);
 
   return (
     <div className="space-y-6">
       {settings ? <LegalSettings settings={settings} /> : null}
+      <HoldsAwaitingRetentionCard holds={holds} />
       {canManageDsar ? <DsarRequestsSection requests={requests} /> : null}
     </div>
   );
