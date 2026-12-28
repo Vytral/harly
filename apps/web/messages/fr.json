@@ -16341,6 +16341,21 @@
             "label": "Aucun créneau ne convient",
             "blurb": "Un candidat indique qu’aucun créneau ne convient, ou il n’en reste plus.",
             "phrase": "d’autres créneaux d’entretien sont nécessaires"
+          },
+          "candidateMessageReceived": {
+            "label": "Le candidat a envoyé un message",
+            "blurb": "Un message du candidat arrive. Les réponses automatiques ne comptent pas.",
+            "phrase": "un candidat envoie un message"
+          },
+          "taskDue": {
+            "label": "Tâche ou relance à échéance",
+            "blurb": "Une tâche ou une relance arrive à échéance.",
+            "phrase": "une tâche ou une relance arrive à échéance"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail non remis",
+            "blurb": "Un e-mail à la personne n’a pas pu être remis. Au plus une fois par jour et par candidat.",
+            "phrase": "un e-mail ne peut pas être remis"
           }
         },
         "operators": {
@@ -17234,7 +17249,24 @@
         "interviewInvitationCreated": "Invitation à un entretien envoyée",
         "interviewInvitationBooked": "Créneau d’entretien réservé",
         "interviewInvitationExpired": "Invitation à un entretien expirée",
-        "interviewInvitationTimesNeeded": "Nouveaux créneaux nécessaires"
+        "interviewInvitationTimesNeeded": "Nouveaux créneaux nécessaires",
+        "automationPaused": "Automatisation en pause",
+        "automationRunFailed": "Exécution d’automatisation échouée",
+        "candidateMerged": "Candidats fusionnés",
+        "candidateMessageReceived": "Message de candidat reçu",
+        "candidateRequestCreated": "Demande de candidat créée",
+        "candidateRequestDecided": "Demande de candidat traitée",
+        "candidateResumeUpdated": "CV du candidat mis à jour",
+        "candidateTalentConsentChanged": "Consentement au vivier modifié",
+        "documentRequestCompleted": "Demande de documents terminée",
+        "emailDeliveryFailed": "Échec de remise d’un e-mail",
+        "feedbackRequested": "Avis demandé",
+        "importCompleted": "Import terminé",
+        "importUndone": "Import annulé",
+        "integrationStateChanged": "État d’une intégration modifié",
+        "jobApprovalDecided": "Validation d’un poste décidée",
+        "offerApprovalDecided": "Validation d’une offre décidée",
+        "taskDue": "Tâche à échéance"
       }
     },
     "esign": {
@@ -18017,7 +18049,24 @@
           "interviewInvitationCreated": "Un candidat a été invité à réserver un entretien.",
           "interviewInvitationBooked": "Un candidat a réservé un créneau.",
           "interviewInvitationExpired": "Une invitation a expiré sans réservation.",
-          "interviewInvitationTimesNeeded": "L’équipe doit proposer d’autres créneaux."
+          "interviewInvitationTimesNeeded": "L’équipe doit proposer d’autres créneaux.",
+          "automationPaused": "Une automatisation a été mise en pause après des échecs répétés.",
+          "automationRunFailed": "Une exécution d’automatisation a échoué.",
+          "candidateMerged": "Deux fiches candidat n’en font plus qu’une.",
+          "candidateMessageReceived": "Le candidat a envoyé un message.",
+          "candidateRequestCreated": "Le candidat a posé une question sur une offre.",
+          "candidateRequestDecided": "L’équipe a répondu à la demande d’un candidat sur une offre.",
+          "candidateResumeUpdated": "Le candidat a remplacé son CV.",
+          "candidateTalentConsentChanged": "Le candidat a rejoint ou quitté le vivier.",
+          "documentRequestCompleted": "Tous les documents demandés ont été acceptés.",
+          "emailDeliveryFailed": "Un e-mail n’a pas pu être remis.",
+          "feedbackRequested": "Un avis a été demandé sur une candidature.",
+          "importCompleted": "Un import est terminé.",
+          "importUndone": "Un import a été annulé.",
+          "integrationStateChanged": "Un service connecté ne fonctionne plus, ou fonctionne à nouveau.",
+          "jobApprovalDecided": "Un poste a été validé ou renvoyé.",
+          "offerApprovalDecided": "Une offre a été validée ou renvoyée.",
+          "taskDue": "Une tâche ou une relance est arrivée à échéance."
         }
       }
     },

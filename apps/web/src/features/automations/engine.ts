@@ -25,6 +25,7 @@ import {
   workspaceAutomationsEnabled,
 } from "./runtime/operational-policy";
 import { recordAutomationGuardDecision } from "@/server/observability/metrics";
+import { announce } from "@/server/events/product-events";
 
 import {
   evaluateConditions,
@@ -808,6 +809,7 @@ async function finishRun(
     )
     .returning();
 
+  let pausedNow = false;
   if (status === "succeeded") {
     await db
       .update(workflowDefinitions)
@@ -839,10 +841,29 @@ async function finishRun(
       })
       .where(eq(workflowDefinitions.id, run.workflowId));
     if (shouldPause) {
+      pausedNow = true;
       log.warn(
         { workflowId: run.workflowId, failures },
         "[automations] workflow auto-paused after repeated failures",
       );
+    }
+  }
+
+  if (status === "failed" || status === "dead_letter") {
+    const about = { workspaceId: run.workspaceId, aggregateType: "workflow_run", aggregateId: run.id };
+    await announce({
+      ...about,
+      name: "automation.run_failed",
+      payload: { workflowId: run.workflowId, runId: run.id, errorCode: status },
+      automationParentRunId: run.id,
+    });
+    if (pausedNow) {
+      await announce({
+        ...about,
+        name: "automation.paused",
+        payload: { workflowId: run.workflowId, runId: run.id, errorCode: "repeated_failures" },
+        automationParentRunId: run.id,
+      });
     }
   }
 

@@ -5,8 +5,8 @@ import {
   createCandidateForApi,
   listCandidatesForApi,
   listSortedCandidatesForApi,
-  serializeCandidate,
 } from "@/features/candidates/service";
+import { presentCandidate, presentCandidates } from "@/features/candidates/api-view";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createCandidateContract,
@@ -38,7 +38,7 @@ export const GET = withApi(
     if (q.sort) {
       if (q.updatedSince) throw ApiError.unprocessable("Send either sort or updatedSince.");
       const page = await listSortedCandidatesForApi({ ...list, cursor: q.cursor, filter: filter! });
-      return apiOk(page.items.map(serializeCandidate), {
+      return apiOk(await presentCandidates(auth.workspaceId, page.items), {
         pagination: { hasMore: page.nextCursor !== null, limit, nextCursor: page.nextCursor },
       });
     }
@@ -55,7 +55,7 @@ export const GET = withApi(
           createdAt: candidate.createdAt.toISOString(),
           id: candidate.id,
         }));
-    return apiOk(items.map(serializeCandidate), { pagination: meta });
+    return apiOk(await presentCandidates(auth.workspaceId, items), { pagination: meta });
   }),
 );
 
@@ -78,7 +78,7 @@ export const POST = withApi(
         actorUserId: auth.access.userId,
         values,
       });
-      const response = apiOk(serializeCandidate(candidate), { status: 201 });
+      const response = apiOk(await presentCandidate(auth.workspaceId, candidate), { status: 201 });
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

@@ -16341,6 +16341,21 @@
             "label": "No time suits",
             "blurb": "A candidate says no time suits, or none is left to offer.",
             "phrase": "other interview times are needed"
+          },
+          "candidateMessageReceived": {
+            "label": "Candidate sent a message",
+            "blurb": "A message from the candidate arrives. Automatic replies do not count.",
+            "phrase": "a candidate sends a message"
+          },
+          "taskDue": {
+            "label": "Task or follow-up due",
+            "blurb": "A task or follow-up falls due.",
+            "phrase": "a task or follow-up falls due"
+          },
+          "emailDeliveryFailed": {
+            "label": "Email not delivered",
+            "blurb": "An email to them could not be delivered. At most once a day per candidate.",
+            "phrase": "an email cannot be delivered"
           }
         },
         "operators": {
@@ -17234,7 +17249,24 @@
         "interviewInvitationCreated": "Interview invitation sent",
         "interviewInvitationBooked": "Interview time booked",
         "interviewInvitationExpired": "Interview invitation expired",
-        "interviewInvitationTimesNeeded": "Interview times needed"
+        "interviewInvitationTimesNeeded": "Interview times needed",
+        "automationPaused": "Automation paused",
+        "automationRunFailed": "Automation run failed",
+        "candidateMerged": "Candidates merged",
+        "candidateMessageReceived": "Candidate message received",
+        "candidateRequestCreated": "Candidate request created",
+        "candidateRequestDecided": "Candidate request answered",
+        "candidateResumeUpdated": "Candidate resume updated",
+        "candidateTalentConsentChanged": "Talent pool consent changed",
+        "documentRequestCompleted": "Document request completed",
+        "emailDeliveryFailed": "Email delivery failed",
+        "feedbackRequested": "Feedback requested",
+        "importCompleted": "Import completed",
+        "importUndone": "Import undone",
+        "integrationStateChanged": "Integration state changed",
+        "jobApprovalDecided": "Job approval decided",
+        "offerApprovalDecided": "Offer approval decided",
+        "taskDue": "Task due"
       }
     },
     "esign": {
@@ -18017,7 +18049,24 @@
           "interviewInvitationCreated": "A candidate was invited to book an interview.",
           "interviewInvitationBooked": "A candidate booked a time.",
           "interviewInvitationExpired": "An invitation lapsed without a booking.",
-          "interviewInvitationTimesNeeded": "The team must offer other times."
+          "interviewInvitationTimesNeeded": "The team must offer other times.",
+          "automationPaused": "An automation was paused after repeated failures.",
+          "automationRunFailed": "A run of an automation failed.",
+          "candidateMerged": "Two candidate records became one.",
+          "candidateMessageReceived": "The candidate sent a message.",
+          "candidateRequestCreated": "The candidate asked something about an offer.",
+          "candidateRequestDecided": "The team answered a candidate's request about an offer.",
+          "candidateResumeUpdated": "The candidate replaced their resume.",
+          "candidateTalentConsentChanged": "The candidate joined or left the talent pool.",
+          "documentRequestCompleted": "Every requested document was accepted.",
+          "emailDeliveryFailed": "An email could not be delivered.",
+          "feedbackRequested": "Somebody was asked for feedback on an application.",
+          "importCompleted": "An import finished.",
+          "importUndone": "An import was undone.",
+          "integrationStateChanged": "A connected service stopped working, or works again.",
+          "jobApprovalDecided": "A job was approved or sent back.",
+          "offerApprovalDecided": "An offer was approved or sent back.",
+          "taskDue": "A task or follow-up fell due."
         }
       }
     },

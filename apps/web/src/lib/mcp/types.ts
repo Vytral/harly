@@ -56,6 +56,7 @@ export const MCP_TOOL_GROUPS = [
   "reports",
   "automations",
   "settings",
+  "imports",
 ] as const;
 export type McpToolGroup = (typeof MCP_TOOL_GROUPS)[number];
 

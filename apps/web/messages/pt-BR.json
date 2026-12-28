@@ -16341,6 +16341,21 @@
             "label": "Nenhum horário serve",
             "blurb": "Um candidato diz que nenhum horário serve, ou não resta nenhum.",
             "phrase": "são necessários outros horários de entrevista"
+          },
+          "candidateMessageReceived": {
+            "label": "Candidato enviou uma mensagem",
+            "blurb": "Chega uma mensagem do candidato. Respostas automáticas não contam.",
+            "phrase": "um candidato envia uma mensagem"
+          },
+          "taskDue": {
+            "label": "Tarefa ou acompanhamento vencendo",
+            "blurb": "Uma tarefa ou acompanhamento vence.",
+            "phrase": "uma tarefa ou acompanhamento vence"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail não entregue",
+            "blurb": "Um e-mail para a pessoa não pôde ser entregue. No máximo uma vez por dia por candidato.",
+            "phrase": "um e-mail não pode ser entregue"
           }
         },
         "operators": {
@@ -17234,7 +17249,24 @@
         "interviewInvitationCreated": "Convite para entrevista enviado",
         "interviewInvitationBooked": "Horário de entrevista reservado",
         "interviewInvitationExpired": "Convite para entrevista expirado",
-        "interviewInvitationTimesNeeded": "Novos horários necessários"
+        "interviewInvitationTimesNeeded": "Novos horários necessários",
+        "automationPaused": "Automação pausada",
+        "automationRunFailed": "Execução de automação falhou",
+        "candidateMerged": "Candidatos mesclados",
+        "candidateMessageReceived": "Mensagem de candidato recebida",
+        "candidateRequestCreated": "Solicitação de candidato criada",
+        "candidateRequestDecided": "Solicitação de candidato respondida",
+        "candidateResumeUpdated": "Currículo do candidato atualizado",
+        "candidateTalentConsentChanged": "Consentimento do banco de talentos alterado",
+        "documentRequestCompleted": "Solicitação de documentos concluída",
+        "emailDeliveryFailed": "Falha na entrega de e-mail",
+        "feedbackRequested": "Feedback solicitado",
+        "importCompleted": "Importação concluída",
+        "importUndone": "Importação desfeita",
+        "integrationStateChanged": "Estado da integração alterado",
+        "jobApprovalDecided": "Aprovação de vaga decidida",
+        "offerApprovalDecided": "Aprovação de proposta decidida",
+        "taskDue": "Tarefa vencendo"
       }
     },
     "esign": {
@@ -18017,7 +18049,24 @@
           "interviewInvitationCreated": "Um candidato foi convidado a agendar uma entrevista.",
           "interviewInvitationBooked": "Um candidato reservou um horário.",
           "interviewInvitationExpired": "Um convite expirou sem reserva.",
-          "interviewInvitationTimesNeeded": "A equipe precisa oferecer outros horários."
+          "interviewInvitationTimesNeeded": "A equipe precisa oferecer outros horários.",
+          "automationPaused": "Uma automação foi pausada após falhas repetidas.",
+          "automationRunFailed": "Uma execução de automação falhou.",
+          "candidateMerged": "Dois registros de candidato viraram um.",
+          "candidateMessageReceived": "O candidato enviou uma mensagem.",
+          "candidateRequestCreated": "O candidato perguntou algo sobre uma proposta.",
+          "candidateRequestDecided": "A equipe respondeu à solicitação de um candidato sobre uma proposta.",
+          "candidateResumeUpdated": "O candidato substituiu o currículo.",
+          "candidateTalentConsentChanged": "O candidato entrou ou saiu do banco de talentos.",
+          "documentRequestCompleted": "Todos os documentos solicitados foram aceitos.",
+          "emailDeliveryFailed": "Um e-mail não pôde ser entregue.",
+          "feedbackRequested": "Pediram feedback a alguém sobre uma candidatura.",
+          "importCompleted": "Uma importação terminou.",
+          "importUndone": "Uma importação foi desfeita.",
+          "integrationStateChanged": "Um serviço conectado parou de funcionar ou voltou a funcionar.",
+          "jobApprovalDecided": "Uma vaga foi aprovada ou devolvida.",
+          "offerApprovalDecided": "Uma proposta foi aprovada ou devolvida.",
+          "taskDue": "Uma tarefa ou acompanhamento venceu."
         }
       }
     },

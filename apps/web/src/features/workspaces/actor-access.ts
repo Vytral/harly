@@ -8,6 +8,7 @@ import {
   candidates,
   db,
   interviewFeedbackRequests,
+  importRuns,
   interviewInvitations,
   interviews,
   jobs,
@@ -51,7 +52,8 @@ export type ScopedResource =
   | "task"
   | "poolEntry"
   | "interviewInvitation"
-  | "feedbackRequest";
+  | "feedbackRequest"
+  | "importRun";
 
 /**
  * The actor's current access, or null when they are no longer an active member.
@@ -283,6 +285,21 @@ export async function actorCanAccess(
               eq(interviewFeedbackRequests.id, id),
               eq(interviewFeedbackRequests.workspaceId, workspaceId),
               jobInScopeSql(actor, applications.jobId),
+            ),
+          )
+          .limit(1),
+      );
+    case "importRun":
+      return exists(
+        database,
+        database
+          .select({ id: importRuns.id })
+          .from(importRuns)
+          .where(
+            and(
+              eq(importRuns.id, id),
+              eq(importRuns.workspaceId, workspaceId),
+              sql`exists (select 1 from ${jobs} where ${jobs.id}::text = ${importRuns.mapping}->>'jobId' and ${jobInScopeSql(actor, jobs.id)})`,
             ),
           )
           .limit(1),

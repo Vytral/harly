@@ -7,6 +7,7 @@ import { db, emailOutbox, mailIdempotencyKeys, mailMessages } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
 import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
+import { announceDeliveryFailure } from "@/server/events/product-events";
 
 import { outboxMessageId } from "./message-id";
 import { addSuppression } from "./suppression";
@@ -145,6 +146,13 @@ export async function applyDeliveryEvent(
       outboxId: located.outboxId,
     });
   }
+
+  await announceDeliveryFailure({
+    workspaceId: located.workspaceId,
+    outboxId: located.outboxId,
+    mailMessageId: located.mailMessageUuid,
+    problem: status,
+  });
 
   await notifyEmailDeliveryProblem({
     workspaceId: located.workspaceId,

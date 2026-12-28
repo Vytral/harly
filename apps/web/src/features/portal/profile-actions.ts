@@ -6,6 +6,8 @@ import { getTranslations } from "@/i18n/server";
 
 import { candidates, db, dsarRequests } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
+import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { createLogger } from "@/lib/logger";
 import { withDeliveryBudget } from "@/lib/email/delivery-budget";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
@@ -51,7 +53,8 @@ export async function updatePortalProfileAction(
     const session = await resolvePortalSession(token);
     if (!session) return { ok: false, error: t("unauthorized") };
 
-    const [candidate] = await db
+    const saved = await db.transaction(async (tx) => {
+      const [candidate] = await tx
       .update(candidates)
       .set({
         firstName: parsedProfile.data.firstName,
@@ -71,10 +74,25 @@ export async function updatePortalProfileAction(
         ),
       )
       .returning({ id: candidates.id });
+      if (!candidate) return null;
+      return persistDomainEvent(tx, {
+        name: "candidate.updated",
+        workspaceId: session.workspaceId,
+        aggregateType: "candidate",
+        aggregateId: candidate.id,
+        payload: { candidate: { id: candidate.id } },
+      });
+    });
 
-    if (!candidate) {
+    if (!saved) {
       return { ok: false, error: t("candidateNotFound") };
     }
+    // Integrations and automations hear of it; the team is not notified of a profile edit.
+    await publishPersistedDomainEvents([saved]);
+    await emitWebhookEvent(session.workspaceId, "candidate.updated", saved.payload, {
+      ...webhookOptionsAfterPersist(saved),
+      quiet: true,
+    });
 
     return { ok: true };
   } catch (error) {

@@ -106,3 +106,23 @@ export function identityOf(key: string) {
     return typeof id === "string" && id ? `${key}:${id}` : null;
   };
 }
+
+export function messageSample(records: TriggerSampleRecords) {
+  const { application, candidate } = link(records);
+  return { ...(application ? { application } : {}), candidate, ...ids(records), threadId: "sample-thread", messageId: "sample-message" };
+}
+
+/** A follow-up of the person editing, due on the sample day. */
+export function taskDueSample(records: TriggerSampleRecords) {
+  const { application, candidate } = link(records);
+  return {
+    task: { id: "sample-task", kind: "follow_up", ownerId: records.actorUserId, dueDate: "2030-01-15" },
+    ...(application ? { application } : {}),
+    candidate,
+    ...ids(records),
+  };
+}
+
+export function deliveryFailureSample(records: TriggerSampleRecords) {
+  return { outboxId: "sample-email", kind: "stage_change", problem: "bounced", ...ids(records) };
+}

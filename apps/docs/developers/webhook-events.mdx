@@ -321,8 +321,12 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `candidate.updated` | A candidate profile changed. | When profile fields are edited by the team, the candidate or the API. |
 | `candidate.referred` | Someone referred a candidate. | When a referral is recorded. |
 | `candidate.referral_deleted` | A referral was removed. | When a referral, or the job it was for, is deleted. |
+| `candidate.merged` | Two candidate records became one. | When duplicates are merged. `mergedCandidateId` no longer exists on its own. |
+| `candidate.message_received` | The candidate sent a message. | When a new message of theirs arrives by mailbox, email provider or portal. Automatic replies are not sent. The text is not included. |
+| `candidate.resume_updated` | The candidate replaced their resume. | When they upload a new one in the portal. Ids only. |
 | `candidate.tag_added` | A tag was added to a candidate. | When a person, an automation or the API adds it. Ids only. |
 | `candidate.tag_removed` | A tag was removed from a candidate. | When a person, an automation or the API removes it. Ids only. |
+| `candidate.talent_consent_changed` | The candidate joined or left the talent pool. | When they give or withdraw consent to be kept. |
 
 <AccordionGroup>
 
@@ -447,6 +451,86 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="candidate.merged">
+
+```json
+{
+  "event": "candidate.merged",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "mergedCandidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0012",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.message_received">
+
+```json
+{
+  "event": "candidate.message_received",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "threadId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0013",
+    "messageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0014",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.resume_updated">
+
+```json
+{
+  "event": "candidate.resume_updated",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+    "fileId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0017",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 <Accordion title="candidate.tag_added">
 
 ```json
@@ -499,6 +583,31 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="candidate.talent_consent_changed">
+
+```json
+{
+  "event": "candidate.talent_consent_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+    "granted": true,
+    "expiresAt": "2027-03-01T09:00:00.000Z",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 </AccordionGroup>
 
 ## Interviews
@@ -510,6 +619,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `interview.completed` | An interview took place. | When it is marked as completed. |
 | `interview.rescheduled` | An interview changed. | When its time or details change. |
 | `interview.no_show` | The candidate did not attend. | When the interview is marked as a no-show. |
+| `feedback.requested` | Somebody was asked for feedback on an application. | When the request is made. The note is not included. |
 | `interview_invitation.booked` | A candidate booked a time. | When the booking is made. `interview.scheduled` is sent too. Moving or cancelling it later sends `interview.rescheduled` or `interview.canceled`. |
 | `interview_invitation.created` | A candidate was invited to book an interview. | When the invitation is made in Harly, by the API, an assistant or an automation. Ids and times only; the booking link is never sent. |
 | `interview_invitation.expired` | An invitation lapsed without a booking. | When its time to answer ran out. |
@@ -697,6 +807,38 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="feedback.requested">
+
+```json
+{
+  "event": "feedback.requested",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "reviewerIds": [
+      "user_example_recruiter"
+    ],
+    "dueAt": "2027-03-01T09:00:00.000Z",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 <Accordion title="interview_invitation.booked">
 
 ```json
@@ -821,6 +963,9 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `offer.declined` | The candidate declined the offer. | When the decline is recorded. |
 | `offer.withdrawn` | An offer was withdrawn. | By hand, or because its application was closed. |
 | `offer.expired` | An offer expired. | When the respond-by date passes without an answer. |
+| `candidate.request_created` | The candidate asked something about an offer. | When they ask for more time or about its terms in the portal. What they wrote is not included. |
+| `candidate.request_decided` | The team answered a candidate's request about an offer. | When it is answered. The answer is not included. |
+| `offer.approval_decided` | An offer was approved or sent back. | When the approver decides. The comment and terms are not included. |
 
 <AccordionGroup>
 
@@ -1101,6 +1246,84 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="candidate.request_created">
+
+```json
+{
+  "event": "candidate.request_created",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "requestId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015",
+    "kind": "deadline_extension",
+    "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+    "offerId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="candidate.request_decided">
+
+```json
+{
+  "event": "candidate.request_decided",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "requestId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015",
+    "kind": "deadline_extension",
+    "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+    "offerId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="offer.approval_decided">
+
+```json
+{
+  "event": "offer.approval_decided",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "offer": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016"
+    },
+    "decision": "approved",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 </AccordionGroup>
 
 ## Feedback
@@ -1159,6 +1382,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `task.updated` | A task changed. | Within a few minutes of the change. |
 | `task.completed` | A task was marked as done. | When it is completed. |
 | `task.deleted` | A task was deleted. | Within a few minutes of the deletion. |
+| `task.due` | A task or follow-up fell due. | Once for each task and day, when its owner is reminded or a candidate's reply wakes a follow-up. |
 
 <AccordionGroup>
 
@@ -1294,6 +1518,40 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="task.due">
+
+```json
+{
+  "event": "task.due",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "task": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001b",
+      "kind": "follow_up",
+      "ownerId": "user_example_recruiter",
+      "dueDate": "2027-03-01"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 </AccordionGroup>
 
 ## Documents
@@ -1303,6 +1561,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `document.signature_sent` | A document was sent for signature. | When the signature request is created. |
 | `document.signature_changed` | A signature request progressed. | When a signer views, signs or declines. |
 | `document.signature_voided` | A signature request was voided. | When the team cancels it. |
+| `document_request.completed` | Every requested document was accepted. | When the last open item of a request is accepted or waived. |
 
 <AccordionGroup>
 
@@ -1391,6 +1650,35 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="document_request.completed">
+
+```json
+{
+  "event": "document_request.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "application": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+    },
+    "candidate": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+    },
+    "packageId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0018",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 </AccordionGroup>
 
 ## Jobs
@@ -1400,6 +1688,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | `job.published` | A job went live. | When it is published or reopened. |
 | `job.updated` | A job changed. | When its content is edited, it goes back to draft, or it is restored from the trash. |
 | `job.closed` | A job was closed. | When it is closed or moved to the trash. |
+| `job.approval_decided` | A job was approved or sent back. | When the approver decides. The comment is not included. |
 
 <AccordionGroup>
 
@@ -1484,6 +1773,32 @@ The same list is available from `GET /api/v1/webhooks/events`.
     },
     "previousStatus": "open",
     "reason": "filled",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="job.approval_decided">
+
+```json
+{
+  "event": "job.approval_decided",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "job": {
+      "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    },
+    "decision": "approved",
     "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
   }
 }
@@ -1642,6 +1957,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 | Event | Meaning | Sent |
 | --- | --- | --- |
 | `webhook.received` | Harly accepted a payload on an inbound webhook of an automation. | Within a few minutes of receiving it. |
+| `integration.state_changed` | A connected service stopped working, or works again. | Once when the team is told about a breakage, and once when it recovers. |
 
 <AccordionGroup>
 
@@ -1672,4 +1988,209 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 </Accordion>
 
+<Accordion title="integration.state_changed">
+
+```json
+{
+  "event": "integration.state_changed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "integration": "slack",
+    "from": "connected",
+    "to": "needs_reconnect",
+    "reason": "auth",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
 </AccordionGroup>
+
+## Email
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `email.delivery_failed` | An email could not be delivered. | When sending gives up, or it bounces or is marked as spam. At most once a day for one candidate, and once a day for all other mail. No address. |
+
+<AccordionGroup>
+
+<Accordion title="email.delivery_failed">
+
+```json
+{
+  "event": "email.delivery_failed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "outboxId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0019",
+    "kind": "stage_change",
+    "problem": "bounced",
+    "candidateId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002",
+    "applicationId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Imports
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `import.completed` | An import finished. | When its last record is processed. Counts and ids only. |
+| `import.undone` | An import was undone. | When the undo finishes. |
+
+<AccordionGroup>
+
+<Accordion title="import.completed">
+
+```json
+{
+  "event": "import.completed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a",
+    "source": "greenhouse",
+    "created": 10,
+    "linked": 2,
+    "skipped": 1,
+    "failed": 0,
+    "jobIds": [
+      "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0003"
+    ],
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="import.undone">
+
+```json
+{
+  "event": "import.undone",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a",
+    "source": "greenhouse",
+    "removed": 10,
+    "kept": 1,
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Automations
+
+| Event | Meaning | Sent |
+| --- | --- | --- |
+| `automation.paused` | An automation is held back after repeated failures. | When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing. |
+| `automation.run_failed` | A run of an automation failed. | When a run ends as failed or is given up after its retries. |
+
+<AccordionGroup>
+
+<Accordion title="automation.paused">
+
+```json
+{
+  "event": "automation.paused",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "workflowId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010",
+    "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011",
+    "errorCode": "repeated_failures",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+<Accordion title="automation.run_failed">
+
+```json
+{
+  "event": "automation.run_failed",
+  "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff",
+  "eventVersion": 1,
+  "schemaVersion": 1,
+  "occurredAt": "2027-03-01T09:00:00.000Z",
+  "created": 1803891600,
+  "workspace": "org_example",
+  "workspaceId": "org_example",
+  "parentRunId": null,
+  "aggregate": null,
+  "data": {
+    "workflowId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010",
+    "runId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011",
+    "errorCode": "failed",
+    "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
+  }
+}
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+## Not offered
+
+| Event | Why |
+| --- | --- |
+| `hiring_decision.recorded` | A recorded outcome can name a rejection the candidate has not been told about. |
+| `interview_invitation.revoked` | The reason an invitation was withdrawn can name the same. |
+| `candidate.note_added` | Team notes are the team's own work. Automations can start on it. |
+| `bulk_operation.finished` | Progress of an action inside Harly; each record it changes sends its own event. |
+| `webhook_endpoint.paused` | It is about your endpoints; the team is told in Harly. |
+
+Some events are delivered by a background job and can arrive a few minutes after
+the fact: a completed document request, a candidate message and task events.

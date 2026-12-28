@@ -12,6 +12,8 @@ export const messageReceivedEvent: InboundMessageHandler = {
   name: "message-received-event",
   async inTransaction(tx, message) {
     if (message.receivedAt && Date.now() - message.receivedAt.getTime() > RECENT_MS) return;
+    // An out-of-office or a bounce is not them writing, and answering one would loop.
+    if (message.automatic) return;
     await persistDomainEvent(tx, {
       name: "candidate.message_received",
       workspaceId: message.workspaceId,

@@ -8,6 +8,7 @@ import { getTranslations } from "@/i18n/server";
 import { hasActorPermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { notify } from "@/features/comms/notify";
+import { announce } from "@/server/events/product-events";
 import {
   hasPendingApproval,
   listOfferApproverIds,
@@ -230,6 +231,14 @@ export async function decideOfferApproval(input: {
       type: `offer.approval_${step.approvalStatus}`,
       metadata: { title: offer.title, comment: input.comment ?? null },
     });
+  });
+  await announce({
+    name: "offer.approval_decided",
+    workspaceId,
+    actorId: actorUserId,
+    aggregateType: "offer",
+    aggregateId: offer.id,
+    payload: { offer: { id: offer.id }, decision: step.approvalStatus },
   });
 
   await notifyApprovalEvent({

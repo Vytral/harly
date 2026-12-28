@@ -9,7 +9,7 @@ import { isValidTimeZone, normalizeTimeZone } from "@/features/reports/window";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 import { createLogger } from "@/lib/logger";
 import { currentOriginHash, passesPortalRateLimit } from "@/lib/portal-rate-limit";
-import { persistDomainEvent } from "@/server/events/emit";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import { bookInvitation } from "./booking";
 import { changePolicy, movedRules } from "./change-policy";
@@ -21,7 +21,6 @@ import {
 } from "./candidate-state";
 import { isOffered, slotInputFor } from "./listing";
 import { notifyTimesNeeded } from "./notices";
-import { publishInvitationEvents } from "./announce";
 import { invitationEventPayload } from "./events";
 import {
   MAX_NOTE_LENGTH_PUBLIC,
@@ -437,7 +436,7 @@ export async function noteFor(context: InvitationContext, note: string, now: Dat
     });
   });
   if (told) {
-    await publishInvitationEvents([told]);
+    await publishPersistedDomainEvents([told]);
     await notifyTimesNeeded({
       workspaceId,
       invitationId: id,

@@ -31,6 +31,9 @@ export const CATALOG_GROUPS = [
   "Jobs",
   "Evaluations",
   "Integrations",
+  "Email",
+  "Imports",
+  "Automations",
 ] as const;
 export type CatalogGroup = (typeof CATALOG_GROUPS)[number];
 
@@ -287,6 +290,108 @@ export const WEBHOOK_CATALOG: Record<WebhookEvent, CatalogEntry> = {
     "When the candidate says none suits (`candidate_note`) or no time is left to offer (`no_slots`). What the candidate wrote is not sent.",
     { ...invitation, reason: "candidate_note" },
   ),
+  "automation.paused": entry(
+    "Automations",
+    "An automation is held back after repeated failures.",
+    "When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing.",
+    { workflowId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010", runId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011", errorCode: "repeated_failures" },
+  ),
+  "automation.run_failed": entry(
+    "Automations",
+    "A run of an automation failed.",
+    "When a run ends as failed or is given up after its retries.",
+    { workflowId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010", runId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011", errorCode: "failed" },
+  ),
+  "candidate.merged": entry(
+    "Candidates",
+    "Two candidate records became one.",
+    "When duplicates are merged. `mergedCandidateId` no longer exists on its own.",
+    { candidate: { id: CANDIDATE_ID }, mergedCandidateId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0012" },
+  ),
+  "candidate.message_received": entry(
+    "Candidates",
+    "The candidate sent a message.",
+    "When a new message of theirs arrives by mailbox, email provider or portal. Automatic replies are not sent. The text is not included.",
+    { candidate: { id: CANDIDATE_ID }, application: { id: APPLICATION_ID }, threadId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0013", messageId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0014" },
+  ),
+  "candidate.request_created": entry(
+    "Offers",
+    "The candidate asked something about an offer.",
+    "When they ask for more time or about its terms in the portal. What they wrote is not included.",
+    { requestId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015", kind: "deadline_extension", applicationId: APPLICATION_ID, offerId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016" },
+  ),
+  "candidate.request_decided": entry(
+    "Offers",
+    "The team answered a candidate's request about an offer.",
+    "When it is answered. The answer is not included.",
+    { requestId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0015", kind: "deadline_extension", applicationId: APPLICATION_ID, offerId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016" },
+  ),
+  "candidate.resume_updated": entry(
+    "Candidates",
+    "The candidate replaced their resume.",
+    "When they upload a new one in the portal. Ids only.",
+    { candidateId: CANDIDATE_ID, fileId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0017" },
+  ),
+  "candidate.talent_consent_changed": entry(
+    "Candidates",
+    "The candidate joined or left the talent pool.",
+    "When they give or withdraw consent to be kept.",
+    { candidateId: CANDIDATE_ID, granted: true, expiresAt: AT },
+  ),
+  "document_request.completed": entry(
+    "Documents",
+    "Every requested document was accepted.",
+    "When the last open item of a request is accepted or waived.",
+    { application: { id: APPLICATION_ID }, candidate: { id: CANDIDATE_ID }, packageId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0018" },
+  ),
+  "email.delivery_failed": entry(
+    "Email",
+    "An email could not be delivered.",
+    "When sending gives up, or it bounces or is marked as spam. At most once a day for one candidate, and once a day for all other mail. No address.",
+    { outboxId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0019", kind: "stage_change", problem: "bounced", candidateId: CANDIDATE_ID, applicationId: APPLICATION_ID },
+  ),
+  "feedback.requested": entry(
+    "Interviews",
+    "Somebody was asked for feedback on an application.",
+    "When the request is made. The note is not included.",
+    { application: { id: APPLICATION_ID }, candidate: { id: CANDIDATE_ID }, reviewerIds: [USER_ID], dueAt: AT },
+  ),
+  "import.completed": entry(
+    "Imports",
+    "An import finished.",
+    "When its last record is processed. Counts and ids only.",
+    { runId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a", source: "greenhouse", created: 10, linked: 2, skipped: 1, failed: 0, jobIds: [JOB_ID] },
+  ),
+  "import.undone": entry(
+    "Imports",
+    "An import was undone.",
+    "When the undo finishes.",
+    { runId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001a", source: "greenhouse", removed: 10, kept: 1 },
+  ),
+  "integration.state_changed": entry(
+    "Integrations",
+    "A connected service stopped working, or works again.",
+    "Once when the team is told about a breakage, and once when it recovers.",
+    { integration: "slack", from: "connected", to: "needs_reconnect", reason: "auth" },
+  ),
+  "job.approval_decided": entry(
+    "Jobs",
+    "A job was approved or sent back.",
+    "When the approver decides. The comment is not included.",
+    { job: { id: JOB_ID }, decision: "approved" },
+  ),
+  "offer.approval_decided": entry(
+    "Offers",
+    "An offer was approved or sent back.",
+    "When the approver decides. The comment and terms are not included.",
+    { offer: { id: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0016" }, decision: "approved" },
+  ),
+  "task.due": entry(
+    "Tasks",
+    "A task or follow-up fell due.",
+    "Once for each task and day, when its owner is reminded or a candidate's reply wakes a follow-up.",
+    { task: { id: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f001b", kind: "follow_up", ownerId: USER_ID, dueDate: "2027-03-01" }, candidate: { id: CANDIDATE_ID }, application: { id: APPLICATION_ID } },
+  ),
   "offer.created": entry("Offers", "An offer was drafted.", "When the draft is saved.", {
     ...offerData,
     offer: { ...offer, status: "draft" },
@@ -492,5 +597,18 @@ data. See [Webhooks](/developers/webhooks) for signatures, retries and replays.
 The same list is available from \`GET /api/v1/webhooks/events\`.
 
 ${sections.join("\n\n")}
+
+## Not offered
+
+| Event | Why |
+| --- | --- |
+| \`hiring_decision.recorded\` | A recorded outcome can name a rejection the candidate has not been told about. |
+| \`interview_invitation.revoked\` | The reason an invitation was withdrawn can name the same. |
+| \`candidate.note_added\` | Team notes are the team's own work. Automations can start on it. |
+| \`bulk_operation.finished\` | Progress of an action inside Harly; each record it changes sends its own event. |
+| \`webhook_endpoint.paused\` | It is about your endpoints; the team is told in Harly. |
+
+Some events are delivered by a background job and can arrive a few minutes after
+the fact: a completed document request, a candidate message and task events.
 `;
 }

@@ -35,6 +35,9 @@ const ADDED_OPERATIONS = new Set<string>([
   "publishJobCriteria",
   "listCandidateRequests",
   "decideCandidateRequest",
+  "listImports",
+  "getImport",
+  "getApplicationEvaluation",
   "listFeedbackRequests",
   "remindFeedbackRequest",
   "listHiringDecisions",
@@ -78,6 +81,21 @@ const TAKES_EMAIL_CHOICE = new Set([
   "archiveJobStage",
 ]);
 const ADDED_PROPERTIES = new Set(["notifyCandidate", "candidateEmail"]);
+/** What the candidate object gained. Response fields only. */
+const CANDIDATE_OPERATIONS = new Set(["listCandidates", "createCandidate", "getCandidate", "updateCandidate"]);
+const CANDIDATE_PROPERTIES = new Set(["availability", "talentConsentExpiresAt"]);
+
+function withoutCandidateFields(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.filter((item) => !CANDIDATE_PROPERTIES.has(item as string)).map(withoutCandidateFields);
+  }
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !CANDIDATE_PROPERTIES.has(key))
+      .map(([key, child]) => [key, withoutCandidateFields(child)]),
+  );
+}
 /** Refusals that can only follow from the added field. */
 const ADDED_STATUSES: Record<string, string[]> = { rejectApplication: ["422"] };
 
@@ -135,7 +153,12 @@ function describeContract(contract: (typeof apiContracts)[number]) {
     responses: Object.fromEntries(
       Object.entries(contract.responses)
         .filter(([status]) => !ADDED_STATUSES[contract.operationId]?.includes(status))
-        .map(([status, value]) => [status, shape(unwrap(value))]),
+        .map(([status, value]) => [
+          status,
+          CANDIDATE_OPERATIONS.has(contract.operationId)
+            ? withoutCandidateFields(shape(unwrap(value)))
+            : shape(unwrap(value)),
+        ]),
     ),
   };
 }
