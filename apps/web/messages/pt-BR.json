@@ -18517,6 +18517,10 @@
         "title": "Entrevistador não está mais disponível para {candidateName}",
         "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
       },
+      "interviewerUnavailableHidden": {
+        "title": "Um entrevistador não está mais disponível",
+        "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: uma pessoa candidata pede análise humana",
         "body": "Há uma tarefa para você."

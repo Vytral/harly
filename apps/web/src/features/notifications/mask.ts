@@ -16,11 +16,14 @@ type Row = { title: string; body: string | null; metadata: unknown };
 /** Catalog values that are always a candidate's name. */
 const NAME_VALUES = new Set(["candidate", "candidateName", "names"]);
 /** Entries whose `name` or `recipient` value is one too. */
-const NAME_KEYS = new Set([
+export const NAME_KEYS: ReadonlySet<string> = new Set([
   "candidateResponseOverdue",
   "candidateWithdrew",
   "candidateWithdrewPendingRejection",
   "candidateResumeUpdated",
+  "candidateAskedForTime",
+  "candidateAskedAboutOffer",
+  "candidateWantsToAccept",
 ]);
 /** A lone first or last name shorter than this matches too much ordinary text. */
 const MIN_PART = 3;

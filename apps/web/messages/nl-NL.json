@@ -18517,6 +18517,10 @@
         "title": "Gesprekspartner niet meer beschikbaar voor {candidateName}",
         "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
       },
+      "interviewerUnavailableHidden": {
+        "title": "Een gesprekspartner is niet meer beschikbaar",
+        "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
+      },
       "humanReviewRequested": {
         "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
         "body": "Er staat een taak voor je klaar."

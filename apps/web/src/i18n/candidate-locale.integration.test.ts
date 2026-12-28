@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { candidates, db, jobAlertSubscriptions } from "@harly/db";
+import { applications, candidateLinks, candidates, db, interviewInvitations, jobAlertSubscriptions } from "@harly/db";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({
 vi.mock("next-intl/server", () => ({ getRequestConfig: (callback: unknown) => callback }));
 
 import { issueCandidateLink } from "@/features/candidate-links/service";
+import { invitationToken } from "@/features/scheduling/token";
 import { createPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth";
 import { REQUEST_PATHNAME_HEADER } from "@/lib/proxy-routes";
 
@@ -94,6 +95,47 @@ describe.skipIf(!runPipelineIntegration)("candidate language (database)", () => 
     // An address that names nobody answers in the visitor's own language.
     visit(`/c/${"A".repeat(43)}`);
     expect(await locale()).toBe("en");
+  });
+
+  it.each([
+    ["spent", { usedAt: new Date() }],
+    ["expired", { expiresAt: new Date(Date.now() - 1000) }],
+  ])("changes only the page from a %s personal link", async (_, past) => {
+    const link = await issueCandidateLink(db, {
+      workspaceId: fixture.workspaceId,
+      purpose: "withdraw",
+      candidateId,
+      applicationId: (await db.select({ id: applications.id }).from(applications).where(eq(applications.candidateId, candidateId)))[0]!.id,
+      ttlMs: 60_000,
+    });
+    await db.update(candidateLinks).set(past).where(eq(candidateLinks.id, link.id));
+    await signIn();
+    visit(`/c/${link.raw}`);
+    await setCandidateLocale("fr");
+    expect(await stored()).toBeNull();
+    expect(request.cookies.get(CANDIDATE_LOCALE_COOKIE)).toBe("fr");
+  });
+
+  it("changes only the page from a booking link that was withdrawn", async () => {
+    const [application] = await db.select().from(applications).where(eq(applications.candidateId, candidateId));
+    const [invitation] = await db
+      .insert(interviewInvitations)
+      .values({
+        workspaceId: fixture.workspaceId,
+        applicationId: application!.id,
+        candidateId,
+        jobId: application!.jobId,
+        rules: {} as never,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      })
+      .returning();
+    visit(`/schedule/${invitationToken(invitation!.id, 1)}`);
+    await setCandidateLocale("es");
+    expect(await stored()).toBe("es");
+
+    await db.update(interviewInvitations).set({ status: "revoked" }).where(eq(interviewInvitations.id, invitation!.id));
+    await setCandidateLocale("fr");
+    expect(await stored()).toBe("es");
   });
 
   it("follows a job alert subscriber to their emails", async () => {

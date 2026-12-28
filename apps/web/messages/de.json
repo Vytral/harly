@@ -18517,6 +18517,10 @@
         "title": "Interviewer nicht mehr verfügbar für {candidateName}",
         "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
       },
+      "interviewerUnavailableHidden": {
+        "title": "Ein Interviewer ist nicht mehr verfügbar",
+        "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: Bitte um Prüfung durch eine Person",
         "body": "Du hast eine Aufgabe dazu."

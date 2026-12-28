@@ -18517,6 +18517,10 @@
         "title": "Un entrevistador ya no está disponible para {candidateName}",
         "body": "Para {job}. Alguien del panel se ha ido o está suspendido. Revisa la entrevista."
       },
+      "interviewerUnavailableHidden": {
+        "title": "Un entrevistador ya no está disponible",
+        "body": "Para {job}. Alguien del panel se ha ido o está suspendido. Revisa la entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: una persona candidata pide revisión humana",
         "body": "Tienes una tarea."
