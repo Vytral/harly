@@ -169,6 +169,31 @@ what was sent to a candidate, what is waiting and what was deliberately not
 sent. It is read only, takes `applicationId`, `limit` and `cursor`, and returns
 no message bodies or candidate addresses.
 
+## Recruiter lists
+
+These answer for the member who created the key, as their screens do.
+
+- `GET /candidates` takes the filters of the candidate list: `job`, `dept`,
+  `role`, `stageKind`, `stage`, `status`, `owner` (`me`, `none` or a user id),
+  `source`, `skill`, `reason`, `appliedFrom`, `appliedTo`, `stageDaysOver`,
+  `contactedBefore`, `followUp`, `inPool`, `referred`, `mine`, `stalled`.
+  Repeat a parameter to match any of its values. `sort` (`recent`, `oldest`,
+  `modified`, `name`) changes the order; without it the list stays newest first.
+  `search` also looks in tags, notes, skills and past employers.
+- Some filters need the scope that could read what they reveal: application
+  filters `applications:read`, `followUp` `tasks:read`, `inPool` `pool:read`,
+  `tag` `tags:read`, and `search` both `notes:read` and `tags:read`.
+- `GET /applications` adds `stageKind`, `ownerId` and `appliedAfter`;
+  `GET /tasks` adds `kind` and `due`.
+- `PUT` and `DELETE /applications/{id}/follow-up` set and cancel a follow-up.
+- `GET /feedback-requests` lists feedback still owed, and
+  `POST /feedback-requests/{id}/remind` sends a reminder, at most once a day.
+  Both need `candidates:read` with `tasks:read` or `tasks:write`.
+- `GET /applications/{id}/decisions` reads recorded hiring decisions
+  (`applications:read` and `scorecards:read`). Decisions are recorded in Harly.
+
+Bulk changes are not offered over the API or MCP.
+
 ## Try it
 
 The OpenAPI document at `/api/v1/openapi.json` is importable into Insomnia,
