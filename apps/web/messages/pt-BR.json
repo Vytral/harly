@@ -7418,7 +7418,8 @@
           "legalHold": "Há documentos de um deles sob retenção legal. Libere antes de mesclar.",
           "bulkRunning": "Uma ação em segundo plano ainda está processando um deles. Espere terminar ou interrompa-a.",
           "rejectionPending": "Um e-mail de rejeição para um deles ainda não foi enviado. Mescle depois do envio.",
-          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página."
+          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página.",
+          "interviewOverlap": "Os dois candidatos têm uma entrevista marcada no mesmo horário. Remarque ou cancele uma primeiro."
         },
         "stays": "Permanece",
         "goes": "É mesclado nele",
@@ -18433,6 +18434,10 @@
         "body": "Confirme na proposta: {offerTitle}"
       },
       "hiddenName": "[nome oculto]",
+      "interviewerUnavailable": {
+        "title": "Entrevistador não está mais disponível para {candidateName}",
+        "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: uma pessoa candidata pede análise humana",
         "body": "Há uma tarefa para você."

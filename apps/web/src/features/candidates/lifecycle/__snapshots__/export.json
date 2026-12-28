@@ -148,6 +148,7 @@
    "receivedAt": "<time>"
   }
  ],
+ "interviewResponses": [],
  "interviewInvitations": [
   {
    "applicationId": "mine.application",

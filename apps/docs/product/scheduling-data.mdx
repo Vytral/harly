@@ -1,0 +1,69 @@
+---
+title: "Scheduling data"
+description: "What Harly stores to schedule interviews, how long it keeps it, and what happens to it when a candidate or a team member changes."
+---
+
+This page is for administrators. How scheduling works is described in
+[Interviews and scheduling](/product/interviews-and-scheduling).
+
+## What is stored
+
+| Data | What it holds | How long |
+| --- | --- | --- |
+| Interview availability | Working hours, limits, time off and extra hours of team members | While they are a member |
+| Private calendar address | The feed URL of a member, encrypted | Until they remove it or leave |
+| Busy times read from calendars | Start and end only, never titles, people or places | At most a day |
+| Invitations | The candidate's application, the offered times, the state, and what the candidate wrote and their time zone | With the candidate's record. On an expired or revoked invitation, the note and time zone are removed after 90 days |
+| Reserved times | Which interviewer is reserved for which offered time | Until the time is booked or the link is revoked or expires |
+| Invitation links | Nothing secret: each link is calculated from the invitation and can be revoked | - |
+| Interviews | Time, people, meeting link, team notes, the candidate's confirmation or request to change | With the candidate's record |
+| Calendar and video attempts | For each provider: what was tried, how often, and the last error without email addresses or link parameters | With the interview |
+| Attempt and rate counters | Record ids and counts, no personal data | Removed within a day after they lapse, or a week after the interview |
+
+Interview types and interview kits are the team's own texts about jobs, not
+about a person. An [accommodation request](/product/candidate-portal#accommodation-contact) is not stored by
+Harly: candidates see the contact you configure and write to it.
+
+The `interview-reminders` scheduled job does the deleting. A custom scheduler
+must run it, or nothing here expires.
+
+## When a candidate record changes
+
+| Change | What happens |
+| --- | --- |
+| Merged into another record | Links sent for the duplicate stop working, including links to change a booked time. Interviews and invitations move to the record that is kept; calendar events are not created again. Reserved times that would now overlap the person's own interviews are released. The merge is refused while both records have an interview at the same time |
+| Moved to the trash | Links answer that the invitation is closed, reserved times become available, no reminders are sent. Booked interviews stay in calendars until you cancel them |
+| Restored | Open links work again. Offered times are no longer reserved, so each is checked again when the candidate chooses it |
+| Anonymized | Open invitations are revoked; candidate notes, time zones, interview notes, messages, change requests and provider errors are erased |
+| Deleted permanently | Calendar events and meetings are cancelled with the providers first, then interviews, invitations and reserved times are deleted |
+
+## What the candidate can get
+
+- **Portal download (JSON)**: their invitations (state, dates, offered times,
+  their note and time zone), and when they confirmed or asked to change an
+  interview, with what they wrote.
+- **Portal download (CSV)**: profile and applications only. It holds no
+  interview data.
+- **A formal access request**: the team prepares it, see
+  [privacy](/security/privacy).
+
+Interviewers' calendars, availability and reserved times are never part of a
+candidate's data. The candidate list's CSV export holds no interview data.
+
+## When a team member leaves
+
+| Change | What is removed at once |
+| --- | --- |
+| Removed from the workspace, or leaves | Availability, time off, private calendar address, busy times, reserved times |
+| Deactivated (in Harly or through SCIM) | Private calendar address, busy times, reserved times |
+| Suspended | Busy times and reserved times. The address is kept and not read |
+
+Their upcoming interviews are not cancelled or reassigned. Within a few
+minutes the job's hiring team and administrators are told about each one, so
+that somebody can change the interviewer.
+
+## Related
+
+- [Calendar feeds](/integrations/calendar-feeds)
+- [Google Calendar](/integrations/google-calendar)
+- [Microsoft](/integrations/microsoft)

@@ -7418,7 +7418,8 @@
           "legalHold": "Hay documentos de uno de ellos bajo retención legal. Libérala antes de fusionar.",
           "bulkRunning": "Una acción en segundo plano aún está procesando a uno de ellos. Espera a que termine o detenla.",
           "rejectionPending": "Todavía no se ha enviado un correo de rechazo a uno de ellos. Fusiona cuando se haya enviado.",
-          "alreadyMerged": "Estos perfiles ya se fusionaron. Recarga la página."
+          "alreadyMerged": "Estos perfiles ya se fusionaron. Recarga la página.",
+          "interviewOverlap": "Los dos candidatos tienen una entrevista programada a la misma hora. Mueve o cancela una primero."
         },
         "stays": "Se conserva",
         "goes": "Se fusiona en él",
@@ -18433,6 +18434,10 @@
         "body": "Confírmalo en la oferta: {offerTitle}"
       },
       "hiddenName": "[nombre oculto]",
+      "interviewerUnavailable": {
+        "title": "Un entrevistador ya no está disponible para {candidateName}",
+        "body": "Para {job}. Alguien del panel se ha ido o está suspendido. Revisa la entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: una persona candidata pide revisión humana",
         "body": "Tienes una tarea."

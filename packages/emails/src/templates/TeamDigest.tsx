@@ -91,6 +91,7 @@ const TYPES = new Set([
   "interview_invitation_expired",
   "interview_effects_failed",
   "interview_calendar_unreadable",
+  "interview_interviewer_unavailable",
   "job_published",
   "job_closed",
   "job_team_added",

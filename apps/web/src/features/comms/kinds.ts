@@ -143,6 +143,7 @@ export const NOTIFICATION_KINDS = {
       "interview.invitation_expired",
       "interview.effects_failed",
       "interview.calendar_unreadable",
+      "interview.interviewer_unavailable",
     ],
     planned: ["interview_invitation.created", "interview_invitation.expired"],
   }),

@@ -7418,7 +7418,8 @@
           "legalHold": "Dokumente von einem der beiden unterliegen einer rechtlichen Aufbewahrungssperre. Hebe sie vor dem Zusammenführen auf.",
           "bulkRunning": "Eine Hintergrundaktion bearbeitet noch einen von beiden. Warte, bis sie fertig ist, oder stoppe sie.",
           "rejectionPending": "Eine Absage-E-Mail an einen von beiden wurde noch nicht gesendet. Führe sie zusammen, nachdem sie verschickt ist.",
-          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu."
+          "alreadyMerged": "Diese Profile wurden bereits zusammengeführt. Lade die Seite neu.",
+          "interviewOverlap": "Beide Personen haben zur selben Zeit ein Interview. Verschiebe oder sage zuerst eines ab."
         },
         "stays": "Bleibt",
         "goes": "Wird hineingeführt",
@@ -18433,6 +18434,10 @@
         "body": "Bestätige es beim Angebot: {offerTitle}"
       },
       "hiddenName": "[Name ausgeblendet]",
+      "interviewerUnavailable": {
+        "title": "Interviewer nicht mehr verfügbar für {candidateName}",
+        "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: Bitte um Prüfung durch eine Person",
         "body": "Du hast eine Aufgabe dazu."
