@@ -4766,12 +4766,9 @@
         "title": "Automatizaciones",
         "countSummary": "{count, plural, one {# receta} other {# recetas}} · cuando algo pasa, Harly puede enviar un correo, etiquetar, crear una tarea o mover a un candidato.",
         "startFromScratch": "Empezar desde cero",
-        "templates": "Plantillas",
-        "createdToast": "Se creó “{name}”.",
         "toggleError": "No se pudo cambiar la automatización.",
         "deleteError": "No se pudo eliminar.",
         "deletedToast": "Automatización eliminada.",
-        "templateError": "No se pudo crear a partir de la plantilla.",
         "deleteTitle": "¿Eliminar esta automatización?",
         "deleteDescription": "“{name}” dejará de ejecutarse y se eliminará. Esta acción no se puede deshacer.",
         "cannotBeUndone": "Esta acción no se puede deshacer.",
@@ -4789,16 +4786,12 @@
         "workflowMeta": "{trigger} · {count, plural, one {# acción} other {# acciones}} · <edited>editada</edited>",
         "emptyTitle": "Automatiza el trabajo repetitivo de contratación",
         "emptyBody": "Escribe una receta sencilla: <b>cuando</b> un candidato se postule o cambie de etapa, <b>si</b> cumple un filtro, <b>entonces</b> envía un correo, crea una tarea o etiqueta el perfil.",
-        "chooseTemplate": "Elige una plantilla",
-        "chooseTemplateHint": "Parte de una receta lista y ajusta cada detalle.",
         "buildOwnHint": "Crea tu propia receta en el editor.",
-        "pickTemplateHint": "Elige una para empezar. Puedes cambiar cualquier detalle en el editor.",
         "starterRecipes": "Recetas iniciales",
-        "close": "Cerrar",
-        "recipeCount": "{count, plural, one {# receta} other {# recetas}}",
-        "noRecipesTitle": "Aún no hay automatizaciones",
-        "browseTemplates": "Explorar plantillas",
-        "deadCondition": "Tiene una condición que no puede funcionar tal como está. Ábrela para corregirla."
+        "deadCondition": "Tiene una condición que no puede funcionar tal como está. Ábrela para corregirla.",
+        "newAutomation": "Nueva automatización",
+        "chooseRecipe": "Empezar con una receta",
+        "chooseRecipeHint": "Responde unas preguntas y obtén un borrador que funciona."
       },
       "RunAs": {
         "gone": "La persona como la que se ejecuta ya no está o está suspendida. Sus ejecuciones fallarán.",
@@ -6277,7 +6270,9 @@
           "leave": "Dejar sin elegir",
           "unfilled": "{count, plural, one {# paso quedará incompleto. Complétalo antes de publicar.} other {# pasos quedarán incompletos. Complétalos antes de publicar.}}",
           "create": "Crear borrador",
-          "done": "«{name}» se importó como borrador."
+          "done": "«{name}» se importó como borrador.",
+          "limits": "Límites de ejecución",
+          "limitsHelp": "Los fija el archivo y se aplican al borrador."
         },
         "history": {
           "title": "Versiones",
@@ -6318,6 +6313,119 @@
           "hours": "{count, plural, one {# hora} other {# horas}}",
           "yes": "sí",
           "no": "no"
+        },
+        "choose": "Elige…"
+      },
+      "recipes": {
+        "title": "Nueva automatización",
+        "description": "Elige una receta o empieza en blanco. Nada se ejecuta hasta que se apruebe y publique.",
+        "loading": "Cargando recetas…",
+        "search": "Buscar recetas",
+        "none": "Ninguna receta coincide.",
+        "blank": "Automatización en blanco",
+        "blankHint": "Constrúyela paso a paso en el editor.",
+        "categories": {
+          "applications": "Candidaturas",
+          "interviews": "Entrevistas",
+          "offers": "Ofertas y contrataciones"
+        },
+        "questions": {
+          "job": "Qué oferta",
+          "stage": "Qué tipo de etapa",
+          "days": "Cuántos días",
+          "who": "A quién avisar",
+          "pool": "Quiénes se turnan",
+          "members": "Personas",
+          "interviewType": "Tipo de entrevista",
+          "assignee": "Quién recibe la tarea"
+        },
+        "allJobs": "Todas las ofertas",
+        "anyJob": "cualquier oferta",
+        "allStages": "Cualquier etapa",
+        "anyStage": "cualquiera",
+        "me": "Yo",
+        "you": "ti",
+        "choose": "Elige…",
+        "noInterviewType": "el tipo de entrevista que elijas",
+        "who": {
+          "jobTeam": "El equipo de contratación de la oferta",
+          "owner": "El responsable de la candidatura",
+          "members": "Personas que yo elija",
+          "jobTeamInSentence": "el equipo de contratación de la oferta",
+          "ownerInSentence": "el responsable de la candidatura",
+          "nobody": "las personas que elijas"
+        },
+        "whoHint": "Si no hay nadie, no se avisa a nadie. Solo se avisa a quien puede abrir el registro.",
+        "needs": {
+          "email": "Necesita el correo configurado",
+          "chat": "Necesita Slack o Discord",
+          "interviewType": "Necesita un tipo de entrevista",
+          "permission": "Tu rol no permite el paso de esta receta. Pídelo a un propietario o administrador."
+        },
+        "setUp": "Configurarlo",
+        "candidateWarning": "Esta automatización escribe a los candidatos por correo sin que nadie confirme cada mensaje.",
+        "candidateConfirm": "Entiendo que los candidatos recibirán estos correos.",
+        "back": "Atrás",
+        "close": "Cerrar",
+        "createDraft": "Crear borrador",
+        "createAndTest": "Crear y probar",
+        "created": "Borrador creado.",
+        "notOnYet": "Es un borrador desactivado. La prueba no envió ni cambió nada. Pide la aprobación: otra persona que gestione automatizaciones la aprueba y después se puede publicar.",
+        "askApproval": "Pedir aprobación",
+        "approvalSent": "Aprobación solicitada. Cuando otra persona la apruebe, publícala desde el editor.",
+        "approvalFailed": "No se pudo pedir la aprobación.",
+        "openBuilder": "Abrir en el editor",
+        "items": {
+          "assignApplications": {
+            "title": "Repartir las candidaturas nuevas",
+            "blurb": "Asigna por turnos un responsable a cada candidatura nueva.",
+            "sentence": "Cuando alguien se postule a {job}, {who} se turna como responsable, salvo que ya tenga uno."
+          },
+          "announceApplications": {
+            "title": "Anunciar candidaturas en el chat",
+            "blurb": "Publica en tu canal de Slack o Discord cuando alguien se postula.",
+            "sentence": "Cuando alguien se postule a {job}, Harly publica su nombre y la oferta en el chat del equipo."
+          },
+          "idleApplications": {
+            "title": "Avisar de candidaturas paradas",
+            "blurb": "Avisa a alguien cuando una candidatura lleva demasiado en una etapa.",
+            "sentence": "Cuando una candidatura de {job} lleve {days, plural, one {# día} other {# días}} en su etapa (tipo: {stage}), Harly avisa a {who}."
+          },
+          "schedulingLink": {
+            "title": "Enviar el enlace de reserva en una etapa",
+            "blurb": "Envía al candidato un enlace para reservar su entrevista.",
+            "sentence": "Cuando una candidatura de {job} llegue a una etapa de tipo {stage}, Harly envía al candidato un enlace para reservar: {interview}."
+          },
+          "panelFeedback": {
+            "title": "Pedir valoraciones al panel",
+            "blurb": "Pídelas a los entrevistadores cuando termine la entrevista.",
+            "sentence": "Cuando se complete una entrevista de {job}, Harly pide al panel su valoración en {days, plural, one {# día} other {# días}}."
+          },
+          "overdueFeedback": {
+            "title": "Reclamar valoraciones atrasadas",
+            "blurb": "Avisa a alguien cuando una valoración vence sin entregarse.",
+            "sentence": "{days, plural, =0 {En cuanto venza una valoración de {job}} one {# día después de vencer una valoración de {job}} other {# días después de vencer una valoración de {job}}}, Harly avisa a {who}."
+          },
+          "noShow": {
+            "title": "Dar seguimiento a una ausencia",
+            "blurb": "Crea una tarea cuando un candidato no se presenta.",
+            "sentence": "Cuando una entrevista de {job} se marque como ausencia, Harly crea una tarea para {assignee} que vence al día siguiente."
+          },
+          "offerExpiring": {
+            "title": "Avisar antes de que venza una oferta",
+            "blurb": "Avisa a alguien mientras aún hay tiempo.",
+            "sentence": "{days, plural, one {# día} other {# días}} antes de que venza una oferta enviada de {job}, Harly avisa a {who}."
+          },
+          "hireNotice": {
+            "title": "Avisar al equipo de una contratación",
+            "blurb": "Envía un aviso cuando se contrata a alguien.",
+            "sentence": "Cuando se contrate a alguien para {job}, Harly avisa a {who}."
+          },
+          "overdueDocuments": {
+            "title": "Seguir documentos pendientes",
+            "blurb": "Avisa a tu equipo, no al candidato, cuando los documentos se retrasan.",
+            "sentence": "{days, plural, =0 {En cuanto venza una petición de documentos de {job}} one {# día después de vencer una petición de documentos de {job}} other {# días después de vencer una petición de documentos de {job}}}, Harly avisa a {who}. No se escribe al candidato."
+          }
         }
       }
     },
@@ -16194,7 +16302,8 @@
           "once": "{trigger} (una vez por candidatura)",
           "stage": "{trigger} (una vez por paso por una etapa)",
           "cooldown": "{trigger} (de nuevo solo tras {days, plural, one {# día} other {# días}})"
-        }
+        },
+        "toChoose": "por elegir"
       },
       "nodes": {
         "kind": {
@@ -17974,7 +18083,6 @@
         "deleteFailed": "No se pudo eliminar la automatización.",
         "dryRunFailed": "No se pudo ejecutar la simulación.",
         "previewFailed": "No se pudo previsualizar la carga.",
-        "createFromTemplateFailed": "No se pudo crear la automatización a partir de esta plantilla.",
         "automationsDisabled": "Las automatizaciones están desactivadas temporalmente.",
         "notReadyToPublish": "Esta plantilla no está lista para publicarse."
       },
@@ -18135,6 +18243,56 @@
           "hiddenCharacters": "El archivo contiene caracteres ocultos que pueden hacer que un texto parezca otra cosa, así que se ha rechazado.",
           "foreignReference": "El archivo señala registros por su identificador en lugar de describirlos, así que se ha rechazado.",
           "unsafeUrl": "Un paso HTTP tiene una dirección que no empieza por http ni https."
+        }
+      },
+      "recipes": {
+        "failed": "No ha funcionado. Vuelve a intentarlo.",
+        "unknown": "Esa receta no existe.",
+        "incomplete": "Responde todas las preguntas de la receta.",
+        "unavailable": "Falta algo que esta receta necesita.",
+        "items": {
+          "assignApplications": {
+            "name": "Repartir las candidaturas nuevas"
+          },
+          "announceApplications": {
+            "name": "Anunciar candidaturas nuevas",
+            "noticeTitle": "Nueva candidatura: {candidate} para {job}."
+          },
+          "idleApplications": {
+            "name": "Candidaturas paradas",
+            "noticeTitle": "Sin movimiento: {candidate}",
+            "noticeBody": "La candidatura para {job} no ha avanzado. Decide el siguiente paso."
+          },
+          "schedulingLink": {
+            "name": "Enlace para reservar la entrevista"
+          },
+          "panelFeedback": {
+            "name": "Valoraciones tras las entrevistas"
+          },
+          "overdueFeedback": {
+            "name": "Valoraciones atrasadas",
+            "noticeTitle": "Valoración atrasada: {candidate}",
+            "noticeBody": "Sigue faltando una valoración de la candidatura para {job}."
+          },
+          "noShow": {
+            "name": "Seguimiento de ausencias",
+            "taskTitle": "Seguimiento de entrevista no asistida: {candidate}"
+          },
+          "offerExpiring": {
+            "name": "Oferta a punto de vencer",
+            "noticeTitle": "Una oferta vence pronto: {candidate}",
+            "noticeBody": "La oferta para {job} aún no tiene respuesta."
+          },
+          "hireNotice": {
+            "name": "Nueva contratación",
+            "noticeTitle": "Contratación: {candidate}",
+            "noticeBody": "Se ha contratado a {candidate} para {job}."
+          },
+          "overdueDocuments": {
+            "name": "Documentos pendientes",
+            "noticeTitle": "Documentos atrasados: {candidate}",
+            "noticeBody": "Sigue abierta una petición de documentos para {job}."
+          }
         }
       }
     },

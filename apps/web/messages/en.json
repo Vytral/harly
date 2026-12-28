@@ -4766,12 +4766,9 @@
         "title": "Automations",
         "countSummary": "{count, plural, one {# recipe} other {# recipes}} · when something happens, Harly can email, tag, task, or move a candidate.",
         "startFromScratch": "Start from scratch",
-        "templates": "Templates",
-        "createdToast": "Created “{name}”.",
         "toggleError": "Could not toggle automation.",
         "deleteError": "Could not delete.",
         "deletedToast": "Automation deleted.",
-        "templateError": "Could not create from template.",
         "deleteTitle": "Delete this automation?",
         "deleteDescription": "“{name}” will stop running and be removed. This cannot be undone.",
         "cannotBeUndone": "This cannot be undone.",
@@ -4789,16 +4786,12 @@
         "workflowMeta": "{trigger} · {count, plural, one {# action} other {# actions}} · <edited>edited</edited>",
         "emptyTitle": "Automate the repetitive hiring work",
         "emptyBody": "Write a simple recipe: <b>When</b> a candidate applies or moves stage, <b>if</b> they match a filter, <b>then</b> send an email, create a task, or tag the profile.",
-        "chooseTemplate": "Choose a template",
-        "chooseTemplateHint": "Start from a ready-made recipe and tweak every detail.",
         "buildOwnHint": "Build your own recipe in the editor.",
-        "pickTemplateHint": "Pick one to start. You can change every detail in the editor.",
         "starterRecipes": "Starter recipes",
-        "close": "Close",
-        "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
-        "noRecipesTitle": "No automations yet",
-        "browseTemplates": "Browse templates",
-        "deadCondition": "Has a condition that can never work as written. Open it to fix it."
+        "deadCondition": "Has a condition that can never work as written. Open it to fix it.",
+        "newAutomation": "New automation",
+        "chooseRecipe": "Start from a recipe",
+        "chooseRecipeHint": "Answer a few questions and get a draft that works."
       },
       "RunAs": {
         "gone": "The member it runs as has left or is suspended. Its runs will fail.",
@@ -6277,7 +6270,9 @@
           "leave": "Leave unfilled",
           "unfilled": "{count, plural, one {# step will be incomplete. Finish it before publishing.} other {# steps will be incomplete. Finish them before publishing.}}",
           "create": "Create draft",
-          "done": "“{name}” was imported as a draft."
+          "done": "“{name}” was imported as a draft.",
+          "limits": "Run limits",
+          "limitsHelp": "The file sets these. They apply to the draft."
         },
         "history": {
           "title": "Versions",
@@ -6318,6 +6313,119 @@
           "hours": "{count, plural, one {# hour} other {# hours}}",
           "yes": "yes",
           "no": "no"
+        },
+        "choose": "Choose…"
+      },
+      "recipes": {
+        "title": "New automation",
+        "description": "Choose a recipe or start blank. Nothing runs until it is approved and published.",
+        "loading": "Loading recipes…",
+        "search": "Search recipes",
+        "none": "No recipe matches.",
+        "blank": "Blank automation",
+        "blankHint": "Build it step by step in the editor.",
+        "categories": {
+          "applications": "Applications",
+          "interviews": "Interviews",
+          "offers": "Offers and hires"
+        },
+        "questions": {
+          "job": "Which job",
+          "stage": "Which type of stage",
+          "days": "How many days",
+          "who": "Who to tell",
+          "pool": "Who takes turns",
+          "members": "People",
+          "interviewType": "Interview type",
+          "assignee": "Who gets the task"
+        },
+        "allJobs": "All jobs",
+        "anyJob": "any job",
+        "allStages": "Any stage",
+        "anyStage": "any",
+        "me": "Me",
+        "you": "you",
+        "choose": "Choose…",
+        "noInterviewType": "the interview type you choose",
+        "who": {
+          "jobTeam": "The job’s hiring team",
+          "owner": "The application’s owner",
+          "members": "People I choose",
+          "jobTeamInSentence": "the job’s hiring team",
+          "ownerInSentence": "the application’s owner",
+          "nobody": "the people you choose"
+        },
+        "whoHint": "If there is nobody there, nobody is told. Only people who can open the record are told.",
+        "needs": {
+          "email": "Needs email to be set up",
+          "chat": "Needs Slack or Discord",
+          "interviewType": "Needs an interview type",
+          "permission": "Your role does not allow the step of this recipe. Ask an owner or admin."
+        },
+        "setUp": "Set it up",
+        "candidateWarning": "This automation writes to candidates by email, without anyone confirming each message.",
+        "candidateConfirm": "I understand that candidates will receive these emails.",
+        "back": "Back",
+        "close": "Close",
+        "createDraft": "Create draft",
+        "createAndTest": "Create and test",
+        "created": "Draft created.",
+        "notOnYet": "It is a draft, switched off. The test sent and changed nothing. Ask for approval: someone else who manages automations approves it, and then it can be published.",
+        "askApproval": "Ask for approval",
+        "approvalSent": "Approval requested. Once someone else approves it, publish it from the editor.",
+        "approvalFailed": "Approval could not be requested.",
+        "openBuilder": "Open in the editor",
+        "items": {
+          "assignApplications": {
+            "title": "Share out new applications",
+            "blurb": "Give each new application an owner, in turns.",
+            "sentence": "When someone applies to {job}, {who} takes it in turns as its owner, unless it already has one."
+          },
+          "announceApplications": {
+            "title": "Announce new applications in chat",
+            "blurb": "Post to your Slack or Discord channel when someone applies.",
+            "sentence": "When someone applies to {job}, Harly posts their name and the job to your team chat."
+          },
+          "idleApplications": {
+            "title": "Flag applications with no movement",
+            "blurb": "Tell someone when an application stays in a stage too long.",
+            "sentence": "When an application for {job} stays {days, plural, one {# day} other {# days}} in its stage (type: {stage}), Harly tells {who}."
+          },
+          "schedulingLink": {
+            "title": "Send a booking link at a stage",
+            "blurb": "Email the candidate a link to book their interview.",
+            "sentence": "When an application for {job} reaches a stage of type {stage}, Harly emails the candidate a link to book: {interview}."
+          },
+          "panelFeedback": {
+            "title": "Ask the panel for feedback",
+            "blurb": "Ask the interviewers once an interview is done.",
+            "sentence": "When an interview for {job} is completed, Harly asks its panel for feedback within {days, plural, one {# day} other {# days}}."
+          },
+          "overdueFeedback": {
+            "title": "Chase overdue feedback",
+            "blurb": "Tell someone when feedback is past its due date.",
+            "sentence": "{days, plural, =0 {As soon as feedback on {job} is overdue} one {# day after feedback on {job} was due} other {# days after feedback on {job} was due}}, Harly tells {who}."
+          },
+          "noShow": {
+            "title": "Follow up a no-show",
+            "blurb": "Create a task when a candidate does not turn up.",
+            "sentence": "When an interview for {job} is marked as a no-show, Harly creates a task for {assignee}, due the next day."
+          },
+          "offerExpiring": {
+            "title": "Warn before an offer expires",
+            "blurb": "Tell someone while there is still time to answer.",
+            "sentence": "{days, plural, one {# day} other {# days}} before a sent offer for {job} expires, Harly tells {who}."
+          },
+          "hireNotice": {
+            "title": "Tell the team about a hire",
+            "blurb": "Send a notice when someone is hired.",
+            "sentence": "When someone is hired for {job}, Harly tells {who}."
+          },
+          "overdueDocuments": {
+            "title": "Chase unfinished document requests",
+            "blurb": "Tell your team, not the candidate, when documents are late.",
+            "sentence": "{days, plural, =0 {As soon as a document request for {job} is overdue} one {# day after a document request for {job} was due} other {# days after a document request for {job} was due}}, Harly tells {who}. The candidate is not written to."
+          }
         }
       }
     },
@@ -16194,7 +16302,8 @@
           "once": "{trigger} (once per application)",
           "stage": "{trigger} (once per stay in a stage)",
           "cooldown": "{trigger} (again only after {days, plural, one {# day} other {# days}})"
-        }
+        },
+        "toChoose": "still to choose"
       },
       "nodes": {
         "kind": {
@@ -17974,7 +18083,6 @@
         "deleteFailed": "Could not delete the automation.",
         "dryRunFailed": "Could not run the dry run.",
         "previewFailed": "Could not preview the payload.",
-        "createFromTemplateFailed": "Could not create the automation from this template.",
         "automationsDisabled": "Automations are temporarily disabled.",
         "notReadyToPublish": "This recipe is not ready to publish."
       },
@@ -18135,6 +18243,56 @@
           "hiddenCharacters": "The file holds hidden characters that can make text read as something else, so it was refused.",
           "foreignReference": "The file points at records by id instead of describing them, so it was refused.",
           "unsafeUrl": "An HTTP step has an address that does not start with http or https."
+        }
+      },
+      "recipes": {
+        "failed": "That did not work. Try again.",
+        "unknown": "That recipe does not exist.",
+        "incomplete": "Answer every question of the recipe.",
+        "unavailable": "Something this recipe needs is missing.",
+        "items": {
+          "assignApplications": {
+            "name": "Share out new applications"
+          },
+          "announceApplications": {
+            "name": "Announce new applications",
+            "noticeTitle": "New application: {candidate} for {job}."
+          },
+          "idleApplications": {
+            "name": "Applications with no movement",
+            "noticeTitle": "No movement: {candidate}",
+            "noticeBody": "The application for {job} has not moved. Decide the next step."
+          },
+          "schedulingLink": {
+            "name": "Booking link for the next interview"
+          },
+          "panelFeedback": {
+            "name": "Feedback after interviews"
+          },
+          "overdueFeedback": {
+            "name": "Overdue feedback",
+            "noticeTitle": "Feedback is overdue: {candidate}",
+            "noticeBody": "Feedback on the application for {job} is still missing."
+          },
+          "noShow": {
+            "name": "No-show follow-up",
+            "taskTitle": "Follow up after a missed interview: {candidate}"
+          },
+          "offerExpiring": {
+            "name": "Offer about to expire",
+            "noticeTitle": "An offer expires soon: {candidate}",
+            "noticeBody": "The offer for {job} has not been answered yet."
+          },
+          "hireNotice": {
+            "name": "New hire",
+            "noticeTitle": "Hired: {candidate}",
+            "noticeBody": "{candidate} was hired for {job}."
+          },
+          "overdueDocuments": {
+            "name": "Unfinished document requests",
+            "noticeTitle": "Documents are overdue: {candidate}",
+            "noticeBody": "A document request for {job} is still open."
+          }
         }
       }
     },
