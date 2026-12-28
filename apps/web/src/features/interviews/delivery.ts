@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
 import {
@@ -31,7 +31,7 @@ import {
   syncInterviewToJitsi,
 } from "@/lib/jitsi/sync";
 import { getWorkspaceJitsiConfig } from "@/lib/jitsi/config";
-import { calendarWriter } from "@/lib/calendar/writer";
+import { calendarWriter, outlookIsWriter } from "@/lib/calendar/writer";
 import { trackInterviewSync } from "@/lib/interviews/sync-ledger";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookConfig } from "@/lib/outlook/config";
@@ -617,8 +617,9 @@ async function cancelCalendarEvents(shared: SyncShared, row: Interview): Promise
     { provider: "google_calendar" as const, eventId: row.gcalEventId },
     { provider: "outlook_calendar" as const, eventId: row.outlookEventId },
   ].filter((event) => event.eventId);
-  // A create still in flight has not stored its id yet: Outlook waits for it.
-  if (events.length === 0 && (await outlookCreateStarted(shared, row.id))) {
+  // No stored id is not proof of no event: a create may be in flight, or its
+  // answer may have been lost.
+  if (events.length === 0 && (await outlookMayHold(shared, row.id))) {
     events.push({ provider: "outlook_calendar", eventId: "" });
   }
   for (const { provider, eventId } of events) {
@@ -641,7 +642,9 @@ async function cancelCalendarEvents(shared: SyncShared, row: Interview): Promise
   }
 }
 
-async function outlookCreateStarted(shared: SyncShared, interviewId: string): Promise<boolean> {
+async function outlookMayHold(shared: SyncShared, interviewId: string): Promise<boolean> {
+  if (await outlookIsWriter(shared.workspaceId)) return true;
+  // Tried while Outlook was the writer, whatever the choice is now.
   const [row] = await shared.database
     .select({ id: interviewSyncs.id })
     .from(interviewSyncs)
@@ -650,8 +653,7 @@ async function outlookCreateStarted(shared: SyncShared, interviewId: string): Pr
         eq(interviewSyncs.workspaceId, shared.workspaceId),
         eq(interviewSyncs.interviewId, interviewId),
         eq(interviewSyncs.provider, "outlook_calendar"),
-        eq(interviewSyncs.operation, "upsert"),
-        eq(interviewSyncs.status, "pending"),
+        ne(interviewSyncs.status, "canceled"),
       ),
     )
     .limit(1);

@@ -419,6 +419,7 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
         maxPerDay: null,
         maxPerWeek: null,
         exceptions: [],
+        checkExternal: true,
       });
       const { people } = await load([interviewer], { workspaceId: other.workspaceId });
       expect(people.get(interviewer)!.busy).toEqual([]);

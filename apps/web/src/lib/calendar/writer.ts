@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db, workspaceSettings } from "@harly/db";
 
@@ -16,17 +16,16 @@ export type CalendarProvider = "google_calendar" | "outlook_calendar";
 
 type Database = Pick<typeof db, "select">;
 
-/** Kept among the Outlook notification events, which ignore what they do not know. */
-export const OUTLOOK_WRITER_MARK = "calendar:write";
-
-export const hasWriterMark = (events: unknown): boolean =>
-  Array.isArray(events) && events.includes(OUTLOOK_WRITER_MARK);
-
-/** What is connected, from the database alone. */
+/** What is connected, and whether members' calendars may be read, from the database alone. */
 export async function connectedAccounts(
   database: Database,
   workspaceId: string,
-): Promise<{ google: boolean; outlook: { accountEmail: string | null } | null }> {
+): Promise<{
+  google: boolean;
+  outlook: { accountEmail: string | null } | null;
+  /** Somebody turned it on: without that no provider is asked about anybody. */
+  readMembers: boolean;
+}> {
   const [row] = await database
     .select({
       gcal: workspaceSettings.gcalEnabled,
@@ -34,21 +33,23 @@ export async function connectedAccounts(
       outlook: workspaceSettings.outlookEnabled,
       outlookToken: workspaceSettings.outlookRefreshTokenCiphertext,
       outlookEmail: workspaceSettings.outlookAccountEmail,
+      readMembers: workspaceSettings.readMemberCalendars,
     })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId));
   return {
     google: Boolean(row?.gcal && row.gcalToken && process.env.GOOGLE_CLIENT_ID),
     outlook: row?.outlook && row.outlookToken ? { accountEmail: row.outlookEmail } : null,
+    readMembers: row?.readMembers === true,
   };
 }
 
 export async function outlookIsWriter(workspaceId: string): Promise<boolean> {
   const [row] = await db
-    .select({ events: workspaceSettings.outlookEvents })
+    .select({ writer: workspaceSettings.calendarWriter })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId));
-  return hasWriterMark(row?.events);
+  return row?.writer === "outlook_calendar";
 }
 
 export async function calendarWriter(
@@ -64,4 +65,27 @@ export async function calendarWriter(
     write: outlook ? "outlook_calendar" : google ? "google_calendar" : null,
     google: Boolean(google),
   };
+}
+
+/**
+ * A workspace's first calendar connection starts reading members' calendars,
+ * unless somebody has chosen. A new sign-in, or a second provider beside one
+ * that was already there, changes nothing. For the update half of the upsert
+ * that stores the connection, where the columns still hold what was there.
+ */
+export const readMemberCalendarsOnConnect = () => sql`case
+  when ${workspaceSettings.gcalEnabled} or ${workspaceSettings.gcalAccountEmail} is not null
+    or ${workspaceSettings.outlookEnabled} or ${workspaceSettings.outlookAccountEmail} is not null
+    or ${workspaceSettings.outlookCalendarId} is not null
+  then ${workspaceSettings.readMemberCalendars}
+  else coalesce(${workspaceSettings.readMemberCalendars}, true)
+end`;
+
+/** The workspace's choice; null while nobody has made one. */
+export async function memberCalendarsChoice(workspaceId: string): Promise<boolean | null> {
+  const [row] = await db
+    .select({ reads: workspaceSettings.readMemberCalendars })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId));
+  return row?.reads ?? null;
 }

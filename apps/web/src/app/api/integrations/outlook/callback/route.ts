@@ -2,12 +2,12 @@ import { isDemoMode } from "@harly/config";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { db, workspaceSettings } from "@harly/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { clearAccountCache } from "@/lib/calendar/accounts";
-import { hasWriterMark, OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
+import { readMemberCalendarsOnConnect } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookCredentials } from "@/lib/outlook/config";
 import { getMe } from "@/lib/outlook/client";
@@ -144,13 +144,9 @@ export async function GET(req: NextRequest) {
 
   // Signing in again to the same account keeps the choice of writing events there.
   const [before] = await db
-    .select({
-      email: workspaceSettings.outlookAccountEmail,
-      events: workspaceSettings.outlookEvents,
-    })
+    .select({ email: workspaceSettings.outlookAccountEmail })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, wsId));
-  const keepWriting = hasWriterMark(before?.events) && before?.email === accountEmail;
 
   const set: Partial<typeof workspaceSettings.$inferInsert> = {
     outlookEnabled: true,
@@ -165,15 +161,23 @@ export async function GET(req: NextRequest) {
       "interview.scheduled",
       "interview.canceled",
       "interview.rescheduled",
-      ...(keepWriting ? [OUTLOOK_WRITER_MARK] : []),
     ],
     updatedAt: new Date(),
   };
 
   await db
     .insert(workspaceSettings)
-    .values({ organizationId: wsId, ...set })
-    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
+    .values({ organizationId: wsId, ...set, readMemberCalendars: true })
+    .onConflictDoUpdate({
+      target: workspaceSettings.organizationId,
+      set: {
+        ...set,
+        readMemberCalendars: readMemberCalendarsOnConnect(),
+        ...(before && before.email !== accountEmail
+          ? { calendarWriter: sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')` }
+          : {}),
+      },
+    });
   await recordIntegrationSuccess(wsId, "outlook");
   await clearAccountCache(wsId, "outlook");
   await auditIntegration({ organization: { id: wsId }, user: session.user }, "outlook", "connected");

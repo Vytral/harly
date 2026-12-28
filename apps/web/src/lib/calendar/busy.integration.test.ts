@@ -4,6 +4,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import {
   calendarBusyCache,
   db,
+  interviewerAvailability,
+  notifications,
+  workspaceSettings,
   member,
   rateLimitBuckets,
   user,
@@ -56,6 +59,12 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
         to: at(24),
       });
     const calls = (path: RegExp) => fake.requests.filter((r) => path.test(r.path)).length;
+    const refuse = (userId: string) =>
+      db.insert(interviewerAvailability).values({ workspaceId: fx.workspaceId, userId, checkExternal: false });
+    const agreeAgain = (userId: string) =>
+      db.delete(interviewerAvailability).where(eq(interviewerAvailability.userId, userId));
+    const cacheOfWorkspace = () =>
+      db.select().from(calendarBusyCache).where(eq(calendarBusyCache.workspaceId, fx.workspaceId));
     const freeBusyCalls = () => calls(/freeBusy|getSchedule/);
     /** As if the last read happened `hours` ago. */
     const age = async (hours: number) =>
@@ -176,6 +185,58 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
       expect((await read()).get(ana)![0]).toMatchObject({ status: "ok", busy: [{ start: at(1), end: at(2) }] });
       expect(fake.requests.length).toBe(made);
     });
+
+    it.each([null, false])("asks nobody and keeps nothing while the workspace choice is %s", async (reads) => {
+      fake.busy.set(emails[ana]!, [[at(1), at(2)]]);
+      await connectCalendars(fx.workspaceId, {
+        google: provider === "google",
+        outlook: provider === "outlook",
+        reads,
+      });
+      expect((await busyOf([ana]))[0]).toMatchObject({ status: "not_connected", busy: [] });
+      expect(fake.requests).toEqual([]);
+      expect(await cacheOfWorkspace()).toEqual([]);
+    });
+
+    it("never names to the provider someone who refused, among others who did not", async () => {
+      fake.busy.set(emails[ana]!, []);
+      fake.busy.set(emails[bo]!, [[at(1), at(2)]]);
+      await refuse(bo);
+      try {
+        const [first, second] = await busyOf([ana, bo]);
+        expect(first!.status).toBe("ok");
+        expect(second).toMatchObject({ status: "not_connected", busy: [] });
+        expect(freeBusyCalls()).toBeGreaterThan(0);
+        expect(JSON.stringify(fake.requests)).not.toContain(emails[bo]);
+        expect((await cacheOfWorkspace()).map((row) => row.userId)).toEqual([ana]);
+        expect(await db.select().from(notifications).where(eq(notifications.userId, bo))).toEqual([]);
+      } finally {
+        await agreeAgain(bo);
+      }
+    });
+
+    it.each(["the person refuses", "reading is turned off"])(
+      "keeps nothing of a read that was under way when %s",
+      async (change) => {
+        fake.busy.set(emails[ana]!, [[at(1), at(2)]]);
+        fake.state.before = async () => {
+          fake.state.before = null;
+          if (change === "the person refuses") await refuse(ana);
+          else {
+            await db
+              .update(workspaceSettings)
+              .set({ readMemberCalendars: false })
+              .where(eq(workspaceSettings.organizationId, fx.workspaceId));
+          }
+        };
+        try {
+          expect((await busyOf([ana]))[0]!.status).toBe("not_connected");
+          expect(await cacheOfWorkspace()).toEqual([]);
+        } finally {
+          await agreeAgain(ana);
+        }
+      },
+    );
 
     it("names its busy source", async () => {
       expect((await calendarCapabilities(fx.workspaceId)).busySources).toEqual(["harly", provider]);

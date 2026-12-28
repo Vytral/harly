@@ -11998,6 +11998,19 @@
           "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuche es erneut.",
           "encryption": "Der Server hat keinen nutzbaren Verschlüsselungsschlüssel."
         }
+      },
+      "memberCalendars": {
+        "title": "Kalender der Interviewenden beim Anbieten von Terminen prüfen",
+        "what": "Harly liest nur, wann jemand belegt ist (Beginn und Ende), nie Titel oder Teilnehmende. Gefragt wird nach den aktiven Interviewenden mit der E-Mail-Adresse ihres Harly-Kontos, und jede Person kann ablehnen.",
+        "who": {
+          "gcal": "Lesbar: Kolleginnen und Kollegen, deren Frei/Gebucht das verbundene Google-Konto sehen darf.",
+          "outlook": "Lesbar: Personen in deiner Microsoft-Organisation, die Frei/Gebucht freigeben. Ein persönliches Konto liest nur den eigenen Kalender."
+        },
+        "onConnect": "Bei der ersten Kalenderverbindung eines Workspace von Anfang an aktiv.",
+        "turnOn": "Aktivieren",
+        "turnedOn": "Kalender werden jetzt geprüft.",
+        "turnedOff": "Kalender werden nicht mehr geprüft, das Gelesene ist gelöscht.",
+        "failed": "Speichern fehlgeschlagen."
       }
     },
     "search": {
@@ -12299,6 +12312,12 @@
             "account": "Gib deine Frei/Gebucht-Zeiten für das Konto frei, das dein Workspace verbunden hat, oder füge unten einen Kalender-Feed hinzu.",
             "feed": "Öffne unten den Kalender-Feed und teste die Adresse."
           }
+        },
+        "share": {
+          "label": "Harly darf prüfen, wann ich in meinem Google- oder Outlook-Kalender belegt bin",
+          "hint": "Gelesen werden nur Beginn und Ende. Ist dies aus, nutzt Harly beim Anbieten von Terminen an Bewerbende keinen deiner Kalender, auch nicht deinen privaten Kalender-Feed. Wer dich von Hand einplant, wird weiterhin anhand des Feeds gewarnt.",
+          "workspaceOff": "Dein Workspace prüft derzeit keine Kalender über seine Verbindung.",
+          "notShared": "{name} gibt den eigenen Kalender nicht frei."
         }
       },
       "public": {
@@ -12468,7 +12487,8 @@
           "harly_only_not_connected": "kein Kalender geprüft: Die Person kann im eigenen Konto einen Kalender-Feed hinzufügen",
           "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
           "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
-        }
+        },
+        "calendarNotShared": "gibt den Kalender nicht frei"
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",

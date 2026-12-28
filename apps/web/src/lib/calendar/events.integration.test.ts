@@ -103,7 +103,10 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
 
     it("makes one event however often it is asked, two workers at once included", async () => {
       const row = await interview();
+      // Slow answers, so both workers really are under way at once.
+      fake.state.before = () => new Promise((resolve) => setTimeout(resolve, 150));
       const results = await Promise.all([upsert(row.id), upsert(row.id)]);
+      fake.state.before = null;
       expect(results.map((r) => r.ok)).toEqual([true, true]);
       await upsert(row.id);
       expect(events.size).toBe(1);
@@ -239,6 +242,51 @@ describe.skipIf(!runPipelineIntegration)("calendar port, Outlook only", () => {
         ref: { provider: "outlook_calendar", eventId: "AAMk-gone" },
       }),
     ).toEqual({ ok: true });
+  });
+
+  it("takes the event Graph says it already has", async () => {
+    const row = await interview();
+    fake.state.conflictNextCreate = true;
+    expect((await upsert(row.id)).ok).toBe(true);
+    expect([...fake.outlook.keys()]).toEqual([
+      (await db.select().from(interviews).where(eq(interviews.id, row.id)))[0]!.outlookEventId,
+    ]);
+  });
+
+  it("removes a guest list that became empty", async () => {
+    const row = await interview();
+    const change = (attendees: string[]) =>
+      upsertCalendarEvent({
+        workspaceId: fx.workspaceId,
+        interviewId: row.id,
+        title: "Technical interview",
+        start,
+        durationMins: 60,
+        timeZone: "UTC",
+        attendees,
+      });
+    await change(["someone@example.test"]);
+    await change([]);
+    expect([...fake.outlook.values()][0]!.body.attendees).toEqual([]);
+  });
+
+  it("looks for an event whose answer was lost before calling it cancelled", async () => {
+    const row = await interview();
+    fake.state.loseNextCreate = true;
+    expect((await upsert(row.id)).ok).toBe(false);
+    expect(fake.outlook.size).toBe(1);
+    const cancel = () =>
+      cancelCalendarEvent({
+        workspaceId: fx.workspaceId,
+        interviewId: row.id,
+        ref: { provider: "outlook_calendar", eventId: "" },
+      });
+    fake.state.failLookups = true;
+    expect((await cancel()).ok).toBe(false);
+    expect(fake.outlook.size).toBe(1);
+    fake.state.failLookups = false;
+    expect(await cancel()).toEqual({ ok: true });
+    expect(fake.outlook.size).toBe(0);
   });
 
   it("never starts an online meeting and sends the message as plain text", async () => {

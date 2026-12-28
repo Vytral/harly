@@ -11998,6 +11998,19 @@
           "save_failed": "Não foi possível salvar a chave do OpenRouter. Tente novamente.",
           "encryption": "O servidor não tem uma chave de criptografia utilizável."
         }
+      },
+      "memberCalendars": {
+        "title": "Consultar as agendas dos entrevistadores ao oferecer horários",
+        "what": "O Harly lê apenas quando alguém está ocupado (início e fim), nunca títulos ou participantes. A consulta é sobre os entrevistadores ativos, pelo e-mail da conta deles no Harly, e cada um pode recusar.",
+        "who": {
+          "gcal": "Legíveis: colegas cuja disponibilidade a conta do Google conectada pode ver.",
+          "outlook": "Legíveis: colegas da sua organização na Microsoft que compartilham a disponibilidade. Uma conta pessoal lê apenas a própria agenda."
+        },
+        "onConnect": "Ativado desde o início na primeira conexão de agenda de um espaço de trabalho.",
+        "turnOn": "Ativar",
+        "turnedOn": "As agendas agora são consultadas.",
+        "turnedOff": "As agendas não são mais consultadas e o que foi lido foi apagado.",
+        "failed": "Não foi possível salvar."
       }
     },
     "search": {
@@ -12299,6 +12312,12 @@
             "account": "Compartilhe sua disponibilidade com a conta conectada ao seu espaço de trabalho ou adicione um feed de agenda abaixo.",
             "feed": "Abra o feed de agenda abaixo e teste o endereço."
           }
+        },
+        "share": {
+          "label": "Permitir que o Harly verifique quando estou ocupado na minha agenda do Google ou do Outlook",
+          "hint": "Apenas início e fim são lidos. Desativado, o Harly não usa nenhuma agenda sua ao oferecer horários a candidatos, nem o seu feed de agenda privado. Colegas que agendam você manualmente continuam sendo avisados pelo feed.",
+          "workspaceOff": "Seu espaço de trabalho não está consultando agendas pela conexão no momento.",
+          "notShared": "{name} não compartilha a própria agenda."
         }
       },
       "public": {
@@ -12468,7 +12487,8 @@
           "harly_only_not_connected": "nenhuma agenda consultada: peça que a pessoa adicione um feed de agenda na conta dela",
           "harly_only_unreadable": "agenda ilegível: peça que a pessoa compartilhe a disponibilidade com a conta conectada ou adicione um feed de agenda",
           "held_back": "nenhum horário até que a agenda possa ser lida novamente"
-        }
+        },
+        "calendarNotShared": "não compartilha a agenda"
       },
       "dialog": {
         "tabsLabel": "Como agendar",

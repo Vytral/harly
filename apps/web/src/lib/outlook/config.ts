@@ -19,8 +19,6 @@ import { isWebhookEvent, type WebhookEvent } from "@/server/webhooks/events";
 
 import { withProviderRefreshLock } from "@/server/provider-refresh-lock";
 
-import { hasWriterMark } from "@/lib/calendar/writer";
-
 import {
   persistOutlookTokens,
   requestOutlookRefresh,
@@ -82,6 +80,7 @@ export async function getWorkspaceOutlookStatus(
       outlookClientSecretCiphertext: workspaceSettings.outlookClientSecretCiphertext,
       outlookCalendarId: workspaceSettings.outlookCalendarId,
       outlookEvents: workspaceSettings.outlookEvents,
+      calendarWriter: workspaceSettings.calendarWriter,
     })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
@@ -101,7 +100,7 @@ export async function getWorkspaceOutlookStatus(
     hasCredentials: hasDbCredentials || hasEnvCredentials,
     calendarId: row?.outlookCalendarId ?? null,
     events: toEvents(row?.outlookEvents),
-    writesCalendar: hasWriterMark(row?.outlookEvents),
+    writesCalendar: row?.calendarWriter === "outlook_calendar",
     encryptionReady: isEncryptionConfigured(),
   };
 }

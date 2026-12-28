@@ -121,7 +121,11 @@ export function FreeTimes({
             {data.people.map((person) => {
               const notes = [
                 person.reason ? reasons(person.reason) : null,
-                person.calendar ? invitations(`calendarUse.${person.calendar}`) : null,
+                person.notShared
+                  ? invitations("calendarNotShared")
+                  : person.calendar
+                    ? invitations(`calendarUse.${person.calendar}`)
+                    : null,
                 person.usingDefaultHours ? invitations("defaultHours") : null,
               ].filter(Boolean);
               return notes.length ? (

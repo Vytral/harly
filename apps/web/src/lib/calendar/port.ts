@@ -158,7 +158,8 @@ export async function upsertCalendarEvent(input: {
         start: input.start,
         durationMins: input.durationMins,
         location: input.location,
-        attendees: attendees.length > 0 ? attendees : undefined,
+        // Sent even when empty: leaving it out would keep whoever was there.
+        attendees,
       },
     });
     if (!result.ok) return result;
@@ -270,7 +271,7 @@ export async function calendarCapabilities(workspaceId: string): Promise<{
     busySources: [
       "harly",
       ...(google ? (["google"] as const) : []),
-      ...(accounts.outlook ? (["outlook"] as const) : []),
+      ...(accounts.outlook && accounts.readMembers ? (["outlook"] as const) : []),
       ...(feed ? (["ics_feed"] as const) : []),
     ],
   };

@@ -155,6 +155,26 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
       expect((await syncs(interview.id))[0]!.status).toBe("synced");
     });
 
+    it("leaves no event behind when the answer to its create was lost", async () => {
+      if (provider !== "outlook") return;
+      fake.state.loseNextCreate = true;
+      const interview = await schedule(soon());
+      expect((await stored(interview.id)).outlookEventId).toBeNull();
+      expect(fake.outlook.size).toBe(1);
+      fake.state.failLookups = true;
+      await closeInterview(
+        { workspaceId: fx.workspaceId, actorUserId: fx.userId, via: "dashboard" },
+        interview.id,
+        "canceled",
+      );
+      const [row] = (await syncs(interview.id)).filter((sync) => sync.provider === "outlook_calendar");
+      expect(row).toMatchObject({ operation: "cancel", status: "failed" });
+      expect(fake.outlook.size).toBe(1);
+      fake.state.failLookups = false;
+      await retryInterviewSyncForWorkspace({ workspaceId: fx.workspaceId, syncId: row!.id });
+      expect(fake.outlook.size).toBe(0);
+    });
+
     it("keeps the event, as it is, while the candidate has not been told of a rejection", async () => {
       const { applicationId, candidateId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
       const interview = await schedule(new Date(soon().getTime() + 48 * HOUR), applicationId, candidateId);

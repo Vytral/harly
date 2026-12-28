@@ -11998,6 +11998,19 @@
           "save_failed": "De OpenRouter-sleutel kon niet worden opgeslagen. Probeer het opnieuw.",
           "encryption": "De server heeft geen bruikbare versleutelingssleutel."
         }
+      },
+      "memberCalendars": {
+        "title": "Agenda’s van interviewers controleren bij het aanbieden van tijden",
+        "what": "Harly leest alleen wanneer iemand bezet is (begin en einde), nooit titels of deelnemers. Er wordt gevraagd naar de actieve interviewers, met het e-mailadres van hun Harly-account, en ieder kan weigeren.",
+        "who": {
+          "gcal": "Leesbaar: collega’s van wie het gekoppelde Google-account de beschikbaarheid mag zien.",
+          "outlook": "Leesbaar: collega’s in je Microsoft-organisatie die hun beschikbaarheid delen. Een persoonlijk account leest alleen de eigen agenda."
+        },
+        "onConnect": "Staat vanaf het begin aan bij de eerste agendakoppeling van een werkruimte.",
+        "turnOn": "Aanzetten",
+        "turnedOn": "Agenda’s worden nu gecontroleerd.",
+        "turnedOff": "Agenda’s worden niet meer gecontroleerd en het gelezene is verwijderd.",
+        "failed": "Opslaan is niet gelukt."
       }
     },
     "search": {
@@ -12299,6 +12312,12 @@
             "account": "Deel je beschikbaarheid met het account dat je werkruimte heeft gekoppeld, of voeg hieronder een agendafeed toe.",
             "feed": "Open hieronder de agendafeed en test het adres."
           }
+        },
+        "share": {
+          "label": "Harly mag controleren wanneer ik bezet ben in mijn Google- of Outlook-agenda",
+          "hint": "Alleen begin en einde worden gelezen. Staat dit uit, dan gebruikt Harly geen enkele agenda van je bij het aanbieden van tijden aan kandidaten, ook je privé-agendafeed niet. Collega’s die je handmatig inplannen, worden nog wel op basis van de feed gewaarschuwd.",
+          "workspaceOff": "Je werkruimte controleert op dit moment geen agenda’s via de koppeling.",
+          "notShared": "{name} deelt de eigen agenda niet."
         }
       },
       "public": {
@@ -12468,7 +12487,8 @@
           "harly_only_not_connected": "geen agenda gecontroleerd: vraag om een agendafeed toe te voegen in het eigen account",
           "harly_only_unreadable": "agenda niet leesbaar: vraag om de beschikbaarheid te delen met het gekoppelde account of een agendafeed toe te voegen",
           "held_back": "geen tijden tot de agenda weer kan worden gelezen"
-        }
+        },
+        "calendarNotShared": "deelt de agenda niet"
       },
       "dialog": {
         "tabsLabel": "Manier van plannen",

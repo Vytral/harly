@@ -52,6 +52,12 @@ export function fakeCalendars() {
     fail: null as null | { status: number; retryAfter?: string; code?: string },
     /** The next create is stored, then its answer is lost. */
     loseNextCreate: false,
+    /** The next create is stored and answered with a conflict. */
+    conflictNextCreate: false,
+    /** Looking for an event by its tag fails. */
+    failLookups: false,
+    /** Runs before a call is answered, for what changes while it is under way. */
+    before: null as null | (() => Promise<void>),
     accountKind: "work" as "work" | "personal",
   };
   let next = 0;
@@ -150,6 +156,7 @@ export function fakeCalendars() {
     }
     const collection = /^\/me(?:\/calendars\/[^/]+)?\/events$/.test(path);
     if (collection && method === "GET") {
+      if (state.failLookups) return json({ error: { code: "ServiceUnavailable" } }, 503);
       const wanted = /ep\/value eq '([^']+)'/.exec(url.searchParams.get("$filter") ?? "")?.[1];
       return json({ value: [...outlook.values()].filter((e) => e.interviewId === wanted).map(graphEvent) });
     }
@@ -165,6 +172,10 @@ export function fakeCalendars() {
         interviewId: body.singleValueExtendedProperties?.[0]?.value,
       };
       outlook.set(event.id, event);
+      if (state.conflictNextCreate) {
+        state.conflictNextCreate = false;
+        return json({ error: { code: "ErrorDuplicateTransactionId" } }, 409);
+      }
       if (state.loseNextCreate) {
         state.loseNextCreate = false;
         throw new TypeError("fetch failed");
@@ -194,6 +205,7 @@ export function fakeCalendars() {
     const path = url.pathname.replace("/calendar/v3", "").replace("/v1.0", "");
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     requests.push({ provider, method, path, body });
+    await state.before?.();
     if (state.fail) {
       const { status, retryAfter, code } = state.fail;
       return json(
@@ -228,6 +240,9 @@ export function fakeCalendars() {
       requests.length = 0;
       state.fail = null;
       state.loseNextCreate = false;
+      state.conflictNextCreate = false;
+      state.failLookups = false;
+      state.before = null;
       state.accountKind = "work";
     },
   };
@@ -236,7 +251,14 @@ export function fakeCalendars() {
 /** Connect fake accounts to a workspace; what is left out is disconnected. */
 export async function connectCalendars(
   workspaceId: string,
-  options: { google?: boolean; outlook?: boolean; writeOutlook?: boolean; accountEmail?: string },
+  options: {
+    google?: boolean;
+    outlook?: boolean;
+    writeOutlook?: boolean;
+    accountEmail?: string;
+    /** The workspace's choice; on unless given. */
+    reads?: boolean | null;
+  },
 ): Promise<void> {
   const secret = (value: string) => encryptSecret(value);
   const token = secret("refresh-token");
@@ -257,7 +279,9 @@ export async function connectCalendars(
     outlookRefreshTokenCiphertext: options.outlook ? token.ciphertext : null,
     outlookRefreshTokenIv: options.outlook ? token.iv : null,
     outlookRefreshTokenTag: options.outlook ? token.tag : null,
-    outlookEvents: options.writeOutlook ? ["calendar:write"] : [],
+    outlookEvents: [],
+    calendarWriter: options.writeOutlook ? ("outlook_calendar" as const) : null,
+    readMemberCalendars: options.reads === undefined ? true : options.reads,
   };
   await db
     .insert(workspaceSettings)

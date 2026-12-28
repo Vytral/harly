@@ -319,7 +319,11 @@ export function InviteForm({
                 {preview.people.map((person) => {
                   const notes = [
                     person.reason ? t(`reasons.${person.reason}`) : null,
-                    person.calendar ? t(`calendarUse.${person.calendar}`) : null,
+                    person.notShared
+                      ? t("calendarNotShared")
+                      : person.calendar
+                        ? t(`calendarUse.${person.calendar}`)
+                        : null,
                     person.usingDefaultHours ? t("defaultHours") : null,
                   ].filter(Boolean);
                   return notes.length ? (

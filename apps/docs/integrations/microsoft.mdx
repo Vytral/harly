@@ -38,9 +38,9 @@ raw token to the browser.
    written to Outlook, the calendar event.
 
 <Warning>
-  Outlook events and free/busy have been tested against a simulation of
-  Microsoft Graph only, **not against a real Microsoft 365 or Outlook.com
-  tenant**. Schedule, move and cancel a test interview before relying on them,
+  **Beta, not checked against a real tenant.** Outlook events and free/busy have
+  been tested against a simulation of Microsoft Graph only, not against a real
+  Microsoft 365 or Outlook.com tenant. Schedule, move and cancel a test interview before relying on them,
   and report what differs.
 </Warning>
 
@@ -76,7 +76,11 @@ retries. Harly honors the wait Microsoft asks for when it throttles.
 
 ## Interviewers' busy time
 
-With the permissions above (no new consent), Harly reads the free/busy of each
+This is off until somebody turns on **Check interviewers' calendars when
+offering times** in the Outlook or Google Calendar settings. See
+[turning it on](/product/interviews-and-scheduling#turning-it-on).
+
+With the permissions above (no new consent), Harly then reads the free/busy of each
 interviewer by the email address of their Harly account, for self-booking,
 rescheduling, previews and manual scheduling. Only start and end times are kept.
 Busy, tentative and out of office block a time; free and working elsewhere do

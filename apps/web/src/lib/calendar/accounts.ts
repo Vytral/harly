@@ -1,9 +1,16 @@
 import "server-only";
 
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
-import { calendarBusyCache, db, member, user } from "@harly/db";
+import {
+  calendarBusyCache,
+  db,
+  interviewerAvailability,
+  member,
+  user,
+  workspaceSettings,
+} from "@harly/db";
 
 import { safeErrorFields } from "@/features/integrations/health/model";
 import {
@@ -28,7 +35,8 @@ import type { Busy } from "./ics";
 import { connectedAccounts } from "./writer";
 
 /**
- * Members' busy time read through the workspace's own Google or Microsoft
+ * Members' busy time, only where the workspace turned it on and the member did
+ * not refuse, read through the workspace's own Google or Microsoft
  * connection, asked with their account address. Only start and end are kept.
  * What the connection may not read is `unreadable`, never free.
  */
@@ -207,11 +215,11 @@ async function record(input: {
   startedAt: Date;
   range: Range;
   outcome: { busy: Busy[] } | { problem: Problem };
-}): Promise<void> {
+}): Promise<boolean> {
   const { workspaceId, userId, provider, startedAt, range, outcome } = input;
   const ok = "busy" in outcome;
   // A range away from now would push the cached one out.
-  if (ok && !covers(range, cachedRange(startedAt))) return;
+  if (ok && !covers(range, cachedRange(startedAt))) return true;
   const read = ok
     ? {
         rangeStart: range.from,
@@ -224,7 +232,28 @@ async function record(input: {
         lastErrorCode: null,
       }
     : { lastErrorCode: outcome.problem };
-  await db
+  // A read that was under way while somebody refused, or the workspace turned
+  // reading off, leaves nothing behind: both locks are the ones those saves take.
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`availability:${workspaceId}:${userId}`}, 0))`,
+    );
+    const [settings] = await tx
+      .select({ reads: workspaceSettings.readMemberCalendars })
+      .from(workspaceSettings)
+      .where(eq(workspaceSettings.organizationId, workspaceId))
+      .for("share");
+    const [own] = await tx
+      .select({ shares: interviewerAvailability.checkExternal })
+      .from(interviewerAvailability)
+      .where(
+        and(
+          eq(interviewerAvailability.workspaceId, workspaceId),
+          eq(interviewerAvailability.userId, userId),
+        ),
+      );
+    if (settings?.reads !== true || own?.shares === false) return false;
+    await tx
     .insert(calendarBusyCache)
     .values({
       workspaceId,
@@ -240,6 +269,8 @@ async function record(input: {
       set: { ...read, fetchedAt: startedAt },
       setWhere: lte(calendarBusyCache.fetchedAt, startedAt),
     });
+    return true;
+  });
 }
 
 /** Once per outage, and only when it is this person's calendar that stopped. */
@@ -279,11 +310,11 @@ async function refresh(input: {
   if (!pending) {
     pending = (async () => {
       const answers = await ask(workspaceId, provider, people, wanted);
-      await Promise.all(
-        [...answers].map(([userId, outcome]) =>
-          record({ workspaceId, userId, provider, startedAt: now, range: wanted, outcome }),
-        ),
-      );
+      for (const [userId, outcome] of [...answers]) {
+        const kept = await record({ workspaceId, userId, provider, startedAt: now, range: wanted, outcome });
+        // Refused while it was being read: neither used nor announced.
+        if (!kept) answers.delete(userId);
+      }
       return answers;
     })().finally(() => running.delete(key));
     running.set(key, pending);
@@ -328,6 +359,7 @@ export async function readAccountCalendars(input: {
   if (isDemoMode() || userIds.length === 0) return result;
   const database = input.cached ?? db;
   const accounts = await connectedAccounts(database, workspaceId);
+  if (!accounts.readMembers) return result;
   const providers: AccountProvider[] = [
     ...(accounts.google ? (["google"] as const) : []),
     ...(accounts.outlook ? (["outlook"] as const) : []),
@@ -338,11 +370,20 @@ export async function readAccountCalendars(input: {
     .select({ userId: member.userId, email: user.email })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
+    .leftJoin(
+      interviewerAvailability,
+      and(
+        eq(interviewerAvailability.workspaceId, member.organizationId),
+        eq(interviewerAvailability.userId, member.userId),
+      ),
+    )
     .where(
       and(
         eq(member.organizationId, workspaceId),
         eq(member.status, "active"),
         inArray(member.userId, userIds),
+        // Whoever refused is not named to a provider, cached or told anything.
+        or(isNull(interviewerAvailability.checkExternal), eq(interviewerAvailability.checkExternal, true)),
       ),
     );
   if (people.length === 0) return result;

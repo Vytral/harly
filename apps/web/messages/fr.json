@@ -11998,6 +11998,19 @@
           "save_failed": "Impossible d'enregistrer la clé OpenRouter. Veuillez réessayer.",
           "encryption": "Le serveur n'a pas de clé de chiffrement utilisable."
         }
+      },
+      "memberCalendars": {
+        "title": "Consulter les agendas des intervieweurs pour proposer des créneaux",
+        "what": "Harly lit uniquement quand une personne est occupée (début et fin), jamais les titres ni les participants. La demande porte sur les intervieweurs actifs, avec l’adresse e-mail de leur compte Harly, et chacun peut refuser.",
+        "who": {
+          "gcal": "Lisibles : les collègues dont le compte Google connecté peut voir les disponibilités.",
+          "outlook": "Lisibles : les membres de votre organisation Microsoft qui partagent leurs disponibilités. Un compte personnel ne lit que son propre agenda."
+        },
+        "onConnect": "Activé d’emblée à la première connexion d’agenda d’un espace de travail.",
+        "turnOn": "Activer",
+        "turnedOn": "Les agendas sont désormais consultés.",
+        "turnedOff": "Les agendas ne sont plus consultés et ce qui a été lu est supprimé.",
+        "failed": "Enregistrement impossible."
       }
     },
     "search": {
@@ -12299,6 +12312,12 @@
             "account": "Partagez vos disponibilités avec le compte connecté à votre espace de travail, ou ajoutez un flux d’agenda ci-dessous.",
             "feed": "Ouvrez le flux d’agenda ci-dessous et testez l’adresse."
           }
+        },
+        "share": {
+          "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
+          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
+          "notShared": "{name} ne partage pas son agenda."
         }
       },
       "public": {
@@ -12468,7 +12487,8 @@
           "harly_only_not_connected": "aucun agenda consulté : demandez à la personne d’ajouter un flux d’agenda dans son compte",
           "harly_only_unreadable": "agenda illisible : demandez à la personne de partager ses disponibilités avec le compte connecté ou d’ajouter un flux d’agenda",
           "held_back": "aucun créneau tant que l’agenda reste illisible"
-        }
+        },
+        "calendarNotShared": "ne partage pas son agenda"
       },
       "dialog": {
         "tabsLabel": "Mode de planification",

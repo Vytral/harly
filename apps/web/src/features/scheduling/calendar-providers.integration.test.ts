@@ -6,6 +6,7 @@ import {
   db,
   interviewInvitations,
   interviews,
+  workspaceSettings,
   rateLimitBuckets,
   user,
 } from "@harly/db";
@@ -52,7 +53,7 @@ import { createInterview } from "@/features/interviews/lifecycle";
 import { clearAccountCache } from "@/lib/calendar/accounts";
 import { checkAvailability } from "@/lib/gcal/availability";
 
-import { getAvailability, loadSlotPeople } from "./availability";
+import { getAvailability, loadSlotPeople, saveAvailability } from "./availability";
 import { bookInvitation } from "./booking";
 import { createInvitation, previewSlots } from "./invitations";
 import { invitationToken } from "./token";
@@ -164,6 +165,42 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
           timeZone: "UTC",
         }),
       ).toEqual({ status: "taken" });
+    });
+
+    it.each([null, false])("offers exactly what it did before while the choice is %s", async (reads) => {
+      const before = await preview();
+      fake.busy.set(anaEmail, [block(new Date(before.slots[0]!))]);
+      await db
+        .update(workspaceSettings)
+        .set({ readMemberCalendars: reads })
+        .where(eq(workspaceSettings.organizationId, fx.workspaceId));
+      await freshCache();
+      const calls = fake.requests.length;
+      expect((await preview()).slots).toEqual(before.slots);
+      expect(fake.requests.length).toBe(calls);
+      expect((await getAvailability(ctx(), ana)).workspaceReads).toBe(false);
+    });
+
+    it("lets each member refuse, and nobody do it for them", async () => {
+      const mine = { workspaceId: fx.workspaceId, actorUserId: ana };
+      const at = soon();
+      fake.busy.set(anaEmail, [block(at)]);
+      await checkAvailability({ timeMin: at, timeMax: new Date(at.getTime() + HOUR), interviewerId: ana });
+      const cached = () => db.select().from(calendarBusyCache).where(eq(calendarBusyCache.userId, ana));
+      expect(await cached()).toHaveLength(1);
+      const save = async (who: typeof mine, checkExternal: boolean) => {
+        const view = await getAvailability(who, ana);
+        return saveAvailability(who, ana, { ...view.stored, version: view.version, checkExternal });
+      };
+      // A manager's save leaves the choice alone.
+      expect((await save(ctx(), false)).stored.checkExternal).toBe(true);
+      expect((await save(mine, false)).stored.checkExternal).toBe(false);
+      expect(await cached()).toEqual([]);
+      const calls = fake.requests.length;
+      expect((await preview()).people[0]).toMatchObject({ notShared: true });
+      expect(fake.requests.length).toBe(calls);
+      expect((await getAvailability(ctx(), ana)).stored.checkExternal).toBe(false);
+      await save(mine, true);
     });
 
     it("sees what was put on the calendar after the page was opened, at booking", async () => {

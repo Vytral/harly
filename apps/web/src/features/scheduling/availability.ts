@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import {
+  calendarBusyCache,
   db,
   interviewerAvailability,
   interviewerAvailabilityExceptions,
@@ -21,6 +22,7 @@ import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 import { logAuditEvent } from "@/lib/audit-log";
 import { combineCalendars, readCalendars, relevantSources } from "@/lib/calendar/busy";
 import { withoutInterval } from "@/lib/calendar/intervals";
+import { connectedAccounts } from "@/lib/calendar/writer";
 
 import {
   availabilityInputSchema,
@@ -116,7 +118,7 @@ export type LoadedSlotPeople = {
   /** Requested people who are not active members are absent. */
   people: Map<string, SlotPerson>;
   /** For staff only: "using default hours". */
-  sources: Map<string, { hours: HoursSource; timeZone: TimeZoneSource }>;
+  sources: Map<string, { hours: HoursSource; timeZone: TimeZoneSource; notShared?: true }>;
 };
 
 /**
@@ -328,7 +330,11 @@ export async function loadSlotPeople(input: {
       maxPerDay: row.maxPerDay ?? DEFAULT_MAX_PER_DAY,
       maxPerWeek: row.maxPerWeek,
     });
-    result.sources.set(row.userId, { hours: hours.source, timeZone: zone.source });
+    result.sources.set(row.userId, {
+      hours: hours.source,
+      timeZone: zone.source,
+      ...(row.checkExternal === false ? { notShared: true as const } : {}),
+    });
   }
   return result;
 }
@@ -370,6 +376,7 @@ async function readStored(database: Database, workspaceId: string, userId: strin
       weekly: interviewerAvailability.weekly,
       maxPerDay: interviewerAvailability.maxPerDay,
       maxPerWeek: interviewerAvailability.maxPerWeek,
+      checkExternal: interviewerAvailability.checkExternal,
     })
     .from(interviewerAvailability)
     .where(
@@ -409,6 +416,7 @@ async function readStored(database: Database, workspaceId: string, userId: strin
     maxPerDay: row?.maxPerDay ?? null,
     maxPerWeek: row?.maxPerWeek ?? null,
     exceptions,
+    checkExternal: row?.checkExternal ?? true,
   };
 }
 
@@ -498,7 +506,8 @@ export async function getAvailability(
 ): Promise<AvailabilityView> {
   await authorize(ctx, userId);
   const person = await activeMember(db, ctx.workspaceId, userId);
-  const [stored, [settings], { preview, calendars }] = await Promise.all([
+  const [accounts, stored, [settings], { preview, calendars }] = await Promise.all([
+    connectedAccounts(db, ctx.workspaceId),
     readStored(db, ctx.workspaceId, userId, now),
     db
       .select({
@@ -523,6 +532,7 @@ export async function getAvailability(
     inheritedHours: hours(null),
     inheritedZone: zone(null),
     calendars,
+    workspaceReads: accounts.readMembers && (accounts.google || accounts.outlook !== null),
     preview,
   };
 }
@@ -541,7 +551,10 @@ export async function saveAvailability(
   await authorize(ctx, userId);
   const parsed = availabilityInputSchema.safeParse(input);
   if (!parsed.success) throw new AvailabilityError("invalid");
-  const { version, exceptions, ...values } = parsed.data;
+  const { version, exceptions, checkExternal, ...hours } = parsed.data;
+  // Nobody refuses or agrees for somebody else.
+  const values =
+    userId === ctx.actorUserId && checkExternal !== undefined ? { ...hours, checkExternal } : hours;
   const { workspaceId } = ctx;
 
   await db.transaction(async (tx) => {
@@ -558,6 +571,17 @@ export async function saveAvailability(
         target: [interviewerAvailability.workspaceId, interviewerAvailability.userId],
         set: { ...values, updatedAt: new Date() },
       });
+    if ("checkExternal" in values && values.checkExternal === false) {
+      await tx
+        .delete(calendarBusyCache)
+        .where(
+          and(
+            eq(calendarBusyCache.workspaceId, workspaceId),
+            eq(calendarBusyCache.userId, userId),
+            inArray(calendarBusyCache.provider, ["google", "outlook"]),
+          ),
+        );
+    }
     // Past time off goes too: nothing reads it and its notes are personal.
     await tx
       .delete(interviewerAvailabilityExceptions)

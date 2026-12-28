@@ -131,6 +131,8 @@ export const availabilityInputSchema = z.strictObject({
   maxPerDay: z.number().int().min(1).max(20).nullable(),
   maxPerWeek: z.number().int().min(1).max(100).nullable(),
   exceptions: z.array(exceptionSchema).max(MAX_EXCEPTIONS),
+  /** Only the person themselves can change it; left out, it stays. */
+  checkExternal: z.boolean().optional(),
 });
 export type AvailabilityInput = z.input<typeof availabilityInputSchema>;
 
@@ -192,14 +194,17 @@ export type AvailabilityView = {
     maxPerDay: number | null;
     maxPerWeek: number | null;
     exceptions: StoredException[];
+    /** Whether they let the workspace connection read their calendar. */
+    checkExternal: boolean;
   };
+  /** The workspace reads members' calendars through a connection right now. */
+  workspaceReads: boolean;
   /** In force now. */
   hours: { weekly: WeeklyAvailability; source: HoursSource };
   zone: { timeZone: string; source: TimeZoneSource };
   /** What applies without their own hours and time zone. */
   inheritedHours: { weekly: WeeklyAvailability; source: HoursSource };
   inheritedZone: { timeZone: string; source: TimeZoneSource };
-  /** The member's own calendar, as far as the last read of it says. */
   /** What is read of their calendars; empty: nothing is checked. */
   calendars: { source: "google" | "outlook" | "ics_feed"; status: "ok" | "stale" | "unreadable" }[];
   /** Bookable spans for the preview interview, from what is saved. ISO instants. */

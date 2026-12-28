@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -55,8 +56,10 @@ export function OutlookConnectPanel({
   health,
   accountKind,
   googleConnected,
+  readMembers,
 }: {
   accountKind: "work" | "personal" | "unknown" | null;
+  readMembers: boolean | null;
   /** Google Calendar is connected too: only one of them is written to. */
   googleConnected: boolean;
   health?: IntegrationHealthView;
@@ -199,6 +202,10 @@ export function OutlookConnectPanel({
             </StatCell>
           </div>
         </Card>
+      ) : null}
+
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="outlook" canEdit={canEdit} />
       ) : null}
 
       {canEdit ? (

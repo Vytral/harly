@@ -41,7 +41,7 @@ import {
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
-import { outlookIsWriter } from "@/lib/calendar/writer";
+import { memberCalendarsChoice, outlookIsWriter } from "@/lib/calendar/writer";
 import { getWorkspaceGCalStatus } from "@/lib/gcal/config";
 import { outlookAccountKind } from "@/lib/outlook/account";
 import { getWorkspaceJitsiStatus } from "@/lib/jitsi/config";
@@ -244,13 +244,15 @@ async function renderPanel(
       );
     }
     case "google-calendar": {
-      const [status, outlookWrites] = await Promise.all([
+      const [status, outlookWrites, readMembers] = await Promise.all([
         getWorkspaceGCalStatus(ctx.organizationId),
         outlookIsWriter(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
       ]);
       return (
         <GCalConnectPanel
           outlookWrites={outlookWrites}
+          readMembers={readMembers}
           health={ctx.health}
           status={status}
           canEdit={ctx.canEdit}
@@ -326,14 +328,16 @@ async function renderPanel(
     }
     case "outlook":
     case "outlook-calendar": {
-      const [status, google, accountKind] = await Promise.all([
+      const [status, google, accountKind, readMembers] = await Promise.all([
         getWorkspaceOutlookStatus(ctx.organizationId),
         getWorkspaceGCalStatus(ctx.organizationId),
         outlookAccountKind(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
       ]);
       return (
         <OutlookConnectPanel
           accountKind={accountKind}
+          readMembers={readMembers}
           googleConnected={google.enabled && google.hasRefreshToken}
           health={ctx.health}
           status={status}

@@ -12129,6 +12129,19 @@
           "save_failed": "The OpenRouter key could not be saved. Please try again.",
           "encryption": "The server has no usable encryption key."
         }
+      },
+      "memberCalendars": {
+        "title": "Check interviewers' calendars when offering times",
+        "what": "Harly reads only when someone is busy (start and end), never titles or attendees. It asks about the active interviewers, by the email address of their Harly account, and each of them can refuse.",
+        "who": {
+          "gcal": "Readable: colleagues whose free/busy the connected Google account may see.",
+          "outlook": "Readable: colleagues in your Microsoft organization who share free/busy. A personal account reads only its own calendar."
+        },
+        "onConnect": "On from the start for a workspace's first calendar connection.",
+        "turnOn": "Turn on",
+        "turnedOn": "Calendars are now checked.",
+        "turnedOff": "Calendars are no longer checked, and what was read is deleted.",
+        "failed": "Could not save."
       }
     },
     "search": {
@@ -12299,6 +12312,12 @@
             "account": "Share your free/busy with the account your workspace connected, or add a private calendar feed below.",
             "feed": "Open the calendar feed below and test the address."
           }
+        },
+        "share": {
+          "label": "Let Harly check when I am busy in my Google or Outlook calendar",
+          "hint": "Only start and end times are read. Turned off, Harly uses no calendar of yours when offering times to candidates, your private calendar feed included. Colleagues scheduling you by hand are still warned from your feed.",
+          "workspaceOff": "Your workspace is not checking calendars through its connection at the moment.",
+          "notShared": "{name} does not share their calendar."
         }
       },
       "public": {
@@ -12468,7 +12487,8 @@
           "harly_only_not_connected": "no calendar checked: ask them to add a calendar feed in their account",
           "harly_only_unreadable": "calendar not readable: ask them to share free/busy with the connected account or add a calendar feed",
           "held_back": "no times offered until the calendar can be read again"
-        }
+        },
+        "calendarNotShared": "does not share their calendar"
       },
       "dialog": {
         "tabsLabel": "How to schedule",

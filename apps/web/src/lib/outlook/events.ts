@@ -170,7 +170,9 @@ export function upsertInterviewOutlookEvent(input: {
 
 /**
  * Remove the event. Waits for a create in flight and removes what it made.
- * `eventId` covers an interview row that is already gone.
+ * `eventId` covers an interview row that is already gone. With no id at all the
+ * tagged event is looked for: a create whose answer was lost may have left one,
+ * with the candidate invited. Not being able to look is a failure to retry.
  */
 export function cancelInterviewOutlookEvent(input: {
   workspaceId: string;
@@ -181,7 +183,10 @@ export function cancelInterviewOutlookEvent(input: {
   return connected(workspaceId, (config) =>
     withInterviewLock(interviewId, async (tx): Promise<OutlookResult> => {
       const row = await current(tx, workspaceId, interviewId);
-      const eventId = row?.eventId ?? input.eventId;
+      const eventId =
+        row?.eventId ??
+        input.eventId ??
+        (await findInterviewEvent(config.accessToken, config.calendarId, interviewId))?.id;
       if (!eventId) return { ok: true, eventId: null };
       await deleteCalendarEvent(config.accessToken, eventId);
       await store(tx, workspaceId, interviewId, null);

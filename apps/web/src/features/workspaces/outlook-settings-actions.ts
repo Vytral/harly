@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db, workspaceSettings } from "@harly/db";
 
@@ -10,7 +10,6 @@ import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { clearAccountCache } from "@/lib/calendar/accounts";
-import { OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import {
   getWorkspaceOutlookConfig,
@@ -140,9 +139,13 @@ export async function saveOutlookSettingsAction(input: {
     .set({
       outlookEnabled: input.enabled,
       outlookCalendarId: input.calendarId,
-      // Turning the connection off stops writing events too.
-      outlookEvents:
-        input.enabled && input.writeCalendar ? [...cleanEvents, OUTLOOK_WRITER_MARK] : cleanEvents,
+      outlookEvents: cleanEvents,
+      // Turning the connection off stops writing events too. Unticking only
+      // takes back Outlook's own choice.
+      calendarWriter:
+        input.enabled && input.writeCalendar
+          ? "outlook_calendar"
+          : sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')`,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
@@ -170,6 +173,7 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
       outlookRefreshTokenTag: null,
       outlookCalendarId: null,
       outlookEvents: [],
+      calendarWriter: sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')`,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
