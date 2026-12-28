@@ -137,6 +137,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
@@ -270,6 +271,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
 - Import requests go only to the addresses of each provider, and the size of an answer is limited.
 - The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
