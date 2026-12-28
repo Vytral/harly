@@ -172,6 +172,18 @@ export async function dispatchWorkflowEvent(
     );
   }
 
+  // Paused for the whole workspace: what happens meanwhile is not kept to run
+  // later, all at once. A pause that arrives after this check leaves a run
+  // waiting, which resuming closes. Asked before the workflows are read: a
+  // resume in between then shows in when they started listening.
+  let paused: boolean;
+  try {
+    paused = !(await workspaceAutomationsEnabled(workspaceId, database));
+  } catch (error) {
+    log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
+    return false;
+  }
+
   let workflows: Array<
     RunnableWorkflow & {
       publishedVersionId: string | null;
@@ -239,17 +251,6 @@ export async function dispatchWorkflowEvent(
   }
   if (tooEarly.length > 0) await logBeforeActivation(database, workspaceId, triggerEvent, data, tooEarly, options.sourceEventId);
   if (workflows.length === 0) return true;
-
-  // Paused for the whole workspace: what happens meanwhile is not kept to run
-  // later, all at once. A pause that arrives after this check leaves a run
-  // waiting, which resuming closes.
-  let paused: boolean;
-  try {
-    paused = !(await workspaceAutomationsEnabled(workspaceId, database));
-  } catch (error) {
-    log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
-    return false;
-  }
 
   const skips: TriggerSkip[] = [];
   const target = targetFromTrigger(data);

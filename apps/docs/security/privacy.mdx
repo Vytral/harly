@@ -362,8 +362,7 @@ The download also leaves out:
 A **formal access request** can cover more. Depending on the law that applies to
 you, internal opinions such as tags, notes and mail about the person may have to
 be disclosed, in whole or in part. Do not answer one with the portal download
-alone: a person with the right permission has to collect the rest, review it for
-other people's data, and send it.
+alone: use the [access request export](#access-request-export).
 
 ### What the portal download contains
 
@@ -397,13 +396,9 @@ When a request comes in:
     retried 24 hours after the hold is released.
   </Step>
   <Step title="Export or delete">
-    **Export:** Harly has no single button that builds a complete file for a
-    formal request. Collect it from the dashboard: the candidate's record
-    (profile, notes, tags, evaluations, documents and activity), their
-    conversations in the inbox, the candidates CSV (needs `candidates:export`,
-    and includes tags), and the consent report (needs `dsar:manage`). Remove
-    what concerns other people, note what you withheld and why, and send it
-    through a secure channel, not unencrypted email.
+    **Export:** On the candidate's record, use **Access request export**. See
+    [Access request export](#access-request-export). Send the file through a
+    secure channel, not unencrypted email.
 
     **Delete:** From the candidate record, use **Delete candidate**. This
     removes the record, applications, files, and personal data, including queued
@@ -447,6 +442,109 @@ booking the provider says it does not have counts as removed.
 
 Restoring a candidate cancels the pending deletion. It does not cancel a privacy
 request.
+
+## Access request export
+
+A member with **Export a candidate's complete data** (`dsar:export`) can build
+one file with what Harly holds about a candidate, to answer a formal access
+request. It does not decide what the law entitles the person to, and it is not a
+guarantee of legal compliance.
+
+Owners and admins hold the permission by default. No other built-in role does,
+and no custom role gets it until you add it in **Settings → Members & roles →
+Roles**. An Admin role you have edited and saved before also needs it added.
+
+### Who can build it
+
+Part of the data presented as all of it would mislead, so Harly refuses instead
+of leaving something out on its own. The member also needs to:
+
+- read candidates, jobs, tasks and documents, and offers if the candidate has
+  any;
+- cover every job the candidate's records name, when their role is limited to
+  assigned jobs, departments or regions;
+- have access to every document of the candidate;
+- have no feedback of their own still due on the candidate, while
+  [blind feedback](/product/tasks-and-scorecards#blind-feedback) is on.
+
+A candidate in the trash must be restored first. A merged record is exported
+from the record that was kept. Anonymized candidates can be exported: only what
+remains is in the file. A legal hold on a document is shown to you and does not
+block the export.
+
+### Review before downloading
+
+The page lists what the export contains by section. Open a section to read its
+entries. Leave out a whole section or single entries, with a reason: other
+people's data, legal privilege, or other. The export states how many entries
+were left out for each reason, not what they said. Leaving out an entry also
+leaves out its files. Text elsewhere that quotes it, such as an activity entry
+or a message, is its own entry.
+
+The page warns you about:
+
+- a rejection the candidate has not been told about yet. You must confirm before
+  downloading;
+- private scoring criteria or their guidance;
+- assistant chat messages: they can name other people, and some chats concern
+  other candidates too. You can leave out single messages;
+- mail between teammates;
+- stored files that cannot be read and will be missing.
+
+If anything in the candidate's data or files changes while you review, the
+download is refused and you review it again. Read free text and files yourself: they can name other people,
+and Harly does not edit them.
+
+### What the file contains
+
+A ZIP with a readable document (`index.html`), the same data as JSON, and the
+files. It states the date, the scope and the Harly version.
+
+It holds what the portal download holds, and also tags, notes, all mail filed
+under the person including mail between teammates, with attachments, every file
+and document, scorecards, automated evaluations, criterion reviews, decisions and
+their reasons, stage history, interviews, offers, tasks, referrals, talent pool
+entries, activity, assistant chats about the person, consents, privacy requests,
+signature records and imported record ids. It also holds, for each application,
+the AI notice that the kept settings show as in place when the person applied;
+the versions of the job criteria that were used, with names and weights (not the
+private guidance); and what AI steps of automations returned. An evaluation
+whose score was retired by a merge says so. Automatic emails are listed by kind,
+subject where one was stored, status and date; their text is not kept as a
+message. Emails queued before 0.7.0 are linked to their candidate in the
+background; until that has finished, some of them may be missing.
+
+Team members appear by role ("Recruiter, team member 2"). You can choose to name
+them. Their names and email addresses are replaced in text as well, but not
+inside files. Links that work by themselves, such as sign-in, scheduling,
+invitation, password reset and webhook addresses, are removed from text, also
+when a mail gateway has rewritten them. A link hidden behind a click tracker
+that cannot be decoded may remain, and so may a link split by markup other than
+`<wbr>` or zero-width characters: check messages before you hand them over.
+
+Only documents, pictures, sound and video, mail files and `.zip` archives keep
+their name. Every other attached file, such as a web page, an SVG drawing, a
+script or a file of unknown type, has `.txt` added so that it opens as plain
+text. Documents, archives and mail files are passed on as they were received and
+can contain macros or programs: the archive's `README.txt` says so.
+
+It never contains passwords, passkeys, sign-in codes or sessions, internal work
+queues, technical copies and derived data, the security log, voluntary
+self-identification answers (your team never sees one person's answers), or
+anonymous survey answers. Data kept in other systems, such as your mail server,
+calendar or signature provider, is not included.
+
+### Delivery and records
+
+Harly does not send the file to the candidate. It is built when you download it
+and no copy is kept on the server. A large export comes in several downloads of
+up to about 200 MB of files each. A member can build 30 downloads an hour.
+
+The audit log records who opened a review, which sections they read, who
+confirmed it and downloaded the file, what was left out and why, by section,
+reason and record id, and every refusal with its reason. A request that the
+workspace security policy stops never reaches the export, so it is not in that
+record. It holds no content.
 
 ## Interviewer availability
 

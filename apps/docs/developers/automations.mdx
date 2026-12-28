@@ -7,13 +7,11 @@ Automations connect a Harly event to one or more actions. Use them for
 repeatable notifications and task creation, while keeping consequential hiring
 decisions explicit, reviewable, and authorized by the workspace owner.
 
-<Warning>
-  The public HTTP API at `/api/v1/automations` returns **410 Gone**. That
-  surface is withdrawn, not temporarily down, even when Automations is enabled
-  in the dashboard. Build recipes, inspect runs, retry, and cancel in the
-  dashboard (`automations:manage`). A versioned v2 contract will replace this
-  API; do not treat 410 as an outage of the builder.
-</Warning>
+<Note>
+  Automations can be read, moved between workspaces and operated
+  [over the API](#over-the-api) and MCP. Creating, editing and deleting over HTTP
+  stays withdrawn (`410 Gone`).
+</Note>
 
 ## A safe automation shape
 
@@ -98,6 +96,9 @@ Automations already created from them are not changed.
     | `interview.canceled` | Interview canceled | interview, application, candidate, job |
     | `interview.completed` | Interview marked complete | interview, application, candidate, job |
     | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
+    | `interview_invitation.booked` | A candidate booked the time they were invited to choose | interview, application, candidate, job |
+    | `interview_invitation.expired` | An invitation to book lapsed | application, candidate, job |
+    | `interview_invitation.times_needed` | No time suits the candidate, or none is left | application, candidate, job |
     | `task.created` | A person or the API creates a task | whatever the task is linked to |
     | `task.updated` | A task is edited or reassigned without being completed | whatever the task is linked to |
     | `task.completed` | A recruiting task is completed | none |
@@ -126,6 +127,7 @@ Automations already created from them are not changed.
     | **Applied** | `application.appliedAt` | `within_last` or `before_now_by` a number of days or hours |
     | **Application owner** | `application.ownerId` | A member; `is empty` means nobody owns it |
     | **Upcoming interview** | `application.hasUpcomingInterview` | Yes when a scheduled interview has not started |
+    | **Open booking invitation** | `application.hasOpenInvitation` | Yes when an invitation to book can still be answered |
     | **Job applied for** | `application.jobId`, `job.title`, `job.department`, `job.location` | Prefer the job id: titles can change |
     | **Job level** | `job.experienceLevel` | The experience text set on the job |
     | **Source** | `application.source` | Where the application came from |
@@ -797,6 +799,34 @@ during a pause is not kept: no run starts for it, then or when you resume.
 
 In the rare case that Harly stopped in the minute before a pause, an event it had not
 delivered yet is skipped too.
+
+## Over the API
+
+Secret keys with `automations:read` or `automations:write` act as the member who
+created them: that member needs `automations:manage`, and their permissions and
+role scope apply as on screen. Offer terms need `offers:manage`, private criteria
+`jobs:view`, and a candidate they cannot open answers `404`. Credentials typed
+into a request step are masked.
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/v1/automations`, `GET /{id}` | List and read (the saved draft) |
+| `GET /{id}/versions`, `GET /{id}/versions/compare?from=1&to=draft` | History |
+| `GET /{id}/export`, `POST /import` | A portable file; import makes a draft, `preview: true` writes nothing |
+| `POST /{id}/duplicate`, `POST /{id}/owner` | A draft copy; change who it runs as |
+| `GET /{id}/runs`, `GET /{id}/runs/{runId}`, `GET /runs?attention=true` | Runs and their steps |
+| `POST /{id}/runs/{runId}/retry` or `/cancel` | `mode` is `current` (default) or `same` |
+| `POST /runs/retry`, `POST /runs/acknowledge` | Up to 100 runs at once |
+| `GET /{id}/why-not?candidateId=…`, `POST /{id}/dry-run` | Explain, or test without doing anything |
+
+Lists page with `limit` and `cursor`, `POST` requests accept `Idempotency-Key`,
+and every change is recorded in the audit log. Publishing, pausing and restoring a
+version stay in the dashboard and MCP.
+
+MCP has the same: `automations_explain`, `automations_version_diff`,
+`automations_export`, `automations_import`, `automations_duplicate`,
+`automations_attention_list`, `automations_runs_bulk_retry`,
+`automations_runs_acknowledge` and `automations_transfer_owner`.
 
 ## Next steps
 

@@ -68,6 +68,7 @@ const RESOURCE_LABEL: Record<ScopedResource, string> = {
   candidateRequest: "Request",
   task: "Task",
   poolEntry: "Pool entry",
+  interviewInvitation: "Invitation",
 };
 
 export type ContractDefinition = {
@@ -95,6 +96,8 @@ export type ContractDefinition = {
   /** Role-scope behavior; see {@link ContractAccess}. */
   access: ContractAccess;
   idempotent?: boolean;
+  /** What is kept for an idempotent replay, when the response holds a secret. */
+  storedResponse?: (body: unknown) => unknown;
   parameters?: {
     path?: z.ZodObject<z.ZodRawShape>;
     query?: z.ZodObject<z.ZodRawShape>;
@@ -310,7 +313,7 @@ export function buildRouteHandler<
       if (idempotency?.kind === "reserved") {
         await idempotency.complete({
           status: response.status,
-          body: await response.clone().json(),
+          body: (contract.storedResponse ?? ((body: unknown) => body))(await response.clone().json()),
         });
       }
       return response;

@@ -24,6 +24,16 @@ import {
   toggleWorkflowAction,
   transferWorkflowOwnerAction,
 } from "@/features/automations/actions";
+import { acknowledgeRunsAction, bulkRetryAction, listAttentionAction } from "@/features/automations/activity/actions";
+import { explainNotRunAction } from "@/features/automations/explain/server-actions";
+import {
+  diffVersionsAction,
+  duplicateAutomationAction,
+  exportAutomationAction,
+  importAutomationAction,
+  previewImportAction,
+} from "@/features/automations/portability/actions";
+import { parseSide } from "@/features/automations/portability/side";
 import { CONDITION_FIELD_GUIDE } from "@/features/automations/condition-fields";
 import { getWorkspaceAutomationPolicy } from "@/features/automations/data";
 import {
@@ -845,6 +855,160 @@ export const automationsTools: McpToolDefinition[] = [
     async run(input) {
       assertActionOk(await transferWorkflowOwnerAction(input.workflowId, input.userId), "Could not change who the automation runs as.");
       return { workflowId: input.workflowId, runsAs: input.userId };
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_explain",
+    title: "Why an automation did not run",
+    description:
+      "Why an automation did not run for one candidate: the checks in order (published, on, event seen, conditions, limits) with what was found. Needs access to the candidate. History from before an upgrade may be missing.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      candidateId: z.string().uuid().describe("Candidate id."),
+      applicationId: z.string().uuid().optional().describe("One of their applications, when they have several."),
+      at: z.string().datetime().optional().describe("When it was expected to run; now when omitted."),
+    }),
+    async run(input) {
+      const result = await explainNotRunAction(input);
+      assertActionOk(result, "Could not explain the automation.");
+      return boundJson(result.ok ? result.result : null, { maxString: 400, maxArray: 60, maxDepth: 7 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_version_diff",
+    title: "Compare two versions of an automation",
+    description:
+      "What changed between two versions: added, removed and changed steps and settings. A side is a version number, 'draft' or 'published'. Parts you may not see are left out and reported as withheld.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      from: z.string().regex(/^(draft|published|[1-9][0-9]{0,8})$/).describe("Older side."),
+      to: z.string().regex(/^(draft|published|[1-9][0-9]{0,8})$/).describe("Newer side."),
+    }),
+    async run(input) {
+      const result = await diffVersionsAction(input.workflowId, parseSide(input.from), parseSide(input.to));
+      assertActionOk(result, "Could not compare the versions.");
+      return boundJson(result.ok ? result.data : null, { maxString: 400, maxArray: 100, maxDepth: 7 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_export",
+    title: "Export an automation",
+    description:
+      "The draft as a file another workspace can import. People, addresses and secret values are not in it; steps you may not read in full are listed in withheldStepIds.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({ workflowId: z.string().uuid().describe("Automation id.") }),
+    async run(input) {
+      const result = await exportAutomationAction(input.workflowId);
+      assertActionOk(result, "Could not export the automation.");
+      return result.ok ? result.data : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_import",
+    title: "Import an automation as a draft",
+    description:
+      "Create a draft from an exported file. Nothing is published and nothing runs. Call with preview=true first to see the steps and which references need a value in this workspace.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    input: z.object({
+      content: z.string().min(1).max(1_000_000).describe("The file's text."),
+      mapping: z.record(z.string(), z.string().nullable()).optional().describe("Ref from the preview to an id of this workspace."),
+      preview: z.boolean().default(false).describe("Only show what would be created."),
+    }),
+    async run(input) {
+      const result = input.preview
+        ? await previewImportAction(input.content)
+        : await importAutomationAction(input.content, input.mapping ?? {});
+      assertActionOk(result, "Could not import the automation.");
+      return result.ok ? boundJson(result.data, { maxString: 400, maxArray: 100, maxDepth: 7 }) : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_duplicate",
+    title: "Duplicate an automation",
+    description: "Copy an automation as a new draft that runs as you. It is off and has no versions, runs or webhook endpoints of its own.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    input: z.object({ workflowId: z.string().uuid().describe("Automation id.") }),
+    async run(input) {
+      const result = await duplicateAutomationAction(input.workflowId);
+      assertActionOk(result, "Could not duplicate the automation.");
+      return result.ok ? result.data : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_attention_list",
+    title: "Automation runs that need attention",
+    description: "Failed and uncertain runs nobody has dealt with, newest first, across automations. Pass nextCursor back as cursor for more.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().optional().describe("Only this automation."),
+      cursor: z.string().max(300).optional().describe("nextCursor from a previous response."),
+    }),
+    async run(input) {
+      const result = await listAttentionAction(input);
+      assertActionOk(result, "Could not list the runs.");
+      return boundJson(result.ok ? result.page : null, { maxString: 300, maxArray: 50 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_runs_bulk_retry",
+    title: "Retry failed runs",
+    description:
+      "Retry up to 100 failed runs. mode 'current' (default) starts new runs on the published version without repeating unchanged steps; 'same' resumes the failed runs. Each run answers on its own; uncertain steps are refused. Confirm with the user first.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    input: z.object({
+      runIds: z.array(z.string().uuid()).min(1).max(100).describe("Run ids."),
+      mode: z.enum(["current", "same"]).default("current").describe("Published version, or the version each run used."),
+    }),
+    async run(input) {
+      const result = await bulkRetryAction(input);
+      assertActionOk(result, "Could not retry the runs.");
+      return boundJson(result.ok ? result.result : null, { maxString: 300, maxArray: 100 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_runs_acknowledge",
+    title: "Mark failed runs as dealt with",
+    description: "Take failed or uncertain runs off the needs-attention list without retrying them.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({ runIds: z.array(z.string().uuid()).min(1).max(100).describe("Run ids.") }),
+    async run(input) {
+      const result = await acknowledgeRunsAction(input.runIds);
+      assertActionOk(result, "Could not acknowledge the runs.");
+      return { acknowledged: result.ok ? result.count : 0 };
     },
   }),
 

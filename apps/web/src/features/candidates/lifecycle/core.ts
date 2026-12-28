@@ -2,9 +2,11 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
-import { candidates } from "@harly/db";
+import { candidates, db } from "@harly/db";
 
+import { tableSection } from "./access-section";
 import { handled, type CandidateLifecycle, type Executor, type CandidateRef } from "./contract";
+import { workspaceStorageKeyFromUrl } from "./storage-key";
 
 async function avatarOf(executor: Executor, ref: CandidateRef) {
   const [row] = await executor
@@ -22,7 +24,24 @@ async function avatarOf(executor: Executor, ref: CandidateRef) {
 export const coreLifecycle: CandidateLifecycle = {
   domain: "candidate",
   tables: {
-    candidates: { merge: handled, anonymize: handled, erase: handled, export: handled },
+    candidates: { merge: handled, anonymize: handled, erase: handled, export: handled, accessExport: handled },
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId } = context;
+    const theirs = and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId));
+    return [
+      tableSection(context, "profile", {
+        table: candidates,
+        where: theirs,
+        async files() {
+          const [row] = await db.select({ avatarUrl: candidates.avatarUrl }).from(candidates).where(theirs);
+          const storageKey = row?.avatarUrl ? workspaceStorageKeyFromUrl(workspaceId, row.avatarUrl) : null;
+          return storageKey
+            ? [{ entryId: candidateId, storageKey, name: `photo.${storageKey.split(".").pop()}`, size: null }]
+            : [];
+        },
+      }),
+    ];
   },
   storageKeys: {
     async erase({ executor, workspaceId, candidateId }) {

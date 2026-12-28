@@ -9,6 +9,7 @@ import {
   workflowDefinitions,
   workflowDefinitionVersions,
   workflowRuns,
+  workflowTriggerLog,
 } from "@harly/db";
 
 import { emitDomainEvent } from "@/server/events/emit";
@@ -30,6 +31,21 @@ vi.mock("./runtime/due-runs", async (importOriginal) => {
     ...actual,
     findDueWorkflowRuns: async () =>
       (await actual.findDueWorkflowRuns(undefined, 1_000)).filter((run) => run.workspaceId === mine.workspaceId),
+  };
+});
+
+// Lets a test resume between two of the dispatcher's reads.
+const beforePauseCheck = vi.hoisted(() => ({ run: null as null | (() => Promise<unknown>) }));
+vi.mock("./runtime/operational-policy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./runtime/operational-policy")>();
+  return {
+    ...actual,
+    workspaceAutomationsEnabled: async (...args: Parameters<typeof actual.workspaceAutomationsEnabled>) => {
+      const resume = beforePauseCheck.run;
+      beforePauseCheck.run = null;
+      await resume?.();
+      return actual.workspaceAutomationsEnabled(...args);
+    },
   };
 });
 
@@ -141,6 +157,23 @@ describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (dat
   }
   const tagged = async () =>
     (await db.select({ id: candidateTags.candidateId }).from(candidateTags).where(eq(candidateTags.workspaceId, fx.workspaceId))).map((row) => row.id).sort();
+  /** Said when an expectation fails: who ran, when, and what was noted. */
+  const state = async () =>
+    JSON.stringify({
+      definitions: await db
+        .select({ at: workflowDefinitions.timeActivatedAt, published: workflowDefinitions.publishedAt, enabled: workflowDefinitions.enabled })
+        .from(workflowDefinitions)
+        .where(eq(workflowDefinitions.workspaceId, fx.workspaceId)),
+      events: await db
+        .select({ id: domainEventOutbox.eventId, at: domainEventOutbox.createdAt, dispatched: domainEventOutbox.automationsDispatchedAt, error: domainEventOutbox.automationLastError })
+        .from(domainEventOutbox)
+        .where(eq(domainEventOutbox.workspaceId, fx.workspaceId)),
+      runs: await db
+        .select({ event: workflowRuns.sourceEventId, status: workflowRuns.status, error: workflowRuns.error, at: workflowRuns.startedAt, finished: workflowRuns.finishedAt, by: workflowRuns.lockedBy, candidate: workflowRuns.candidateId })
+        .from(workflowRuns)
+        .where(eq(workflowRuns.workspaceId, fx.workspaceId)),
+      skips: await db.select().from(workflowTriggerLog).where(eq(workflowTriggerLog.workspaceId, fx.workspaceId)),
+    });
   const everything = (enabled: boolean) =>
     setWorkspaceAutomationEnabled({ workspaceId: fx.workspaceId, actorId: fx.userId, enabled, reason: "test" });
 
@@ -154,7 +187,7 @@ describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (dat
     await later();
     const after = await move({ fast: false });
     await settle();
-    expect(await tagged()).toEqual([after]);
+    expect(await tagged(), await state()).toEqual([after]);
   });
 
   it.each([true, false])("skips what happened while the workflow was paused (delivered at once: %s)", async (fast) => {
@@ -167,7 +200,21 @@ describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (dat
     await later();
     const after = await move({ fast: false });
     await settle();
-    expect(await tagged()).toEqual([after]);
+    expect(await tagged(), await state()).toEqual([after]);
+  });
+
+  // Another scheduler delivers the event of a pause just as somebody resumes.
+  it("does not run an event of the pause when resuming lands in the middle of its delivery", async () => {
+    await publish();
+    await later();
+    await everything(false);
+    await later();
+    await move({ fast: false });
+    await later();
+    beforePauseCheck.run = () => everything(true);
+    await dispatchWorkflowEventsFromOutbox(500);
+    await settle();
+    expect(await tagged(), await state()).toEqual([]);
   });
 
   it("closes what 0.6.4 kept for the end of the pause", async () => {
@@ -201,6 +248,6 @@ describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (dat
     await everything(true);
     await new Promise((resolve) => setTimeout(resolve, 1_100));
     await settle();
-    expect(await tagged()).toEqual([before]);
+    expect(await tagged(), await state()).toEqual([before]);
   });
 });

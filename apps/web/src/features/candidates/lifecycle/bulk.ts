@@ -15,6 +15,7 @@ export const bulkLifecycle: CandidateLifecycle = {
       anonymize: excluded("ids and enum values only, kept for undo and counts"),
       erase: cascade("bulk_operation_items_candidate_id_candidates_id_fk"),
       export: excluded("bulk bookkeeping; the changes are in the application"),
+      accessExport: excluded("work queue of bulk actions; the changes are in the application"),
     },
     bulk_operations: excludedFromAll("no candidate column; purged after 90 days"),
   },

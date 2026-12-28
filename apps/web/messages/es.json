@@ -3888,6 +3888,7 @@
       "jobInterviewKits": "Guías de entrevista",
       "interviewKit": "Guía de entrevista",
       "automationRun": "Ejecución de automatización",
+      "accessExport": "Exportación por solicitud de acceso",
       "jobCompare": "Comparar candidatos"
     },
     "portalEmailChange": {
@@ -4791,12 +4792,6 @@
         "selfHostNote": "Estas son recetas de ejemplo. En la demo, nada se ejecuta y la edición está desactivada. <link>Aloja tu propia instancia de Harly</link> para crear las tuyas.",
         "opensInNewTab": "(se abre en una pestaña nueva)",
         "sampleAutomations": "Automatizaciones de ejemplo",
-        "sampleSummaries": {
-          "applyToSlack": "Cuando un candidato se postula, publica un mensaje en el canal del equipo con su nombre y el puesto.",
-          "phoneScreenTask": "Cuando un candidato pasa a Entrevista telefónica, crea una tarea para que el reclutador agende la llamada.",
-          "interviewPrepTask": "Cuando se programa una entrevista, crea una tarea de preparación para que el entrevistador revise antes el perfil.",
-          "tagVip": "Cuando un candidato se postula con una puntuación de coincidencia de 80 o más, etiquétalo como perfil de alto encaje y avisa al equipo."
-        },
         "lastRunAt": {
           "minutesAgo": "hace 12 min",
           "hourAgo": "hace 1 hora",
@@ -4807,8 +4802,8 @@
         "on": "Activa",
         "paused": "Pausada",
         "actionCount": "{count, plural, one {# acción} other {# acciones}}",
-        "starterRecipes": "Recetas iniciales",
-        "starterRecipesHint": "Cada espacio de trabajo incluye estas recetas. En tu instalación, puedes partir de una y ajustar cada paso."
+        "starterRecipes": "Recetas",
+        "starterRecipesHint": "Algunas de las recetas de tu propia instalación: responde unas preguntas y obtén un borrador."
       },
       "AutomationsManager": {
         "title": "Automatizaciones",
@@ -6197,7 +6192,8 @@
           "candidateUnavailable": "Ese candidato no está disponible.",
           "invalidMoment": "Elige una fecha y hora válidas.",
           "failed": "No se pudo completar. Inténtalo de nuevo."
-        }
+        },
+        "noJob": "(sin oferta)"
       },
       "portability": {
         "actions": "Más acciones para {name}",
@@ -15396,6 +15392,165 @@
         }
       }
     },
+    "privacy": {
+      "accessExport": {
+        "open": "Exportación por solicitud de acceso",
+        "title": "Exportación por solicitud de acceso",
+        "back": "Volver al candidato",
+        "description": "Todo lo que Harly guarda sobre {name}, para que lo revises antes de entregarlo.",
+        "contents": "Qué contiene",
+        "reviewHint": "Abre una sección para leer sus entradas. Excluye una sección entera o entradas sueltas, por ejemplo datos de otras personas o asesoramiento protegido por secreto profesional. Harly registra cuántas excluiste y por qué, no su contenido.",
+        "nothing": "No hay nada guardado sobre este candidato.",
+        "entryCount": "{count, plural, one {# entrada} other {# entradas}}",
+        "fileCount": "{count, plural, one {# archivo} other {# archivos}}",
+        "include": "Incluir",
+        "leaveOut": "Excluir: {reason}",
+        "sectionChoice": "Sección completa {section}",
+        "entryChoice": "{section}, entrada {number}",
+        "entryNumber": "Entrada {number}",
+        "attached": "Archivos: {names}",
+        "loading": "Cargando entradas",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "page": "Página {page} de {pages}",
+        "downloadTitle": "Descarga",
+        "notSent": "Harly no envía esto al candidato. Descargas un archivo ZIP y lo entregas tú por un canal seguro. Se genera cuando lo pides y no queda copia en el servidor.",
+        "leftOutCount": "{count, plural, =0 {Nada excluido} one {# entrada excluida} other {# entradas excluidas}}",
+        "includeNames": "Nombrar a los miembros del equipo en la exportación",
+        "includeNamesHint": "Si no, aparecen por su rol. Aquí ves sus nombres en ambos casos. Los nombres dentro de los archivos no se cambian.",
+        "acknowledgeHeld": "Sé que esta exportación revela un rechazo que aún no se ha comunicado al candidato",
+        "confirmReviewed": "He revisado lo que contiene esta exportación",
+        "download": "Descargar ZIP",
+        "downloadPart": "Descargar parte {part} de {parts}",
+        "preparing": "Preparando...",
+        "downloaded": "Descargado: {done} de {parts}.",
+        "warnings": {
+          "heldTitle": "Hay un rechazo aún sin comunicar",
+          "held": "El candidato todavía ve esta candidatura como activa. Si entregas la exportación, se enterará. Espera a que salga el correo o excluye lo que lo revela.",
+          "privateTitle": "Incluye criterios privados",
+          "private": "Algunas entradas contienen criterios de puntuación privados o sus instrucciones. Revísalas antes de entregar.",
+          "legalHold": "Un documento de este candidato está bajo retención legal. Exportar no cambia la retención; comprueba si el documento puede entregarse.",
+          "anonymized": "Este candidato fue anonimizado. Solo se exporta lo que queda.",
+          "unreadableTitle": "{count, plural, one {No se puede leer # archivo} other {No se pueden leer # archivos}}",
+          "unreadable": "La exportación no los incluirá. Restáuralos o avísalo al entregarla."
+        },
+        "flags": {
+          "held_rejection": "Rechazo sin comunicar",
+          "private_criteria": "Criterios privados",
+          "other_people": "Trata de otros candidatos",
+          "internal_mail": "Correo interno",
+          "may_name_others": "Puede nombrar a otras personas"
+        },
+        "reasons": {
+          "third_party": "Datos de otras personas",
+          "legal_privilege": "Secreto profesional legal",
+          "other": "Otro motivo"
+        },
+        "errors": {
+          "changed": "Los datos del candidato cambiaron desde que abriste la página. Recárgala y revísalos de nuevo.",
+          "held": "Confirma que sabes del rechazo sin comunicar.",
+          "rate_limited": "Demasiadas exportaciones en la última hora. Inténtalo más tarde.",
+          "permission": "Ya no tienes el acceso que requiere esta exportación.",
+          "scope": "Algunas vacantes de este candidato ya están fuera de tu rol. Debe hacerlo un miembro con acceso completo.",
+          "documents": "Un documento de este candidato ahora está restringido para ti. Debe hacerlo un miembro con acceso completo.",
+          "feedback": "Ahora tienes feedback pendiente sobre este candidato. Envíalo o recházalo primero.",
+          "failed": "No se pudo generar la exportación. Inténtalo de nuevo.",
+          "reads_limited": "Demasiadas entradas leídas en la última hora. Inténtalo más tarde."
+        },
+        "refusals": {
+          "title": "Esta exportación no está disponible aquí para ti",
+          "not_found": "Candidato no encontrado.",
+          "merged": "Este registro se fusionó con otro. Exporta desde ese registro.",
+          "openSurvivor": "Abrir el registro conservado",
+          "deleted": "Este candidato está en la papelera. Restáuralo primero para exportar desde un registro que puedas ver.",
+          "permission": "Tu rol no puede leer todo lo que contiene esta exportación, y una exportación parcial parecería completa. Debe hacerlo un miembro con acceso completo.",
+          "scope": "Tu rol no cubre todas las vacantes de este candidato, y una exportación parcial parecería completa. Debe hacerlo un miembro con acceso completo.",
+          "documents": "Un documento de este candidato está restringido para ti, y una exportación parcial parecería completa. Debe hacerlo un miembro con acceso completo.",
+          "feedback": "Aún tienes feedback pendiente sobre este candidato. Envíalo o recházalo, o pide a un colega que haga la exportación.",
+          "rate_limited": "Demasiadas revisiones en la última hora. Inténtalo más tarde."
+        },
+        "document": {
+          "title": "Datos personales guardados en este sistema de selección",
+          "candidate": "Sobre",
+          "workspace": "Guardado por",
+          "date": "Fecha",
+          "preparedBy": "Preparado por",
+          "version": "Versión de Harly",
+          "scope": "Alcance",
+          "scopeText": "Registros que identifican a esta persona en este espacio de trabajo de Harly, en {applications, plural, one {# candidatura} other {# candidaturas}}. No incluye datos guardados en otros sistemas.",
+          "parts": "Los archivos vienen en {parts} descargas. Esta es la primera.",
+          "partOf": "Archivos, descarga {part} de {parts}.",
+          "contents": "Contenido",
+          "leftOut": "Excluido tras la revisión",
+          "never": "No forma parte de esta exportación",
+          "filesNotRead": "Archivos que no se pudieron leer",
+          "inPart": "{path} (en la descarga {part})",
+          "memberLabel": "{role}, miembro del equipo {number}",
+          "formerMember": "Antiguo miembro del equipo",
+          "fileNotRead": "{path} (no se pudo leer)",
+          "savedAsText": "Solo conservan su nombre los documentos (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, texto, CSV, citas de calendario), las imágenes (PNG, JPEG, GIF, WebP, HEIC, BMP, TIFF), el audio y vídeo (MP3, MP4, MOV, WAV), el correo (.eml, .msg) y los archivos .zip. Cualquier otro, como una página web, un dibujo SVG, un script o un archivo de tipo desconocido, lleva .txt al final para que se abra como texto.",
+          "formerMemberNumbered": "Antiguo miembro del equipo {number}",
+          "asReceived": "Los documentos, los archivos .zip y los de correo se entregan tal como se recibieron y pueden contener macros o programas. Ábrelos solo si te fías de su origen.",
+          "readmeStart": "Abre index.html para leer esta exportación. Los archivos están en la carpeta files."
+        },
+        "never": {
+          "signIn": "Contraseñas, llaves de acceso, códigos, sesiones y enlaces que permiten actuar en tu nombre",
+          "queues": "Colas internas de trabajo pendientes de procesar",
+          "derived": "Copias técnicas y datos derivados de lo incluido",
+          "securityLog": "El registro de seguridad de lo que hicieron los miembros del equipo",
+          "selfIdentification": "Las respuestas voluntarias de autoidentificación, que solo se informan en totales y nunca se leen una a una",
+          "surveys": "Respuestas anónimas de encuestas, que no pueden vincularse a nadie"
+        },
+        "sections": {
+          "profile": "Perfil",
+          "applications": "Candidaturas",
+          "answers": "Respuestas de la candidatura",
+          "files": "Archivos",
+          "documents": "Documentos",
+          "documentRequests": "Solicitudes de documentos",
+          "savedSignatures": "Firmas guardadas",
+          "messages": "Mensajes y correo interno",
+          "earlierMessages": "Mensajes anteriores",
+          "notes": "Notas",
+          "tags": "Etiquetas",
+          "scorecards": "Evaluaciones del equipo",
+          "evaluations": "Evaluaciones automáticas",
+          "evaluationRevisions": "Versiones anteriores de evaluaciones",
+          "criterionResults": "Resultados por criterio",
+          "criterionReviews": "Revisiones de criterios",
+          "decisions": "Decisiones de contratación",
+          "stageHistory": "Historial de fases",
+          "interviews": "Entrevistas",
+          "interviewPanel": "Panel de entrevistas",
+          "feedbackRequests": "Solicitudes de feedback",
+          "invitations": "Invitaciones a entrevista",
+          "offers": "Ofertas",
+          "offerApprovals": "Aprobaciones de ofertas",
+          "tasks": "Tareas",
+          "referrals": "Recomendaciones",
+          "talentPool": "Bolsa de talento",
+          "activity": "Actividad",
+          "assistantChats": "Conversaciones con el asistente",
+          "candidateRequests": "Solicitudes del candidato",
+          "signatureRequests": "Solicitudes de firma",
+          "signatureRecipient": "Datos como firmante",
+          "signatureEvents": "Eventos de firma",
+          "signatureEvidence": "Evidencias de firma",
+          "consents": "Consentimientos",
+          "talentConsents": "Consentimientos de bolsa de talento",
+          "privacyRequests": "Solicitudes de privacidad",
+          "emailSuppressions": "Bloqueos de correo",
+          "jobAlerts": "Alertas de empleo",
+          "applicationDrafts": "Candidaturas sin terminar",
+          "automationsNotRun": "Automatizaciones que no se ejecutaron",
+          "importedFrom": "Importado desde",
+          "emails": "Correos automáticos",
+          "criteriaVersions": "Versiones de criterios",
+          "aiNotices": "Aviso sobre IA al postular",
+          "aiSteps": "Pasos de IA en automatizaciones"
+        }
+      }
+    },
     "integrationsHub": {
       "title": "Estado",
       "description": "Qué funciona, qué no y qué hacer al respecto.",
@@ -15929,6 +16084,21 @@
             "label": "Solicitud de documentos atrasada",
             "blurb": "Los documentos pedidos no han llegado a tiempo.",
             "phrase": "una solicitud de documentos se atrasa"
+          },
+          "interviewInvitationBooked": {
+            "label": "Reserva hecha",
+            "blurb": "Un candidato reserva la hora que se le invitó a elegir.",
+            "phrase": "un candidato reserva una entrevista"
+          },
+          "interviewInvitationExpired": {
+            "label": "Invitación sin respuesta",
+            "blurb": "Una invitación a reservar vence sin reserva.",
+            "phrase": "una invitación a reservar vence"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "Ningún horario sirve",
+            "blurb": "Un candidato dice que ningún horario le sirve, o no quedan horarios.",
+            "phrase": "se necesitan otros horarios de entrevista"
           }
         },
         "operators": {
@@ -16419,7 +16589,8 @@
           "triggerApplicationId": "Id de candidatura del evento",
           "triggerToStageId": "Etapa de destino",
           "triggerToStageKind": "Tipo de etapa de destino",
-          "triggerToStageName": "Nombre de la etapa de destino"
+          "triggerToStageName": "Nombre de la etapa de destino",
+          "applicationHasOpenInvitation": "Tiene una invitación de reserva abierta"
         }
       },
       "preview": {
@@ -16662,48 +16833,6 @@
           }
         }
       },
-      "templates": {
-        "categories": {
-          "pipeline": "Proceso",
-          "notification": "Notificación",
-          "triage": "Clasificación",
-          "onboarding": "Incorporación"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notificar en Slack al recibir una postulación",
-            "description": "Publica en tu canal de Slack o Discord cada vez que un candidato se postule."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Marcar postulaciones de baja coincidencia para revisión",
-            "description": "Cuando alguien postula a un puesto junior con una puntuación de IA baja, se le añade una etiqueta y se crea una tarea de revisión."
-          },
-          "screeningTaskOnStage": {
-            "name": "Crear tarea de preselección al cambiar de etapa",
-            "description": "Cuando una postulación pasa a una etapa de preselección, crea una tarea de preselección."
-          },
-          "tagVipCandidates": {
-            "name": "Etiquetar candidatos con buen encaje",
-            "description": "Cuando un candidato se postula con una puntuación de IA superior a 80, etiquétalo como vip."
-          },
-          "noteOnReject": {
-            "name": "Registrar una nota al rechazar",
-            "description": "Cuando se rechaza a un candidato, añade una nota interna para el equipo."
-          },
-          "interviewPrepTask": {
-            "name": "Tarea de preparación al programar una entrevista",
-            "description": "Cuando se programa una entrevista, crea una tarea de preparación para el entrevistador."
-          },
-          "notifyHire": {
-            "name": "Celebrar contrataciones en el chat",
-            "description": "Cuando se contrata a un candidato, publica un mensaje en el canal del equipo."
-          },
-          "tagNewCandidate": {
-            "name": "Etiquetar candidatos nuevos según su origen",
-            "description": "Cuando se crea un candidato, etiquétalo con su origen para filtrarlo después."
-          }
-        }
-      },
       "graphValidation": {
         "graphNotSerializable": "El grafo debe ser JSON serializable.",
         "graphTooLarge": "El grafo supera el límite de 1 MiB.",
@@ -16853,7 +16982,11 @@
         "candidateTagAdded": "Etiqueta de candidato añadida",
         "candidateTagRemoved": "Etiqueta de candidato quitada",
         "evaluationReviewed": "Evaluación revisada",
-        "evaluationRunCompleted": "Reevaluación terminada"
+        "evaluationRunCompleted": "Reevaluación terminada",
+        "interviewInvitationCreated": "Invitación a entrevista enviada",
+        "interviewInvitationBooked": "Hora de entrevista reservada",
+        "interviewInvitationExpired": "Invitación a entrevista vencida",
+        "interviewInvitationTimesNeeded": "Se necesitan horarios"
       }
     },
     "esign": {
@@ -17631,7 +17764,11 @@
           "candidateTagRemoved": "Se quita una etiqueta a un candidato. El evento solo lleva identificadores.",
           "criteriaPublished": "Se publican nuevos criterios de evaluación de una oferta.",
           "evaluationReviewed": "Alguien confirma o cambia un veredicto.",
-          "evaluationRunCompleted": "Termina una reevaluación."
+          "evaluationRunCompleted": "Termina una reevaluación.",
+          "interviewInvitationCreated": "Se invitó a un candidato a reservar una entrevista.",
+          "interviewInvitationBooked": "Un candidato reservó una hora.",
+          "interviewInvitationExpired": "Una invitación venció sin reserva.",
+          "interviewInvitationTimesNeeded": "El equipo debe ofrecer otros horarios."
         }
       }
     },
