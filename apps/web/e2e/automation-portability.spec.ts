@@ -191,6 +191,7 @@ test.describe("automation portability", () => {
       return row!.id;
     });
     await page.goto(`/dashboard/automations/${id}`);
+    await page.getByRole("button", { name: "Versions", exact: true }).click({ timeout: 180_000 });
     const history = page.getByRole("region", { name: "Versions" });
     await history.getByRole("button", { name: "Show changes" }).press("Enter");
     await expect(history.getByRole("status")).toContainText("1 changed", { timeout: 120_000 });

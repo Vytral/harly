@@ -19,6 +19,7 @@ import {
   FlaskConical,
   X,
   Zap,
+  History,
 } from "lucide-react";
 import { HarlyAIPanel, type AutomationContext } from "@/components/dashboard/HarlyAIPanel";
 import { semanticGraphHash } from "../definition/hash";
@@ -242,7 +243,7 @@ export function WorkflowBuilder({
     Boolean(initial?.hasUnpublishedChanges),
   );
   const [saving, startSave] = useTransition();
-  const [tab, setTab] = useState<"build" | "test" | "runs">("build");
+  const [tab, setTab] = useState<"build" | "test" | "runs" | "versions">("build");
   const [sampleScenario, setSampleScenario] = useState("success");
   const [publishIssues, setPublishIssues] = useState<WorkflowValidationIssue[]>(
     [],
@@ -925,7 +926,7 @@ export function WorkflowBuilder({
                     ) : null}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <div className="flex items-center gap-1 rounded-lg border border-border bg-soft-kraft/40 p-0.5">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-soft-kraft/40 p-0.5">
                   <TabButton
                     active={tab === "build"}
                     onClick={() => setTab("build")}
@@ -944,6 +945,11 @@ export function WorkflowBuilder({
                       onClick={() => setTab("runs")}
                     >
                       <Clock className="size-3.5" /> {t("tabs.runs")}
+                    </TabButton>
+                  ) : null}
+                  {draft.id ? (
+                    <TabButton active={tab === "versions"} onClick={() => setTab("versions")}>
+                      <History className="size-3.5" /> {t("tabs.versions")}
                     </TabButton>
                   ) : null}
                 </div>
@@ -1039,10 +1045,12 @@ export function WorkflowBuilder({
             <RunsView workflowId={draft.id} members={builderData.members} />
           </BuilderCanvas>
         )}
+        {tab === "versions" && draft.id && (
+          <BuilderCanvas>
+            <VersionHistory workflowId={draft.id} />
+          </BuilderCanvas>
+        )}
       </FocusModeShell>
-      {draft.id && (
-        <VersionHistory workflowId={draft.id} />
-      )}
       <ConflictDialog
         open={conflictOpen}
         localGraph={canvas.graph}
@@ -1120,7 +1128,7 @@ export function WorkflowBuilder({
             unsaved: isDirty(save),
             serverContentHash: draft.contentHash,
             validationIssues: publishIssues,
-            activeTab: tab,
+            activeTab: tab === "versions" ? "build" : tab,
             sampleScenario,
           })}
           surfaceContext={{

@@ -5234,7 +5234,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Test",
-          "runs": "Ausführungen"
+          "runs": "Ausführungen",
+          "versions": "Versionen"
         },
         "askHarlyAi": "Harly AI fragen",
         "closeHarlyAi": "Harly AI schließen",
@@ -6156,7 +6157,7 @@
         "duplicate": {
           "action": "Duplizieren",
           "title": "„{name}“ duplizieren?",
-          "description": "Die Kopie ist ein ausgeschalteter Entwurf. Sie übernimmt die Schritte, wie sie jetzt gespeichert sind.",
+          "description": "Die Kopie ist ein ausgeschalteter Entwurf mit den Schritten, wie sie jetzt gespeichert sind.",
           "history": "Versions- und Ausführungsverlauf bleiben beim Original.",
           "approval": "Die Freigabe wird nicht kopiert: Die Kopie muss vor dem Veröffentlichen geprüft werden.",
           "webhooks": "Webhook-Adressen werden nicht kopiert. Lege in der Kopie neue an, falls nötig.",
@@ -6179,7 +6180,7 @@
         "import": {
           "open": "Importieren",
           "title": "Automatisierung importieren",
-          "description": "Zuerst siehst du, was die Datei tut, und ordnest sie deinem Arbeitsbereich zu. Sie wird ein Entwurf: Nichts wird veröffentlicht oder ausgeführt.",
+          "description": "Zuerst siehst du, was die Datei tut, und ordnest sie deinem Arbeitsbereich zu. Daraus wird ein Entwurf: Nichts wird veröffentlicht oder ausgeführt.",
           "file": "Automatisierungsdatei",
           "tooLarge": "Die Datei ist größer als 750 KB.",
           "steps": "Schritte",
@@ -6210,7 +6211,8 @@
           "restoreDescription": "Es ersetzt den aktuellen Entwurf. Die veröffentlichte Version läuft weiter, bis du neu veröffentlichst.",
           "restored": "Version {version} als Entwurf wiederhergestellt.",
           "restoreFailed": "Die Version konnte nicht wiederhergestellt werden.",
-          "cancel": "Abbrechen"
+          "cancel": "Abbrechen",
+          "none": "Noch keine Versionen. Die erste entsteht beim Veröffentlichen."
         },
         "diff": {
           "summary": "Hinzugefügt: {added}, entfernt: {removed}, geändert: {changed}, verschoben: {moved}.",

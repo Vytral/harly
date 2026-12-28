@@ -39,7 +39,7 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
     };
   }, [workflowId]);
 
-  if (versions.length === 0) return null;
+  if (versions.length === 0) return <p className="text-xs text-soft-ink">{t("none")}</p>;
 
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const live = versions.find((version) => version.live);
@@ -89,10 +89,7 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
   );
 
   return (
-    <section
-      aria-labelledby="version-history-title"
-      className="mx-auto w-full max-w-3xl border-t border-hairline-c px-5 py-8 sm:px-8"
-    >
+    <section aria-labelledby="version-history-title">
       <h2 id="version-history-title" className="font-display text-sm font-semibold text-foreground">
         {t("title")}
       </h2>

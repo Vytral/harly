@@ -5234,7 +5234,8 @@
         "tabs": {
           "editor": "Éditeur",
           "test": "Test",
-          "runs": "Exécutions"
+          "runs": "Exécutions",
+          "versions": "Versions"
         },
         "askHarlyAi": "Demander à Harly AI",
         "closeHarlyAi": "Fermer Harly AI",
@@ -6210,7 +6211,8 @@
           "restoreDescription": "Elle remplace le brouillon actuel. La version publiée continue jusqu’à une nouvelle publication.",
           "restored": "Version {version} restaurée en brouillon.",
           "restoreFailed": "La version n’a pas pu être restaurée.",
-          "cancel": "Annuler"
+          "cancel": "Annuler",
+          "none": "Aucune version pour l’instant. La première est créée à la publication."
         },
         "diff": {
           "summary": "Ajoutées : {added}, supprimées : {removed}, modifiées : {changed}, déplacées : {moved}.",

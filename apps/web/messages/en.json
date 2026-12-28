@@ -5234,7 +5234,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Test",
-          "runs": "Runs"
+          "runs": "Runs",
+          "versions": "Versions"
         },
         "askHarlyAi": "Ask Harly AI",
         "closeHarlyAi": "Close Harly AI",
@@ -6210,7 +6211,8 @@
           "restoreDescription": "It replaces the current draft. What is published keeps running until you publish again.",
           "restored": "Restored version {version} as draft.",
           "restoreFailed": "The version could not be restored.",
-          "cancel": "Cancel"
+          "cancel": "Cancel",
+          "none": "No versions yet. Publishing creates the first one."
         },
         "diff": {
           "summary": "{added} added, {removed} removed, {changed} changed, {moved} moved.",

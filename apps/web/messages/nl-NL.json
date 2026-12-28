@@ -5234,7 +5234,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Test",
-          "runs": "Runs"
+          "runs": "Runs",
+          "versions": "Versies"
         },
         "askHarlyAi": "Vraag Harly AI",
         "closeHarlyAi": "Harly AI sluiten",
@@ -6210,7 +6211,8 @@
           "restoreDescription": "Dit vervangt het huidige concept. Wat gepubliceerd is, blijft draaien tot je opnieuw publiceert.",
           "restored": "Versie {version} als concept hersteld.",
           "restoreFailed": "De versie kon niet worden hersteld.",
-          "cancel": "Annuleren"
+          "cancel": "Annuleren",
+          "none": "Nog geen versies. De eerste ontstaat bij publicatie."
         },
         "diff": {
           "summary": "Toegevoegd: {added}, verwijderd: {removed}, gewijzigd: {changed}, verplaatst: {moved}.",

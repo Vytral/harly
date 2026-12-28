@@ -5234,7 +5234,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Teste",
-          "runs": "Execuções"
+          "runs": "Execuções",
+          "versions": "Versões"
         },
         "askHarlyAi": "Pergunte ao Harly AI",
         "closeHarlyAi": "Fechar Harly AI",
@@ -6210,7 +6211,8 @@
           "restoreDescription": "Ela substitui o rascunho atual. O que está publicado continua rodando até você publicar de novo.",
           "restored": "Versão {version} restaurada como rascunho.",
           "restoreFailed": "Não foi possível restaurar a versão.",
-          "cancel": "Cancelar"
+          "cancel": "Cancelar",
+          "none": "Ainda não há versões. A primeira é criada ao publicar."
         },
         "diff": {
           "summary": "Adicionadas: {added}, removidas: {removed}, alteradas: {changed}, movidas: {moved}.",
