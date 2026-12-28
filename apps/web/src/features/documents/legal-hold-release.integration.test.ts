@@ -515,24 +515,33 @@ describe.skipIf(!runPipelineIntegration)("lifting a legal hold (database)", { ti
       expect(await documentExists(resume)).toBe(true);
     });
 
-    it("placing a hold waits while retention is erasing that person", async () => {
-      const person = await addCandidate();
-      const resume = await addDocument([person]);
-      let finishErasing!: () => void;
-      let erasing!: () => void;
-      const started = new Promise<void>((resolve) => (erasing = resolve));
-      storageDelete.mockImplementation(
-        () => new Promise<void>((resolve) => ((finishErasing = resolve), erasing())),
-      );
+    /** Run retention and stop it at its last step, erasing the files, before it commits. */
+    async function erasing(person: string) {
+      let finish!: () => void;
+      let reached!: () => void;
+      const started = new Promise<void>((resolve) => (reached = resolve));
+      storageDelete.mockImplementation(() => new Promise<void>((resolve) => ((finish = resolve), reached())));
       const run = anonymize(person);
       await started;
-      const placing = placeDocumentLegalHold({ documentId: resume, reason: "Too late" });
-      expect(await settledWithin(placing)).toBe(false);
-      finishErasing();
-      expect(await run).toBe("anonymized");
-      // Refused rather than reported as protecting something already gone.
-      expect(await placing).toMatchObject({ ok: false });
-    });
+      return { run, finish: () => finish() };
+    }
+
+    it.each(["erased", "kept"] as const)(
+      "placing a hold on a document to be %s waits while retention is erasing that person",
+      async (fate) => {
+        const person = await addCandidate();
+        await addDocument([person]);
+        // A kept document stays where it is, so only the person's lock makes the hold wait.
+        const target = await addDocument([person], { signatureStatus: fate === "kept" ? "signed" : "unsigned" });
+        const retention = await erasing(person);
+        const placing = placeDocumentLegalHold({ documentId: target, reason: "Too late" });
+        expect(await settledWithin(placing)).toBe(false);
+        retention.finish();
+        expect(await retention.run).toBe("anonymized");
+        // Refused when the document is gone, rather than reported as protecting it.
+        expect((await placing).ok).toBe(fate === "kept");
+      },
+    );
 
     it("permanent deletion keeps the files of a hold placed after it started", async () => {
       const person = await addCandidate({ deletedAt: new Date() });
