@@ -122,6 +122,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **Cloudflare Workers:** the Worker is about 18 MiB smaller, so it stays well under Cloudflare's 64 MiB upload limit. Nothing is removed: code that Next.js builds several times over is stored once.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
 - The import preview of an automation shows its run limits, and conditions read by the name of their field.
