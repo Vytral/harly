@@ -278,7 +278,9 @@ export async function loadSlotPeople(input: {
     }),
     external({
       workspaceId,
-      userIds: members.filter((row) => row.checkExternal !== false).map((row) => row.userId),
+      // Everyone: refusing the Google or Outlook check does not remove a private
+      // feed, and the account reader leaves out whoever refused.
+      userIds: members.map((row) => row.userId),
       from,
       to,
     }),
@@ -447,26 +449,17 @@ async function previewSpans(workspaceId: string, userId: string, now: Date) {
     groups: [{ mode: "all", userIds: [userId] }],
   });
   const window = bookingWindow(rules, now);
-  const [{ people }, [settings], [own]] = await Promise.all([
+  const [{ people }, [settings]] = await Promise.all([
     loadSlotPeople({ workspaceId, userIds: [userId], window }),
     db
       .select({ timeZone: workspaceSettings.timezone })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, workspaceId)),
-    db
-      .select({ checkExternal: interviewerAvailability.checkExternal })
-      .from(interviewerAvailability)
-      .where(
-        and(
-          eq(interviewerAvailability.workspaceId, workspaceId),
-          eq(interviewerAvailability.userId, userId),
-        ),
-      ),
   ]);
   const person = people.get(userId);
   if (!person) return { preview: [], calendars: [] };
   // After the load above, so this is what it has just read.
-  const calendars = own?.checkExternal === false ? [] : await calendarsOf(workspaceId, userId, window);
+  const calendars = await calendarsOf(workspaceId, userId, window);
   const { slots } = computeSlots({
     window,
     segments: [rules],

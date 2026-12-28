@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Let Harly check when I am busy in my Google or Outlook calendar",
-          "hint": "Only start and end times are read. Turned off, Harly uses no calendar of yours when offering times to candidates, your private calendar feed included. Colleagues scheduling you by hand are still warned from your feed.",
+          "hint": "Only start and end times are read. Turned off, Harly does not read your Google or Outlook calendar. A private calendar feed you added is still used; remove it to stop that.",
           "workspaceOff": "Your workspace is not checking calendars through its connection at the moment.",
           "notShared": "{name} does not share their calendar."
         }

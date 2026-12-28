@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
-          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "hint": "Seules les heures de début et de fin sont lues. Désactivée, cette option empêche Harly de lire votre agenda Google ou Outlook. Un flux d’agenda privé que vous avez ajouté reste utilisé ; retirez-le pour que cela cesse.",
           "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
           "notShared": "{name} ne partage pas son agenda."
         }

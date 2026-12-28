@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Harly mag controleren wanneer ik bezet ben in mijn Google- of Outlook-agenda",
-          "hint": "Alleen begin en einde worden gelezen. Staat dit uit, dan gebruikt Harly geen enkele agenda van je bij het aanbieden van tijden aan kandidaten, ook je privé-agendafeed niet. Collega’s die je handmatig inplannen, worden nog wel op basis van de feed gewaarschuwd.",
+          "hint": "Alleen begin- en eindtijden worden gelezen. Staat dit uit, dan leest Harly je Google- of Outlook-agenda niet. Een privé-agendafeed die je hebt toegevoegd wordt nog wel gebruikt; verwijder die om dat te stoppen.",
           "workspaceOff": "Je werkruimte controleert op dit moment geen agenda’s via de koppeling.",
           "notShared": "{name} deelt de eigen agenda niet."
         }

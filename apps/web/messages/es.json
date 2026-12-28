@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Permitir que Harly compruebe cuándo estoy ocupado en mi calendario de Google u Outlook",
-          "hint": "Solo se leen el inicio y el fin. Si lo desactivas, Harly no usa ningún calendario tuyo al ofrecer horas a los candidatos, tampoco tu dirección privada de calendario. A tus compañeros que te programan a mano se les sigue avisando con esa dirección.",
+          "hint": "Solo se leen las horas de inicio y fin. Si lo desactivas, Harly no lee tu calendario de Google u Outlook. El feed privado de calendario que hayas añadido se sigue usando; quítalo para que deje de usarse.",
           "workspaceOff": "Tu espacio de trabajo no está consultando calendarios con su conexión en este momento.",
           "notShared": "{name} no comparte su calendario."
         }

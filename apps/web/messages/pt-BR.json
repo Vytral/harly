@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Permitir que o Harly verifique quando estou ocupado na minha agenda do Google ou do Outlook",
-          "hint": "Apenas início e fim são lidos. Desativado, o Harly não usa nenhuma agenda sua ao oferecer horários a candidatos, nem o seu feed de agenda privado. Colegas que agendam você manualmente continuam sendo avisados pelo feed.",
+          "hint": "Somente os horários de início e fim são lidos. Desativado, o Harly não lê sua agenda do Google ou Outlook. Um feed privado de agenda que você adicionou continua sendo usado; remova-o para parar.",
           "workspaceOff": "Seu espaço de trabalho não está consultando agendas pela conexão no momento.",
           "notShared": "{name} não compartilha a própria agenda."
         }

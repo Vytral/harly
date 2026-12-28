@@ -13206,7 +13206,7 @@
         },
         "share": {
           "label": "Harly darf prüfen, wann ich in meinem Google- oder Outlook-Kalender belegt bin",
-          "hint": "Gelesen werden nur Beginn und Ende. Ist dies aus, nutzt Harly beim Anbieten von Terminen an Bewerbende keinen deiner Kalender, auch nicht deinen privaten Kalender-Feed. Wer dich von Hand einplant, wird weiterhin anhand des Feeds gewarnt.",
+          "hint": "Es werden nur Anfangs- und Endzeiten gelesen. Ist es ausgeschaltet, liest Harly deinen Google- oder Outlook-Kalender nicht. Ein privater Kalender-Feed, den du hinzugefügt hast, wird weiter verwendet; entferne ihn, um das zu beenden.",
           "workspaceOff": "Dein Workspace prüft derzeit keine Kalender über seine Verbindung.",
           "notShared": "{name} gibt den eigenen Kalender nicht frei."
         }

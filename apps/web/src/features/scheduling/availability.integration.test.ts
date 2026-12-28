@@ -262,7 +262,7 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
     expect(rebooking.people.get(interviewer)!.busy).toHaveLength(1);
   });
 
-  it("asks external calendars only for those who did not opt out", async () => {
+  it("asks the calendar reader about everyone, who leaves refusals to the account reader", async () => {
     await db.insert(interviewerAvailability).values({
       workspaceId: fx.workspaceId,
       userId: colleague,
@@ -270,7 +270,9 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
     });
     const external = vi.fn(async () => new Map([[interviewer, { status: "ok" as const, busy: [] }]]));
     const { people } = await load([interviewer, colleague], { externalCalendars: external });
-    expect(external).toHaveBeenCalledWith(expect.objectContaining({ userIds: [interviewer] }));
+    expect(external).toHaveBeenCalledWith(
+      expect.objectContaining({ userIds: expect.arrayContaining([interviewer, colleague]) }),
+    );
     expect(people.get(interviewer)!.calendar.status).toBe("ok");
     expect(people.get(colleague)!.calendar.status).toBe("not_connected");
   });
