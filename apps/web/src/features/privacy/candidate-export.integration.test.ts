@@ -271,7 +271,7 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     });
     const attached = file(`${INTERNAL}-reference.pdf`, id);
     await db.insert(candidateFiles).values([file("sent-by-them.pdf", null), attached]);
-    const activity = { workspaceId: fx.workspaceId, entityType: "candidate", entityId: person.candidateId, type: "file.uploaded" };
+    const activity = { workspaceId: fx.workspaceId, entityType: "candidate" as const, entityId: person.candidateId, type: "file.uploaded" };
     await db.insert(activityEvents).values([
       { ...activity, actorId: id, metadata: { fileName: attached.fileName, fileUrl: attached.fileUrl } },
       { ...activity, actorId: null, metadata: { fileName: "sent-by-them.pdf", fileUrl: `/uploads/${person.candidateId}/sent-by-them.pdf`, via: "candidate" } },

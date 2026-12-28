@@ -11147,7 +11147,8 @@
         "account": "Cuenta",
         "calendar": "Calendario",
         "primaryCalendar": "Calendario principal",
-        "notSelected": "No seleccionado"
+        "notSelected": "No seleccionado",
+        "outlookWrites": "Los nuevos eventos de entrevista se escriben en el calendario de Outlook, como se eligió en los ajustes de Outlook. Google Calendar se sigue leyendo para la ocupación."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "No se pudieron cargar los calendarios.",
@@ -11595,7 +11596,12 @@
           "enableTitle": "Activar",
           "enableDescription": "Si está desactivado, no se envían notificaciones.",
           "disconnect": "Desconectar",
-          "sendTest": "Enviar un correo de prueba"
+          "sendTest": "Enviar un correo de prueba",
+          "writeTitle": "Escribir los eventos de entrevista en este calendario",
+          "writeDescription": "Harly crea, mueve y elimina aquí el evento de cada entrevista, y Outlook invita a los asistentes.",
+          "writeInsteadOfGoogle": "Google Calendar también está conectado. Mientras esté activado, los nuevos eventos de entrevista se escriben aquí y no en Google. Los que ya están en Google se quedan allí.",
+          "personalAccount": "Esta es una cuenta personal de Microsoft. No puede leer la disponibilidad de tus compañeros (solo la suya) ni crear reuniones de Teams. Conecta una cuenta profesional o educativa para ambas cosas.",
+          "accountUnknown": "Harly no pudo saber si es una cuenta profesional o personal. La disponibilidad de los compañeros y las reuniones de Teams requieren una cuenta profesional o educativa."
         }
       },
       "portalAuthMethodsSection": {
@@ -11996,6 +12002,19 @@
           "save_failed": "No se pudo guardar la clave de OpenRouter. Inténtalo de nuevo.",
           "encryption": "El servidor no tiene una clave de cifrado utilizable."
         }
+      },
+      "memberCalendars": {
+        "title": "Consultar los calendarios de los entrevistadores al ofrecer horas",
+        "what": "Harly solo lee cuándo alguien está ocupado (inicio y fin), nunca títulos ni asistentes. Pregunta por los entrevistadores activos, con el correo de su cuenta de Harly, y cada uno puede negarse.",
+        "who": {
+          "gcal": "Se puede leer: compañeros cuya disponibilidad pueda ver la cuenta de Google conectada.",
+          "outlook": "Se puede leer: compañeros de tu organización de Microsoft que comparten su disponibilidad. Una cuenta personal solo lee su propio calendario."
+        },
+        "onConnect": "Activado desde el principio en la primera conexión de calendario de un espacio de trabajo.",
+        "turnOn": "Activar",
+        "turnedOn": "Ahora se consultan los calendarios.",
+        "turnedOff": "Ya no se consultan los calendarios y se ha borrado lo leído.",
+        "failed": "No se pudo guardar."
       }
     },
     "search": {
@@ -12283,8 +12302,26 @@
         },
         "calendar": {
           "not_connected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
-          "feed": "No se ofrecen las horas ocupadas en el calendario conectado.",
-          "feed_unreadable": "No se pudo leer el calendario conectado, así que cuenta como sin comprobar."
+          "status": {
+            "ok": "{source}: las horas ocupadas no se ofrecen.",
+            "stale": "{source}: no se ha leído hace poco; se usan las últimas horas ocupadas.",
+            "unreadable": "{source}: no se pudo leer, así que ese tiempo está sin comprobar."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Calendario de Outlook",
+            "ics_feed": "Calendario por dirección privada"
+          },
+          "fix": {
+            "account": "Comparte tu disponibilidad con la cuenta que conectó tu espacio de trabajo, o añade abajo un calendario por dirección privada.",
+            "feed": "Abre el calendario por dirección privada, abajo, y prueba la dirección."
+          }
+        },
+        "share": {
+          "label": "Permitir que Harly compruebe cuándo estoy ocupado en mi calendario de Google u Outlook",
+          "hint": "Solo se leen el inicio y el fin. Si lo desactivas, Harly no usa ningún calendario tuyo al ofrecer horas a los candidatos, tampoco tu dirección privada de calendario. A tus compañeros que te programan a mano se les sigue avisando con esa dirección.",
+          "workspaceOff": "Tu espacio de trabajo no está consultando calendarios con su conexión en este momento.",
+          "notShared": "{name} no comparte su calendario."
         }
       },
       "public": {
@@ -12366,7 +12403,7 @@
         "everyone": "Asisten todos estos",
         "oneOf": "Además, uno de estos",
         "noTemplate": "Sin tipo de entrevista",
-        "calendarUnknown": "Harly no conoce la ocupación fuera de Harly: no lee ningún calendario externo. Las horas salen de los horarios de entrevista y de las entrevistas de Harly.",
+        "calendarNote": "La ocupación sale del calendario de cada persona cuando la conexión del espacio de trabajo puede leerlo o cuando ha añadido una dirección privada. Si no, las horas salen solo de los horarios de entrevista y de las entrevistas de Harly.",
         "checkTimes": "Ver horas disponibles",
         "previewCount": "{count, plural, one {# hora disponible para el candidato} other {# horas disponibles para el candidato}}",
         "previewNone": "No hay horas disponibles. Amplía el plazo, añade entrevistadores o reduce la antelación. Puedes enviarla igualmente.",
@@ -12447,7 +12484,15 @@
         "offeredOnly": "{count, plural, one {# hora ofrecida} other {# horas ofrecidas}}",
         "peopleGone": "Ya no están en el equipo o están suspendidas: {names}. Cambia o revoca la invitación.",
         "onHoldNote": "Hay un rechazo que aún no se ha enviado. El enlace sigue funcionando hasta que se comunique.",
-        "revokeOnHold": "El rechazo de esta persona aún no se ha enviado. Si revocas ahora, el enlace se cierra antes de que se entere y puede notarlo. Las horas reservadas se liberan."
+        "revokeOnHold": "El rechazo de esta persona aún no se ha enviado. Si revocas ahora, el enlace se cierra antes de que se entere y puede notarlo. Las horas reservadas se liberan.",
+        "calendarUse": {
+          "calendar": "calendario comprobado",
+          "stale_calendar": "calendario sin leer recientemente",
+          "harly_only_not_connected": "no se consulta ningún calendario: pídele que añada su dirección privada en su cuenta",
+          "harly_only_unreadable": "calendario ilegible: pídele que comparta su disponibilidad con la cuenta conectada o que añada una dirección privada",
+          "held_back": "no se ofrecen horas hasta que se pueda volver a leer el calendario"
+        },
+        "calendarNotShared": "no comparte su calendario"
       },
       "dialog": {
         "tabsLabel": "Cómo programar",
@@ -16888,6 +16933,10 @@
         "title": "Harly no puede leer tu calendario",
         "body": "Tus horas cuentan como sin comprobar hasta que pueda. Abre tu cuenta para probar la dirección."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly no puede leer tu calendario",
+        "body": "Tus horas cuentan como sin comprobar hasta que pueda. Comparte tu disponibilidad con la cuenta conectada o añade una dirección privada en tu cuenta."
+      },
       "integrationNeedsReconnect": {
         "title": "Hay que reconectar {integration, select, email {Envío de correo} mailbox {Buzón} ai {Proveedor de IA} captcha {Protección contra bots} other {{name}}}",
         "body": "Harly ya no puede iniciar sesión. Reconéctalo en Ajustes."
@@ -18312,7 +18361,11 @@
         "applicationClosed": "Esta postulación está rechazada, contratada o retirada, por lo que no se puede programar una entrevista.",
         "calSyncFailed": "No se pudo actualizar la reserva de Cal.com. Revísala en Cal.com para que el horario y el candidato vean la hora correcta.",
         "invitationNotOpen": "Esa invitación ya no está abierta. Puede que la persona ya haya reservado.",
-        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada."
+        "changedMeanwhile": "Otra persona cambió esta entrevista entretanto, así que no se ha guardado nada.",
+        "outlookNeedsReconnect": "Hay que volver a conectar el calendario de Outlook. La entrevista se guardó sin evento en el calendario.",
+        "outlookNotConnected": "El calendario de Outlook no está conectado. La entrevista se guardó sin evento en el calendario.",
+        "outlookUpdateFailed": "No se pudo actualizar el calendario de Outlook. La entrevista se guardó y se puede sincronizar más tarde.",
+        "meetNeedsGoogleCalendar": "Google Meet necesita que los eventos de entrevista estén en Google Calendar, y se escriben en Outlook. La entrevista se guardó sin enlace de vídeo."
       },
       "apiSideEffects": {
         "notifications": {

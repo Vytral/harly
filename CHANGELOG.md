@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Outlook Calendar.** Interview events can be written to Outlook instead of Google, once somebody chooses it in Settings → Integrations. Beta: not checked against a real Microsoft tenant.
+- **Interviewers' own calendars when offering times.** Harly can leave out the times when an interviewer is busy in Google or Outlook. It reads only when they are busy, never titles or guests. Nothing is read after upgrading until somebody turns it on; a workspace's first calendar connection turns it on and says so. Each member can refuse on their availability page.
 - **Drafts for the career page.** Save changes without touching the live page, look at them through a private link that expires after 24 hours, then publish or discard them. Two people editing at once are warned instead of overwriting each other. Company and brand settings, such as the logo and colours, still apply at once.
 - **Candidates can ask about an offer from the portal.** They can ask a question, ask for more time and, for offers without an electronic signature, say that they want to accept. The team answers on the offer or under Offers → Candidate requests, and the candidate gets a portal notice and an email in their language. An intent to accept is not a signature: the offer is accepted, and the candidate hired, only when somebody who may record offer decisions confirms it.
 - REST endpoints and MCP tools to list and answer candidate requests about offers.
@@ -154,6 +156,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Outlook notification emails are sent to the connected account. They were addressed to a calendar id and never arrived, so workspaces that already have them set up start receiving them.
 - Cancelling "Assign to job" in the talent pool keeps the selection.
 - Role selectors on the members page have accessible names, and long lists fit narrow screens.
 - **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.

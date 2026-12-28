@@ -4816,11 +4816,7 @@ export const interviewSyncs = pgTable(
     interviewId: uuid("interview_id")
       .notNull()
       .references(() => interviews.id, { onDelete: "cascade" }),
-    // The type leaves out `outlook_calendar`, which the database accepts, until
-    // the sync code handles it. Remove `$type` then.
-    provider: interviewSyncProviderEnum("provider")
-      .$type<"google_calendar" | "zoom" | "microsoft_teams" | "jitsi">()
-      .notNull(),
+    provider: interviewSyncProviderEnum("provider").notNull(),
     operation: interviewSyncOperationEnum("operation")
       .default("upsert")
       .notNull(),

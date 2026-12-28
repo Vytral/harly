@@ -16,6 +16,7 @@ import {
 
 import {
   calendarRefFor,
+  calendarTarget,
   cancelCalendarEvent,
   upsertCalendarEvent,
 } from "@/lib/calendar/port";
@@ -44,6 +45,7 @@ const log = createLogger("interview-sync-actions");
 
 const PROVIDER_LABEL: Record<string, string> = {
   google_calendar: "Google Calendar",
+  outlook_calendar: "Outlook Calendar",
   zoom: "Zoom",
   microsoft_teams: "Microsoft Teams",
   jitsi: "Jitsi",
@@ -62,7 +64,23 @@ async function isProviderConnected(
       return Boolean(await getWorkspaceOutlookConfig(workspaceId));
     case "jitsi":
       return Boolean(await getWorkspaceJitsiConfig(workspaceId));
+    case "outlook_calendar":
+      return Boolean(await getWorkspaceOutlookConfig(workspaceId));
   }
+}
+
+/**
+ * True when a calendar retry would put a second event somewhere: the interview's
+ * event lives elsewhere, or the workspace now writes to the other calendar.
+ */
+async function writesElsewhere(
+  workspaceId: string,
+  provider: InterviewSyncProvider,
+  interview: { gcalEventId: string | null; outlookEventId: string | null },
+): Promise<boolean> {
+  if (provider !== "google_calendar" && provider !== "outlook_calendar") return false;
+  const target = await calendarTarget(workspaceId, interview);
+  return target?.provider !== provider;
 }
 
 /**
@@ -165,7 +183,10 @@ export async function retryInterviewSyncForWorkspace(input: {
         scheduledAt: row.interview.scheduledAt,
       }) ??
       ((await isProviderConnected(workspace.id, row.sync.provider))
-        ? null
+        ? row.sync.operation === "upsert" &&
+          (await writesElsewhere(workspace.id, row.sync.provider, row.interview))
+          ? "The calendar for interview events was changed."
+          : null
         : "The provider is no longer connected.");
     if (abandonReason) {
       await abandonInterviewSync({
@@ -230,6 +251,18 @@ export async function retryInterviewSyncForWorkspace(input: {
                       interview.gcalEventId ??
                       sync.providerResourceId ??
                       calendarRefFor(interview.id).eventId,
+                  },
+                })
+              ).ok;
+            case "outlook_calendar":
+              // No id stored still looks for a create in flight.
+              return (
+                await cancelCalendarEvent({
+                  workspaceId: workspace.id,
+                  interviewId: interview.id,
+                  ref: {
+                    provider: "outlook_calendar",
+                    eventId: interview.outlookEventId ?? sync.providerResourceId ?? "",
                   },
                 })
               ).ok;
@@ -312,6 +345,21 @@ export async function retryInterviewSyncForWorkspace(input: {
             return providerResult.ok
               ? { ok: true, resourceId: providerResult.ref.eventId, resourceUrl: providerResult.joinUrl }
               : { ok: false };
+          }
+          case "outlook_calendar": {
+            const result = await upsertCalendarEvent({
+              workspaceId: workspace.id,
+              interviewId: interview.id,
+              provider: "outlook_calendar",
+              title: summary,
+              description: interview.candidateMessage ?? "",
+              start: interview.scheduledAt,
+              durationMins: interview.durationMins,
+              attendees,
+              location: interview.meetLink ?? interview.location ?? undefined,
+              timeZone,
+            });
+            return result.ok ? { ok: true, resourceId: result.ref.eventId } : { ok: false };
           }
           case "zoom": {
             if (interview.zoomMeetingId) {
