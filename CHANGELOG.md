@@ -143,6 +143,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
 - Archiving a stage that holds a rejection not yet sent no longer counts as a move in the funnel and time in stage reports.
+- **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
 - **Data retention, permanent deletion and legal holds now cover the offer letters signed in Harly.** An unsigned letter, with a name and pay inside, stayed after anonymizing or deleting its candidate, and a hold on it did not stop anonymization. Candidates already anonymized are cleaned after the upgrade. Letters left by earlier deletions must be removed by hand; the [privacy guide](https://docs.harly.dev/security/privacy) has the query.
 - **A candidate's download and portal messages never take a team address, or one at your own mail domain, for theirs,** so mail between teammates cannot get out through them.
 - Data retention stays fast with many legal holds, and a run keeps within its time.

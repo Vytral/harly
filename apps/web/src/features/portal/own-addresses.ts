@@ -6,23 +6,47 @@ import { db, invitation, mailboxes, user, workspaceSettings } from "@harly/db";
 
 import { bareAddress } from "@/lib/mail/address";
 
-/** Mail providers anybody can have an address at: sharing one says nothing. */
+/**
+ * Mail providers anybody can have an address at: sharing one says nothing.
+ * Missing one only matters to a workspace that sends from it, whose candidates
+ * there would lose their own mail from the download.
+ */
+const PUBLIC_MAIL_BRANDS =
+  /^(?:aol|bol|email|fastmail|gmx|googlemail|hey|hotmail|hushmail|inbox|live|mail|mailbox|msn|oi|outlook|posteo|proton|protonmail|rediffmail|rocketmail|terra|tiscali|tuta|tutamail|tutanota|web|yahoo|yandex|ymail|zoho|zohomail)\.(?:(?:co|com|net|org)\.)?[a-z]{2,4}$/;
 const PUBLIC_MAIL_DOMAINS = new Set([
-  "aol.com", "fastmail.com", "gmail.com", "gmx.com", "gmx.de", "googlemail.com", "harly.dev",
-  "hey.com", "hotmail.com", "icloud.com", "live.com", "mail.com", "me.com", "msn.com",
-  "orange.fr", "outlook.com", "proton.me", "protonmail.com", "web.de", "yahoo.com", "yandex.com", "zoho.com",
+  "gmail.com", "harly.dev", "icloud.com", "mac.com", "me.com", "pm.me", "passport.com", "windowslive.com",
+  // By country, where the name alone could be a company's.
+  "126.com", "139.com", "163.com", "alice.it", "arcor.de", "att.net", "bellsouth.net", "bigpond.com", "bk.ru", "bluewin.ch",
+  "btinternet.com", "caramail.com", "chello.nl", "comcast.net", "cox.net", "daum.net", "earthlink.net", "free.fr", "freenet.de",
+  "globo.com", "globomail.com", "hanmail.net", "hetnet.nl", "home.nl", "ig.com.br", "interia.pl", "kabelmail.de", "kpnmail.nl", "kpnplanet.nl",
+  "laposte.net", "libero.it", "list.ru", "movistar.es", "naver.com", "neuf.fr", "ntlworld.com", "numericable.fr", "o2.pl",
+  "onet.pl", "optonline.net", "optusnet.com.au", "orange.es", "orange.fr", "planet.nl", "qq.com", "quicknet.nl", "r7.com", "sapo.pt",
+  "sbcglobal.net", "seznam.cz", "sfr.fr", "shaw.ca", "sina.com", "skynet.be", "sky.com", "sohu.com", "sympatico.ca", "t-online.de",
+  "talktalk.net", "telefonica.net", "telenet.be", "telia.com", "tin.it", "tutanota.de", "uol.com.br", "upcmail.nl", "verizon.net",
+  "versatel.nl", "virgilio.it", "virgin.net", "virginmedia.com", "wanadoo.fr", "wp.pl", "xs4all.nl", "xtra.co.nz", "ya.ru", "ziggo.nl",
 ]);
+const isPublicMail = (domain: string) => PUBLIC_MAIL_BRANDS.test(domain) || PUBLIC_MAIL_DOMAINS.has(domain);
+
+/** The form domains are compared in: lower case, and punycode for other alphabets. */
+function asciiDomain(domain: string): string {
+  try {
+    return new URL(`http://${domain}`).hostname;
+  } catch {
+    return domain;
+  }
+}
 
 /** `Name <a+tag@B.com>` is the mailbox `a@b.com`. */
 const mailbox = (address: string) => bareAddress(address).trim().toLowerCase().replace(/\+[^@]*(?=@)/, "");
-const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1);
+const domainOf = (address: string) => asciiDomain(address.slice(address.lastIndexOf("@") + 1));
+const within = (domain: string, parent: string) => domain === parent || domain.endsWith(`.${parent}`);
 
 /**
  * Which of `addresses` belong to the team: a user (former members included),
  * somebody invited, an address the workspace sends or receives with, or any
- * address at the company's own domain.
+ * address at the company's own domain, its subdomains and the ones it hangs from.
  */
-async function teamAddresses(workspaceId: string, addresses: readonly string[]) {
+export async function teamAddresses(workspaceId: string, addresses: readonly string[]) {
   const asked = [...new Set(addresses.map(mailbox))];
   const untagged = (column: unknown) => sql<string>`regexp_replace(lower(${column}), '[+][^@]*@', '@')`;
   const [users, invited, [settings], boxes] = await Promise.all([
@@ -55,13 +79,16 @@ async function teamAddresses(workspaceId: string, addresses: readonly string[]) 
   ]);
   const replyDomain = settings?.emailInboundReplyDomain?.trim().toLowerCase();
   const companyDomains = new Set(
-    [...sending.map(domainOf), ...(replyDomain ? [replyDomain] : [])].filter(
-      (domain) => !PUBLIC_MAIL_DOMAINS.has(domain),
+    [...sending.map(domainOf), ...(replyDomain ? [asciiDomain(replyDomain)] : [])].filter(
+      (domain) => !isPublicMail(domain),
     ),
   );
   return (address: string) => {
     const value = mailbox(address);
-    return own.has(value) || companyDomains.has(domainOf(value));
+    if (own.has(value)) return true;
+    const domain = domainOf(value);
+    // `mail.acme.com` sends for `acme.com`, and the other way round.
+    return !isPublicMail(domain) && [...companyDomains].some((ours) => within(domain, ours) || within(ours, domain));
   };
 }
 
