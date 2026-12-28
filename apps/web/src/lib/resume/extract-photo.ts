@@ -3,6 +3,7 @@ import "server-only";
 import { inflateRawSync } from "node:zlib";
 
 import { resumePhotosSupported } from "@/lib/resume/photo-support";
+import { assertSafePdf } from "@/lib/resume/pdf-guard";
 import { assertSafeZip } from "@/lib/resume/zip-guard";
 
 // Loaded on first use, never at the top: where its native library is missing, a
@@ -185,6 +186,7 @@ function multiply(m: Matrix, n: Matrix): Matrix {
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
 async function pdfCandidates(buffer: Buffer): Promise<Candidate[]> {
+  assertSafePdf(buffer);
   const { getDocumentProxy, getResolvedPDFJS } = await import("unpdf");
   const { OPS } = await getResolvedPDFJS();
   const pdf = await getDocumentProxy(new Uint8Array(buffer));
@@ -308,9 +310,61 @@ function attribute(tag: string, name: string): string | null {
   return match ? match[1] : null;
 }
 
+/** Where the next `<name` starts, as a whole name. */
+function openingAt(xml: string, name: string, from: number): number {
+  let at = xml.indexOf(`<${name}`, from);
+  while (at !== -1 && /\w/.test(xml.charAt(at + name.length + 1))) {
+    at = xml.indexOf(`<${name}`, at + 1);
+  }
+  return at;
+}
+
+// The XML comes from the upload: these read it in one pass, which a pattern
+// looking for an end that never comes does not.
+
+/** Every `<name …>` tag. */
+function openingTags(xml: string, name: string): string[] {
+  const tags: string[] = [];
+  for (let at = openingAt(xml, name, 0); at !== -1; ) {
+    const end = xml.indexOf(">", at);
+    if (end === -1) break;
+    tags.push(xml.slice(at, end + 1));
+    at = openingAt(xml, name, end + 1);
+  }
+  return tags;
+}
+
+/** Every `<name …>…</name>` element of the given names, in document order. */
+function elements(xml: string, names: readonly string[]): string[] {
+  const found: string[] = [];
+  const next = new Map(names.map((name) => [name, openingAt(xml, name, 0)]));
+  let from = 0;
+  for (;;) {
+    let first: string | null = null;
+    for (const name of names) {
+      let at = next.get(name)!;
+      if (at !== -1 && at < from) {
+        at = openingAt(xml, name, from);
+        next.set(name, at);
+      }
+      if (at !== -1 && (first === null || at < next.get(first)!)) first = name;
+    }
+    if (first === null) return found;
+    const start = next.get(first)!;
+    const close = xml.indexOf(`</${first}>`, start);
+    if (close === -1) {
+      // No later element of this name can be closed either.
+      next.set(first, -1);
+      continue;
+    }
+    from = close + first.length + 3;
+    found.push(xml.slice(start, from));
+  }
+}
+
 function relationshipTargets(xml: string): Map<string, string> {
   const targets = new Map<string, string>();
-  for (const tag of xml.match(/<Relationship\b[^>]*>/g) ?? []) {
+  for (const tag of openingTags(xml, "Relationship")) {
     const id = attribute(tag, "Id");
     const target = attribute(tag, "Target");
     const mode = attribute(tag, "TargetMode");
@@ -345,7 +399,7 @@ async function docxCandidates(buffer: Buffer): Promise<Candidate[]> {
   const targets = relationshipTargets(relsXml);
 
   // Page size in points, for the coverage rule. A4 when the document is silent.
-  const pgSz = /<w:pgSz\b[^>]*>/.exec(documentXml)?.[0];
+  const pgSz = openingTags(documentXml, "w:pgSz")[0];
   const pageWidth = Number(pgSz && attribute(pgSz, "w:w")) / TWIPS_PER_POINT || 595;
   const pageHeight = Number(pgSz && attribute(pgSz, "w:h")) / TWIPS_PER_POINT || 842;
   const pageArea = pageWidth * pageHeight;
@@ -355,7 +409,7 @@ async function docxCandidates(buffer: Buffer): Promise<Candidate[]> {
   // legacy VML v:imagedata r:id).
   const found: Candidate[] = [];
   const seen = new Set<string>();
-  const blocks = documentXml.match(/<w:drawing\b[\s\S]*?<\/w:drawing>|<w:pict\b[\s\S]*?<\/w:pict>/g) ?? [];
+  const blocks = elements(documentXml, ["w:drawing", "w:pict"]);
   for (const block of blocks) {
     if (seen.size >= MAX_DOCX_IMAGES) break;
     const blip = /<a:blip\b[^>]*>/.exec(block)?.[0];

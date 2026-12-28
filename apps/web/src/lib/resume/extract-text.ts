@@ -1,7 +1,11 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { assessTextLegibility } from "@/lib/evaluation/parsing/document";
 import { formatJsonResumeText, parseJsonResume } from "@/lib/resume/json-resume";
+import { DocxLimitError, readDocxArchive, type DocxFile } from "@/lib/resume/docx-archive";
+import { assertSafePdf, PdfLimitError } from "@/lib/resume/pdf-guard";
 import { assertSafeZip, ZipLimitError } from "@/lib/resume/zip-guard";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
 
@@ -100,6 +104,15 @@ export function rtfToPlainText(rtf: string): string {
 
 class ExtractionLimitError extends Error {}
 
+/**
+ * Files refused for a limit, by content, so that later actions of the team
+ * (matching, briefs, scoring) do not put them through the reader again.
+ */
+const refused = new Map<string, string>();
+const MAX_REFUSED = 500;
+
+const contentKey = (buffer: Buffer) => createHash("sha256").update(buffer).digest("hex");
+
 /** Detect the real format from magic bytes. Never trust extension or MIME alone. */
 export function sniffResumeFileKind(buffer: Buffer): ResumeFileKind {
   if (buffer.length >= 5 && buffer.subarray(0, 1024).includes("%PDF-")) {
@@ -152,6 +165,12 @@ function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T>
 }
 
 async function extractPdf(buffer: Buffer): Promise<string> {
+  try {
+    assertSafePdf(buffer);
+  } catch (error) {
+    if (error instanceof PdfLimitError) throw new ExtractionLimitError(`pdf rejected: ${error.message}`);
+    throw error;
+  }
   const { extractText, getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(new Uint8Array(buffer));
   try {
@@ -172,19 +191,24 @@ async function extractPdf(buffer: Buffer): Promise<string> {
 }
 
 async function extractDocx(buffer: Buffer): Promise<string> {
+  let file: DocxFile | null = null;
   if (buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b) {
     try {
       // Reads the central directory only; nothing is inflated yet.
       assertSafeZip(buffer);
+      file = readDocxArchive(buffer);
     } catch (error) {
-      if (error instanceof ZipLimitError) {
+      if (error instanceof ZipLimitError || error instanceof DocxLimitError) {
         throw new ExtractionLimitError(`docx rejected: ${error.message}`);
       }
       throw error;
     }
   }
   const mammoth = (await import("mammoth")).default;
-  const { value } = await mammoth.extractRawText({ buffer });
+  // Never the raw upload: mammoth reads what passed the limits above.
+  const { value } = await mammoth.extractRawText(
+    (file ? { file } : { buffer }) as Parameters<typeof mammoth.extractRawText>[0],
+  );
   return value;
 }
 
@@ -234,6 +258,13 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
     diagnostics.push(`file claims to be ${declared} but has no ${declared} signature; read as plain text`);
   }
 
+  const key = kind === "pdf" || kind === "docx" || kind === "doc" ? contentKey(input.buffer) : null;
+  const refusal = key ? refused.get(key) : undefined;
+  if (refusal) {
+    diagnostics.push(refusal);
+    return { text: "", kind, diagnostics, truncated: false };
+  }
+
   let raw: string;
   try {
     switch (kind) {
@@ -265,6 +296,10 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
     diagnostics.push(
       error instanceof ExtractionLimitError ? message : `${kind} extraction failed: ${message}`,
     );
+    if (key && error instanceof ExtractionLimitError) {
+      if (refused.size >= MAX_REFUSED) refused.delete(refused.keys().next().value!);
+      refused.set(key, message);
+    }
     return { text: "", kind, diagnostics, truncated: false };
   }
 
