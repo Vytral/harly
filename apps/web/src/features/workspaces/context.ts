@@ -17,6 +17,12 @@ import {
 } from "@harly/db";
 import { getMcpActor, type McpActor } from "@/lib/mcp/actor";
 import {
+  readStaffAccess,
+  SETUP_WAIVER_HEADER,
+  type PolicyBlock,
+  type PolicyBlockCode,
+} from "@/server/security/session-policy";
+import {
   normalizeWorkspaceRole,
   type WorkspaceRole,
   type WorkspaceRoleKey,
@@ -48,7 +54,24 @@ export type WorkspaceContext = {
 
 type ResolveWorkspaceContextOptions = {
   fallbackToFirstOrganization?: boolean;
+  /**
+   * `false` only to decide where to send someone (is there a membership at
+   * all?). The result must never be used to read or write workspace data.
+   */
+  enforcePolicy?: boolean;
 };
+
+/** A server action refused by the workspace security policy. */
+export class WorkspaceAccessError extends Error {
+  readonly code: PolicyBlockCode;
+
+  constructor(blocked: PolicyBlock) {
+    super(blocked.message);
+    this.name = "WorkspaceAccessError";
+    this.code = blocked.code;
+  }
+}
+
 
 type ResolvedMembership = {
   organization: WorkspaceOrganization;
@@ -106,23 +129,6 @@ async function getMembershipForOrganization(
   return row ? toResolvedMembership(row) : null;
 }
 
-async function getFirstMembership(
-  userId: string,
-): Promise<ResolvedMembership | null> {
-  const [row] = await db
-    .select(organizationColumns)
-    .from(authMembers)
-    .innerJoin(
-      authOrganizations,
-      eq(authOrganizations.id, authMembers.organizationId),
-    )
-    .where(and(eq(authMembers.userId, userId), eq(authMembers.status, "active")))
-    .orderBy(authOrganizations.name)
-    .limit(1);
-
-  return row ? toResolvedMembership(row) : null;
-}
-
 /**
  * Context for a verified MCP actor (see lib/mcp/actor.ts). The user must still
  * be an active member of the workspace the token was issued for; a removed or
@@ -162,12 +168,12 @@ async function resolveMcpWorkspaceContext(actor: McpActor): Promise<WorkspaceCon
   };
 }
 
-async function resolveWorkspaceContext(
-  options: ResolveWorkspaceContextOptions = {},
-): Promise<WorkspaceContext | null> {
-  const mcpActor = getMcpActor();
-  if (mcpActor) return resolveMcpWorkspaceContext(mcpActor);
+type WorkspaceAccess = { context: WorkspaceContext; blocked: PolicyBlock | null };
 
+/** The staff session's workspace and what, if anything, keeps the session out. */
+async function resolveSessionAccess(
+  options: ResolveWorkspaceContextOptions = {},
+): Promise<WorkspaceAccess | null> {
   const { fallbackToFirstOrganization = true } = options;
   const session = await auth.api.getSession({ headers: await headers() });
 
@@ -175,20 +181,34 @@ async function resolveWorkspaceContext(
     return null;
   }
 
-  const resolved =
-    (session.session.activeOrganizationId
-      ? await getMembershipForOrganization(
-          session.user.id,
-          session.session.activeOrganizationId,
-        )
-      : null) ??
-    (fallbackToFirstOrganization
-      ? await getFirstMembership(session.user.id)
-      : null);
-
-  if (!resolved) {
+  const requestHeaders = await headers();
+  // One query for the membership and everything the policy judges it by.
+  const staff = await readStaffAccess({
+    userId: session.user.id,
+    email: session.user.email,
+    sessionId: session.session.id,
+    activeOrganizationId: session.session.activeOrganizationId,
+    headers: requestHeaders,
+    // Set by proxy.ts on reads of the security pages only.
+    waiveSetup: requestHeaders.get(SETUP_WAIVER_HEADER) === "1" && !requestHeaders.has("next-action"),
+  });
+  const found = staff.membership;
+  if (
+    !found ||
+    found.status !== "active" ||
+    (!fallbackToFirstOrganization && found.organizationId !== session.session.activeOrganizationId)
+  ) {
     return null;
   }
+  const resolved = toResolvedMembership({
+    organizationId: found.organizationId,
+    name: found.organizationName,
+    slug: found.organizationSlug,
+    logo: found.organizationLogo,
+    memberId: found.memberId,
+    role: found.role,
+  });
+
 
   // Public demo: a session only counts while it points at a live per-visitor
   // sandbox. This is the one resolver every page, action and API route goes
@@ -200,7 +220,7 @@ async function resolveWorkspaceContext(
 
   const role = normalizeWorkspaceRole(resolved.membership.role);
 
-  return {
+  const context: WorkspaceContext = {
     session: session.session,
     user: session.user,
     organization: resolved.organization,
@@ -208,12 +228,19 @@ async function resolveWorkspaceContext(
     role,
     roleKey: resolved.membership.role,
   };
+  const blocked = options.enforcePolicy === false ? null : await staff.judge();
+  return { context, blocked };
 }
 
+/** Null too when the security policy keeps the session out. */
 export async function getWorkspaceContextOrNull(
   options?: ResolveWorkspaceContextOptions,
-) {
-  return resolveWorkspaceContext(options);
+): Promise<WorkspaceContext | null> {
+  const mcpActor = getMcpActor();
+  if (mcpActor) return resolveMcpWorkspaceContext(mcpActor);
+
+  const access = await resolveSessionAccess(options);
+  return access && !access.blocked ? access.context : null;
 }
 
 export async function getWorkspaceContext() {
@@ -231,13 +258,19 @@ export async function getWorkspaceContext() {
     redirect("/login");
   }
 
-  const context = await resolveWorkspaceContext();
+  const access = await resolveSessionAccess();
 
-  if (!context) {
+  if (!access) {
     redirect((isDemoMode() ? "/enter" : "/onboarding") as Route);
   }
 
-  return context;
+  if (access.blocked) {
+    if ((await headers()).has("next-action")) throw new WorkspaceAccessError(access.blocked);
+    // Without a page of its own, the proxy answers /dashboard with the reason.
+    redirect((access.blocked.gate ?? "/dashboard") as Route);
+  }
+
+  return access.context;
 }
 
 export async function requireWorkspaceRole(allowedRoles: WorkspaceRole[]) {

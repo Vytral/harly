@@ -323,6 +323,7 @@ export function AccountSettingsPanel({
   preferencesSlot,
   sessions,
   demoLocked = false,
+  defaultTab = "profile",
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
@@ -330,6 +331,7 @@ export function AccountSettingsPanel({
   preferencesSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
+  defaultTab?: "profile" | "security";
 }) {
   const router = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -699,7 +701,7 @@ export function AccountSettingsPanel({
         </div>
       </div>
 
-      <Tabs defaultValue="profile">
+      <Tabs defaultValue={defaultTab}>
         <TabsList>
           <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
           {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}

@@ -14,7 +14,12 @@ import { listMySessionsAction } from "@/features/security/session-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab } = await searchParams;
   const t = await getTranslations("pages.account.page");
   const { user } = await getWorkspaceContext();
   const demoLocked = isDemoMode();
@@ -38,6 +43,7 @@ export default async function AccountPage() {
       <PageTitle title={t("title")} />
       <AccountSettingsPanel
         demoLocked={demoLocked}
+        defaultTab={tab === "security" ? "security" : "profile"}
         user={{
           id: user.id,
           name: profile?.name ?? user.name,
