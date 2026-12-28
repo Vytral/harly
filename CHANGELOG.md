@@ -15,6 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Drafts for the career page.** Save changes without touching the live page, look at them through a private link that expires after 24 hours, then publish or discard them. Two people editing at once are warned instead of overwriting each other. Company and brand settings, such as the logo and colours, still apply at once.
 - **Candidates can ask about an offer from the portal.** They can ask a question, ask for more time and, for offers without an electronic signature, say that they want to accept. The team answers on the offer or under Offers → Candidate requests, and the candidate gets a portal notice and an email in their language. An intent to accept is not a signature: the offer is accepted, and the candidate hired, only when somebody who may record offer decisions confirms it.
 - REST endpoints and MCP tools to list and answer candidate requests about offers.
 **Candidates**
@@ -98,6 +99,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- In the career page builder, Cmd/Ctrl+S saves a draft. **Publish** is a separate button.
 - The jobs list keeps its search, filters and sort in the address, so a filtered list can be shared, and loads 50 jobs at a time. It stays fast with thousands of jobs.
 - People, team members and the email delivery log use the same table as candidates, with a layout for phones.
 - Each integration page has a single **Test** under its title. Test messages and emails are labelled as such and limited to five per ten minutes. The Microsoft Teams test no longer sends an email.
