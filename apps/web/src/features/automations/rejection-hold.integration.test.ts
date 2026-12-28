@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 
 import {
@@ -90,6 +90,12 @@ describe.skipIf(!runPipelineIntegration)("automations and a delayed rejection (d
 
   afterAll(async () => {
     await fx?.cleanup();
+  });
+
+  // A scheduler of another suite on this database delivers this workspace's events
+  // too. A workflow left on would answer the rejections of the tests after it.
+  afterEach(async () => {
+    await db.update(workflowDefinitions).set({ enabled: false }).where(eq(workflowDefinitions.workspaceId, fx.workspaceId));
   });
 
   type Target = { applicationId: string; candidateId: string };
