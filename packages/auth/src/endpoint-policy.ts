@@ -32,6 +32,12 @@ const ACCOUNT_ENDPOINTS = [
   "/unlink-account",
 ];
 
+/** Where the second sign-in step is finished; enrolment uses the first one too. */
+export const SIGN_IN_VERIFY_ENDPOINTS = ["/two-factor/verify-totp", "/two-factor/verify-backup-code"];
+
+/** Better Auth's cookie for a sign-in waiting for its code, with or without the secure prefix. */
+export const PENDING_SIGN_IN_COOKIES = ["better-auth.two_factor", "__Secure-better-auth.two_factor"];
+
 /** `path` is relative to `/api/auth`, as Better Auth names its endpoints. */
 export function authEndpointPolicy(path: string): AuthEndpointPolicy {
   if (path === "/organization" || path.startsWith("/organization/")) {

@@ -20,6 +20,7 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { createLogger } from "@/lib/logger";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { evaluateSessionPolicy } from "@/server/security/session-policy";
 import {
   getTrustedClientIp,
   isEmailDomainAllowed,
@@ -468,6 +469,18 @@ export async function completeForcedPasswordChangeAction(input: {
     if (!userRow?.mustChangePassword) {
       return { ok: false, error: t("noPasswordChangeRequired") };
     }
+
+    // The change ends every other session, so whoever may not be here may not
+    // make it. The setup rules are waived: this is how one of them is met.
+    const blocked = await evaluateSessionPolicy({
+      userId: session.user.id,
+      email: session.user.email,
+      sessionId: session.session.id,
+      activeOrganizationId: session.session.activeOrganizationId,
+      headers: await headers(),
+      waiveSetup: true,
+    });
+    if (blocked) return { ok: false, error: blocked.message };
 
     const { hashPassword } = await import("better-auth/crypto");
     const passwordHash = await hashPassword(input.password);

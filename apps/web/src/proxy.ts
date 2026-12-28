@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getSessionCookie } from "@harly/auth/cookies";
+import { PENDING_SIGN_IN_COOKIES, SIGN_IN_VERIFY_ENDPOINTS } from "@harly/auth/endpoint-policy";
 
 import {
   isNoindexPath,
@@ -22,6 +23,7 @@ import {
 } from "@/server/security/session-policy";
 
 const PORTAL_SESSION_COOKIE = "harly_portal_session";
+const SIGN_IN_VERIFY_PATHS = SIGN_IN_VERIFY_ENDPOINTS.map((path) => `/api/auth${path}`);
 
 const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account"];
 
@@ -135,7 +137,12 @@ async function route(request: NextRequest): Promise<NextResponse> {
   const apiPolicy = staffSessionPolicy(pathname);
   const portalMayServe =
     STAFF_OR_PORTAL_PATHS.includes(pathname) && request.cookies.has(PORTAL_SESSION_COOKIE);
-  if (apiPolicy !== "none" && !portalMayServe) {
+  // A sign-in waiting for its code is not judged by a session the browser still
+  // holds: the auth endpoint checks the attempt and drops that session.
+  const finishingSignIn =
+    SIGN_IN_VERIFY_PATHS.includes(pathname) &&
+    PENDING_SIGN_IN_COOKIES.some((name) => request.cookies.has(name));
+  if (apiPolicy !== "none" && !portalMayServe && !finishingSignIn) {
     const refusal = await refuseStaffRequest(request, apiPolicy);
     if (refusal) return refusal;
   }
