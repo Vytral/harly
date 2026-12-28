@@ -339,11 +339,14 @@ and ignore your stage email rules. Prepare the data first, while 0.7 is still ru
 ```bash
 harly downgrade check     # what would change, and what cannot be preserved
 harly downgrade prepare   # backs up, stops Harly and prepares
-harly update --to 0.6.4
+harly update --to 0.6.6
 ```
 
+Go back to **0.6.6**, not to an earlier 0.6: it holds the security fixes, and it is the version the way back is tested
+with.
+
 Without the CLI (Render, DigitalOcean, Cloudflare), an owner uses **Settings → Updates → Going back to 0.6**, then
-redeploys the older image at once.
+redeploys the 0.6.6 image at once.
 
 Upgrading to 0.7 again restores what was held. To stay on 0.7 after preparing, run `harly downgrade restore`. Import
 source credentials are erased and not restored, and email held for more than three days comes back cancelled so you can
@@ -366,6 +369,9 @@ secret until you upgrade again.
 A legal hold released on 0.7 protects again on 0.6 for as long as its document exists: 0.6 does not anonymise or
 delete the people behind it. 0.6 also cannot delete a document that ever had a legal hold: deleting it, alone or with
 others, fails with an error and nothing is removed. Delete it after upgrading again.
+
+Feedback still owed on an application that was rejected, withdrawn or hired gets no more email reminders while on 0.6,
+as on 0.7; upgrading again restores the count.
 
 Interview booking links do not work on 0.6: the candidate gets a page not found. Interviews already booked through them
 stay as ordinary interviews, and invitation emails still in the queue are held with the rest. After upgrading again the

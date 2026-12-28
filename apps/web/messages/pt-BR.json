@@ -11513,8 +11513,8 @@
       },
       "downgradeCard": {
         "title": "Voltar para a 0.6",
-        "description": "Prepare os dados antes de instalar uma versão 0.6. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
-        "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a versão anterior ou desfaça a preparação para continuar nesta.",
+        "description": "Prepare os dados antes de instalar a 0.6.6, a versão 0.6 com as correções de segurança. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
+        "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a 0.6.6 ou desfaça a preparação para continuar nesta.",
         "nothingToChange": "Nada mudaria. Os dados já servem para a 0.6.",
         "check": "Ver o que mudaria",
         "prepare": "Preparar para a 0.6",

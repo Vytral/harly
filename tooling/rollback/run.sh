@@ -3,13 +3,13 @@
 #   tooling/rollback/run.sh [hazards|roundtrip]
 # hazards    what the old release does with newer data, nothing prepared
 # roundtrip  seed, prepare, old release, restore, compare row by row (default)
-# env: ROLLBACK_PG_URL (server without database), ROLLBACK_OLD_REF (v0.6.4),
+# env: ROLLBACK_PG_URL (server without database), ROLLBACK_OLD_REF (v0.6.6),
 #      ROLLBACK_OLD_DIR (existing checkout of that ref, installed), ROLLBACK_OUT
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MODE="${1:-roundtrip}"
 PG="${ROLLBACK_PG_URL:-postgresql://harly:harly@127.0.0.1:5432}"
-REF="${ROLLBACK_OLD_REF:-v0.6.4}"
+REF="${ROLLBACK_OLD_REF:-v0.6.6}"
 OUT="${ROLLBACK_OUT:-$(mktemp -d)}"
 OLD="${ROLLBACK_OLD_DIR:-}"
 mkdir -p "$OUT"

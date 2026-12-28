@@ -20,6 +20,7 @@ expect("portal.heldRejection", (v) => v.stageId?.endsWith("0012"), "does not sho
 expect("queue.automations", (v) => v.failed === 0 && !v.tags.includes("ran-on-old") && v.tags.includes("plain-ran"), "queue blocked or wrong action");
 expect("queue.starvation", (v) => v.healthyEventProcessed, "queue starved");
 expect("mail.queued", (v) => v.sent.length === 0 && !v.rows.some((r) => r.includes("Unknown kind")), "mail lost or sent early");
+expect("mail.feedbackReminder", (v) => v === 0, "reminded about a closed application");
 expect("mail.stageMove", (v) => v.candidateEmails === 0 && v.delivered === 0, "emailed against the stage rule");
 expect("webhooks.paused", (v) => v.deliveriesToPausedEndpoint === 0, "delivered to a paused endpoint");
 expect("api.selfBookedInterview", (v) => v === "self_booked", "0.6 cannot read a self-booked interview");

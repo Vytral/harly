@@ -8,7 +8,7 @@
 set -euo pipefail
 
 NEW="${1:?usage: docker-swap.sh ghcr.io/vytral/harly:0.7.x [old-version]}"
-OLD="${2:-0.6.4}"
+OLD="${2:-0.6.6}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 CLI="$ROOT/tooling/harly/dist/index.js"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/harly-rollback.XXXXXX")"
