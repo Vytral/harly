@@ -105,7 +105,9 @@ async function booking(world: World, act: (seen: { interviewId: string; startsAt
       .select({ scheduledAt: interviews.scheduledAt, status: interviews.status })
       .from(interviews)
       .where(eq(interviews.workspaceId, world.workspaceId))
-      .orderBy(asc(interviews.scheduledAt)),
+      // A cancelled interview and a new one can share a time: the rest of what is
+      // compared decides, or the two twins come out in any order.
+      .orderBy(asc(interviews.scheduledAt), asc(interviews.status)),
     mail: (await world.deliver()).filter((mail) => !earlier.has(key(mail))),
   };
 }
@@ -258,7 +260,7 @@ export const schedulingSurfaces: Surface[] = [
           .select({ scheduledAt: interviews.scheduledAt, status: interviews.status, source: interviews.source })
           .from(interviews)
           .where(eq(interviews.workspaceId, world.workspaceId))
-          .orderBy(asc(interviews.scheduledAt)),
+          .orderBy(asc(interviews.scheduledAt), asc(interviews.status), asc(interviews.source)),
         notices: await db
           .select({ type: candidatePortalNotifications.type })
           .from(candidatePortalNotifications)
