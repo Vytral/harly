@@ -8374,7 +8374,7 @@
         "holdCount": "{count, plural, one {# retención legal} other {# retenciones legales}}",
         "governanceNote": "Los avisos de conservación y las evidencias firmadas se mantienen dentro del espacio de trabajo y protegidas por ACL.",
         "exportEvidence": "Exportar evidencias",
-        "releaseLegalHold": "Liberar retención legal",
+        "releaseLegalHold": "Levantar retención legal",
         "placeLegalHold": "Aplicar retención legal",
         "holdReference": "Ref. {reference}",
         "activity": {
@@ -8399,7 +8399,7 @@
           "signatureChanged": "Estado de la firma modificado",
           "signatureVoided": "Solicitud de firma anulada",
           "legalHoldPlaced": "Retención legal aplicada",
-          "legalHoldReleased": "Retención legal liberada",
+          "legalHoldReleased": "Retención legal levantada",
           "evidenceExported": "Evidencias exportadas",
           "expired": "Caducado",
           "legalHoldRetentionResumed": "Conservación de datos permitida de nuevo"
