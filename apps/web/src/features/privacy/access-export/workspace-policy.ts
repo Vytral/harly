@@ -17,8 +17,8 @@ import {
 import { recordRefusal } from "./service";
 
 /**
- * The workspace's security policy, asked by the download route itself. Temporary:
- * remove this file and its one call once session APIs have a central guard.
+ * The workspace's security policy, asked by the download route itself. To be
+ * removed, with its one call, when a shared guard takes this over.
  */
 export async function refusedByWorkspacePolicy(request: Request, candidateId: string): Promise<boolean> {
   const context = await getWorkspaceContextOrNull();
