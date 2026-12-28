@@ -1,5 +1,7 @@
 import "server-only";
 
+import { safeFetchHttp } from "@/lib/ssrf";
+
 /**
  * One request to a source system. Nothing here sleeps for long or retries:
  * the engine decides, so a rate limit is waited out between scheduler ticks
@@ -62,6 +64,20 @@ export function retryAfterMs(response: Response): number | null {
   return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : null;
 }
 
+/** Every address an adapter may call. Cursors come from the provider. */
+function isProviderHost(host: string): boolean {
+  return PROVIDER_HOSTS.has(host) || /^[a-z0-9-]+\.workable\.com$/.test(host);
+}
+
+const PROVIDER_HOSTS = new Set(["api.ashbyhq.com", "api.lever.co", "api.join.com", "auth.greenhouse.io", "harvest.greenhouse.io"]);
+
+/**
+ * Cloudflare Workers cannot pin a connection to a checked address. The hosts
+ * above are fixed and no redirect is followed, so plain `fetch` is used there.
+ */
+const transport: typeof fetch = (input, init) =>
+  process.env.HARLY_WORKERS_RUNTIME === "1" ? fetch(input, init) : safeFetchHttp(String(input), init);
+
 /** `http(url, init)` resolves with any answer that is not worth retrying. */
 export type ProviderHttp = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -70,11 +86,18 @@ export function createProviderHttp(
   options: { acquire?: () => Promise<void>; fetchImpl?: typeof fetch } = {},
 ): ProviderHttp {
   return async (url, init = {}) => {
+    const target = URL.canParse(url) ? new URL(url) : null;
+    if (target?.protocol !== "https:" || target.port || target.username || target.password || !isProviderHost(target.hostname)) {
+      throw new ProviderError(`${provider} request failed.`);
+    }
+    // The pinned transport does not decompress. Adapters pass headers as a plain object.
+    const headers = { ...(init.headers as Record<string, string> | undefined), "accept-encoding": "identity" };
     await options.acquire?.();
     let response: Response;
     try {
-      response = await (options.fetchImpl ?? fetch)(url, {
+      response = await (options.fetchImpl ?? transport)(url, {
         ...init,
+        headers,
         cache: "no-store",
         // A redirect would carry the credential to wherever it points.
         redirect: "error",
@@ -95,11 +118,22 @@ export function createProviderHttp(
   };
 }
 
-/** The body as JSON; an unreadable one is worth another try. */
+/** A page of 500 records is a few megabytes. */
+export const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
+
+/** The body as JSON, never more of it than `MAX_RESPONSE_BYTES`; an unreadable one is worth another try. */
 export async function readJson(response: Response, provider: string): Promise<unknown> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    return await response.json();
-  } catch {
+    for await (const chunk of response.body ?? []) {
+      size += chunk.byteLength;
+      if (size > MAX_RESPONSE_BYTES) throw new ProviderError(`${provider} sent a response that is too large.`);
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch (error) {
+    if (error instanceof ProviderError) throw error;
     throw new ProviderError(`${provider} request failed.`, "transient");
   }
 }

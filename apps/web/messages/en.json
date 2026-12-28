@@ -19193,7 +19193,9 @@
           "invalidToken": "Enter a valid JOIN API token.",
           "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "JOIN request failed (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} kept returning the same pages, so the import stopped.",
+        "tooLarge": "{provider} sent a response that is too large."
       },
       "duplicates": {
         "invalidRequest": "Invalid request.",

@@ -19193,7 +19193,9 @@
           "invalidToken": "Vul een geldig JOIN API-token in.",
           "invalidResponse": "JOIN gaf een ongeldig kandidatenantwoord terug.",
           "httpFailed": "Het verzoek aan JOIN is mislukt (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} bleef dezelfde pagina’s teruggeven, dus de import is gestopt.",
+        "tooLarge": "{provider} stuurde een te groot antwoord."
       },
       "duplicates": {
         "invalidRequest": "Ongeldig verzoek.",

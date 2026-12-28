@@ -19193,7 +19193,9 @@
           "invalidToken": "Gib einen gültigen JOIN-API-Token ein.",
           "invalidResponse": "JOIN hat eine ungültige Antwort mit Kandidaten geliefert.",
           "httpFailed": "Die Anfrage an JOIN ist fehlgeschlagen (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} hat immer wieder dieselben Seiten geliefert, deshalb wurde der Import beendet.",
+        "tooLarge": "{provider} hat eine zu große Antwort gesendet."
       },
       "duplicates": {
         "invalidRequest": "Ungültige Anfrage.",

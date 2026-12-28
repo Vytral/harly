@@ -19193,7 +19193,9 @@
           "invalidToken": "Introduce un token de API de JOIN válido.",
           "invalidResponse": "JOIN devolvió una respuesta de candidatos no válida.",
           "httpFailed": "La solicitud a JOIN falló (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} devolvió una y otra vez las mismas páginas, así que la importación se detuvo.",
+        "tooLarge": "{provider} envió una respuesta demasiado grande."
       },
       "duplicates": {
         "invalidRequest": "Solicitud no válida.",

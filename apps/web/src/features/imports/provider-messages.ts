@@ -38,6 +38,11 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 export function translateProviderMessage(message: string, t: Translate): string {
   const key = EXACT_MESSAGE_KEYS.get(message);
   if (key) return t(`importProviders.${key}`);
+  const hostile = /^(Lever|Ashby|Workable|JOIN|Greenhouse) (keeps returning the same pages|sent a response that is too large)\.$/.exec(message);
+  if (hostile) {
+    const key = hostile[2]?.startsWith("keeps") ? "repeatedPages" : "tooLarge";
+    return t(`importProviders.${key}`, { provider: hostile[1] ?? "" });
+  }
   const greenhouseList = /^Greenhouse could not list candidates \(HTTP (\d+)\)\.$/.exec(message);
   if (greenhouseList) {
     return t("importProviders.greenhouse.listFailed", { status: greenhouseList[1] ?? "" });

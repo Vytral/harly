@@ -19193,7 +19193,9 @@
           "invalidToken": "Saisissez un jeton API JOIN valide.",
           "invalidResponse": "JOIN a renvoyé une réponse de candidats invalide.",
           "httpFailed": "La requête vers JOIN a échoué (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} a renvoyé sans cesse les mêmes pages, l’importation s’est donc arrêtée.",
+        "tooLarge": "{provider} a envoyé une réponse trop volumineuse."
       },
       "duplicates": {
         "invalidRequest": "Demande non valide.",
