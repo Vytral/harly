@@ -16001,6 +16001,12 @@
         "action": "Kriterien festlegen",
         "dismiss": "Ausblenden"
       }
+    },
+    "decisionNote": {
+      "label": "Entscheidung festhalten (optional)",
+      "help": "Warum du so entschieden hast. Wird für dein Team bei der Bewerbung gespeichert; die Person sieht es nie. Leer lassen, um nichts festzuhalten.",
+      "notRecorded": "Erledigt, aber die Entscheidung wurde nicht festgehalten. Du kannst das unter Vergleichen nachholen.",
+      "notRecordedHidden": "Erledigt, aber die Entscheidung wurde nicht festgehalten: Gib zuerst deine Bewertung ab und halte sie dann unter Vergleichen fest."
     }
   },
   "labels": {

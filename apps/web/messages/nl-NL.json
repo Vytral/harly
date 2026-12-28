@@ -16001,6 +16001,12 @@
         "action": "Criteria instellen",
         "dismiss": "Sluiten"
       }
+    },
+    "decisionNote": {
+      "label": "Leg je beslissing vast (optioneel)",
+      "help": "Waarom je dit hebt besloten. Wordt bij de sollicitatie bewaard voor je team; de kandidaat ziet het nooit. Laat leeg om niets vast te leggen.",
+      "notRecorded": "Gedaan, maar de beslissing is niet vastgelegd. Dat kan via Vergelijken.",
+      "notRecordedHidden": "Gedaan, maar de beslissing is niet vastgelegd: dien eerst je beoordeling in en leg haar dan vast via Vergelijken."
     }
   },
   "labels": {

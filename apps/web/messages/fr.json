@@ -16001,6 +16001,12 @@
         "action": "Définir les critères",
         "dismiss": "Ignorer"
       }
+    },
+    "decisionNote": {
+      "label": "Consigner votre décision (facultatif)",
+      "help": "Pourquoi vous avez décidé ainsi. Conservé avec la candidature pour votre équipe ; la personne candidate ne le voit jamais. Laissez vide pour ne rien consigner.",
+      "notRecorded": "C’est fait, mais la décision n’a pas été consignée. Vous pouvez le faire depuis Comparer.",
+      "notRecordedHidden": "C’est fait, mais la décision n’a pas été consignée : envoyez d’abord votre évaluation, puis consignez-la depuis Comparer."
     }
   },
   "labels": {

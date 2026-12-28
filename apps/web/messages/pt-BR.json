@@ -16001,6 +16001,12 @@
         "action": "Definir critérios",
         "dismiss": "Dispensar"
       }
+    },
+    "decisionNote": {
+      "label": "Registre sua decisão (opcional)",
+      "help": "Por que você decidiu assim. Fica com a candidatura para a sua equipe; a pessoa candidata nunca vê. Deixe vazio para não registrar nada.",
+      "notRecorded": "Feito, mas a decisão não foi registrada. Você pode registrá-la em Comparar.",
+      "notRecordedHidden": "Feito, mas a decisão não foi registrada: envie primeiro sua avaliação e depois registre-a em Comparar."
     }
   },
   "labels": {

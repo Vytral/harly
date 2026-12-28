@@ -16001,6 +16001,12 @@
         "action": "Definir criterios",
         "dismiss": "Descartar"
       }
+    },
+    "decisionNote": {
+      "label": "Registra tu decisión (opcional)",
+      "help": "Por qué lo decidiste. Se guarda con la candidatura para tu equipo; la persona candidata nunca lo ve. Déjalo vacío para no registrar nada.",
+      "notRecorded": "Hecho, pero la decisión no se registró. Puedes registrarla desde Comparar.",
+      "notRecordedHidden": "Hecho, pero la decisión no se registró: envía primero tu evaluación y regístrala desde Comparar."
     }
   },
   "labels": {

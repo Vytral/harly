@@ -16001,6 +16001,12 @@
         "action": "Set criteria",
         "dismiss": "Dismiss"
       }
+    },
+    "decisionNote": {
+      "label": "Record your decision (optional)",
+      "help": "Why you decided this. Kept with the application for your team; the candidate never sees it. Leave it empty to record nothing.",
+      "notRecorded": "Done, but the decision was not recorded. You can record it from Compare.",
+      "notRecordedHidden": "Done, but the decision was not recorded: submit your scorecard first, then record it from Compare."
     }
   },
   "labels": {
