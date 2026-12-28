@@ -1,4 +1,4 @@
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -315,12 +315,10 @@ export const selfServiceLifecycle: CandidateLifecycle = {
       tableSection(context, "jobAlerts", {
         table: jobAlertSubscriptions,
         where: byAddress(jobAlertSubscriptions, workspaceId, addresses),
-        columns: columnsExcept(jobAlertSubscriptions, "emailHash"),
       }),
       tableSection(context, "applicationDrafts", {
         table: applicationDrafts,
         where: byAddress(applicationDrafts, workspaceId, addresses),
-        columns: columnsExcept(applicationDrafts, "resumeKey", "emailHash"),
         async files() {
           if (addresses.length === 0) return [];
           const rows = await db

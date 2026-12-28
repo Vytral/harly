@@ -14551,13 +14551,16 @@
           "privateTitle": "Privécriteria zijn opgenomen",
           "private": "Sommige items bevatten privé beoordelingscriteria of de toelichting daarbij. Controleer ze voordat je dit overhandigt.",
           "legalHold": "Op een document van deze kandidaat rust een juridische bewaarplicht. Exporteren verandert die niet; controleer of het document mag worden overhandigd.",
-          "anonymized": "Deze kandidaat is geanonimiseerd. Alleen wat overblijft wordt geëxporteerd."
+          "anonymized": "Deze kandidaat is geanonimiseerd. Alleen wat overblijft wordt geëxporteerd.",
+          "unreadableTitle": "{count, plural, one {# bestand kan niet worden gelezen} other {# bestanden kunnen niet worden gelezen}}",
+          "unreadable": "De export bevat ze niet. Herstel ze of meld het bij het overhandigen."
         },
         "flags": {
           "held_rejection": "Niet gemelde afwijzing",
           "private_criteria": "Privécriteria",
           "other_people": "Gaat ook over andere kandidaten",
-          "internal_mail": "Interne e-mail"
+          "internal_mail": "Interne e-mail",
+          "may_name_others": "Kan andere personen noemen"
         },
         "reasons": {
           "third_party": "Gegevens van anderen",
@@ -14572,7 +14575,9 @@
           "scope": "Sommige vacatures van deze kandidaat vallen nu buiten je rol. Iemand met volledige toegang moet dit doen.",
           "documents": "Een document van deze kandidaat is nu voor jou afgeschermd. Iemand met volledige toegang moet dit doen.",
           "feedback": "Je moet nu nog feedback geven over deze kandidaat. Dien die eerst in of sla over.",
-          "failed": "De export kon niet worden gemaakt. Probeer het opnieuw."
+          "failed": "De export kon niet worden gemaakt. Probeer het opnieuw.",
+          "policy": "Het beveiligingsbeleid van de werkruimte staat deze download vanuit deze sessie niet toe.",
+          "reads_limited": "Te veel items gelezen in het afgelopen uur. Probeer het later opnieuw."
         },
         "refusals": {
           "title": "Deze export is hier niet voor jou beschikbaar",
@@ -14603,7 +14608,10 @@
           "filesNotRead": "Bestanden die niet gelezen konden worden",
           "inPart": "{path} (in download {part})",
           "memberLabel": "{role}, teamlid {number}",
-          "formerMember": "Voormalig teamlid"
+          "formerMember": "Voormalig teamlid",
+          "fileNotRead": "{path} (kon niet worden gelezen)",
+          "savedAsText": "Sommige bestanden hebben .txt achter hun naam, zodat ze als platte tekst openen en niets kunnen uitvoeren. Haal .txt weg voor het origineel en open het alleen als je het vertrouwt.",
+          "formerMemberNumbered": "Voormalig teamlid {number}"
         },
         "never": {
           "signIn": "Wachtwoorden, passkeys, inlogcodes, sessies en links waarmee iemand namens jou kan handelen",

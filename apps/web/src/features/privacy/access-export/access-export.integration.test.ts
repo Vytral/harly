@@ -11,6 +11,12 @@ import { allowAllActor } from "@/test-support/transition-actor";
 
 const ctx = vi.hoisted(() => ({ workspaceId: "", userId: "", roleKey: "owner" }));
 const storageReads = vi.hoisted(() => [] as string[]);
+/** Content of a key that is not the default, and a hook run when one is read. */
+const stored = vi.hoisted(() => ({
+  content: new Map<string, string>(),
+  onRead: null as null | ((key: string) => Promise<void>),
+}));
+const request = vi.hoisted(() => ({ session: null as null | { session: { id: string }; user: { id: string } } }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/workspaces/context", () => ({
@@ -22,14 +28,19 @@ vi.mock("@/features/workspaces/context", () => ({
     roleKey: ctx.roleKey,
     session: {},
   })),
-  getWorkspaceContextOrNull: vi.fn(async () => null),
+  getWorkspaceContextOrNull: vi.fn(async () =>
+    request.session
+      ? { organization: { id: ctx.workspaceId }, user: { id: ctx.userId, email: "actor@example.test" }, session: request.session.session }
+      : null,
+  ),
 }));
 vi.mock("@/lib/storage", () => ({
   storage: {
     read: vi.fn(async (key: string) => {
       storageReads.push(key);
+      await stored.onRead?.(key);
       if (key.includes("unreadable")) throw new Error("gone");
-      return Buffer.from(`content of ${key}`);
+      return Buffer.from(stored.content.get(key) ?? `content of ${key}`);
     }),
     delete: vi.fn(),
   },
@@ -43,6 +54,7 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
 
 import { transitionApplications } from "@/features/applications/transitions";
 import { seedCandidate, type SeededCandidate } from "@/features/candidates/lifecycle/seed.test.fixtures";
+import { POST } from "@/app/api/candidates/[candidateId]/access-export/route";
 
 import { buildCandidateDataExport } from "../candidate-export";
 import { readZip } from "./read-zip.test-support";
@@ -51,6 +63,7 @@ import {
   DOWNLOADS_PER_HOUR,
   getAccessExportEntries,
   getAccessExportOverview,
+  READS_PER_HOUR,
   type DownloadInput,
 } from "./service";
 
@@ -152,6 +165,9 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
         .flatMap((name) => JSON.parse(read(name)) as Record<string, unknown>[]);
     return { ...result, entries, read, everything, section, manifest: () => JSON.parse(read("manifest.json")) };
   }
+
+  const entries = async (candidateId: string, section: string, page = 0) =>
+    getAccessExportEntries(candidateId, section, page, (await review(candidateId)).digest);
 
   const audits = (candidateId: string) =>
     db
@@ -256,15 +272,15 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
     });
 
     it("shows the reviewer the entries with names, page by page", async () => {
-      const page = await getAccessExportEntries(seeded.candidateId, "notes", 0);
+      const page = await entries(seeded.candidateId, "notes");
       expect(page.ok && JSON.stringify(page.entries)).toContain(colleague.name);
     });
 
     it("leaves out what the reviewer says, counting it by reason without content", async () => {
       const overview = await review(seeded.candidateId);
-      const notes = await getAccessExportEntries(seeded.candidateId, "notes", 0);
+      const notes = await entries(seeded.candidateId, "notes");
       const note = notes.ok && notes.entries.find((entry) => String(entry.fields.body).includes("INTERNALNOTE"));
-      const files = await getAccessExportEntries(seeded.candidateId, "files", 0);
+      const files = await entries(seeded.candidateId, "files");
       if (!note || !files.ok) throw new Error("missing entry");
       const result = await download(
         seeded.candidateId,
@@ -355,7 +371,7 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       const overview = await getAccessExportOverview(candidateId);
       const built = await buildAccessExport(candidateId, { digest: "0".repeat(64), reviewed: true });
       expect(built.ok ? "built" : built.reason).toBe(overview.ok ? "changed" : overview.reason);
-      const page = await getAccessExportEntries(candidateId, "notes", 0);
+      const page = await getAccessExportEntries(candidateId, "notes", 0, "0".repeat(64));
       expect(page.ok).toBe(overview.ok);
       return overview.ok ? null : overview.reason;
     };
@@ -524,12 +540,12 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
     );
     const { digest } = await review(target.candidateId);
     const input = { digest, reviewed: true as const };
-    const limits = { bytes: 100, files: 1_000 };
+    const limits = { bytes: 1_000_000, files: 10 };
     const first = await buildAccessExport(target.candidateId, input, {}, limits);
     if (!first.ok) throw new Error(first.reason);
     expect(first.parts).toBe(3);
-    // Nothing is read before the stream is pulled, and then one file at a time.
-    expect(storageReads.length).toBeLessThanOrEqual(1);
+    // Writing reads one file at a time, after the review read each once.
+    expect(storageReads.length).toBeLessThanOrEqual(3 * 30);
     const entries = readZip(await bytesOf(first.stream));
     const pages = [...entries.keys()].filter((name) => name.startsWith("data/notes-"));
     expect(pages).toHaveLength(6);
@@ -556,4 +572,304 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
     expect(unread).toEqual([expect.stringContaining("lost.pdf")]);
     expect(await buildAccessExport(target.candidateId, { ...input, part: 4 }, {}, limits)).toEqual({ ok: false, reason: "invalid" });
   }, 60_000);
+
+  describe("a download holds what was reviewed, and nothing edited since", () => {
+    let seeded: SeededCandidate;
+
+    beforeAll(async () => {
+      seeded = await seed(`edit${tag}`);
+      await db.insert(t.talentConsents).values({
+        workspaceId: fx.workspaceId,
+        candidateId: seeded.candidateId,
+        purpose: "talent_pool",
+        textVersion: "2",
+        textHash: "x",
+        locale: "en",
+        source: "portal",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      }).onConflictDoNothing();
+    });
+
+    const changedBy = async (edit: () => Promise<unknown>) => {
+      const { digest } = await review(seeded.candidateId);
+      await edit();
+      const result = await buildAccessExport(seeded.candidateId, { digest, reviewed: true });
+      return result.ok ? "built" : result.reason;
+    };
+
+    // None of these moves a row's dates.
+    it("sees an edited application answer", async () => {
+      expect(
+        await changedBy(() =>
+          db.update(t.applicationAnswers).set({ answer: "rewritten" }).where(eq(t.applicationAnswers.applicationId, seeded.applicationId)),
+        ),
+      ).toBe("changed");
+    });
+
+    it("sees a withdrawn consent and a withdrawn talent consent", async () => {
+      expect(
+        await changedBy(() =>
+          db.update(t.consentRecords).set({ withdrawnAt: new Date() }).where(eq(t.consentRecords.candidateId, seeded.candidateId)),
+        ),
+      ).toBe("changed");
+      expect(
+        await changedBy(() =>
+          db.update(t.talentConsents).set({ withdrawnAt: new Date() }).where(eq(t.talentConsents.candidateId, seeded.candidateId)),
+        ),
+      ).toBe("changed");
+    });
+
+    it("sees a file replaced under the same name and size", async () => {
+      const [attachment] = await db
+        .select({ key: t.mailAttachments.storageKey })
+        .from(t.mailAttachments)
+        .where(like(t.mailAttachments.storageKey, `%edit${tag}`));
+      const original = `content of ${attachment!.key}`;
+      expect(await changedBy(async () => stored.content.set(attachment!.key, original.toUpperCase()))).toBe("changed");
+      stored.content.clear();
+    });
+
+    it("abandons the download when something is edited while it is written", async () => {
+      const { digest } = await review(seeded.candidateId);
+      const result = await buildAccessExport(seeded.candidateId, { digest, reviewed: true });
+      if (!result.ok) throw new Error(result.reason);
+      // Edited after the check, while the first file is being read for the archive.
+      stored.onRead = async () => {
+        stored.onRead = null;
+        await db.update(t.candidateNotes).set({ body: "swapped in" }).where(eq(t.candidateNotes.candidateId, seeded.candidateId));
+      };
+      await expect(bytesOf(result.stream)).rejects.toThrow();
+      stored.onRead = null;
+      const refused = (await audits(seeded.candidateId)).filter((row) => row.action === "dsar.access_export.refused");
+      expect(refused.at(-1)!.metadata).toMatchObject({ stage: "download", reason: "changed" });
+    });
+  });
+
+  describe("what the audit log keeps", () => {
+    let seeded: SeededCandidate;
+
+    beforeAll(async () => {
+      seeded = await seed(`log${tag}`);
+    });
+
+    const logged = async (candidateId: string, action: string) =>
+      (await audits(candidateId))
+        .filter((row) => row.action === `dsar.access_export.${action}` && row.actorId === ctx.userId)
+        .map((row) => row.metadata as Record<string, unknown>);
+
+    it("records reading a section once per review, not once per page", async () => {
+      const { digest } = await review(seeded.candidateId);
+      await getAccessExportEntries(seeded.candidateId, "notes", 0, digest);
+      await getAccessExportEntries(seeded.candidateId, "notes", 1, digest);
+      await getAccessExportEntries(seeded.candidateId, "tags", 0, digest);
+      const reads = await logged(seeded.candidateId, "read");
+      expect(reads.map((row) => row.section)).toEqual(["notes", "tags"]);
+      expect(JSON.stringify(reads)).not.toContain(`log${tag}`);
+    });
+
+    it("records each refusal with its reason", async () => {
+      const { digest } = await review(seeded.candidateId);
+      await getAccessExportEntries(seeded.candidateId, "nothing", 0, digest);
+      await buildAccessExport(seeded.candidateId, { digest: "0".repeat(64), reviewed: true });
+      await buildAccessExport(seeded.candidateId, null);
+      expect((await logged(seeded.candidateId, "refused")).map(({ stage, reason }) => `${stage}:${reason}`)).toEqual([
+        "read:invalid",
+        "download:changed",
+        "download:invalid",
+      ]);
+      actAs(await actor(["candidates:view"]));
+      await getAccessExportOverview(seeded.candidateId);
+      expect(await logged(seeded.candidateId, "refused")).toEqual([{ stage: "open", reason: "no_permission" }]);
+      actAs(await actor(ALL.filter((permission) => permission !== "jobs:view")));
+      await getAccessExportOverview(seeded.candidateId);
+      expect(await logged(seeded.candidateId, "refused")).toEqual([{ stage: "open", reason: "permission" }]);
+    });
+
+    it("answers for another workspace's candidate exactly as for none", async () => {
+      const theirs = (await other.addApplication({ stageId: other.stages.applied!.id })).candidateId;
+      const nobody = randomUUID();
+      const answers = async (id: string) => [
+        await getAccessExportOverview(id),
+        await buildAccessExport(id, { digest: "0".repeat(64), reviewed: true }),
+        await getAccessExportEntries(id, "notes", 0, "0".repeat(64)),
+      ];
+      expect(await answers(theirs)).toEqual(await answers(nobody));
+      expect(await logged(theirs, "refused")).toEqual(await logged(nobody, "refused"));
+    });
+
+    it("limits how many entry pages a member reads", async () => {
+      const { digest } = await review(seeded.candidateId);
+      await db.insert(t.rateLimitBuckets).values({
+        key: `dsar-export:read:${fx.workspaceId}:${ctx.userId}`,
+        count: READS_PER_HOUR,
+        resetAt: new Date(Date.now() + 3_600_000),
+      });
+      expect(await getAccessExportEntries(seeded.candidateId, "notes", 0, digest)).toEqual({ ok: false, reason: "rate_limited" });
+      expect((await logged(seeded.candidateId, "refused")).at(-1)).toEqual({ stage: "read", reason: "rate_limited" });
+    });
+  });
+
+  describe("the download follows the workspace security policy", () => {
+    let seeded: SeededCandidate;
+
+    beforeAll(async () => {
+      seeded = await seed(`policy${tag}`);
+    });
+
+    const settings = (values: Partial<typeof t.workspaceSettings.$inferInsert>) =>
+      db
+        .insert(t.workspaceSettings)
+        .values({ organizationId: fx.workspaceId, ...values })
+        .onConflictDoUpdate({ target: t.workspaceSettings.organizationId, set: values });
+
+    async function post() {
+      const { digest } = await review(seeded.candidateId);
+      request.session = { session: { id: "session" }, user: { id: ctx.userId } };
+      try {
+        const response = await POST(
+          new Request("https://harly.example.test/api/candidates/x/access-export", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ digest, reviewed: true }),
+          }),
+          { params: Promise.resolve({ candidateId: seeded.candidateId }) },
+        );
+        await response.body?.cancel();
+        return response.status;
+      } finally {
+        request.session = null;
+      }
+    }
+
+    afterAll(() => settings({ securityIpAllowlist: [], require2fa: false, securityAllowedDomains: [] }));
+
+    it("lets an allowed request through, and refuses what the dashboard would refuse", async () => {
+      await settings({ securityRiskDetectionEnabled: false });
+      expect(await post()).toBe(200);
+      await settings({ securityIpAllowlist: ["203.0.113.7"] });
+      expect(await post()).toBe(403);
+      await settings({ securityIpAllowlist: [], securityAllowedDomains: ["corp.example"] });
+      expect(await post()).toBe(403);
+      await settings({ securityAllowedDomains: [], require2fa: true });
+      expect(await post()).toBe(403);
+      await settings({ require2fa: false });
+      await db.update(t.user).set({ mustChangePassword: true }).where(eq(t.user.id, ctx.userId));
+      expect(await post()).toBe(403);
+      const refused = (await audits(seeded.candidateId)).filter((row) => row.action === "dsar.access_export.refused");
+      expect(refused.at(-1)!.metadata).toEqual({ stage: "download", reason: "policy" });
+    });
+  });
+
+  describe("records reached through another record", () => {
+    it("includes a task filed under an interview, mail filed under nobody, and what hangs from offers and documents", async () => {
+      const seeded = await seed(`via${tag}`);
+      const workspaceId = fx.workspaceId;
+      await db.insert(t.tasks).values({
+        workspaceId,
+        interviewId: seeded.ids.interview!,
+        title: "ONLYBYINTERVIEW",
+        ownerId: colleague.id,
+        createdById: colleague.id,
+      });
+      const [thread] = await db.select().from(t.mailThreads).where(eq(t.mailThreads.candidateId, seeded.candidateId));
+      await db.insert(t.mailMessages).values({
+        workspaceId,
+        threadId: thread!.id,
+        direction: "outbound",
+        fromEmail: colleague.email,
+        subject: "ONLYBYTHREAD",
+        textBody: "a reply filed under nobody",
+      });
+      await db.insert(t.activityEvents).values([
+        { workspaceId, entityType: "task", entityId: seeded.ids.task!, type: "task.completed", metadata: { note: "OFATASK" } },
+        { workspaceId, entityType: "document", entityId: seeded.ids.document!, type: "document.viewed", metadata: { note: "OFADOCUMENT" } },
+      ]);
+      await db.insert(t.documentLegalHolds).values({ workspaceId, documentId: seeded.ids.document!, reason: "HOLDREASON" });
+      // A signature request for their offer on which they are not a signer.
+      const [offer] = await db.select({ id: t.offers.id }).from(t.offers).where(eq(t.offers.candidateId, seeded.candidateId));
+      await db.insert(t.signatureEnvelopes).values({
+        workspaceId,
+        provider: "native",
+        providerEnvelopeId: randomUUID(),
+        offerId: offer!.id,
+        subject: "ONLYBYOFFER",
+      });
+      const result = await download(seeded.candidateId);
+      for (const marker of ["ONLYBYINTERVIEW", "ONLYBYTHREAD", "OFATASK", "OFADOCUMENT", "HOLDREASON", "ONLYBYOFFER"]) {
+        expect(result.everything, marker).toContain(marker);
+      }
+    });
+
+    it("says who added each file, as the candidate's own download tells them apart", async () => {
+      const seeded = await seed(`files${tag}`);
+      const url = (name: string) => `/uploads/workspaces/${fx.workspaceId}/resumes/${name}.pdf`;
+      const own = { workspaceId: fx.workspaceId, candidateId: seeded.candidateId };
+      await db.insert(t.candidateFiles).values([
+        { ...own, fileName: "from-the-portal.pdf", fileUrl: url("portal") },
+        { ...own, fileName: "attached-by-the-team.pdf", fileUrl: url("team") },
+      ]);
+      await db.insert(t.activityEvents).values([
+        { workspaceId: fx.workspaceId, entityType: "candidate", entityId: seeded.candidateId, type: "file.uploaded", metadata: { fileUrl: url("portal"), via: "candidate" } },
+        { workspaceId: fx.workspaceId, entityType: "candidate", entityId: seeded.candidateId, type: "file.uploaded", metadata: { fileUrl: url("team") } },
+      ]);
+      const files = (await download(seeded.candidateId)).section("files");
+      const addedBy = (name: string) => files.find((file) => file.fileName === name)?.addedBy;
+      expect(addedBy("from-the-portal.pdf")).toBe("candidate");
+      expect(addedBy("attached-by-the-team.pdf")).toBe("team");
+    });
+  });
+
+  it("warns that assistant messages can name others, and leaves out single ones", async () => {
+    const target = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const [chat] = await db
+      .insert(t.aiConversations)
+      .values({ workspaceId: fx.workspaceId, userId: colleague.id, candidateId: target.candidateId, title: "About them" })
+      .returning({ id: t.aiConversations.id });
+    const message = (text: string, at: number) => ({
+      workspaceId: fx.workspaceId,
+      conversationId: chat!.id,
+      role: "user",
+      parts: [{ type: "text", text }],
+      createdAt: new Date(Date.now() - at),
+    });
+    await db.insert(t.aiMessages).values([message("KEEPTHIS", 2000), message("compare with Somebody Else", 1000)]);
+    const overview = await review(target.candidateId);
+    expect(overview.sections.find((item) => item.key === "assistantChats")).toMatchObject({
+      count: 2,
+      flags: { may_name_others: 2 },
+    });
+    const page = await entries(target.candidateId, "assistantChats");
+    const other = page.ok && page.entries.find((entry) => String(entry.fields.text).includes("Somebody Else"));
+    if (!other) throw new Error("missing message");
+    const result = await download(target.candidateId, {
+      omittedEntries: [{ section: "assistantChats", id: other.id, reason: "third_party" }],
+    });
+    expect(result.everything).toContain("KEEPTHIS");
+    expect(result.everything).not.toContain("Somebody Else");
+    expect(result.manifest().leftOutByReviewer).toEqual([{ reason: "third_party", count: 1 }]);
+  });
+
+  it("reports unreadable files in the review, writes what could run as text, and keeps former members by role", async () => {
+    const target = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const own = { workspaceId: fx.workspaceId, candidateId: target.candidateId };
+    const url = (name: string) => `/uploads/workspaces/${fx.workspaceId}/resumes/${name}`;
+    await db.insert(t.candidateFiles).values([
+      { ...own, fileName: "page.html", fileUrl: url("page.pdf") },
+      { ...own, fileName: "gone\u202E.pdf", fileUrl: url("unreadable.pdf") },
+    ]);
+    const departed = { id: `departed-${tag}`, name: "Devon Departed", email: `departed-${tag}@example.test` };
+    await db.insert(t.user).values({ ...departed, createdAt: new Date(), updatedAt: new Date() });
+    users.push(departed.id);
+    await db.insert(t.candidateNotes).values({ ...own, authorId: departed.id, body: `Ask ${departed.name}` });
+    const overview = await review(target.candidateId);
+    expect(overview.unreadable).toEqual([{ section: "files", name: "gone.pdf" }]);
+    const result = await download(target.candidateId);
+    const files = [...result.entries.keys()].filter((name) => name.startsWith("files/"));
+    expect(files).toEqual([expect.stringMatching(/page\.html\.txt$/)]);
+    expect(result.read("index.html")).toContain(".txt");
+    expect(result.everything).not.toContain(departed.name);
+    expect(result.everything).not.toContain(departed.id);
+    expect(result.everything).toContain("Former team member");
+    expect((await download(target.candidateId, { includeNames: true })).everything).toContain(departed.name);
+  });
 });

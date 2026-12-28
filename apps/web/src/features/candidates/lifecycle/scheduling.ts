@@ -1,4 +1,4 @@
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
@@ -130,7 +130,6 @@ export const schedulingLifecycle: CandidateLifecycle = {
       tableSection(context, "invitations", {
         table: interviewInvitations,
         where: and(eq(interviewInvitations.workspaceId, workspaceId), eq(interviewInvitations.candidateId, candidateId)),
-        columns: columnsExcept(interviewInvitations, "tokenVersion", "workflowEffectId"),
       }),
     ];
   },

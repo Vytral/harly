@@ -20,7 +20,7 @@ import type { AccessExportOverview, ReviewEntry, ReviewSection } from "./service
 type Overview = Extract<AccessExportOverview, { ok: true }>;
 type Choice = OmissionReason | "include";
 
-const DOWNLOAD_ERRORS = ["changed", "held", "rate_limited", "permission", "scope", "documents", "feedback"] as const;
+const DOWNLOAD_ERRORS = ["changed", "held", "rate_limited", "policy", "permission", "scope", "documents", "feedback"] as const;
 
 export function AccessExportReview({ candidateId, overview }: { candidateId: string; overview: Overview }) {
   const t = useTranslations("features.privacy.accessExport");
@@ -97,6 +97,16 @@ export function AccessExportReview({ candidateId, overview }: { candidateId: str
       ) : null}
       {overview.warnings.legalHold ? <Callout tone="warning">{t("warnings.legalHold")}</Callout> : null}
       {overview.warnings.anonymized ? <Callout tone="info">{t("warnings.anonymized")}</Callout> : null}
+      {overview.unreadable.length > 0 ? (
+        <Callout tone="danger" title={t("warnings.unreadableTitle", { count: overview.unreadable.length })}>
+          <p>{t("warnings.unreadable")}</p>
+          <ul className="mt-1 list-disc pl-4 [overflow-wrap:anywhere]">
+            {overview.unreadable.map((file, index) => (
+              <li key={index}>{`${t(`sections.${file.section}`)}: ${file.name}`}</li>
+            ))}
+          </ul>
+        </Callout>
+      ) : null}
 
       <section aria-labelledby="access-export-contents" className="space-y-3">
         <h2 id="access-export-contents" className="text-base font-semibold tracking-tight text-near-ink">
@@ -111,6 +121,7 @@ export function AccessExportReview({ candidateId, overview }: { candidateId: str
               <SectionRow
                 key={section.key}
                 candidateId={candidateId}
+                digest={overview.digest}
                 section={section}
                 choice={sections[section.key] ?? "include"}
                 onChoice={(choice) => {
@@ -236,6 +247,7 @@ function ChoiceSelect({
 
 function SectionRow({
   candidateId,
+  digest,
   section,
   choice,
   onChoice,
@@ -243,6 +255,7 @@ function SectionRow({
   onEntryChoice,
 }: {
   candidateId: string;
+  digest: string;
   section: ReviewSection;
   choice: Choice;
   onChoice: (choice: Choice) => void;
@@ -280,6 +293,7 @@ function SectionRow({
         <div id={panel} className="mt-3 sm:pl-6">
           <Entries
             candidateId={candidateId}
+            digest={digest}
             sectionKey={section.key}
             title={title}
             sectionLeftOut={choice !== "include"}
@@ -309,6 +323,7 @@ function FlagPills({ flags }: { flags: [string, number][] }) {
 
 function Entries({
   candidateId,
+  digest,
   sectionKey,
   title,
   sectionLeftOut,
@@ -316,6 +331,7 @@ function Entries({
   onEntryChoice,
 }: {
   candidateId: string;
+  digest: string;
   sectionKey: string;
   title: string;
   sectionLeftOut: boolean;
@@ -328,22 +344,35 @@ function Entries({
   const [loaded, setLoaded] = useState<{
     key: string;
     result: { total: number; pageSize: number; entries: ReviewEntry[] } | null;
+    limited?: boolean;
   } | null>(null);
   const key = `${page}:${attempt}`;
 
   useEffect(() => {
     let current = true;
-    accessExportEntriesAction({ candidateId, section: sectionKey, page })
-      .then((result) => current && setLoaded({ key, result: result.ok ? result : null }))
+    accessExportEntriesAction({ candidateId, section: sectionKey, page, digest })
+      .then(
+        (result) =>
+          current &&
+          setLoaded(result.ok ? { key, result } : { key, result: null, limited: result.reason === "rate_limited" }),
+      )
       .catch(() => current && setLoaded({ key, result: null }));
     return () => {
       current = false;
     };
-  }, [candidateId, sectionKey, page, key]);
+  }, [candidateId, sectionKey, page, key, digest]);
 
   if (loaded?.key !== key) return <LoadingState label={t("loading")} shape="rows" count={2} />;
   const result = loaded.result;
-  if (!result) return <ErrorState compact onRetry={() => setAttempt((value) => value + 1)} />;
+  if (!result) {
+    return (
+      <ErrorState
+        compact
+        description={loaded.limited ? t("errors.reads_limited") : undefined}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
+    );
+  }
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
 
   return (

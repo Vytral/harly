@@ -9,7 +9,7 @@ import {
   applicationStageHistory,
   applications,
 } from "@harly/db";
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -220,10 +220,6 @@ export const applicationsLifecycle: CandidateLifecycle = {
       tableSection(context, "interviews", {
         table: interviews,
         where: and(eq(interviews.workspaceId, workspaceId), eq(interviews.candidateId, candidateId)),
-        columns: columnsExcept(
-          interviews,
-          "workflowEffectId", "calBookingUid", "gcalEventId", "outlookEventId", "teamsMeetingId", "zoomMeetingId", "jitsiRoom",
-        ),
         extend: jobTitles,
       }),
       tableSection(context, "interviewPanel", {
@@ -237,13 +233,11 @@ export const applicationsLifecycle: CandidateLifecycle = {
       tableSection(context, "offers", {
         table: offers,
         where: and(eq(offers.workspaceId, workspaceId), eq(offers.candidateId, candidateId)),
-        columns: columnsExcept(offers, "workflowEffectId", "letterTermsHash", "approvedTermsHash", "esignSubmissionId"),
         extend: jobTitles,
       }),
       tableSection(context, "offerApprovals", {
         table: offerApprovals,
         where: and(eq(offerApprovals.workspaceId, workspaceId), inArray(offerApprovals.offerId, theirOffers)),
-        columns: columnsExcept(offerApprovals, "termsHash"),
       }),
     ];
   },

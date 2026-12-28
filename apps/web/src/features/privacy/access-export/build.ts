@@ -2,12 +2,13 @@ import "server-only";
 
 import type { PreparedSection } from "./prepare";
 import type { PlannedFile } from "./files";
+import { ENTRY_BATCH, hashOf, sha256 } from "./hash";
 import { archiveLink, escapeHtml, htmlPage, renderFields } from "./render";
 import { NEVER_INCLUDED, type OmissionReason } from "./sections";
 import { zipWriter } from "./zip";
 
-/** Entries read and written together, so memory does not grow with the candidate. */
-export const ENTRY_BATCH = 200;
+/** Something was edited while the archive was being written: it is abandoned. */
+export class ChangedSinceReview extends Error {}
 
 export type DocumentTranslator = (key: string, values?: Record<string, string | number>) => string;
 
@@ -20,7 +21,7 @@ export type ArchiveInput = {
   part: number;
   parts: number;
   scrub: (fields: Record<string, unknown>) => Record<string, unknown>;
-  read: (storageKey: string) => Promise<Uint8Array>;
+  read: (storageKey: string) => Promise<Uint8Array | null>;
   t: DocumentTranslator;
   lang: string;
   header: {
@@ -42,9 +43,14 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
   const unread: string[] = [];
 
   for (const file of input.files.filter((item) => item.part === part)) {
-    const bytes = file.storageKey ? await input.read(file.storageKey).catch(() => null) : null;
-    if (bytes) yield* zip.entry(file.path, bytes);
-    else unread.push(file.path);
+    // Unreadable at review stays out: nobody saw it.
+    if (!file.hash) {
+      unread.push(file.path);
+      continue;
+    }
+    const bytes = await input.read(file.storageKey);
+    if (!bytes || sha256(bytes) !== file.hash) throw new ChangedSinceReview(file.section);
+    yield* zip.entry(file.path, bytes);
   }
 
   const contents: { key: string; count: number; pages: string[] }[] = [];
@@ -56,7 +62,12 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
       const pages: string[] = [];
       for (let start = 0; start < ids.length; start += ENTRY_BATCH) {
         const number = String(start / ENTRY_BATCH + 1).padStart(3, "0");
-        const entries = (await section.load(ids.slice(start, start + ENTRY_BATCH))).map((entry) => ({
+        const batch = ids.slice(start, start + ENTRY_BATCH);
+        const loaded = await section.load(batch);
+        if (loaded.length !== batch.length || loaded.some((entry) => hashOf(entry.fields) !== section.hashes.get(entry.id))) {
+          throw new ChangedSinceReview(section.key);
+        }
+        const entries = loaded.map((entry) => ({
           id: entry.id,
           fields: input.scrub(entry.fields),
           files: input.files
@@ -68,7 +79,9 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
         const body = entries
           .map((entry) => {
             const attached = entry.files.map((file) =>
-              file.part === 1
+              unread.includes(file.path)
+                ? escapeHtml(t("document.fileNotRead", { path: file.path }))
+                : file.part === 1
                 ? archiveLink(`../${file.path}`, file.path)
                 : escapeHtml(t("document.inPart", { path: file.path, part: file.part })),
             );
@@ -134,6 +147,9 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
         (omitted.length
           ? heading("leftOut") + list(omitted.map((item) => escapeHtml(`${t(`reasons.${item.reason}`)}: ${item.count}`)))
           : "") +
+        (input.files.some((file) => file.path.endsWith(".txt") && !file.name.toLowerCase().endsWith(".txt"))
+          ? `<p>${escapeHtml(t("document.savedAsText"))}</p>`
+          : "") +
         heading("never") +
         list(NEVER_INCLUDED.map((key) => escapeHtml(t(`never.${key}`)))) +
         notRead
@@ -143,13 +159,22 @@ export async function* archiveChunks(input: ArchiveInput): AsyncGenerator<Uint8A
 }
 
 /** Pulled chunk by chunk, so nothing is produced faster than it is sent. */
-export function toStream(chunks: AsyncGenerator<Uint8Array>, done: () => Promise<void>): ReadableStream<Uint8Array> {
+export function toStream(
+  chunks: AsyncGenerator<Uint8Array>,
+  done: () => Promise<void>,
+  failed: (error: unknown) => Promise<void>,
+): ReadableStream<Uint8Array> {
   return new ReadableStream({
     async pull(controller) {
-      const next = await chunks.next();
-      if (!next.done) return controller.enqueue(next.value);
-      await done();
-      controller.close();
+      try {
+        const next = await chunks.next();
+        if (!next.done) return controller.enqueue(next.value);
+        await done();
+        controller.close();
+      } catch (error) {
+        await failed(error);
+        controller.error(error);
+      }
     },
     async cancel() {
       await chunks.return(undefined);

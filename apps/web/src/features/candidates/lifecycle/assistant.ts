@@ -1,6 +1,5 @@
 import { aiMessages, db } from "@harly/db";
 import { asc, count, inArray, or } from "drizzle-orm";
-import { listedSection, version } from "./access-section";
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
@@ -9,7 +8,9 @@ import { aiConversationCandidates, aiConversations } from "@harly/db";
 
 import { deleteConversationsForCandidate } from "@/features/ai-chat/data";
 
-import { byRetention, cascade, excluded, handled, type CandidateLifecycle } from "./contract";
+import { accessColumns } from "./access-columns";
+import { inOrder } from "./access-section";
+import { byRetention, cascade, excluded, handled, type AccessSection, type CandidateLifecycle } from "./contract";
 
 const EXPORT = excluded("teammates' assistant chats");
 
@@ -53,61 +54,78 @@ export const assistantLifecycle: CandidateLifecycle = {
     `);
     await tx.update(aiConversationCandidates).set({ candidateId: survivorId }).where(eq(aiConversationCandidates.candidateId, duplicateId));
   },
+  // One entry a message, so that one can be left out without the whole chat.
+  // What was written only: tool calls and their results are not text.
   accessExport(context) {
     const { workspaceId, candidateId } = context;
-    return [
-      listedSection(context, "assistantChats", ["ai_conversations", "ai_messages"], async () => {
-        const linked = db
-          .select({ id: aiConversationCandidates.conversationId })
-          .from(aiConversationCandidates)
-          .where(eq(aiConversationCandidates.candidateId, candidateId));
-        const chats = await db
-          .select()
-          .from(aiConversations)
-          .where(
-            and(
-              eq(aiConversations.workspaceId, workspaceId),
-              or(eq(aiConversations.candidateId, candidateId), inArray(aiConversations.id, linked)),
-            ),
-          )
-          .orderBy(asc(aiConversations.createdAt), asc(aiConversations.id));
-        if (chats.length === 0) return [];
-        const ids = chats.map((chat) => chat.id);
-        const [messages, people] = await Promise.all([
+    const linked = db
+      .select({ id: aiConversationCandidates.conversationId })
+      .from(aiConversationCandidates)
+      .where(eq(aiConversationCandidates.candidateId, candidateId));
+    const chats = db
+      .select({ id: aiConversations.id })
+      .from(aiConversations)
+      .where(
+        and(
+          eq(aiConversations.workspaceId, workspaceId),
+          or(eq(aiConversations.candidateId, candidateId), inArray(aiConversations.id, linked)),
+        ),
+      );
+    const theirs = and(
+      eq(aiMessages.workspaceId, workspaceId),
+      inArray(aiMessages.conversationId, chats),
+      sql`jsonb_path_exists(${aiMessages.parts}, '$[*].text')`,
+    );
+    const section: AccessSection = {
+      key: "assistantChats",
+      tables: ["ai_conversations", "ai_messages"],
+      async list() {
+        const [rows, people] = await Promise.all([
           db
-            .select({ conversationId: aiMessages.conversationId, role: aiMessages.role, parts: aiMessages.parts, createdAt: aiMessages.createdAt })
+            .select({ id: aiMessages.id, conversationId: aiMessages.conversationId })
             .from(aiMessages)
-            .where(and(eq(aiMessages.workspaceId, workspaceId), inArray(aiMessages.conversationId, ids)))
-            .orderBy(asc(aiMessages.createdAt), asc(aiMessages.id)),
+            .where(theirs)
+            .orderBy(asc(aiMessages.conversationId), asc(aiMessages.createdAt), asc(aiMessages.id)),
           db
             .select({ conversationId: aiConversationCandidates.conversationId, total: count() })
             .from(aiConversationCandidates)
-            .where(inArray(aiConversationCandidates.conversationId, ids))
+            .where(inArray(aiConversationCandidates.conversationId, chats))
             .groupBy(aiConversationCandidates.conversationId),
         ]);
         const shared = new Set(people.filter((row) => Number(row.total) > 1).map((row) => row.conversationId));
-        return chats.map((chat) => ({
-          id: chat.id,
-          version: version(chat.lastMessageAt ?? chat.updatedAt),
-          flags: shared.has(chat.id) ? ["other_people" as const] : [],
-          fields: {
-            title: chat.title,
-            userId: chat.userId,
-            createdAt: chat.createdAt,
-            // What was written; tool calls and their results are left out.
-            messages: messages
-              .filter((message) => message.conversationId === chat.id)
-              .map((message) => ({
-                role: message.role,
-                at: message.createdAt,
-                text: (Array.isArray(message.parts) ? message.parts : [])
-                  .flatMap((part) => (part && typeof part === "object" && "text" in part ? [String(part.text)] : []))
-                  .join("\n"),
-              })),
-          },
+        // Free text can name anyone, linked to the chat or not.
+        return rows.map((row) => ({
+          id: row.id,
+          flags: [shared.has(row.conversationId) ? "other_people" : "may_name_others"],
         }));
-      }),
-    ];
+      },
+      async load(ids) {
+        if (ids.length === 0) return [];
+        const messages = await db
+          .select(accessColumns(aiMessages))
+          .from(aiMessages)
+          .where(and(theirs, inArray(aiMessages.id, [...ids])));
+        const conversations = await db
+          .select(accessColumns(aiConversations))
+          .from(aiConversations)
+          .where(inArray(aiConversations.id, messages.map((row) => row.conversationId as string)));
+        const byId = new Map(conversations.map((row) => [row.id, row]));
+        return inOrder(
+          ids,
+          messages.map(({ id, parts, ...message }) => ({
+            id: String(id),
+            fields: {
+              chat: byId.get(message.conversationId),
+              ...message,
+              text: (Array.isArray(parts) ? (parts as unknown[]) : [])
+                .flatMap((part) => (part && typeof part === "object" && "text" in part ? [String(part.text)] : []))
+                .join("\n"),
+            },
+          })),
+        );
+      },
+    };
+    return [section];
   },
   async erase({ tx, workspaceId, candidateId }) {
     await deleteConversationsForCandidate(candidateId, workspaceId, tx);

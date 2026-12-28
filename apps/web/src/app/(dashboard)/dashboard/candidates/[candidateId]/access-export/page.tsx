@@ -14,10 +14,11 @@ export function generateMetadata() {
 }
 
 export default async function AccessExportPage({ params }: { params: Promise<{ candidateId: string }> }) {
-  await requirePagePermission("dsar:export");
   const { candidateId } = await params;
+  // First, so that a refusal is recorded before the guard sends the member away.
   // The data function decides who may see this candidate's export, and says why not.
   const overview = await getAccessExportOverview(candidateId);
+  await requirePagePermission("dsar:export");
   const t = await getTranslations("features.privacy.accessExport");
   const profile = `/dashboard/candidates/${candidateId}` as Route;
 

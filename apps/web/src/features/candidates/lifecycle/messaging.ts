@@ -1,5 +1,4 @@
 import { isNull } from "drizzle-orm";
-import { columnsExcept, flagsOf, inOrder, listedSection, version } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or } from "drizzle-orm";
@@ -26,6 +25,8 @@ import {
   type CandidateRef,
   type Executor,
 } from "./contract";
+import { accessColumns } from "./access-columns";
+import { flagsOf, inOrder, listedSection } from "./access-section";
 import { stringField } from "./values";
 
 function linkedMessages(ref: CandidateRef, applicationIds: readonly string[]) {
@@ -244,7 +245,24 @@ export const messagingLifecycle: CandidateLifecycle = {
     const { workspaceId, candidateId, applicationIds, addresses } = context;
     const ref = { workspaceId, candidateId };
     const own = new Set(addresses.map((address) => address.toLowerCase()));
-    const where = linkedMessages(ref, applicationIds);
+    // Also what was filed in one of their threads under nobody.
+    const theirThreads = db
+      .select({ id: mailThreads.id })
+      .from(mailThreads)
+      .where(
+        and(
+          eq(mailThreads.workspaceId, workspaceId),
+          or(eq(mailThreads.candidateId, candidateId), inArray(mailThreads.applicationId, applicationIds)),
+        ),
+      );
+    const where = or(
+      linkedMessages(ref, applicationIds),
+      and(
+        eq(mailMessages.workspaceId, workspaceId),
+        isNull(mailMessages.candidateId),
+        inArray(mailMessages.threadId, theirThreads),
+      ),
+    );
     // Messages of the earlier store that were never carried over to mail.
     const earlier = and(
       eq(candidateMessages.workspaceId, workspaceId),
@@ -265,7 +283,6 @@ export const messagingLifecycle: CandidateLifecycle = {
         const rows = await db
           .select({
             id: mailMessages.id,
-            updatedAt: mailMessages.updatedAt,
             applicationId: mailMessages.applicationId,
             direction: mailMessages.direction,
             messageId: mailMessages.messageId,
@@ -277,7 +294,6 @@ export const messagingLifecycle: CandidateLifecycle = {
           .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id));
         return rows.map((row) => ({
           id: row.id,
-          version: version(row.updatedAt),
           flags: [...flagsOf(context, row), ...(isMailOfCandidate(row, own) ? [] : ["internal_mail" as const])],
         }));
       },
@@ -285,13 +301,14 @@ export const messagingLifecycle: CandidateLifecycle = {
         if (ids.length === 0) return [];
         const [rows, attachments] = await Promise.all([
           db
-            .select(columnsExcept(mailMessages, "imapUid", "references", "inReplyTo"))
+            .select(accessColumns(mailMessages))
             .from(mailMessages)
             .where(and(where, inArray(mailMessages.id, [...ids]))),
           db
             .select({ messageId: mailAttachments.messageId, filename: mailAttachments.filename })
             .from(mailAttachments)
-            .where(and(eq(mailAttachments.workspaceId, workspaceId), inArray(mailAttachments.messageId, [...ids]))),
+            .where(and(eq(mailAttachments.workspaceId, workspaceId), inArray(mailAttachments.messageId, [...ids])))
+            .orderBy(asc(mailAttachments.filename), asc(mailAttachments.id)),
         ]);
         return inOrder(
           ids,
@@ -325,8 +342,9 @@ export const messagingLifecycle: CandidateLifecycle = {
         async () =>
           (await earlierRows()).map(({ message }) => ({
             id: message.id,
-            version: version(message.updatedAt),
-            fields: { ...message, workspaceId: undefined, attachments: undefined },
+            fields: Object.fromEntries(
+              Object.keys(accessColumns(candidateMessages)).map((name) => [name, message[name as keyof typeof message]]),
+            ),
           })),
         async () =>
           (await earlierRows()).flatMap(({ message }) =>

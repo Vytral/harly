@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { buildAccessExport } from "@/features/privacy/access-export/service";
+import { refusedByWorkspacePolicy } from "@/features/privacy/access-export/workspace-policy";
 import { extractRequestMeta } from "@/lib/audit-log";
 
 const STATUS = {
@@ -22,15 +23,19 @@ const STATUS = {
  * stored and the response is not cacheable. Dashboard session only.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ candidateId: string }> }) {
-  // A form on another site cannot send JSON without a preflight it would fail.
-  if (!request.headers.get("content-type")?.startsWith("application/json")) {
-    return NextResponse.json({ reason: "invalid" }, { status: 415 });
-  }
   const { candidateId } = await params;
-  const body: unknown = await request.json().catch(() => null);
+  if (await refusedByWorkspacePolicy(request, candidateId)) {
+    return NextResponse.json({ reason: "policy" }, { status: 403 });
+  }
+  // A form on another site cannot send JSON without a preflight it would fail.
+  const json = request.headers.get("content-type")?.startsWith("application/json") ?? false;
+  const body: unknown = json ? await request.json().catch(() => null) : null;
   const result = await buildAccessExport(candidateId, body, extractRequestMeta(request));
   if (!result.ok) {
-    return NextResponse.json({ reason: result.reason }, { status: STATUS[result.reason] });
+    return NextResponse.json(
+      { reason: result.reason },
+      { status: !json && result.reason === "invalid" ? 415 : STATUS[result.reason] },
+    );
   }
   return new Response(result.stream, {
     headers: {

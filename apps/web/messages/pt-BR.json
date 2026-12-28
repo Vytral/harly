@@ -14551,13 +14551,16 @@
           "privateTitle": "Critérios privados estão incluídos",
           "private": "Algumas entradas trazem critérios de avaliação privados ou suas orientações. Confira antes de entregar.",
           "legalHold": "Um documento deste candidato está sob retenção legal. Exportar não altera a retenção; confira se o documento pode ser entregue.",
-          "anonymized": "Este candidato foi anonimizado. Só é exportado o que restou."
+          "anonymized": "Este candidato foi anonimizado. Só é exportado o que restou.",
+          "unreadableTitle": "{count, plural, one {# arquivo não pode ser lido} other {# arquivos não podem ser lidos}}",
+          "unreadable": "A exportação não os conterá. Restaure-os ou avise ao entregar."
         },
         "flags": {
           "held_rejection": "Recusa não comunicada",
           "private_criteria": "Critérios privados",
           "other_people": "Envolve outros candidatos",
-          "internal_mail": "E-mail interno"
+          "internal_mail": "E-mail interno",
+          "may_name_others": "Pode citar outras pessoas"
         },
         "reasons": {
           "third_party": "Dados de outras pessoas",
@@ -14572,7 +14575,9 @@
           "scope": "Algumas vagas deste candidato agora estão fora da sua função. Um membro com acesso completo precisa fazer isso.",
           "documents": "Um documento deste candidato agora está restrito para você. Um membro com acesso completo precisa fazer isso.",
           "feedback": "Você agora deve um feedback sobre este candidato. Envie ou recuse primeiro.",
-          "failed": "Não foi possível gerar a exportação. Tente de novo."
+          "failed": "Não foi possível gerar a exportação. Tente de novo.",
+          "policy": "A política de segurança do espaço de trabalho não permite este download nesta sessão.",
+          "reads_limited": "Entradas demais lidas na última hora. Tente mais tarde."
         },
         "refusals": {
           "title": "Esta exportação não está disponível para você aqui",
@@ -14603,7 +14608,10 @@
           "filesNotRead": "Arquivos que não puderam ser lidos",
           "inPart": "{path} (no download {part})",
           "memberLabel": "{role}, membro da equipe {number}",
-          "formerMember": "Ex-membro da equipe"
+          "formerMember": "Ex-membro da equipe",
+          "fileNotRead": "{path} (não pôde ser lido)",
+          "savedAsText": "Alguns arquivos têm .txt no final do nome para abrirem como texto e não executarem nada. Remova .txt para obter o original e abra apenas se confiar nele.",
+          "formerMemberNumbered": "Ex-membro da equipe {number}"
         },
         "never": {
           "signIn": "Senhas, chaves de acesso, códigos, sessões e links que permitem agir em seu nome",

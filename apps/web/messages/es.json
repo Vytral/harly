@@ -14551,13 +14551,16 @@
           "privateTitle": "Incluye criterios privados",
           "private": "Algunas entradas contienen criterios de puntuación privados o sus instrucciones. Revísalas antes de entregar.",
           "legalHold": "Un documento de este candidato está bajo retención legal. Exportar no cambia la retención; comprueba si el documento puede entregarse.",
-          "anonymized": "Este candidato fue anonimizado. Solo se exporta lo que queda."
+          "anonymized": "Este candidato fue anonimizado. Solo se exporta lo que queda.",
+          "unreadableTitle": "{count, plural, one {No se puede leer # archivo} other {No se pueden leer # archivos}}",
+          "unreadable": "La exportación no los incluirá. Restáuralos o avísalo al entregarla."
         },
         "flags": {
           "held_rejection": "Rechazo sin comunicar",
           "private_criteria": "Criterios privados",
           "other_people": "Trata de otros candidatos",
-          "internal_mail": "Correo interno"
+          "internal_mail": "Correo interno",
+          "may_name_others": "Puede nombrar a otras personas"
         },
         "reasons": {
           "third_party": "Datos de otras personas",
@@ -14572,7 +14575,9 @@
           "scope": "Algunas vacantes de este candidato ya están fuera de tu rol. Debe hacerlo un miembro con acceso completo.",
           "documents": "Un documento de este candidato ahora está restringido para ti. Debe hacerlo un miembro con acceso completo.",
           "feedback": "Ahora tienes feedback pendiente sobre este candidato. Envíalo o recházalo primero.",
-          "failed": "No se pudo generar la exportación. Inténtalo de nuevo."
+          "failed": "No se pudo generar la exportación. Inténtalo de nuevo.",
+          "policy": "La política de seguridad del espacio de trabajo no permite esta descarga desde esta sesión.",
+          "reads_limited": "Demasiadas entradas leídas en la última hora. Inténtalo más tarde."
         },
         "refusals": {
           "title": "Esta exportación no está disponible aquí para ti",
@@ -14603,7 +14608,10 @@
           "filesNotRead": "Archivos que no se pudieron leer",
           "inPart": "{path} (en la descarga {part})",
           "memberLabel": "{role}, miembro del equipo {number}",
-          "formerMember": "Antiguo miembro del equipo"
+          "formerMember": "Antiguo miembro del equipo",
+          "fileNotRead": "{path} (no se pudo leer)",
+          "savedAsText": "Algunos archivos llevan .txt al final para que se abran como texto y no puedan ejecutar nada. Quita .txt para recuperar el original y ábrelo solo si te fías.",
+          "formerMemberNumbered": "Antiguo miembro del equipo {number}"
         },
         "never": {
           "signIn": "Contraseñas, llaves de acceso, códigos, sesiones y enlaces que permiten actuar en tu nombre",

@@ -1,24 +1,30 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
-import { db, documentLegalHolds, evaluationCriteria, evaluationRubrics, member, user } from "@harly/db";
+import { auditLogs, db, documentLegalHolds, evaluationCriteria, evaluationRubrics, member, user } from "@harly/db";
 
 import { addressesWithOwn, candidateDocumentIds, mergedIdsOf } from "@/features/candidates/lifecycle/context";
 import type { AccessFile, AccessRef, AccessSection } from "@/features/candidates/lifecycle/contract";
 import { accessExportSections } from "@/features/candidates/lifecycle/registry";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
+import { storage } from "@/lib/storage";
 
 import type { AccessExportAccess } from "./access";
+import { ENTRY_BATCH, hashOf, sha256 } from "./hash";
+import { MEMBER_KEY, type Member } from "./scrub";
 import { SECTION_ORDER } from "./sections";
 
-export type PreparedSection = AccessSection & { refs: AccessRef[]; attached: AccessFile[] };
+export type PreparedSection = AccessSection & {
+  refs: AccessRef[];
+  attached: (AccessFile & { hash: string | null })[];
+  /** Of each entry's content as reviewed, by id. */
+  hashes: Map<string, string>;
+};
 
 export type PreparedExport = {
   sections: PreparedSection[];
-  members: { userId: string; role: string; name: string; email: string }[];
+  members: Member[];
   warnings: {
     heldRejection: boolean;
     privateCriteria: boolean;
@@ -69,13 +75,39 @@ export async function accessSectionsOf(access: AccessExportAccess) {
   return { sections, heldApplicationIds };
 }
 
-export async function membersOf(workspaceId: string) {
-  return db
+/**
+ * The team, as the export has to name it: members, and people who have left but
+ * did something here, so that their names follow the same rule.
+ */
+export async function peopleOf(workspaceId: string, referenced: Iterable<string>): Promise<Member[]> {
+  const current = await db
     .select({ userId: member.userId, role: member.role, name: user.name, email: user.email })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
     .where(eq(member.organizationId, workspaceId));
+  const known = new Set(current.map((person) => person.userId));
+  const actors = await db
+    .selectDistinct({ id: auditLogs.actorId })
+    .from(auditLogs)
+    .where(eq(auditLogs.workspaceId, workspaceId));
+  const left = [...new Set([...referenced, ...actors.map((row) => row.id ?? "")])].filter((id) => id && !known.has(id));
+  const former = left.length
+    ? await db.select({ userId: user.id, name: user.name, email: user.email }).from(user).where(inArray(user.id, left))
+    : [];
+  return [...current, ...former.map((person) => ({ ...person, role: "former" }))];
 }
+
+/** The ids of people an entry names. */
+export function memberIdsIn(value: unknown, into: Set<string>, key = "") {
+  if (Array.isArray(value)) for (const item of value) memberIdsIn(item, into, key);
+  else if (value && typeof value === "object" && !(value instanceof Date)) {
+    for (const [name, item] of Object.entries(value)) memberIdsIn(item, into, name);
+  } else if (typeof value === "string" && (MEMBER_KEY.test(key) || key === "mentions")) into.add(value);
+}
+
+/** The bytes of a stored file, or null when they cannot be had. */
+export const readStored = (storageKey: string): Promise<Uint8Array | null> =>
+  storageKey ? storage.read(storageKey).catch(() => null) : Promise.resolve(null);
 
 export async function prepareAccessExport(access: AccessExportAccess): Promise<PreparedExport> {
   const { candidate } = access;
@@ -85,11 +117,30 @@ export async function prepareAccessExport(access: AccessExportAccess): Promise<P
   const { sections: found, heldApplicationIds } = await accessSectionsOf(access);
   const order = (key: string) => (SECTION_ORDER as readonly string[]).indexOf(key);
   const sections: PreparedSection[] = [];
-  // One at a time: a large candidate must not open forty queries at once.
+  const named = new Set<string>();
+  const stored = new Map<string, { hash: string | null; size: number | null }>();
+  // One at a time: a large candidate must not open forty queries at once, nor
+  // hold more than one batch of entries or one file.
   for (const section of [...found].sort((a, b) => order(a.key) - order(b.key))) {
     const refs = await section.list();
-    const attached = refs.length && section.files ? await section.files() : [];
-    sections.push({ ...section, refs, attached });
+    const hashes = new Map<string, string>();
+    for (let start = 0; start < refs.length; start += ENTRY_BATCH) {
+      for (const entry of await section.load(refs.slice(start, start + ENTRY_BATCH).map((row) => row.id))) {
+        hashes.set(entry.id, hashOf(entry.fields));
+        memberIdsIn(entry.fields, named);
+      }
+    }
+    const attached: PreparedSection["attached"] = [];
+    for (const file of refs.length && section.files ? await section.files() : []) {
+      let read = stored.get(file.storageKey);
+      if (!read) {
+        const bytes = await readStored(file.storageKey);
+        read = { hash: bytes ? sha256(bytes) : null, size: bytes ? bytes.length : file.size };
+        stored.set(file.storageKey, read);
+      }
+      attached.push({ ...file, ...read });
+    }
+    sections.push({ ...section, refs, hashes, attached });
   }
 
   const documentIds = await candidateDocumentIds(db, ref, applicationIds);
@@ -107,7 +158,7 @@ export async function prepareAccessExport(access: AccessExportAccess): Promise<P
         .limit(1)
     : [];
 
-  const members = await membersOf(workspaceId);
+  const members = await peopleOf(workspaceId, named);
 
   const flagged = (flag: string) => sections.some((section) => section.refs.some((row) => row.flags.includes(flag as never)));
   return {
@@ -119,17 +170,14 @@ export async function prepareAccessExport(access: AccessExportAccess): Promise<P
       anonymized: Boolean(candidate.anonymizedAt),
       legalHold: holds.length > 0,
     },
-    digest: createHash("sha256")
-      .update(
-        JSON.stringify([
-          [...heldApplicationIds].sort(),
-          sections.map((section) => [
-            section.key,
-            section.refs.map((row) => [row.id, row.version]),
-            section.attached.map((file) => file.storageKey).sort(),
-          ]),
-        ]),
-      )
-      .digest("hex"),
+    digest: hashOf([
+      [...heldApplicationIds].sort(),
+      [...members].sort((a, b) => a.userId.localeCompare(b.userId)),
+      sections.map((section) => [
+        section.key,
+        section.refs.map((row) => [row.id, section.hashes.get(row.id) ?? null]),
+        section.attached.map((file) => [file.entryId, file.name, file.storageKey, file.size, file.hash]).sort(),
+      ]),
+    ]),
   };
 }

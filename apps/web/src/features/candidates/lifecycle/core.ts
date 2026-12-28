@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 
 import { candidates, db } from "@harly/db";
 
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import { handled, type CandidateLifecycle, type Executor, type CandidateRef } from "./contract";
 import { workspaceStorageKeyFromUrl } from "./storage-key";
 
@@ -33,7 +33,6 @@ export const coreLifecycle: CandidateLifecycle = {
       tableSection(context, "profile", {
         table: candidates,
         where: theirs,
-        columns: columnsExcept(candidates, "avatarUrl", "searchText"),
         async files() {
           const [row] = await db.select({ avatarUrl: candidates.avatarUrl }).from(candidates).where(theirs);
           const storageKey = row?.avatarUrl ? workspaceStorageKeyFromUrl(workspaceId, row.avatarUrl) : null;

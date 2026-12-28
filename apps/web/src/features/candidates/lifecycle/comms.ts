@@ -86,14 +86,7 @@ export const commsLifecycle: CandidateLifecycle = {
           eq(emailOutbox.workspaceId, workspaceId),
           or(eq(emailOutbox.candidateId, candidateId), inArray(emailOutbox.applicationId, applicationIds)),
         ),
-        columns: {
-          kind: emailOutbox.kind,
-          subject: sql<string | null>`${emailOutbox.payload}->>'subject'` as never,
-          status: emailOutbox.status,
-          createdAt: emailOutbox.createdAt,
-          sendAt: emailOutbox.sendAt,
-          sentAt: emailOutbox.sentAt,
-        },
+        computed: { subject: sql`${emailOutbox.payload}->>'subject'` },
       }),
     ];
   },

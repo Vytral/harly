@@ -131,6 +131,21 @@ export const NOINDEX_PATH_PREFIXES = [
  */
 export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/portal/email-change", "/preview"] as const;
 
+/**
+ * Every path under which a link carries its own credential: those above and the
+ * other token routes. A link under one of them is removed from anything handed
+ * over; `access-export.test.ts` fails for a token route missing here.
+ */
+export const CREDENTIAL_PATH_PREFIXES = [
+  ...TOKEN_LINK_PATH_PREFIXES,
+  "/join",
+  "/invite",
+  "/sign",
+  "/api/native-sign",
+  "/reset-password",
+  "/api/webhooks/automations",
+] as const;
+
 export function isTokenLinkPath(pathname: string): boolean {
   return TOKEN_LINK_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
 }

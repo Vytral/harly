@@ -1,8 +1,10 @@
+import { getTableColumns, getTableName } from "drizzle-orm";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
 import * as schema from "@harly/db";
 
+import { ACCESS_COLUMNS } from "./access-columns";
 import { LIFECYCLE_PROCESSES, type LifecycleProcess } from "./contract";
 import { declaredTables, undeclared } from "./coverage.test-support";
 import { accessExportSections, CANDIDATE_LIFECYCLE } from "./registry";
@@ -54,6 +56,23 @@ describe("candidate lifecycle registry", () => {
         if (typeof treatment === "string") continue;
         expect(Object.values(treatment)[0]!.length, name).toBeGreaterThan(5);
       }
+    }
+  });
+
+  it("decides for every column of every table the access export reads", () => {
+    const tables = new Map(
+      (Object.values(schema) as PgTable[])
+        .filter((value) => (value as unknown) instanceof PgTable)
+        .map((table) => [getTableName(table), table]),
+    );
+    const handledTables = [...declaredTables()]
+      .filter(([, treatments]) => treatments.accessExport === "handled")
+      .map(([name]) => name);
+    expect(Object.keys(ACCESS_COLUMNS).sort()).toEqual(handledTables.sort());
+    for (const [name, { include, omit }] of Object.entries(ACCESS_COLUMNS)) {
+      const listed = [...include.split(" "), ...omit.split(" ")].filter(Boolean);
+      const real = Object.keys(getTableColumns(tables.get(name)!)).filter((column) => column !== "workspaceId");
+      expect(listed.sort(), name).toEqual(real.sort());
     }
   });
 

@@ -14551,13 +14551,16 @@
           "privateTitle": "Private criteria are included",
           "private": "Some entries carry private scoring criteria or their guidance. Check them before you hand this over.",
           "legalHold": "A document of this candidate is under a legal hold. Exporting does not change the hold; check whether the document may be handed over.",
-          "anonymized": "This candidate was anonymized. Only what remains is exported."
+          "anonymized": "This candidate was anonymized. Only what remains is exported.",
+          "unreadableTitle": "{count, plural, one {# file cannot be read} other {# files cannot be read}}",
+          "unreadable": "The export will not contain them. Restore them or say so when you hand it over."
         },
         "flags": {
           "held_rejection": "Unsent rejection",
           "private_criteria": "Private criteria",
           "other_people": "Mentions other candidates",
-          "internal_mail": "Internal mail"
+          "internal_mail": "Internal mail",
+          "may_name_others": "May name other people"
         },
         "reasons": {
           "third_party": "Other people's data",
@@ -14572,7 +14575,9 @@
           "scope": "Some of this candidate's jobs are now outside your role. A member with full access must do this.",
           "documents": "A document of this candidate is now restricted from you. A member with full access must do this.",
           "feedback": "You now owe feedback on this candidate. Submit or decline it first.",
-          "failed": "The export could not be built. Try again."
+          "failed": "The export could not be built. Try again.",
+          "policy": "The workspace security policy does not allow this download from this session.",
+          "reads_limited": "Too many entries read in the last hour. Try again later."
         },
         "refusals": {
           "title": "This export is not available to you here",
@@ -14603,7 +14608,10 @@
           "filesNotRead": "Files that could not be read",
           "inPart": "{path} (in download {part})",
           "memberLabel": "{role}, team member {number}",
-          "formerMember": "Former team member"
+          "formerMember": "Former team member",
+          "fileNotRead": "{path} (could not be read)",
+          "savedAsText": "Some files have .txt added to their name so that they open as plain text and cannot run anything. Remove .txt to get the original file, and open it only if you trust it.",
+          "formerMemberNumbered": "Former team member {number}"
         },
         "never": {
           "signIn": "Passwords, passkeys, sign-in codes, sessions and links that let someone act as you",

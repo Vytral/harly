@@ -42,6 +42,14 @@ export type AccessExportRefusal =
   /** Part of the data is out of this member's reach. */
   | { reason: "permission" | "scope" | "documents" | "feedback" };
 
+/** A refusal as the audit log records it, and the answer the member gets. */
+export type AccessExportRefused = {
+  ok: false;
+  refusal: AccessExportRefusal;
+  cause: string;
+  context: WorkspaceContext;
+};
+
 export type AccessExportAccess = {
   context: WorkspaceContext;
   actor: WorkspaceSearchActor;
@@ -51,7 +59,7 @@ export type AccessExportAccess = {
 
 export async function authorizeAccessExport(
   candidateId: string,
-): Promise<({ ok: true } & AccessExportAccess) | ({ ok: false } & AccessExportRefusal)> {
+): Promise<({ ok: true } & AccessExportAccess) | AccessExportRefused> {
   const context = await getWorkspaceContext();
   const workspaceId = context.organization.id;
   const policy = await getRolePolicy(workspaceId, context.roleKey);
@@ -61,14 +69,21 @@ export async function authorizeAccessExport(
     permissions: policy.permissions,
     scope: policy.scope,
   };
+  const refuse = (refusal: AccessExportRefusal, cause: string = refusal.reason): AccessExportRefused => ({
+    ok: false,
+    refusal,
+    cause,
+    context,
+  });
   const holds = (permission: Permission) => policy.permissions.includes(permission);
-  if (!holds(ACCESS_EXPORT_PERMISSION) || !isUuid(candidateId)) return { ok: false, reason: "not_found" };
+  if (!holds(ACCESS_EXPORT_PERMISSION)) return refuse({ reason: "not_found" }, "no_permission");
+  if (!isUuid(candidateId)) return refuse({ reason: "not_found" });
 
   const [candidate] = await db
     .select()
     .from(candidates)
     .where(and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId)));
-  if (!candidate) return { ok: false, reason: "not_found" };
+  if (!candidate) return refuse({ reason: "not_found" });
   const rows = await db
     .select()
     .from(applications)
@@ -76,18 +91,18 @@ export async function authorizeAccessExport(
   const applicationIds = rows.map((row) => row.id);
 
   if (!isUnrestrictedScope(actor.scope) && !(await seesAllJobs(actor, candidateId, applicationIds))) {
-    return { ok: false, reason: "scope" };
+    return refuse({ reason: "scope" });
   }
-  if (candidate.mergedIntoId) return { ok: false, reason: "merged", survivorId: candidate.mergedIntoId };
-  if (candidate.deletedAt) return { ok: false, reason: "deleted" };
+  if (candidate.mergedIntoId) return refuse({ reason: "merged", survivorId: candidate.mergedIntoId });
+  if (candidate.deletedAt) return refuse({ reason: "deleted" });
 
-  if (!READS.every(holds)) return { ok: false, reason: "permission" };
+  if (!READS.every(holds)) return refuse({ reason: "permission" });
   const [offer] = await db
     .select({ id: offers.id })
     .from(offers)
     .where(and(eq(offers.workspaceId, workspaceId), eq(offers.candidateId, candidateId)))
     .limit(1);
-  if (offer && !OFFER_READS.some(holds)) return { ok: false, reason: "permission" };
+  if (offer && !OFFER_READS.some(holds)) return refuse({ reason: "permission" });
 
   for (const documentId of await candidateDocumentIds(db, { workspaceId, candidateId }, applicationIds)) {
     const access = await getDocumentAccessForUser({
@@ -96,10 +111,10 @@ export async function authorizeAccessExport(
       userId: context.user.id,
       roleKey: context.roleKey,
     });
-    if (!access) return { ok: false, reason: "documents" };
+    if (!access) return refuse({ reason: "documents" });
   }
 
-  if (await owesFeedback(actor, candidateId, applicationIds)) return { ok: false, reason: "feedback" };
+  if (await owesFeedback(actor, candidateId, applicationIds)) return refuse({ reason: "feedback" });
 
   return { ok: true, context, actor, candidate, applications: rows };
 }

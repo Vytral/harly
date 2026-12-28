@@ -1,4 +1,4 @@
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
@@ -6,14 +6,18 @@ import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   activityEvents,
   candidateDemographics,
+  candidateNotes,
   consentRecords,
   db,
+  documentAssociations,
   dsarRequests,
   emailSuppressions,
+  offers,
   signatureEnvelopes,
   signatureEvents,
   signatureEvidenceEvents,
   signatureRecipients,
+  tasks,
 } from "@harly/db";
 
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
@@ -30,6 +34,18 @@ import {
   type AccessContext,
 } from "./contract";
 
+const theirTasks = ({ workspaceId, candidateId, applicationIds }: AccessContext) =>
+  db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(eq(tasks.workspaceId, workspaceId), or(eq(tasks.candidateId, candidateId), inArray(tasks.applicationId, applicationIds))));
+
+const theirNotes = ({ workspaceId, candidateId }: AccessContext) =>
+  db
+    .select({ id: candidateNotes.id })
+    .from(candidateNotes)
+    .where(and(eq(candidateNotes.workspaceId, workspaceId), eq(candidateNotes.candidateId, candidateId)));
+
 /** Signature requests in which the candidate was a signer. */
 function signatureSections(context: AccessContext) {
   const { workspaceId, candidateId, mergedIds, addresses } = context;
@@ -42,27 +58,41 @@ function signatureSections(context: AccessContext) {
   );
   const theirs = db.select({ id: signatureRecipients.envelopeId }).from(signatureRecipients).where(signer);
   const theirRecipients = db.select({ id: signatureRecipients.id }).from(signatureRecipients).where(signer);
+  // Requests they were asked to sign, and those for their offers and documents.
+  const theirEnvelopes = db
+    .select({ id: signatureEnvelopes.id })
+    .from(signatureEnvelopes)
+    .where(
+      and(
+        eq(signatureEnvelopes.workspaceId, workspaceId),
+        or(
+          inArray(signatureEnvelopes.id, theirs),
+          inArray(
+            signatureEnvelopes.offerId,
+            db.select({ id: offers.id }).from(offers).where(and(eq(offers.workspaceId, workspaceId), eq(offers.candidateId, candidateId))),
+          ),
+          inArray(
+            signatureEnvelopes.documentId,
+            db
+              .select({ id: documentAssociations.documentId })
+              .from(documentAssociations)
+              .where(and(eq(documentAssociations.workspaceId, workspaceId), eq(documentAssociations.targetId, candidateId))),
+          ),
+        ),
+      ),
+    );
   return [
     tableSection(context, "signatureRequests", {
       table: signatureEnvelopes,
-      where: and(eq(signatureEnvelopes.workspaceId, workspaceId), inArray(signatureEnvelopes.id, theirs)),
-      columns: columnsExcept(
-        signatureEnvelopes,
-        "providerEnvelopeId", "workflowEffectId", "lastEventKey", "lastReconciledAt", "nextReconcileAt",
-        "reconcileLockedUntil", "reconcileAttempts", "reconcileError", "fieldsSnapshot",
-      ),
+      where: and(eq(signatureEnvelopes.workspaceId, workspaceId), inArray(signatureEnvelopes.id, theirEnvelopes)),
     }),
     tableSection(context, "signatureRecipient", {
       table: signatureRecipients,
       where: signer,
-      // Never the signing link or its token hashes.
-      columns: columnsExcept(signatureRecipients, "providerRecipientId", "signingUrl", "previousTokenHashes", "clientUserId"),
     }),
     tableSection(context, "signatureEvents", {
       table: signatureEvents,
-      where: and(eq(signatureEvents.workspaceId, workspaceId), inArray(signatureEvents.envelopeId, theirs)),
-      // The provider's own payload names every signer: only what happened and when.
-      columns: { eventType: signatureEvents.eventType, generatedAt: signatureEvents.generatedAt },
+      where: and(eq(signatureEvents.workspaceId, workspaceId), inArray(signatureEvents.envelopeId, theirEnvelopes)),
     }),
     tableSection(context, "signatureEvidence", {
       table: signatureEvidenceEvents,
@@ -70,7 +100,6 @@ function signatureSections(context: AccessContext) {
         eq(signatureEvidenceEvents.workspaceId, workspaceId),
         inArray(signatureEvidenceEvents.recipientId, theirRecipients),
       ),
-      columns: columnsExcept(signatureEvidenceEvents, "previousHash", "currentHash", "retentionExpiresAt"),
     }),
   ];
 }
@@ -247,6 +276,27 @@ export const privacyLifecycle: CandidateLifecycle = {
           or(
             and(eq(activityEvents.entityType, "candidate"), inArray(activityEvents.entityId, [candidateId, ...mergedIds])),
             and(eq(activityEvents.entityType, "application"), inArray(activityEvents.entityId, applicationIds)),
+            // Of their tasks, notes and documents.
+            and(eq(activityEvents.entityType, "task"), inArray(activityEvents.entityId, theirTasks(context))),
+            and(eq(activityEvents.entityType, "note"), inArray(activityEvents.entityId, theirNotes(context))),
+            and(
+              eq(activityEvents.entityType, "document"),
+              inArray(
+                activityEvents.entityId,
+                db
+                  .select({ id: documentAssociations.documentId })
+                  .from(documentAssociations)
+                  .where(
+                    and(
+                      eq(documentAssociations.workspaceId, workspaceId),
+                      or(
+                        and(eq(documentAssociations.targetType, "candidate"), eq(documentAssociations.targetId, candidateId)),
+                        and(eq(documentAssociations.targetType, "application"), inArray(documentAssociations.targetId, applicationIds)),
+                      ),
+                    ),
+                  ),
+              ),
+            ),
           ),
         ),
         flags: {
@@ -257,7 +307,6 @@ export const privacyLifecycle: CandidateLifecycle = {
       tableSection(context, "emailSuppressions", {
         table: emailSuppressions,
         where: and(eq(emailSuppressions.workspaceId, workspaceId), inArray(sql`lower(${emailSuppressions.email})`, addresses)),
-        columns: columnsExcept(emailSuppressions, "outboxId"),
       }),
       ...signatureSections(context),
     ];

@@ -1,4 +1,4 @@
-import { columnsExcept, tableSection } from "./access-section";
+import { tableSection } from "./access-section";
 import "server-only";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -7,6 +7,8 @@ import {
   candidateNotes,
   candidateReferrals,
   candidateTags,
+  db,
+  interviews,
   poolEntries,
   scorecards,
   tasks,
@@ -122,21 +124,25 @@ export const assessmentLifecycle: CandidateLifecycle = {
       tableSection(context, "notes", {
         table: candidateNotes,
         where: own(candidateNotes),
-        columns: columnsExcept(candidateNotes, "workflowEffectId"),
       }),
       tableSection(context, "scorecards", { table: scorecards, where: own(scorecards) }),
       tableSection(context, "tags", {
         table: candidateTags,
         where: own(candidateTags),
-        columns: columnsExcept(candidateTags, "workflowEffectId"),
       }),
       tableSection(context, "tasks", {
         table: tasks,
         where: and(
           eq(tasks.workspaceId, workspaceId),
-          or(eq(tasks.candidateId, candidateId), inArray(tasks.applicationId, applicationIds)),
+          or(
+            eq(tasks.candidateId, candidateId),
+            inArray(tasks.applicationId, applicationIds),
+            inArray(
+              tasks.interviewId,
+              db.select({ id: interviews.id }).from(interviews).where(and(eq(interviews.workspaceId, workspaceId), eq(interviews.candidateId, candidateId))),
+            ),
+          ),
         ),
-        columns: columnsExcept(tasks, "workflowEffectId"),
       }),
       tableSection(context, "referrals", { table: candidateReferrals, where: own(candidateReferrals) }),
       tableSection(context, "talentPool", { table: poolEntries, where: own(poolEntries) }),

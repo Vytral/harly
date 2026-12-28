@@ -1,15 +1,15 @@
-import { redactCandidateLinks } from "@/lib/candidate-link-redaction";
+import { safeFileName } from "./files";
+import { removeWorkingLinks } from "./links";
 
 export type Member = { userId: string; role: string; name: string; email: string };
-
 /** Keys that hold a secret or the place a file is stored, wherever they appear. */
 const PRIVATE_KEY = /(token|secret|password|passcode|cookie|storagekey|fileurl|resumeurl|resumekey|signingurl|avatarurl)/i;
+/** Keys that hold a file's name. */
+const NAME_KEY = /(filename|originalname)$/i;
+/** A place in file storage, wherever it is quoted. */
+const STORAGE_PATH = /(?:[^\s"'<>]*\/)?(?:workspaces|mailboxes)\/[A-Za-z0-9_-]+\/[^\s"'<>]+/g;
 /** Keys that hold a member's id. */
-const MEMBER_KEY = /(ById|^authorId|^userId|^ownerId|^actorId|^interviewerId|^reviewerId)$/;
-/** Single-use and signed links: whoever opens one acts as the candidate. */
-const LINK_PATH = /(\/(?:schedule|sign|native-sign|magic-link|unsubscribe|confirm)\/)[A-Za-z0-9._~-]{20,}/gi;
-const LINK_QUERY = /([?&](?:token|code|signature|sig)=)[^&\s"'<>]+/gi;
-
+export const MEMBER_KEY = /(ById|^authorId|^userId|^ownerId|^actorId|^interviewerId|^reviewerId)$/;
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -47,7 +47,7 @@ export function createScrubber(input: {
     : null;
 
   const text = (value: string) => {
-    const safe = redactCandidateLinks(value).replace(LINK_PATH, "$1…").replace(LINK_QUERY, "$1…");
+    const safe = removeWorkingLinks(value).replace(STORAGE_PATH, "[stored file]");
     return pattern ? safe.replace(pattern, (found) => mentions.get(found.toLowerCase()) ?? found) : safe;
   };
 
@@ -62,6 +62,7 @@ export function createScrubber(input: {
       );
     }
     if (typeof value !== "string") return value;
+    if (NAME_KEY.test(key)) return text(safeFileName(value));
     const member = byId.get(value);
     if (member) return member;
     return MEMBER_KEY.test(key) ? input.formerLabel : text(value);

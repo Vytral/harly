@@ -124,14 +124,9 @@ export type ExportContext = CandidateRef & {
 };
 
 /** Why a reviewer should look twice. Shown in the review, never written to the export. */
-export type AccessFlag = "held_rejection" | "private_criteria" | "other_people" | "internal_mail";
+export type AccessFlag = "held_rejection" | "private_criteria" | "other_people" | "may_name_others" | "internal_mail";
 
-export type AccessRef = {
-  id: string;
-  /** Changes when the entry does, so a download cannot include what was not reviewed. */
-  version: string;
-  flags: AccessFlag[];
-};
+export type AccessRef = { id: string; flags: AccessFlag[] };
 
 export type AccessEntry = { id: string; fields: Record<string, unknown> };
 

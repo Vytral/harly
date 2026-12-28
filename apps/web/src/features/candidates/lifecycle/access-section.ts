@@ -5,18 +5,12 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 
 import { db } from "@harly/db";
 
+import { accessColumns } from "./access-columns";
 import type { AccessContext, AccessEntry, AccessFlag, AccessRef, AccessSection } from "./contract";
 
 type Row = Record<string, unknown>;
 type Columns = Record<string, AnyPgColumn>;
 type IdTable = PgTable & { id: AnyPgColumn };
-
-/** Every column of the table but the workspace and those named: secrets and plumbing. */
-export function columnsExcept(table: PgTable, ...left: string[]): Columns {
-  return Object.fromEntries(
-    Object.entries(getTableColumns(table) as Columns).filter(([name]) => name !== "workspaceId" && !left.includes(name)),
-  );
-}
 
 export function flagsOf(context: AccessContext, row: Row): AccessFlag[] {
   const flags: AccessFlag[] = [];
@@ -25,9 +19,6 @@ export function flagsOf(context: AccessContext, row: Row): AccessFlag[] {
   return flags;
 }
 
-export const version = (value: unknown): string =>
-  value instanceof Date ? value.toISOString() : value === null || value === undefined ? "" : String(value);
-
 /** One table's rows as a section. `where` scopes them to the candidate and the workspace. */
 export function tableSection(
   context: AccessContext,
@@ -35,7 +26,8 @@ export function tableSection(
   options: {
     table: IdTable;
     where: SQL | undefined;
-    columns?: Columns;
+    /** Values computed from columns that are not handed over whole. */
+    computed?: Record<string, SQL>;
     /** More tables read through `extend`. */
     also?: string[];
     /** Readable names for the ids of a batch, by row id. */
@@ -47,7 +39,6 @@ export function tableSection(
 ): AccessSection {
   const { table, where } = options;
   const all = getTableColumns(table) as Columns;
-  const stamp = all.updatedAt ?? all.createdAt ?? all.occurredAt ?? all.id!;
   const ordered = all.createdAt ?? all.occurredAt ?? all.id!;
   return {
     key,
@@ -57,7 +48,6 @@ export function tableSection(
       const rows = await db
         .select({
           id: all.id!,
-          version: stamp,
           ...(all.applicationId ? { applicationId: all.applicationId } : {}),
           ...(all.rubricId ? { rubricId: all.rubricId } : {}),
           ...options.flags?.columns,
@@ -67,14 +57,13 @@ export function tableSection(
         .orderBy(asc(ordered), asc(all.id!));
       return (rows as Row[]).map((row) => ({
         id: String(row.id),
-        version: version(row.version),
         flags: [...flagsOf(context, row), ...(options.flags?.of(row) ?? [])],
       }));
     },
     async load(ids): Promise<AccessEntry[]> {
       if (ids.length === 0) return [];
       const rows = (await db
-        .select({ ...(options.columns ?? columnsExcept(table)), id: all.id! })
+        .select({ ...accessColumns(table), ...options.computed, id: all.id! })
         .from(table)
         .where(and(where, inArray(all.id!, [...ids])))) as Row[];
       const extra = (await options.extend?.(rows)) ?? new Map<string, Row>();
@@ -96,7 +85,7 @@ export function listedSection(
   context: AccessContext,
   key: string,
   tables: string[],
-  read: () => Promise<Array<AccessEntry & { version: string; flags?: AccessFlag[] }>>,
+  read: () => Promise<Array<AccessEntry & { flags?: AccessFlag[] }>>,
   files?: AccessSection["files"],
 ): AccessSection {
   let rows: ReturnType<typeof read> | undefined;
@@ -106,11 +95,7 @@ export function listedSection(
     tables,
     files,
     list: async () =>
-      (await all()).map((row) => ({
-        id: row.id,
-        version: row.version,
-        flags: [...flagsOf(context, row.fields), ...(row.flags ?? [])],
-      })),
+      (await all()).map((row) => ({ id: row.id, flags: [...flagsOf(context, row.fields), ...(row.flags ?? [])] })),
     load: async (ids) => inOrder(ids, (await all()).map(({ id, fields }) => ({ id, fields }))),
   };
 }

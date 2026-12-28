@@ -14551,13 +14551,16 @@
           "privateTitle": "Private Kriterien sind enthalten",
           "private": "Einige Einträge enthalten private Bewertungskriterien oder deren Hinweise. Prüfe sie vor der Weitergabe.",
           "legalHold": "Für ein Dokument dieser Person gilt eine rechtliche Aufbewahrungssperre. Der Export ändert daran nichts; prüfe, ob das Dokument herausgegeben werden darf.",
-          "anonymized": "Diese Person wurde anonymisiert. Exportiert wird nur, was noch vorhanden ist."
+          "anonymized": "Diese Person wurde anonymisiert. Exportiert wird nur, was noch vorhanden ist.",
+          "unreadableTitle": "{count, plural, one {# Datei kann nicht gelesen werden} other {# Dateien können nicht gelesen werden}}",
+          "unreadable": "Der Export enthält sie nicht. Stell sie wieder her oder weise bei der Übergabe darauf hin."
         },
         "flags": {
           "held_rejection": "Nicht mitgeteilte Absage",
           "private_criteria": "Private Kriterien",
           "other_people": "Betrifft auch andere Bewerbende",
-          "internal_mail": "Interne E-Mail"
+          "internal_mail": "Interne E-Mail",
+          "may_name_others": "Nennt möglicherweise andere Personen"
         },
         "reasons": {
           "third_party": "Daten anderer Personen",
@@ -14572,7 +14575,9 @@
           "scope": "Einige Stellen dieser Person liegen jetzt außerhalb deiner Rolle. Das muss ein Mitglied mit vollem Zugriff tun.",
           "documents": "Ein Dokument dieser Person ist jetzt für dich gesperrt. Das muss ein Mitglied mit vollem Zugriff tun.",
           "feedback": "Du schuldest jetzt noch Feedback zu dieser Person. Gib es zuerst ab oder lehne ab.",
-          "failed": "Der Export konnte nicht erstellt werden. Versuch es noch einmal."
+          "failed": "Der Export konnte nicht erstellt werden. Versuch es noch einmal.",
+          "policy": "Die Sicherheitsrichtlinie des Arbeitsbereichs erlaubt diesen Download aus dieser Sitzung nicht.",
+          "reads_limited": "Zu viele Einträge in der letzten Stunde gelesen. Versuch es später noch einmal."
         },
         "refusals": {
           "title": "Dieser Export steht dir hier nicht zur Verfügung",
@@ -14603,7 +14608,10 @@
           "filesNotRead": "Dateien, die nicht gelesen werden konnten",
           "inPart": "{path} (in Download {part})",
           "memberLabel": "{role}, Teammitglied {number}",
-          "formerMember": "Ehemaliges Teammitglied"
+          "formerMember": "Ehemaliges Teammitglied",
+          "fileNotRead": "{path} (konnte nicht gelesen werden)",
+          "savedAsText": "Manche Dateien haben .txt am Ende, damit sie sich als reiner Text öffnen und nichts ausführen können. Entferne .txt, um das Original zu erhalten, und öffne es nur, wenn du ihm vertraust.",
+          "formerMemberNumbered": "Ehemaliges Teammitglied {number}"
         },
         "never": {
           "signIn": "Passwörter, Passkeys, Anmeldecodes, Sitzungen und Links, mit denen jemand in deinem Namen handeln könnte",
