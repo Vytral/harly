@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CommsDatabase } from "@/features/comms/decide";
 import { announceAllFeedback, applicationOfInterview } from "@/features/comms/milestones";
 import {
   and,
@@ -123,11 +124,13 @@ export async function ensureFeedbackRequests(
     .returning({ id: interviewFeedbackRequests.id });
   // Everybody had already answered before anything asked them.
   if (created.length > 0 && userIds.every((userId) => submitted.has(userId))) {
-    const applicationId = await applicationOfInterview(input.workspaceId, input.interview.id, executor);
+    // The caller's transaction, when there is one.
+    const database = executor as CommsDatabase;
+    const applicationId = await applicationOfInterview(input.workspaceId, input.interview.id, database);
     if (applicationId) {
       await announceAllFeedback(
         { workspaceId: input.workspaceId, applicationId, interviewId: input.interview.id, actorUserId: null },
-        executor,
+        database,
       );
     }
   }

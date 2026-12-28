@@ -409,7 +409,10 @@
       "automation_approval_requested": "Uma automação está esperando sua aprovação",
       "automation_approval_expiring": "Uma aprovação de automação vence em breve",
       "integration_needs_reconnect": "Uma integração precisa de atenção",
-      "candidate_request": "Perguntou sobre a proposta"
+      "candidate_request": "Perguntou sobre a proposta",
+      "import_ready_to_review": "Importação pronta para revisar",
+      "evaluation_run_finished": "Avaliação concluída",
+      "feedback_all_submitted": "Todo o feedback chegou"
     }
   },
   "interviewInvitationReminder": {
