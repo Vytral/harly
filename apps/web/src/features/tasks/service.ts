@@ -1,5 +1,9 @@
 import "server-only";
 
+import { localDateKey } from "@/features/reports/window";
+import { taskListWhere } from "@/features/tasks/paged";
+import type { TaskDueValue, TaskKind } from "@/features/tasks/url-filters";
+import { personTimeZone } from "@/features/work/time-zone";
 import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
@@ -124,7 +128,18 @@ export async function listTasksForApi(input: {
   applicationId?: string;
   jobId?: string;
   interviewId?: string;
+  /** As on the Tasks page, whose days are the viewer's. */
+  kind?: TaskKind[];
+  due?: TaskDueValue[];
 }): Promise<Task[]> {
+  const listed =
+    input.kind?.length || input.due?.length
+      ? taskListWhere(
+          input.viewer,
+          { q: "", owner: [], priority: [], status: [], kind: input.kind ?? [], due: input.due ?? [] },
+          localDateKey(new Date(), await personTimeZone(input.workspaceId, input.viewer.userId)),
+        )
+      : undefined;
   return db
     .select()
     .from(tasks)
@@ -172,6 +187,7 @@ export async function listTasksForApi(input: {
           : undefined,
         input.jobId ? eq(tasks.jobId, input.jobId) : undefined,
         input.interviewId ? eq(tasks.interviewId, input.interviewId) : undefined,
+        listed,
         cursorWhere(input.cursor),
       ),
     )

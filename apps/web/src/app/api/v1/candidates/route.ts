@@ -1,10 +1,10 @@
-import { decodeCursor, paginate, parseLimit } from "@harly/api";
+import { ApiError, decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
-import type { z } from "zod";
 
 import {
   createCandidateForApi,
   listCandidatesForApi,
+  listSortedCandidatesForApi,
   serializeCandidate,
 } from "@/features/candidates/service";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -13,29 +13,41 @@ import {
   listCandidatesContract,
 } from "@/server/api/contracts/candidates";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
-import { requireScope } from "@/server/api/auth";
 import { paginateUpdated, updatedSinceFrom } from "@/server/api/updated-since";
 import { apiOk, withApi } from "@/server/api/respond";
 import { candidateCreateSchema } from "@/server/api/schemas";
 
+import { directoryFilter, type CandidateListQuery } from "./list";
+
 export const runtime = "nodejs";
 
 export const GET = withApi(
-  buildRouteHandler(listCandidatesContract, async ({ query, auth }) => {
-    const q = query as z.infer<typeof listCandidatesContract.parameters.query>;
-    // Filtering by a tag says who carries it.
-    if (q.tag) requireScope(auth, "tags:read");
+  buildRouteHandler(listCandidatesContract, async ({ query, auth, request }) => {
+    const q = query as CandidateListQuery;
+    const filter = directoryFilter(q, new URL(request.url).searchParams.getAll("tag"), auth);
     const limit = q.limit ?? parseLimit(null);
-    const sync = updatedSinceFrom(q.updatedSince, q.cursor);
-    const rows = await listCandidatesForApi({
+    const list = {
       workspaceId: auth.workspaceId,
       viewer: auth.access,
       email: q.email,
       q: q.q,
-      tag: q.tag,
+      // With `tagMode` the tags are the directory's filter instead.
+      tag: q.tagMode ? undefined : q.tag,
+      limit,
+    };
+    if (q.sort) {
+      if (q.updatedSince) throw ApiError.unprocessable("Send either sort or updatedSince.");
+      const page = await listSortedCandidatesForApi({ ...list, cursor: q.cursor, filter: filter! });
+      return apiOk(page.items.map(serializeCandidate), {
+        pagination: { hasMore: page.nextCursor !== null, limit, nextCursor: page.nextCursor },
+      });
+    }
+    const sync = updatedSinceFrom(q.updatedSince, q.cursor);
+    const rows = await listCandidatesForApi({
+      ...list,
+      filter,
       updatedSince: sync,
       cursor: sync ? null : decodeCursor(q.cursor ?? null),
-      limit,
     });
     const { items, meta } = sync
       ? paginateUpdated(rows, limit)

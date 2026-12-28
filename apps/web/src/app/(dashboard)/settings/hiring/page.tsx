@@ -12,6 +12,8 @@ import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
 import { InterviewTypesSettings } from "@/features/scheduling/InterviewTypesSettings";
 import { AccommodationContactSettingsCard } from "@/features/compliance/AccommodationContactSettingsCard";
 import { getAccommodationContact, getWorkspaceHiringCompliance } from "@/features/compliance/data";
+import { JobFeedSettingsCard } from "@/features/job-feed/JobFeedSettingsCard";
+import { getJobFeedSettings } from "@/features/job-feed/settings";
 import { JobAlertSettingsCard } from "@/features/job-alerts/JobAlertSettingsCard";
 import { countSubscribers, jobAlertsEnabled } from "@/features/job-alerts/service";
 import { getWorkspaceEmailSender } from "@/lib/email";
@@ -45,6 +47,7 @@ export default async function HiringSettingsPage() {
     alertsOn,
     subscribers,
     sender,
+    jobFeed,
   ] = await Promise.all([
     listRejectionReasons(context.organization.id, { includeArchived: true }),
     getWorkspaceHiringCompliance(context.organization.id),
@@ -54,6 +57,7 @@ export default async function HiringSettingsPage() {
     jobAlertsEnabled(context.organization.id),
     countSubscribers(context.organization.id),
     getWorkspaceEmailSender(context.organization.id),
+    getJobFeedSettings(context.organization.id),
   ]);
 
   const viewer = { workspaceId: context.organization.id, actorUserId: context.user.id };
@@ -76,6 +80,7 @@ export default async function HiringSettingsPage() {
       <DefaultHoursCard initial={defaultHours} />
       {mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null}
       <JobAlertSettingsCard enabled={alertsOn} subscribers={subscribers} canEmail={sender !== null} />
+      <JobFeedSettingsCard enabled={jobFeed.enabled} url={jobFeed.url} />
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
       <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
       <AccommodationContactSettingsCard contact={accommodationContact} />

@@ -416,6 +416,11 @@ export async function diffVersions(
   ]);
   const offers = actorHasPermission(actor, "offers:manage");
   let withheld = false;
+  const prose = (text: string) => {
+    if (!hidden?.(text)) return text;
+    withheld = true;
+    return unmatched("privateText");
+  };
 
   const side = (source: (typeof sides)[number]): DiffSide => {
     const graph = walkGraph(source.graph, (value, { rule }) => {
@@ -442,7 +447,7 @@ export async function diffVersions(
       graph,
       named,
       layout: source.layout,
-      settings: { name: source.name, description: source.description ?? null, ...source.limits },
+      settings: { name: prose(source.name), description: source.description ? prose(source.description) : null, ...source.limits },
     };
   };
 

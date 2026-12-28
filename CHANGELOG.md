@@ -15,6 +15,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
+- The API lists outstanding interview feedback, sends its reminders and reads recorded hiring decisions. MCP has more candidate filters, a tool for outstanding feedback and an optional deeper search.
+- **Greenhouse import (beta)** with Harvest v3 OAuth credentials: profiles, work experience, education and, if you want, resumes, into one job. It has not been tried with a real account yet; stages, history and notes are not imported.
+- **Notifications in a Microsoft Teams channel,** through a Workflows webhook. A workspace keeps either Teams or Discord. Not available on Cloudflare Workers.
+- **Job feed in XML** for boards that accept one. Off until you turn it on in Settings → Hiring; it carries exactly what the career page shows.
 - **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
 - Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
 - **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
@@ -209,8 +214,15 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
 
+### Removed
+
+- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the new Harvest v3 import.
+
 ### Fixed
 
+- An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
+- The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
+- Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
 - An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
@@ -258,6 +270,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Import requests go only to the addresses of each provider, and the size of an answer is limited.
 - The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
 - Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
