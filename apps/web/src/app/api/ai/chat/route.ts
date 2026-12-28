@@ -163,8 +163,12 @@ function pointsToFile(message: unknown): boolean {
   return (
     Array.isArray(parts) &&
     parts.some((part: { type?: unknown; url?: unknown } | null) => {
-      if (typeof part?.type !== "string" || !part.type.includes("file")) return false;
-      return typeof part.url !== "string" || !/^data:/i.test(part.url);
+      // The exact types: a tool may well be called "candidateProfile".
+      if (part?.type === "file" || part?.type === "reasoning-file") {
+        return typeof part.url !== "string" || !/^data:/i.test(part.url);
+      }
+      // A steering message holds parts of its own.
+      return pointsToFile(part);
     })
   );
 }
