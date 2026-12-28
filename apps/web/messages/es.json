@@ -8469,7 +8469,7 @@
         "deleteConfirmLabel": "Eliminar documento",
         "restrictedByAcl": "Una regla de acceso te limita a solo lectura en este documento, así que las acciones de gestión no están disponibles, aunque en general puedas gestionar documentos.",
         "legalHoldTitle": "Este documento está bajo retención legal",
-        "legalHoldBody": "{reasons}. No se puede archivar hasta que se levanten todas las retenciones.",
+        "legalHoldBody": "{reasons}. No se puede archivar ni eliminar, y las personas a las que afecta no se anonimizan ni se borran, hasta que se levanten todas las retenciones.",
         "archivedNotice": "Los documentos archivados son de solo lectura. Restáuralo desde el menú para editarlo o enviarlo.",
         "tabs": {
           "preview": "Vista previa",
@@ -11087,7 +11087,9 @@
           "clientSecretRequired": "El secreto de cliente es obligatorio para las configuraciones nuevas.",
           "saveFailed": "No se pudo guardar la configuración.",
           "deleteFailed": "No se pudo eliminar la configuración."
-        }
+        },
+        "removeTitle": "¿Quitar el inicio de sesión con {name}?",
+        "removeBody": "Se borran el ID de cliente y el secreto guardados, y nadie puede entrar con {name} hasta que se configure de nuevo."
       },
       "ssoProviderDrawer": {
         "title": "Configurar proveedor de SSO",
@@ -11163,7 +11165,9 @@
           "dnsRecordGenerated": "Registro DNS de verificación generado.",
           "domainVerified": "Dominio de SSO verificado.",
           "removed": "Proveedor de SSO eliminado."
-        }
+        },
+        "removeTitle": "¿Quitar el inicio de sesión único de {domain}?",
+        "removeBody": "Se borra su configuración y las personas de este dominio dejan de poder entrar con él."
       },
       "twoFactorCard": {
         "title": "Autenticación en dos pasos",
@@ -11725,7 +11729,9 @@
         "responseDaysInvalid": "Introduce un número entero de días entre 1 y 365.",
         "withdrawTitle": "Retirar una postulación",
         "withdrawDescription": "Los candidatos pueden cerrar su propia postulación desde el portal. Se cancelan las entrevistas pendientes, se cierra la oferta abierta y se avisa al equipo.",
-        "optionsWhenOff": "Estas opciones se aplican cuando el portal está activado."
+        "optionsWhenOff": "Estas opciones se aplican cuando el portal está activado.",
+        "disconnectTitle": "¿Desconectar {provider}?",
+        "disconnectBody": "Se borran el ID de cliente y el secreto guardados. Los candidatos no pueden entrar con {provider} hasta que vuelvas a conectarlo."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12458,7 +12464,8 @@
           "linkedin": "LinkedIn necesita credenciales OAuth. Configúralas primero."
         },
         "lastUsable": "Último método disponible: activa otro antes de desactivar este.",
-        "couldNotUpdate": "No se pudo actualizar."
+        "couldNotUpdate": "No se pudo actualizar.",
+        "disableAction": "Desactivar {method}"
       },
       "replyHandlingSettingsCard": {
         "title": "Gestión de respuestas",
@@ -12568,7 +12575,9 @@
         "regions": "Regiones",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Todos los puestos coincidentes",
-        "assignedJobsOnly": "Solo puestos asignados"
+        "assignedJobsOnly": "Solo puestos asignados",
+        "deleteTitle": "¿Eliminar el rol {name}?",
+        "deleteBody": "Quienes tengan este rol pasan a ser reclutadores."
       },
       "signatureSettingsCard": {
         "toggles": {

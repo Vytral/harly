@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 const NO_JOB = "__none__";
@@ -99,11 +99,15 @@ export function ReferCandidateDrawer({
       }
       title={t("title")}
       description={t("description")}
+      dirty={open && (note.trim() !== "" || featured || jobId !== NO_JOB || referredById !== currentUserId)}
+      busy={isPending}
       footer={
         <>
-          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
-            {t("cancel")}
-          </Button>
+          <SidePanelClose>
+            <Button variant="outline" disabled={isPending}>
+              {t("cancel")}
+            </Button>
+          </SidePanelClose>
           <Button onClick={submit} disabled={isPending}>
             {isPending ? t("saving") : t("addReferral")}
           </Button>

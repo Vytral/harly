@@ -8469,7 +8469,7 @@
         "deleteConfirmLabel": "Dokument löschen",
         "restrictedByAcl": "Eine Zugriffsregel beschränkt dich bei diesem Dokument auf Lesen. Verwaltungsaktionen sind deshalb nicht verfügbar, auch wenn du Dokumente allgemein verwalten darfst.",
         "legalHoldTitle": "Dieses Dokument unterliegt einer rechtlichen Sperre",
-        "legalHoldBody": "{reasons}. Es kann erst archiviert werden, wenn alle Sperren aufgehoben sind.",
+        "legalHoldBody": "{reasons}. Bis alle Sperren aufgehoben sind, kann es weder archiviert noch gelöscht werden, und die betroffenen Personen werden weder anonymisiert noch gelöscht.",
         "archivedNotice": "Archivierte Dokumente sind schreibgeschützt. Stelle sie über das Menü wieder her, um sie zu bearbeiten oder zu senden.",
         "tabs": {
           "preview": "Vorschau",
@@ -11087,7 +11087,9 @@
           "clientSecretRequired": "Für neue Konfigurationen ist ein Client Secret erforderlich.",
           "saveFailed": "Die Konfiguration konnte nicht gespeichert werden.",
           "deleteFailed": "Die Konfiguration konnte nicht gelöscht werden."
-        }
+        },
+        "removeTitle": "Anmeldung mit {name} entfernen?",
+        "removeBody": "Die gespeicherte Client-ID und das Secret werden gelöscht. Niemand kann sich mit {name} anmelden, bis es neu eingerichtet ist."
       },
       "ssoProviderDrawer": {
         "title": "SSO-Anbieter konfigurieren",
@@ -11163,7 +11165,9 @@
           "dnsRecordGenerated": "DNS-Verifizierungseintrag erstellt.",
           "domainVerified": "SSO-Domain verifiziert.",
           "removed": "SSO-Anbieter entfernt."
-        }
+        },
+        "removeTitle": "Single Sign-On für {domain} entfernen?",
+        "removeBody": "Die Konfiguration wird gelöscht, und Personen dieser Domain können sich darüber nicht mehr anmelden."
       },
       "twoFactorCard": {
         "title": "Zwei-Faktor-Authentifizierung",
@@ -11725,7 +11729,9 @@
         "responseDaysInvalid": "Gib eine ganze Zahl von 1 bis 365 Tagen ein.",
         "withdrawTitle": "Bewerbung zurückziehen",
         "withdrawDescription": "Bewerbende können ihre Bewerbung im Portal selbst schließen. Anstehende Gespräche werden abgesagt, ein offenes Angebot wird geschlossen und dein Team wird informiert.",
-        "optionsWhenOff": "Diese Optionen gelten, sobald das Portal eingeschaltet ist."
+        "optionsWhenOff": "Diese Optionen gelten, sobald das Portal eingeschaltet ist.",
+        "disconnectTitle": "{provider} trennen?",
+        "disconnectBody": "Die gespeicherte Client-ID und das Secret werden gelöscht. Bewerbende können sich nicht mit {provider} anmelden, bis du es wieder verbindest."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12458,7 +12464,8 @@
           "linkedin": "LinkedIn braucht OAuth-Zugangsdaten. Richte sie zuerst ein."
         },
         "lastUsable": "Letzte verfügbare Methode: Aktiviere zuerst eine andere, bevor du diese deaktivierst.",
-        "couldNotUpdate": "Konnte nicht aktualisiert werden."
+        "couldNotUpdate": "Konnte nicht aktualisiert werden.",
+        "disableAction": "{method} deaktivieren"
       },
       "replyHandlingSettingsCard": {
         "title": "Antwortverarbeitung",
@@ -12568,7 +12575,9 @@
         "regions": "Regionen",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Alle passenden Stellen",
-        "assignedJobsOnly": "Nur zugewiesene Stellen"
+        "assignedJobsOnly": "Nur zugewiesene Stellen",
+        "deleteTitle": "Rolle {name} löschen?",
+        "deleteBody": "Alle mit dieser Rolle werden zu Recruitern."
       },
       "signatureSettingsCard": {
         "toggles": {

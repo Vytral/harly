@@ -8469,7 +8469,7 @@
         "deleteConfirmLabel": "Excluir documento",
         "restrictedByAcl": "Uma regra de acesso limita você a somente leitura neste documento. Por isso, as ações de gestão não estão disponíveis, mesmo que você possa gerenciar documentos em geral.",
         "legalHoldTitle": "Este documento está sob retenção legal",
-        "legalHoldBody": "{reasons}. Ele não pode ser arquivado até que todas as retenções sejam liberadas.",
+        "legalHoldBody": "{reasons}. Até que todas as retenções sejam liberadas, ele não pode ser arquivado nem excluído, e as pessoas envolvidas não são anonimizadas nem apagadas.",
         "archivedNotice": "Documentos arquivados são somente leitura. Restaure-o pelo menu para editar ou enviar.",
         "tabs": {
           "preview": "Prévia",
@@ -11087,7 +11087,9 @@
           "clientSecretRequired": "O Client Secret é obrigatório para novas configurações.",
           "saveFailed": "Não foi possível salvar a configuração.",
           "deleteFailed": "Não foi possível excluir a configuração."
-        }
+        },
+        "removeTitle": "Remover o login com {name}?",
+        "removeBody": "O ID do cliente e o segredo salvos são excluídos, e ninguém consegue entrar com {name} até configurar de novo."
       },
       "ssoProviderDrawer": {
         "title": "Configurar provedor SSO",
@@ -11163,7 +11165,9 @@
           "dnsRecordGenerated": "Registro DNS de verificação gerado.",
           "domainVerified": "Domínio SSO verificado.",
           "removed": "Provedor SSO removido."
-        }
+        },
+        "removeTitle": "Remover o login único de {domain}?",
+        "removeBody": "A configuração é excluída e as pessoas deste domínio não conseguem mais entrar por ele."
       },
       "twoFactorCard": {
         "title": "Autenticação de dois fatores",
@@ -11725,7 +11729,9 @@
         "responseDaysInvalid": "Informe um número inteiro de dias entre 1 e 365.",
         "withdrawTitle": "Retirar uma candidatura",
         "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e a sua equipe é avisada.",
-        "optionsWhenOff": "Essas opções valem quando o portal está ativado."
+        "optionsWhenOff": "Essas opções valem quando o portal está ativado.",
+        "disconnectTitle": "Desconectar {provider}?",
+        "disconnectBody": "O ID do cliente e o segredo salvos são excluídos. Os candidatos não conseguem entrar com {provider} até você conectar de novo."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12458,7 +12464,8 @@
           "linkedin": "O LinkedIn precisa de credenciais OAuth. Configure-as primeiro."
         },
         "lastUsable": "Último método disponível: ative outro antes de desativar este.",
-        "couldNotUpdate": "Não foi possível atualizar."
+        "couldNotUpdate": "Não foi possível atualizar.",
+        "disableAction": "Desativar {method}"
       },
       "replyHandlingSettingsCard": {
         "title": "Tratamento de respostas",
@@ -12568,7 +12575,9 @@
         "regions": "Regiões",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Todas as vagas correspondentes",
-        "assignedJobsOnly": "Somente vagas atribuídas"
+        "assignedJobsOnly": "Somente vagas atribuídas",
+        "deleteTitle": "Excluir a função {name}?",
+        "deleteBody": "Todas as pessoas com esta função passam a ser recrutadoras."
       },
       "signatureSettingsCard": {
         "toggles": {

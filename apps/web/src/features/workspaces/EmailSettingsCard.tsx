@@ -245,7 +245,6 @@ export function EmailSettingsForm({ status }: {
     <DrawerLayout
       title={t("title")}
       description={t("description")}
-      surface="page"
       footer={
         <Button onClick={save} disabled={saving || !from.trim()}>
           {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}

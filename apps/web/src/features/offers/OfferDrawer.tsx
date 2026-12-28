@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,7 +20,6 @@ import {
   startOfWorkDay,
 } from "@/features/offers/dates";
 import type { CandidateOfferItem } from "@/features/offers/shared";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CLP", "MXN", "ARS", "BRL", "CAD", "AUD", "JPY"];
@@ -79,6 +78,9 @@ export function OfferDrawer({
   // Hydrate fields when switching into edit mode (or reset for create). Done as
   // a render-time sync keyed on the drawer target , the React-recommended
   // "adjust state when a prop changes" pattern, no effect/cascading render.
+  // Set by typing or choosing, not by the defaults that load after opening.
+  const [touched, setTouched] = useState(false);
+  const dirty = open && touched;
   const syncKey = open ? (offer?.id ?? `__new__:${reissueFrom?.id ?? ""}:${applicationId}`) : "__closed__";
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
   if (syncKey !== syncedKey) {
@@ -86,6 +88,7 @@ export function OfferDrawer({
       open && !offer && !reissueFrom && syncedKey?.startsWith("__new__:") === true;
     setSyncedKey(syncKey);
     setDefaults(null);
+    setTouched(false);
     if (open) {
       if (!switchingApplication) {
         const source = offer ?? reissueFrom ?? null;
@@ -188,24 +191,30 @@ export function OfferDrawer({
   );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      dirty={dirty}
+      busy={isPending}
         title={offer ? t("editTitle") : t("newTitle")}
         description={offer ? t("editDescription") : t("newDescription")}
         footer={
           <>
-            <SheetClose asChild>
+            <SidePanelClose>
               <Button variant="outline" disabled={isPending}>
                 {t("cancel")}
               </Button>
-            </SheetClose>
+            </SidePanelClose>
             <Button onClick={submit} disabled={isPending}>
               {isPending ? t("saving") : offer ? t("saveChanges") : t("createDraft")}
             </Button>
           </>
         }
-      >
-        <div className="space-y-5">
+    >
+        <div className="space-y-5" onChange={() => setTouched(true)} onClick={(event) => {
+          // Selects and toggles change without a change event.
+          if ((event.target as HTMLElement).closest("[role=option],[role=checkbox],[role=switch]")) setTouched(true);
+        }}>
           {!offer && applications.length > 1 ? (
             <div className="space-y-2">
               <Label>{t("application")}</Label>
@@ -399,7 +408,6 @@ export function OfferDrawer({
             />
           </div>
         </div>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
