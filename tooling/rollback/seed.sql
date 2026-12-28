@@ -228,5 +228,9 @@ insert into documents (id, workspace_id, name, original_name, mime_type, size_by
   values ('70000000-0000-4000-8000-000000000a12', 'rb-ws', 'Signed offer', 'offer.pdf', 'application/pdf', 1, 'c', 'ws/rb-ws/offer.pdf');
 insert into document_associations (workspace_id, document_id, target_type, target_id)
   values ('rb-ws', '70000000-0000-4000-8000-000000000a12', 'offer', '70000000-0000-4000-8000-000000000a11');
+-- Legal holds released on 0.7: one still on its document, one whose document was erased since.
+insert into document_legal_holds (workspace_id, document_id, reason, released_at, release_reason, retention_resumed_at)
+  values ('rb-ws', '70000000-0000-4000-8000-000000000a12', 'Audit', now() - interval '3 days', 'Closed', now() - interval '3 days'),
+         ('rb-ws', null, 'Audit', now() - interval '3 days', 'Closed', now() - interval '3 days');
 insert into integration_health (workspace_id, integration, state, last_error)
   values ('rb-ws', 'email', 'needs_reconnect', 'The email provider answered HTTP 401');
