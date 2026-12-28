@@ -81,7 +81,7 @@ function readList(value: unknown): string[] {
  */
 export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<PolicyBlock | null> {
   const { db, member, organization, passkeys, session, user, workspaceSettings } = await import("@harly/db");
-  const { and, asc, desc, eq, sql } = await import("drizzle-orm");
+  const { asc, desc, eq, sql } = await import("drizzle-orm");
 
   const memberships = db
     .select({
@@ -104,13 +104,10 @@ export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<
     .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, member.organizationId))
     .leftJoin(session, eq(session.id, input.sessionId))
     .leftJoin(passkeys, eq(passkeys.userId, member.userId))
-    .where(
-      and(
-        eq(member.userId, input.userId),
-        input.everyWorkspace ? undefined : eq(member.status, "active"),
-      ),
-    )
+    .where(eq(member.userId, input.userId))
     .orderBy(
+      // An active membership counts before a suspended one.
+      desc(sql`${member.status} = 'active'`),
       desc(sql`${member.organizationId} = ${input.activeOrganizationId ?? ""}`),
       asc(organization.name),
     );
@@ -141,7 +138,7 @@ type Facts = {
 
 async function judge(input: SessionPolicyInput, facts: Facts): Promise<PolicyBlock | null> {
   // Suspension deletes sessions but does not stop the member signing in again.
-  if (input.everyWorkspace && facts.status !== "active") return block("membership_inactive");
+  if (facts.status !== "active") return block("membership_inactive", "/no-workspace");
 
   // The signed cookie outlives a deleted session by a few minutes.
   if (!facts.sessionId) return block("session_ended");

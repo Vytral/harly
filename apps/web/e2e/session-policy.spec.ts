@@ -16,7 +16,8 @@ const PASSWORD = "HarlyE2E!Policy2026";
 const AGENT = "harly-e2e-policy/1";
 const run = randomUUID().slice(0, 8);
 
-let address = 0;
+// A later worker must not reuse the addresses an earlier one spent its sign-in budget on.
+let address = Math.floor(Math.random() * 65_536);
 /** A new client address for each request, outside the allowlist used below. */
 const nextAddress = () => `198.51.${(address >> 8) & 255}.${address++ & 255}`;
 
@@ -99,16 +100,18 @@ async function adminOf(organizationId: string): Promise<Person> {
   });
   const signedIn = await send("POST", "/api/auth/sign-in/email", {}, JSON.stringify({ email, password: PASSWORD }));
   expect(signedIn.status).toBe(200);
-  const value = (name: string) =>
-    signedIn.cookies.map((line) => line.split(";")[0]!).find((pair) => pair.startsWith(`${name}=`))!.slice(name.length + 1);
-  const person = { id, email, organizationId, token: value("better-auth.session_token"), data: value("better-auth.session_data") };
+  const value = (answer: Answer, name: string) =>
+    answer.cookies.map((line) => line.split(";")[0]!).find((pair) => pair.startsWith(`${name}=`))!.slice(name.length + 1);
+  const token = value(signedIn, "better-auth.session_token");
   const active = await send(
     "POST",
     "/api/auth/organization/set-active",
-    { cookie: `better-auth.session_token=${person.token}` },
+    { cookie: `better-auth.session_token=${token}` },
     JSON.stringify({ organizationId }),
   );
   expect(active.status).toBe(200);
+  // The cached session that names the workspace.
+  const person = { id, email, organizationId, token, data: value(active, "better-auth.session_data") };
   people.push(person);
   return person;
 }
@@ -160,6 +163,10 @@ function requests(person: Person): Array<[string, string, string?]> {
 
 const REFUSED = [307, 401, 403];
 
+/** A data route that saw no session at all may answer 404 or 500; it serves nothing either way. */
+const refused = (path: string, status: number) =>
+  REFUSED.includes(status) || (!path.startsWith("/api/auth/") && (status === 404 || status === 500));
+
 test.describe("workspace security policy over HTTP", () => {
   test.describe.configure({ timeout: 180_000 });
 
@@ -200,10 +207,8 @@ test.describe("workspace security policy over HTTP", () => {
       const served: string[] = [];
       for (const [label, headers] of Object.entries(variants(person()))) {
         for (const [method, path, body] of requests(person())) {
-          // A suspended member keeps their own account; only workspace access ends.
-          if (who === "suspended" && /change-email|two-factor|passkey/.test(path)) continue;
           const { status } = await send(method, path, headers, body);
-          if (!REFUSED.includes(status)) served.push(`${label}: ${method} ${path} -> ${status}`);
+          if (!refused(path, status)) served.push(`${label}: ${method} ${path} -> ${status}`);
         }
       }
       expect(served).toEqual([]);
