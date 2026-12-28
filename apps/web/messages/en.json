@@ -111,20 +111,16 @@
       "retry": "Try again"
     },
     "settingsNav": {
-      "organization": "Organization",
       "candidatesGroup": "Candidates",
-      "automationGroup": "Automation & AI",
-      "securityGroup": "Security & compliance",
-      "installation": "Installation",
-      "company": "Company & brand",
+      "company": "General",
       "companyHint": "Logo, name, brand colour and links used across Harly and your careers page.",
       "members": "Members & roles",
       "membersHint": "Teammates, permissions, and access control settings.",
       "portal": "Candidate portal",
       "portalHint": "Self-service portal for candidates to view applications and update their profile.",
       "email": "Email",
-      "emailHint": "Email delivery and reply routing settings.",
-      "signature": "Harly Signature",
+      "emailHint": "Sending, candidate emails and replies.",
+      "signature": "Signatures",
       "signatureHint": "Native signing, remote links, OTP security, and evidence settings.",
       "ai": "AI",
       "aiHint": "Parsing & drafting models, AI features, and usage insights.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Connect your tools and automate your workflow.",
       "agents": "AI agents (MCP)",
       "agentsHint": "Connect Claude, ChatGPT, Cursor and other AI apps to Harly with your own permissions.",
-      "developers": "Developers & API",
+      "developers": "API & webhooks",
       "developersHint": "API keys, webhooks, and developer tools.",
       "security": "Security",
       "securityHint": "2FA, SSO, passkeys, and access audit logs.",
-      "legal": "Legal & Compliance",
-      "legalHint": "Legal entity, retention policies, privacy policy, and terms.",
+      "legal": "Privacy & legal",
+      "legalHint": "Legal entity, retention, hiring notices, self-identification and data requests.",
       "updates": "Updates",
       "updatesHint": "Harly version, one-click and automatic updates.",
       "allSettings": "All Settings",
       "settings": "Settings",
-      "hiring": "Hiring",
-      "hiringHint": "Blind feedback, rejection reasons and candidate profile pictures."
+      "hiring": "Hiring process",
+      "hiringHint": "Blind feedback, rejection reasons, candidate photos and interviews.",
+      "workspaceGroup": "Workspace",
+      "hiringGroup": "Hiring",
+      "communicationGroup": "Communication",
+      "connectionsGroup": "Connections",
+      "systemGroup": "System",
+      "careers": "Careers site",
+      "careersHint": "The public page candidates apply from.",
+      "templates": "Templates",
+      "templatesHint": "Email and scorecard templates.",
+      "emailLog": "Delivery log",
+      "emailLogHint": "What was sent, and the addresses no longer written to.",
+      "notifications": "Notifications",
+      "notificationsHint": "What the team is told by default."
     },
     "nav": {
       "home": "Home",
@@ -946,6 +955,10 @@
           "accommodationContact": {
             "title": "Accommodation contact",
             "keywords": "accommodation, adjustment, accessibility, disability, contact"
+          },
+          "templates": {
+            "title": "Templates",
+            "keywords": "email templates, scorecard templates, wording"
           }
         },
         "portal": {
@@ -1187,7 +1200,7 @@
         "developers": {
           "apiKeys": {
             "title": "API keys",
-            "keywords": "token, REST API, secret key, publishable key, integration credentials"
+            "keywords": "token, REST API, secret key, publishable key, integration credentials, developers & api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1271,7 +1284,7 @@
         "company": {
           "identity": {
             "title": "Company name and logo",
-            "keywords": "company name, workspace name, organization, upload logo, rename, avatar"
+            "keywords": "company name, workspace name, organization, upload logo, rename, avatar, company & brand"
           },
           "timezone": {
             "title": "Reporting time zone",
@@ -1288,6 +1301,10 @@
           "harlyBranding": {
             "title": "Remove Harly branding",
             "keywords": "powered by Harly, white label, hide Harly logo, watermark"
+          },
+          "careers": {
+            "title": "Careers site",
+            "keywords": "job page, career page, vacancies, apply"
           }
         },
         "members": {
@@ -2606,7 +2623,7 @@
       "coverLetter": "Cover letter",
       "customContent": "Custom form content",
       "compliance": "Equal opportunity and notices",
-      "complianceDescription": "Voluntary self-identification and hiring notices follow Settings > Hiring unless you change them for this job."
+      "complianceDescription": "Voluntary self-identification and hiring notices follow Settings > Privacy & legal unless you change them for this job."
     },
     "review": {
       "remote": "Remote",
@@ -4047,6 +4064,13 @@
     },
     "portalInterviewPrep": {
       "title": "Interview preparation"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Delivery log and suppression list",
+      "notifications": "Team notification defaults",
+      "ownNotifications": "Your own notifications are in your account",
+      "hiringToLegal": "Hiring notices and self-identification moved to Privacy & legal",
+      "externalSigning": "External e-signature providers"
     }
   },
   "ui": {
@@ -7421,7 +7445,8 @@
           "legalHold": "Documents of one of them are under a legal hold. Release it before merging.",
           "bulkRunning": "A background action is still working on one of them. Wait for it to finish, or stop it.",
           "rejectionPending": "A rejection email for one of them has not been sent yet. Merge after it is sent.",
-          "alreadyMerged": "These records were already merged. Reload the page."
+          "alreadyMerged": "These records were already merged. Reload the page.",
+          "interviewOverlap": "Both candidates have an interview scheduled at the same time. Move or cancel one of them first."
         },
         "stays": "Stays",
         "goes": "Merged into it",
@@ -7682,7 +7707,7 @@
         "platform": "Platform",
         "socialsEmpty": "Link your LinkedIn, X, GitHub or website.",
         "legalPages": "Legal pages",
-        "noLegalPages": "No legal pages yet. Write them in Settings → Legal, then link them here.",
+        "noLegalPages": "No legal pages yet. Write them in Settings → Privacy & legal, then link them here.",
         "legal": {
           "privacyPolicy": "Privacy Policy",
           "termsOfService": "Terms of Service",
@@ -7778,7 +7803,7 @@
         "buttonPlaceholder": "Get in touch",
         "buttonLink": "Button link",
         "buttonLinkHint": "Empty links to your website, or the candidate portal if no website is set.",
-        "ctaWebsiteMissing": "The button links to your company website, which isn't set yet. Add it in Settings → Branding, or the button is hidden.",
+        "ctaWebsiteMissing": "The button links to your company website, which isn't set yet. Add it in Settings → General, or the button is hidden.",
         "ctaWebsiteWithUrl": "The button links to your company website ({url}).",
         "ctaWebsite": "The button links to your company website.",
         "colour": "Colour",
@@ -8030,12 +8055,12 @@
         "inherit": "Follow workspace setting",
         "inheritOff": "Workspace setting (off)",
         "inheritOn": "Workspace setting (on)",
-        "noticeNotWritten": "Not written yet: add the text in Settings > Hiring first.",
+        "noticeNotWritten": "Not written yet: add the text in Settings > Privacy & legal first.",
         "off": "Off for this job",
         "on": "On for this job",
         "selfId": "Voluntary self-identification",
         "selfIdHint": "Optional equal opportunity questions at the end of the form.",
-        "settingsLink": "The questions and notice texts are set in <link>Settings > Hiring</link>."
+        "settingsLink": "The questions and notice texts are set in <link>Settings > Privacy & legal</link>."
       },
       "selfIdSettings": {
         "customDeclineNote": "Every question also gets an \"I don't wish to answer\" choice.",
@@ -18438,6 +18463,10 @@
         "body": "Confirm it on the offer: {offerTitle}"
       },
       "hiddenName": "[name hidden]",
+      "interviewerUnavailable": {
+        "title": "Interviewer no longer available for {candidateName}",
+        "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: a candidate asks for a person to review",
         "body": "There is a task for you."
@@ -20200,7 +20229,7 @@
         "scheduledEmailGone": "That email can no longer be cancelled: it is being sent, or it was already sent or cancelled."
       },
       "emails": {
-        "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Email → Delivery log.",
+        "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Delivery log.",
         "slow": "The candidate email is queued. Delivery is taking longer than usual and will keep going in the background.",
         "unconfirmed": "The candidate email is queued, but we couldn't confirm delivery. It will be retried automatically. Check the Delivery log if it doesn't arrive."
       },
@@ -20279,7 +20308,7 @@
       "sendFailure": {
         "sampleRecipient": "This is a sample-data address and can't receive email.",
         "generic": "Unable to send. Please try again.",
-        "suppressed": "This address bounced or opted out earlier, so Harly will not email it. An admin can lift the block in Settings, Email."
+        "suppressed": "This address bounced or opted out earlier, so Harly will not email it. An admin can lift the block in Settings, Delivery log."
       },
       "portalReply": {
         "noAttachments": "Portal conversations take no attachments. Send the message without them, or ask for documents from the candidate's profile.",
@@ -20338,7 +20367,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "The {label} could not be sent and will not be retried automatically. Review it in Settings → Email → Delivery log.",
+      "notSentFinal": "The {label} could not be sent and will not be retried automatically. Review it in Settings → Delivery log.",
       "notSentRetrying": "The {label} could not be sent right now and will be retried automatically.",
       "offerAlreadySent": "This offer was already sent to the candidate.",
       "offerRetryQueued": "The offer email failed. It has been queued for another try.",

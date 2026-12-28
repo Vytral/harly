@@ -404,6 +404,7 @@
       "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
       "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
+      "interview_interviewer_unavailable": "Een gesprekspartner is niet meer beschikbaar",
       "update": "Nieuws",
       "automation_team_notice": "Bericht van een automatisering",
       "automation_failing": "Een automatisering blijft mislukken",

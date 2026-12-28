@@ -64,7 +64,7 @@ export async function retryEmailDeliveryAction(input: { id: string }) {
       resourceType: "email_outbox",
       resourceId: parsed.data.id,
     });
-    revalidatePath("/settings/email");
+    revalidatePath("/settings/email/log");
   }
   return result;
 }
@@ -88,7 +88,7 @@ export async function cancelEmailDeliveryAction(input: { id: string }) {
       resourceType: "email_outbox",
       resourceId: parsed.data.id,
     });
-    revalidatePath("/settings/email");
+    revalidatePath("/settings/email/log");
   }
   return result;
 }
@@ -115,6 +115,6 @@ export async function removeEmailSuppressionAction(input: { email: string }) {
     resourceType: "email_suppression",
     resourceId: normalizeSuppressedEmail(parsed.data.email),
   });
-  revalidatePath("/settings/email");
+  revalidatePath("/settings/email/log");
   return { ok: true as const };
 }

@@ -1,10 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { Button } from "@/components/ui/button";
-import {
-  ChevronLeftIcon,
-} from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { AiSettingsForm } from "@/features/workspaces/AiSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
@@ -25,15 +21,11 @@ export default async function ConfigureAiSettingsPage() {
   const { organization } = await getWorkspaceContext();
   const status = await getWorkspaceAiStatus(organization.id);
   const t = await getTranslations("pages.settingsAiConfigure.page");
+  const titles = await getTranslations("pages.titles");
 
   return (
     <div className="space-y-5">
-      <Button asChild variant="ghost" size="sm" className="-ml-3 w-fit">
-        <Link href="/settings/ai">
-          <ChevronLeftIcon className="size-4" />
-          {t("backToAiSettings")}
-        </Link>
-      </Button>
+      <PageHeader back={{ href: "/settings/ai", label: t("backToAiSettings") }} title={titles("aiProvider")} />
       <AiSettingsForm status={status} allowLocalLlm={isLocalLlmAllowed()} onWorkers={runsOnWorkers()} />
     </div>
   );

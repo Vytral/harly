@@ -78,8 +78,8 @@ test.describe("shell states", () => {
     for (const [path, name] of [
       ["/dashboard", "Home"],
       ["/dashboard/jobs", "Jobs"],
-      ["/settings", "Company & brand"],
-      ["/settings/legal", "Legal & Compliance"],
+      ["/settings", "General"],
+      ["/settings/legal", "Privacy & legal"],
       ["/dashboard/career-page", "Career page"],
       ["/dashboard/jobs/new", "New job"],
       [candidatePath, "Builder Candidate"],

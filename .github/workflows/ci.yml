@@ -249,8 +249,13 @@ jobs:
             tooling/*/node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Production build
-        run: pnpm build
+      - name: Build the packages
+        run: pnpm exec turbo run build --filter=!web
+
+      # The web build runs as the Dockerfile runs it, not through turbo, with the
+      # image's heap, and fails while there is still room before the image would.
+      - name: Production build with the image's memory
+        run: pnpm --filter web check:build-memory
 
   # Required on pull requests and on main. Not part of a release: the Docker
   # image does not depend on whether the Worker fits.

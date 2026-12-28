@@ -404,6 +404,7 @@
       "interview_invitation_expired": "Lien de réservation expiré sans usage",
       "interview_effects_failed": "Échec de la préparation de l’entretien",
       "interview_calendar_unreadable": "Flux d’agenda illisible",
+      "interview_interviewer_unavailable": "Un intervieweur n'est plus disponible",
       "update": "Nouveauté",
       "automation_team_notice": "Message d’une automatisation",
       "automation_failing": "Une automatisation échoue sans arrêt",

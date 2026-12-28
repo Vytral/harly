@@ -111,20 +111,16 @@
       "retry": "Reintentar"
     },
     "settingsNav": {
-      "organization": "Organización",
       "candidatesGroup": "Candidatos",
-      "automationGroup": "Automatización e IA",
-      "securityGroup": "Seguridad y cumplimiento",
-      "installation": "Instalación",
-      "company": "Empresa y marca",
+      "company": "General",
       "companyHint": "Logo, nombre, color de marca y enlaces que se usan en Harly y en tu página de empleo.",
       "members": "Miembros y roles",
       "membersHint": "Equipo, permisos y control de acceso.",
       "portal": "Portal del candidato",
       "portalHint": "Portal para que los candidatos vean sus postulaciones y actualicen su perfil.",
       "email": "Correo electrónico",
-      "emailHint": "Envío de correo y gestión de respuestas.",
-      "signature": "Harly Signature",
+      "emailHint": "Envío, correos a candidatos y respuestas.",
+      "signature": "Firmas",
       "signatureHint": "Firma nativa, enlaces remotos, seguridad OTP y evidencias.",
       "ai": "IA",
       "aiHint": "Modelos de análisis y redacción, funciones de IA y uso.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Conecta tus herramientas y automatiza tu trabajo.",
       "agents": "Agentes de IA (MCP)",
       "agentsHint": "Conecta Claude, ChatGPT, Cursor y otras aplicaciones de IA con tus permisos.",
-      "developers": "Desarrolladores y API",
+      "developers": "API y webhooks",
       "developersHint": "Claves API, webhooks y herramientas para desarrolladores.",
       "security": "Seguridad",
       "securityHint": "2FA, SSO, claves de acceso y registros de auditoría.",
-      "legal": "Legal y cumplimiento",
-      "legalHint": "Entidad legal, políticas de retención, privacidad y términos.",
+      "legal": "Privacidad y legal",
+      "legalHint": "Entidad legal, retención, avisos de selección, autoidentificación y solicitudes de datos.",
       "updates": "Actualizaciones",
       "updatesHint": "Versión de Harly y actualizaciones automáticas o con un clic.",
       "allSettings": "Toda la configuración",
       "settings": "Configuración",
-      "hiring": "Contratación",
-      "hiringHint": "Feedback ciego, motivos de rechazo y fotos de perfil de los candidatos."
+      "hiring": "Proceso de selección",
+      "hiringHint": "Feedback ciego, motivos de rechazo, fotos de candidatos y entrevistas.",
+      "workspaceGroup": "Espacio de trabajo",
+      "hiringGroup": "Selección",
+      "communicationGroup": "Comunicación",
+      "connectionsGroup": "Conexiones",
+      "systemGroup": "Sistema",
+      "careers": "Web de empleo",
+      "careersHint": "La página pública desde la que se postulan los candidatos.",
+      "templates": "Plantillas",
+      "templatesHint": "Plantillas de correo y de evaluación.",
+      "emailLog": "Registro de envíos",
+      "emailLogHint": "Lo que se envió y las direcciones a las que ya no se escribe.",
+      "notifications": "Notificaciones",
+      "notificationsHint": "Lo que el equipo recibe por defecto."
     },
     "nav": {
       "home": "Inicio",
@@ -946,6 +955,10 @@
           "accommodationContact": {
             "title": "Contacto para adaptaciones",
             "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
+          },
+          "templates": {
+            "title": "Plantillas",
+            "keywords": "plantillas de correo, plantillas de evaluación, textos"
           }
         },
         "portal": {
@@ -1187,7 +1200,7 @@
         "developers": {
           "apiKeys": {
             "title": "Claves API",
-            "keywords": "token, API REST, clave secreta, clave pública, credenciales"
+            "keywords": "token, API REST, clave secreta, clave pública, credenciales, desarrolladores y api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1271,7 +1284,7 @@
         "company": {
           "identity": {
             "title": "Nombre y logotipo de la empresa",
-            "keywords": "nombre de la empresa, nombre del espacio de trabajo, organización, subir logo, renombrar, marca"
+            "keywords": "nombre de la empresa, nombre del espacio de trabajo, organización, subir logo, renombrar, marca, empresa y marca"
           },
           "timezone": {
             "title": "Zona horaria de los informes",
@@ -1288,6 +1301,10 @@
           "harlyBranding": {
             "title": "Quitar la marca de Harly",
             "keywords": "con tecnología de Harly, marca blanca, ocultar logo de Harly, marca de agua"
+          },
+          "careers": {
+            "title": "Web de empleo",
+            "keywords": "página de empleo, portal de empleo, vacantes, postular"
           }
         },
         "members": {
@@ -2606,7 +2623,7 @@
       "coverLetter": "Carta de presentación",
       "customContent": "Contenido personalizado del formulario",
       "compliance": "Igualdad de oportunidades y avisos",
-      "complianceDescription": "La autoidentificación voluntaria y los avisos de contratación siguen lo definido en Configuración > Contratación, salvo que los cambies para este puesto."
+      "complianceDescription": "La autoidentificación voluntaria y los avisos de contratación siguen lo definido en Configuración > Privacidad y legal, salvo que los cambies para este puesto."
     },
     "review": {
       "remote": "Remoto",
@@ -4047,6 +4064,13 @@
     },
     "portalInterviewPrep": {
       "title": "Preparación de la entrevista"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Registro de envíos y lista de supresión",
+      "notifications": "Notificaciones del equipo por defecto",
+      "ownNotifications": "Tus notificaciones están en tu cuenta",
+      "hiringToLegal": "Los avisos de selección y la autoidentificación ahora están en Privacidad y legal",
+      "externalSigning": "Proveedores externos de firma electrónica"
     }
   },
   "ui": {
@@ -7421,7 +7445,8 @@
           "legalHold": "Hay documentos de uno de ellos bajo retención legal. Libérala antes de fusionar.",
           "bulkRunning": "Una acción en segundo plano aún está procesando a uno de ellos. Espera a que termine o detenla.",
           "rejectionPending": "Todavía no se ha enviado un correo de rechazo a uno de ellos. Fusiona cuando se haya enviado.",
-          "alreadyMerged": "Estos perfiles ya se fusionaron. Recarga la página."
+          "alreadyMerged": "Estos perfiles ya se fusionaron. Recarga la página.",
+          "interviewOverlap": "Los dos candidatos tienen una entrevista programada a la misma hora. Mueve o cancela una primero."
         },
         "stays": "Se conserva",
         "goes": "Se fusiona en él",
@@ -7682,7 +7707,7 @@
         "platform": "Plataforma",
         "socialsEmpty": "Añade tu LinkedIn, X, GitHub o sitio web.",
         "legalPages": "Páginas legales",
-        "noLegalPages": "Aún no hay páginas legales. Redáctalas en Configuración → Legal y después enlázalas aquí.",
+        "noLegalPages": "Aún no hay páginas legales. Redáctalas en Configuración → Privacidad y legal y después enlázalas aquí.",
         "legal": {
           "privacyPolicy": "Política de privacidad",
           "termsOfService": "Términos de servicio",
@@ -7778,7 +7803,7 @@
         "buttonPlaceholder": "Contáctanos",
         "buttonLink": "Enlace del botón",
         "buttonLinkHint": "Déjalo vacío para enlazar a tu web o, si no tienes una, al portal de candidatos.",
-        "ctaWebsiteMissing": "El botón enlaza a la web de tu empresa, que aún no has añadido. Añádela en Configuración → Empresa y marca, o el botón se ocultará.",
+        "ctaWebsiteMissing": "El botón enlaza a la web de tu empresa, que aún no has añadido. Añádela en Configuración → General, o el botón se ocultará.",
         "ctaWebsiteWithUrl": "El botón enlaza a la web de tu empresa ({url}).",
         "ctaWebsite": "El botón enlaza a la web de tu empresa.",
         "colour": "Color",
@@ -13042,12 +13067,12 @@
         "inherit": "Seguir la configuración del espacio de trabajo",
         "inheritOff": "Configuración del espacio de trabajo (desactivado)",
         "inheritOn": "Configuración del espacio de trabajo (activado)",
-        "noticeNotWritten": "Aún no está redactado: primero añade el texto en Configuración > Contratación.",
+        "noticeNotWritten": "Aún no está redactado: primero añade el texto en Configuración > Privacidad y legal.",
         "off": "Desactivado para este puesto",
         "on": "Activado para este puesto",
         "selfId": "Autoidentificación voluntaria",
         "selfIdHint": "Preguntas opcionales sobre igualdad de oportunidades al final del formulario.",
-        "settingsLink": "Las preguntas y los textos de los avisos se definen en <link>Configuración > Contratación</link>."
+        "settingsLink": "Las preguntas y los textos de los avisos se definen en <link>Configuración > Privacidad y legal</link>."
       },
       "noticeSettings": {
         "hints": {
@@ -18438,6 +18463,10 @@
         "body": "Confírmalo en la oferta: {offerTitle}"
       },
       "hiddenName": "[nombre oculto]",
+      "interviewerUnavailable": {
+        "title": "Un entrevistador ya no está disponible para {candidateName}",
+        "body": "Para {job}. Alguien del panel se ha ido o está suspendido. Revisa la entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: una persona candidata pide revisión humana",
         "body": "Tienes una tarea."
@@ -20200,7 +20229,7 @@
         "scheduledEmailGone": "Ese correo ya no se puede cancelar: se está enviando, o ya se envió o se canceló."
       },
       "emails": {
-        "notQueued": "El correo al candidato no se pudo poner en cola, así que no se enviará automáticamente. Envíalo manualmente o revisa Configuración → Correo electrónico → Registro de envíos.",
+        "notQueued": "El correo al candidato no se pudo poner en cola, así que no se enviará automáticamente. Envíalo manualmente o revisa Configuración → Registro de envíos.",
         "slow": "El correo al candidato está en cola. La entrega tarda más de lo habitual y seguirá en segundo plano.",
         "unconfirmed": "El correo al candidato está en cola, pero no pudimos confirmar la entrega. Se reintentará automáticamente. Si no llega, revisa el registro de envíos."
       },
@@ -20279,7 +20308,7 @@
       "sendFailure": {
         "sampleRecipient": "Es una dirección de datos de ejemplo y no puede recibir correos.",
         "generic": "No se ha podido enviar. Inténtalo de nuevo.",
-        "suppressed": "Esta dirección rebotó o canceló la suscripción antes, por lo que Harly no le escribirá. Un administrador puede quitar el bloqueo en Ajustes, Correo."
+        "suppressed": "Esta dirección rebotó o canceló la suscripción antes, por lo que Harly no le escribirá. Un administrador puede quitar el bloqueo en Ajustes, Registro de envíos."
       },
       "portalReply": {
         "noAttachments": "Las conversaciones del portal no admiten adjuntos. Envía el mensaje sin ellos o solicita documentos desde el perfil del candidato.",
@@ -20338,7 +20367,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "No se pudo enviar {label} y no se reintentará automáticamente. Revísalo en Configuración → Correo electrónico → Registro de envíos.",
+      "notSentFinal": "No se pudo enviar {label} y no se reintentará automáticamente. Revísalo en Configuración → Registro de envíos.",
       "notSentRetrying": "No se pudo enviar {label} en este momento. Se reintentará automáticamente.",
       "offerAlreadySent": "Esta oferta ya se envió al candidato.",
       "offerRetryQueued": "Falló el correo de la oferta. Se puso en cola para un nuevo intento.",

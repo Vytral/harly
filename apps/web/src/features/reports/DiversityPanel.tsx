@@ -61,7 +61,7 @@ export function DiversityPanel({ report, rangeLabel }: { report: DiversityReport
       {report.coverage.responded === 0 ? (
         <div className="rounded-[var(--radius-inner)] bg-card-inset px-4 py-5 text-sm text-soft-ink">
           <p>{t("empty", { range: rangeLabel })}</p>
-          <Link href="/settings/hiring" className="mt-1 inline-block font-medium text-near-ink underline underline-offset-2">
+          <Link href="/settings/legal#self-identification" className="mt-1 inline-block font-medium text-near-ink underline underline-offset-2">
             {t("emptyAction")}
           </Link>
         </div>

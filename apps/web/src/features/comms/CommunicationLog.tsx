@@ -255,7 +255,7 @@ function Row({
           </Link>
         ) : null}
         {item.state === "failed" && mayOpenDeliveryLog ? (
-          <Link href={"/settings/email" as Route} className="inline-flex min-h-11 items-center text-xs font-medium underline sm:min-h-7">
+          <Link href={"/settings/email/log" as Route} className="inline-flex min-h-11 items-center text-xs font-medium underline sm:min-h-7">
             {t("openDeliveryLog")}
           </Link>
         ) : null}

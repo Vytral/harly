@@ -32,11 +32,12 @@ describe("the Workers catalogs", () => {
 
 // English too: each copy is some 600 KB of a 64 MiB Worker.
 describe("catalog files", () => {
-  it("are only imported by the module the Workers build swaps", () => {
+  // The Node build reads them from disk (catalogs.ts), so nothing that ships imports one.
+  it("are not imported by anything that ships", () => {
     const importers = sources.filter((file) => /from "[./]*messages\/[\w-]+\.json"/.test(readFileSync(path.join(source, file), "utf8")));
-    // `import type` is erased; the other two only run in tests.
+    // `import type` is erased; these only run in tests.
     expect(
       importers.filter((file) => /^import (?!type ).*messages\//m.test(readFileSync(path.join(source, file), "utf8"))).sort(),
-    ).toEqual(["components/ui/render-for-test.tsx", "i18n/catalogs.ts", "test-support/intl-server-mock.ts", "test-support/translator.ts"]);
+    ).toEqual(["components/ui/render-for-test.tsx", "test-support/intl-server-mock.ts", "test-support/translator.ts"]);
   });
 });
