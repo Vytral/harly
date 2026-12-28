@@ -1,3 +1,5 @@
+import { storable } from "@/lib/resume/storable";
+import type { Unread } from "@/lib/resume/reading-status";
 import { createLogger } from "@/lib/logger";
 import "server-only";
 
@@ -52,7 +54,14 @@ export function summarizeResumeText(text: string) {
   return summary.length > 420 ? `${summary.slice(0, 417).trim()}…` : summary;
 }
 
-export async function parseCandidateFileDetails(input: {
+export async function parseCandidateFileDetails(
+  input: Parameters<typeof readCandidateFileDetails>[0],
+): ReturnType<typeof readCandidateFileDetails> {
+  // Whatever the source (the reader, a JSON resume, the AI), it can be saved.
+  return storable(await readCandidateFileDetails(input));
+}
+
+async function readCandidateFileDetails(input: {
   workspaceId: string;
   fileUrl: string;
   fileName: string;
@@ -60,7 +69,9 @@ export async function parseCandidateFileDetails(input: {
   fileSize: number;
   /** The candidate's name, so the AI profile can strip it when anonymization is on. */
   identity: { firstName: string | null; lastName: string | null };
-}): Promise<ParsedResumeDetails> {
+  /** False reads by rules only. */
+  useAi?: boolean;
+}): Promise<ParsedResumeDetails & { unread?: Unread }> {
   const empty = {
     summary: null,
     skills: [],
@@ -121,7 +132,7 @@ export async function parseCandidateFileDetails(input: {
       return details;
     }
 
-    const { text, diagnostics } = await extractResumeText({
+    const { text, diagnostics, unread } = await extractResumeText({
       buffer,
       fileName: input.fileName,
       mimeType: input.fileType,
@@ -129,12 +140,12 @@ export async function parseCandidateFileDetails(input: {
     if (diagnostics.length > 0) {
       log.warn({ diagnostics }, "Resume extraction notes");
     }
-    if (!text.trim()) return empty;
+    if (!text.trim()) return { ...empty, unread };
 
     // Prefer the AI structured parse (summary + skills + experience timeline +
     // education) when the workspace has AI configured; fall back to the heuristic
     // so uploads never break if AI is off or errors.
-    const aiConfig = await getWorkspaceAiConfig(input.workspaceId);
+    const aiConfig = input.useAi === false ? null : await getWorkspaceAiConfig(input.workspaceId);
     if (aiConfig) {
       try {
         const fullName = [input.identity.firstName, input.identity.lastName]
@@ -178,7 +189,8 @@ export async function parseCandidateFileDetails(input: {
     };
   } catch (error) {
     log.error({ err: error }, "Failed to parse candidate resume details");
-    return empty;
+    // Storage or the database, not the file.
+    return { ...empty, unread: "later" };
   }
 }
 

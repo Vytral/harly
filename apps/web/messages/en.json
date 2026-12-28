@@ -6572,6 +6572,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# copy} other {# copies}}",
+        "couldNotBeRead": "Could not be read",
         "unknownSize": "Unknown size",
         "download": "Download",
         "previewFor": "Preview of {file}",

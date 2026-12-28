@@ -58,6 +58,8 @@ export type CandidateFileItem = {
   parsedExperienceYears: number | null;
   parsedExperience: ResumeExperienceItem[];
   parsedAt: string | null;
+  /** The text of this file could not be read; it is still here to open. */
+  unreadable?: boolean;
   createdAt: string;
   uploadedByName: string | null;
   uploadedByEmail: string | null;
@@ -167,6 +169,7 @@ function FileRow({ file, duplicateCount }: { file: CandidateFileItem; duplicateC
       <p className="text-xs text-muted-foreground">
         {file.fileSize ? formatFileSize(file.fileSize) : t("unknownSize")}
         {file.uploadedByName ? ` · ${file.uploadedByName}` : ""}
+        {file.unreadable ? ` · ${t("couldNotBeRead")}` : ""}
       </p>
     </div>
   );

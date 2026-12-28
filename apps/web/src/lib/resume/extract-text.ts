@@ -3,6 +3,8 @@ import "server-only";
 import { assessTextLegibility } from "@/lib/evaluation/parsing/document";
 import { formatJsonResumeText, parseJsonResume } from "@/lib/resume/json-resume";
 import { READER_LIMITS, readInReader, ReaderError } from "@/lib/reader/run";
+import { storable } from "@/lib/resume/storable";
+import type { Unread } from "@/lib/resume/reading-status";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
 
 /**
@@ -147,6 +149,8 @@ export type ExtractResumeTextResult = {
   /** Why the text is empty, truncated or suspect. Persist these with the document. */
   diagnostics: string[];
   truncated: boolean;
+  /** Set when the file was not read: see reading-status.ts. */
+  unread?: Unread;
 };
 
 /**
@@ -211,7 +215,9 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
     diagnostics.push(
       error instanceof ReaderError ? message : `${kind} extraction failed: ${message}`,
     );
-    return { text: "", kind, diagnostics, truncated: false };
+    const unread =
+      error instanceof ReaderError && error.busy ? "busy" : error instanceof ReaderError && error.retryLater ? "later" : "refused";
+    return { text: "", kind, diagnostics, truncated: false, unread };
   }
 
   // The same legibility filter as the document pipeline, applied on every path
@@ -223,6 +229,7 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
   }
 
   const cut = truncateAtLine(raw, MAX_EXTRACTED_CHARS);
+  cut.text = storable(cut.text);
   if (cut.truncated) diagnostics.push(truncationDiagnostic("extracted text", cut));
   if (!cut.text.trim()) diagnostics.push(`${kind} contained no extractable text`);
 

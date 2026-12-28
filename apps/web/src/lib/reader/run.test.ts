@@ -8,12 +8,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 const marks = vi.hoisted(() => new Map<string, number>());
 
 vi.mock("@/lib/reader/marks", () => ({
+  MAX_ATTEMPTS: 2,
   readingMark: (task: string, buffer: Buffer) => {
     const key = `${task}:${buffer.length}:${buffer.subarray(-64).toString("hex")}`;
     return {
       begin: async () => {
         marks.set(key, (marks.get(key) ?? 0) + 1);
-        return marks.get(key)! <= 2;
+        return marks.get(key)!;
       },
       clear: async () => void marks.delete(key),
       condemn: async () => void marks.set(key, 2),
@@ -84,7 +85,7 @@ describe("the reader process", () => {
       expect(text).toContain(FIXTURE_RESUME_LINES[0]!);
     }
     await expect(readInReader("pdf-photo", await buildResumePdf())).resolves.toEqual([]);
-    await expect(readInReader("pdf-check", await buildResumePdf())).resolves.toBeNull();
+    await expect(readInReader("pdf-check", await buildResumePdf())).resolves.toBe(1);
     expect(marks.size).toBe(0);
   });
 
@@ -92,18 +93,38 @@ describe("the reader process", () => {
     READER_LIMITS.script = built;
     const file = widePdf(1024);
     await expect(readInReader("pdf-text", file)).rejects.toThrow("memory and time");
-    const started = performance.now();
+    // A reader that would answer, if one were started.
+    READER_LIMITS.script = script(answer('"read"'));
     await expect(readInReader("pdf-text", file)).rejects.toThrow("memory and time");
-    expect(performance.now() - started).toBeLessThan(100);
   });
 
-  it("stops a reading that takes too long, and one that dies", { timeout: 30_000 }, async () => {
+  it("gives a reading that ran out of time one more try", { timeout: 30_000 }, async () => {
     READER_LIMITS.timeMs = 500;
     READER_LIMITS.script = script("for (;;) {}");
-    await expect(readInReader("pdf-text", Buffer.from("slow"))).rejects.toThrow("memory and time");
+    const file = Buffer.from("slow");
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: true });
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: false });
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: false });
+    expect([...marks.values()]).toEqual([3]);
+  });
+
+  it("does not try again a file the reader died on", { timeout: 30_000 }, async () => {
     READER_LIMITS.script = script("process.abort();");
-    await expect(readInReader("pdf-text", Buffer.from("dies"))).rejects.toThrow("memory and time");
-    expect([...marks.values()]).toEqual([2, 2]);
+    await expect(readInReader("pdf-text", Buffer.from("dies"))).rejects.toMatchObject({ retryLater: false });
+    expect([...marks.values()]).toEqual([2]);
+  });
+
+  it("gives a check of a contract longer, and never condemns it for time", { timeout: 30_000 }, async () => {
+    READER_LIMITS.timeMs = 100;
+    READER_LIMITS.checkTimeMs = 5_000;
+    READER_LIMITS.script = script(`await new Promise((done) => setTimeout(done, 500)); ${answer("null")}`);
+    await expect(readInReader("pdf-check", Buffer.from("large"))).resolves.toBeNull();
+
+    READER_LIMITS.checkTimeMs = 100;
+    for (let i = 0; i < 4; i += 1) {
+      await expect(readInReader("pdf-check", Buffer.from("large"))).rejects.toThrow("memory and time");
+    }
+    expect(marks.size).toBe(0);
   });
 
   it("gives the process none of the app's environment", async () => {
@@ -125,7 +146,7 @@ describe("the reader process", () => {
     );
     const spans = results.flatMap((r) => (r.status === "fulfilled" ? [r.value as unknown as number[]] : []));
     expect(spans).toHaveLength(3);
-    expect(results[3]!.status).toBe("rejected");
+    expect(results[3]).toMatchObject({ status: "rejected", reason: { retryLater: true, busy: true } });
     spans.sort((a, b) => a[0]! - b[0]!);
     expect(spans[1]![0]).toBeGreaterThanOrEqual(spans[0]![1]!);
     expect(spans[2]![0]).toBeGreaterThanOrEqual(spans[1]![1]!);

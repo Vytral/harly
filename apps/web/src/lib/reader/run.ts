@@ -16,7 +16,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createLogger } from "@/lib/logger";
-import { readingMark } from "@/lib/reader/marks";
+import { MAX_ATTEMPTS, readingMark } from "@/lib/reader/marks";
 import { READER_TASKS, ReaderError, type ReaderResult, type ReaderTask } from "@/lib/reader/tasks";
 
 export { ReaderError };
@@ -25,7 +25,10 @@ const log = createLogger("file-reader");
 
 export const READER_LIMITS = {
   memoryBytes: 512 * 1024 * 1024,
-  timeMs: 15_000,
+  // The largest ordinary resumes tried take under half a second.
+  timeMs: 6_000,
+  /** Opening a contract before signing or merging it: larger, and asked for by the team. */
+  checkTimeMs: 20_000,
   /** Files waiting for their turn; beyond this they are not read now. */
   waiting: 24,
   pollMs: 25,
@@ -70,7 +73,11 @@ async function residentBytes(pid: number): Promise<number> {
 type Reply = { ready: true } | { ok: true; value: unknown } | { ok: false; refused: boolean; message: string };
 
 /** The reader was stopped, or died, on this file. */
-class ReaderStopped extends ReaderError {}
+class ReaderStopped extends ReaderError {
+  constructor(readonly reason: string, retryLater: boolean) {
+    super(COULD_NOT_BE_READ, retryLater);
+  }
+}
 
 function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unknown> {
   return new Promise((resolve, reject) => {
@@ -83,8 +90,8 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
         serialization: "advanced",
         stdio: ["ignore", "ignore", "ignore", "ipc"],
       });
-    } catch (error) {
-      reject(error);
+    } catch {
+      reject(new ReaderError("the file reader could not be started", true));
       return;
     }
     let done = false;
@@ -100,7 +107,7 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
     const stop = (reason: string) => {
       if (done) return;
       log.warn({ task, size: buffer.byteLength, reason }, "file reader stopped");
-      finish(() => reject(new ReaderStopped(COULD_NOT_BE_READ)));
+      finish(() => reject(new ReaderStopped(reason, false)));
     };
     const watch = async () => {
       if (done) return;
@@ -111,7 +118,10 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
       if (!done) poll = setTimeout(watch, READER_LIMITS.pollMs);
     };
 
-    const timer = setTimeout(() => stop("time"), READER_LIMITS.timeMs);
+    const timer = setTimeout(
+      () => stop("time"),
+      task === "pdf-check" ? READER_LIMITS.checkTimeMs : READER_LIMITS.timeMs,
+    );
     child.on("message", (reply: Reply) => {
       if ("ready" in reply) {
         child.send({ task, bytes: buffer }, (error) => error && stop("send"));
@@ -124,7 +134,7 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
           : reject(reply.refused ? new ReaderError(reply.message) : new Error(reply.message)),
       );
     });
-    child.on("error", (error) => finish(() => reject(error)));
+    child.on("error", () => finish(() => reject(new ReaderError("the file reader could not be started", true))));
     child.on("exit", (code, signal) => stop(`exit ${signal ?? code}`));
   });
 }
@@ -136,7 +146,7 @@ const queue: Array<() => void> = [];
 async function inTurn<T>(first: boolean, work: () => Promise<T>): Promise<T> {
   if (busy) {
     if (!first && queue.length >= READER_LIMITS.waiting) {
-      throw new ReaderError("too many files are waiting to be read; try again shortly");
+      throw new ReaderError("too many files are waiting to be read; try again shortly", true, true);
     }
     await new Promise<void>((resolve) => (first ? queue.unshift(resolve) : queue.push(resolve)));
   }
@@ -150,19 +160,41 @@ async function inTurn<T>(first: boolean, work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** True while a file is being read: work that can wait should. */
+export const readerBusy = () => busy;
+
 async function marked(task: ReaderTask, buffer: Buffer, work: () => Promise<unknown>) {
   const mark = readingMark(task, buffer);
   const note = (step: Promise<unknown>) =>
     step.catch((error) => log.error({ err: error }, "could not record a file reading"));
   // Without the database nothing is read: a file that cannot be written down
   // could be read for ever.
-  if (!(await mark.begin())) throw new ReaderError(COULD_NOT_BE_READ);
+  let attempt: number;
+  try {
+    attempt = await mark.begin();
+  } catch (error) {
+    log.error({ err: error }, "could not record a file reading");
+    throw new ReaderError("the file cannot be read now", true);
+  }
+  if (attempt > MAX_ATTEMPTS) throw new ReaderError(COULD_NOT_BE_READ);
   try {
     const value = await work();
     await note(mark.clear());
     return value;
   } catch (error) {
-    await note(error instanceof ReaderStopped ? mark.condemn() : mark.clear());
+    if (!(error instanceof ReaderStopped)) {
+      await note(mark.clear());
+      throw error;
+    }
+    // A slow server must not leave a contract impossible to sign: for a check,
+    // only memory is remembered.
+    if (task === "pdf-check" && error.reason === "time") {
+      await note(mark.clear());
+      throw error;
+    }
+    // Out of time may only mean a busy server: one more try, later.
+    if (error.reason === "time" && attempt < MAX_ATTEMPTS) throw new ReaderStopped(error.reason, true);
+    await note(mark.condemn());
     throw error;
   }
 }
@@ -174,7 +206,7 @@ export async function readInReader<T extends ReaderTask>(
   const script = readerPath();
   if (script === "") {
     log.error("the file reader is not built (pnpm build); files are not read");
-    throw new ReaderError("the file reader is not available on this installation");
+    throw new ReaderError("the file reader is not available on this installation", true);
   }
   const inPlace = () => withTimeout(READER_TASKS[task](buffer) as Promise<unknown>, READER_LIMITS.timeMs);
   const value =
@@ -189,7 +221,10 @@ export async function readInReader<T extends ReaderTask>(
   return value as ReaderResult<T>;
 }
 
-/** Call before pdf-lib opens a PDF that somebody else may have written. */
-export async function assertPdfCanBeOpened(buffer: Buffer | Uint8Array): Promise<void> {
-  await readInReader("pdf-check", Buffer.from(buffer));
+/**
+ * Call before pdf-lib opens a PDF that somebody else may have written. Returns
+ * its page count, for callers that need nothing else.
+ */
+export async function assertPdfCanBeOpened(buffer: Buffer | Uint8Array): Promise<number> {
+  return readInReader("pdf-check", Buffer.from(buffer));
 }

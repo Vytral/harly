@@ -2,7 +2,6 @@ import "server-only";
 
 import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { and, eq } from "drizzle-orm";
-import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 
 import { db, documents, offers } from "@harly/db";
@@ -81,10 +80,8 @@ async function autoPlaceOfferFields(offerId: string, workspaceId: string) {
     .where(and(eq(documents.id, prepared.documentId), eq(documents.workspaceId, workspaceId)))
     .limit(1);
   if (!doc) throw new McpToolError("Offer letter document not found.", "not_found");
-  const bytes = await storage.read(doc.storageKey);
-  await assertPdfCanBeOpened(bytes);
-  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  return defaultSignatureFields(pdf.getPageCount(), 1).map((field) => ({
+  const pageCount = await assertPdfCanBeOpened(await storage.read(doc.storageKey));
+  return defaultSignatureFields(pageCount, 1).map((field) => ({
     type: "signature" as const,
     page: field.page,
     x: field.x,
