@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -17,10 +17,10 @@ import {
   jobs,
   mailMessages,
   signatureRecipients,
-  user,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { isMailOfCandidate } from "@/features/portal/mail-visibility";
+import { candidateMailAddresses } from "@/features/portal/own-addresses";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
 export type CandidateExportFormat = "json" | "csv";
@@ -38,8 +38,7 @@ const without = (row: JsonRecord, keys: string[]) =>
 /**
  * Addresses they used besides the profile and application ones: those their
  * offers were sent to for signature, and those they signed in to the portal with
- * to download their data. Never a teammate's: mail between teammates must not
- * leave through this download.
+ * to download their data.
  */
 async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
   const [signers, downloads] = await Promise.all([
@@ -63,13 +62,7 @@ async function earlierAddresses(input: { candidateId: string; workspaceId: strin
         ),
       ),
   ]);
-  const used = [...signers, ...downloads].flatMap((row) => (row.email ? [row.email.toLowerCase()] : []));
-  if (used.length === 0) return [];
-  const teammates = await db
-    .select({ email: sql<string>`lower(${user.email})` })
-    .from(user)
-    .where(inArray(sql`lower(${user.email})`, used));
-  return used.filter((email) => !teammates.some((teammate) => teammate.email === email));
+  return [...signers, ...downloads].map((row) => row.email);
 }
 
 /**
@@ -299,13 +292,14 @@ export async function buildCandidateDataExport(input: {
   // Only what the person wrote, sent or received. What teammates wrote to each
   // other or attached is left out and counted, so its existence is not hidden.
   const snapshots = storedApplications.map((row) => (row.snapshot ?? {}) as Record<string, unknown>);
-  const addresses = new Set(
-    [
-      candidate.email,
-      ...snapshots.map((snapshot) => snapshot.email),
+  const { mail: addresses } = await candidateMailAddresses({
+    workspaceId: input.workspaceId,
+    profile: candidate.email,
+    others: [
+      ...snapshots.map((snapshot) => (typeof snapshot.email === "string" ? snapshot.email : null)),
       ...(await earlierAddresses(input)),
-    ].flatMap((email) => (typeof email === "string" ? [email.trim().toLowerCase()] : [])),
-  );
+    ],
+  });
   const ownMessages = messages.filter((message) => isMailOfCandidate(message, addresses));
   const resumeUrls = new Set(snapshots.map((snapshot) => snapshot.resumeUrl));
   const ownFiles = files.filter((file) => file.uploadedById === null || resumeUrls.has(file.fileUrl));
