@@ -304,7 +304,7 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
     it("skipped by a workspace pause: known from the audit log, uncertain without it", async () => {
       const id = await published();
       const pause = (enabled: boolean) =>
-        setWorkspaceAutomationEnabled({ workspaceId: fx.workspaceId, actorId: owner, enabled, reason: enabled ? "" : "Holiday" });
+        setWorkspaceAutomationEnabled({ workspaceId: fx.workspaceId, actorId: owner, enabled, reason: enabled ? "Back" : "Holiday" });
 
       await pause(false);
       await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA));
