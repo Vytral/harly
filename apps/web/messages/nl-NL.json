@@ -211,7 +211,53 @@
       "navigateAction": "navigeren",
       "select": "selecteren",
       "close": "sluiten",
-      "settings": "Instellingen"
+      "settings": "Instellingen",
+      "loadFailed": "Zoeken kon niet worden geopend. Laad de pagina opnieuw en probeer het nog eens.",
+      "views": "Naar weergave",
+      "back": "Terug",
+      "actionsFor": "Acties voor {name}",
+      "actionsAnnouncement": "{count, plural, one {# actie} other {# acties}} voor {name}",
+      "actionUnavailable": "Deze actie is nu niet beschikbaar voor {name}.",
+      "linkCopied": "Link gekopieerd",
+      "linkNotCopied": "De link kon niet worden gekopieerd.",
+      "poolTitle": "{name} aan de talentpool toevoegen?",
+      "poolDescription": "Deze persoon staat in de pool voor het hele team. Er wordt geen bericht gestuurd.",
+      "poolAdded": "{name} staat in de talentpool",
+      "matchedIn": "Gevonden in: {fields}",
+      "fields": {
+        "email": "e-mail",
+        "phone": "telefoon",
+        "headline": "kopregel",
+        "location": "locatie",
+        "tag": "een tag",
+        "note": "een notitie",
+        "profile": "vaardigheden of ervaring"
+      },
+      "status": {
+        "active": "Actief",
+        "hired": "Aangenomen",
+        "rejected": "Afgewezen",
+        "withdrawn": "Ingetrokken"
+      },
+      "surfaces": {
+        "candidates": "Kandidaten",
+        "pipeline": "Pipeline",
+        "tasks": "Taken",
+        "pool": "Talentpool"
+      },
+      "resultActions": {
+        "open": "Openen",
+        "copyLink": "Link kopiëren",
+        "email": "E-mail schrijven",
+        "note": "Notitie toevoegen",
+        "schedule": "Gesprek plannen",
+        "followUp": "Opvolging instellen",
+        "move": "Naar fase verplaatsen",
+        "owner": "Eigenaar toewijzen",
+        "addToPool": "Aan talentpool toevoegen",
+        "assignJob": "Aan vacature koppelen"
+      },
+      "profileHint": "Kandidaten vind je ook op tags, notities, vaardigheden en eerdere werkgevers."
     },
     "shortcuts": {
       "title": "Sneltoetsen",
@@ -3122,7 +3168,8 @@
       "download": "Downloaden",
       "resumePreviewFor": "Voorbeeld van het cv van {name}",
       "viewHistory": "Geschiedenis bekijken",
-      "portalAccessLink": "Toegangslink voor het portaal"
+      "portalAccessLink": "Toegangslink voor het portaal",
+      "addNote": "Notitie toevoegen"
     },
     "editInterview": {
       "title": "Gesprek bewerken",
@@ -18557,7 +18604,8 @@
       "actions": {
         "searchTooLong": "Die zoekopdracht is te lang. Maak hem korter en probeer het opnieuw.",
         "searchFailed": "Zoeken lukte niet. Probeer het opnieuw.",
-        "recentSearchesUnavailable": "Recente zoekopdrachten konden niet worden gecontroleerd."
+        "recentSearchesUnavailable": "Recente zoekopdrachten konden niet worden gecontroleerd.",
+        "tooManySearches": "Te veel zoekopdrachten achter elkaar. Wacht even en probeer het opnieuw."
       }
     },
     "sampleData": {

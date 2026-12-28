@@ -53,7 +53,7 @@ import {
   WithGateReason,
 } from "@/features/applications/gate-ui";
 import { HireWithoutOfferDialog } from "@/features/applications/HireWithoutOfferDialog";
-import { openPortalAccess, openProfileTab } from "@/features/candidates/profile-tab";
+import { openNote, openPortalAccess, openProfileTab } from "@/features/candidates/profile-tab";
 import { useApplicationDecisions } from "@/features/candidates/use-application-decisions";
 import { OfferDrawer } from "@/features/offers/OfferDrawer";
 import {
@@ -381,8 +381,12 @@ export function CandidateActionBar({
       ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
       ...(mayEmail ? { email: { label: t("email"), run: openEmail } } : {}),
       ...(focused ? { followUp: { label: tFollowUp("menu"), run: () => setFollowUpOpen(true) } } : {}),
+      // Writing a note takes collab:write, as sending an email does.
+      ...(mayEmail ? { note: { label: t("addNote"), run: openNote } } : {}),
+      ...(focused && mayAssignOwner ? { owner: { label: tOwner("menuItem"), run: () => setOwnerOpen(true) } } : {}),
     },
     owner,
+    focused?.applicationId ?? null,
   );
 
   const compact = variant === "compact";

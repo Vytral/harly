@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { searchWorkspaceAction } from "./actions";
 import {
   WorkspaceSearchController,
+  latestOnly,
   type WorkspaceSearchState,
 } from "./search-controller";
 
@@ -24,7 +25,7 @@ export function useWorkspaceSearch(): {
   const controller = useMemo(
     () =>
       new WorkspaceSearchController({
-        search: searchWorkspaceAction,
+        search: latestOnly(searchWorkspaceAction),
         messages: { timeout: timeoutMessage, failed: failedMessage },
       }),
     [timeoutMessage, failedMessage],

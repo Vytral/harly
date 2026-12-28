@@ -41,6 +41,7 @@ import {
 import { overSlaSql, stageEnteredAtSql } from "@/features/pipeline/sla-sql";
 import { followUpDaySql, ownerTodaySql, quietFollowUpSql } from "@/features/tasks/follow-up-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
+import { profileMatchSql, searchesProfile } from "@/features/search/profile-match";
 import { normalizeSearchQuery } from "@/features/search/query";
 import {
   actorHasPermission,
@@ -148,7 +149,10 @@ export function applicationJoins(actor: WorkspaceSearchActor) {
   };
 }
 
-/** Name, contact fields, or the title or department of an application's job. */
+/**
+ * Name, contact fields, the title or department of an application's job, and
+ * what the global search also reads: tags, notes, skills and employers.
+ */
 function textSql(actor: WorkspaceSearchActor, raw: string): SQL | undefined {
   const query = normalizeSearchQuery(raw, { minLength: 1 });
   if (!query) return undefined;
@@ -174,6 +178,7 @@ function textSql(actor: WorkspaceSearchActor, raw: string): SQL | undefined {
     lowerLike(candidates.headline, query.containsPattern),
     lowerLike(candidates.location, query.containsPattern),
     inArray(candidates.id, byJob),
+    searchesProfile(query) ? profileMatchSql(actor, query) : undefined,
   );
 }
 
