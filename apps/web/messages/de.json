@@ -5174,7 +5174,8 @@
           },
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
           "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
-        }
+        },
+        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5882,6 +5883,10 @@
           "other": {
             "what": "Der Schritt ist fehlgeschlagen.",
             "fix": "Prüfe den Datensatz und die Schritteinstellungen und wiederhole dann. Mit dem Code findet deine Administration den Fehler in den Protokollen."
+          },
+          "expired": {
+            "what": "Der Lauf blieb länger als drei Tage unvollendet, daher hat Harly ihn beendet, ohne den Rest auszuführen.",
+            "fix": "Es wurde nichts weiter gesendet. Wenn du ihn noch brauchst, starte ihn erneut."
           }
         },
         "retry": {

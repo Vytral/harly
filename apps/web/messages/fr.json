@@ -5174,7 +5174,8 @@
           },
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
           "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
-        }
+        },
+        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -5882,6 +5883,10 @@
           "other": {
             "what": "L’étape a échoué.",
             "fix": "Vérifiez la fiche et les réglages de l’étape, puis relancez. Le code aide votre administrateur à le retrouver dans les journaux."
+          },
+          "expired": {
+            "what": "L’exécution est restée inachevée plus de trois jours ; Harly y a mis fin sans faire le reste.",
+            "fix": "Rien d’autre n’a été envoyé. Si vous en avez encore besoin, relancez-la."
           }
         },
         "retry": {

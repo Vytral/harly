@@ -5174,7 +5174,8 @@
           },
           "noAccess": "{count, plural, one {# person could not open the record and was left out.} other {# people could not open the record and were left out.}}",
           "withheld": "{count, plural, one {# person did not get it: the text has private criteria or offer terms they may not see.} other {# people did not get it: the text has private criteria or offer terms they may not see.}}"
-        }
+        },
+        "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5882,6 +5883,10 @@
           "other": {
             "what": "The step failed.",
             "fix": "Check the record and the step’s settings, then retry. The code helps your administrator find it in the logs."
+          },
+          "expired": {
+            "what": "The run was left unfinished for more than three days, so Harly ended it without doing the rest.",
+            "fix": "Nothing more was sent. If it is still wanted, retry it."
           }
         },
         "retry": {

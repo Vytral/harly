@@ -5174,7 +5174,8 @@
           },
           "noAccess": "{count, plural, one {# pessoa não podia abrir o registro e ficou de fora.} other {# pessoas não podiam abrir o registro e ficaram de fora.}}",
           "withheld": "{count, plural, one {# pessoa não recebeu: o texto tem critérios privados ou condições de uma oferta que ela não pode ver.} other {# pessoas não receberam: o texto tem critérios privados ou condições de uma oferta que elas não podem ver.}}"
-        }
+        },
+        "runExpired": "Não concluída: esta execução ficou aguardando por mais de três dias, então o Harly a encerrou sem executar as etapas restantes. Tente novamente se você ainda precisar."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5882,6 +5883,10 @@
           "other": {
             "what": "A etapa falhou.",
             "fix": "Verifique o registro e as configurações da etapa e repita. O código ajuda o administrador a encontrá-la nos logs."
+          },
+          "expired": {
+            "what": "A execução ficou inacabada por mais de três dias, então o Harly a encerrou sem fazer o restante.",
+            "fix": "Nada mais foi enviado. Se você ainda precisar, tente novamente."
           }
         },
         "retry": {
