@@ -149,6 +149,20 @@ describe("POST /api/ai/chat", () => {
     expect(mocks.streamText).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["an address", { type: "file", mediaType: "text/plain", url: "http://files.example.test/meta" }],
+    ["an address with other letters", { type: "file", mediaType: "image/png", url: "HTTPS://files.example.test/a.png" }],
+    ["a reasoning file", { type: "reasoning-file", mediaType: "text/plain", url: "http://files.example.test/meta" }],
+    ["no address", { type: "file", mediaType: "text/plain" }],
+  ])("refuses a file given by %s, in any message, before reading AI configuration", async (_label, part) => {
+    const earlier = { id: "0", role: "assistant", parts: [part] };
+    const response = await POST(request({ messages: [earlier, message] }));
+
+    expect(response.status).toBe(400);
+    expect(mocks.getWorkspaceAiConfig).not.toHaveBeenCalled();
+    expect(mocks.streamText).not.toHaveBeenCalled();
+  });
+
   it("trims an over-long history to the window and keeps the newest message", async () => {
     mocks.validateUIMessages.mockResolvedValue([message]);
     const history = Array.from({ length: 41 }, (_, index) => ({
