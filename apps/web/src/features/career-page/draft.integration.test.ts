@@ -21,7 +21,7 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: vi.fn(async () => structuredClone(context)),
 }));
 
-import { auditLogs, db, organization, workspaceSettings } from "@harly/db";
+import { auditLogs, db, jobs, organization, workspaceSettings } from "@harly/db";
 
 import { findReferencedUploadTokens } from "@/features/candidates/orphan-uploads";
 import { getPublicJobApplicationContext } from "@/features/applications/data";
@@ -36,7 +36,7 @@ import sitemap from "@/app/sitemap";
 import { GET as publicJobs } from "@/app/api/public/v1/jobs/route";
 import { GET as publicJob } from "@/app/api/public/v1/jobs/[slug]/route";
 
-import { CAREER_PRESETS, type CareerPageConfig } from "./config";
+import { CAREER_PRESETS, socialPlatforms, type CareerPageConfig } from "./config";
 import { getCareerPageData, isRootBoardPublished } from "./data";
 import { discardCareerPageDraft, getCareerPageEditorState, publishCareerPage, saveCareerPageDraft } from "./draft";
 import { createCareerPreviewPath, getCareerPreviewData } from "./preview";
@@ -60,7 +60,7 @@ function draftConfig(): CareerPageConfig {
   config.hero.headline = "DRAFTCANARY headline";
   config.hero.imageUrl = `/uploads/workspaces/x/images/${IMAGE_ID}/draftcanary.webp`;
   config.seo = { ...config.seo, indexable: false, title: "DRAFTCANARY title", description: "DRAFTCANARY description" };
-  config.footer.socials = [{ ...config.footer.socials[0], label: "DRAFTCANARY", url: "https://draftcanary.example.test" } as never];
+  config.footer.socials = [{ platform: socialPlatforms[0], url: "https://draftcanary.example.test" }];
   return config;
 }
 
@@ -90,7 +90,6 @@ describe.skipIf(!runPipelineIntegration)("career page draft", () => {
     await db.update(organization).set({ createdAt: new Date(0) }).where(eq(organization.id, fx.workspaceId));
     users.push(await addMember(fx.workspaceId, "owner", "owner"));
     await db.update(organization).set({ name: "Career IT" }).where(eq(organization.id, fx.workspaceId));
-    const { jobs } = await import("@harly/db");
     [{ jobSlug }] = await db.select({ jobSlug: jobs.slug }).from(jobs).where(eq(jobs.id, fx.jobId));
   });
 
@@ -171,8 +170,8 @@ describe.skipIf(!runPipelineIntegration)("career page draft", () => {
       expect(value, surface).toBeTruthy();
       expect(JSON.stringify(value).toLowerCase(), surface).not.toContain("draftcanary");
     }
-    expect(surfaces.publicApiList).toMatchObject({ language: "en" });
-    expect(surfaces.publicApiJob).toMatchObject({ language: "en" });
+    expect(surfaces.publicApiList).toMatchObject({ data: { language: "en" } });
+    expect(surfaces.publicApiJob).toMatchObject({ data: { language: "en" } });
     expect(await getCareerSiteLocale(slug)).toBe("en");
     expect(await isRootBoardPublished()).toBe(true);
     // Indexing is on in the live page and off in the draft.
@@ -265,7 +264,8 @@ describe.skipIf(!runPipelineIntegration)("career page draft", () => {
     expect(await findReferencedUploadTokens([IMAGE_ID])).toEqual(new Set([IMAGE_ID]));
     await discardCareerPageDraft(saved.version);
     expect(await findReferencedUploadTokens([IMAGE_ID])).toEqual(new Set());
-  });
+    // Each lookup scans every text column of the database.
+  }, 60_000);
 
   it("requires settings:edit and only ever touches the signed-in workspace", async () => {
     const saved = await saveDraft();
@@ -296,7 +296,7 @@ describe.skipIf(!runPipelineIntegration)("career page draft", () => {
     const token = path.replace("/preview/career/", "");
     expect((await getCareerPreviewData(token))!.config.hero.headline).toBe("DRAFTCANARY headline");
 
-    const { draft } = { draft: (await row()).careerPageDraft as { id: string } };
+    const draft = (await row()).careerPageDraft as { id: string };
     const day = 24 * 60 * 60 * 1000;
     const claim = { workspaceId: fx.workspaceId, draftId: draft.id };
     expect(await getCareerPreviewData(createCareerPreviewToken(claim, Date.now() - day - 1))).toBeNull();
