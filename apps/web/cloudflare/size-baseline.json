@@ -1,7 +1,7 @@
 {
-  "total": 62937,
+  "total": 62948,
   "parts": {
-    "server bundle": 56816,
+    "server bundle": 56826,
     "server: next": 2079,
     "server: @swc/helpers": 2,
     "server: prettier": 265,
@@ -80,7 +80,7 @@
     "server: react": 15,
     "server: client-only": 0,
     "server: styled-jsx": 12,
-    "middleware bundle": 7552,
+    "middleware bundle": 7554,
     "shared chunks bundle": 41
   }
 }
