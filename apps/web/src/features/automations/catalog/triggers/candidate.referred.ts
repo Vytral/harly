@@ -3,6 +3,7 @@ import { identityOf } from "../support/trigger-samples";
 
 export default defineTrigger({
   id: "candidate.referred",
+  raised: "during-run",
   tone: "candidate",
   provides: ["candidate"],
   mayProvide: ["job"],

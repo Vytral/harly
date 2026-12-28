@@ -521,6 +521,8 @@ export async function finalizeNativeSignature(input: {
       aggregateId: input.documentId,
       payload: { document: { id: input.documentId }, ...documentTargetContext, status: complete ? "signed" : "pending", provider: "native", envelopeId: envelope.id },
       automationParentRunId: parentRunId ?? undefined,
+      // The signer acted; the run only asked for the signature.
+      causedByPerson: true,
     });
     if (nativeOffer && nativeApplication && complete) {
       // Accepting through the signature goes through the same decision as every

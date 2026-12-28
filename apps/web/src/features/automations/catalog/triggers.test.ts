@@ -71,6 +71,36 @@ describe("triggers added after the split", () => {
     if (!entry.filters) expect(matchesTriggerFilter({ jobId: "job-1" }, sample)).toBe(true);
   });
 
+  it("says for every event when it is raised", () => {
+    for (const [event, entry] of TRIGGER_ENTRIES) {
+      expect(["during-run", "after-run", "by-person"], event).toContain(entry.raised);
+      // Only the clock raises these.
+      if (entry.schedule) expect(entry.raised, event).toBe("after-run");
+    }
+    const listed = (raised: string) => [...TRIGGER_ENTRIES.values()].filter((entry) => entry.raised === raised).map((entry) => entry.id).sort();
+    // Somebody acts on purpose: a new chain.
+    expect(listed("by-person")).toEqual([
+      "application.withdrawn",
+      "document.signature_changed",
+      "document.signature_voided",
+      "interview.canceled",
+      "interview.completed",
+      "interview.no_show",
+      "interview.rescheduled",
+      "interview_invitation.booked",
+      "interview_invitation.times_needed",
+      "offer.accepted",
+      "offer.declined",
+      "scorecard.submitted",
+      "task.completed",
+      "webhook.received",
+    ]);
+    // Nobody decides it, or nobody can tell: the chain's limits apply.
+    for (const event of ["candidate.message_received", "task.due", "email.delivery_failed", "interview_invitation.expired", "offer.expired"]) {
+      expect(TRIGGER_ENTRIES.get(event)?.raised, event).toBe("after-run");
+    }
+  });
+
   it("has a query and a valid default for every time trigger", () => {
     expect([...timed].sort()).toEqual([...TIME_TRIGGER_SOURCES].sort());
     for (const event of timed) {

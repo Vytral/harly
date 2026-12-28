@@ -19,6 +19,7 @@ export type RunProblem =
   | "expired"
   | "parentMissing"
   | "chainLimit"
+  | "eventData"
   | "other";
 
 const BY_CODE: Record<string, RunProblem> = {
@@ -34,6 +35,7 @@ const BY_CODE: Record<string, RunProblem> = {
   RUN_EXPIRED: "expired",
   PARENT_RUN_MISSING: "parentMissing",
   CHAIN_RUN_LIMIT: "chainLimit",
+  EVENT_PAYLOAD_UNREADABLE: "eventData",
   RECIPIENT_NOT_ALLOWED: "recipient",
   RECIPIENT_REQUIRED: "recipient",
   ALERT_RECIPIENT_NOT_FOUND: "recipient",

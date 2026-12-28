@@ -5225,7 +5225,8 @@
         },
         "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt.",
         "parentMissing": "Niet uitgevoerd: de run waar dit vandaan kwam bestaat niet meer, dus de keten kan niet worden gecontroleerd.",
-        "chainLimit": "Niet uitgevoerd: automatiseringen die elkaar starten hebben de grens van 50 runs in één keten bereikt."
+        "chainLimit": "Niet uitgevoerd: automatiseringen die elkaar starten hebben de grens van 50 runs van één keten in 24 uur bereikt.",
+        "eventData": "Niet uitgevoerd: de gegevens van deze gebeurtenis kunnen niet worden verwerkt."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5945,6 +5946,10 @@
           "chainLimit": {
             "what": "Automatiseringen bleven elkaar starten.",
             "fix": "Controleer welke automatiseringen elkaar activeren en doorbreek de lus."
+          },
+          "eventData": {
+            "what": "De gegevens van de gebeurtenis kunnen niet worden verwerkt.",
+            "fix": "Verstuur ze opnieuw met minder diep geneste gegevens."
           }
         },
         "retry": {

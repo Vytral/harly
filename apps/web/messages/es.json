@@ -5225,7 +5225,8 @@
         },
         "runExpired": "Sin terminar: esta ejecución estuvo más de tres días en espera, así que Harly la cerró sin ejecutar los pasos restantes. Reinténtala si aún la necesitas.",
         "parentMissing": "No se ejecutó: la ejecución de la que venía ya no existe, así que no se puede comprobar la cadena.",
-        "chainLimit": "No se ejecutó: las automatizaciones que se activan entre sí llegaron al límite de 50 ejecuciones en una cadena."
+        "chainLimit": "No se ejecutó: las automatizaciones que se activan entre sí llegaron al límite de 50 ejecuciones de una cadena en 24 horas.",
+        "eventData": "No se ejecutó: los datos de este evento no se pueden procesar."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5945,6 +5946,10 @@
           "chainLimit": {
             "what": "Las automatizaciones seguían activándose entre sí.",
             "fix": "Revisa qué automatizaciones se activan entre sí y rompe el bucle."
+          },
+          "eventData": {
+            "what": "Los datos del evento no se pueden procesar.",
+            "fix": "Envíalo de nuevo con datos menos anidados."
           }
         },
         "retry": {
