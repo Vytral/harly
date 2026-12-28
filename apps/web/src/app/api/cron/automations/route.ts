@@ -9,6 +9,7 @@ import { reconcileOrphanApplyingProposals } from "@/features/automations/run-rep
 import { reapStaleProcessingAgentReceipts } from "@/lib/ai/agent/action-receipts";
 import { purgeExpiredAiConversations } from "@/features/ai-chat/data";
 import { processAutomationAiJobs } from "@/features/automations/ai-jobs";
+import { sweepAutomationNotices } from "@/features/automations/runtime/health";
 import { scanTimeTriggers } from "@/features/automations/time/scan";
 import { pruneTriggerLog } from "@/features/automations/trigger-log";
 import { authorizeCron } from "@/server/cron-auth";
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
     const workflowRuns = await dispatchDueWorkflowRuns(BATCH_SIZE);
     // After the queue, so a long queue is never held back by a scan.
     const timeTriggers = await scanTimeTriggers();
+    const failingAutomationsAnnounced = await sweepAutomationNotices();
     // AI11: an "applying" AI proposal whose apply crashed between claiming
     // the row and finishing the draft save would otherwise stay stuck
     // forever, blocking any later confirmation on the same proposal. This
@@ -71,6 +73,7 @@ export async function POST(request: NextRequest) {
       workflowRunsQueued: workflowRuns.queued,
       timeWorkflowsScanned: timeTriggers.workflowsScanned,
       timeRunsCreated: timeTriggers.runsCreated,
+      failingAutomationsAnnounced,
       orphanProposalsReconciled,
       agentReceiptsReaped,
       aiConversationsPurged,

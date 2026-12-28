@@ -38,15 +38,21 @@ import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { WorkflowStats } from "./activity/data";
 import { DateTime } from "./activity/ui/DateTime";
 import type { PendingWorkflowApproval } from "./data";
+import { RunAsLine, type RunAsMember } from "./RunAsLine";
+import type { RunAsProblem } from "./run-as";
 
 export function AutomationsManager({
   initialWorkflows,
   initialApprovals,
   stats = [],
+  members = [],
+  runAsProblems = {},
 }: {
   initialWorkflows: SerializedWorkflow[];
   initialApprovals: PendingWorkflowApproval[];
   stats?: WorkflowStats[];
+  members?: RunAsMember[];
+  runAsProblems?: Record<string, RunAsProblem>;
 }) {
   const t = useTranslations("features.automations.AutomationsManager");
   const tl = useTranslations("labels.automations");
@@ -145,8 +151,8 @@ export function AutomationsManager({
 
       <Card className="mt-6 gap-0 divide-y divide-hairline overflow-hidden py-0">
         {workflows.map((w, i) => (
+          <div key={w.id}>
           <WorkflowCard
-            key={w.id}
             workflow={w}
             stats={stats.find((entry) => entry.id === w.id)}
             onToggle={(enabled) => toggle(w.id, enabled, i)}
@@ -155,6 +161,16 @@ export function AutomationsManager({
             }
             disabled={pending}
           />
+          {w.status !== "draft" ? (
+            <RunAsLine
+              workflowId={w.id}
+              workflowName={w.name}
+              ownerId={w.createdById}
+              members={members}
+              problem={runAsProblems[w.id]}
+            />
+          ) : null}
+          </div>
         ))}
       </Card>
 

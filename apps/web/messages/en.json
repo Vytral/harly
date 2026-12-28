@@ -4800,6 +4800,30 @@
         "browseTemplates": "Browse templates",
         "deadCondition": "Has a condition that can never work as written. Open it to fix it."
       },
+      "RunAs": {
+        "gone": "The member it runs as has left or is suspended. Its runs will fail.",
+        "cannot": "The member it runs as can no longer do some of its steps. Those runs will fail.",
+        "runsAs": "Runs as {name}",
+        "runsAsFormer": "Runs as a former member",
+        "change": "Change",
+        "title": "Who “{name}” runs as",
+        "description": "Its steps get this member's permissions and role scope. Runs already started keep the previous member.",
+        "member": "Member",
+        "choose": "Choose a member",
+        "cancel": "Cancel",
+        "confirm": "Change",
+        "changed": "It now runs as the chosen member.",
+        "failed": "It could not be changed."
+      },
+      "AdvancedLimits": {
+        "title": "Advanced: limits",
+        "maxRunsPerMinute": "Runs per minute",
+        "maxExternalActionsPerMinute": "Messages and calls to other services per minute",
+        "circuitBreakerThreshold": "Failures in a row before it pauses new runs",
+        "circuitBreakerCooldownSeconds": "Seconds it then waits",
+        "ceiling": "The workspace allows up to {value}.",
+        "loosening": "Loosening a limit turns this automation back into a draft until it is approved and published again."
+      },
       "PendingApprovalsPanel": {
         "needsApproval": "Needs your approval",
         "approvalUpdates": "Approval updates",
@@ -4816,7 +4840,9 @@
         "approve": "Approve",
         "approvalRecorded": "Approval recorded.",
         "workflowRejected": "Workflow rejected.",
-        "resolveError": "Could not resolve this approval."
+        "resolveError": "Could not resolve this approval.",
+        "pageTitle": "Approvals",
+        "nothingWaiting": "Nothing is waiting for your approval."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Add a short reason so the team knows why.",
@@ -17709,6 +17735,26 @@
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} needs reconnecting",
         "body": "Harly can no longer sign in. Reconnect it in Settings."
       },
+      "automationFailing": {
+        "title": "“{name}” keeps failing",
+        "body": "See what failed in Automations. It is still on."
+      },
+      "automationUncertain": {
+        "title": "Check a run of “{name}”",
+        "body": "A step may or may not have happened. Confirm what did."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” is waiting for your approval",
+        "body": "It goes on once you decide."
+      },
+      "automationApprovalExpiring": {
+        "title": "An approval of “{name}” expires soon",
+        "body": "Decide before it expires."
+      },
+      "automationApprovalStuck": {
+        "title": "Nobody can approve a run of “{name}”",
+        "body": "The chosen approvers have left or cannot open the record. Choose others."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} is failing",
         "body": "Harly's recent attempts did not work. See what to do in Settings."
@@ -17952,6 +17998,15 @@
         "replayCreateFailed": "The replay could not be created.",
         "replayEvidenceFailed": "The replay evidence could not be copied.",
         "stepIndexOutOfRange": "That step is not part of the workflow definition."
+      },
+      "runAs": {
+        "notFound": "Automation not found.",
+        "notAllowed": "You need permission to manage automations.",
+        "notActive": "Choose an active member of this workspace.",
+        "newOwnerLacks": "That member cannot do everything this automation does ({what}).",
+        "youLack": "You can only hand over an automation whose steps you could run yourself ({what}).",
+        "widerScope": "That member sees more records than you do, so you cannot hand this automation to them.",
+        "publishBeyondYou": "This automation runs as another member, and nobody who wrote, approved or is publishing this change can do what it does. Ask someone who can to approve it, or change who it runs as."
       },
       "definitionService": {
         "eraseRetentionRequired": "Automatic erasure of candidate data requires workspace data retention to be turned on in settings. Turn retention on, or use require_approval with an approval step on every path.",

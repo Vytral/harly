@@ -22,6 +22,7 @@ import {
   rollbackWorkflowAction,
   setWorkspaceAutomationEnabledAction,
   toggleWorkflowAction,
+  transferWorkflowOwnerAction,
 } from "@/features/automations/actions";
 import { CONDITION_FIELD_GUIDE } from "@/features/automations/condition-fields";
 import { getWorkspaceAutomationPolicy } from "@/features/automations/data";
@@ -825,6 +826,25 @@ export const automationsTools: McpToolDefinition[] = [
     async run(input) {
       assertActionOk(await approveWorkflowAction(input.workflowId, input.expectedRevision), "Could not approve the automation.");
       return { approved: true, workflowId: input.workflowId };
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_transfer_owner",
+    title: "Change who an automation runs as",
+    description:
+      "Make another member the one the automation runs as: its steps then have that member's permissions and role scope. Refused unless that member, and you, can do everything its steps do, and your role reaches at least what theirs does. Runs already started keep the previous member. Confirm with the user first.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      userId: z.string().min(1).describe("Id of the active member it should run as."),
+    }),
+    async run(input) {
+      assertActionOk(await transferWorkflowOwnerAction(input.workflowId, input.userId), "Could not change who the automation runs as.");
+      return { workflowId: input.workflowId, runsAs: input.userId };
     },
   }),
 

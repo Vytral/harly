@@ -4800,6 +4800,30 @@
         "browseTemplates": "Sjablonen bekijken",
         "deadCondition": "Bevat een voorwaarde die zo nooit kan werken. Open om dit te herstellen."
       },
+      "RunAs": {
+        "gone": "Het lid als wie hij draait is weg of geschorst. De runs zullen mislukken.",
+        "cannot": "Het lid als wie hij draait mag sommige stappen niet meer uitvoeren. Die runs zullen mislukken.",
+        "runsAs": "Draait als {name}",
+        "runsAsFormer": "Draait als een voormalig lid",
+        "change": "Wijzigen",
+        "title": "Als wie “{name}” draait",
+        "description": "De stappen krijgen de rechten en het rolbereik van dit lid. Al gestarte runs houden het vorige lid.",
+        "member": "Lid",
+        "choose": "Kies een lid",
+        "cancel": "Annuleren",
+        "confirm": "Wijzigen",
+        "changed": "Hij draait nu als het gekozen lid.",
+        "failed": "Wijzigen is niet gelukt."
+      },
+      "AdvancedLimits": {
+        "title": "Geavanceerd: limieten",
+        "maxRunsPerMinute": "Runs per minuut",
+        "maxExternalActionsPerMinute": "Berichten en aanroepen van andere diensten per minuut",
+        "circuitBreakerThreshold": "Fouten op rij voordat nieuwe runs pauzeren",
+        "circuitBreakerCooldownSeconds": "Seconden die hij dan wacht",
+        "ceiling": "De werkruimte staat maximaal {value} toe.",
+        "loosening": "Een limiet versoepelen maakt de automatisering weer een concept tot ze opnieuw is goedgekeurd en gepubliceerd."
+      },
       "PendingApprovalsPanel": {
         "needsApproval": "Wacht op jouw goedkeuring",
         "approvalUpdates": "Updates over goedkeuringen",
@@ -4816,7 +4840,9 @@
         "approve": "Goedkeuren",
         "approvalRecorded": "Goedkeuring vastgelegd.",
         "workflowRejected": "Workflow afgewezen.",
-        "resolveError": "Deze goedkeuring kon niet worden verwerkt."
+        "resolveError": "Deze goedkeuring kon niet worden verwerkt.",
+        "pageTitle": "Goedkeuringen",
+        "nothingWaiting": "Er wacht niets op je goedkeuring."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Voeg een korte reden toe, zodat het team weet waarom.",
@@ -17709,6 +17735,26 @@
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} opnieuw verbinden",
         "body": "Harly kan niet meer inloggen. Verbind het opnieuw in Instellingen."
       },
+      "automationFailing": {
+        "title": "“{name}” blijft mislukken",
+        "body": "Kijk bij Automatiseringen wat er misging. Hij staat nog aan."
+      },
+      "automationUncertain": {
+        "title": "Controleer een run van “{name}”",
+        "body": "Een stap is misschien wel of niet uitgevoerd. Bevestig wat er gebeurde."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” wacht op je goedkeuring",
+        "body": "Hij gaat verder zodra je beslist."
+      },
+      "automationApprovalExpiring": {
+        "title": "Een goedkeuring van “{name}” verloopt bijna",
+        "body": "Beslis voordat die verloopt."
+      },
+      "automationApprovalStuck": {
+        "title": "Niemand kan een run van “{name}” goedkeuren",
+        "body": "De gekozen personen zijn weg of kunnen het record niet openen. Kies anderen."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
         "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
@@ -17952,6 +17998,15 @@
         "replayCreateFailed": "Het opnieuw afspelen kon niet worden aangemaakt.",
         "replayEvidenceFailed": "Het bewijsmateriaal van het opnieuw afspelen kon niet worden gekopieerd.",
         "stepIndexOutOfRange": "Die stap hoort niet bij de workflowdefinitie."
+      },
+      "runAs": {
+        "notFound": "Automatisering niet gevonden.",
+        "notAllowed": "Je hebt rechten nodig om automatiseringen te beheren.",
+        "notActive": "Kies een actief lid van deze werkruimte.",
+        "newOwnerLacks": "Dat lid mag niet alles wat deze automatisering doet ({what}).",
+        "youLack": "Je kunt alleen een automatisering overdragen waarvan je de stappen zelf zou mogen uitvoeren ({what}).",
+        "widerScope": "Dat lid ziet meer records dan jij, dus je kunt deze automatisering niet aan hem of haar overdragen.",
+        "publishBeyondYou": "Deze automatisering draait als een ander lid, en niemand die deze wijziging schreef, goedkeurde of publiceert mag wat ze doet. Laat iemand die dat wel mag haar goedkeuren, of wijzig als wie ze draait."
       },
       "definitionService": {
         "eraseRetentionRequired": "Automatisch wissen van kandidaatgegevens vereist dat bewaring van werkruimtegegevens is ingeschakeld in de instellingen. Schakel bewaring in, of gebruik require_approval met een goedkeuringsstap op elk pad.",

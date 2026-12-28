@@ -57,6 +57,7 @@ import { triggerMeta } from "./catalog";
 import type { WorkflowValidationIssue } from "../publish-validation";
 import { EditorWorkspace } from "./canvas/EditorWorkspace";
 import { editorReducer, initialEditorState } from "./state/editor-reducer";
+import { AdvancedLimits } from "./AdvancedLimits";
 import { ConflictDialog } from "./ConflictDialog";
 import { SaveStatus } from "./SaveStatus";
 import { graphToLegacy } from "../definition/legacy-adapter";
@@ -1009,6 +1010,15 @@ export function WorkflowBuilder({
               </ul>
             </div>
           ) : null}
+          <AdvancedLimits
+            draft={draft}
+            published={status !== "draft"}
+            onChange={(key, value) =>
+              update((next) => {
+                next[key] = value;
+              })
+            }
+          />
           <DeadConditionsBanner
             graph={editorState.graph}
             onReview={(nodeId) =>

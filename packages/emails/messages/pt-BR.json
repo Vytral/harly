@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Não foi possível ler o feed de agenda",
       "update": "Novidade",
       "automation_team_notice": "Recado de uma automação",
+      "automation_failing": "Uma automação continua falhando",
+      "automation_needs_reconciliation": "Uma execução de automação precisa ser conferida",
+      "automation_approval_requested": "Uma automação está esperando sua aprovação",
+      "automation_approval_expiring": "Uma aprovação de automação vence em breve",
       "integration_needs_reconnect": "Uma integração precisa de atenção",
       "candidate_request": "Perguntou sobre a proposta"
     }

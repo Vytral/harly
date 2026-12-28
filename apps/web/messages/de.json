@@ -4800,6 +4800,30 @@
         "browseTemplates": "Vorlagen durchsuchen",
         "deadCondition": "Enthält eine Bedingung, die so nie funktionieren kann. Zum Beheben öffnen."
       },
+      "RunAs": {
+        "gone": "Das Mitglied, als das sie läuft, ist nicht mehr da oder gesperrt. Die Läufe werden fehlschlagen.",
+        "cannot": "Das Mitglied, als das sie läuft, darf einige ihrer Schritte nicht mehr ausführen. Diese Läufe werden fehlschlagen.",
+        "runsAs": "Läuft als {name}",
+        "runsAsFormer": "Läuft als ehemaliges Mitglied",
+        "change": "Ändern",
+        "title": "Als wer „{name}“ läuft",
+        "description": "Die Schritte haben die Berechtigungen und den Rollenbereich dieses Mitglieds. Bereits gestartete Läufe behalten das bisherige.",
+        "member": "Mitglied",
+        "choose": "Wähle ein Mitglied",
+        "cancel": "Abbrechen",
+        "confirm": "Ändern",
+        "changed": "Die Automatisierung läuft jetzt als das gewählte Mitglied.",
+        "failed": "Die Änderung ist nicht gelungen."
+      },
+      "AdvancedLimits": {
+        "title": "Erweitert: Grenzen",
+        "maxRunsPerMinute": "Läufe pro Minute",
+        "maxExternalActionsPerMinute": "Nachrichten und Aufrufe anderer Dienste pro Minute",
+        "circuitBreakerThreshold": "Fehler in Folge, bevor neue Läufe pausieren",
+        "circuitBreakerCooldownSeconds": "Sekunden, die sie dann wartet",
+        "ceiling": "Der Arbeitsbereich erlaubt bis zu {value}.",
+        "loosening": "Wird eine Grenze gelockert, ist die Automatisierung wieder ein Entwurf, bis sie erneut freigegeben und veröffentlicht wird."
+      },
       "PendingApprovalsPanel": {
         "needsApproval": "Braucht deine Freigabe",
         "approvalUpdates": "Freigabe-Updates",
@@ -4816,7 +4840,9 @@
         "approve": "Genehmigen",
         "approvalRecorded": "Freigabe gespeichert.",
         "workflowRejected": "Workflow abgelehnt.",
-        "resolveError": "Diese Freigabe konnte nicht bearbeitet werden."
+        "resolveError": "Diese Freigabe konnte nicht bearbeitet werden.",
+        "pageTitle": "Freigaben",
+        "nothingWaiting": "Nichts wartet auf deine Freigabe."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Gib einen kurzen Grund an, damit das Team ihn nachvollziehen kann.",
@@ -17709,6 +17735,26 @@
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}}: neu verbinden",
         "body": "Harly kann sich nicht mehr anmelden. Verbinde es in den Einstellungen neu."
       },
+      "automationFailing": {
+        "title": "„{name}“ schlägt immer wieder fehl",
+        "body": "Sieh in den Automatisierungen nach, was fehlgeschlagen ist. Die Automatisierung ist noch aktiv."
+      },
+      "automationUncertain": {
+        "title": "Prüfe einen Lauf von „{name}“",
+        "body": "Ein Schritt wurde vielleicht ausgeführt, vielleicht nicht. Bestätige, was passiert ist."
+      },
+      "automationApprovalRequested": {
+        "title": "„{name}“ wartet auf deine Freigabe",
+        "body": "Sobald du entschieden hast, geht es weiter."
+      },
+      "automationApprovalExpiring": {
+        "title": "Eine Freigabe für „{name}“ läuft bald ab",
+        "body": "Entscheide, bevor sie abläuft."
+      },
+      "automationApprovalStuck": {
+        "title": "Niemand kann einen Lauf von „{name}“ freigeben",
+        "body": "Die gewählten Personen sind nicht mehr da oder dürfen den Datensatz nicht öffnen. Wähle andere."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}} schlägt fehl",
         "body": "Die letzten Versuche von Harly haben nicht geklappt. In den Einstellungen siehst du, was zu tun ist."
@@ -17952,6 +17998,15 @@
         "replayCreateFailed": "Das erneute Abspielen konnte nicht erstellt werden.",
         "replayEvidenceFailed": "Die Nachweise für das erneute Abspielen konnten nicht kopiert werden.",
         "stepIndexOutOfRange": "Dieser Schritt gehört nicht zur Workflow-Definition."
+      },
+      "runAs": {
+        "notFound": "Automatisierung nicht gefunden.",
+        "notAllowed": "Du brauchst die Berechtigung, Automatisierungen zu verwalten.",
+        "notActive": "Wähle ein aktives Mitglied dieses Arbeitsbereichs.",
+        "newOwnerLacks": "Dieses Mitglied darf nicht alles, was diese Automatisierung tut ({what}).",
+        "youLack": "Du kannst nur eine Automatisierung übergeben, deren Schritte du selbst ausführen dürftest ({what}).",
+        "widerScope": "Dieses Mitglied sieht mehr Datensätze als du, deshalb kannst du ihm diese Automatisierung nicht übergeben.",
+        "publishBeyondYou": "Diese Automatisierung läuft als ein anderes Mitglied, und niemand, der diese Änderung geschrieben oder freigegeben hat oder veröffentlicht, darf, was sie tut. Lass sie von jemandem freigeben, der es darf, oder ändere, als wer sie läuft."
       },
       "definitionService": {
         "eraseRetentionRequired": "Das automatische Löschen von Kandidatendaten setzt voraus, dass die Datenaufbewahrung des Arbeitsbereichs in den Einstellungen aktiviert ist. Aktiviere die Aufbewahrung oder verwende require_approval mit einem Freigabeschritt auf jedem Pfad.",

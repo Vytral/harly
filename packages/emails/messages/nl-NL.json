@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
       "update": "Nieuws",
       "automation_team_notice": "Bericht van een automatisering",
+      "automation_failing": "Een automatisering blijft mislukken",
+      "automation_needs_reconciliation": "Een run van een automatisering moet worden gecontroleerd",
+      "automation_approval_requested": "Een automatisering wacht op je goedkeuring",
+      "automation_approval_expiring": "Een goedkeuring van een automatisering verloopt bijna",
       "integration_needs_reconnect": "Een integratie vraagt aandacht",
       "candidate_request": "Heeft iets gevraagd over het aanbod"
     }
