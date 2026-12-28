@@ -1726,7 +1726,8 @@
     "inviteHelp": "Cet espace Harly est déjà configuré. Demandez à un administrateur d'inviter <strong>{email}</strong> ; le lien vous attribuera le rôle approprié.",
     "signedInAs": "Connecté avec <strong>{email}</strong>",
     "signingOut": "Déconnexion…",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "removedHelp": "Vous aviez accès auparavant ? Un administrateur l’a retiré ou suspendu."
   },
   "accessSetup": {
     "visit": "Harly, visiter harly.dev",
@@ -12320,7 +12321,13 @@
         "memberColumn": "Membre",
         "roleOf": "Rôle de {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Effacer les filtres"
+        "clearFilters": "Effacer les filtres",
+        "newInviteLinkTitle": "Créer un nouveau lien d’invitation ?",
+        "newInviteLinkBody": "Le lien d’invitation partagé fonctionne toujours. {name}, ou toute personne qui le possède, peut l’utiliser pour revenir.",
+        "newInviteLinkConfirm": "Créer un nouveau lien",
+        "newInviteLinkKeep": "Garder ce lien",
+        "newInviteLinkDone": "Nouveau lien créé. L’ancien ne fonctionne plus.",
+        "newInviteLinkFailed": "Impossible de créer un nouveau lien."
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",

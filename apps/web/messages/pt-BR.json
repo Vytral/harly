@@ -1726,7 +1726,8 @@
     "inviteHelp": "Este espaço do Harly já está configurado. Peça a um administrador para convidar <strong>{email}</strong>; o link dará acesso à função correta.",
     "signedInAs": "Conectado como <strong>{email}</strong>",
     "signingOut": "Saindo…",
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "removedHelp": "Você tinha acesso antes? Um administrador o removeu ou suspendeu."
   },
   "accessSetup": {
     "visit": "Harly, visitar harly.dev",
@@ -12320,7 +12321,13 @@
         "memberColumn": "Membro",
         "roleOf": "Função de {name}",
         "actionsColumn": "Ações",
-        "clearFilters": "Limpar filtros"
+        "clearFilters": "Limpar filtros",
+        "newInviteLinkTitle": "Criar um novo link de convite?",
+        "newInviteLinkBody": "O link de convite compartilhado ainda funciona. {name}, ou qualquer pessoa que o tenha, pode usá-lo para entrar de novo.",
+        "newInviteLinkConfirm": "Criar novo link",
+        "newInviteLinkKeep": "Manter este link",
+        "newInviteLinkDone": "Novo link criado. O antigo não funciona mais.",
+        "newInviteLinkFailed": "Não foi possível criar um novo link."
       },
       "modelCombobox": {
         "searchPlaceholder": "Buscar modelos ou digitar um ID…",

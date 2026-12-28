@@ -1726,7 +1726,8 @@
     "inviteHelp": "Dieser Harly-Arbeitsbereich ist bereits eingerichtet. Bitte eine Administration, <strong>{email}</strong> einzuladen; der Einladungslink weist dir die passende Rolle zu.",
     "signedInAs": "Angemeldet als <strong>{email}</strong>",
     "signingOut": "Abmeldung läuft…",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "removedHelp": "Hattest du vorher Zugriff? Ein Admin hat ihn entfernt oder gesperrt."
   },
   "accessSetup": {
     "visit": "Harly, harly.dev besuchen",
@@ -12320,7 +12321,13 @@
         "memberColumn": "Mitglied",
         "roleOf": "Rolle von {name}",
         "actionsColumn": "Aktionen",
-        "clearFilters": "Filter zurücksetzen"
+        "clearFilters": "Filter zurücksetzen",
+        "newInviteLinkTitle": "Neuen Einladungslink erstellen?",
+        "newInviteLinkBody": "Der geteilte Einladungslink funktioniert noch. {name} oder jede andere Person mit dem Link kann damit wieder beitreten.",
+        "newInviteLinkConfirm": "Neuen Link erstellen",
+        "newInviteLinkKeep": "Diesen Link behalten",
+        "newInviteLinkDone": "Neuer Einladungslink erstellt. Der alte funktioniert nicht mehr.",
+        "newInviteLinkFailed": "Es konnte kein neuer Link erstellt werden."
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",

@@ -260,6 +260,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The candidate survey card on Reports lines up with the other cards.
 - On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
 - `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
+- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
 
 ### Security
 

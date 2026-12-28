@@ -1726,7 +1726,8 @@
     "inviteHelp": "This Harly workspace is already set up. Ask an admin to invite <strong>{email}</strong>; your invite link takes you straight to the right role.",
     "signedInAs": "Signed in as <strong>{email}</strong>",
     "signingOut": "Signing out…",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "removedHelp": "Had access before? An admin removed or suspended it."
   },
   "accessSetup": {
     "visit": "Harly, visit harly.dev",
@@ -12485,7 +12486,13 @@
         "memberColumn": "Member",
         "roleOf": "Role of {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Clear filters"
+        "clearFilters": "Clear filters",
+        "newInviteLinkTitle": "Create a new invite link?",
+        "newInviteLinkBody": "The shared invite link still works. {name}, or anyone else who has it, can use it to join again.",
+        "newInviteLinkConfirm": "Create new link",
+        "newInviteLinkKeep": "Keep this link",
+        "newInviteLinkDone": "New invite link created. The old one no longer works.",
+        "newInviteLinkFailed": "Could not create a new link."
       },
       "modelCombobox": {
         "searchPlaceholder": "Search models or type an ID…",

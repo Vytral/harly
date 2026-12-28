@@ -1726,7 +1726,8 @@
     "inviteHelp": "Este espacio de Harly ya está configurado. Pide a un administrador que invite a <strong>{email}</strong>; el enlace te asignará el rol correspondiente.",
     "signedInAs": "Sesión iniciada como <strong>{email}</strong>",
     "signingOut": "Cerrando sesión…",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "removedHelp": "¿Antes tenías acceso? Un administrador lo ha retirado o suspendido."
   },
   "accessSetup": {
     "visit": "Harly, visitar harly.dev",
@@ -12320,7 +12321,13 @@
         "memberColumn": "Miembro",
         "roleOf": "Rol de {name}",
         "actionsColumn": "Acciones",
-        "clearFilters": "Quitar filtros"
+        "clearFilters": "Quitar filtros",
+        "newInviteLinkTitle": "¿Crear un enlace de invitación nuevo?",
+        "newInviteLinkBody": "El enlace de invitación compartido sigue funcionando. {name}, o cualquiera que lo tenga, puede usarlo para volver a entrar.",
+        "newInviteLinkConfirm": "Crear enlace nuevo",
+        "newInviteLinkKeep": "Conservar este enlace",
+        "newInviteLinkDone": "Enlace nuevo creado. El anterior ya no funciona.",
+        "newInviteLinkFailed": "No se pudo crear un enlace nuevo."
       },
       "modelCombobox": {
         "searchPlaceholder": "Busca modelos o escribe un ID…",
