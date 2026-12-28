@@ -24,6 +24,9 @@ import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
 import type { ActionContext, AutomationTarget } from "../define";
+// The team steps reach this only through `import()`, and Next then ships the
+// source file itself in the standalone output, which the build rejects.
+import "./subject";
 
 export function isRetryableWorkflowError(error: unknown): boolean {
   return typeof error === "object" && error !== null &&

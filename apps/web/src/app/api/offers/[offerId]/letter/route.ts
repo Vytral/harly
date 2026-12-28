@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 
 import { db, documentAssociations, documents, offers } from "@harly/db";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 import { requireOfferPermission } from "@/features/workspaces/permissions-server";
 import { canDownloadOfferLetter } from "@/features/offers/core";
 import { getOrCreateNativeOfferDocument } from "@/lib/esign/native/offer-signing";
@@ -56,7 +57,7 @@ export async function GET(
       .where(
         and(
           eq(documentAssociations.workspaceId, workspaceId),
-          eq(documentAssociations.targetType, "offer_letter"),
+          eq(documentAssociations.targetType, OFFER_LETTER_TARGET_TYPE),
           eq(documentAssociations.targetId, offer.id),
         ),
       )

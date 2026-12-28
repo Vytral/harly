@@ -1,62 +1,81 @@
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const retention = vi.hoisted(() => ({
-  findDueCandidatesForRetention: vi.fn(),
-  findAnonymizedCandidatesToClean: vi.fn(),
-  anonymizeCandidateForRetention: vi.fn(),
-  cleanAnonymizedCandidate: vi.fn(),
+const work = vi.hoisted(() => ({
+  searchMs: 0,
+  candidateMs: 0,
+  searched: [] as number[],
+  anonymized: [] as string[],
+  cleaned: [] as string[],
 }));
-vi.mock("@/features/candidates/retention", () => retention);
+const people = (prefix: string) => Array.from({ length: 25 }, (_, i) => ({ id: `${prefix}${i}`, workspaceId: "w", thresholdMonths: 12 }));
+const spend = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+vi.mock("@/features/candidates/retention", () => ({
+  findDueCandidatesForRetention: async () => people("due"),
+  findAnonymizedCandidatesToClean: async () => people("old"),
+  anonymizeCandidateForRetention: async (id: string) => {
+    spend(work.candidateMs);
+    work.anonymized.push(id);
+    return "anonymized";
+  },
+  cleanAnonymizedCandidate: async (id: string) => {
+    spend(work.candidateMs);
+    work.cleaned.push(id);
+    return "cleaned";
+  },
+}));
 vi.mock("@/features/candidates/retention-copies", () => ({
-  findCandidatePayloads: vi.fn().mockResolvedValue(new Map()),
+  findCandidatePayloads: async (refs: unknown[]) => {
+    spend(work.searchMs);
+    work.searched.push(refs.length);
+    return new Map();
+  },
 }));
-vi.mock("@/server/cron-auth", () => ({
-  authorizeCron: vi.fn().mockResolvedValue({ ok: true, release: vi.fn() }),
-}));
-vi.mock("@/server/cron-runs", () => ({ startCronRun: () => ({ finish: vi.fn() }) }));
-vi.mock("@/server/events/outbox", () => ({ pruneDomainEventOutbox: vi.fn().mockResolvedValue(0) }));
-vi.mock("@/lib/esign/maintenance", () => ({ purgeExpiredSignatureDataGlobally: vi.fn().mockResolvedValue(0) }));
-vi.mock("@harly/db", () => ({ db: { execute: vi.fn().mockResolvedValue([]) } }));
+vi.mock("@/server/cron-auth", () => ({ authorizeCron: async () => ({ ok: true, release: async () => undefined }) }));
+vi.mock("@/server/cron-runs", () => ({ startCronRun: () => ({ finish: async () => undefined }) }));
+vi.mock("@/server/events/outbox", () => ({ pruneDomainEventOutbox: async () => 0 }));
+vi.mock("@/lib/esign/maintenance", () => ({ purgeExpiredSignatureDataGlobally: async () => ({}) }));
+vi.mock("@harly/db", () => ({ db: { execute: async () => [] } }));
 
 import { POST } from "./route";
 
-const batch = (prefix: string) =>
-  Array.from({ length: 25 }, (_, index) => ({ id: `${prefix}-${index}`, workspaceId: "w", thresholdMonths: 12 }));
+const run = async () => {
+  const start = Date.now();
+  await POST(new NextRequest("https://ci.example.invalid/api/cron/retention-enforcement", { method: "POST" }));
+  return Date.now() - start;
+};
 
-/** Each candidate takes `ms` of the fake clock. */
-function eachTakes(ms: number) {
-  retention.anonymizeCandidateForRetention.mockImplementation(async () => {
-    vi.advanceTimersByTime(ms);
-    return "anonymized";
-  });
-  retention.cleanAnonymizedCandidate.mockImplementation(async () => {
-    vi.advanceTimersByTime(ms);
-    return "cleaned";
-  });
-}
-
-const run = async () => (await POST({} as NextRequest)).json();
-
-describe("retention cron time budget", () => {
+describe("a retention run stays inside the scheduler's time", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    retention.findDueCandidatesForRetention.mockResolvedValue(batch("due"));
-    retention.findAnonymizedCandidatesToClean.mockResolvedValue(batch("old"));
+    Object.assign(work, { searchMs: 0, candidateMs: 0, searched: [], anonymized: [], cleaned: [] });
   });
-  afterEach(() => {
-    vi.useRealTimers();
+  afterEach(() => vi.useRealTimers());
+
+  it("takes the whole batch when there is time", async () => {
+    await run();
+    expect(work.anonymized).toHaveLength(25);
+    expect(work.cleaned).toHaveLength(25);
   });
 
-  it("processes the whole batch when there is time", async () => {
-    eachTakes(10);
-    expect(await run()).toMatchObject({ anonymized: 25, cleaned: 25 });
+  it("starts no search or candidate it has no time for, and serves both queues", async () => {
+    Object.assign(work, { searchMs: 11_000, candidateMs: 400 });
+
+    expect(await run()).toBeLessThan(25_000);
+
+    expect(work.searched).toHaveLength(1);
+    expect(work.searched[0]).toBeLessThan(50);
+    expect(work.anonymized.length).toBeGreaterThan(0);
+    expect(work.cleaned.length).toBeGreaterThan(0);
   });
 
-  it("stops within the scheduler timeout and still moves both queues", async () => {
-    eachTakes(2_000);
-    const started = Date.now();
-    expect(await run()).toMatchObject({ anonymized: 10, cleaned: 1 });
-    expect(Date.now() - started).toBeLessThan(30_000);
+  it("still moves on when the search alone uses the time", async () => {
+    Object.assign(work, { searchMs: 26_000, candidateMs: 400 });
+
+    await run();
+
+    expect(work.anonymized).toEqual(["due0"]);
+    expect(work.cleaned).toEqual(["old0"]);
   });
 });

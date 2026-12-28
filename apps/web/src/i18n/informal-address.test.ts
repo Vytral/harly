@@ -29,7 +29,6 @@ const THIRD_PERSON: Record<keyof typeof FORMAL, string[]> = {
     "features.candidates.scheduleDialog.notesHint",
     "features.candidates.scheduleDrawer.notesHint",
     "features.comms.candidateEmails.sender.memberHelp",
-    "features.criteriaEditor.discardBody",
     "features.criteriaEditor.publish.first",
     "features.criteriaEditor.versions.restoreBody",
     "features.developers.embedSection.reactHelp",

@@ -3,17 +3,13 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { db, documentAssociations, offers, signatureEnvelopes } from "@harly/db";
+import { OFFER_LETTER_TARGET_TYPE, SUPERSEDED_OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 
 import { voidOfferSigningCycle } from "@/features/offers/signing-cycle";
 import { archiveSubmissionIdempotent, freshEsignContext } from "@/lib/esign/client";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("esign-offer-cycle");
-
-/** `documentAssociations.targetType` of the offer letter itself. */
-export const OFFER_LETTER_TARGET_TYPE = "offer_letter";
-/** A letter that was replaced by a newer one; kept so history is not lost. */
-const SUPERSEDED_LETTER_TARGET_TYPE = "offer_letter_superseded";
 
 /**
  * Archive a DocuSeal submission at the provider; true when it is archived (or
@@ -85,7 +81,7 @@ export async function discardOfferLetter(input: {
     const voided = await voidOfferSigningCycle(tx, input);
     await tx
       .update(documentAssociations)
-      .set({ targetType: SUPERSEDED_LETTER_TARGET_TYPE })
+      .set({ targetType: SUPERSEDED_OFFER_LETTER_TARGET_TYPE })
       .where(
         and(
           eq(documentAssociations.workspaceId, input.workspaceId),

@@ -7,6 +7,7 @@ import {
   listApplicationsForApi,
   serializeApplication,
 } from "@/features/applications/service";
+import { refuseEmailThatDoesNotExist, withCandidateEmail } from "@/features/comms/email-choice";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createApplicationContract,
@@ -60,15 +61,20 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
+      refuseEmailThatDoesNotExist(values.notifyCandidate);
       const application = await createApplicationForApi({
         workspaceId: auth.workspaceId,
         jobId: values.jobId,
         candidateId: values.candidateId,
         source: values.source,
       });
-      const response = apiOk(serializeApplication(application), {
-        status: 201,
-      });
+      const response = apiOk(
+        await withCandidateEmail(serializeApplication(application), {
+          workspaceId: auth.workspaceId,
+          choice: values.notifyCandidate,
+        }),
+        { status: 201 },
+      );
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

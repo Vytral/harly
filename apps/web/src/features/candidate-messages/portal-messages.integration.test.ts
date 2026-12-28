@@ -132,6 +132,11 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
 
   async function newApplication() {
     const made = await fx.addApplication({ stageId: fx.stages.screening!.id });
+    // An outside applicant: the team's mail here is all at example.test.
+    await db
+      .update(candidates)
+      .set({ email: `${made.candidateId}@applicant.test` })
+      .where(eq(candidates.id, made.candidateId));
     const [row] = await db.select().from(candidates).where(eq(candidates.id, made.candidateId));
     return {
       ...made,
@@ -323,6 +328,29 @@ describe.skipIf(!runPipelineIntegration)("portal messages (database)", () => {
       [true, "Mine"],
       [true, "By email"],
     ]);
+  });
+
+  it("shows an internal applicant only what was written in Harly", async () => {
+    const who = await newApplication();
+    const email = `${who.candidateId}@example.test`;
+    await db.update(candidates).set({ email }).where(eq(candidates.id, who.candidateId));
+    await ask(who, "Mine");
+    const [thread] = await threads(who.applicationId);
+    await db.insert(mailMessages).values({
+      workspaceId: fx.workspaceId,
+      threadId: thread!.id,
+      candidateId: who.candidateId,
+      applicationId: who.applicationId,
+      direction: "outbound",
+      fromEmail: "jobs@example.test",
+      toEmails: [email],
+      subject: "Re",
+      textBody: "Between colleagues",
+      messageId: `<${randomUUID()}@example.test>`,
+      receivedAt: new Date(Date.now() + 1000),
+    });
+
+    expect(await conversation(who)).toEqual([[true, "Mine"]]);
   });
 
   it("keeps a portal conversation with its candidate and application", async () => {
