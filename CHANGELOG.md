@@ -98,6 +98,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The jobs list keeps its search, filters and sort in the address, so a filtered list can be shared, and loads 50 jobs at a time. It stays fast with thousands of jobs.
+- People, team members and the email delivery log use the same table as candidates, with a layout for phones.
+- Each integration page has a single **Test** under its title. Test messages and emails are labelled as such and limited to five per ten minutes. The Microsoft Teams test no longer sends an email.
 - The "Candidate messages" setting also turns on requests about offers. It stays off in existing workspaces until you turn it on.
 - Extending an offer is refused if the application stops being active while the date is being moved.
 - The `retention-enforcement` job may take up to two minutes on large workspaces. If you call the scheduled jobs yourself, allow it that long.
@@ -146,6 +149,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Cancelling "Assign to job" in the talent pool keeps the selection.
+- Role selectors on the members page have accessible names, and long lists fit narrow screens.
 - **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.
 - A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
