@@ -157,6 +157,18 @@ const chatRequestSchema = z.object({
     .optional(),
 });
 
+/** The panel attaches nothing, and a file given by address would have to be fetched. */
+function pointsToFile(message: unknown): boolean {
+  const parts = (message as { parts?: unknown } | null)?.parts;
+  return (
+    Array.isArray(parts) &&
+    parts.some((part: { type?: unknown; url?: unknown } | null) => {
+      if (typeof part?.type !== "string" || !part.type.includes("file")) return false;
+      return typeof part.url !== "string" || !/^data:/i.test(part.url);
+    })
+  );
+}
+
 type HarlyChatMessage = UIMessage<
   unknown,
   never,
@@ -364,6 +376,9 @@ export async function POST(req: Request) {
         { error: "At least one chat message is required." },
         { status: 400 },
       );
+    }
+    if (body.messages.some(pointsToFile)) {
+      return Response.json({ error: "Invalid request body." }, { status: 400 });
     }
     const sanitized = dropDanglingToolParts(body.messages);
     // Slide the window instead of dying with 413: a long automation
