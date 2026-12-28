@@ -1,35 +1,17 @@
 /**
- * Starter workflow templates — full `WorkflowDefinitionInput` values a recruiter
- * can spin up in one click from the empty state or the "New from template"
- * picker. Each is a complete WHEN → IF → DO definition, valid against the Zod
- * schemas in `./schema`.
- *
- * Templates are intentionally generic: stage names ("Phone screen", "Offer")
- * and tag labels are placeholders the user edits after creating. They showcase
- * the shape of each construct (trigger, condition tree, action list) without
- * referencing real record ids.
- *
- * Gallery copy (name, description, category) is translated with
- * `templateCopy`. The name and description inside `build()` are saved with the
- * workflow as data, so they stay in English, as do the message bodies.
+ * The starter templates Harly offered up to 0.6. Automations made from them are
+ * still stored in installations, so compatibility tests keep their exact shape.
  */
 
 import type { WorkflowDefinitionInput } from "../schema";
-import type { BuilderT } from "./catalog";
-
-export type WorkflowTemplateCategory = "Pipeline" | "Notification" | "Triage" | "Onboarding";
 
 export type WorkflowTemplate = {
   id: string;
-  /** Emoji-free category tag for the gallery. */
-  category: WorkflowTemplateCategory;
   build: () => WorkflowDefinitionInput;
 };
-
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
     id: "notify-slack-on-apply",
-    category: "Notification",
     build: () => ({
       name: "Notify chat on new application",
       description: "Posts to the workspace chat channel when a candidate applies.",
@@ -48,7 +30,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
     // A score never rejects by itself, so this asks a person to decide.
     id: "review-low-match-juniors",
-    category: "Triage",
     build: () => ({
       name: "Flag low-match applicants for review",
       description: "Tags junior-role applicants with a low AI match score and creates a review task.",
@@ -79,7 +60,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "screening-task-on-stage",
-    category: "Pipeline",
     build: () => ({
       name: "Create screening task on stage change",
       description: "Assigns a phone-screen task when an application reaches a screening stage.",
@@ -97,7 +77,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "tag-vip-candidates",
-    category: "Triage",
     build: () => ({
       name: "Tag high-fit candidates",
       description: "Tags strong applicants as 'vip' based on AI score.",
@@ -122,7 +101,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "note-on-reject",
-    category: "Pipeline",
     build: () => ({
       name: "Log a note on rejection",
       description: "Adds a timestamped note when an application is rejected.",
@@ -140,7 +118,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "interview-prep-task",
-    category: "Onboarding",
     build: () => ({
       name: "Prep task on interview scheduled",
       description: "Creates an interview-prep task when an interview is booked.",
@@ -158,7 +135,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "notify-hire",
-    category: "Notification",
     build: () => ({
       name: "Celebrate hires in chat",
       description: "Posts to the team channel when an application is marked hired.",
@@ -176,7 +152,6 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   },
   {
     id: "tag-new-candidate",
-    category: "Triage",
     build: () => ({
       name: "Tag new candidates by source",
       description: "Adds a 'new' tag to every freshly created candidate.",
@@ -193,26 +168,3 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     }),
   },
 ];
-
-/** Translation key stem for a template: `notify-slack-on-apply` → `notifySlackOnApply`. */
-function templateKey(id: string): string {
-  return id.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase());
-}
-
-/** Translated gallery copy for a template. */
-export function templateCopy(template: WorkflowTemplate, t: BuilderT): {
-  name: string;
-  description: string;
-  category: string;
-} {
-  const key = `templates.items.${templateKey(template.id)}`;
-  return {
-    name: t(`${key}.name`),
-    description: t(`${key}.description`),
-    category: t(`templates.categories.${template.category.toLowerCase()}`),
-  };
-}
-
-export function getTemplate(id: string): WorkflowTemplate | undefined {
-  return WORKFLOW_TEMPLATES.find((t) => t.id === id);
-}

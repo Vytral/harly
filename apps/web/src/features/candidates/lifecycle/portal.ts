@@ -29,6 +29,7 @@ const access = (foreignKey: string, exported = SECRET): TableTreatments => ({
   anonymize: byRetention,
   erase: cascade(foreignKey),
   export: exported,
+  accessExport: exported === SECRET ? SECRET : excluded("derived: portal notices about records that are exported"),
 });
 
 async function deleteMagicLinks({ tx, workspaceId, addresses }: RemovalContext) {
@@ -61,6 +62,7 @@ export const portalLifecycle: CandidateLifecycle = {
       anonymize: byRetention,
       erase: handled,
       export: SECRET,
+      accessExport: excluded("sign-in secrets"),
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId, duplicateEmail }) {

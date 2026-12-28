@@ -24,7 +24,7 @@ import {
 } from "@/test-support/pipeline-fixture";
 
 import { matchesTriggerFilter, evaluateConditions, loadConditionContext } from "./conditions";
-import { WORKFLOW_TEMPLATES } from "./builder/templates";
+import { WORKFLOW_TEMPLATES } from "./__fixtures__/starter-templates";
 import {
   approveDraft,
   createWorkflowWithDraft,

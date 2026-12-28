@@ -7,8 +7,9 @@ import {
   LockSimpleIcon,
 } from "@/components/ui/icons/phosphor";
 
-import { WORKFLOW_TEMPLATES, getTemplate, templateCopy } from "./builder/templates";
 import { triggerMeta, type BuilderT } from "./builder/catalog";
+import { buildRecipe } from "./recipes/build";
+import { RECIPES, recipeById, type RecipeId } from "./recipes/catalog";
 
 /**
  * Demo-mode Automations page. Mirrors the real AutomationsManager layout
@@ -18,63 +19,40 @@ import { triggerMeta, type BuilderT } from "./builder/catalog";
  */
 
 type SampleRecipe = {
-  templateId: string;
-  /** Key under sampleSummaries; the builder preview is too technical for a tour. */
-  summaryKey: "applyToSlack" | "phoneScreenTask" | "interviewPrepTask" | "tagVip";
+  recipeId: RecipeId;
   lastRun: "minutesAgo" | "hourAgo" | "yesterday" | "daysAgo";
 };
 
 const SAMPLE_RECIPES: SampleRecipe[] = [
-  {
-    templateId: "notify-slack-on-apply",
-    summaryKey: "applyToSlack",
-    lastRun: "minutesAgo",
-  },
-  {
-    templateId: "screening-task-on-stage",
-    summaryKey: "phoneScreenTask",
-    lastRun: "hourAgo",
-  },
-  {
-    templateId: "interview-prep-task",
-    summaryKey: "interviewPrepTask",
-    lastRun: "yesterday",
-  },
-  {
-    templateId: "tag-vip-candidates",
-    summaryKey: "tagVip",
-    lastRun: "daysAgo",
-  },
+  { recipeId: "announceApplications", lastRun: "minutesAgo" },
+  { recipeId: "panelFeedback", lastRun: "hourAgo" },
+  { recipeId: "hireNotice", lastRun: "yesterday" },
+  { recipeId: "idleApplications", lastRun: "daysAgo" },
 ];
 
 // Paused on purpose so the list shows both states, like a real workspace.
-const PAUSED = new Set(["tag-vip-candidates"]);
+const PAUSED = new Set<RecipeId>(["idleApplications"]);
 
-function buildRecipes(tl: BuilderT) {
-  return SAMPLE_RECIPES.flatMap((sample) => {
-    const template = getTemplate(sample.templateId);
-    if (!template) return [];
-    const definition = template.build();
-    return [
-      {
-        ...sample,
-        name: templateCopy(template, tl).name,
-        trigger: triggerMeta(definition.trigger.event, tl).label,
-        actionCount: definition.actions.length,
-        enabled: !PAUSED.has(sample.templateId),
-      },
-    ];
+function buildSamples(tl: BuilderT) {
+  return SAMPLE_RECIPES.map((sample) => {
+    // Only the trigger is shown, so the answers do not matter.
+    const { file } = buildRecipe(recipeById(sample.recipeId)!, { days: 1, who: "job_team" }, (key) => key);
+    const trigger = file.graph.nodes[0]!;
+    return {
+      ...sample,
+      trigger: trigger.type === "trigger" ? triggerMeta(trigger.event, tl).label : "",
+      enabled: !PAUSED.has(sample.recipeId),
+    };
   });
 }
 
-const starterRecipes = WORKFLOW_TEMPLATES.filter(
-  (template) => !SAMPLE_RECIPES.some((sample) => sample.templateId === template.id),
-);
+const otherRecipes = RECIPES.filter((recipe) => !SAMPLE_RECIPES.some((sample) => sample.recipeId === recipe.id));
 
 export async function AutomationsDemo() {
   const t = await getTranslations("features.automations.AutomationsDemo");
   const tl = await getTranslations("labels.automations");
-  const recipes = buildRecipes(tl);
+  const tr = await getTranslations("features.automations.recipes");
+  const recipes = buildSamples(tl);
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -120,7 +98,7 @@ export async function AutomationsDemo() {
       >
         {recipes.map((recipe) => (
           <article
-            key={recipe.templateId}
+            key={recipe.recipeId}
             className={cn(
               "flex flex-col rounded-2xl border bg-pure-snow p-5 shadow-xs",
               recipe.enabled ? "border-mist-border" : "border-hairline opacity-65",
@@ -139,10 +117,10 @@ export async function AutomationsDemo() {
               </span>
               <div className="min-w-0">
                 <h2 className="truncate font-display text-base font-semibold text-near-ink">
-                  {recipe.name}
+                  {tr(`items.${recipe.recipeId}.title`)}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-soft-ink">
-                  {t(`sampleSummaries.${recipe.summaryKey}`)}
+                  {tr(`items.${recipe.recipeId}.blurb`)}
                 </p>
               </div>
             </div>
@@ -152,7 +130,7 @@ export async function AutomationsDemo() {
                 {recipe.trigger}
               </span>
               <span className="inline-flex items-center rounded-full bg-soft-kraft px-2.5 py-0.5 text-[11px] font-medium text-soft-ink">
-                {t("actionCount", { count: recipe.actionCount })}
+                {t("actionCount", { count: 1 })}
               </span>
               <span
                 className={cn(
@@ -186,25 +164,17 @@ export async function AutomationsDemo() {
           {t("starterRecipesHint")}
         </p>
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {starterRecipes.map((template) => {
-            const copy = templateCopy(template, tl);
-            return (
-            <li
-              key={template.id}
-              className="flex flex-col rounded-xl border border-mist-border/80 bg-warm-paper p-4"
-            >
+          {otherRecipes.map((recipe) => (
+            <li key={recipe.id} className="flex flex-col rounded-xl border border-mist-border/80 bg-warm-paper p-4">
               <span className="font-chrome text-[11px] uppercase tracking-[0.04em] text-soft-ink">
-                {copy.category}
+                {tr(`categories.${recipe.category}`)}
               </span>
               <span className="font-display mt-1 text-sm font-semibold text-near-ink">
-                {copy.name}
+                {tr(`items.${recipe.id}.title`)}
               </span>
-              <span className="mt-1 text-xs leading-relaxed text-soft-ink">
-                {copy.description}
-              </span>
+              <span className="mt-1 text-xs leading-relaxed text-soft-ink">{tr(`items.${recipe.id}.blurb`)}</span>
             </li>
-            );
-          })}
+          ))}
         </ul>
       </section>
     </div>

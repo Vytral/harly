@@ -16,6 +16,7 @@ const INVENTORY = {
     (fullscreen)/dashboard/review/card
     api/ai/chat
     api/applications/resume/presign
+    api/candidates/[candidateId]/access-export
     api/documents/[documentId]
     api/documents/[documentId]/evidence
     api/documents/[documentId]/evidence/[artifactId]
@@ -100,9 +101,21 @@ const INVENTORY = {
     api/v1/applications/bulk
     api/v1/automations
     api/v1/automations/[id]
+    api/v1/automations/[id]/dry-run
+    api/v1/automations/[id]/duplicate
+    api/v1/automations/[id]/export
+    api/v1/automations/[id]/owner
     api/v1/automations/[id]/runs
+    api/v1/automations/[id]/runs/[runId]
     api/v1/automations/[id]/runs/[runId]/cancel
     api/v1/automations/[id]/runs/[runId]/retry
+    api/v1/automations/[id]/versions
+    api/v1/automations/[id]/versions/compare
+    api/v1/automations/[id]/why-not
+    api/v1/automations/import
+    api/v1/automations/runs
+    api/v1/automations/runs/acknowledge
+    api/v1/automations/runs/retry
     api/v1/candidate-requests
     api/v1/candidate-requests/[id]/decision
     api/v1/candidate-survey/summary
@@ -115,6 +128,14 @@ const INVENTORY = {
     api/v1/candidates/[id]/tags
     api/v1/candidates/[id]/tags/[tagId]
     api/v1/file-downloads
+    api/v1/interview-invitations
+    api/v1/interview-invitations/[id]
+    api/v1/interview-invitations/[id]/extend
+    api/v1/interview-invitations/[id]/resend
+    api/v1/interview-invitations/[id]/revoke
+    api/v1/interview-slots
+    api/v1/interview-templates
+    api/v1/interview-templates/[id]
     api/v1/interviews
     api/v1/interviews/[id]
     api/v1/interviews/[id]/cancel
@@ -313,6 +334,8 @@ describe("route inventory", () => {
     // A handler that only formats what a checked function returns.
     const delegated: Record<string, string> = {
       "(dashboard)/dashboard/candidates/import/[runId]/results.csv": "features/imports/results-file.ts",
+      // Streams what the authorized data function builds.
+      "api/candidates/[candidateId]/access-export": "features/privacy/access-export/access.ts",
     };
     const unchecked = [...lines(INVENTORY.staff), ...lines(INVENTORY.staffOrPortal), ...lines(INVENTORY.staffSetup)].filter(
       (route) =>

@@ -1,3 +1,5 @@
+import { accessColumns } from "./access-columns";
+import { listedSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
@@ -47,6 +49,7 @@ export const importsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: handled,
       export: excluded("temporary staging copy, cleared after the run"),
+      accessExport: excluded("temporary staging copy, cleared after the run"),
     },
     import_runs: excludedFromAll("run settings and counts, no candidate data"),
     external_refs: {
@@ -54,6 +57,7 @@ export const importsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: handled,
       export: handled,
+      accessExport: handled,
     },
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
@@ -86,5 +90,26 @@ export const importsLifecycle: CandidateLifecycle = {
         )
         .orderBy(asc(externalRefs.source), asc(externalRefs.entity), asc(externalRefs.externalId)),
     };
+  },
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds, mergedIds } = context;
+    return [
+      listedSection(context, "importedFrom", ["external_refs"], async () => {
+        const rows = await db
+          .select(accessColumns(externalRefs))
+          .from(externalRefs)
+          .where(
+            and(
+              eq(externalRefs.workspaceId, workspaceId),
+              inArray(externalRefs.recordId, [candidateId, ...mergedIds, ...applicationIds]),
+            ),
+          )
+          .orderBy(asc(externalRefs.source), asc(externalRefs.entity), asc(externalRefs.externalId));
+        return rows.map((row) => ({
+          id: `${row.source}:${row.entity}:${row.externalId}`,
+          fields: row,
+        }));
+      }),
+    ];
   },
 };
