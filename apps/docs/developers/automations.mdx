@@ -98,6 +98,9 @@ Automations already created from them are not changed.
     | `interview.canceled` | Interview canceled | interview, application, candidate, job |
     | `interview.completed` | Interview marked complete | interview, application, candidate, job |
     | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
+    | `interview_invitation.booked` | A candidate booked the time they were invited to choose | interview, application, candidate, job |
+    | `interview_invitation.expired` | An invitation to book lapsed | application, candidate, job |
+    | `interview_invitation.times_needed` | No time suits the candidate, or none is left | application, candidate, job |
     | `task.created` | A person or the API creates a task | whatever the task is linked to |
     | `task.updated` | A task is edited or reassigned without being completed | whatever the task is linked to |
     | `task.completed` | A recruiting task is completed | none |
@@ -126,6 +129,7 @@ Automations already created from them are not changed.
     | **Applied** | `application.appliedAt` | `within_last` or `before_now_by` a number of days or hours |
     | **Application owner** | `application.ownerId` | A member; `is empty` means nobody owns it |
     | **Upcoming interview** | `application.hasUpcomingInterview` | Yes when a scheduled interview has not started |
+    | **Open booking invitation** | `application.hasOpenInvitation` | Yes when an invitation to book can still be answered |
     | **Job applied for** | `application.jobId`, `job.title`, `job.department`, `job.location` | Prefer the job id: titles can change |
     | **Job level** | `job.experienceLevel` | The experience text set on the job |
     | **Source** | `application.source` | Where the application came from |
