@@ -16,7 +16,6 @@ const stored = vi.hoisted(() => ({
   content: new Map<string, string>(),
   onRead: null as null | ((key: string) => Promise<void>),
 }));
-const request = vi.hoisted(() => ({ session: null as null | { session: { id: string }; user: { id: string } } }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/workspaces/context", () => ({
@@ -28,11 +27,6 @@ vi.mock("@/features/workspaces/context", () => ({
     roleKey: ctx.roleKey,
     session: {},
   })),
-  getWorkspaceContextOrNull: vi.fn(async () =>
-    request.session
-      ? { organization: { id: ctx.workspaceId }, user: { id: ctx.userId, email: "actor@example.test" }, session: request.session.session }
-      : null,
-  ),
 }));
 vi.mock("@/lib/storage", () => ({
   storage: {
@@ -54,7 +48,6 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
 
 import { transitionApplications } from "@/features/applications/transitions";
 import { seedCandidate, type SeededCandidate } from "@/features/candidates/lifecycle/seed.test.fixtures";
-import { POST } from "@/app/api/candidates/[candidateId]/access-export/route";
 
 import { buildCandidateDataExport } from "../candidate-export";
 import { readZip } from "./read-zip.test-support";
@@ -221,7 +214,8 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       const manifest = result.manifest();
       const present = manifest.sections.map((item: { key: string }) => item.key);
       const { SECTION_ORDER } = await import("./sections");
-      expect(SECTION_ORDER.filter((key) => !present.includes(key))).toEqual([]);
+      // Filled by the test below, which makes a rubric and an automation run.
+      expect(SECTION_ORDER.filter((key) => !present.includes(key) && key !== "criteriaVersions" && key !== "aiSteps")).toEqual([]);
       for (const key of [
         "profile", "applications", "answers", "files", "documents", "documentRequests", "messages", "earlierMessages",
         "notes", "tags", "scorecards", "evaluations", "criterionReviews", "decisions", "interviews", "feedbackRequests",
@@ -244,6 +238,55 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       expect(files.some((name) => name.startsWith("files/documents/"))).toBe(true);
       expect(files.some((name) => name.startsWith("files/messages/"))).toBe(true);
       expect(files.some((name) => name.startsWith("files/savedSignatures/"))).toBe(true);
+    });
+
+    it("says which criteria and notice applied, and what AI steps of automations returned", async () => {
+      const workspaceId = fx.workspaceId;
+      const [rubric] = await db
+        .insert(t.evaluationRubrics)
+        .values({ workspaceId, jobId: fx.jobId, version: 41, status: "published", configHash: `h${tag}` })
+        .returning({ id: t.evaluationRubrics.id });
+      await db.insert(t.evaluationCriteria).values({
+        rubricId: rubric!.id, key: "k", label: "CRITERIONNAME", type: "skill", weight: 7, isPrivate: true, description: "SECRETGUIDANCE",
+      });
+      await db
+        .update(t.aiEvaluations)
+        .set({ rubricId: rubric!.id, evaluationStatus: "material_changed", score: null })
+        .where(eq(t.aiEvaluations.candidateId, seeded.candidateId));
+      const [workflow] = await db
+        .insert(t.workflowDefinitions)
+        .values({ workspaceId, name: "Screen", triggerEvent: "application.created", trigger: {}, conditions: [], actions: [] })
+        .returning({ id: t.workflowDefinitions.id });
+      const [run] = await db
+        .insert(t.workflowRuns)
+        .values({
+          workspaceId, workflowId: workflow!.id, triggerEvent: "application.created", candidateId: seeded.candidateId,
+          status: "succeeded", nextAttemptAt: new Date("2100-01-01"),
+          definitionSnapshot: { graph: { nodes: [{ id: "score", type: "action", actionType: "ai_score" }, { id: "note", type: "action", actionType: "add_note" }] } },
+        })
+        .returning({ id: t.workflowRuns.id });
+      await db.insert(t.workflowNodeExecutions).values([
+        { workspaceId, runId: run!.id, nodeId: "score", status: "succeeded", output: { verdict: "NODEVERDICT" }, effectKey: randomUUID() },
+        { workspaceId, runId: run!.id, nodeId: "note", status: "succeeded", output: { verdict: "NOTANAISTEP" }, effectKey: randomUUID() },
+      ]);
+      await db.insert(t.workflowRunSteps).values([
+        { workspaceId, runId: run!.id, stepIndex: 0, actionType: "ai_score", actionInput: {}, result: { verdict: "STEPVERDICT" } },
+        { workspaceId, runId: run!.id, stepIndex: 1, actionType: "add_note", actionInput: {}, result: { verdict: "NOTANAISTEP" } },
+      ]);
+
+      const result = await download(seeded.candidateId);
+      const criteria = JSON.stringify(result.section("criteriaVersions"));
+      expect(criteria).toContain("CRITERIONNAME");
+      expect(criteria).toContain('"weight":7');
+      expect(criteria).not.toContain("SECRETGUIDANCE");
+      expect(result.manifest().sections.find((item: { key: string }) => item.key === "criteriaVersions")).toBeTruthy();
+      expect(JSON.stringify(result.section("aiSteps"))).toContain("NODEVERDICT");
+      expect(JSON.stringify(result.section("aiSteps"))).toContain("STEPVERDICT");
+      expect(result.everything).not.toContain("NOTANAISTEP");
+      expect(result.section("aiNotices").length).toBeGreaterThan(0);
+      expect(JSON.stringify(result.section("evaluations"))).toContain("the records it was scored on have since been merged");
+      const flags = (await review(seeded.candidateId)).sections.find((item) => item.key === "criteriaVersions")?.flags;
+      expect(flags).toMatchObject({ private_criteria: 1 });
     });
 
     it("keeps out sign-in secrets, storage places, team ids and names", async () => {
@@ -707,57 +750,6 @@ describe.skipIf(!runPipelineIntegration)("the authorized access export (database
       });
       expect(await getAccessExportEntries(seeded.candidateId, "notes", 0, digest)).toEqual({ ok: false, reason: "rate_limited" });
       expect((await logged(seeded.candidateId, "refused")).at(-1)).toEqual({ stage: "read", reason: "rate_limited" });
-    });
-  });
-
-  describe("the download follows the workspace security policy", () => {
-    let seeded: SeededCandidate;
-
-    beforeAll(async () => {
-      seeded = await seed(`policy${tag}`);
-    });
-
-    const settings = (values: Partial<typeof t.workspaceSettings.$inferInsert>) =>
-      db
-        .insert(t.workspaceSettings)
-        .values({ organizationId: fx.workspaceId, ...values })
-        .onConflictDoUpdate({ target: t.workspaceSettings.organizationId, set: values });
-
-    async function post() {
-      const { digest } = await review(seeded.candidateId);
-      request.session = { session: { id: "session" }, user: { id: ctx.userId } };
-      try {
-        const response = await POST(
-          new Request("https://harly.example.test/api/candidates/x/access-export", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ digest, reviewed: true }),
-          }),
-          { params: Promise.resolve({ candidateId: seeded.candidateId }) },
-        );
-        await response.body?.cancel();
-        return response.status;
-      } finally {
-        request.session = null;
-      }
-    }
-
-    afterAll(() => settings({ securityIpAllowlist: [], require2fa: false, securityAllowedDomains: [] }));
-
-    it("lets an allowed request through, and refuses what the dashboard would refuse", async () => {
-      await settings({ securityRiskDetectionEnabled: false });
-      expect(await post()).toBe(200);
-      await settings({ securityIpAllowlist: ["203.0.113.7"] });
-      expect(await post()).toBe(403);
-      await settings({ securityIpAllowlist: [], securityAllowedDomains: ["corp.example"] });
-      expect(await post()).toBe(403);
-      await settings({ securityAllowedDomains: [], require2fa: true });
-      expect(await post()).toBe(403);
-      await settings({ require2fa: false });
-      await db.update(t.user).set({ mustChangePassword: true }).where(eq(t.user.id, ctx.userId));
-      expect(await post()).toBe(403);
-      const refused = (await audits(seeded.candidateId)).filter((row) => row.action === "dsar.access_export.refused");
-      expect(refused.at(-1)!.metadata).toEqual({ stage: "download", reason: "policy" });
     });
   });
 

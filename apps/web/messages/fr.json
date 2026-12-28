@@ -15387,7 +15387,6 @@
           "documents": "Un document de ce candidat vous est désormais inaccessible. Un membre disposant d'un accès complet doit s'en charger.",
           "feedback": "Vous devez maintenant un retour sur ce candidat. Envoyez-le ou déclinez d'abord.",
           "failed": "L'export n'a pas pu être généré. Réessayez.",
-          "policy": "La politique de sécurité de l'espace de travail n'autorise pas ce téléchargement depuis cette session.",
           "reads_limited": "Trop d'entrées consultées au cours de la dernière heure. Réessayez plus tard."
         },
         "refusals": {
@@ -15477,7 +15476,10 @@
           "applicationDrafts": "Candidatures inachevées",
           "automationsNotRun": "Automatisations non exécutées",
           "importedFrom": "Importé depuis",
-          "emails": "E-mails automatiques"
+          "emails": "E-mails automatiques",
+          "criteriaVersions": "Versions des critères",
+          "aiNotices": "Avis sur l'IA à la candidature",
+          "aiSteps": "Étapes d'IA des automatisations"
         }
       }
     },

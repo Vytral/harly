@@ -15387,7 +15387,6 @@
           "documents": "Um documento deste candidato agora está restrito para você. Um membro com acesso completo precisa fazer isso.",
           "feedback": "Você agora deve um feedback sobre este candidato. Envie ou recuse primeiro.",
           "failed": "Não foi possível gerar a exportação. Tente de novo.",
-          "policy": "A política de segurança do espaço de trabalho não permite este download nesta sessão.",
           "reads_limited": "Entradas demais lidas na última hora. Tente mais tarde."
         },
         "refusals": {
@@ -15477,7 +15476,10 @@
           "applicationDrafts": "Candidaturas não concluídas",
           "automationsNotRun": "Automações que não foram executadas",
           "importedFrom": "Importado de",
-          "emails": "E-mails automáticos"
+          "emails": "E-mails automáticos",
+          "criteriaVersions": "Versões dos critérios",
+          "aiNotices": "Aviso sobre IA na candidatura",
+          "aiSteps": "Etapas de IA em automações"
         }
       }
     },

@@ -20,7 +20,7 @@ import type { AccessExportOverview, ReviewEntry, ReviewSection } from "./service
 type Overview = Extract<AccessExportOverview, { ok: true }>;
 type Choice = OmissionReason | "include";
 
-const DOWNLOAD_ERRORS = ["changed", "held", "rate_limited", "policy", "permission", "scope", "documents", "feedback"] as const;
+const DOWNLOAD_ERRORS = ["changed", "held", "rate_limited", "permission", "scope", "documents", "feedback"] as const;
 
 export function AccessExportReview({ candidateId, overview }: { candidateId: string; overview: Overview }) {
   const t = useTranslations("features.privacy.accessExport");

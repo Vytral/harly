@@ -1,27 +1,113 @@
-import { tableSection } from "./access-section";
+import { listedSection, tableSection } from "./access-section";
 import "server-only";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import {
   aiEvaluationRevisions,
   aiEvaluations,
+  applications,
   candidateEmbeddings,
   db,
+  evaluationCriteria,
   evaluationCriterionResults,
   evaluationJobs,
   evaluationReviews,
+  evaluationRubrics,
   hiringDecisions,
+  scorecards,
 } from "@harly/db";
 
+import { getCandidateReviewDisclosure } from "@/features/compliance/disclosure";
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
+import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 
 import { cascade, excluded, handled,
-  byRetention, type CandidateLifecycle } from "./contract";
+  byRetention, type AccessContext, type CandidateLifecycle } from "./contract";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
 
 const INTERNAL = "the team's own assessment, only in an authorized export";
+
+/**
+ * The criteria the evaluations, scorecards, reviews and decisions were made
+ * with: each version's names and weights. Not the private guidance or anchors.
+ */
+function criteriaVersions(context: AccessContext) {
+  const { workspaceId, candidateId, applicationIds, privateRubricIds } = context;
+  return listedSection(context, "criteriaVersions", [], async () => {
+    if (applicationIds.length === 0) return [];
+    const used = sql`(
+      select rubric_id from ai_evaluations where workspace_id = ${workspaceId} and candidate_id = ${candidateId}
+      union select (snapshot ->> 'rubricId')::uuid from ai_evaluation_revisions
+        where workspace_id = ${workspaceId} and ${inArray(aiEvaluationRevisions.applicationId, applicationIds)}
+          and snapshot ->> 'rubricId' ~ '^[0-9a-f-]{36}$'
+      union select rubric_id from ${scorecards} where ${and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId))}
+      union select rubric_id from ${evaluationReviews}
+        where ${and(eq(evaluationReviews.workspaceId, workspaceId), inArray(evaluationReviews.applicationId, applicationIds))}
+      union select rubric_id from ${hiringDecisions}
+        where ${and(eq(hiringDecisions.workspaceId, workspaceId), inArray(hiringDecisions.applicationId, applicationIds))}
+    )`;
+    const rows = await db
+      .select({
+        id: evaluationRubrics.id,
+        jobId: evaluationRubrics.jobId,
+        version: evaluationRubrics.version,
+        status: evaluationRubrics.status,
+        publishedAt: evaluationRubrics.publishedAt,
+        name: evaluationCriteria.label,
+        weight: evaluationCriteria.weight,
+        importance: evaluationCriteria.importance,
+        knockout: evaluationCriteria.isKnockout,
+        leftOutOfScore: evaluationCriteria.excluded,
+        private: evaluationCriteria.isPrivate,
+      })
+      .from(evaluationRubrics)
+      .leftJoin(evaluationCriteria, eq(evaluationCriteria.rubricId, evaluationRubrics.id))
+      .where(and(eq(evaluationRubrics.workspaceId, workspaceId), sql`${evaluationRubrics.id} in ${used}`))
+      .orderBy(asc(evaluationRubrics.jobId), asc(evaluationRubrics.version), asc(evaluationCriteria.position), asc(evaluationCriteria.key));
+    const versions = new Map<string, { id: string; fields: Record<string, unknown> & { criteria: unknown[] } }>();
+    for (const { id, jobId, version, status, publishedAt, ...criterion } of rows) {
+      const entry = versions.get(id) ?? { id, fields: { jobId, version, status, publishedAt, criteria: [] } };
+      versions.set(id, entry);
+      if (criterion.name !== null) entry.fields.criteria.push(criterion);
+    }
+    return [...versions.values()].map((entry) => ({
+      ...entry,
+      flags: privateRubricIds.has(entry.id) ? (["private_criteria"] as const).slice() : [],
+    }));
+  });
+}
+
+/** What the notice about AI use said when each application was made. */
+function aiNotices(context: AccessContext) {
+  const { workspaceId, candidateId, applicationIds } = context;
+  return listedSection(context, "aiNotices", [], async () => {
+    if (applicationIds.length === 0) return [];
+    const rows = await db
+      .select({ id: applications.id, appliedAt: applications.appliedAt })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, workspaceId), inArray(applications.id, applicationIds)))
+      .orderBy(asc(applications.appliedAt), asc(applications.id));
+    const entries = [];
+    for (const row of rows) {
+      const disclosure = await getCandidateReviewDisclosure({ workspaceId, candidateId }, row.id);
+      // Null for a removed job or record: nothing can be said about it.
+      if (!disclosure) continue;
+      const shown = disclosure.noticeWhenApplied;
+      entries.push({
+        id: row.id,
+        fields: {
+          applicationId: row.id,
+          appliedAt: row.appliedAt,
+          noticeVersion: shown?.version ?? null,
+          notice: shown?.text ?? "The kept settings show no notice for this job at that time.",
+        },
+      });
+    }
+    return entries;
+  });
+}
 
 /** Automated and human evaluation, and the decisions taken from them (design 05). */
 export const evaluationsLifecycle: CandidateLifecycle = {
@@ -204,6 +290,16 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       tableSection(context, "evaluations", {
         table: aiEvaluations,
         where: and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, candidateId)),
+        // Why a score is gone, where the status alone does not say it.
+        extend: async (rows) =>
+          new Map(
+            rows
+              .filter((row) => row.evaluationStatus === MATERIAL_CHANGED)
+              .map((row) => [
+                String(row.id),
+                { statusExplained: "The score was retired: the records it was scored on have since been merged." },
+              ]),
+          ),
       }),
       tableSection(context, "evaluationRevisions", {
         table: aiEvaluationRevisions,
@@ -222,6 +318,8 @@ export const evaluationsLifecycle: CandidateLifecycle = {
       }),
       tableSection(context, "criterionReviews", { table: evaluationReviews, where: ofApplications(evaluationReviews) }),
       tableSection(context, "decisions", { table: hiringDecisions, where: ofApplications(hiringDecisions) }),
+      criteriaVersions(context),
+      aiNotices(context),
     ];
   },
 };

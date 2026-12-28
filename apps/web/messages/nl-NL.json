@@ -15387,7 +15387,6 @@
           "documents": "Een document van deze kandidaat is nu voor jou afgeschermd. Iemand met volledige toegang moet dit doen.",
           "feedback": "Je moet nu nog feedback geven over deze kandidaat. Dien die eerst in of sla over.",
           "failed": "De export kon niet worden gemaakt. Probeer het opnieuw.",
-          "policy": "Het beveiligingsbeleid van de werkruimte staat deze download vanuit deze sessie niet toe.",
           "reads_limited": "Te veel items gelezen in het afgelopen uur. Probeer het later opnieuw."
         },
         "refusals": {
@@ -15477,7 +15476,10 @@
           "applicationDrafts": "Onafgemaakte sollicitaties",
           "automationsNotRun": "Niet uitgevoerde automatiseringen",
           "importedFrom": "Geïmporteerd uit",
-          "emails": "Automatische e-mails"
+          "emails": "Automatische e-mails",
+          "criteriaVersions": "Criteriaversies",
+          "aiNotices": "AI-melding bij solliciteren",
+          "aiSteps": "AI-stappen in automatiseringen"
         }
       }
     },

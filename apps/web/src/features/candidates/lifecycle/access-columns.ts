@@ -135,6 +135,14 @@ export const ACCESS_COLUMNS: Record<string, { include: string; omit: string }> =
     include: "source entity externalId recordType recordId createdAt",
     omit: "runId",
   },
+  workflow_run_steps: {
+    include: "id actionType result status startedAt finishedAt",
+    omit: "runId stepIndex actionInput effectKey retryable attemptCount errorCode",
+  },
+  workflow_node_executions: {
+    include: "id status output startedAt finishedAt createdAt updatedAt",
+    omit: "runId nodeId inputSnapshot resolvedPort errorCode errorDetails retryable waitingKind waitingEventName waitingEventCursor waitingResourceId waitingResourceType deadlineAt effectKey",
+  },
   workflow_trigger_log: {
     include: "id workflowId triggerEvent reason filterKey applicationId candidateId sourceEventId occurredOn createdAt",
     omit: "",

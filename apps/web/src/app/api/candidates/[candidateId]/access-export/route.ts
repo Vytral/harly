@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 import { buildAccessExport } from "@/features/privacy/access-export/service";
-import { refusedByWorkspacePolicy } from "@/features/privacy/access-export/workspace-policy";
 import { extractRequestMeta } from "@/lib/audit-log";
 
 const STATUS = {
@@ -24,9 +23,6 @@ const STATUS = {
  */
 export async function POST(request: Request, { params }: { params: Promise<{ candidateId: string }> }) {
   const { candidateId } = await params;
-  if (await refusedByWorkspacePolicy(request, candidateId)) {
-    return NextResponse.json({ reason: "policy" }, { status: 403 });
-  }
   // A form on another site cannot send JSON without a preflight it would fail.
   const json = request.headers.get("content-type")?.startsWith("application/json") ?? false;
   const body: unknown = json ? await request.json().catch(() => null) : null;

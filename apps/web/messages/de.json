@@ -15387,7 +15387,6 @@
           "documents": "Ein Dokument dieser Person ist jetzt für dich gesperrt. Das muss ein Mitglied mit vollem Zugriff tun.",
           "feedback": "Du schuldest jetzt noch Feedback zu dieser Person. Gib es zuerst ab oder lehne ab.",
           "failed": "Der Export konnte nicht erstellt werden. Versuch es noch einmal.",
-          "policy": "Die Sicherheitsrichtlinie des Arbeitsbereichs erlaubt diesen Download aus dieser Sitzung nicht.",
           "reads_limited": "Zu viele Einträge in der letzten Stunde gelesen. Versuch es später noch einmal."
         },
         "refusals": {
@@ -15477,7 +15476,10 @@
           "applicationDrafts": "Unfertige Bewerbungen",
           "automationsNotRun": "Nicht ausgeführte Automatisierungen",
           "importedFrom": "Importiert aus",
-          "emails": "Automatische E-Mails"
+          "emails": "Automatische E-Mails",
+          "criteriaVersions": "Kriterienversionen",
+          "aiNotices": "KI-Hinweis bei der Bewerbung",
+          "aiSteps": "KI-Schritte in Automatisierungen"
         }
       }
     },

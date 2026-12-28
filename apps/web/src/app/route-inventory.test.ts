@@ -16,6 +16,7 @@ const INVENTORY = {
     (fullscreen)/dashboard/review/card
     api/ai/chat
     api/applications/resume/presign
+    api/candidates/[candidateId]/access-export
     api/documents/[documentId]
     api/documents/[documentId]/evidence
     api/documents/[documentId]/evidence/[artifactId]
@@ -310,6 +311,8 @@ describe("route inventory", () => {
     // A handler that only formats what a checked function returns.
     const delegated: Record<string, string> = {
       "(dashboard)/dashboard/candidates/import/[runId]/results.csv": "features/imports/results-file.ts",
+      // Streams what the authorized data function builds.
+      "api/candidates/[candidateId]/access-export": "features/privacy/access-export/access.ts",
     };
     const unchecked = [...lines(INVENTORY.staff), ...lines(INVENTORY.staffOrPortal), ...lines(INVENTORY.staffSetup)].filter(
       (route) =>

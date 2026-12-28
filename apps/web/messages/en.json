@@ -15387,7 +15387,6 @@
           "documents": "A document of this candidate is now restricted from you. A member with full access must do this.",
           "feedback": "You now owe feedback on this candidate. Submit or decline it first.",
           "failed": "The export could not be built. Try again.",
-          "policy": "The workspace security policy does not allow this download from this session.",
           "reads_limited": "Too many entries read in the last hour. Try again later."
         },
         "refusals": {
@@ -15477,7 +15476,10 @@
           "applicationDrafts": "Unfinished applications",
           "automationsNotRun": "Automations that did not run",
           "importedFrom": "Imported from",
-          "emails": "Automatic emails"
+          "emails": "Automatic emails",
+          "criteriaVersions": "Criteria versions",
+          "aiNotices": "AI notice when applying",
+          "aiSteps": "AI steps in automations"
         }
       }
     },

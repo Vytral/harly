@@ -1,14 +1,15 @@
-import { tableSection } from "./access-section";
+import { listedSection, tableSection } from "./access-section";
 import "server-only";
 
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
-import { db, workflowRuns, workflowTriggerLog } from "@harly/db";
+import { db, workflowNodeExecutions, workflowRuns, workflowRunSteps, workflowTriggerLog } from "@harly/db";
 
 import {
   byRetention,
   excluded,
   handled,
+  type AccessContext,
   type CandidateLifecycle,
   type TableTreatments,
 } from "./contract";
@@ -23,6 +24,60 @@ const step: TableTreatments = {
   accessExport: excluded("derived: automation internals; what they did is in the records and the activity"),
 };
 
+/** Only `ai_score` runs today; the other two are reserved names. */
+const AI_STEPS = ["ai_score", "ai_summarize", "ai_decide"];
+
+/**
+ * What AI steps of automations returned about this person: a verdict that only
+ * steered a branch is recorded nowhere else.
+ */
+function aiSteps(context: AccessContext) {
+  const { workspaceId, candidateId, applicationIds } = context;
+  const theirs = and(
+    eq(workflowRuns.workspaceId, workspaceId),
+    or(eq(workflowRuns.candidateId, candidateId), inArray(workflowRuns.applicationId, applicationIds)),
+  );
+  return listedSection(context, "aiSteps", ["workflow_run_steps", "workflow_node_executions"], async () => {
+    const [steps, nodes] = await Promise.all([
+      db
+        .select({
+          id: workflowRunSteps.id,
+          applicationId: workflowRuns.applicationId,
+          step: workflowRunSteps.actionType,
+          status: workflowRunSteps.status,
+          result: workflowRunSteps.result,
+          finishedAt: workflowRunSteps.finishedAt,
+        })
+        .from(workflowRunSteps)
+        .innerJoin(workflowRuns, eq(workflowRuns.id, workflowRunSteps.runId))
+        .where(and(theirs, inArray(workflowRunSteps.actionType, AI_STEPS)))
+        .orderBy(asc(workflowRunSteps.startedAt), asc(workflowRunSteps.id)),
+      db
+        .select({
+          id: workflowNodeExecutions.id,
+          applicationId: workflowRuns.applicationId,
+          // The kind of node is in the definition the run was made from.
+          step: sql<string>`node.value ->> 'actionType'`,
+          status: workflowNodeExecutions.status,
+          result: workflowNodeExecutions.output,
+          finishedAt: workflowNodeExecutions.finishedAt,
+        })
+        .from(workflowNodeExecutions)
+        .innerJoin(workflowRuns, eq(workflowRuns.id, workflowNodeExecutions.runId))
+        .innerJoin(
+          sql`lateral jsonb_path_query(${workflowRuns.definitionSnapshot}, '$.**.nodes[*]') as node(value)`,
+          sql`node.value ->> 'id' = ${workflowNodeExecutions.nodeId}`,
+        )
+        .where(and(theirs, sql`node.value ->> 'actionType' in ('ai_score', 'ai_summarize', 'ai_decide')`))
+        .orderBy(asc(workflowNodeExecutions.startedAt), asc(workflowNodeExecutions.id)),
+    ]);
+    const seen = new Set<string>();
+    return [...steps, ...nodes]
+      .filter((row) => !seen.has(row.id) && seen.add(row.id))
+      .map(({ id, ...fields }) => ({ id, fields }));
+  });
+}
+
 /** Automation runs, their log and the AI drafting jobs (design 06). */
 export const automationsLifecycle: CandidateLifecycle = {
   domain: "automations",
@@ -34,9 +89,9 @@ export const automationsLifecycle: CandidateLifecycle = {
       export: excluded("automation internals"),
       accessExport: excluded("derived: automation internals; what they did is in the records and the activity"),
     },
-    workflow_node_executions: step,
+    workflow_node_executions: { ...step, accessExport: handled },
     workflow_node_attempts: step,
-    workflow_run_steps: step,
+    workflow_run_steps: { ...step, accessExport: handled },
     workflow_action_effects: step,
     workflow_webhook_receipts: {
       merge: excluded("the sender's event id"),
@@ -139,6 +194,7 @@ export const automationsLifecycle: CandidateLifecycle = {
   accessExport(context) {
     const { workspaceId, candidateId, applicationIds } = context;
     return [
+      aiSteps(context),
       tableSection(context, "automationsNotRun", {
         table: workflowTriggerLog,
         where: and(

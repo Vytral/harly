@@ -467,7 +467,11 @@ under the person including mail between teammates, with attachments, every file
 and document, scorecards, automated evaluations, criterion reviews, decisions and
 their reasons, stage history, interviews, offers, tasks, referrals, talent pool
 entries, activity, assistant chats about the person, consents, privacy requests,
-signature records and imported record ids. Automatic emails are listed by kind,
+signature records and imported record ids. It also holds, for each application,
+the AI notice that the kept settings show as in place when the person applied;
+the versions of the job criteria that were used, with names and weights (not the
+private guidance); and what AI steps of automations returned. An evaluation
+whose score was retired by a merge says so. Automatic emails are listed by kind,
 subject where one was stored, status and date; their text is not kept as a
 message. Emails queued before 0.7.0 are linked to their candidate in the
 background; until that has finished, some of them may be missing.
@@ -500,7 +504,9 @@ up to about 200 MB of files each. A member can build 30 downloads an hour.
 
 The audit log records who opened a review, which sections they read, who
 confirmed it and downloaded the file, what was left out and why, by section,
-reason and record id, and every refusal with its reason. It holds no content.
+reason and record id, and every refusal with its reason. A request that the
+workspace security policy stops never reaches the export, so it is not in that
+record. It holds no content.
 
 ## Interviewer availability
 
