@@ -104,6 +104,8 @@ export type EraseKeys = {
 export type ExportContext = CandidateRef & {
   email: string;
   addresses: string[];
+  /** Those whose mail may be handed over (`candidateMailAddresses`). */
+  mailAddresses: ReadonlySet<string>;
   applicationIds: string[];
   /**
    * Applications whose rejection the candidate has not been told about: nothing

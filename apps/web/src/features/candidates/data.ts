@@ -2424,7 +2424,8 @@ export async function permanentlyDeleteCandidate(
   }
 
   // Candidate rows cascade-delete, but object storage does not. Remove every
-  // workspace-owned resume, hub document, mail attachment, and avatar first;
+  // workspace-owned resume, hub document, mail attachment, and avatar before
+  // the rows;
   // fail closed if any object cannot be erased so the request can be retried.
   const owned = await eraseStorageKeys({
     ...ref,
@@ -2442,18 +2443,11 @@ export async function permanentlyDeleteCandidate(
           key.startsWith(`mailboxes/${workspace.id}/`),
       ),
   );
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
+  // Only DocuSeal holds a request of its own; one signed in Harly goes with the rows.
   const activeExternalSignatures = signatureEnvelopeRows.filter(
-    (row) => !["voided", "archived"].includes(row.status.toLowerCase()),
+    (row) =>
+      row.provider.toLowerCase() === "docuseal" &&
+      !["voided", "archived"].includes(row.status.toLowerCase()),
   );
   if (activeExternalSignatures.length > 0) {
     const esignConfig = await getWorkspaceEsignConfig(workspace.id);
@@ -2465,9 +2459,7 @@ export async function permanentlyDeleteCandidate(
     }
     const signatureResults = await Promise.all(
       activeExternalSignatures.map((row) =>
-        row.provider.toLowerCase() === "docuseal"
-          ? archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId)
-          : Promise.resolve(false),
+        archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId),
       ),
     );
     if (signatureResults.some((result) => !result)) {
@@ -2548,6 +2540,18 @@ export async function permanentlyDeleteCandidate(
           t("cancelInterviewFailed"),
       } as const;
     }
+  }
+
+  // Files last of what cannot be undone: everything that can still refuse the
+  // deletion has been asked, so a refusal never leaves a person without them.
+  const storageResults = await Promise.allSettled(
+    [...storageKeys].map((key) => storage.delete(key)),
+  );
+  if (storageResults.some((result) => result.status === "rejected")) {
+    return {
+      ok: false,
+      error: t("eraseStorageFailed"),
+    } as const;
   }
 
   const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;

@@ -15,6 +15,8 @@ import {
   type StageKind,
 } from "@harly/db";
 
+import { realStageMoveSql } from "@/features/pipeline/history-sql";
+
 import { notSampleRecordRawSql, notSampleRecordSql } from "./sample-records";
 import { dayKeysInWindow, normalizeTimeZone, type ReportWindow } from "./window";
 
@@ -428,6 +430,7 @@ async function computeWorkspaceFunnel({ workspaceId, window }: ScopedWindow): Pr
         inner join job_stages on job_stages.id = h.to_stage_id
         where h.workspace_id = ${workspaceId}
           and h.application_id in (select id from cohort)
+          and ${realStageMoveSql("h")}
         union
         select c.id, ${effectiveStageKindSql(jobStages)} as kind
         from cohort c
@@ -515,6 +518,7 @@ export async function getJobFunnel({
         from application_stage_history h
         where h.workspace_id = ${workspaceId}
           and h.application_id in (select id from cohort)
+          and ${realStageMoveSql("h")}
         union
         select c.id, c.current_stage_id as stage_id from cohort c
       )

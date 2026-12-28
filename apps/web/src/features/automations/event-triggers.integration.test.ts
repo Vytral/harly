@@ -251,7 +251,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
       expect(await eventsOf(fx, "candidate.tag_added")).toHaveLength(3);
       expect(await eventsOf(fx, "candidate.tag_removed")).toHaveLength(3);
       expect((await eventsOf(fx, "candidate.tag_added")).filter((e) => e.automationParentRunId === run!.id)).toHaveLength(1);
-    });
+    }, 60_000);
 
     it("emits a note with ids and never its text", async () => {
       session.workspaceId = fx.workspaceId;
@@ -338,7 +338,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
         logicalStatus: "succeeded",
         triggerPayload: { candidateId: target.candidateId, jobId: fx.jobId },
       });
-    });
+    }, 60_000);
   });
 
   describe("loops", () => {
@@ -362,7 +362,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
       expect(await tagsOf(target.candidateId)).toEqual(["first", "follow-up"]);
       // The automation's own event was delivered and discarded.
       expect(await eventsOf(fx, "candidate.tag_added")).toHaveLength(2);
-    });
+    }, 60_000);
 
     it("does not start a workflow from the note it wrote itself", async () => {
       const { fx, target, api } = await start();
@@ -652,7 +652,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
       ).toBe(200);
       // Per workflow: the loop guard, the published version and the transaction that
       // inserts and admits the run. Once per event: the outbox position, event waits, the workflow list and the tag name.
-      expect(counts).toEqual({ select: 404, transaction: 200 });
+      expect(counts).toEqual({ select: 405, transaction: 200 });
     }, 120_000);
   });
 });

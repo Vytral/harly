@@ -10548,6 +10548,7 @@
         "title": "Voltar para a 0.6",
         "description": "Prepare os dados antes de instalar uma versão 0.6. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
         "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a versão anterior ou desfaça a preparação para continuar nesta.",
+        "nothingToChange": "Nada mudaria. Os dados já servem para a 0.6.",
         "check": "Ver o que mudaria",
         "prepare": "Preparar para a 0.6",
         "confirm": "Confirmar: pausar tarefas e preparar",
@@ -12743,6 +12744,7 @@
       "empty": {
         "title": "Ainda não há critérios",
         "body": "Até você publicar algum, o Harly pontua esta vaga pelas palavras-chave, nível e formação. Estes são os critérios que ele deduz:",
+        "bodyNothingDerived": "O Harly não conseguiu deduzir nenhum critério desta vaga: ela não tem palavras-chave, nível de experiência nem formação. Escreva os critérios aqui ou adicione essas informações à vaga.",
         "useImplicit": "Começar por estes"
       },
       "drag": "Arrastar para reordenar {name}",
