@@ -243,6 +243,7 @@ const INVENTORY = {
     api/cron/mail-reconciliation
     api/cron/mailbox-sync
     api/cron/offer-deadlines
+    api/cron/resume-reading
     api/cron/retention-enforcement
     api/cron/scheduled-reports
     api/cron/task-reminders

@@ -84,69 +84,78 @@ export async function announceImportReady(input: {
  * interview announces nothing.
  */
 export async function announceAllFeedback(
-  input: { workspaceId: string; applicationId: string; interviewId?: string; actorUserId: string | null },
-  database: CommsDatabase = db,
+  input: AllFeedback,
+  caller?: CommsDatabase,
 ): Promise<void> {
-  const { workspaceId, applicationId, interviewId } = input;
   try {
-    const reader = database as typeof db;
-    const [counts] = await reader
-      .select({
-        total: sql<number>`count(*)::int`,
-        pending: sql<number>`count(*) filter (where ${interviewFeedbackRequests.status} = 'pending')::int`,
-        submitted: sql<number>`count(*) filter (where ${interviewFeedbackRequests.status} = 'submitted')::int`,
-      })
-      .from(interviewFeedbackRequests)
-      .where(
-        and(
-          eq(interviewFeedbackRequests.workspaceId, workspaceId),
-          interviewId
-            ? eq(interviewFeedbackRequests.interviewId, interviewId)
-            : and(
-                eq(interviewFeedbackRequests.applicationId, applicationId),
-                isNull(interviewFeedbackRequests.interviewId),
-              ),
-        ),
-      );
-    if (!counts || counts.pending > 0 || counts.submitted === 0) return;
-    const [about] = await reader
-      .select({
-        candidateId: candidates.id,
-        firstName: candidates.firstName,
-        lastName: candidates.lastName,
-        job: jobs.title,
-        masked: workspaceSettings.aiResumeAnonymization,
-      })
-      .from(applications)
-      .innerJoin(candidates, eq(candidates.id, applications.candidateId))
-      .innerJoin(jobs, eq(jobs.id, applications.jobId))
-      .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, applications.workspaceId))
-      .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)));
-    if (!about) return;
-    await notify(
-      {
-        workspaceId,
-        actorUserId: input.actorUserId,
-        surface: "system",
-        event: { kind: "team", type: "application.progress", applicationId },
-        notificationType: "feedback_all_submitted",
-        // A later request makes a new round.
-        dedupeKey: `feedback-all:${interviewId ?? applicationId}:${counts.total}`,
-        href: `/dashboard/candidates/${about.candidateId}?application=${applicationId}`,
-        // Review without names: the stored text never holds one.
-        copy: about.masked
-          ? { key: "feedbackAllSubmittedHidden", values: { job: about.job } }
-          : {
-              key: "feedbackAllSubmitted",
-              values: { candidateName: `${about.firstName} ${about.lastName}`.trim(), job: about.job },
-            },
-        metadata: { applicationId },
-      },
-      database,
-    );
+    // In a caller's transaction, a failed statement would abort all of it even
+    // though the error is caught here: a savepoint keeps the failure in here.
+    if (caller) await (caller as typeof db).transaction((savepoint) => tellAllFeedback(input, savepoint));
+    else await tellAllFeedback(input, db);
   } catch (error) {
-    log.error({ error, workspaceId }, "the all-feedback notice failed");
+    log.error({ error, workspaceId: input.workspaceId }, "the all-feedback notice failed");
   }
+}
+
+type AllFeedback = { workspaceId: string; applicationId: string; interviewId?: string; actorUserId: string | null };
+
+async function tellAllFeedback(input: AllFeedback, database: CommsDatabase): Promise<void> {
+  const { workspaceId, applicationId, interviewId } = input;
+  const reader = database as typeof db;
+  const [counts] = await reader
+    .select({
+      total: sql<number>`count(*)::int`,
+      pending: sql<number>`count(*) filter (where ${interviewFeedbackRequests.status} = 'pending')::int`,
+      submitted: sql<number>`count(*) filter (where ${interviewFeedbackRequests.status} = 'submitted')::int`,
+    })
+    .from(interviewFeedbackRequests)
+    .where(
+      and(
+        eq(interviewFeedbackRequests.workspaceId, workspaceId),
+        interviewId
+          ? eq(interviewFeedbackRequests.interviewId, interviewId)
+          : and(
+              eq(interviewFeedbackRequests.applicationId, applicationId),
+              isNull(interviewFeedbackRequests.interviewId),
+            ),
+      ),
+    );
+  if (!counts || counts.pending > 0 || counts.submitted === 0) return;
+  const [about] = await reader
+    .select({
+      candidateId: candidates.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      job: jobs.title,
+      masked: workspaceSettings.aiResumeAnonymization,
+    })
+    .from(applications)
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, applications.workspaceId))
+    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)));
+  if (!about) return;
+  await notify(
+    {
+      workspaceId,
+      actorUserId: input.actorUserId,
+      surface: "system",
+      event: { kind: "team", type: "application.progress", applicationId },
+      notificationType: "feedback_all_submitted",
+      // A later request makes a new round.
+      dedupeKey: `feedback-all:${interviewId ?? applicationId}:${counts.total}`,
+      href: `/dashboard/candidates/${about.candidateId}?application=${applicationId}`,
+      // Review without names: the stored text never holds one.
+      copy: about.masked
+        ? { key: "feedbackAllSubmittedHidden", values: { job: about.job } }
+        : {
+            key: "feedbackAllSubmitted",
+            values: { candidateName: `${about.firstName} ${about.lastName}`.trim(), job: about.job },
+          },
+      metadata: { applicationId },
+    },
+    database,
+  );
 }
 
 /** The application of an interview, for callers that only hold the interview. */

@@ -341,10 +341,10 @@ describe.skipIf(!url)("workspace security policy on staff requests", () => {
         },
       });
       expect((await send("/api/notifications")).status).toBe(403);
-      // Narrowed here only because other test files share the database.
-      await db.execute(
-        sql.raw(recoveryStatement().replace(/;\s*$/, ` WHERE organization_id = '${workspaceId}';`)),
-      );
+      const [own] = await db.select({ slug: organization.slug }).from(organization).where(eq(organization.id, workspaceId));
+      const statement = recoveryStatement();
+      expect(statement).toContain("'your-workspace'");
+      await db.execute(sql.raw(statement.replace("'your-workspace'", `'${own!.slug}'`)));
       for (const path of ["/dashboard", "/settings/security", "/api/notifications"]) {
         expect(passed(await send(path)), path).toBe(true);
       }

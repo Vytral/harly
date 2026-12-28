@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowUpRightIcon,
+  BellIcon,
+  GlobeIcon,
+  LayoutTemplateIcon,
+  ScrollTextIcon,
   BadgeCheckIcon,
   BotIcon,
   Building2Icon,
@@ -41,101 +46,58 @@ type SettingsSection = {
   href: Route;
   hint: string;
   icon: React.ComponentType<{ className?: string }>;
-  exact?: boolean;
+  /** Opens outside settings, and says so with an arrow. */
+  leaves?: boolean;
 };
 
 type SettingsGroup = { label: string; sections: SettingsSection[] };
 
 const groups: SettingsGroup[] = [
   {
-    label: "organization",
+    label: "workspaceGroup",
     sections: [
-      {
-        href: "/settings" as Route,
-        hint: "companyHint",
-        icon: Building2Icon,
-        exact: true,
-      },
-      {
-        href: "/settings/members" as Route,
-        hint: "membersHint",
-        icon: UsersIcon,
-      },
-      {
-        href: "/settings/hiring" as Route,
-        hint: "hiringHint",
-        icon: ClipboardCheckIcon,
-      },
+      { href: "/settings" as Route, hint: "companyHint", icon: Building2Icon },
+      { href: "/settings/members" as Route, hint: "membersHint", icon: UsersIcon },
+      { href: "/dashboard/career-page" as Route, hint: "careersHint", icon: GlobeIcon, leaves: true },
+    ],
+  },
+  {
+    label: "hiringGroup",
+    sections: [
+      { href: "/settings/hiring" as Route, hint: "hiringHint", icon: ClipboardCheckIcon },
+      { href: "/dashboard/templates" as Route, hint: "templatesHint", icon: LayoutTemplateIcon, leaves: true },
+      { href: "/settings/signature" as Route, hint: "signatureHint", icon: PencilIcon },
+    ],
+  },
+  {
+    label: "communicationGroup",
+    sections: [
+      { href: "/settings/email" as Route, hint: "emailHint", icon: MailIcon },
+      { href: "/settings/email/log" as Route, hint: "emailLogHint", icon: ScrollTextIcon },
+      { href: "/settings/notifications" as Route, hint: "notificationsHint", icon: BellIcon },
     ],
   },
   {
     label: "candidatesGroup",
     sections: [
-      {
-        href: "/settings/portal" as Route,
-        hint: "portalHint",
-        icon: IdCardIcon,
-      },
-      {
-        href: "/settings/email" as Route,
-        hint: "emailHint",
-        icon: MailIcon,
-      },
-      {
-        href: "/settings/signature" as Route,
-        hint: "signatureHint",
-        icon: PencilIcon,
-      },
+      { href: "/settings/portal" as Route, hint: "portalHint", icon: IdCardIcon },
+      { href: "/settings/legal" as Route, hint: "legalHint", icon: BadgeCheckIcon },
     ],
   },
   {
-    label: "automationGroup",
+    label: "connectionsGroup",
     sections: [
-      {
-        href: "/settings/ai" as Route,
-        hint: "aiHint",
-        icon: BotIcon,
-      },
-      {
-        href: "/settings/integrations" as Route,
-        hint: "integrationsHint",
-        icon: PlugIcon,
-      },
-      {
-        href: "/settings/ai-agents" as Route,
-        hint: "agentsHint",
-        icon: TerminalSquareIcon,
-      },
-      {
-        href: "/settings/developers" as Route,
-        hint: "developersHint",
-        icon: CodeIcon,
-      },
+      { href: "/settings/integrations" as Route, hint: "integrationsHint", icon: PlugIcon },
+      { href: "/settings/ai" as Route, hint: "aiHint", icon: BotIcon },
+      { href: "/settings/ai-agents" as Route, hint: "agentsHint", icon: TerminalSquareIcon },
+      { href: "/settings/developers" as Route, hint: "developersHint", icon: CodeIcon },
     ],
   },
   {
-    label: "securityGroup",
+    label: "systemGroup",
     sections: [
-      {
-        href: "/settings/security" as Route,
-        hint: "securityHint",
-        icon: ShieldIcon,
-      },
-      {
-        href: "/settings/legal" as Route,
-        hint: "legalHint",
-        icon: BadgeCheckIcon,
-      },
-    ],
-  },
-  {
-    label: "installation",
-    sections: [
-      {
-        href: "/settings/updates" as Route,
-        hint: "updatesHint",
-        icon: DownloadIcon,
-      },
+      { href: "/settings/security" as Route, hint: "securityHint", icon: ShieldIcon },
+      { href: "/settings/updates" as Route, hint: "updatesHint", icon: DownloadIcon },
     ],
   },
 ];
@@ -152,6 +114,7 @@ function SectionList({
 }) {
   const t = useTranslations("shell.settingsNav");
   const pathname = usePathname();
+  const current = activeSection(pathname);
 
   return (
     <nav aria-label={t("settings")}>
@@ -162,7 +125,7 @@ function SectionList({
           <div key={group.label} className="mb-2">
             <p className="type-col-head px-2.5 pb-1 pt-2">{t(group.label)}</p>
             {sections.map((section) => {
-              const active = isSectionActive(pathname, section);
+              const active = current?.href === section.href;
               const Icon = section.icon;
               const props = {
                 "aria-current": active ? ("page" as const) : undefined,
@@ -177,6 +140,7 @@ function SectionList({
                   <>
                     <Icon className="size-4 shrink-0" />
                     <span className="min-w-0 [overflow-wrap:anywhere]">{t(sectionLabel(section))}</span>
+                    {section.leaves ? <ArrowUpRightIcon aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-soft-ink" /> : null}
                   </>
                 ),
               };
@@ -275,16 +239,12 @@ export function SettingsNav({
   );
 }
 
-function isSectionActive(pathname: string, section: SettingsSection) {
-  return section.exact
-    ? pathname === section.href
-    : pathname === section.href || pathname.startsWith(`${section.href}/`);
-}
-
+/** The deepest section the address is in: the delivery log is not "Email". */
 function activeSection(pathname: string) {
   return groups
     .flatMap((group) => group.sections)
-    .filter((candidate) => isSectionActive(pathname, candidate))
+    // General is the root of them all, so only its own address is in it.
+    .filter((section) => pathname === section.href || (section.href !== "/settings" && pathname.startsWith(`${section.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0];
 }
 

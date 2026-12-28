@@ -150,6 +150,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System. "Company & brand" is now **General**, "Harly Signature" is **Signatures**, "Developers & API" is **API & webhooks** and "Legal & Compliance" is **Privacy & legal**. The careers site and templates are listed too. Page addresses are unchanged.
+- **The delivery log and the suppression list have their own page**, `/settings/email/log`, and the team notification defaults are under **Settings → Notifications**. Hiring notices and self-identification moved to **Privacy & legal**. Old links to these cards are forwarded.
+- **People who manage interviews can set up interview types** without permission to edit settings. They now see **Settings** in the sidebar, which includes the built-in coordinator role.
 - **Deactivating a member deletes their private calendar feed, busy times and reserved times;** a reactivated member adds the feed again. Suspending a member keeps the feed.
 - **What candidates wrote on expired or withdrawn interview invitations, and their time zone, is deleted after 90 days.** The first run after upgrading deletes the older ones.
 - The file a candidate downloads from the portal includes their answers about interviews: confirmations and requests for another time.
