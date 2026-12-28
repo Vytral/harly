@@ -4,16 +4,34 @@
 //
 // 1. Webpack chunks that the middleware and the server both carry are moved into
 //    one module. Each side still runs its own copy of the factories.
+//    Checked: the two copies minify to the same text.
 // 2. Client reference manifests (one per route) repeat the same entries. The
-//    entries are stored once and each manifest is rebuilt from them, then
-//    compared with the original.
-// 3. Build machine paths, which Next uses as client module ids, become short ones,
-//    so the size is the same from any folder.
+//    entries are stored once and each manifest is rebuilt from them.
+//    Checked: the rebuilt manifests are evaluated and equal the originals.
+// 3. Build machine paths, which Next uses as client module ids, become short
+//    ones, so the size is the same from any folder.
+//    Checked: putting the long paths back gives the original bytes.
 //
-// It fails the build when the output of OpenNext no longer looks as expected.
+// It only reads and writes files under `.open-next`: no network, and the same
+// input gives the same output.
+//
+// A rewrite that does not recognise what it finds, or that fails its own check,
+// leaves that part as OpenNext built it and prints a warning. It never fails the
+// build: `check:workers` decides whether the result is small enough.
+//
+// After updating @opennextjs/cloudflare, next, webpack, esbuild or wrangler,
+// read the output of a build. A warning from this script, or a jump in
+// `check:workers`, means one of these changed shape:
+//   - esbuild wraps CommonJS modules as `var x = __commonJS({ "path"(...) {} })`
+//   - both bundles keep webpack chunks under `.next/server/chunks/`
+//   - OpenNext inlines the manifests into next's `load-manifest*.js` as
+//     top-level objects of objects
+//   - client module ids are absolute paths under the repository
+// Then run the app in workerd (`wrangler dev`) before deploying: the checks
+// above prove the text is equivalent, not that the build is healthy.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
@@ -206,12 +224,12 @@ function isSection({ id, init }) {
 export function shareManifestEntries(server) {
   const [id, module] = [...commonJsModules(parseModule(server))]
     .find(([path]) => /\/next\/dist\/server\/load-manifest(\.external)?\.js$/.test(path)) ?? [];
-  assert(id, "The inlined manifests were not found in the server bundle.");
+  assert(id, "the inlined manifests were not found in the server bundle.");
 
   const declarations = module.value.body.body.filter((node) => node.type === "VariableDeclaration");
   const declarators = declarations.flatMap((node) => node.declarations);
   const sections = declarators.filter(isSection);
-  assert(sections.length, "No manifest sections found in the server bundle.");
+  assert(sections.length, "no manifest sections were found in the server bundle.");
 
   const entries = new Map();
   const edits = sections.map(({ init }) => {
@@ -234,7 +252,7 @@ export function shareManifestEntries(server) {
       if (node.type === "Property") {
         walk(node.value, (value) => {
           if (value.type === "Identifier" && declared.has(value.name)) {
-            assert(declared.get(value.name) < first.start, `Manifest entry uses ${value.name} before it exists.`);
+            assert(declared.get(value.name) < first.start, `a manifest entry uses ${value.name} before it exists.`);
           }
           return value.type !== "Property" || (walk(value.value, () => {}), false);
         });
@@ -262,45 +280,146 @@ export function shareManifestEntries(server) {
       return `${replaced && node === first ? `var ${table.slice(0, -1)};` : ""}var ${node.id.name}=${value}`;
     })
     .join(";");
-  assert.equal(evaluate(data(true), helper), evaluate(data(false), ""), "Rebuilt manifests differ.");
+  // Not `assert.equal`: its message would print megabytes of manifest.
+  assert(evaluate(data(true), helper) === evaluate(data(false), ""), "the rebuilt manifests differ from the originals.");
 
   return { code: result, sections: sections.length, entries: entries.size };
 }
 
-export function shortenPaths(code, repository) {
-  const roots = ["apps", "node_modules", "packages"];
-  for (const directory of roots) {
-    code = code.replaceAll(`${repository}/${directory}/`, `/h/${directory}/`)
-      .replaceAll(encodeURIComponent(`${repository}/${directory}/`), encodeURIComponent(`/h/${directory}/`));
-  }
-  // The configuration also records the folder itself.
-  code = code.replace(new RegExp(
-    `((?:outputFileTracingRoot|repoRoot|root)\\\\?"?:\\\\?")${repository.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\\\?")`,
-    "g",
-  ), "$1/h");
+const directories = ["apps", "node_modules", "packages"];
+// The configuration also records the folder itself.
+const rootSetting = "((?:outputFileTracingRoot|repoRoot|root)\\\\?\"?:\\s*\\\\?\")";
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Shortens the build folder in every file at once: they exchange these paths as
+ * module ids, so either all of them change or none does.
+ */
+export function shortenPaths(files, repository) {
+  const setting = new RegExp(`${rootSetting}/h(?=\\\\?")`);
+  const taken = ["node_modules/.p/", ...directories.flatMap((directory) =>
+    [`/h/${directory}/`, encodeURIComponent(`/h/${directory}/`)])];
+  assert(!files.some((code) => taken.some((mark) => code.includes(mark)) || setting.test(code)),
+    "the bundle already contains one of the short paths.");
+
   // pnpm directory names carry every peer version. A digest keeps two copies of
   // a package apart, which they must be: they are different client modules.
-  const seen = new Map();
-  return code.replace(/node_modules\/\.pnpm\/([^/"'`\s]+)\/node_modules\//g, (_, directory) => {
-    const digest = createHash("sha256").update(directory).digest("hex").slice(0, 8);
-    assert(seen.get(digest) === undefined || seen.get(digest) === directory, "Path digest collision.");
-    seen.set(digest, directory);
-    return `node_modules/.p/${digest}/`;
+  const packages = new Map();
+  const result = files.map((original) => {
+    let code = original;
+    for (const directory of directories) {
+      const long = `${repository}/${directory}/`;
+      code = code.replaceAll(long, `/h/${directory}/`)
+        .replaceAll(encodeURIComponent(long), encodeURIComponent(`/h/${directory}/`));
+    }
+    code = code.replace(new RegExp(`${rootSetting}${literal(repository)}(?=\\\\?")`, "g"), "$1/h");
+    return code.replace(/node_modules\/\.pnpm\/([^/"'`\s]+)\/node_modules\//g, (_, directory) => {
+      const digest = createHash("sha256").update(directory).digest("hex").slice(0, 8);
+      assert(!packages.has(digest) || packages.get(digest) === directory, "two packages have the same digest.");
+      packages.set(digest, directory);
+      return `node_modules/.p/${digest}/`;
+    });
   });
+
+  result.forEach((code, index) => {
+    let restored = code.replace(/node_modules\/\.p\/([0-9a-f]{8})\//g,
+      (_, digest) => `node_modules/.pnpm/${packages.get(digest)}/node_modules/`);
+    restored = restored.replace(new RegExp(`${rootSetting}/h(?=\\\\?")`, "g"), `$1${repository}`);
+    for (const directory of directories) {
+      const long = `${repository}/${directory}/`;
+      restored = restored.replaceAll(`/h/${directory}/`, long)
+        .replaceAll(encodeURIComponent(`/h/${directory}/`), encodeURIComponent(long));
+    }
+    assert(restored === files[index], "putting the build folder back does not give the original.");
+  });
+  return result;
+}
+
+/**
+ * The three rewrites on the two bundles, without touching the disk. `middleware`
+ * may be missing. Returns the new text of each file and what was left alone.
+ */
+export function optimize({ server, middleware }, { repository, specifiers }) {
+  const result = { server, middleware, shared: undefined, done: [], warnings: [] };
+  const attempt = (name, rewrite) => {
+    try {
+      result.done.push(rewrite());
+    } catch (error) {
+      result.warnings.push(`${name} left as built: ${String(error.message).split("\n")[0].slice(0, 200)}`);
+    }
+  };
+
+  attempt("Chunks shared with the middleware", () => {
+    assert(result.middleware, "there is no middleware bundle.");
+    const chunks = shareChunks(result.server, result.middleware);
+    assert(chunks.count, "no webpack chunk was found in both bundles.");
+    const rewritten = {
+      server: chunks.server(specifiers.server),
+      middleware: chunks.middleware(specifiers.middleware),
+      shared: chunks.shared,
+    };
+    // The server bundle is parsed below, by the next rewrite or for this one.
+    parseModule(rewritten.middleware);
+    parseModule(rewritten.shared);
+    Object.assign(result, rewritten);
+    return `${chunks.count} chunks shared with the middleware`;
+  });
+
+  let parsed = false;
+  attempt("Client reference manifests", () => {
+    const manifests = shareManifestEntries(result.server);
+    parseModule(manifests.code);
+    result.server = manifests.code;
+    parsed = true;
+    return `${manifests.sections} manifest sections rebuilt from ${manifests.entries} entries`;
+  });
+
+  if (result.shared !== undefined && !parsed) {
+    try {
+      parseModule(result.server);
+    } catch {
+      Object.assign(result, { server, middleware, shared: undefined, done: [] });
+      result.warnings.push("Chunks shared with the middleware left as built: the result is not valid JavaScript.");
+    }
+  }
+
+  attempt("Build paths", () => {
+    const names = ["server", "middleware", "shared"].filter((name) => result[name] !== undefined);
+    const short = shortenPaths(names.map((name) => result[name]), repository);
+    assert(short[0] !== result.server, "the server bundle does not mention the build folder.");
+    names.forEach((name, index) => { result[name] = short[index]; });
+    return "build paths shortened";
+  });
+
+  return result;
 }
 
 function main() {
-  const chunks = shareChunks(readFileSync(serverFile, "utf8"), readFileSync(middlewareFile, "utf8"));
-  const relative = (from, to) => path.relative(path.dirname(from), to).replace(/^(?!\.)/, "./");
-  const manifests = shareManifestEntries(chunks.server(relative(serverFile, sharedFile)));
-  const results = [
-    [serverFile, manifests.code],
-    [middlewareFile, chunks.middleware(relative(middlewareFile, sharedFile))],
-    [sharedFile, chunks.shared],
-  ];
-  for (const [file, code] of results) writeFileSync(file, shortenPaths(code, root));
-  console.log(`Worker bundle: ${chunks.count} chunks shared with the middleware, ` +
-    `${manifests.sections} manifest sections rebuilt from ${manifests.entries} entries.`);
+  const warn = (message) => console.warn(
+    process.env.GITHUB_ACTIONS === "true" ? `::warning::${message}` : `WARNING: ${message}`,
+  );
+  if (!existsSync(serverFile)) {
+    warn(`Worker bundle left as built: ${path.relative(app, serverFile)} does not exist.`);
+    return;
+  }
+  const started = Date.now();
+  const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+  const specifier = (from) => path.relative(path.dirname(from), sharedFile).replace(/^(?!\.)/, "./");
+  const result = optimize(
+    { server: read(serverFile), middleware: read(middlewareFile) },
+    { repository: root, specifiers: { server: specifier(serverFile), middleware: specifier(middlewareFile) } },
+  );
+
+  // Everything is written aside first and then renamed, the shared module before
+  // the bundles that import it: stopping half way leaves a bundle that works.
+  const files = [[sharedFile, result.shared], [middlewareFile, result.middleware], [serverFile, result.server]]
+    .filter(([, code]) => code !== undefined);
+  for (const [file, code] of files) writeFileSync(`${file}.tmp`, code);
+  for (const [file] of files) renameSync(`${file}.tmp`, file);
+
+  for (const message of result.warnings) warn(message);
+  console.log(`Worker bundle: ${result.done.join(", ") || "nothing rewritten"}. ` +
+    `${Math.round((Date.now() - started) / 1000)} s, peak memory ${Math.round(process.resourceUsage().maxRSS / 1024)} MiB.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -356,6 +356,9 @@ importers:
       acorn:
         specifier: 8.19.0
         version: 8.19.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^9.39.5
         version: 9.39.5(jiti@2.7.0)

@@ -146,6 +146,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Cloudflare Workers:** the Worker fits under Cloudflare's 64 MiB upload limit again, whatever folder it is built in. 0.6.4 exceeded it from almost any folder, so it could not be uploaded. Build with `pnpm --filter web build:workers`, which now rewrites the bundle as its last step; no setting or feature changes. Docker is not affected.
 - **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.
 - A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
