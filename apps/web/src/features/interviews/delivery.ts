@@ -1,12 +1,13 @@
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
 import {
   candidates,
   db,
   emailOutbox,
+  interviewSyncs,
   interviews,
   jobs,
   organization,
@@ -21,6 +22,7 @@ import { decide } from "@/features/comms/decide";
 import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import {
   calendarCapabilities,
+  calendarTarget,
   cancelCalendarEvent,
   upsertCalendarEvent,
 } from "@/lib/calendar/port";
@@ -29,6 +31,7 @@ import {
   syncInterviewToJitsi,
 } from "@/lib/jitsi/sync";
 import { getWorkspaceJitsiConfig } from "@/lib/jitsi/config";
+import { calendarWriter, outlookIsWriter } from "@/lib/calendar/writer";
 import { trackInterviewSync } from "@/lib/interviews/sync-ledger";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookConfig } from "@/lib/outlook/config";
@@ -405,7 +408,8 @@ type Connections = {
   jitsi: boolean;
 };
 
-async function loadConnections(workspaceId: string): Promise<Connections> {
+/** Meet comes with a Google event, so only where Google holds this one. */
+async function loadConnections(workspaceId: string, row: Interview): Promise<Connections> {
   const [zoom, teams, calendar, jitsi] = await Promise.all([
     getZoomToken(workspaceId),
     getWorkspaceOutlookConfig(workspaceId),
@@ -415,7 +419,7 @@ async function loadConnections(workspaceId: string): Promise<Connections> {
   return {
     zoom: Boolean(zoom),
     teams: Boolean(teams),
-    google: calendar.write === "google_calendar",
+    google: calendar.write === "google_calendar" || Boolean(row.gcalEventId),
     jitsi: Boolean(jitsi),
   };
 }
@@ -499,7 +503,7 @@ async function syncMeeting(
     !change.location;
   if (alreadyHasLink) return "kept";
 
-  const connections = await loadConnections(shared.workspaceId);
+  const connections = await loadConnections(shared.workspaceId, row);
   const choice = chooseVideoProvider({
     requested: input.meetingProvider ?? "auto",
     hasExplicitLink,
@@ -510,7 +514,10 @@ async function syncMeeting(
   else if (choice.missing === "zoom") shared.warnings.push(shared.t("zoomNotConnected"));
   else if (choice.missing === "teams") shared.warnings.push(shared.t("teamsNotConnected"));
   else if (choice.missing === "jitsi") shared.warnings.push(shared.t("jitsiNotConnected"));
-  else if (choice.missing === "google_meet") shared.warnings.push(shared.t("gcalNotConnected"));
+  else if (choice.missing === "google_meet") {
+    const { google } = await calendarWriter(shared.workspaceId);
+    shared.warnings.push(shared.t(google ? "meetNeedsGoogleCalendar" : "gcalNotConnected"));
+  }
 
   if (choice.source === "zoom") await createZoom(shared, row, summary);
   else if (choice.source === "teams") await createTeams(shared, row, summary);
@@ -522,14 +529,27 @@ async function getTranslationsLabels() {
   return getTranslations("labels.interviews");
 }
 
+const CALENDAR_WARNINGS = {
+  google_calendar: {
+    needs_reconnect: "gcalNeedsReconnect",
+    not_connected: "gcalNotConnected",
+    failed: "gcalUpdateFailed",
+  },
+  outlook_calendar: {
+    needs_reconnect: "outlookNeedsReconnect",
+    not_connected: "outlookNotConnected",
+    failed: "outlookUpdateFailed",
+  },
+} as const;
+
 /**
- * The Google Calendar event: the interviewers' calendar entry. It exists
- * whenever Google is connected, whichever tool hosts the video, with the join
- * link as its location; Meet is only requested when Google hosts the call.
- * Nothing is attempted without a connection, so a workspace without Google
- * gets no permanently failing sync rows.
+ * The calendar event: the interviewers' calendar entry, in the one calendar the
+ * workspace writes to (or where the event already is). Whichever tool hosts the
+ * video, the join link is its location; Meet is only requested when Google hosts
+ * the call. Nothing is attempted without a connection, so a workspace without
+ * one gets no permanently failing sync rows.
  */
-async function syncGoogleEvent(
+async function syncCalendarEvent(
   shared: SyncShared,
   input: DeliveryInput,
   row: Interview,
@@ -540,102 +560,104 @@ async function syncGoogleEvent(
   const { previous, change } = input;
   // Without a connection there is nothing to write. The provider choice
   // already warned when Google Meet was asked for explicitly.
-  if (!(await calendarCapabilities(shared.workspaceId)).write) return;
+  const target = await calendarTarget(shared.workspaceId, {
+    gcalEventId: row.gcalEventId ?? previous?.gcalEventId ?? null,
+    outlookEventId: row.outlookEventId ?? previous?.outlookEventId ?? null,
+  });
+  if (!target) return;
+  const { provider, ref } = target;
   const tl = await getTranslationsLabels();
   const summary = row.title ?? interviewTypeTitle(tl, row.type);
   const location = row.meetLink ?? row.location ?? undefined;
-  const common = {
-    workspaceId: shared.workspaceId,
-    interviewId: row.id,
-    provider: "google_calendar" as const,
-    strict: shared.strict,
-    database: shared.database,
-  };
-
-  const eventId = row.gcalEventId ?? previous?.gcalEventId ?? null;
-  const wantsMeet = row.mode === "video" && source === "google_meet";
-
-  if (eventId) {
-    const needsUpdate =
-      touchesCalendarEvent(change) || input.action === "scheduled" || wantsMeet;
-    if (!needsUpdate) return;
-    const { ok } = await trackInterviewSync({
-      ...common,
-      operation: "upsert",
-      run: () =>
-        upsertCalendarEvent({
-          workspaceId: shared.workspaceId,
-          interviewId: row.id,
-          ref: { provider: "google_calendar", eventId },
-          title: summary,
-          description: row.candidateMessage ?? "",
-          start: row.scheduledAt,
-          durationMins: row.durationMins,
-          attendees,
-          location,
-          timeZone,
-          // Phone to video on Google: the existing event gets its Meet link.
-          conference: wantsMeet && !row.meetLink ? "google_meet" : "none",
-        }),
-      isSuccess: (r) => r.ok,
-    });
-    if (!ok) shared.warnings.push(shared.t("gcalUpdateFailed"));
-    return;
-  }
+  const wantsMeet = provider === "google_calendar" && row.mode === "video" && source === "google_meet";
+  if (ref && !(touchesCalendarEvent(change) || input.action === "scheduled" || wantsMeet)) return;
 
   const result = await trackInterviewSync({
-    ...common,
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider,
+    strict: shared.strict,
+    database: shared.database,
     operation: "upsert",
     run: () =>
       upsertCalendarEvent({
         workspaceId: shared.workspaceId,
         interviewId: row.id,
+        provider,
+        ref: ref ?? undefined,
         title: summary,
-        description: row.candidateMessage ?? undefined,
+        // An empty message clears what an existing event said.
+        description: row.candidateMessage ?? (ref ? "" : undefined),
         start: row.scheduledAt,
         durationMins: row.durationMins,
         attendees,
         location,
-        conference: wantsMeet ? "google_meet" : "none",
+        // Phone to video on Google: the existing event gets its Meet link.
+        conference: wantsMeet && !(ref && row.meetLink) ? "google_meet" : "none",
         timeZone,
       }),
     isSuccess: (r) => r.ok,
-    resourceId: (r) => (r.ok ? r.ref.eventId : undefined),
+    resourceId: (r) => (r.ok ? r.ref.eventId || undefined : undefined),
     resourceUrl: (r) => (r.ok ? r.joinUrl : undefined),
   });
   if (!result.ok) {
+    const warnings = CALENDAR_WARNINGS[provider];
     shared.warnings.push(
-      result.reason === "needs_reconnect"
-        ? shared.t("gcalNeedsReconnect")
-        : result.reason === "not_connected"
-          ? shared.t("gcalNotConnected")
-          : shared.t("gcalUpdateFailed"),
+      shared.t(
+        !ref && (result.reason === "needs_reconnect" || result.reason === "not_connected")
+          ? warnings[result.reason]
+          : warnings.failed,
+      ),
     );
   }
 }
 
-async function cancelGoogleEvent(
-  shared: SyncShared,
-  row: Interview,
-): Promise<void> {
-  const eventId = row.gcalEventId;
-  if (!eventId) return;
-  const { ok } = await trackInterviewSync({
-    workspaceId: shared.workspaceId,
-    interviewId: row.id,
-    provider: "google_calendar",
-    operation: "cancel",
-    run: () =>
-      cancelCalendarEvent({
-        workspaceId: shared.workspaceId,
-        interviewId: row.id,
-        ref: { provider: "google_calendar", eventId },
-      }),
-    isSuccess: (r) => r.ok,
-    strict: shared.strict,
-    database: shared.database,
-  });
-  if (!ok) shared.warnings.push(shared.t("gcalUpdateFailed"));
+async function cancelCalendarEvents(shared: SyncShared, row: Interview): Promise<void> {
+  const events = [
+    { provider: "google_calendar" as const, eventId: row.gcalEventId },
+    { provider: "outlook_calendar" as const, eventId: row.outlookEventId },
+  ].filter((event) => event.eventId);
+  // No stored id is not proof of no event: a create may be in flight, or its
+  // answer may have been lost.
+  if (events.length === 0 && (await outlookMayHold(shared, row.id))) {
+    events.push({ provider: "outlook_calendar", eventId: "" });
+  }
+  for (const { provider, eventId } of events) {
+    const { ok } = await trackInterviewSync({
+      workspaceId: shared.workspaceId,
+      interviewId: row.id,
+      provider,
+      operation: "cancel",
+      run: () =>
+        cancelCalendarEvent({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          ref: { provider, eventId: eventId ?? "" },
+        }),
+      isSuccess: (r) => r.ok,
+      strict: shared.strict,
+      database: shared.database,
+    });
+    if (!ok) shared.warnings.push(shared.t(CALENDAR_WARNINGS[provider].failed));
+  }
+}
+
+async function outlookMayHold(shared: SyncShared, interviewId: string): Promise<boolean> {
+  if (await outlookIsWriter(shared.workspaceId)) return true;
+  // Tried while Outlook was the writer, whatever the choice is now.
+  const [row] = await shared.database
+    .select({ id: interviewSyncs.id })
+    .from(interviewSyncs)
+    .where(
+      and(
+        eq(interviewSyncs.workspaceId, shared.workspaceId),
+        eq(interviewSyncs.interviewId, interviewId),
+        eq(interviewSyncs.provider, "outlook_calendar"),
+        ne(interviewSyncs.status, "canceled"),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 /**
@@ -801,7 +823,7 @@ export function candidateEmailKind(
 
 /**
  * Everything that happens after an interview change is saved: the video
- * meeting, the Google event, the candidate's email and the interviewers'
+ * meeting, the calendar event, the candidate's email and the interviewers'
  * emails. The row is already committed, so a provider failure becomes a
  * warning (and a retryable ledger row), never a rolled-back interview.
  */
@@ -863,7 +885,7 @@ export async function runInterviewEffects(
   try {
     if (input.action === "canceled") {
       await cancelProviderMeetings(shared, input.previous ?? input.interview);
-      await cancelGoogleEvent(shared, input.previous ?? input.interview);
+      await cancelCalendarEvents(shared, input.previous ?? input.interview);
       await syncCalBooking(shared, input, input.interview);
     } else {
       // A booking from Cal.com keeps its own conferencing: Harly creates no meeting.
@@ -876,7 +898,7 @@ export async function runInterviewEffects(
         input.externalBooking || namesHidden ? null : context.candidateEmail,
         ...people.map((person) => person.email),
       ].filter((email): email is string => Boolean(email));
-      await syncGoogleEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
+      await syncCalendarEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
       await syncCalBooking(shared, input, row);
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       if (

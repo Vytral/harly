@@ -18,7 +18,7 @@ import type {
   CandidateEmailSettings,
   StageEmailOverrides,
 } from "./email-rules-shared";
-import type { StageEmailSetting } from "./policy";
+import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "./policy";
 
 /**
  * Stored stage-email rules and sender, as written in the database. Callers
@@ -164,7 +164,10 @@ export async function listStageEmailOverrides(
   };
 }
 
-/** `false` when somebody else changed the job's rule meanwhile. */
+/**
+ * `false` when somebody else changed the job's rule meanwhile, or the workspace
+ * now never sends and the rule asked for is looser than that.
+ */
 export async function setJobStageEmailRule(input: {
   workspaceId: string;
   jobId: string;
@@ -172,6 +175,10 @@ export async function setJobStageEmailRule(input: {
   to: StageEmailSetting | null;
 }): Promise<boolean> {
   const inJob = and(eq(jobs.workspaceId, input.workspaceId), eq(jobs.id, input.jobId), isNull(jobs.deletedAt));
+  if (input.from !== input.to) {
+    const { policy } = await getCandidateEmailSettings(input.workspaceId);
+    if (!isRuleInEffect(input.to, neverSendsAbove("job", { workspace: policy }))) return false;
+  }
   const updated = await db
     .update(jobs)
     .set({ stageEmailMode: input.to })

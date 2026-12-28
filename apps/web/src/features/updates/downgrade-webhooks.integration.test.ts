@@ -53,4 +53,31 @@ describe.skipIf(!runPipelineIntegration)("going back to 0.6 with webhooks in use
     await restoreDowngrade(sql);
     expect(await state()).toEqual({ paused: [true, "c"], rotating: [true, "new"], rotated: [true, "new"] });
   });
+
+  it("turns stage email off where a workspace or job never sends, whatever is set below", async () => {
+    const sql = client.sql;
+    for (const [id, policy] of [["never-ws", "never"], ["auto-ws", "automatic"]] as const) {
+      await sql`insert into organization (id, name, slug, created_at) values (${id}, ${id}, ${id}, now())`;
+      await sql`insert into workspace_settings (organization_id, stage_email_policy) values (${id}, ${policy})`;
+      await sql`insert into "user" (id, name, email, created_at, updated_at)
+        values (${id}, ${id}, ${`${id}@example.test`}, now(), now())`;
+      for (const job of ["plain", "quiet"]) {
+        const jobId = randomUUID();
+        await sql`insert into jobs (id, workspace_id, title, slug, employment_type, workplace_type, description, created_by_id, stage_email_mode)
+          values (${jobId}, ${id}, ${job}, ${job}, 'full_time', 'remote', 'Synthetic', ${id}, ${job === "quiet" ? "never" : null})`;
+        await sql`insert into job_stages (workspace_id, job_id, name, "order", email_mode)
+          values (${id}, ${jobId}, ${`${id} ${job}`}, 1, 'automatic')`;
+      }
+    }
+
+    await prepareDowngrade(sql);
+    const stages = await sql`select name, coalesce((email_config->>'candidateUpdatesEnabled')::boolean, true) as sends from job_stages`;
+    expect(Object.fromEntries(stages.map((row) => [row.name as string, row.sends]))).toEqual({
+      "never-ws plain": false,
+      "never-ws quiet": false,
+      "auto-ws plain": true,
+      "auto-ws quiet": false,
+    });
+    await restoreDowngrade(sql);
+  });
 });

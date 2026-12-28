@@ -670,6 +670,7 @@ describe.skipIf(!runPipelineIntegration)("candidate email choice over REST and M
           body: { rule },
         });
       expect((await get()).body.data.effective).toEqual({ mode: "never", source: "workspace" });
+      await setMode("legacy");
 
       await call(jobPolicyRoute.PATCH, {
         path: `/api/v1/jobs/${app.jobId}/email-policy`,
