@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
+- **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
 - **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
 - The trash shows the permanent deletions that have not finished and why, with **Try again**.
 - **Job alerts.** People can leave their email on the career page, with the departments and locations they want, and get a weekly email when new roles match. They confirm the address first, and can change or stop the alerts from any email with one click. Nobody becomes a candidate by subscribing. The switch is under Settings → Hiring: off in existing workspaces, on in new ones, and the form appears only once email is configured. It uses the `candidate-care` job.
@@ -109,6 +111,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Events skipped because automations were paused or had not started listening are recorded with their reason.
 - After upgrading, emails queued by earlier versions are linked to their candidates in the background, for the new log. It needs the scheduler and takes about 100 minutes for a million emails. Emails that name only an address are not linked.
 - People left out of a bulk email from the composer appear as cancelled in the delivery log.
 - With review without names on, notices about moves into a stage that names team members do not say who the candidate is.
@@ -199,6 +202,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
 - **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.

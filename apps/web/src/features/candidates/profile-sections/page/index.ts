@@ -8,6 +8,7 @@ import { followUpsSection } from "./follow-ups";
 import { referSection } from "./refer";
 import { summarySection } from "./summary";
 import { tagsSection } from "./tags";
+import { whyAutomationSection } from "./why-automation";
 
 export type { CandidatePageContext, CandidatePageRegion } from "./types";
 
@@ -30,6 +31,7 @@ export const candidateProfilePageSections = [
   summarySection,
   followUpsSection,
   availabilitySection,
+  whyAutomationSection,
   activityRailSection,
   accessExportSection,
 ];
