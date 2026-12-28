@@ -96,7 +96,8 @@
     "application": "Revisar sua candidatura",
     "profile": "Completar seu perfil",
     "jobs": "Ver outras vagas",
-    "withdraw": "Retirar esta candidatura"
+    "withdraw": "Retirar esta candidatura",
+    "replyWithin": "A {company} costuma responder em até {days, plural, one {# dia} other {# dias}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} se candidatou para {job}",

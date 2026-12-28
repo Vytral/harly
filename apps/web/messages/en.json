@@ -19699,7 +19699,8 @@
           "invalidAnswer": "One of the self-identification answers is not a valid option."
         },
         "jobClosed": "This job no longer accepts applications, so nothing was sent.",
-        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off."
+        "formChanged": "The form changed while this page was open, so nothing was sent. Reload the page: what you typed is kept on this device unless you turned that off.",
+        "replyWithin": "{company} usually replies within {days, plural, one {# day} other {# days}}."
       },
       "validation": {
         "urlInvalid": "Enter a valid URL.",

@@ -19699,7 +19699,8 @@
           "invalidAnswer": "Eine der Antworten zur Selbstauskunft ist keine gültige Option."
         },
         "jobClosed": "Für diese Stelle werden keine Bewerbungen mehr angenommen, deshalb wurde nichts gesendet.",
-        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast."
+        "formChanged": "Das Formular wurde geändert, während die Seite offen war, deshalb wurde nichts gesendet. Lade die Seite neu: Deine Eingaben bleiben auf diesem Gerät, sofern du das nicht abgeschaltet hast.",
+        "replyWithin": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}."
       },
       "validation": {
         "urlInvalid": "Gib eine gültige URL ein.",

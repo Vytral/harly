@@ -96,7 +96,8 @@
     "application": "Review your application",
     "profile": "Complete your profile",
     "jobs": "See other open roles",
-    "withdraw": "Withdraw this application"
+    "withdraw": "Withdraw this application",
+    "replyWithin": "{company} usually replies within {days, plural, one {# day} other {# days}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} applied for {job}",

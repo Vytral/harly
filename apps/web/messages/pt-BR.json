@@ -19699,7 +19699,8 @@
           "invalidAnswer": "Uma das respostas de autodeclaração não é uma opção válida."
         },
         "jobClosed": "Esta vaga não aceita mais candidaturas, então nada foi enviado.",
-        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado."
+        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado.",
+        "replyWithin": "A {company} costuma responder em até {days, plural, one {# dia} other {# dias}}."
       },
       "validation": {
         "urlInvalid": "Informe uma URL válida.",

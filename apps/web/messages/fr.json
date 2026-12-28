@@ -19699,7 +19699,8 @@
           "invalidAnswer": "L’une des réponses d’auto-identification n’est pas une option valide."
         },
         "jobClosed": "Cette offre n’accepte plus de candidatures : rien n’a été envoyé.",
-        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé."
+        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé.",
+        "replyWithin": "{company} répond généralement sous {days, plural, one {# jour} other {# jours}}."
       },
       "validation": {
         "urlInvalid": "Saisissez une URL valide.",

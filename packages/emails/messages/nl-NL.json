@@ -96,7 +96,8 @@
     "application": "Je sollicitatie bekijken",
     "profile": "Je profiel aanvullen",
     "jobs": "Andere vacatures bekijken",
-    "withdraw": "Deze sollicitatie intrekken"
+    "withdraw": "Deze sollicitatie intrekken",
+    "replyWithin": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} heeft gesolliciteerd naar {job}",

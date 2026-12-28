@@ -1,6 +1,8 @@
 import { createElement } from "react";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { applications, db } from "@harly/db";
 import { resolveEmailLocale } from "@harly/config/email-locale";
 import {
   ApplicationReceivedCandidate,
@@ -9,6 +11,7 @@ import {
 
 import { firstEntryUrl } from "@/features/candidate-links/first-entry";
 import { withdrawLinkUrl } from "@/features/candidate-links/withdraw-link";
+import { promisedResponseDays } from "@/features/applications/response-promise";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 import { getPublicBoardLinks } from "@/lib/public-urls";
 
@@ -20,6 +23,16 @@ import {
   recordOutboundConversation,
 } from "./shared";
 import { defineOutboxKind } from "./define";
+
+async function responseDaysOf(workspaceId: string, applicationId: string | undefined) {
+  if (!applicationId) return null;
+  const [application] = await db
+    .select({ jobId: applications.jobId })
+    .from(applications)
+    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
+    .limit(1);
+  return application ? promisedResponseDays(workspaceId, application.jobId) : null;
+}
 
 export default defineOutboxKind({
   kind: "application.received.candidate",
@@ -77,6 +90,7 @@ export default defineOutboxKind({
       applicationId: payload.applicationId ?? null,
       email: payload.candidateEmail,
     });
+    const responseDays = await responseDaysOf(row.workspaceId, payload.applicationId);
     const candidateSubject = applicationReceivedCandidateSubject({
       jobTitle: payload.jobTitle ?? "",
       companyName: payload.workspaceName ?? "",
@@ -99,6 +113,7 @@ export default defineOutboxKind({
         profileUrl,
         signsIn: Boolean(entryUrl),
         withdrawUrl: withdrawUrl ?? undefined,
+        responseDays: responseDays ?? undefined,
       }),
       ...(await candidateOptions({
         email: payload.candidateEmail,

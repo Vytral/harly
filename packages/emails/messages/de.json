@@ -96,7 +96,8 @@
     "application": "Bewerbung ansehen",
     "profile": "Profil vervollständigen",
     "jobs": "Weitere offene Stellen ansehen",
-    "withdraw": "Diese Bewerbung zurückziehen"
+    "withdraw": "Diese Bewerbung zurückziehen",
+    "replyWithin": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} hat sich für {job} beworben",
