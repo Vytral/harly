@@ -15,6 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Automations over the API and MCP.** API keys can list and read automations, compare versions, export and import them, read runs and their steps, retry, cancel and acknowledge runs, test one without doing anything, ask why it did not run and change who it runs as. MCP gains the same tools. Creating, editing and deleting over the API stay withdrawn.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
 - **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
 - Compare two versions of an automation, or the draft with what is published, step by step.
@@ -120,6 +121,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- `GET /api/v1/automations` and its sub-paths answer again instead of `410 Gone`, for secret keys with `automations:read` or `automations:write` whose creator may manage automations. A key created with those scopes before now can use them.
 - **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
 - **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
 - The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.

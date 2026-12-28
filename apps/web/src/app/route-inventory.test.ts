@@ -100,9 +100,21 @@ const INVENTORY = {
     api/v1/applications/bulk
     api/v1/automations
     api/v1/automations/[id]
+    api/v1/automations/[id]/dry-run
+    api/v1/automations/[id]/duplicate
+    api/v1/automations/[id]/export
+    api/v1/automations/[id]/owner
     api/v1/automations/[id]/runs
+    api/v1/automations/[id]/runs/[runId]
     api/v1/automations/[id]/runs/[runId]/cancel
     api/v1/automations/[id]/runs/[runId]/retry
+    api/v1/automations/[id]/versions
+    api/v1/automations/[id]/versions/compare
+    api/v1/automations/[id]/why-not
+    api/v1/automations/import
+    api/v1/automations/runs
+    api/v1/automations/runs/acknowledge
+    api/v1/automations/runs/retry
     api/v1/candidate-requests
     api/v1/candidate-requests/[id]/decision
     api/v1/candidates

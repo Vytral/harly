@@ -56,7 +56,7 @@ workspace.
 | Stages | List, create, update, reorder, archive, delete pipeline stages | `stages:read`, `stages:write` |
 | Webhooks | CRUD endpoints, view deliveries, replay | `webhooks:read`, `webhooks:write` |
 | API keys | List, create, rotate, delete | `api_keys:read`, `api_keys:write` |
-| Automations | Withdrawn (HTTP 410) | Dashboard only until automations v2 |
+| Automations | List, read, versions, compare, export, import as draft, duplicate, change who it runs as, runs, retry, cancel, acknowledge, dry run, why it did not run. No create, edit, publish, pause or delete | `automations:read`, `automations:write` |
 
 Interviews carry two text fields: `notes` are internal and never sent to the
 candidate, and `candidateMessage` is shown in the invitation email and the
@@ -72,9 +72,8 @@ and needs the `interviews:feedback` permission.
 
 The legacy `webhooks:manage` scope is still accepted on existing keys and covers
 every webhook operation. `GET /api/v1/me` needs no scope and introspects the
-presented key. Every `/automations` path returns `410 Gone`, even when
-Automations is enabled in the dashboard; use the dashboard or see
-[Automations](/developers/automations).
+presented key. `POST /api/v1/automations` and `PATCH`/`DELETE` on one automation
+return `410 Gone`: see [Automations over the API](/developers/automations#over-the-api).
 
 ## Mutation examples
 

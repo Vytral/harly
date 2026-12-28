@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DELETE, GET, PATCH } from "./route";
+import { DELETE, PATCH } from "./route";
 
 describe("/api/v1/automations/:id", () => {
-  it("returns gone for every operation while the public automations API is withdrawn", async () => {
-    for (const handler of [GET, PATCH, DELETE]) {
+  it("keeps editing and deleting out of the public API", async () => {
+    for (const handler of [PATCH, DELETE]) {
       const response = await handler(new Request("https://harly.dev"), undefined);
       expect(response.status).toBe(410);
       const body = await response.json();

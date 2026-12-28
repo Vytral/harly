@@ -13,6 +13,7 @@ import { activityEventsContracts } from "./activity-events";
 import { poolEntriesContracts } from "./pool-entries";
 import { meContracts } from "./me";
 import { membersContracts } from "./members";
+import { automationsContracts } from "./automations";
 import { hiringTeamContracts } from "./hiring-team";
 import { rejectionReasonsContracts } from "./rejection-reasons";
 import { candidateEmailContracts } from "./candidate-email";
@@ -35,6 +36,7 @@ export const apiContracts: RouteDefinition[] = [
   ...poolEntriesContracts,
   ...meContracts,
   ...membersContracts,
+  ...automationsContracts,
   ...hiringTeamContracts,
   ...rejectionReasonsContracts,
   ...candidateEmailContracts,
