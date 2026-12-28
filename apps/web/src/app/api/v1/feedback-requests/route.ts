@@ -26,7 +26,7 @@ export const GET = withApi(
       { cursor: q.cursor, limit },
     );
     // Cancelling is offered on screen only.
-    const items = page.rows.map(({ canCancel: _, ...row }) => row);
+    const items = page.rows.map((row) => ({ ...row, canCancel: undefined }));
     return apiOk(items, {
       pagination: { hasMore: page.nextCursor !== null, limit, nextCursor: page.nextCursor },
     });

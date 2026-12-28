@@ -131,7 +131,7 @@ describe.skipIf(!runPipelineIntegration)("recruiter lists over the API", () => {
     foreignKey = await mint(other.workspaceId, other.userId, ALL);
 
     zoe = await fx.addApplication({ stageId: fx.stages.applied!.id });
-    await db.update(candidates).set({ lastName: "Aardvark" }).where(eq(candidates.id, zoe.candidateId));
+    await db.update(candidates).set({ lastName: "000000" }).where(eq(candidates.id, zoe.candidateId));
     await db.update(applications).set({ ownerId: fx.userId }).where(eq(applications.id, zoe.applicationId));
     await db.insert(candidateTags).values({ workspaceId: fx.workspaceId, candidateId: zoe.candidateId, label: "Priority" });
     await db.insert(candidateNotes).values({
@@ -203,6 +203,10 @@ describe.skipIf(!runPipelineIntegration)("recruiter lists over the API", () => {
       expect((await call(candidatesRoute.GET, thinKey, `/candidates${query}`)).status, query).toBe(403);
     }
     expect((await call(candidatesRoute.GET, thinKey, "/candidates?skill=go&sort=name")).status).toBe(200);
+    // Follow-ups are tasks: reading applications is not enough to ask about them.
+    const reads = await mint(fx.workspaceId, fx.userId, ["candidates:read", "applications:read"]);
+    expect((await call(candidatesRoute.GET, reads, "/candidates?followUp=due")).status).toBe(403);
+    expect((await call(candidatesRoute.GET, reads, "/candidates?owner=me")).status).toBe(200);
   });
 
   it("sorts on request, page by page", async () => {
