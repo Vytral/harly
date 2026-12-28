@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { NavCount } from "@/components/dashboard/NavCount";
 import { isNavActive, type NavItem } from "@/components/dashboard/nav-items";
+import { useOverflowFade } from "@/components/dashboard/use-overflow-fade";
 
 /**
  * Secondary navigation under the header pills: the section's name on the left
@@ -32,6 +35,8 @@ export function SubNav({
   const t = useTranslations("shell.nav");
   const reduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
+  const row = useRef<HTMLElement>(null);
+  useOverflowFade(row, pathname);
   return (
     <div className="grid h-12 grid-cols-[minmax(0,1fr)] items-center px-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4 md:px-5">
       <p className="hidden min-w-0 items-center gap-2 truncate text-[15px] font-semibold tracking-[-0.01em] text-near-ink md:flex">
@@ -41,8 +46,10 @@ export function SubNav({
         {label}
       </p>
     <nav
+      ref={row}
       aria-label={t("sections", { label })}
-      className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto"
+      // The padding is room for the focus ring, which a scrolling box clips.
+      className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto p-1"
     >
       {/* One group per section so the pill never flies between sections. */}
       <LayoutGroup id={`subnav-${label}`}>
@@ -73,11 +80,7 @@ export function SubNav({
             ) : null}
             <Icon className="relative size-4 shrink-0" strokeWidth={1.8} />
             <span className="relative">{t(item.messageKey)}</span>
-            {count > 0 ? (
-              <span className="font-chrome relative rounded-full bg-chartreuse-signal px-1.5 text-[11px] leading-[17px] text-chartreuse-ink">
-                {count > 99 ? "99+" : count}
-              </span>
-            ) : null}
+            <NavCount count={count} />
           </Link>
         );
       })}

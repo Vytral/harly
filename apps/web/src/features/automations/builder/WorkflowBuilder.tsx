@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import type { Route } from "next";
+
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -33,7 +36,6 @@ import {
 
 import {
   createWorkflowAction,
-  dryRunWorkflowAction,
   getWorkflowAction,
   getWorkflowMetricsAction,
   listWorkflowVersionsAction,
@@ -910,6 +912,13 @@ export function WorkflowBuilder({
                         {t("turnBackOn")}
                       </DropdownMenuItem>
                     ) : null}
+                    {draft.id ? (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/automations/why?workflow=${draft.id}` as Route}>
+                          {t("whyNot")}
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : null}
                     {!draft.id && !hasUnpublishedChanges ? (
                       <DropdownMenuItem disabled>
                         {t("saveToPublish")}
@@ -1021,6 +1030,7 @@ export function WorkflowBuilder({
               graph={editorState.graph}
               candidates={builderData.candidates}
               webhookEndpoints={builderData.webhookEndpoints}
+              hasPublished={status !== "draft"}
               onScenarioChange={setSampleScenario}
             />
           </BuilderCanvas>
@@ -1475,7 +1485,9 @@ function TestView({
   candidates,
   webhookEndpoints,
   onScenarioChange,
+  hasPublished,
 }: {
+  hasPublished: boolean;
   draft: WorkflowDraft;
   graph: WorkflowGraphV2;
   candidates: Array<{ id: string; name: string; email: string }>;
@@ -1506,7 +1518,7 @@ function TestView({
         workflowId={draft.id}
         webhookEndpoints={webhookEndpoints}
         preview={previewWorkflowPayloadAction}
-        run={dryRunWorkflowAction}
+        hasPublished={hasPublished}
         onScenarioChange={onScenarioChange}
       />
     </div>

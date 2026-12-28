@@ -27,6 +27,7 @@ import {
   type CareerTemplate,
   type PresetCopy,
 } from "@/features/career-page/config";
+import type { JobAlertFormProps } from "@/features/job-alerts/JobAlertForm";
 import type { Locale } from "@/i18n/config";
 import { CareerPreviewLocale } from "@/features/career-page/CareerPreviewLocale";
 import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
@@ -74,6 +75,7 @@ export function CareerPageBuilder({
   previewMessages,
   jobs,
   availableLegalPages = [],
+  jobAlerts = null,
 }: {
   /** The draft when there is one, else the live page. */
   initialConfig: CareerPageConfig;
@@ -91,6 +93,8 @@ export function CareerPageBuilder({
   previewMessages: Record<Locale, CareerPreviewMessages>;
   jobs: Job[];
   availableLegalPages?: string[];
+  /** The inert job alert form, when the board offers one. */
+  jobAlerts?: JobAlertFormProps | null;
 }) {
   const router = useRouter();
   const t = useTranslations("features.careerPage.careerPageBuilder");
@@ -470,6 +474,7 @@ export function CareerPageBuilder({
                     workspace={workspace}
                     jobs={jobs}
                     boardRoot={boardBase}
+                    jobAlerts={jobAlerts}
                   />
                 </CareerPreviewLocale>
               </PreviewFrame>

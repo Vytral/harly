@@ -259,7 +259,7 @@ const CookiePanel = (props: CookiePanelProps) => {
       aria-label={t("dialogLabel")}
       aria-hidden={visible ? undefined : true}
       className={cn(
-        "fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6",
+        "fixed inset-x-4 bottom-[calc(1rem+var(--tabbar-offset,0px))] sm:inset-x-auto sm:right-6 sm:bottom-[calc(1.5rem+var(--tabbar-offset,0px))]",
         "z-50 sm:w-[380px]",
         !visible && "pointer-events-none",
         careerMode,

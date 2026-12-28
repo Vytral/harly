@@ -23,6 +23,21 @@ export const CAL_WEBHOOK_TRIGGERS = [
   "BOOKING_CANCELLED",
 ] as const;
 
+/** A provider that never answers must not hold whoever waits. */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+class CalApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** The answer was Cal.com's own error envelope, not some other page. */
+    readonly fromCal: boolean,
+  ) {
+    super(message);
+    this.name = "CalApiError";
+  }
+}
+
 type CalRequest = {
   config: WorkspaceCalConfig;
   path: string;
@@ -48,6 +63,7 @@ async function calFetch<T>({
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   const json = (await response.json().catch(() => null)) as {
@@ -59,7 +75,7 @@ async function calFetch<T>({
   if (!response.ok || json?.status === "error") {
     const message =
       json?.error?.message ?? `Cal.com API error (${response.status}).`;
-    throw new Error(message);
+    throw new CalApiError(message, response.status, json?.status === "error");
   }
 
   return (json?.data ?? json) as T;
@@ -272,9 +288,24 @@ export async function cancelCalBooking(
         apiVersion: BOOKINGS_API_VERSION,
       });
       return current.status.toLowerCase() === "cancelled";
-    } catch {
-      return false;
+    } catch (error) {
+      return isMissingBooking(config, error);
     }
+  }
+}
+
+/**
+ * Cal.com says it has no such booking: there is nothing left to cancel. A 404
+ * from a wrong address or a proxy is not that, so the same connection must
+ * still answer for its own account.
+ */
+async function isMissingBooking(config: WorkspaceCalConfig, error: unknown): Promise<boolean> {
+  if (!(error instanceof CalApiError && error.fromCal && [404, 410].includes(error.status))) return false;
+  try {
+    await calFetch({ config, path: "/me", apiVersion: ME_API_VERSION });
+    return true;
+  } catch {
+    return false;
   }
 }
 

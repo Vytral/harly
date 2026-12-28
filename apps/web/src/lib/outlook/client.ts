@@ -7,6 +7,8 @@ import { eq } from "drizzle-orm";
 import { sealOutlookAccessToken } from "./token-envelope";
 
 const GRAPH_API = "https://graph.microsoft.com/v1.0";
+/** A provider that never answers must not hold whoever waits. */
+const REQUEST_TIMEOUT_MS = 10_000;
 
 type OutlookCalendar = {
   id: string;
@@ -41,6 +43,7 @@ export async function outlookFetch<T>(
   init?: RequestInit,
 ): Promise<T> {
   const res = await fetch(`${GRAPH_API}${path}`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -255,6 +258,7 @@ export async function deleteEvent(
 ): Promise<void> {
   const res = await fetch(`${GRAPH_API}/me/events/${eventId}`, {
     method: "DELETE",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
@@ -330,7 +334,7 @@ export async function createTeamsMeeting(
   });
 }
 
-/** Delete a Teams online meeting. */
+/** Delete a Teams online meeting. One already gone counts as deleted. */
 export async function deleteTeamsMeeting(
   accessToken: string,
   meetingId: string,
@@ -340,10 +344,11 @@ export async function deleteTeamsMeeting(
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
   );
 
-  if (!res.ok && res.status !== 204) {
+  if (!res.ok && res.status !== 404 && res.status !== 410) {
     const body = await res.text();
     throw new Error(`Microsoft Graph API ${res.status}: ${body}`);
   }

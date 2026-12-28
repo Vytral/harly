@@ -34,7 +34,7 @@ type ResolvedStage = { stageId: string } | { error: string } | null;
  * job. Precedence: id, then kind, then (legacy) name. From here on only the
  * stage id and its stored kind decide behavior.
  */
-async function resolveStageId(
+export async function resolveStageId(
   workspaceId: string,
   applicationId: string,
   config: z.infer<typeof moveStageSchema>,

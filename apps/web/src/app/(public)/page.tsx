@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getCareerPageData } from "@/features/career-page/data";
+import { getJobAlertForm } from "@/features/job-alerts/form-data";
 import { PublicCareerPage } from "@/features/career-page/PublicCareerPage";
 import { getPublicWorkspaceSlug } from "@/lib/public-workspace";
 import { isPortalEnabled } from "@/lib/portal-auth";
@@ -63,6 +64,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     salaryPeriod: job.salaryPeriod,
   }));
 
+  const jobAlerts = await getJobAlertForm(data.workspace, data.jobs);
+
   // The public workspace's career site lives at the root: `/`, `/jobs/<slug>`
   // and `/apply/<slug>`. Its `/board/<slug>` URLs redirect here permanently;
   // other workspaces keep their board at `/board/<slug>`.
@@ -74,6 +77,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         config={data.config}
         boardRoot=""
         portalEnabled={portalEnabled}
+        jobAlerts={jobAlerts}
       />
       <DemoEntryButton />
     </>

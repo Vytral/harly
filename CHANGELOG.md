@@ -15,6 +15,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
+- **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
+- **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
+- The trash shows the permanent deletions that have not finished and why, with **Try again**.
+- **Job alerts.** People can leave their email on the career page, with the departments and locations they want, and get a weekly email when new roles match. They confirm the address first, and can change or stop the alerts from any email with one click. Nobody becomes a candidate by subscribing. The switch is under Settings → Hiring: off in existing workspaces, on in new ones, and the form appears only once email is configured. It uses the `candidate-care` job.
 - **A communication log on each candidate:** what was sent to them, what is waiting, and what was not sent and why, by email and in the portal, with who or what sent it. Also in the REST API and MCP, read only. The candidate's own download does not include it.
 - **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
 - A switch for the email that confirms an application, under Settings → Email. On, as before, unless you turn it off. The notice for a repeated application is still sent.
@@ -106,6 +111,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
+- The dashboard appears without waiting for counts and notifications, and they never hold up a page.
+- Events skipped because automations were paused or had not started listening are recorded with their reason.
 - After upgrading, emails queued by earlier versions are linked to their candidates in the background, for the new log. It needs the scheduler and takes about 100 minutes for a million emails. Emails that name only an address are not linked.
 - People left out of a bulk email from the composer appear as cancelled in the delivery log.
 - With review without names on, notices about moves into a stage that names team members do not say who the candidate is.
@@ -118,7 +126,6 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Each integration page has a single **Test** under its title. Test messages and emails are labelled as such and limited to five per ten minutes. The Microsoft Teams test no longer sends an email.
 - The "Candidate messages" setting also turns on requests about offers. It stays off in existing workspaces until you turn it on.
 - Extending an offer is refused if the application stops being active while the date is being moved.
-- The `retention-enforcement` job may take up to two minutes on large workspaces. If you call the scheduled jobs yourself, allow it that long.
 - With "Ask each time" or "Never send", moves through the API or MCP that do not ask for an email send none.
 - The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
 - "Today" on Home and in Tasks follows your own time zone.
@@ -150,7 +157,6 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Details read from a resume are shown to the candidate for review before they fill the form. When AI reads the resume, the form says so and offers to read it without AI.
 - If the job's questions or the privacy text change while somebody has the form open, it asks them to reload instead of accepting outdated answers.
 - Emails about an interview the candidate booked include a link to change or cancel it, and show the time in the zone the candidate last chose.
-- Automations no longer run for events from before they were published or resumed.
 - The scorecard shows its rating anchors only to members who can view jobs.
 - Batch and digest choices that members had already stored are now honoured. In workspaces created with hourly batches for new applications, that email now arrives in batches instead of at once. Queued team email is checked again before it is sent, and dropped for people who lost access or candidates who were erased.
 - An action on many people notifies the team once instead of once per person. Webhooks and automations still get every change. Bulk email leaves out anyone whose rejection has not reached them yet.
@@ -164,38 +170,23 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
+- Messages, save bars and bulk action bars no longer cover the navigation on phones.
+- **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
+- Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
+- Removing every guest of an interview clears the guest list in Google Calendar.
 - Outlook notification emails are sent to the connected account. They were addressed to a calendar id and never arrived, so workspaces that already have them set up start receiving them.
 - Cancelling "Assign to job" in the talent pool keeps the selection.
 - Role selectors on the members page have accessible names, and long lists fit narrow screens.
-- **Cloudflare Workers:** the Worker fits under Cloudflare's 64 MiB upload limit again, whatever folder it is built in. 0.6.4 exceeded it from almost any folder, so it could not be uploaded. Build with `pnpm --filter web build:workers`, which now rewrites the bundle as its last step; no setting or feature changes. Docker is not affected.
-- **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.
-- A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
 - Archiving a stage that holds a rejection not yet sent no longer counts as a move in the funnel and time in stage reports.
-- **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
-- **Data retention, permanent deletion and legal holds now cover the offer letters signed in Harly.** An unsigned letter, with a name and pay inside, stayed after anonymizing or deleting its candidate, and a hold on it did not stop anonymization. Candidates already anonymized are cleaned after the upgrade. Letters left by earlier deletions must be removed by hand; the [privacy guide](https://docs.harly.dev/security/privacy) has the query.
-- **A candidate's download and portal messages never take a team address, or one at your own mail domain, for theirs,** so mail between teammates cannot get out through them.
-- Data retention stays fast with many legal holds, and a run keeps within its time.
-- A voided DocuSeal request that no longer exists there is treated as closed instead of failing for ever.
-- **Resuming the automations of a workspace no longer runs everything that happened during the pause.** Every event was kept and ran at once, although the screen says otherwise. What had already started before the pause still goes on. Runs that an earlier version kept are cancelled on resuming.
 - The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
 - The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
 - Export shows how many people it takes when everyone who matches is selected.
 - The "Jobs to approve" count no longer includes offers, and Home loads faster in large workspaces.
-- Data retention keeps a signed document through every pass when its request was voided on 0.2.x, and archives the open DocuSeal requests of an anonymized candidate, offers included. A copy signed just before is saved. Requests for documents that 0.6.4 or earlier deleted must be archived by hand; the [privacy guide](https://docs.harly.dev/security/privacy) explains how to list them.
-- Anonymizing a candidate also clears copies that carry the id of a duplicate merged into them, for people already anonymized too.
-- Candidates under legal hold no longer stall retention for everyone else.
-- A candidate's download also counts mail from addresses used to sign offers and to download their data.
-- A newly sent AI chat message is no longer stored as removed.
 - Internal changes no longer reopen messaging in the portal on a closed application.
 - Booking an interview from a second open page at a different time now says that it was already booked.
-- **Cloudflare Workers:** Harly answers again. Since 0.6.0 the sign-in page, the dashboard, the career site and parts of the API failed with error 500, because the code that takes a photo from a resume loads an image library that Workers does not have. That one feature is not available on Workers and its setting says so. Docker is not affected.
 - Moving an interview no longer leaves a second Zoom meeting behind when Zoom made it but its answer was lost.
-- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail sent from or to an address known as the candidate's, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
-- AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
-- **Privacy: a failed AI call no longer writes candidate data to the server log.** The error held the whole request, which could include a candidate's resume, and sometimes the model's answer. Only the status and the provider's error codes are logged now. **Check your old logs:** [how to find and handle them](https://docs.harly.dev/self-hosting/operations#candidate-data-in-logs-from-0-6-4-and-earlier).
-- Database errors no longer write the values that were being saved to the server log.
-- The Cloudflare Worker build fits under the 64 MiB limit again.
 - Links into editors no longer download the editor before it is opened.
 - Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.
 - Editing an interview no longer turns observers into interviewers.
@@ -215,8 +206,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
-- Database errors no longer log the value that PostgreSQL quotes back.
-- More server errors are logged without the values they held. To check logs of 0.6.4 or earlier, do it before upgrading: the upgrade replaces the container and its log.
+- With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
+- Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
+- **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
 - Text that could repeat a private scoring criterion is withheld from emails, automations, exports and members without access to the job. Harly AI and MCP refuse to send it.
@@ -224,6 +216,45 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
 - Failed automation steps no longer store query values or email addresses in their error text.
+
+## [0.6.5] - 2026-12-28
+
+This patch protects signed documents and completes the anonymization of candidates by data retention. It also keeps internal mail out of the data candidates download, stops automations from revealing a rejection early, and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**
+
+### Changed
+
+- The `retention-enforcement` job may take up to two minutes on large workspaces. If you call the scheduled jobs yourself, allow it that long.
+- **Data retention no longer deletes signed documents.** A document that anyone signed, or that belongs to an accepted offer, is kept with its files and signature record and renamed "Retained document". It still identifies the person. Unsigned documents are deleted, and signature requests still open are closed. Signed documents that an earlier version already deleted cannot be recovered.
+- Data retention removes much more about an anonymized candidate: what your team wrote about them, their tags, AI chats and automation data. In AI chats about several people, only the messages that may concern them are removed. Scores, ratings, criterion names, offer title, salary and equity, dates, outcomes and authors are kept. This cannot be undone. Candidates that earlier versions already anonymized are cleaned after the upgrade, also where retention has since been turned off.
+- Data retention leaves candidates alone who have a document that was ever under a legal hold, released or not.
+- A candidate's own data download counts mail as theirs when it was written in Harly, or sent from or to their profile or application address, an address their offers were sent to for signature, or one they signed in with to download their data. An address of your team never counts, their profile address included: users and former members, invited people, the addresses the workspace sends and receives with, and anything at your own mail domain. Mail from other addresses, and mail that only had them in copy, is left out.
+- Consent records, the audit log, signature records, data request notes and the email suppression list are not cleared by data retention.
+
+### Fixed
+
+- **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.
+- **Cloudflare Workers:** the Worker fits under Cloudflare's 64 MiB upload limit again, whatever folder it is built in. 0.6.4 exceeded it from almost any folder, so it could not be uploaded. Build with `pnpm --filter web build:workers`, which now rewrites the bundle as its last step; no setting or feature changes. Docker is not affected.
+- A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
+- **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
+- **Resuming automations no longer runs what happened during the pause.** With all automations of the workspace paused, every event was kept and ran at once on resuming, although the screen says otherwise; with a single automation paused, the events of the last minute did. What had already started before the pause still goes on. The exception is an automation from before the visual builder that was not published again since: a run of it that has waited more than five minutes may stay "running" without continuing, as in earlier versions. Publish the automation again so that this does not happen to its next runs. Runs that 0.6.4 or earlier kept during a pause that is still active are cancelled on resuming.
+- An automation no longer acts on something that happened shortly before it was published. An event can wait up to a minute for the scheduler, so publishing "when a candidate is rejected, send an email" could write to somebody rejected just before.
+- **Data retention now keeps a signed document through every pass when its signature request was voided on 0.2.x.** Before, a second pass could delete the document and its file.
+- **Data retention now archives an anonymized candidate's open DocuSeal requests, including offers,** and retries while DocuSeal cannot be reached. A request voided or withdrawn in Harly is no longer marked pending again by what DocuSeal reports. If it was signed before the archive, the signed copy is saved. Requests for documents that 0.6.4 or earlier already deleted must be [archived by hand](https://docs.harly.dev/security/privacy#signed-documents).
+- **Privacy: anonymization now also clears copies that carry the id of a duplicate merged into the candidate,** which kept the duplicate's name and email. Candidates already anonymized are cleaned after the upgrade.
+- **Data retention, permanent deletion and legal holds now cover native offer letters,** including replaced ones. Before, retention and deletion left unsigned letters with the candidate's name and pay, and their files, and a legal hold on a letter did not protect the candidate. Candidates already anonymized are cleaned after the upgrade. Letters left by earlier permanent deletions [have to be found and deleted by hand](https://docs.harly.dev/security/privacy#signed-documents).
+- Candidates that data retention may not touch because of a legal hold no longer fill every run, which stopped retention for everybody else.
+- Data retention stays fast with many candidates and legal holds, and a run no longer starts more work than it has time for.
+- A voided DocuSeal request that no longer exists at DocuSeal is treated as closed instead of failing on every run.
+- An AI chat message sent where a removed one was is no longer stored as "removed".
+- **Privacy: more server errors are logged without the values they held,** including failed referrals, bulk applications, AI agent actions and sign-in emails.
+- **Cloudflare Workers:** Harly answers again. Since 0.6.0 the sign-in page, the dashboard, the career site and parts of the API failed with error 500, because the code that takes a photo from a resume loads an image library that Workers does not have. That one feature is not available on Workers and its setting says so; candidates keep their initials or an uploaded photo. Docker is not affected.
+- While a rejection email is waiting to be sent, automations started by that rejection hold every action the candidate could notice until the email is out.
+- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail sent from or to an address known as the candidate's, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
+- AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
+- **Privacy: a failed AI call no longer writes candidate data to the server log.** The error held the whole request, which could include a candidate's resume, and sometimes the model's answer. Only the status and the provider's error codes are logged now. **Check your old logs before you upgrade,** because upgrading deletes the container's log: [how to find and handle them](https://docs.harly.dev/self-hosting/operations#candidate-data-in-logs-from-0-6-4-and-earlier).
+- Database errors no longer write the values that were being saved to the server log.
+- Automation conditions on the stage, tags, source and job level work. The builder's presets and one starter template used fields that no record had, so they never matched. **Published automations keep behaving as before:** open the ones the builder marks, accept the replacement and publish them again.
+- The screening starter template acts on the stage's type, so it also works with renamed stages.
 
 ## [0.6.4] - 2026-12-26
 
@@ -1465,7 +1496,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/Vytral/harly/releases/tag/v0.6.5
 [0.6.4]: https://github.com/Vytral/harly/releases/tag/v0.6.4
 [0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3
 [0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
