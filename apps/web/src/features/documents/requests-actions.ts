@@ -2,7 +2,7 @@
 
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -19,7 +19,6 @@ import {
   canCancelRequest,
   canReviewRequest,
   canWaiveRequest,
-  requestStatusesBefore,
 } from "./requests-shared";
 import { associationTargetsInScope } from "./scope-access";
 import { closeRequestInTx, logRequestActivity, reconcileDocumentRequestPackage } from "./requests-service";
@@ -28,7 +27,6 @@ import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/work
 const log = createLogger("document-requests");
 
 type ServerTranslator = Awaited<ReturnType<typeof getTranslations>>;
-type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type DocumentRequestActionResult = { ok: boolean; error?: string };
 
