@@ -2,95 +2,82 @@
 
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
-import { sql } from "drizzle-orm";
 
 import { revalidatePublicBoard } from "@/lib/public-urls";
-import { db, workspaceSettings } from "@harly/db";
-import { isDemoMode } from "@harly/config";
-
-import { isLiveSandboxWorkspace } from "@/features/demo/sandbox-access";
-import { requirePermission } from "@/features/workspaces/permissions-server";
+import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
-  careerPageConfigSchema,
-  normalizeCareerPageConfig,
-} from "@/features/career-page/config";
+  discardCareerPageDraft,
+  publishCareerPage,
+  saveCareerPageDraft,
+  type CareerPageState,
+  type CareerPageWriteResult,
+} from "@/features/career-page/draft";
+import { createCareerPreviewPath } from "@/features/career-page/preview";
 import { createLogger } from "@/lib/logger";
-import { logAuditEvent } from "@/lib/audit-log";
 
 const log = createLogger("career-page");
 
-export type SaveCareerPageResult = { success: boolean; error?: string };
+export type CareerPageActionResult =
+  | ({ success: true } & CareerPageState)
+  | ({ success: false; conflict: true; changedBy: string | null; changedAt: string | null } & CareerPageState)
+  | { success: false; conflict?: false; error: string };
 
-/**
- * Persist the career-page builder config. Guarded by `settings:edit`. The body
- * is validated + normalized before write; revalidates the public board so the
- * change is live immediately.
- */
-export async function saveCareerPageConfigAction(
-  rawConfig: unknown,
-): Promise<SaveCareerPageResult> {
+async function run(
+  name: string,
+  write: () => Promise<CareerPageWriteResult>,
+): Promise<CareerPageActionResult> {
   const t = await getTranslations("server.careerPage.actions");
-  let context;
+  let result: CareerPageWriteResult;
   try {
-    context = await requirePermission("settings:edit");
-  } catch {
-    return { success: false, error: t("noPermission") };
-  }
-
-  // The public board is served under the demo's own domain. Only a visitor's
-  // private sandbox may publish to it (never the shared template), and a
-  // sandbox board is always kept out of search indexes.
-  const sandbox = isDemoMode() && (await isLiveSandboxWorkspace(context.organization.id));
-  if (isDemoMode() && !sandbox) {
-    return { success: false, error: t("demoDisabled") };
-  }
-
-  const parsed = careerPageConfigSchema.safeParse(rawConfig);
-  if (!parsed.success) {
-    return { success: false, error: t("invalidFields") };
-  }
-
-  const normalized = normalizeCareerPageConfig(parsed.data);
-  const config = sandbox
-    ? { ...normalized, seo: { ...normalized.seo, indexable: false } }
-    : normalized;
-  const workspaceId = context.organization.id;
-
-  try {
-    await db
-      .insert(workspaceSettings)
-      .values({
-        organizationId: workspaceId,
-        careerPageConfig: config,
-      })
-      .onConflictDoUpdate({
-        target: workspaceSettings.organizationId,
-        // The hiring compliance settings share this JSON column but are saved
-        // from Settings > Hiring; the builder never sends them, so keep them.
-        set: {
-          careerPageConfig: sql`${JSON.stringify(config)}::jsonb || jsonb_strip_nulls(jsonb_build_object('compliance', ${workspaceSettings.careerPageConfig} -> 'compliance'))`,
-          updatedAt: new Date(),
-        },
-      });
+    result = await write();
   } catch (error) {
-    log.error(error, "saveCareerPageConfigAction failed");
+    log.error(error, `${name} failed`);
     return { success: false, error: t("saveFailed") };
   }
-
-  await logAuditEvent({
-    workspaceId,
-    actorId: context.user.id,
-    actorEmail: context.user.email,
-    action: "career_page.updated",
-    resourceType: "career_page",
-    resourceId: workspaceId,
-    metadata: {
-      template: config.template,
-      indexable: config.seo.indexable,
-    },
-  });
-
-  revalidatePublicBoard(context.organization.slug);
+  if (result.status === "forbidden") return { success: false, error: t("noPermission") };
+  if (result.status === "demo") return { success: false, error: t("demoDisabled") };
+  if (result.status === "invalid") return { success: false, error: t("invalidFields") };
   revalidatePath("/dashboard/career-page");
-  return { success: true };
+  const { status, ...rest } = result;
+  return status === "conflict"
+    ? { success: false, conflict: true, ...(rest as Omit<Extract<CareerPageWriteResult, { status: "conflict" }>, "status">) }
+    : { success: true, ...(rest as CareerPageState) };
+}
+
+/** Stores the builder's draft. The public page does not change. */
+export async function saveCareerPageDraftAction(
+  rawConfig: unknown,
+  version: string,
+): Promise<CareerPageActionResult> {
+  return run("saveCareerPageDraftAction", () => saveCareerPageDraft(rawConfig, version));
+}
+
+/** Makes the builder's page live and revalidates the public board. */
+export async function publishCareerPageAction(
+  rawConfig: unknown,
+  version: string,
+): Promise<CareerPageActionResult> {
+  const result = await run("publishCareerPageAction", () => publishCareerPage(rawConfig, version));
+  if (result.success) {
+    const { organization } = await getWorkspaceContext();
+    revalidatePublicBoard(organization.slug);
+  }
+  return result;
+}
+
+export async function discardCareerPageDraftAction(version: string): Promise<CareerPageActionResult> {
+  return run("discardCareerPageDraftAction", () => discardCareerPageDraft(version));
+}
+
+export async function createCareerPreviewLinkAction(): Promise<
+  { success: true; path: string } | { success: false; error: string }
+> {
+  const t = await getTranslations("server.careerPage.actions");
+  try {
+    const path = await createCareerPreviewPath();
+    return path ? { success: true, path } : { success: false, error: t("noDraft") };
+  } catch (error) {
+    log.error(error, "createCareerPreviewLinkAction failed");
+    return { success: false, error: t("previewFailed") };
+  }
 }

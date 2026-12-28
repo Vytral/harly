@@ -71,7 +71,7 @@ const TOP_LEVEL: Record<string, "staff" | "auth" | "public" | "api"> = {
 };
 
 /** Pages inside `(public)` that are sign-in or private-link screens, not career pages. */
-const PUBLIC_GROUP_AUTH = new Set(["setup", "enter", "c"]);
+const PUBLIC_GROUP_AUTH = new Set(["setup", "enter", "c", "preview"]);
 
 function kindOf(route: AppRoute) {
   const top = route.segments[0];

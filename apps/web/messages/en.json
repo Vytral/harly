@@ -6748,17 +6748,25 @@
         "title": "Career page",
         "exit": "Exit",
         "viewLive": "View live",
-        "publish": "Publish changes",
+        "publish": "Publish",
         "publishing": "Publishing…",
-        "published": "Published",
-        "publishShortcutTitle": "Publish changes ({shortcut})",
         "publishedJustNow": "Published just now",
         "status": {
           "never": "Not published yet",
-          "dirty": "Unpublished changes",
+          "dirty": "Unsaved changes",
+          "draft": "Draft has changes",
+          "saving": "Saving…",
           "publishing": "Publishing…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Save draft",
+        "saveShort": "Save",
+        "savingDraft": "Saving…",
+        "saveShortcutTitle": "Save draft ({shortcut})",
+        "discard": "Discard draft",
+        "preview": "Preview",
+        "previewTitle": "Open the draft in a new tab. The link expires in 24 hours.",
+        "savedJustNow": "Draft saved"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,7 +6776,7 @@
         },
         "devicePreview": "{device} preview",
         "deviceWidth": "{device} · {width}px",
-        "fixFields": "Fix {count, plural, one {# field} other {# fields}} to publish",
+        "fixFields": "Fix {count, plural, one {# field} other {# fields}} first",
         "published": "Published. Your page is live.",
         "publishFailed": "Could not publish. Try again.",
         "linkInactive": "Links don't navigate in the preview",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width}px wide · links are inactive",
         "viewLabel": "View",
         "edit": "Edit",
-        "previewSize": "Preview size"
+        "previewSize": "Preview size",
+        "draftSaved": "Draft saved. The live page has not changed.",
+        "draftDiscarded": "Draft discarded. You are editing the live page.",
+        "saveFailed": "Could not save. Try again.",
+        "popupBlocked": "Your browser blocked the preview tab. Allow pop-ups for Harly and try again.",
+        "discardTitle": "Discard the draft?",
+        "discardDescription": "The builder goes back to the live page. Preview links for this draft stop working.",
+        "discardConfirm": "Discard draft",
+        "keepEditing": "Keep editing",
+        "conflictTitle": "This page changed while you were editing",
+        "conflictDraftBy": "{name} saved a draft on {date}. Nothing of yours was saved.",
+        "conflictOther": "Someone else published or discarded changes. Nothing of yours was saved.",
+        "conflictOverwrite": "Replace with mine",
+        "conflictLoad": "Load their version"
       },
       "ContrastNotice": {
         "useReadableShade": "Use readable shade {color}"
@@ -18176,7 +18197,9 @@
         "noPermission": "You do not have permission to edit settings.",
         "demoDisabled": "This action is disabled in the demo.",
         "invalidFields": "Some fields are invalid. Check and retry.",
-        "saveFailed": "Could not save. Try again."
+        "saveFailed": "Could not save. Try again.",
+        "noDraft": "There is no draft to preview.",
+        "previewFailed": "Could not create the preview. Try again."
       },
       "seo": {
         "boardTitleFallback": "Careers",
