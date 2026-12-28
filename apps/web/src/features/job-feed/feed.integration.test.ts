@@ -66,6 +66,8 @@ describe.skipIf(!runPipelineIntegration)("job feed", () => {
     await addJob(fx, "Scheduled role", { publishedAt: new Date(Date.now() + DAY) });
     await addJob(fx, "Expired role", { validThrough: new Date(Date.now() - DAY) });
     await addJob(other, "Another workspace role");
+    // The other workspace holds the site root, so this one answers under /board.
+    await db.update(organization).set({ createdAt: new Date("1901-01-01") }).where(eq(organization.id, other.workspaceId));
   });
 
   afterAll(async () => {
