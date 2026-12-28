@@ -1,6 +1,6 @@
 import "server-only";
 
-import { relatedRecordsOf } from "../retention-copies";
+import { personOf, relatedRecordsOf } from "../retention-copies";
 import type { PayloadMatches } from "../retention-team-text";
 import type {
   AccessContext,
@@ -31,6 +31,7 @@ import { outsideLifecycle } from "./outside";
 import { portalLifecycle } from "./portal";
 import { privacyLifecycle } from "./privacy";
 import { retentionUnitsLifecycle } from "./retention-units";
+import { savedViewsLifecycle } from "./saved-views";
 import { schedulingLifecycle } from "./scheduling";
 import { selfServiceLifecycle } from "./self-service";
 
@@ -57,6 +58,7 @@ export const CANDIDATE_LIFECYCLE: readonly CandidateLifecycle[] = [
   automationsLifecycle,
   importsLifecycle,
   bulkLifecycle,
+  savedViewsLifecycle,
   privacyLifecycle,
   coreLifecycle,
   outsideLifecycle,
@@ -100,6 +102,7 @@ export async function eraseDomains(
   input: { processedBy: string; now: Date },
 ) {
   const applicationIds = await applicationIdsOf(tx, ref);
+  const mergedIds = await mergedIdsOf(tx, ref);
   const context: EraseContext = {
     ...ref,
     ...input,
@@ -108,7 +111,8 @@ export async function eraseDomains(
     applicationIds,
     addresses: await addressesWithOwn(tx, ref),
     payloads,
-    mergedIds: await mergedIdsOf(tx, ref),
+    mergedIds,
+    person: await personOf(tx, ref, [ref.candidateId, ...mergedIds]),
   };
   for (const entry of CANDIDATE_LIFECYCLE) await entry.erase?.(context);
 }

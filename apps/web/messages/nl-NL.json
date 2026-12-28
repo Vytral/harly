@@ -5177,7 +5177,8 @@
           },
           "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
           "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
-        }
+        },
+        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5885,6 +5886,10 @@
           "other": {
             "what": "De stap is mislukt.",
             "fix": "Controleer het record en de instellingen van de stap en probeer opnieuw. Met de code vindt je beheerder het terug in de logboeken."
+          },
+          "expired": {
+            "what": "De uitvoering bleef langer dan drie dagen onafgerond, dus Harly heeft haar beëindigd zonder de rest te doen.",
+            "fix": "Er is verder niets verzonden. Als je haar nog nodig hebt, probeer haar opnieuw."
           }
         },
         "retry": {
@@ -8658,7 +8663,9 @@
           "archivedSkipped": "{archived} gearchiveerd, {skipped} overgeslagen (juridische bewaring)"
         },
         "moreActions": "Meer acties",
-        "ownerLabel": "Eigenaar: {name}"
+        "ownerLabel": "Eigenaar: {name}",
+        "loadMore": "Meer laden",
+        "couldNotLoad": "Er konden niet meer documenten worden geladen."
       },
       "documentsWorkspaceTabs": {
         "label": "Documentenwerkruimte",

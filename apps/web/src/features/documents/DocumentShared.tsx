@@ -42,8 +42,12 @@ import {
   DOCUMENT_MAX_SIZE,
   type DocumentCategoryItem,
   type DocumentHubData,
+  type DocumentLibrary,
   type DocumentListItem,
 } from "./shared";
+import { cn } from "@/lib/utils";
+import { DocumentTargetPicker } from "./DocumentTargetPicker";
+import type { DocumentTarget } from "./list";
 import {
   allowedDocumentContentTypes,
   documentExtensionMatches,
@@ -203,12 +207,12 @@ export function UploadDialog({
   replaceDocument = null,
   defaultAssociation = null,
 }: {
-  data: DocumentHubData;
+  data: DocumentLibrary;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   replaceDocument?: DocumentListItem | null;
   /** Pre-select an association (the candidate a filtered hub is scoped to). */
-  defaultAssociation?: { type: "candidate" | "job"; id: string } | null;
+  defaultAssociation?: { type: "candidate" | "job"; id: string; label?: string } | null;
 }) {
   const t = useTranslations("features.documents.uploadDialog");
   const router = useRouter();
@@ -218,7 +222,10 @@ export function UploadDialog({
   const [associationType, setAssociationType] = useState<
     "workspace" | "candidate" | "job"
   >(defaultAssociation?.type ?? "workspace");
-  const [associationId, setAssociationId] = useState(defaultAssociation?.id ?? "");
+  const defaultTarget = defaultAssociation
+    ? { type: defaultAssociation.type, id: defaultAssociation.id, label: defaultAssociation.label ?? "" }
+    : null;
+  const [target, setTarget] = useState<DocumentTarget | null>(defaultTarget);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -227,7 +234,7 @@ export function UploadDialog({
     setName("");
     setCategoryId("");
     setAssociationType(defaultAssociation?.type ?? "workspace");
-    setAssociationId(defaultAssociation?.id ?? "");
+    setTarget(defaultTarget);
     setError(null);
   }
 
@@ -270,10 +277,7 @@ export function UploadDialog({
               categoryId: categoryId || null,
               association: {
                 targetType: associationType,
-                targetId:
-                  associationType === "workspace"
-                    ? null
-                    : associationId || null,
+                targetId: associationType === "workspace" ? null : (target?.id ?? null),
               },
             });
         if (!result.ok)
@@ -368,7 +372,7 @@ export function UploadDialog({
                   value={associationType}
                   onValueChange={(next) => {
                     setAssociationType(next as "workspace" | "candidate" | "job");
-                    setAssociationId("");
+                    setTarget(null);
                   }}
                 >
                   <SelectTrigger id="document-association" className="w-full">
@@ -388,26 +392,18 @@ export function UploadDialog({
                       ? t("chooseCandidate")
                       : t("chooseJob")}
                   </Label>
-                  <Select value={associationId} onValueChange={setAssociationId}>
-                    <SelectTrigger id="document-association-target" className="w-full">
-                      <SelectValue
-                        placeholder={
-                          associationType === "candidate"
-                            ? t("selectCandidate")
-                            : t("selectJob")
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent position="popper" className="max-h-64">
-                      {data.associationOptions
-                        .filter((option) => option.type === associationType)
-                        .map((option) => (
-                          <SelectItem key={option.id} value={option.id}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <DocumentTargetPicker
+                    id="document-association-target"
+                    only={associationType}
+                    value={target}
+                    onChange={setTarget}
+                    triggerClassName="flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-hairline bg-pure-snow px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/20"
+                    trigger={
+                      <span className={cn("truncate", !target && "text-soft-ink")}>
+                        {target?.label || (associationType === "candidate" ? t("selectCandidate") : t("selectJob"))}
+                      </span>
+                    }
+                  />
                 </div>
               ) : null}
             </>
@@ -570,7 +566,7 @@ export function CategoryDialog({
   open,
   onOpenChange,
 }: {
-  data: DocumentHubData;
+  data: DocumentLibrary;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {

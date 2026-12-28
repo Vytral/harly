@@ -5177,7 +5177,8 @@
           },
           "noAccess": "{count, plural, one {# persona no podía abrir el registro y quedó fuera.} other {# personas no podían abrir el registro y quedaron fuera.}}",
           "withheld": "{count, plural, one {# persona no lo recibió: el texto tiene criterios privados o condiciones de una oferta que no puede ver.} other {# personas no lo recibieron: el texto tiene criterios privados o condiciones de una oferta que no pueden ver.}}"
-        }
+        },
+        "runExpired": "Sin terminar: esta ejecución estuvo más de tres días en espera, así que Harly la cerró sin ejecutar los pasos restantes. Reinténtala si aún la necesitas."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5885,6 +5886,10 @@
           "other": {
             "what": "El paso falló.",
             "fix": "Revisa el registro y los ajustes del paso y reintenta. El código ayuda a tu administrador a encontrarlo en los registros."
+          },
+          "expired": {
+            "what": "La ejecución quedó sin terminar más de tres días, así que Harly la cerró sin hacer el resto.",
+            "fix": "No se envió nada más. Si aún la necesitas, reinténtala."
           }
         },
         "retry": {
@@ -8658,7 +8663,9 @@
           "archivedSkipped": "{archived} archivados, {skipped} omitidos (retención legal)"
         },
         "moreActions": "Más acciones",
-        "ownerLabel": "Propietario: {name}"
+        "ownerLabel": "Propietario: {name}",
+        "loadMore": "Cargar más",
+        "couldNotLoad": "No se pudieron cargar más documentos."
       },
       "documentsWorkspaceTabs": {
         "label": "Espacio de documentos",

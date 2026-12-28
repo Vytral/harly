@@ -489,6 +489,12 @@ The Automations page has three tabs:
   list and records who did it and when. A run that is retried on the current
   version leaves the list on its own.
 
+A run of an automation from an earlier version of the builder that is still
+unfinished three days after it started is ended without running its remaining
+steps, and appears on **Needs attention**. This mainly concerns runs that
+Harly 0.6 left waiting: nothing is sent to candidates when you upgrade. Retrying
+such a run runs it, so check the date before you do.
+
 Open a run to see its steps: what each one did, what it waits for, who can
 approve it, how many attempts it took and, when it failed, what to do about it.
 The same view is in the run history of each automation. Run views do not show
