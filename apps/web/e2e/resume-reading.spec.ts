@@ -25,7 +25,8 @@ test("an uploaded resume is read and fills in the application", async ({ page })
     await page.goto(`/apply/${FIXTURE.jobSlug}`);
     await page.locator("#resumeFile").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: resume });
 
-    await expect(page.locator('input[name="email"]')).toHaveValue(email, { timeout: 30_000 });
+    // What was read is shown for the candidate to accept before it fills the form.
+    await expect(page.getByRole("textbox", { name: "Email", exact: true })).toHaveValue(email, { timeout: 30_000 });
   } finally {
     await setFixtureApplicationConfig(() => previous);
     await restoreJob();
