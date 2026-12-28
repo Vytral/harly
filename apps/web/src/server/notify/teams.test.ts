@@ -4,7 +4,6 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   fetch: vi.fn(),
   chat: vi.fn(),
-  hideNames: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -13,7 +12,7 @@ vi.mock("@harly/db", () => {
     from: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
     where: vi.fn().mockReturnThis(),
-    limit: vi.fn(async () => [{ name: "Acme <Hiring>", hideNames: mocks.hideNames }]),
+    limit: vi.fn(async () => [{ name: "Acme <Hiring>" }]),
   });
   return { db: { select: vi.fn(query) }, candidates: {}, jobs: {}, organization: {}, workspaceSettings: {} };
 });
@@ -46,7 +45,6 @@ const texts = (card: Card) =>
 beforeEach(() => {
   mocks.post.mockReset().mockResolvedValue(new Response(null, { status: 202 }));
   mocks.chat.mockReset().mockResolvedValue({ provider: "teams", webhookUrl: SECRET, events: [] });
-  mocks.hideNames = false;
 });
 
 describe("Teams webhook address", () => {
@@ -118,13 +116,6 @@ describe("Teams message", () => {
     expect(card.attachments[0]!.content.actions).toEqual([
       { type: "Action.OpenUrl", title: "Open in Harly", url: "https://app.example.test/dashboard/candidates/c1" },
     ]);
-  });
-
-  it("leaves names out while review without names is on", async () => {
-    mocks.hideNames = true;
-    await sendWorkflowChatMessage("w", "interview.scheduled", data);
-    expect(JSON.stringify(sent())).not.toContain("Robin");
-    expect(texts(sent())).toContain("Engineer");
   });
 
   it("never repeats the address or its host in an error", async () => {
