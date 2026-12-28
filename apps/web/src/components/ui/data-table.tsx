@@ -682,7 +682,8 @@ export function DataTable<Row>({
           {/* `relative` keeps screen-reader-only header text inside the scroll box. */}
           {showTable ? (
           <div className={cn("relative overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
-            <table aria-label={label} className={dataTable}>
+            {/* With a phone layout the table never shows under 640 px, so it needs no minimum: the card is narrower than that just above it. */}
+            <table aria-label={label} className={cn(dataTable, renderMobileRow && "min-w-0")}>
               <thead>
                 <tr>
                   {selection ? (
