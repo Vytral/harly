@@ -20,6 +20,7 @@ const settingsApp = path.join(src, "app/(dashboard)/settings");
 const UNINDEXED_CARDS: Record<string, { count: number; why: string }> = {
   "features/workspaces/SignatureSettingsCard.tsx": { count: 1, why: "saved signatures, only there once switched on" },
   "features/workspaces/MembersSection.tsx": { count: 1, why: "pending invitations, only there when some are" },
+  "features/documents/HoldsAwaitingRetentionCard.tsx": { count: 1, why: "released holds to review, only there when some are" },
   "features/workspaces/CandidatePortalCard.tsx": { count: 1, why: "one card per OAuth provider, under #portal-oauth" },
   "features/workspaces/RolesManager.tsx": { count: 1, why: "one card per role, under #roles" },
   "features/ai-usage/UsageReport.tsx": { count: 6, why: "a report, not settings; reached through ai.usage" },

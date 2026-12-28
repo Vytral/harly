@@ -7792,7 +7792,7 @@
         "setUpSigning": "Signatur einrichten",
         "previewFailed": "Diese Datei kann hier nicht angezeigt werden. Lade sie herunter, um sie zu öffnen.",
         "releasedStillKeepsTitle": "Eine aufgehobene Sperre hält diese Daten weiter fest",
-        "releasedStillKeepsBody": "Sie wurde aufgehoben, bevor die Datenaufbewahrungsregeln wieder greifen konnten. Es wird nichts anonymisiert oder gelöscht, bis du es unten erlaubst.",
+        "releasedStillKeepsBody": "Die Sperre wurde aufgehoben, bevor die Datenaufbewahrungsregeln wieder greifen konnten. Es wird nichts anonymisiert oder gelöscht, bis du es unten erlaubst.",
         "holdPlaced": "Gesetzt von {name} am {date}",
         "holdReleased": "Aufgehoben von {name} am {date}",
         "holdReleaseReason": "Grund für die Aufhebung: {reason}",
@@ -8191,7 +8191,7 @@
       },
       "holdsAwaiting": {
         "title": "Aufgehobene Sperren, die noch Daten festhalten",
-        "description": "Sie wurden aufgehoben, bevor die Aufbewahrungsregeln wieder greifen konnten. Es ändert sich nichts, bis du jede einzeln prüfst und freigibst.",
+        "description": "Diese Sperren wurden aufgehoben, bevor die Aufbewahrungsregeln wieder greifen konnten. Es ändert sich nichts, bis du jede einzeln prüfst und freigibst.",
         "released": "Aufgehoben von {name} am {date}",
         "unknownPerson": "einem früheren Mitglied",
         "review": "Prüfen"
