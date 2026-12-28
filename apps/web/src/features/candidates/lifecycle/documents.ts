@@ -230,6 +230,8 @@ export const documentsLifecycle: CandidateLifecycle = {
             eq(activityEvents.entityType, "candidate"),
             eq(activityEvents.entityId, candidateId),
             eq(activityEvents.type, "file.uploaded"),
+            // The portal leaves the same activity for what the candidate uploads.
+            sql`${activityEvents.metadata}->>'via' is distinct from 'candidate'`,
           ),
         ),
     ]);
