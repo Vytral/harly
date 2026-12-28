@@ -11,6 +11,7 @@ import {
   jobStages,
   offers,
   workspaceSettings,
+  type StageTeamNotice,
 } from "@harly/db";
 
 import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
@@ -41,6 +42,7 @@ import {
   type Surface,
 } from "./policy";
 import { latest } from "./rejection-hold";
+import { isNamedByTeamNotice } from "./team-notice";
 import { readCommsSettings, type CommsSettings } from "./settings";
 
 export type { CandidateChoice, SkipReason, StageEmailMode, Surface } from "./policy";
@@ -81,6 +83,8 @@ export type CommsEvent =
       type: NotificationKindKey;
       jobId?: string;
       candidateId?: string;
+      /** The stage the application has just entered: its team rule adds people. */
+      stageId?: string;
       applicationId?: string;
       /** Named people (a mention, an assignee); replaces the kind's audience. */
       recipients?: string[];
@@ -137,6 +141,8 @@ export type CommsDatabase = typeof db | Parameters<Parameters<typeof db.transact
 export type TeamRecipient = {
   userId: string;
   because: "explicit" | "owner" | "team" | "follower" | "admin" | "stage_rule";
+  /** The stage's team rule names them, whatever else brought them here. */
+  byRule?: true;
   inApp: boolean;
   /** `chosen`: the member or the workspace asked for this mode; it is not the built-in one. */
   email: { mode: EmailMode; notBefore: Date | null; chosen?: true };
@@ -225,7 +231,8 @@ type Facts = {
   untold: Set<string>;
   showStatus: boolean;
   members: ActiveMember[];
-  teams: Map<string, Set<string>>;
+  teams: Map<string, Map<string, string>>;
+  teamNotices: Map<string, { jobId: string; notice: StageTeamNotice }>;
   visibility: Visibility;
   /** The same, for people whose assignment to the record widens `assigned`. */
   panelVisibility: Visibility;
@@ -421,7 +428,16 @@ async function loadFacts(
   ]);
   const teams = members.length
     ? await hiringTeams(workspaceId, jobIds, database)
-    : new Map<string, Set<string>>();
+    : new Map<string, Map<string, string>>();
+  const enteredIds = members.length
+    ? unique(teamEvents.map((event) => event.stageId))
+    : [];
+  const noticeRows = enteredIds.length
+    ? await database
+        .select({ id: jobStages.id, jobId: jobStages.jobId, notice: jobStages.teamNotice })
+        .from(jobStages)
+        .where(and(eq(jobStages.workspaceId, workspaceId), inArray(jobStages.id, enteredIds)))
+    : [];
   // A job named with a candidate is judged as part of their application, a job
   // on its own by the permission to see jobs.
   const aboutCandidate = (event: CommsEvent) =>
@@ -487,6 +503,11 @@ async function loadFacts(
     showStatus: workspace?.show !== false,
     members,
     teams,
+    teamNotices: new Map(
+      noticeRows.flatMap(({ id, jobId, notice }) =>
+        notice ? [[id, { jobId, notice }] as const] : [],
+      ),
+    ),
     visibility,
     panelVisibility,
     identities,
@@ -681,6 +702,17 @@ function teamFor(
   const { recipients: named, audience = {}, panel, ownRecord } = subject;
   const admins = audience.admins ?? kind.admins;
   const identities = candidateId ? facts.identities.get(candidateId) : undefined;
+  const entered = subject.stageId ? facts.teamNotices.get(subject.stageId) : undefined;
+  const rule = entered && entered.jobId === jobId ? entered.notice : undefined;
+  const ruleNames = (row: ActiveMember) =>
+    Boolean(
+      rule &&
+        isNamedByTeamNotice(rule, {
+          userId: row.userId,
+          ownsApplication: application?.ownerId === row.userId,
+          teamRole: team?.get(row.userId),
+        }),
+    );
 
   const subscription = (userId: string) => {
     const rows = facts.settings.subscriptions.get(userId);
@@ -709,6 +741,7 @@ function teamFor(
     const because = fromAudience(row);
     if (because) return because;
     if (audience.also?.includes(row.userId)) return "explicit";
+    if (ruleNames(row)) return "stage_rule";
     if (kind.audience !== "job") return null;
     if (subscription(row.userId) === "following") return "follower";
     // Owning the application adds nobody until they say they want the kind.
@@ -739,26 +772,37 @@ function teamFor(
     // Without a preference only those 0.6.4 emailed are (named people, the
     // hiring team, or the owners of a job without one) and followers. A
     // workspace default changes how they are emailed, not who is.
+    const byRule = ruleNames(row);
     const emailed =
+      byRule ||
       because === "explicit" ||
       because === "follower" ||
       Boolean(team?.has(row.userId)) ||
       (!activeTeam && row.role === "owner");
     const chosen = own?.email ?? (emailed ? shared?.email : undefined);
     const asked = !kind.emailLocked && chosen && kind.emailModes.includes(chosen) ? chosen : null;
+    // Being named by a stage's rule is a reason to be emailed, unless they or
+    // the workspace chose otherwise.
     const mode = kind.emailLocked
       ? kind.defaultEmail
       : asked
         ? asked
-        : emailed
-          ? kind.defaultEmail
-          : "off";
+        : byRule
+          ? "now"
+          : emailed
+            ? kind.defaultEmail
+            : "off";
     return [
       {
         userId: row.userId,
         because,
         inApp: kind.inAppLocked || (own?.inApp ?? shared?.inApp ?? true),
-        email: { mode, notBefore: null, ...(asked ? { chosen: true as const } : {}) },
+        email: {
+          mode,
+          notBefore: null,
+          ...(asked || (byRule && mode !== "off") ? { chosen: true as const } : {}),
+        },
+        ...(byRule ? { byRule: true as const } : {}),
       },
     ];
   });

@@ -1809,6 +1809,12 @@ const applicationsPreviewMove = defineMcpTool({
       emailedByDefault: preview.told,
       emailedIfAsked: preview.toldIfAsked,
       delayMinutes: preview.minutes,
+      // Told inside Harly; the candidate never learns of it.
+      team: {
+        count: preview.team.count,
+        names: preview.team.names,
+        becauseOfStageRule: preview.team.byRule,
+      },
       emailProviderMissing: preview.noProvider,
       items: preview.rows.map((row) => ({
         applicationId: row.applicationId,

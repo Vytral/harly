@@ -7,8 +7,10 @@ import { and, eq, sql } from "drizzle-orm";
 import {
   candidates,
   db,
+  jobStages,
   mailThreads,
   tasks,
+  workspaceSettings,
 } from "@harly/db";
 
 import {
@@ -420,14 +422,28 @@ const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
 export function inboxTeamEvent(
   event: WebhookEvent,
   subject: Awaited<ReturnType<typeof subjectOf>>,
+  /** The stage entered, so its team rule applies. */
+  stageId?: string,
 ): Extract<CommsEvent, { kind: "team" }> {
   return {
+    ...(stageId ? { stageId } : {}),
     kind: "team",
     type: kindForType(event) ?? "application.progress",
     ...subject,
     // The job's team, or everyone without one, and always owners and admins.
     audience: { admins: true, everyone: event === "job.published" },
   };
+}
+
+/** The stage has a team rule, in a workspace that reviews without names. */
+async function namesAreHidden(workspaceId: string, stageId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ notice: jobStages.teamNotice, masked: workspaceSettings.aiResumeAnonymization })
+    .from(jobStages)
+    .innerJoin(workspaceSettings, eq(workspaceSettings.organizationId, jobStages.workspaceId))
+    .where(and(eq(jobStages.id, stageId), eq(jobStages.workspaceId, workspaceId)))
+    .limit(1);
+  return Boolean(row?.masked && row.notice);
 }
 
 /**
@@ -443,14 +459,21 @@ export async function notifyInboxEvent(
 ): Promise<void> {
   if (QUIET_EVENTS.has(event)) return;
   try {
-    const { candidateName, jobTitle } = extractIds(data);
+    const stageId =
+      event === "application.stage_changed" ? idOf(data.toStageId) : undefined;
+    const ids = extractIds(data);
+    const { jobTitle } = ids;
+    // A rule reaches people on purpose: with review without names on, its
+    // notice names nobody.
+    const candidateName =
+      stageId && (await namesAreHidden(workspaceId, stageId)) ? null : ids.candidateName;
     const body = buildDetail(candidateName, jobTitle);
 
     await notify({
       workspaceId,
       actorUserId: actorId ?? null,
       surface: "system",
-      event: inboxTeamEvent(event, await subjectOf(workspaceId, data)),
+      event: inboxTeamEvent(event, await subjectOf(workspaceId, data), stageId),
       notificationType: event,
       title: buildTitle(event, candidateName, jobTitle, data),
       body,

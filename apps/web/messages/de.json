@@ -10675,7 +10675,8 @@
           "skippedChanged": "{record}: unter 0.6 geändert oder entfernt",
           "skippedErased": "{record}: die Person wurde gelöscht oder anonymisiert",
           "skippedNewer": "{record}: eine neuere Zeile ist an ihre Stelle getreten",
-          "skippedParent": "{record}: der übergeordnete Datensatz wurde gelöscht"
+          "skippedParent": "{record}: der übergeordnete Datensatz wurde gelöscht",
+          "teamNotice": "0.6 ignoriert die Team-Regeln von {count, plural, one {# Pipeline-Phase} other {# Pipeline-Phasen}}: Niemand wird deswegen informiert. Die Regeln bleiben erhalten."
         }
       }
     },
@@ -13203,6 +13204,11 @@
           "written": "Nachrichten, die eine Person schreibt, auch E-Mails an viele Kandidaten.",
           "transactional": "E-Mails zu Gesprächen, Angeboten und Signaturen, die Eingangsbestätigung und Anmeldelinks zum Portal.",
           "workflows": "„E-Mail senden“ und andere Nachrichtenschritte in Workflows."
+        },
+        "received": {
+          "title": "Eingangsbestätigung",
+          "help": "Die E-Mail, die bestätigt, dass die Bewerbung angekommen ist. Mit dem Kandidatenportal enthält sie auch den Zugang.",
+          "repeat": "Wer sich erneut auf dieselbe Stelle bewirbt, erhält weiterhin die Nachricht, dass die Bewerbung schon vorliegt."
         }
       },
       "stageRule": {
@@ -13280,7 +13286,8 @@
           "rejection_not_told": "die Absage-E-Mail wurde abgebrochen",
           "status_hidden": "dieser Arbeitsbereich verbirgt den Bewerbungsstatus",
           "not_applicable": "für diese Person ändert sich nichts"
-        }
+        },
+        "teamByRule": "{count, plural, one {# davon wegen der Team-Regel dieser Phase.} other {# davon wegen der Team-Regel dieser Phase.}}"
       },
       "preferences": {
         "category": "Worum es geht",
@@ -13421,6 +13428,24 @@
             "team": "Du bekommst Bescheid, weil du im Hiring-Team bist."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Auch das Team informieren",
+        "internal": "Intern. Die Person, die sich beworben hat, erfährt nichts davon.",
+        "neverSend": "„Nie senden“ betrifft E-Mails an Kandidaten. Das hier hält es nicht auf.",
+        "owner": "Verantwortliche Person der Bewerbung",
+        "team": "Ganzes Einstellungsteam",
+        "roles": {
+          "recruiter": "Recruiter",
+          "hiring_manager": "Hiring Manager",
+          "interviewer": "Interviewer"
+        },
+        "members": "Mitglieder",
+        "loading": "Mitglieder werden geladen…",
+        "loadFailed": "Die Mitglieder konnten nicht geladen werden. Schließe und öffne dies erneut.",
+        "delivery": "Jede Person erhält eine Benachrichtigung in Harly und, sofern sie nichts anderes gewählt hat, eine E-Mail. Werden viele auf einmal verschoben, geht eine E-Mail mit der Liste raus. Informiert wird nur, wer die Kandidaten sehen darf, nie die Person, die verschoben hat.",
+        "noScheduler": "Der Job für Team-E-Mails lief noch nie, deshalb kommt vorerst nur die Benachrichtigung in Harly an.",
+        "summary": "{count, plural, =0 {Auch das Team informieren: niemanden zusätzlich} one {Auch das Team informieren: # Auswahl} other {Auch das Team informieren: # Auswahlen}}"
       }
     },
     "evaluationView": {
@@ -18545,7 +18570,8 @@
         "kindChangeHistory": "Bewerbungen haben diese Phase bereits durchlaufen, und Berichte leiten Einstellungen und Absagen aus diesem Verlauf ab. Eine Änderung des Typs zu einem Endergebnis oder davon weg würde diesen Verlauf umschreiben. Lege eine neue Phase mit dem gewünschten Typ an und archiviere stattdessen diese.",
         "shapeNoActiveStage": "Die Pipeline braucht mindestens eine aktive Phase, die weder eingestellt, abgelehnt noch zurückgezogen ist, damit neue Bewerber einen Einstieg haben.",
         "shapeEmptyName": "Phasennamen dürfen nicht leer sein.",
-        "emailRuleChanged": "Die E-Mail-Regel der Phase wurde während der Bearbeitung geändert. Prüf sie und versuch es erneut."
+        "emailRuleChanged": "Die E-Mail-Regel der Phase wurde während der Bearbeitung geändert. Prüf sie und versuch es erneut.",
+        "teamNoticeChanged": "Wer in dieser Phase informiert wird, hat sich währenddessen geändert. Prüfe es und versuch es erneut."
       }
     },
     "mailbox": {
