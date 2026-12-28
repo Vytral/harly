@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Notifications in a Microsoft Teams channel,** through a Workflows webhook. A workspace keeps either Teams or Discord. Not available on Cloudflare Workers.
+- **Job feed in XML** for boards that accept one. Off until you turn it on in Settings → Hiring; it carries exactly what the career page shows.
 - **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
 - Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
 - **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
@@ -211,6 +213,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
+- Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
 - An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
