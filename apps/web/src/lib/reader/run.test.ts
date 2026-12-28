@@ -114,6 +114,19 @@ describe("the reader process", () => {
     expect([...marks.values()]).toEqual([2]);
   });
 
+  it("gives a check of a contract longer, and never condemns it for time", { timeout: 30_000 }, async () => {
+    READER_LIMITS.timeMs = 100;
+    READER_LIMITS.checkTimeMs = 5_000;
+    READER_LIMITS.script = script(`await new Promise((done) => setTimeout(done, 500)); ${answer("null")}`);
+    await expect(readInReader("pdf-check", Buffer.from("large"))).resolves.toBeNull();
+
+    READER_LIMITS.checkTimeMs = 100;
+    for (let i = 0; i < 4; i += 1) {
+      await expect(readInReader("pdf-check", Buffer.from("large"))).rejects.toThrow("memory and time");
+    }
+    expect(marks.size).toBe(0);
+  });
+
   it("gives the process none of the app's environment", async () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "not-for-the-reader");
     vi.stubEnv("DATABASE_URL", "postgresql://nobody@example.invalid/none");
@@ -133,7 +146,7 @@ describe("the reader process", () => {
     );
     const spans = results.flatMap((r) => (r.status === "fulfilled" ? [r.value as unknown as number[]] : []));
     expect(spans).toHaveLength(3);
-    expect(results[3]).toMatchObject({ status: "rejected", reason: { retryLater: true } });
+    expect(results[3]).toMatchObject({ status: "rejected", reason: { retryLater: true, busy: true } });
     spans.sort((a, b) => a[0]! - b[0]!);
     expect(spans[1]![0]).toBeGreaterThanOrEqual(spans[0]![1]!);
     expect(spans[2]![0]).toBeGreaterThanOrEqual(spans[1]![1]!);

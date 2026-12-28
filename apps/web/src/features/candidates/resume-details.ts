@@ -1,3 +1,4 @@
+import { storable } from "@/lib/resume/storable";
 import type { Unread } from "@/lib/resume/reading-status";
 import { createLogger } from "@/lib/logger";
 import "server-only";
@@ -53,7 +54,14 @@ export function summarizeResumeText(text: string) {
   return summary.length > 420 ? `${summary.slice(0, 417).trim()}…` : summary;
 }
 
-export async function parseCandidateFileDetails(input: {
+export async function parseCandidateFileDetails(
+  input: Parameters<typeof readCandidateFileDetails>[0],
+): ReturnType<typeof readCandidateFileDetails> {
+  // Whatever the source (the reader, a JSON resume, the AI), it can be saved.
+  return storable(await readCandidateFileDetails(input));
+}
+
+async function readCandidateFileDetails(input: {
   workspaceId: string;
   fileUrl: string;
   fileName: string;
@@ -61,6 +69,8 @@ export async function parseCandidateFileDetails(input: {
   fileSize: number;
   /** The candidate's name, so the AI profile can strip it when anonymization is on. */
   identity: { firstName: string | null; lastName: string | null };
+  /** False reads by rules only. */
+  useAi?: boolean;
 }): Promise<ParsedResumeDetails & { unread?: Unread }> {
   const empty = {
     summary: null,
@@ -135,7 +145,7 @@ export async function parseCandidateFileDetails(input: {
     // Prefer the AI structured parse (summary + skills + experience timeline +
     // education) when the workspace has AI configured; fall back to the heuristic
     // so uploads never break if AI is off or errors.
-    const aiConfig = await getWorkspaceAiConfig(input.workspaceId);
+    const aiConfig = input.useAi === false ? null : await getWorkspaceAiConfig(input.workspaceId);
     if (aiConfig) {
       try {
         const fullName = [input.identity.firstName, input.identity.lastName]

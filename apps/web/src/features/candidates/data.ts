@@ -1,6 +1,6 @@
 import "server-only";
 
-import { forgetReadings, readingKeyOfFile } from "@/lib/resume/reading-status";
+import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
@@ -1172,7 +1172,7 @@ export async function getCandidateProfile(candidateId: string) {
     })
     .from(candidateFiles)
     .leftJoin(authUsers, eq(authUsers.id, candidateFiles.uploadedById))
-    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, readingKeyOfFile))
+    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, unreadableKeyOfFile))
     .where(
       and(
         eq(candidateFiles.workspaceId, workspace.id),

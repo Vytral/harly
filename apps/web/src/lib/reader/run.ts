@@ -27,6 +27,8 @@ export const READER_LIMITS = {
   memoryBytes: 512 * 1024 * 1024,
   // The largest ordinary resumes tried take under half a second.
   timeMs: 6_000,
+  /** Opening a contract before signing or merging it: larger, and asked for by the team. */
+  checkTimeMs: 20_000,
   /** Files waiting for their turn; beyond this they are not read now. */
   waiting: 24,
   pollMs: 25,
@@ -116,7 +118,10 @@ function runChild(script: string, task: ReaderTask, buffer: Buffer): Promise<unk
       if (!done) poll = setTimeout(watch, READER_LIMITS.pollMs);
     };
 
-    const timer = setTimeout(() => stop("time"), READER_LIMITS.timeMs);
+    const timer = setTimeout(
+      () => stop("time"),
+      task === "pdf-check" ? READER_LIMITS.checkTimeMs : READER_LIMITS.timeMs,
+    );
     child.on("message", (reply: Reply) => {
       if ("ready" in reply) {
         child.send({ task, bytes: buffer }, (error) => error && stop("send"));
@@ -141,7 +146,7 @@ const queue: Array<() => void> = [];
 async function inTurn<T>(first: boolean, work: () => Promise<T>): Promise<T> {
   if (busy) {
     if (!first && queue.length >= READER_LIMITS.waiting) {
-      throw new ReaderError("too many files are waiting to be read; try again shortly", true);
+      throw new ReaderError("too many files are waiting to be read; try again shortly", true, true);
     }
     await new Promise<void>((resolve) => (first ? queue.unshift(resolve) : queue.push(resolve)));
   }
@@ -178,6 +183,12 @@ async function marked(task: ReaderTask, buffer: Buffer, work: () => Promise<unkn
     return value;
   } catch (error) {
     if (!(error instanceof ReaderStopped)) {
+      await note(mark.clear());
+      throw error;
+    }
+    // A slow server must not leave a contract impossible to sign: for a check,
+    // only memory is remembered.
+    if (task === "pdf-check" && error.reason === "time") {
       await note(mark.clear());
       throw error;
     }

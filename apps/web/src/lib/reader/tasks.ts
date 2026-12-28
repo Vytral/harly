@@ -24,7 +24,12 @@ const MAX_PHOTO_BYTES = 64 * 1024 * 1024;
 
 export class ReaderError extends Error {
   /** True when the same file may well be read another time. */
-  constructor(message: string, readonly retryLater = false) {
+  constructor(
+    message: string,
+    readonly retryLater = false,
+    /** True when nothing was done with the file. */
+    readonly busy = false,
+  ) {
     super(message);
   }
 }

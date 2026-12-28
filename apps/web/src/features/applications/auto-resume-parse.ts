@@ -9,7 +9,7 @@ import {
   parseCandidateFileDetails,
 } from "@/features/candidates/resume-details";
 import { createLogger } from "@/lib/logger";
-import { recordReading } from "@/lib/resume/reading-status";
+import { claimReading, MAX_FILE_ATTEMPTS, recordReading } from "@/lib/resume/reading-status";
 
 const log = createLogger("application-resume-parse");
 
@@ -53,7 +53,11 @@ export async function scheduleApplicationResumeParse(
       );
 
     for (const file of files) {
-      await parseStoredResume({ ...file, workspaceId }, candidate);
+      try {
+        await parseStoredResume({ ...file, workspaceId }, candidate);
+      } catch (error) {
+        log.error({ err: error, candidateId, workspaceId, fileId: file.id }, "application resume parse failed");
+      }
     }
   } catch (error) {
     log.error(
@@ -75,6 +79,10 @@ export async function parseStoredResume(
   },
   identity: { firstName: string | null; lastName: string | null },
 ): Promise<void> {
+  // Counted first: whatever fails below, this file is not taken for ever.
+  const attempt = await claimReading(file.id);
+  if (attempt > MAX_FILE_ATTEMPTS) return;
+
   const details = await parseCandidateFileDetails({
     workspaceId: file.workspaceId,
     fileUrl: file.fileUrl,
@@ -82,6 +90,8 @@ export async function parseStoredResume(
     fileType: file.fileType ?? "",
     fileSize: file.fileSize ?? 0,
     identity: { firstName: identity.firstName, lastName: identity.lastName },
+    // The AI provider is paid for: one attempt at most asks it.
+    useAi: attempt === 1,
   });
   if (hasParsedResumeDetails(details)) {
     await db

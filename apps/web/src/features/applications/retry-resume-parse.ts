@@ -1,13 +1,13 @@
 import "server-only";
 
-import { and, desc, eq, gt, isNull, lt, notExists } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, lt, notExists } from "drizzle-orm";
 
-import { candidateFiles, candidates, db, rateLimitBuckets } from "@harly/db";
+import { candidateFiles, candidates, db, rateLimitBuckets, sampleDataItems } from "@harly/db";
 
 import { parseStoredResume } from "@/features/applications/auto-resume-parse";
 import { createLogger } from "@/lib/logger";
 import { readerBusy } from "@/lib/reader/run";
-import { purgeReadings, readingKeyOfFile } from "@/lib/resume/reading-status";
+import { MAX_FILE_ATTEMPTS, purgeReadings, triedKeyOfFile } from "@/lib/resume/reading-status";
 
 const log = createLogger("resume-parse-retry");
 
@@ -19,7 +19,7 @@ const PER_RUN = 5;
 /** No file is started after this long; the scheduler waits 30 s. */
 const BUDGET_MS = 10_000;
 
-/** Reads resumes that were stored but never tried, newest first. */
+/** Reads resumes that were stored and not yet read, newest first, twice at most. */
 export async function retryUnreadResumes(now = Date.now()): Promise<number> {
   await purgeReadings(new Date(now));
   const files = await db
@@ -49,7 +49,29 @@ export async function retryUnreadResumes(now = Date.now()): Promise<number> {
         gt(candidateFiles.createdAt, new Date(now - MAX_AGE_MS)),
         lt(candidateFiles.createdAt, new Date(now - MIN_AGE_MS)),
         notExists(
-          db.select({ key: rateLimitBuckets.key }).from(rateLimitBuckets).where(eq(rateLimitBuckets.key, readingKeyOfFile)),
+          db
+            .select({ key: rateLimitBuckets.key })
+            .from(rateLimitBuckets)
+            .where(
+              and(
+                eq(rateLimitBuckets.key, triedKeyOfFile),
+                gte(rateLimitBuckets.count, MAX_FILE_ATTEMPTS),
+                gt(rateLimitBuckets.resetAt, new Date(now)),
+              ),
+            ),
+        ),
+        // Sample data is not anybody's application, and reading it may cost money.
+        notExists(
+          db
+            .select({ id: sampleDataItems.id })
+            .from(sampleDataItems)
+            .where(
+              and(
+                eq(sampleDataItems.workspaceId, candidates.workspaceId),
+                eq(sampleDataItems.entityType, "candidate"),
+                eq(sampleDataItems.entityId, candidates.id),
+              ),
+            ),
         ),
       ),
     )

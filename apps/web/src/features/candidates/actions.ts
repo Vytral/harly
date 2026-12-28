@@ -1463,7 +1463,10 @@ export async function attachCandidateFile(input: {
         },
       };
     });
-    if (storedId) await recordReading(storedId, parsedDetails.unread);
+    // Not read now: no count, and the scheduled retry takes it.
+    if (storedId && parsedDetails.unread !== "busy") {
+      await recordReading(storedId, parsedDetails.unread).catch((error) => log.error({ err: error }, "could not record a resume reading"));
+    }
 
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);
