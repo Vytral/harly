@@ -202,7 +202,7 @@ export const messagingLifecycle: CandidateLifecycle = {
         ),
       );
   },
-  async export({ workspaceId, candidateId, addresses }) {
+  async export({ workspaceId, candidateId, mailAddresses }) {
     const rows = await db
       .select({
         direction: mailMessages.direction,
@@ -216,8 +216,7 @@ export const messagingLifecycle: CandidateLifecycle = {
       .from(mailMessages)
       .where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, candidateId)))
       .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id));
-    const own = new Set(addresses.map((address) => address.toLowerCase()));
-    const theirs = rows.filter((row) => isMailOfCandidate(row, own));
+    const theirs = rows.filter((row) => isMailOfCandidate(row, mailAddresses));
     return {
       messages: theirs.map(({ direction, fromEmail, toEmails, subject, textBody, receivedAt }) => ({
         direction,

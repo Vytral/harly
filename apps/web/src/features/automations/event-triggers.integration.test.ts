@@ -652,7 +652,7 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
       ).toBe(200);
       // Per workflow: the loop guard, the published version and the transaction that
       // inserts and admits the run. Once per event: the outbox position, event waits, the workflow list and the tag name.
-      expect(counts).toEqual({ select: 404, transaction: 200 });
+      expect(counts).toEqual({ select: 405, transaction: 200 });
     }, 120_000);
   });
 });

@@ -1,4 +1,5 @@
 import { relations, sql } from "drizzle-orm";
+import type { DocumentTargetType } from "./document-targets";
 import { supportedEmailLocales, type EmailLocale } from "@harly/config/email-locale";
 import {
   type AnyPgColumn,
@@ -2405,7 +2406,7 @@ export const documentAssociations = pgTable(
     documentId: uuid("document_id")
       .notNull()
       .references(() => documents.id, { onDelete: "cascade" }),
-    targetType: text("target_type").notNull(),
+    targetType: text("target_type").$type<DocumentTargetType>().notNull(),
     targetId: uuid("target_id"),
     createdById: text("created_by_id").references(() => user.id, {
       onDelete: "set null",

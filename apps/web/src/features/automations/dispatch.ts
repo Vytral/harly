@@ -37,7 +37,7 @@ import { findDueWorkflowRuns } from "./runtime/due-runs";
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { targetFromTrigger } from "./catalog/support/runtime";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
-import { reserveRunAdmissionPolicy } from "./runtime/operational-policy";
+import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
 const log = createLogger("automations");
@@ -229,6 +229,16 @@ export async function dispatchWorkflowEvent(
     );
   }
   if (workflows.length === 0) return true;
+
+  // Paused for the whole workspace: what happens meanwhile is not kept to run
+  // later, all at once. A pause that arrives after this check leaves a run
+  // waiting, which resuming closes.
+  try {
+    if (!(await workspaceAutomationsEnabled(workspaceId, database))) return true;
+  } catch (error) {
+    log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
+    return false;
+  }
 
   const skips: TriggerSkip[] = [];
   const target = targetFromTrigger(data);

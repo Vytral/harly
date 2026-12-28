@@ -141,6 +141,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Data retention, permanent deletion and legal holds now cover the offer letters signed in Harly.** An unsigned letter, with a name and pay inside, stayed after anonymizing or deleting its candidate, and a hold on it did not stop anonymization. Candidates already anonymized are cleaned after the upgrade. Letters left by earlier deletions must be removed by hand; the [privacy guide](https://docs.harly.dev/security/privacy) has the query.
+- **A candidate's download and portal messages never take a team address, or one at your own mail domain, for theirs,** so mail between teammates cannot get out through them.
+- Data retention stays fast with many legal holds, and a run keeps within its time.
+- A voided DocuSeal request that no longer exists there is treated as closed instead of failing for ever.
+- **Resuming the automations of a workspace no longer runs everything that happened during the pause.** Every event was kept and ran at once, although the screen says otherwise. What had already started before the pause still goes on. Runs that an earlier version kept are cancelled on resuming.
 - The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
 - The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
 - Export shows how many people it takes when everyone who matches is selected.
@@ -178,6 +183,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Database errors no longer log the value that PostgreSQL quotes back.
 - More server errors are logged without the values they held. To check logs of 0.6.4 or earlier, do it before upgrading: the upgrade replaces the container and its log.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
