@@ -275,6 +275,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
 - `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
 - A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
+- People imported from Ashby, Greenhouse, JOIN, Lever or Workable say so on their profile, in filters, the pipeline and Reports instead of "CSV import", past imports included.
 
 ### Security
 

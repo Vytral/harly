@@ -17258,7 +17258,8 @@
         "interviewEffectsFailed": "Não foi possível concluir a reserva",
         "offerRequestCreated": "O candidato perguntou sobre a proposta",
         "offerRequestAnswered": "Pedido sobre a proposta respondido",
-        "humanReviewRequested": "Pediu que uma pessoa analise a candidatura"
+        "humanReviewRequested": "Pediu que uma pessoa analise a candidatura",
+        "importedFrom": "Importado do {system} para {job}"
       },
       "origin": {
         "review": "Fila de revisão",
@@ -18497,7 +18498,12 @@
         "direct_apply": "Candidatura direta",
         "internal": "Interno",
         "email": "E-mail",
-        "event": "Evento"
+        "event": "Evento",
+        "ashby_import": "Importado do Ashby",
+        "greenhouse_import": "Importado do Greenhouse",
+        "join_import": "Importado do JOIN",
+        "lever_import": "Importado do Lever",
+        "workable_import": "Importado do Workable"
       }
     }
   },

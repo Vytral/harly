@@ -17258,7 +17258,8 @@
         "interviewEffectsFailed": "Booking could not be completed",
         "offerRequestCreated": "Candidate asked about the offer",
         "offerRequestAnswered": "Offer request answered",
-        "humanReviewRequested": "Asked for a person to review their application"
+        "humanReviewRequested": "Asked for a person to review their application",
+        "importedFrom": "Imported from {system} to {job}"
       },
       "origin": {
         "review": "Review queue",
@@ -18497,7 +18498,12 @@
         "direct_apply": "Direct apply",
         "internal": "Internal",
         "email": "Email",
-        "event": "Event"
+        "event": "Event",
+        "ashby_import": "Imported from Ashby",
+        "greenhouse_import": "Imported from Greenhouse",
+        "join_import": "Imported from JOIN",
+        "lever_import": "Imported from Lever",
+        "workable_import": "Imported from Workable"
       }
     }
   },

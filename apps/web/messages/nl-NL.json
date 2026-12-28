@@ -17258,7 +17258,8 @@
         "interviewEffectsFailed": "Boeking kon niet worden afgerond",
         "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
         "offerRequestAnswered": "Verzoek over het aanbod beantwoord",
-        "humanReviewRequested": "Vroeg om beoordeling door een persoon"
+        "humanReviewRequested": "Vroeg om beoordeling door een persoon",
+        "importedFrom": "Geïmporteerd uit {system} in {job}"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -18497,7 +18498,12 @@
         "direct_apply": "Direct gesolliciteerd",
         "internal": "Intern",
         "email": "E-mail",
-        "event": "Evenement"
+        "event": "Evenement",
+        "ashby_import": "Geïmporteerd uit Ashby",
+        "greenhouse_import": "Geïmporteerd uit Greenhouse",
+        "join_import": "Geïmporteerd uit JOIN",
+        "lever_import": "Geïmporteerd uit Lever",
+        "workable_import": "Geïmporteerd uit Workable"
       }
     }
   },

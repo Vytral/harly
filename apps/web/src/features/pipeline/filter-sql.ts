@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { and, isNull, sql, type SQL } from "drizzle-orm";
 
 import { applications, candidates } from "@harly/db";
@@ -14,7 +15,7 @@ import type { WorkspaceSearchActor } from "@/features/search/scope";
 function searchSql(raw: string): SQL | undefined {
   const query = normalizeSearchQuery(raw, { minLength: 1 });
   if (!query) return undefined;
-  const text = sql`concat_ws(' ', ${candidates.firstName}, ${candidates.lastName}, ${candidates.email}, ${applications.source})`;
+  const text = sql`concat_ws(' ', ${candidates.firstName}, ${candidates.lastName}, ${candidates.email}, ${shownSourceSql()})`;
   return and(
     isNull(candidates.anonymizedAt),
     ...query.tokenContainsPatterns.map((pattern) => lowerLike(text, pattern)),

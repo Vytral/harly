@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shownSourceSql } from "@/features/applications/imported";
 import { and, asc, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 
 import {
@@ -82,6 +83,7 @@ export async function findReviewApplication(actor: WorkspaceSearchActor, applica
   const [row] = await db
     .select({
       application: applications,
+      shownSource: shownSourceSql(),
       candidate: candidates,
       jobTitle: jobs.title,
       jobEmailMode: jobs.stageEmailMode,
@@ -296,7 +298,7 @@ export async function loadReviewCard(
     location: candidate.address ?? candidate.location,
     avatarUrl: candidate.avatarUrl,
     avatarFallbackSrcs: candidateAvatarFallbackSrcs(candidate.email, candidate.githubUrl, { gravatarEnabled }),
-    source: application.source,
+    source: row.shownSource,
     tags: tags.map((tag) => tag.label),
     appliedAt: application.appliedAt.toISOString(),
     job: { id: application.jobId, title: row.jobTitle },

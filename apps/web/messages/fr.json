@@ -17258,7 +17258,8 @@
         "interviewEffectsFailed": "La réservation n’a pas pu être finalisée",
         "offerRequestCreated": "Demande du candidat sur l’offre",
         "offerRequestAnswered": "Demande sur l’offre traitée",
-        "humanReviewRequested": "A demandé qu'une personne examine sa candidature"
+        "humanReviewRequested": "A demandé qu'une personne examine sa candidature",
+        "importedFrom": "Importé depuis {system} dans {job}"
       },
       "origin": {
         "review": "File de révision",
@@ -18497,7 +18498,12 @@
         "direct_apply": "Candidature directe",
         "internal": "Interne",
         "email": "E-mail",
-        "event": "Événement"
+        "event": "Événement",
+        "ashby_import": "Importé depuis Ashby",
+        "greenhouse_import": "Importé depuis Greenhouse",
+        "join_import": "Importé depuis JOIN",
+        "lever_import": "Importé depuis Lever",
+        "workable_import": "Importé depuis Workable"
       }
     }
   },

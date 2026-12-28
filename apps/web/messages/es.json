@@ -17258,7 +17258,8 @@
         "interviewEffectsFailed": "No se pudo completar la reserva",
         "offerRequestCreated": "El candidato preguntó por la oferta",
         "offerRequestAnswered": "Solicitud sobre la oferta respondida",
-        "humanReviewRequested": "Pidió que una persona revise su candidatura"
+        "humanReviewRequested": "Pidió que una persona revise su candidatura",
+        "importedFrom": "Importado de {system} a {job}"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -18497,7 +18498,12 @@
         "direct_apply": "Postulación directa",
         "internal": "Interno",
         "email": "Correo",
-        "event": "Evento"
+        "event": "Evento",
+        "ashby_import": "Importado de Ashby",
+        "greenhouse_import": "Importado de Greenhouse",
+        "join_import": "Importado de JOIN",
+        "lever_import": "Importado de Lever",
+        "workable_import": "Importado de Workable"
       }
     }
   },
