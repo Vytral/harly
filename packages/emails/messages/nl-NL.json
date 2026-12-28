@@ -293,6 +293,21 @@
       "heading": "Maak je sollicitatie af",
       "body": "Iemand, waarschijnlijk jij, heeft een conceptsollicitatie voor {job} bij {company} opgeslagen. De link werkt één keer. We bewaren het concept tot {date} en verwijderen het dan. Er is niets naar het bedrijf gestuurd. Was jij dit niet, negeer dan deze e-mail.",
       "button": "Verder met solliciteren"
+    },
+    "offerReply": {
+      "subject": "Antwoord over je aanbod voor {job}",
+      "heading": "Het team heeft gereageerd",
+      "body": "{company} heeft je vraag over je aanbod voor {job} beantwoord."
+    },
+    "offerDeclined": {
+      "subject": "Antwoord over je aanbod voor {job}",
+      "heading": "Het team heeft op je verzoek gereageerd",
+      "body": "{company} kon niet doen wat je vroeg over je aanbod voor {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Je aanbod voor {job} is bevestigd",
+      "heading": "Je acceptatie is bevestigd",
+      "body": "{company} heeft bevestigd dat je het aanbod voor {job} accepteert. Het team neemt contact met je op over de volgende stappen."
     }
   },
   "teamDigest": {
@@ -389,7 +404,8 @@
       "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
       "update": "Nieuws",
       "automation_team_notice": "Bericht van een automatisering",
-      "integration_needs_reconnect": "Een integratie vraagt aandacht"
+      "integration_needs_reconnect": "Een integratie vraagt aandacht",
+      "candidate_request": "Heeft iets gevraagd over het aanbod"
     }
   },
   "interviewInvitationReminder": {

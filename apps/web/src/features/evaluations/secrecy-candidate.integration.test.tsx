@@ -90,6 +90,7 @@ vi.mock("@/features/workspaces/context", () => {
 import {
   aiEvaluations,
   automationAiProposals,
+  candidateRequests,
   db,
   emailOutbox,
   interviews,
@@ -321,6 +322,18 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       .returning({ id: offers.id });
     await queue("offer.extended", { offerId: offer!.id });
     await queue("offer.reminder", { offerId: offer!.id });
+    const [answered] = await db
+      .insert(candidateRequests)
+      .values({
+        workspaceId: world.workspaceId,
+        applicationId: world.ids.application,
+        offerId: offer!.id,
+        kind: "offer_counter",
+        status: "approved",
+        answerNote: "We will call you.",
+      })
+      .returning({ id: candidateRequests.id });
+    await queue("offer.request.answered", { offerId: offer!.id, requestId: answered!.id });
     await queue("offer.withdrawn", context);
     await db.update(offers).set({ status: "withdrawn" }).where(eq(offers.id, offer!.id));
 

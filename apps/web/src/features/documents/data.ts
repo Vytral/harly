@@ -536,6 +536,7 @@ export async function getDocumentHubData(
     }>
   >();
   for (const row of legalHoldRows) {
+    if (!row.documentId) continue;
     const current = legalHoldsByDocument.get(row.documentId) ?? [];
     current.push({
       id: row.id,

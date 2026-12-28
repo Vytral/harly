@@ -26,6 +26,8 @@ const ADDED_OPERATIONS = new Set<string>([
   "getJobCriteria",
   "saveJobCriteriaDraft",
   "publishJobCriteria",
+  "listCandidateRequests",
+  "decideCandidateRequest",
   "setFollowUp",
   "deleteFollowUp",
   "getJobEmailPolicy",

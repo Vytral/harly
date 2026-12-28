@@ -114,5 +114,7 @@
   "workspace_settings.stage_email_policy": "rule:stage_emails_off",
   "workspace_settings.talent_consent_months": "ignored",
   "workspace_settings.team_notification_defaults": "ignored",
-  "workspace_settings.use_resume_photo": "ignored"
+  "workspace_settings.use_resume_photo": "ignored",
+  "document_legal_holds.retention_resumed_at": "ignored",
+  "document_legal_holds.retention_resumed_by_id": "ignored"
 }
