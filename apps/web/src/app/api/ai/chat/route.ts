@@ -17,8 +17,8 @@ import {
   getRolePolicy,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
-import { getWorkspaceAiConfig } from "@/lib/ai/config";
-import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
+import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
+import { runsOnWorkers } from "@/lib/ai/official-endpoints";
 import { getProvider } from "@/lib/ai/providers";
 import { toolsForProvider } from "@/lib/ai/provider-tools";
 import { buildHarlyTools } from "@/lib/ai/agent";
@@ -444,25 +444,24 @@ export async function POST(req: Request) {
     );
   }
   if (!config) {
+    // A configuration saved where it worked, on a deployment where it cannot.
+    const status = runsOnWorkers() ? await getWorkspaceAiStatus(context.organization.id) : null;
+    if (status?.unavailableHere && status.provider) {
+      const t = await getTranslations("server.workspaces.aiSettingsActions");
+      const label = getProvider(status.provider)?.label ?? status.provider;
+      return Response.json(
+        {
+          error: t(status.unavailableHere === "provider" ? "workersProviderUnavailable" : "workersEndpointUnavailable", { label }),
+          reason: "unavailable_on_workers",
+        },
+        { status: 400 },
+      );
+    }
     return Response.json(
       {
         error: "AI is not configured for this workspace.",
         code: AI_NOT_CONFIGURED_CODE,
         reason: "not_configured",
-      },
-      { status: 400 },
-    );
-  }
-
-  // A configuration saved where it worked, on a deployment where it cannot.
-  const refusal = runsOnWorkers() ? workersAiRefusal(config.provider, config.baseUrl) : null;
-  if (refusal) {
-    const t = await getTranslations("server.workspaces.aiSettingsActions");
-    const label = getProvider(config.provider)?.label ?? config.provider;
-    return Response.json(
-      {
-        error: t(refusal === "provider" ? "workersProviderUnavailable" : "workersEndpointUnavailable", { label }),
-        reason: "unavailable_on_workers",
       },
       { status: 400 },
     );

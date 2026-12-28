@@ -486,7 +486,10 @@
       "needsAttention": "Needs attention",
       "reconnect": "Reconnect",
       "accessRevoked": "Access was revoked or expired. Reconnect to resume.",
-      "callsFailing": "Recent calls are failing. Check the connection."
+      "callsFailing": "Recent calls are failing. Check the connection.",
+      "providerNotOnWorkers": "The chosen AI provider does not work on Cloudflare Workers, so AI features are off.",
+      "endpointNotOnWorkers": "Custom AI endpoints do not work on Cloudflare Workers, so AI features are off.",
+      "review": "Review"
     },
     "hiringPerformance": {
       "title": "Hiring performance",
@@ -18425,7 +18428,9 @@
         "emptyResponse": "The model returned an empty response.",
         "connectionFailed": "Connection failed.",
         "connectionFailedWithReason": "Connection failed: {reason}",
-        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}"
+        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}",
+        "refusedRedirect": "The AI provider answered with a redirect, which Harly does not follow.",
+        "refusedAddress": "On Cloudflare Workers Harly only connects to the official endpoint of the chosen AI provider."
       },
       "calSettingsActions": {
         "invalidUrl": "Enter a valid URL.",

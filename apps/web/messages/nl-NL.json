@@ -486,7 +486,10 @@
       "needsAttention": "Aandacht nodig",
       "reconnect": "Opnieuw verbinden",
       "accessRevoked": "De toegang is ingetrokken of verlopen. Maak opnieuw verbinding om verder te gaan.",
-      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding."
+      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding.",
+      "providerNotOnWorkers": "De gekozen AI-aanbieder werkt niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "endpointNotOnWorkers": "Eigen AI-endpoints werken niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "review": "Bekijken"
     },
     "hiringPerformance": {
       "title": "Wervingsresultaten",
@@ -18425,7 +18428,9 @@
         "emptyResponse": "Het model gaf een leeg antwoord.",
         "connectionFailed": "Verbinding mislukt.",
         "connectionFailedWithReason": "Verbinding mislukt: {reason}",
-        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}"
+        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}",
+        "refusedRedirect": "De AI-aanbieder antwoordde met een doorverwijzing, die Harly niet volgt.",
+        "refusedAddress": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële endpoint van de gekozen AI-aanbieder."
       },
       "calSettingsActions": {
         "invalidUrl": "Voer een geldige URL in.",

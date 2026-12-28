@@ -38,12 +38,15 @@ export const OFFICIAL_AI_ENDPOINTS = Object.freeze({
   groq: Object.freeze({ host: "api.groq.com", path: "/openai/v1" }),
   deepseek: Object.freeze({ host: "api.deepseek.com", path: "/v1" }),
   mistral: Object.freeze({ host: "api.mistral.ai", path: "/v1" }),
-  togetherai: Object.freeze({ host: "api.together.xyz", path: "/v1" }),
+  // Together documents both names (docs.together.ai uses api.together.ai).
+  togetherai: Object.freeze({ host: "api.together.xyz", alternateHost: "api.together.ai", path: "/v1" }),
   fireworks: Object.freeze({ host: "api.fireworks.ai", path: "/inference/v1" }),
   cerebras: Object.freeze({ host: "api.cerebras.ai", path: "/v1" }),
 });
 
-type Endpoint = { host: string; path: string };
+type Endpoint = { host: string; alternateHost?: string; path: string };
+
+const hostsOf = ({ host, alternateHost }: Endpoint) => (alternateHost ? [host, alternateHost] : [host]);
 
 function officialEndpoint(provider: string): Endpoint | undefined {
   return Object.hasOwn(OFFICIAL_AI_ENDPOINTS, provider)
@@ -60,7 +63,7 @@ export function officialAiUrl(provider: string, address: string): URL | null {
   const url = new URL(address);
   const allowed =
     url.protocol === "https:" &&
-    url.hostname === endpoint.host &&
+    hostsOf(endpoint).includes(url.hostname) &&
     url.port === "" &&
     url.username === "" &&
     url.password === "" &&
@@ -79,6 +82,27 @@ export function workersAiRefusal(
 ): "provider" | "endpoint" | null {
   const endpoint = officialEndpoint(provider);
   if (!endpoint) return "provider";
-  const official = `https://${endpoint.host}${endpoint.path}`;
-  return !baseUrl || baseUrl === official || baseUrl === `${official}/` ? null : "endpoint";
+  const official = hostsOf(endpoint).map((host) => `https://${host}${endpoint.path}`);
+  return !baseUrl || official.some((url) => baseUrl === url || baseUrl === `${url}/`) ? null : "endpoint";
+}
+
+/** Why the client refused; the settings screen says it in the reader's language. */
+export class AiEndpointError extends Error {
+  constructor(readonly reason: "address" | "redirect") {
+    super(
+      reason === "redirect"
+        ? "The AI provider answered with a redirect, which Harly does not follow."
+        : "On Cloudflare Workers Harly only connects to the official endpoint of the chosen AI provider.",
+    );
+    this.name = "AiEndpointError";
+  }
+}
+
+/** The refusal behind `error`, however the AI SDK wrapped it. */
+export function endpointRefusal(error: unknown): AiEndpointError["reason"] | null {
+  for (let cause = error, depth = 0; cause && depth < 6; depth += 1) {
+    if (cause instanceof AiEndpointError) return cause.reason;
+    cause = (cause as { cause?: unknown; lastError?: unknown }).lastError ?? (cause as { cause?: unknown }).cause;
+  }
+  return null;
 }

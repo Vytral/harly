@@ -15,6 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **AI on Cloudflare Workers.** The assistant, scoring, resume reading and drafting work with the official endpoint of OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints still need Docker or a VPS; a workspace set up with one shows AI as unavailable and says why. "Connect with OpenRouter" and imports from other systems no longer fail on Workers.
 - The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
 - **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.

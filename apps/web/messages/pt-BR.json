@@ -486,7 +486,10 @@
       "needsAttention": "Precisa de atenção",
       "reconnect": "Reconectar",
       "accessRevoked": "O acesso foi revogado ou expirou. Reconecte para retomar.",
-      "callsFailing": "As chamadas recentes estão falhando. Verifique a conexão."
+      "callsFailing": "As chamadas recentes estão falhando. Verifique a conexão.",
+      "providerNotOnWorkers": "O provedor de IA escolhido não funciona no Cloudflare Workers, portanto os recursos de IA estão desativados.",
+      "endpointNotOnWorkers": "Endpoints de IA personalizados não funcionam no Cloudflare Workers, portanto os recursos de IA estão desativados.",
+      "review": "Revisar"
     },
     "hiringPerformance": {
       "title": "Desempenho das contratações",
@@ -18425,7 +18428,9 @@
         "emptyResponse": "O modelo retornou uma resposta vazia.",
         "connectionFailed": "Falha na conexão.",
         "connectionFailedWithReason": "Falha na conexão: {reason}",
-        "structuredOutputFailed": "Conectado, mas a saída estruturada falhou, então recursos como análise de currículo e pontuação não funcionarão: {reason}"
+        "structuredOutputFailed": "Conectado, mas a saída estruturada falhou, então recursos como análise de currículo e pontuação não funcionarão: {reason}",
+        "refusedRedirect": "O provedor de IA respondeu com um redirecionamento, que o Harly não segue.",
+        "refusedAddress": "No Cloudflare Workers, o Harly só se conecta ao endpoint oficial do provedor de IA escolhido."
       },
       "calSettingsActions": {
         "invalidUrl": "Informe uma URL válida.",

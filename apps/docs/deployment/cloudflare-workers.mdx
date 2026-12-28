@@ -52,7 +52,7 @@ To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/c
 
 ## AI on Workers
 
-The assistant, scoring, resume reading, drafting, suggestions, semantic matching and the connection test work with these providers, on their official endpoints only: OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras.
+The assistant, scoring, resume reading, drafting, suggestions, and the connection test work with these providers, on their official endpoints only (semantic matching needs OpenAI, as on Docker): OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras.
 
 Workers cannot pin a connection to a checked address, which is how the Node deployment protects addresses that an administrator types. So on Workers nobody chooses the address: it is fixed in the code for each provider, over HTTPS, and redirects are refused. These need the Docker or VPS deployment:
 

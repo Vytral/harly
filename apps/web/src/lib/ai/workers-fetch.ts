@@ -1,6 +1,6 @@
 import "server-only";
 
-import { officialAiUrl } from "./official-endpoints";
+import { AiEndpointError, officialAiUrl } from "./official-endpoints";
 
 /**
  * The `fetch` of one provider's client on Cloudflare Workers: the Workers
@@ -29,7 +29,7 @@ export function officialAiFetch(provider: string): typeof fetch {
     const url = officialAiUrl(provider, address);
     // The address is left out of the message: it can end up in logs.
     if (!url) {
-      throw new Error("On Cloudflare Workers Harly only connects to the official endpoint of the chosen AI provider.");
+      throw new AiEndpointError("address");
     }
     const headers = new Headers(options.headers);
     headers.delete("host");
@@ -37,7 +37,7 @@ export function officialAiFetch(provider: string): typeof fetch {
     const response = await fetch(url.href, { ...options, headers, redirect: "manual" });
     if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
       await response.body?.cancel();
-      throw new Error("The AI provider answered with a redirect, which Harly does not follow.");
+      throw new AiEndpointError("redirect");
     }
     return response;
   }) as typeof fetch;

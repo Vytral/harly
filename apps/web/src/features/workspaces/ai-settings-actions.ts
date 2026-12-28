@@ -18,7 +18,7 @@ import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
 import { meteredModel } from "@/lib/ai/metered";
 import { fetchOpenRouterModels, resolveBaseUrl } from "@/lib/ai/registry";
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
-import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
+import { endpointRefusal, runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
 import {
   createAssistantBrandingSchema,
   writeAssistantBranding,
@@ -57,6 +57,13 @@ const WORKERS_REFUSALS = {
   provider: "workersProviderUnavailable",
   endpoint: "workersEndpointUnavailable",
 } as const;
+
+/** The client's own refusals, in the reader's language; anything else redacted. */
+function testReason(error: unknown, apiKey: string, t: Translate): string {
+  const refusal = endpointRefusal(error);
+  if (refusal) return t(refusal === "redirect" ? "refusedRedirect" : "refusedAddress");
+  return redactTestError(error, apiKey, t("connectionFailed"));
+}
 
 export async function saveAiSettingsAction(input: {
   provider: string;
@@ -237,7 +244,7 @@ export async function testAiConnectionAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: t("connectionFailedWithReason", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+      error: t("connectionFailedWithReason", { reason: testReason(error, apiKey, t) }),
     };
   }
 
@@ -264,7 +271,7 @@ export async function testAiConnectionAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: t("structuredOutputFailed", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+      error: t("structuredOutputFailed", { reason: testReason(error, apiKey, t) }),
     };
   }
 }

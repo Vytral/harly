@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { officialAiUrl, OFFICIAL_AI_ENDPOINTS, workersAiRefusal } from "./official-endpoints";
+import { officialAiUrl, OFFICIAL_AI_ENDPOINTS, workersAiRefusal, AiEndpointError, endpointRefusal } from "./official-endpoints";
 import { AI_PROVIDERS } from "./providers";
 import { providerFetch, safeAiFetch } from "./safe-fetch";
 import { officialAiFetch } from "./workers-fetch";
@@ -144,6 +144,8 @@ describe("the fetch on Workers", () => {
   });
 });
 
+const withoutComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
 describe("every AI client", () => {
   const source = path.resolve(__dirname, "../..");
   const files = readdirSync(source, { recursive: true, encoding: "utf8" })
@@ -161,7 +163,26 @@ describe("every AI client", () => {
   });
 
   it("does not reach for the Node transport directly", () => {
-    const users = files.filter(([, code]) => /\bsafeAiFetch\b/.test(code)).map(([file]) => file.replaceAll(path.sep, "/"));
+    const users = files.filter(([, code]) => /\bsafeAiFetch\b/.test(withoutComments(code)).map(([file]) => file.replaceAll(path.sep, "/")));
     expect(users).toEqual(["lib/ai/safe-fetch.ts"]);
+  });
+});
+
+describe("an AI endpoint refusal", () => {
+  it("is recognised however the SDK wrapped it", () => {
+    const refused = new AiEndpointError("redirect");
+    expect(endpointRefusal(new Error("wrapped", { cause: refused }))).toBe("redirect");
+    expect(endpointRefusal(Object.assign(new Error("retries"), { lastError: refused }))).toBe("redirect");
+    expect(endpointRefusal(new Error("other"))).toBeNull();
+  });
+
+  it("accepts both of Together's documented names and nothing near them", () => {
+    for (const host of ["api.together.xyz", "api.together.ai"]) {
+      expect(officialAiUrl("togetherai", `https://${host}/v1/chat/completions`)).not.toBeNull();
+      expect(workersAiRefusal("togetherai", `https://${host}/v1`)).toBeNull();
+    }
+    expect(officialAiUrl("togetherai", "https://together.ai/v1/chat")).toBeNull();
+    expect(officialAiUrl("togetherai", "https://api.together.ai.example.com/v1/chat")).toBeNull();
+    expect(officialAiUrl("openai", "https://api.together.ai/v1/chat")).toBeNull();
   });
 });

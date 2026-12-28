@@ -76,11 +76,16 @@ export function createProviderHttp(
       response = await (options.fetchImpl ?? fetch)(url, {
         ...init,
         cache: "no-store",
-        // A redirect would carry the credential to wherever it points.
-        redirect: "error",
+        // A redirect would carry the credential to wherever it points. workerd
+        // does not take "error", so it is read and refused below.
+        redirect: "manual",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
+      throw new ProviderError(`${provider} request failed.`, "transient");
+    }
+    if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+      await response.body?.cancel();
       throw new ProviderError(`${provider} request failed.`, "transient");
     }
     if (response.status === 429 || response.status >= 500) {
