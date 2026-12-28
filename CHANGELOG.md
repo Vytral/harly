@@ -212,6 +212,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
 
+### Removed
+
+- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the new Harvest v3 import.
+
 ### Fixed
 
 - An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
