@@ -22,8 +22,8 @@ async function persistZoomMeeting(
   workspaceId: string,
   interviewId: string,
   result: { id: number; join_url: string },
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const rows = await db
     .update(interviews)
     .set({
       meetLink: result.join_url,
@@ -35,7 +35,9 @@ async function persistZoomMeeting(
         eq(interviews.workspaceId, workspaceId),
         activeCandidateForInterview(workspaceId),
       ),
-    );
+    )
+    .returning({ id: interviews.id });
+  return rows.length > 0;
 }
 
 type SyncInterviewToZoomParams = {
@@ -82,7 +84,11 @@ export async function syncInterviewToZoom(params: SyncInterviewToZoomParams) {
       result = recovered;
     }
 
-    await persistZoomMeeting(params.workspaceId, params.interviewId, result);
+    if (!(await persistZoomMeeting(params.workspaceId, params.interviewId, result))) {
+      // The candidate or the interview went away meanwhile: nothing would ever cancel it.
+      await deleteMeeting(params.workspaceId, String(result.id));
+      return null;
+    }
 
     return { joinUrl: result.join_url, meetingId: String(result.id) };
   } catch (error) {
@@ -131,13 +137,16 @@ async function hasActiveInterview(workspaceId: string, interviewId: string) {
   return Boolean(interview);
 }
 
+/**
+ * Whatever the state of the candidate: a person in the trash, on their way to
+ * being deleted for good, must not keep a meeting that anybody can join.
+ */
 export async function cancelInterviewZoomMeeting(params: CancelInterviewZoomParams) {
   try {
-    if (!(await hasActiveInterview(params.workspaceId, params.interviewId))) {
-      return false;
-    }
-
-    await deleteMeeting(params.workspaceId, params.zoomMeetingId);
+    await deleteMeeting(params.workspaceId, params.zoomMeetingId).catch((error: unknown) => {
+      // Already deleted in Zoom: there is nothing left to cancel.
+      if ((error as { status?: unknown } | null)?.status !== 404) throw error;
+    });
 
     await db
       .update(interviews)
@@ -146,7 +155,6 @@ export async function cancelInterviewZoomMeeting(params: CancelInterviewZoomPara
         and(
           eq(interviews.id, params.interviewId),
           eq(interviews.workspaceId, params.workspaceId),
-          activeCandidateForInterview(params.workspaceId),
         ),
       );
     return true;

@@ -13654,6 +13654,7 @@
         "eraseStorageFailed": "No se pudieron borrar todos los archivos almacenados del candidato. Inténtalo de nuevo.",
         "signatureProviderUnreachable": "No se pudo conectar con el proveedor de firma externo. Inténtalo de nuevo.",
         "cancelSignatureFailed": "No se pudieron cancelar todas las solicitudes de firma externas. Inténtalo de nuevo.",
+        "cancelZoomFailed": "Zoom no canceló la reunión de la entrevista, así que no se eliminó al candidato. Revisa la conexión con Zoom en Ajustes, Integraciones, y vuelve a intentarlo.",
         "cancelInterviewFailed": "No se pudieron cancelar todos los recursos de entrevista externos. Inténtalo de nuevo.",
         "candidateHired": "Un candidato contratado no se puede mover a la papelera."
       },
