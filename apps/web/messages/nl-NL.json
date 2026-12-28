@@ -507,7 +507,8 @@
       "emptyTitle": "Trends verschijnen zodra de eerste sollicitaties binnenkomen",
       "emptyText": "Zodra kandidaten solliciteren, zie je de sollicitaties, gesprekken en aannames van de afgelopen 14 dagen.",
       "trend": "Wervingstrend",
-      "period": "Afgelopen 14 dagen, vergeleken met de 14 dagen ervoor"
+      "period": "Afgelopen 14 dagen, vergeleken met de 14 dagen ervoor",
+      "metricLabel": "Grafiekwaarde"
     },
     "harlyAI": {
       "candidateHeading": "Wat wil je weten over {name}?",
@@ -2129,7 +2130,8 @@
       "saveError": "De vacature kon niet worden opgeslagen. Probeer het opnieuw.",
       "savedAsDraftNoPermission": "Opgeslagen als concept. Je hebt geen toestemming om te publiceren, dus vraag iemand die dat wel mag.",
       "backToJob": "Vacature",
-      "criteria": "Criteria"
+      "criteria": "Criteria",
+      "editorHeading": "Vacature-editor"
     },
     "table": {
       "search": "Vacatures zoeken…",
@@ -2643,7 +2645,8 @@
       "hiringManager": "Wervingsmanager",
       "interviewer": "Interviewer",
       "newJobDescription": "Jij bent de eerste recruiter. Voeg de mensen toe die moeten helpen bij het aannemen voor deze vacature; zij worden toegevoegd zodra de vacature is aangemaakt.",
-      "creatorIsRecruiter": "Je wordt automatisch als recruiter toegevoegd."
+      "creatorIsRecruiter": "Je wordt automatisch als recruiter toegevoegd.",
+      "roleFor": "Rol van {name}"
     },
     "errors": {
       "jobNotFound": "Vacature niet gevonden.",
@@ -8343,7 +8346,8 @@
         "bodyPlaceholder": "Beste {variable},",
         "startWriting": "Begin met het schrijven van je document.",
         "variables": "Variabelen",
-        "variablesHelp": "Voeg een variabele in op de cursorpositie. Onbekende variabelen blokkeren het opslaan. Interviewwaarden blijven leeg in handmatig gegenereerde documenten."
+        "variablesHelp": "Voeg een variabele in op de cursorpositie. Onbekende variabelen blokkeren het opslaan. Interviewwaarden blijven leeg in handmatig gegenereerde documenten.",
+        "bodyLabel": "Tekst van het document"
       }
     },
     "documents": {
@@ -9494,7 +9498,8 @@
         "drafting": "Concept maken…",
         "sending": "Versturen…",
         "sendShortcut": "⌘↵ om te versturen",
-        "cancel": "Annuleren"
+        "cancel": "Annuleren",
+        "bodyLabel": "Bericht"
       },
       "recruitingInbox": {
         "connectionStrip": {
@@ -12184,7 +12189,9 @@
         "noValidCsvEmails": "Geen geldige e-mailadressen gevonden in het CSV-bestand.",
         "csvImported": "{count} uit CSV geïmporteerd",
         "addValidEmail": "Voeg minstens één geldig e-mailadres toe.",
-        "emailNotSent": "{count, plural, one {De e-mail aan # persoon kon niet worden verstuurd. Verstuur hem opnieuw vanuit de openstaande uitnodigingen zodra e-mail werkt.} other {De e-mails aan # personen konden niet worden verstuurd. Verstuur ze opnieuw vanuit de openstaande uitnodigingen zodra e-mail werkt.}}"
+        "emailNotSent": "{count, plural, one {De e-mail aan # persoon kon niet worden verstuurd. Verstuur hem opnieuw vanuit de openstaande uitnodigingen zodra e-mail werkt.} other {De e-mails aan # personen konden niet worden verstuurd. Verstuur ze opnieuw vanuit de openstaande uitnodigingen zodra e-mail werkt.}}",
+        "roleLabel": "Rol",
+        "pasteRoleLabel": "Rol voor de geplakte adressen"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Voeg eerst een instance-URL toe.",

@@ -422,7 +422,7 @@ export function ScheduleDialog({
             {applications.length > 1 ? (
               <Field label={t("role")}>
                 <Select value={applicationId} onValueChange={edit(setApplicationId)}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label={t("role")} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

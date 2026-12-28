@@ -309,7 +309,7 @@ export function ReplyHandlingSettingsForm({
             value={mode}
             onValueChange={(value) => setMode(value as ReplyMode)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t("routeLabel")} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -594,7 +594,7 @@ function ThreadedReplyFields({
             onProviderChange(value as InboundProviderId)
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={t("provider")} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

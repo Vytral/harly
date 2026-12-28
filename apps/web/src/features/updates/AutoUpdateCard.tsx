@@ -152,7 +152,7 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
         <div className="space-y-2">
           <Label>{t("whichReleases")}</Label>
           <Select value={level} onValueChange={(value) => setLevel(value === "minor" ? "minor" : "patch")}>
-            <SelectTrigger className="w-full sm:max-w-sm">
+            <SelectTrigger aria-label={t("whichReleases")} className="w-full sm:max-w-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

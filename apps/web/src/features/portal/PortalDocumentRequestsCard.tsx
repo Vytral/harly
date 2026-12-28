@@ -232,6 +232,9 @@ function RequestRow({ request }: { request: PortalDocumentRequestItem }) {
             <input
               ref={inputRef}
               type="file"
+              // The button beside it is the control.
+              tabIndex={-1}
+              aria-hidden
               accept={ACCEPT}
               className="sr-only"
               onChange={(event) => onFile(event.target.files?.[0] ?? null)}

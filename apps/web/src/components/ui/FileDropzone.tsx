@@ -93,6 +93,9 @@ export function FileDropzone({
     <input
       ref={inputRef}
       type="file"
+      // The button beside it is the control.
+      tabIndex={-1}
+      aria-hidden
       accept="image/png,image/jpeg,image/svg+xml,image/webp"
       className="sr-only"
       disabled={disabled}
@@ -209,6 +212,9 @@ export function FileDropzone({
           <input
             ref={inputRef}
             type="file"
+            // The button beside it is the control.
+            tabIndex={-1}
+            aria-hidden
             accept="image/png,image/jpeg,image/svg+xml,image/webp"
             className="sr-only"
             disabled={disabled}
@@ -283,6 +289,9 @@ export function FileDropzone({
         <input
           ref={inputRef}
           type="file"
+          // The button beside it is the control.
+          tabIndex={-1}
+          aria-hidden
           accept="image/png,image/jpeg,image/svg+xml,image/webp"
           className="sr-only"
           disabled={disabled}

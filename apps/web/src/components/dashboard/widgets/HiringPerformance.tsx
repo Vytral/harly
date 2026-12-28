@@ -57,7 +57,7 @@ export function HiringPerformance({
               value={metric}
               onValueChange={(v) => setMetric(v as ChartMetric)}
             >
-              <SelectTrigger size="sm" className="w-[140px]">
+              <SelectTrigger aria-label={t("metricLabel")} size="sm" className="w-[140px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

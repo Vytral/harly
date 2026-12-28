@@ -109,7 +109,7 @@ export function NewJobTeamPicker({
                 )
               }
             >
-              <SelectTrigger size="sm" className="w-40">
+              <SelectTrigger aria-label={t("roleFor", { name: member.name })} size="sm" className="w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

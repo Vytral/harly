@@ -507,7 +507,8 @@
       "emptyTitle": "Mit den ersten Bewerbungen erscheinen Trends",
       "emptyText": "Sobald sich Kandidat:innen bewerben, siehst du die Bewerbungen, Gespräche und Einstellungen der letzten 14 Tage.",
       "trend": "Einstellungstrend",
-      "period": "Letzte 14 Tage, verglichen mit den 14 Tagen davor"
+      "period": "Letzte 14 Tage, verglichen mit den 14 Tagen davor",
+      "metricLabel": "Kennzahl im Diagramm"
     },
     "harlyAI": {
       "candidateHeading": "Was möchtest du über {name} wissen?",
@@ -2129,7 +2130,8 @@
       "saveError": "Die Stelle konnte nicht gespeichert werden. Versuche es erneut.",
       "savedAsDraftNoPermission": "Als Entwurf gespeichert. Du darfst nicht veröffentlichen, bitte daher jemanden mit dieser Berechtigung.",
       "backToJob": "Stelle",
-      "criteria": "Kriterien"
+      "criteria": "Kriterien",
+      "editorHeading": "Stelleneditor"
     },
     "table": {
       "search": "Jobs suchen…",
@@ -2643,7 +2645,8 @@
       "hiringManager": "Hiring Manager",
       "interviewer": "Interviewer",
       "newJobDescription": "Du bist der erste Recruiter. Füge die Personen hinzu, die bei der Besetzung dieser Stelle helfen sollen; sie kommen dazu, sobald die Stelle erstellt ist.",
-      "creatorIsRecruiter": "Du wirst automatisch als Recruiter hinzugefügt."
+      "creatorIsRecruiter": "Du wirst automatisch als Recruiter hinzugefügt.",
+      "roleFor": "Rolle von {name}"
     },
     "errors": {
       "jobNotFound": "Job nicht gefunden.",
@@ -8343,7 +8346,8 @@
         "bodyPlaceholder": "Sehr geehrte/r {variable},",
         "startWriting": "Beginne mit dem Schreiben deines Dokuments.",
         "variables": "Variablen",
-        "variablesHelp": "Füge eine Variable an der Cursorposition ein. Unbekannte Variablen verhindern das Speichern. Interviewwerte bleiben in manuell erstellten Dokumenten leer."
+        "variablesHelp": "Füge eine Variable an der Cursorposition ein. Unbekannte Variablen verhindern das Speichern. Interviewwerte bleiben in manuell erstellten Dokumenten leer.",
+        "bodyLabel": "Text des Dokuments"
       }
     },
     "documents": {
@@ -9494,7 +9498,8 @@
         "drafting": "Entwurf wird erstellt…",
         "sending": "Wird gesendet…",
         "sendShortcut": "⌘↵ zum Senden",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "bodyLabel": "Nachricht"
       },
       "recruitingInbox": {
         "connectionStrip": {
@@ -12184,7 +12189,9 @@
         "noValidCsvEmails": "In der CSV-Datei wurden keine gültigen E-Mail-Adressen gefunden.",
         "csvImported": "{count} aus CSV importiert",
         "addValidEmail": "Füge mindestens eine gültige E-Mail-Adresse hinzu.",
-        "emailNotSent": "{count, plural, one {Die E-Mail an # Person konnte nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.} other {Die E-Mails an # Personen konnten nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.}}"
+        "emailNotSent": "{count, plural, one {Die E-Mail an # Person konnte nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.} other {Die E-Mails an # Personen konnten nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.}}",
+        "roleLabel": "Rolle",
+        "pasteRoleLabel": "Rolle für die eingefügten Adressen"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Füge zuerst eine Instanz-URL hinzu.",

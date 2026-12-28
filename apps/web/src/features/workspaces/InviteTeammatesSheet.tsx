@@ -325,7 +325,7 @@ export function InviteTeammatesSheet({
                     value={row.role}
                     onValueChange={(v) => updateRow(row.id, { role: v })}
                   >
-                    <SelectTrigger className="w-36 shrink-0">
+                    <SelectTrigger aria-label={t("roleLabel")} className="w-36 shrink-0">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -391,7 +391,7 @@ export function InviteTeammatesSheet({
                 {t("pasteList")}
               </Label>
               <Select value={pasteRole} onValueChange={setPasteRole}>
-                <SelectTrigger className="h-8 w-36">
+                <SelectTrigger aria-label={t("pasteRoleLabel")} className="h-8 w-36">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

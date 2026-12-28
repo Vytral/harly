@@ -706,6 +706,9 @@ export function AccountSettingsPanel({
           <input
             ref={avatarInputRef}
             type="file"
+            // The button beside it is the control.
+            tabIndex={-1}
+            aria-hidden
             accept="image/png,image/jpeg,image/svg+xml,image/webp"
             className="sr-only"
             onChange={(e) => {

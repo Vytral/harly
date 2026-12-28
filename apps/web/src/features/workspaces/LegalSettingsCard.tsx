@@ -460,7 +460,7 @@ export function LegalSettings({
           </div>
           <div className="flex items-center gap-2">
             <Select value={jurisdiction} onValueChange={setJurisdiction}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label={t("jurisdiction")} className="w-[180px]">
                 <SelectValue placeholder={t("templatePlaceholder")} />
               </SelectTrigger>
               <SelectContent>
@@ -504,6 +504,7 @@ export function LegalSettings({
 
               <div className="p-6">
                 <RichTextEditor
+                  label={t(`pageLabels.${key}`)}
                   key={pagesVersion}
                   defaultValue={pages[key] ?? ""}
                   placeholder={t(`pagePlaceholders.${key}`)}

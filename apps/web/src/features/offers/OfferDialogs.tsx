@@ -142,7 +142,7 @@ export function OfferDeclineDialog({
               value={reasonCode}
               onValueChange={(value) => setReasonCode(value as OfferDeclineReasonCode)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label={t("declineReasonLabel")} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

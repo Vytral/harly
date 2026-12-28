@@ -185,9 +185,7 @@ export function CandidateCard({
     <>
     <article
       ref={setNodeRef}
-      role="link"
-      tabIndex={0}
-      aria-label={t("openProfile", { name: fullName })}
+      aria-label={fullName}
       aria-busy={pending || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onPointerDownCapture={(event) => {
@@ -207,17 +205,12 @@ export function CandidateCard({
       }}
       onKeyDown={(event) => {
         if (application.status === "active") onFollowUpKey(event, () => setFollowUp(true));
-        if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          router.push(href);
-        }
       }}
       className={cn(
         // White card on the inset lane: card shadow, 1px lift on hover.
         "group cursor-pointer rounded-[var(--radius-inner)] bg-pure-snow px-3 py-3 shadow-[var(--shadow-card)] transition-[transform,box-shadow,background-color,opacity] duration-150",
         "hover:-translate-y-px hover:shadow-[var(--shadow-soft),var(--shadow-card)] motion-reduce:hover:translate-y-0",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+        "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-near-ink",
         selected
           ? "bg-lime-wash shadow-[inset_0_0_0_1.5px_var(--near-ink)]"
           : null,
@@ -248,7 +241,8 @@ export function CandidateCard({
         <Link
           href={href}
           onClick={(event) => event.stopPropagation()}
-          className="flex min-w-0 flex-1 items-center gap-2.5"
+          aria-label={t("openProfile", { name: fullName })}
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-btn)] focus-visible:outline-none"
         >
           <span className="relative shrink-0">
             <UserAvatar
@@ -329,7 +323,7 @@ export function CandidateCard({
           {...listeners}
           data-pipeline-handle={application.id}
           onClick={(event) => event.stopPropagation()}
-          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
+          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink group-hover:opacity-100 active:cursor-grabbing"
           aria-label={t("dragCandidate", { name: fullName })}
         >
           <GripVerticalIcon className="size-3.5" />

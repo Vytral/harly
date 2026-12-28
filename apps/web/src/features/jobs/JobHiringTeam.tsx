@@ -133,7 +133,7 @@ export function JobHiringTeam({
                 run(updateHiringTeamRole({ id: member.id, jobId, role: role as HiringTeamRole }))
               }
             >
-              <SelectTrigger size="sm" className="w-40">
+              <SelectTrigger aria-label={t("roleFor", { name: member.name })} size="sm" className="w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

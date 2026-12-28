@@ -98,6 +98,7 @@ export function CareerPageBuilder({
 }) {
   const router = useRouter();
   const t = useTranslations("features.careerPage.careerPageBuilder");
+  const tTopBar = useTranslations("features.careerPage.builderTopBar");
   // A never-configured workspace starts from the Minimal preset, and that
   // preset can be published as-is (what you see is what goes live).
   const startingConfig = useCallback(
@@ -344,6 +345,7 @@ export function CareerPageBuilder({
   return (
     <>
       <FocusModeShell
+        title={tTopBar("title")}
         topBar={
           <BuilderTopBar
             state={state}

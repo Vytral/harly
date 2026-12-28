@@ -720,6 +720,7 @@ export function JobForm({
       />
 
         <FocusModeShell
+          title={title || eyebrow || t("editorHeading")}
           topBar={
           <JobEditorTopBar
             onExit={handleExit}

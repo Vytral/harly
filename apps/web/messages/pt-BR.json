@@ -507,7 +507,8 @@
       "emptyTitle": "As tendências aparecem com as primeiras candidaturas",
       "emptyText": "Quando houver candidaturas, você verá candidaturas, entrevistas e contratações dos últimos 14 dias.",
       "trend": "Tendência de contratações",
-      "period": "Últimos 14 dias, em relação aos 14 anteriores"
+      "period": "Últimos 14 dias, em relação aos 14 anteriores",
+      "metricLabel": "Métrica do gráfico"
     },
     "harlyAI": {
       "candidateHeading": "O que você quer saber sobre {name}?",
@@ -2129,7 +2130,8 @@
       "saveError": "Não foi possível salvar a vaga. Tente novamente.",
       "savedAsDraftNoPermission": "Salva como rascunho. Você não tem permissão para publicar, então peça a alguém que tenha.",
       "backToJob": "Vaga",
-      "criteria": "Critérios"
+      "criteria": "Critérios",
+      "editorHeading": "Editor da vaga"
     },
     "table": {
       "search": "Buscar vagas…",
@@ -2643,7 +2645,8 @@
       "hiringManager": "Gestor(a) de contratação",
       "interviewer": "Entrevistador(a)",
       "newJobDescription": "Você é o primeiro recrutador. Adicione as pessoas que devem ajudar a contratar para esta vaga; elas entram quando a vaga é criada.",
-      "creatorIsRecruiter": "Você é adicionado automaticamente como recrutador."
+      "creatorIsRecruiter": "Você é adicionado automaticamente como recrutador.",
+      "roleFor": "Função de {name}"
     },
     "errors": {
       "jobNotFound": "Vaga não encontrada.",
@@ -8343,7 +8346,8 @@
         "bodyPlaceholder": "Prezado(a) {variable},",
         "startWriting": "Comece a escrever seu documento.",
         "variables": "Variáveis",
-        "variablesHelp": "Insira uma variável na posição do cursor. Variáveis desconhecidas impedem o salvamento. Valores de entrevista ficam em branco em documentos gerados manualmente."
+        "variablesHelp": "Insira uma variável na posição do cursor. Variáveis desconhecidas impedem o salvamento. Valores de entrevista ficam em branco em documentos gerados manualmente.",
+        "bodyLabel": "Corpo do documento"
       }
     },
     "documents": {
@@ -9494,7 +9498,8 @@
         "drafting": "Redigindo…",
         "sending": "Enviando…",
         "sendShortcut": "⌘↵ para enviar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "bodyLabel": "Mensagem"
       },
       "recruitingInbox": {
         "connectionStrip": {
@@ -12184,7 +12189,9 @@
         "noValidCsvEmails": "Nenhum e-mail válido encontrado no arquivo CSV.",
         "csvImported": "Importados do CSV: {count}",
         "addValidEmail": "Adicione pelo menos um e-mail válido.",
-        "emailNotSent": "{count, plural, one {Não foi possível enviar o e-mail para # pessoa. Reenvie-o pelos convites pendentes quando o e-mail estiver funcionando.} other {Não foi possível enviar os e-mails para # pessoas. Reenvie-os pelos convites pendentes quando o e-mail estiver funcionando.}}"
+        "emailNotSent": "{count, plural, one {Não foi possível enviar o e-mail para # pessoa. Reenvie-o pelos convites pendentes quando o e-mail estiver funcionando.} other {Não foi possível enviar os e-mails para # pessoas. Reenvie-os pelos convites pendentes quando o e-mail estiver funcionando.}}",
+        "roleLabel": "Função",
+        "pasteRoleLabel": "Função para os endereços colados"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Adicione primeiro a URL da instância.",

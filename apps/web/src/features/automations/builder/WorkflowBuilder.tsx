@@ -667,6 +667,7 @@ export function WorkflowBuilder({
   return (
     <>
       <FocusModeShell
+        title={draft.name || t("aiSurfaceFallback")}
         topBar={
           <FocusModeTopBar
             className="h-auto min-h-12 flex-wrap py-2 [&>div:first-child]:flex-none [&>div:nth-child(2)]:min-w-0 [&>div:nth-child(2)]:flex-1 [&>div:last-child]:basis-full [&>div:last-child]:flex-wrap xl:[&>div:last-child]:basis-auto"

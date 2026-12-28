@@ -168,7 +168,7 @@ export function BulkEmailDrawer({
                 ) : null}
               </div>
               <Select value={selectedTemplateId || undefined} onValueChange={applyTemplate}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("startFromTemplate")} className="w-full">
                   <SelectValue placeholder={t("chooseTemplate")} />
                 </SelectTrigger>
                 <SelectContent>

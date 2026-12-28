@@ -208,7 +208,7 @@ export function InviteLinkButton({
               {t("roleLabel")}
             </Label>
             <Select value={role} onValueChange={setRole}>
-              <SelectTrigger className="h-9 w-full">
+              <SelectTrigger aria-label={t("roleLabel")} className="h-9 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
