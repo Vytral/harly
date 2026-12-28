@@ -14505,6 +14505,96 @@
         "attention": "Had aandacht nodig",
         "recovered": "Werkt weer"
       }
+    },
+    "commsLog": {
+      "title": "Communicatielogboek",
+      "description": "Alles wat aan deze kandidaat is verzonden, nog wordt verzonden of bewust niet is verzonden. Alleen je team ziet dit.",
+      "filter": "Filteren op sollicitatie",
+      "allApplications": "Alle sollicitaties",
+      "loading": "Communicatielogboek laden…",
+      "empty": "Er is nog niets aan deze kandidaat verzonden",
+      "emptyDescription": "E-mails, portaalmeldingen en besluiten om niets te sturen verschijnen hier.",
+      "showOlder": "Oudere tonen",
+      "count": "{count, plural, one {# item getoond} other {# items getoond}}",
+      "linking": "Oudere e-mails worden nog aan kandidaten gekoppeld. Sommige ontbreken misschien nog.",
+      "completeSince": "Volledig vanaf {date}. Oudere e-mails staan er alleen als Harly zeker wist voor wie ze waren.",
+      "heldNotice": "Deze kandidaat weet nog niet van een afwijzing. Noem die niet vóór {date}.",
+      "sendsAt": "Wordt verzonden op {date}",
+      "by": "Door {name}",
+      "openDeliveryLog": "Bezorglogboek openen",
+      "kind": {
+        "message": "Bericht",
+        "stage_email": "Fase-e-mail",
+        "portal_notice": "Portaalmelding",
+        "application_received_candidate": "Sollicitatie ontvangen",
+        "application_repeated_candidate": "Melding: al gesolliciteerd",
+        "pipeline_stage": "Fase-update",
+        "pipeline_rejected": "Afwijzing",
+        "offer_extended": "Aanbod",
+        "offer_reminder": "Herinnering aanbod",
+        "offer_request_answered": "Antwoord over het aanbod",
+        "offer_withdrawn": "Aanbod ingetrokken",
+        "interview_scheduled": "Uitnodiging voor gesprek",
+        "interview_rescheduled": "Gesprek verplaatst",
+        "interview_canceled": "Gesprek geannuleerd",
+        "interview_reminder": "Herinnering gesprek",
+        "interview_link_ready": "Gesprekslink",
+        "interview_invitation": "Boekingslink",
+        "candidate_bulk": "Bulk-e-mail",
+        "candidate_entry_link": "Aanmeldlink voor het portaal",
+        "portal_email_change": "Wijziging e-mailadres",
+        "privacy_request_received": "Privacyverzoek ontvangen",
+        "automation_email": "Automatische e-mail",
+        "native_signature_invitation": "Verzoek om te ondertekenen",
+        "native_signature_notice": "Melding over ondertekening"
+      },
+      "state": {
+        "queued": "In de wachtrij",
+        "scheduled": "Gepland",
+        "held": "Vastgehouden",
+        "sent": "Verzonden",
+        "bounced": "Onbestelbaar",
+        "complained": "Als spam gemeld",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd",
+        "not_sent": "Niet verzonden"
+      },
+      "reason": {
+        "policy_never": "De regel voor fase-e-mails is nooit verzenden.",
+        "stage_off": "Updates aan kandidaten staan uit voor deze fase.",
+        "not_forward": "De verplaatsing ging niet vooruit in de pipeline.",
+        "offer_not_sent": "Er was nog geen aanbod verzonden.",
+        "needs_choice": "Niemand koos ervoor het te versturen.",
+        "caller_skipped": "Wie de wijziging deed, koos ervoor niets te sturen.",
+        "not_applicable": "Harly stuurt geen e-mail voor dit soort wijziging.",
+        "no_address": "Er is geen e-mailadres.",
+        "suppressed": "Dit adres staat op de blokkeerlijst (afmelding, bounce of klacht).",
+        "consent_ended": "De toestemming voor de talentpool is verlopen.",
+        "missing_value": "Het bericht gebruikte een gegeven dat bij deze persoon ontbreekt.",
+        "unreachable": "Deze persoon kon niet worden gemaild (geen adres, afgemeld of een openstaande afwijzing).",
+        "rejection_pending": "Een afwijzing had deze persoon nog niet bereikt, dus er is niets anders gestuurd.",
+        "sample": "Voorbeeldgegevens krijgen nooit e-mail.",
+        "superseded": "De sollicitatie wijzigde weer vóór verzending.",
+        "unknown_outcome": "De mailserver bevestigde de bezorging niet.",
+        "delivery_failed": "De e-mailprovider accepteerde het niet."
+      },
+      "sender": {
+        "automation": "een automatisering",
+        "api": "de API",
+        "mcp": "een AI-client (MCP)",
+        "assistant": "de Harly-assistent",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Kandidatenportaal"
+      },
+      "open": {
+        "thread": "Gesprek openen",
+        "application": "Sollicitatie openen",
+        "interview": "Gesprekken openen",
+        "offer": "Aanbiedingen openen"
+      }
     }
   },
   "labels": {

@@ -14505,6 +14505,96 @@
         "attention": "Precisava de atenção",
         "recovered": "Voltou a funcionar"
       }
+    },
+    "commsLog": {
+      "title": "Registro de comunicações",
+      "description": "Tudo o que foi enviado a esta pessoa, o que ainda será enviado e o que se decidiu não enviar. Só sua equipe vê.",
+      "filter": "Filtrar por candidatura",
+      "allApplications": "Todas as candidaturas",
+      "loading": "Carregando o registro de comunicações…",
+      "empty": "Nada foi enviado a esta pessoa ainda",
+      "emptyDescription": "E-mails, avisos do portal e decisões de não enviar aparecem aqui.",
+      "showOlder": "Ver anteriores",
+      "count": "{count, plural, one {# registro exibido} other {# registros exibidos}}",
+      "linking": "E-mails antigos ainda estão sendo vinculados às pessoas. Alguns podem não aparecer ainda.",
+      "completeSince": "Completo a partir de {date}. E-mails anteriores só aparecem quando o Harly pôde saber com certeza para quem eram.",
+      "heldNotice": "Esta pessoa ainda não sabe de uma recusa. Evite mencioná-la antes de {date}.",
+      "sendsAt": "Envio em {date}",
+      "by": "Por {name}",
+      "openDeliveryLog": "Abrir o registro de entregas",
+      "kind": {
+        "message": "Mensagem",
+        "stage_email": "E-mail de etapa",
+        "portal_notice": "Aviso do portal",
+        "application_received_candidate": "Candidatura recebida",
+        "application_repeated_candidate": "Aviso de candidatura já enviada",
+        "pipeline_stage": "Atualização de etapa",
+        "pipeline_rejected": "Recusa",
+        "offer_extended": "Oferta",
+        "offer_reminder": "Lembrete da oferta",
+        "offer_request_answered": "Resposta sobre a oferta",
+        "offer_withdrawn": "Oferta retirada",
+        "interview_scheduled": "Convite para entrevista",
+        "interview_rescheduled": "Entrevista remarcada",
+        "interview_canceled": "Entrevista cancelada",
+        "interview_reminder": "Lembrete de entrevista",
+        "interview_link_ready": "Link da entrevista",
+        "interview_invitation": "Link de agendamento",
+        "candidate_bulk": "E-mail em massa",
+        "candidate_entry_link": "Link de acesso ao portal",
+        "portal_email_change": "Alteração de e-mail",
+        "privacy_request_received": "Solicitação de privacidade recebida",
+        "automation_email": "E-mail automático",
+        "native_signature_invitation": "Pedido de assinatura",
+        "native_signature_notice": "Aviso de assinatura"
+      },
+      "state": {
+        "queued": "Na fila",
+        "scheduled": "Agendado",
+        "held": "Retido",
+        "sent": "Enviado",
+        "bounced": "Devolvido",
+        "complained": "Marcado como spam",
+        "failed": "Falhou",
+        "cancelled": "Cancelado",
+        "not_sent": "Não enviado"
+      },
+      "reason": {
+        "policy_never": "A regra de e-mails de etapa é nunca enviar.",
+        "stage_off": "As atualizações para candidatos estão desativadas nesta etapa.",
+        "not_forward": "A mudança não avançou no processo.",
+        "offer_not_sent": "Nenhuma oferta tinha sido enviada.",
+        "needs_choice": "Ninguém escolheu enviar.",
+        "caller_skipped": "Quem fez a alteração escolheu não enviar.",
+        "not_applicable": "O Harly não envia e-mail para este tipo de alteração.",
+        "no_address": "Não há endereço de e-mail.",
+        "suppressed": "Este endereço está na lista de bloqueio (cancelamento, devolução ou reclamação).",
+        "consent_ended": "O consentimento para o banco de talentos terminou.",
+        "missing_value": "A mensagem usava um dado que falta para esta pessoa.",
+        "unreachable": "Não foi possível escrever (sem endereço, descadastrado ou recusa pendente).",
+        "rejection_pending": "Uma recusa ainda não tinha chegado, por isso nada mais foi enviado.",
+        "sample": "Dados de exemplo nunca recebem e-mail.",
+        "superseded": "A candidatura mudou de novo antes do envio.",
+        "unknown_outcome": "O servidor de e-mail não confirmou a entrega.",
+        "delivery_failed": "O provedor de e-mail não aceitou."
+      },
+      "sender": {
+        "automation": "uma automação",
+        "api": "a API",
+        "mcp": "um cliente de IA (MCP)",
+        "assistant": "o assistente do Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Portal do candidato"
+      },
+      "open": {
+        "thread": "Abrir a conversa",
+        "application": "Abrir a candidatura",
+        "interview": "Abrir entrevistas",
+        "offer": "Abrir ofertas"
+      }
     }
   },
   "labels": {
