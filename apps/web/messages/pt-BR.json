@@ -14826,7 +14826,7 @@
           "hint": "Candidaturas, com um token de API"
         },
         "greenhouse": {
-          "hint": "Indisponível pela API: use CSV"
+          "hint": "Beta: candidatos, com credenciais OAuth"
         }
       },
       "status": {
@@ -14864,6 +14864,12 @@
         "join": {
           "apiToken": "Token de API do JOIN",
           "help": "Crie-o no JOIN em User Settings → API Credentials. O JOIN oferece a API apenas em alguns planos."
+        },
+        "greenhouse": {
+          "clientId": "ID do cliente do Harvest v3",
+          "clientSecret": "Segredo do cliente",
+          "userId": "ID de usuário do Greenhouse (opcional)",
+          "help": "Crie uma credencial Harvest v3 (OAuth) no Dev Center do Greenhouse e permita listar candidatos, empregos, formações, opções de campos personalizados e anexos. O Harly age como o usuário de integração dela; esse usuário, ou o do ID informado, precisa ser Site Admin."
         }
       },
       "coverage": {
@@ -14883,14 +14889,10 @@
           "jobs": "Suas vagas: todos vão para a única vaga aberta que você escolher. Vagas fechadas e rascunhos não recebem importação",
           "stages": "Etapas, resultados e datas de candidatura: todos começam na primeira etapa, com a data da importação",
           "history": "O histórico: notas, feedback, avaliações, mensagens, entrevistas e propostas",
-          "updates": "Atualizações: quem já está no Harly é reconhecido apenas pelo e-mail e o perfil não muda. Repetir a importação só adiciona o que falta"
+          "updates": "Atualizações: quem já está no Harly é reconhecido apenas pelo e-mail e o perfil não muda. Repetir a importação só adiciona o que falta",
+          "privateCandidates": "Candidatos marcados como privados no Greenhouse"
         },
         "erased": "Se você apagou definitivamente ou anonimizou alguém, o Harly não o reconhece mais: importar de novo cria um novo perfil."
-      },
-      "greenhouse": {
-        "title": "A importação pela API do Greenhouse não funciona mais",
-        "body": "O Greenhouse removeu em 31 de agosto de 2026 a versão da API usada (Harvest v1) e o Harly ainda não consegue usar a nova. Exporte seus candidatos do Greenhouse como CSV e importe o arquivo.",
-        "useCsv": "Importar um arquivo CSV"
       },
       "setup": {
         "title": "Importar de: {source}",
@@ -15020,7 +15022,14 @@
         "forgetTitle": "Apagar a credencial agora?",
         "forgetBody": "Se a importação ainda precisar dela, para até alguém informá-la de novo.",
         "stored": "A credencial está guardada criptografada e será apagada até {date}.",
-        "startedBy": "Iniciada por {name}"
+        "startedBy": "Iniciada por {name}",
+        "missingTitle": "O {source} não deixou esta credencial ler parte dos dados. A importação segue sem eles:",
+        "missing": {
+          "attachments": "Currículos",
+          "employments": "Experiência profissional",
+          "educations": "Formação",
+          "educationNames": "Nomes de instituições e diplomas, então a formação fica de fora"
+        }
       },
       "history": {
         "title": "Importações anteriores",
@@ -15086,6 +15095,11 @@
         "ack": "{count, plural, one {Entendo que # perfil será excluído para sempre} other {Entendo que # perfis serão excluídos para sempre}}",
         "keptReason": "Mantido: {reason}",
         "keptTitle": "O que foi mantido"
+      },
+      "beta": {
+        "title": "Beta",
+        "body": "A importação do {source} foi feita a partir da API publicada e ainda não foi testada com uma conta real. Confira a prévia antes de começar.",
+        "useCsv": "Importar um arquivo CSV"
       }
     },
     "aiUsage": {
@@ -19370,10 +19384,12 @@
         "greenhouse": {
           "unsafePagination": "A Greenhouse devolveu um link de paginação não seguro.",
           "requestFailed": "A solicitação à Greenhouse falhou.",
-          "invalidKey": "Informe uma chave de API válida da Greenhouse Harvest.",
-          "invalidResponse": "A Greenhouse devolveu uma resposta de candidatos inválida.",
-          "listFailed": "A Greenhouse não conseguiu listar os candidatos (HTTP {status}).",
-          "v1Removed": "A Greenhouse não aceitou a solicitação (HTTP {status}). A Greenhouse removeu a Harvest v1, usada por esta importação, em 31 de agosto de 2026, e o Harly ainda não consegue usar a substituta. Exporte seus candidatos da Greenhouse como arquivo CSV e importe esse arquivo."
+          "invalidKey": "Informe o ID e o segredo do cliente do Greenhouse Harvest v3.",
+          "invalidResponse": "O Greenhouse devolveu uma resposta inválida.",
+          "invalidUserId": "O ID de usuário do Greenhouse é um número.",
+          "unauthorized": "O Greenhouse recusou o ID do cliente, o segredo ou o ID de usuário.",
+          "forbidden": "O Greenhouse recusou listar os candidatos. O usuário que autoriza precisa ser Site Admin e a credencial precisa da permissão harvest:candidates:list.",
+          "httpFailed": "A solicitação ao Greenhouse falhou (HTTP {status})."
         },
         "lever": {
           "unauthorized": "A Lever rejeitou a chave de API, ou ela não tem acesso de leitura às oportunidades.",
@@ -19407,7 +19423,9 @@
           "invalidToken": "Informe um token de API válido da JOIN.",
           "invalidResponse": "A JOIN devolveu uma resposta de candidatos inválida.",
           "httpFailed": "A solicitação à JOIN falhou (HTTP {status})."
-        }
+        },
+        "repeatedPages": "O {provider} devolveu repetidamente as mesmas páginas, então a importação parou.",
+        "tooLarge": "O {provider} enviou uma resposta grande demais."
       },
       "duplicates": {
         "invalidRequest": "Solicitação inválida.",

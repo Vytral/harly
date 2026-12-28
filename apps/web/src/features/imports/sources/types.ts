@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ImportMissing } from "../types";
 import type { ProviderHttp } from "./http";
 
 export type ImportRow = { rowNumber: number; values: Record<string, string> };
@@ -19,6 +20,8 @@ export type SourcePage = {
   ids?: string[];
   next: string | null;
   unreadable: number;
+  /** Content the credential may not read; the import goes on without it. */
+  missing?: ImportMissing[];
 };
 
 export type ResumeRef = { url: string; fileName: string; headers?: Record<string, string> };

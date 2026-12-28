@@ -45,6 +45,7 @@ export async function downloadResume(ref: ResumeRef): Promise<Buffer> {
       await response.body?.cancel();
       const location = response.headers.get("location");
       if (!location) break;
+      if (!URL.canParse(location, url)) break;
       url = new URL(location, url);
       continue;
     }

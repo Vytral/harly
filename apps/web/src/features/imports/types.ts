@@ -7,7 +7,10 @@ export const IMPORT_SOURCES = ["csv", "greenhouse", "workable", "ashby", "lever"
 export type ImportSourceKey = (typeof IMPORT_SOURCES)[number];
 
 /** Sources whose API hands out resume files. */
-export const RESUME_SOURCES: readonly ImportSourceKey[] = ["ashby", "lever", "workable"];
+export const RESUME_SOURCES: readonly ImportSourceKey[] = ["ashby", "greenhouse", "lever", "workable"];
+
+export const IMPORT_MISSING = ["attachments", "employments", "educations", "educationNames"] as const;
+export type ImportMissing = (typeof IMPORT_MISSING)[number];
 
 export const IMPORT_MAX_PEOPLE = 50_000;
 export const IMPORT_MAX_ROWS_PER_CALL = 500;
@@ -56,6 +59,8 @@ export type ImportRunView = {
   errorCode: string | null;
   /** `errorCode` in the reader's language. */
   errorMessage: string | null;
+  /** What the source did not let the credential read. */
+  missing: ImportMissing[];
   hasCredentials: boolean;
   credentialsExpireAt: string | null;
   nextRunAt: string | null;

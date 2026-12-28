@@ -14826,7 +14826,7 @@
           "hint": "Applications, with an API token"
         },
         "greenhouse": {
-          "hint": "Not available through the API: use CSV"
+          "hint": "Beta: candidates, with OAuth credentials"
         }
       },
       "status": {
@@ -14864,6 +14864,12 @@
         "join": {
           "apiToken": "JOIN API token",
           "help": "Create it in JOIN under User Settings → API Credentials. JOIN offers API access only on some of its plans."
+        },
+        "greenhouse": {
+          "clientId": "Harvest v3 client ID",
+          "clientSecret": "Client secret",
+          "userId": "Greenhouse user ID (optional)",
+          "help": "Create a Harvest v3 (OAuth) credential in Greenhouse’s Dev Center and allow it to list candidates, employments, educations, custom field options and attachments. Harly acts as its integration user; that user, or the one whose ID you enter, must be a Site Admin."
         }
       },
       "coverage": {
@@ -14883,14 +14889,10 @@
           "jobs": "Your jobs: everyone goes into the one open job you choose. Closed and draft jobs cannot receive an import",
           "stages": "Stages, outcomes and application dates: everyone starts in the first stage, dated the day of the import",
           "history": "History: notes, feedback, scorecards, messages, interviews and offers",
-          "updates": "Updates: a person already in Harly is matched by email only and their profile is not changed. Running it again adds only what is missing"
+          "updates": "Updates: a person already in Harly is matched by email only and their profile is not changed. Running it again adds only what is missing",
+          "privateCandidates": "Candidates marked private in Greenhouse"
         },
         "erased": "If you permanently erased or anonymized someone, Harly no longer knows them: importing them again creates a new profile."
-      },
-      "greenhouse": {
-        "title": "The Greenhouse API import no longer works",
-        "body": "Greenhouse removed the API version this import used (Harvest v1) on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that.",
-        "useCsv": "Import a CSV file"
       },
       "setup": {
         "title": "Import from: {source}",
@@ -15020,7 +15022,14 @@
         "forgetTitle": "Erase the credential now?",
         "forgetBody": "An import that still needs it stops until someone enters it again.",
         "stored": "The credential is stored encrypted, and erased by {date} at the latest.",
-        "startedBy": "Started by {name}"
+        "startedBy": "Started by {name}",
+        "missingTitle": "{source} did not let this credential read part of the data. The import goes on without it:",
+        "missing": {
+          "attachments": "Resumes",
+          "employments": "Work experience",
+          "educations": "Education",
+          "educationNames": "School and degree names, so education is left out"
+        }
       },
       "history": {
         "title": "Past imports",
@@ -15086,6 +15095,11 @@
         "ack": "{count, plural, one {I understand that # profile is deleted for good} other {I understand that # profiles are deleted for good}}",
         "keptReason": "Kept: {reason}",
         "keptTitle": "Kept by the undo"
+      },
+      "beta": {
+        "title": "Beta",
+        "body": "The {source} import is built from its published API and has not yet been run against a real account. Check the preview before you start.",
+        "useCsv": "Import a CSV file instead"
       }
     },
     "aiUsage": {
@@ -19370,10 +19384,12 @@
         "greenhouse": {
           "unsafePagination": "Greenhouse returned an unsafe pagination link.",
           "requestFailed": "Greenhouse request failed.",
-          "invalidKey": "Enter a valid Greenhouse Harvest API key.",
-          "invalidResponse": "Greenhouse returned an invalid candidate response.",
-          "listFailed": "Greenhouse could not list candidates (HTTP {status}).",
-          "v1Removed": "Greenhouse did not accept the request (HTTP {status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead."
+          "invalidKey": "Enter the Greenhouse Harvest v3 client ID and secret.",
+          "invalidResponse": "Greenhouse returned an invalid response.",
+          "invalidUserId": "The Greenhouse user ID is a number.",
+          "unauthorized": "Greenhouse rejected the client ID, secret or user ID.",
+          "forbidden": "Greenhouse refused to list candidates. The authorizing user must be a Site Admin and the credential needs the harvest:candidates:list permission.",
+          "httpFailed": "Greenhouse request failed (HTTP {status})."
         },
         "lever": {
           "unauthorized": "Lever rejected the API key, or it lacks access to opportunities.",
@@ -19407,7 +19423,9 @@
           "invalidToken": "Enter a valid JOIN API token.",
           "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "JOIN request failed (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} kept returning the same pages, so the import stopped.",
+        "tooLarge": "{provider} sent a response that is too large."
       },
       "duplicates": {
         "invalidRequest": "Invalid request.",
