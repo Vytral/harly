@@ -1348,6 +1348,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Zweistufige Bestätigung",
+    "codeHelp": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+    "backupCodeHelp": "Gib einen deiner gespeicherten Backup-Codes ein. Jeder funktioniert nur einmal.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Backup-Code",
+    "useBackupCode": "Backup-Code verwenden",
+    "useAuthenticator": "Authenticator-App verwenden",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "codeRejected": "Der Code ist falsch oder abgelaufen. Versuche es mit dem aktuellen.",
+    "codeStartAgain": "Gib zu deiner Sicherheit dein Passwort noch einmal ein.",
+    "codeThrottled": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
+    "codeFailed": "Der Code konnte nicht geprüft werden. Versuche es erneut.",
     "invalidCredentials": "E-Mail-Adresse oder Passwort falsch.",
     "magicEmailRequired": "Gib deine E-Mail-Adresse ein, bevor du einen Anmeldelink anforderst.",
     "magicSendFailed": "Der Anmeldelink konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und versuche es erneut.",
@@ -8303,21 +8315,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Rechtliche Sperre setzen",
-        "releaseTitle": "Rechtliche Sperre aufheben",
-        "placeDescription": "Das Dokument ist vor der Archivierung geschützt, bis alle aktiven Sperren aufgehoben sind.",
-        "releaseDescription": "Halte fest, warum diese Sperre aufgehoben wird. Andere aktive Sperren bleiben bestehen.",
+        "placeDescription": "Solange die Sperre aktiv ist, kann das Dokument weder archiviert noch gelöscht werden, und die betroffenen Personen werden weder anonymisiert noch gelöscht.",
         "reasonLabel": "Grund",
-        "releaseReasonLabel": "Grund für die Aufhebung",
         "reasonPlaceholder": "Laufendes Verfahren, Prüfung oder Aufbewahrungshinweis…",
-        "releaseReasonPlaceholder": "Untersuchung abgeschlossen…",
         "referenceLabel": "Referenz (optional)",
         "referencePlaceholder": "Akte, Ticket oder Aktenzeichen",
         "fallbackError": "Die rechtliche Sperre konnte nicht aktualisiert werden.",
-        "released": "Rechtliche Sperre aufgehoben",
         "placed": "Rechtliche Sperre gesetzt",
         "cancel": "Abbrechen",
         "saving": "Wird gespeichert…",
-        "release": "Sperre aufheben",
         "place": "Sperre setzen"
       },
       "renameDialog": {
@@ -8456,10 +8462,18 @@
           "legalHoldPlaced": "Rechtssperre gesetzt",
           "legalHoldReleased": "Rechtssperre aufgehoben",
           "evidenceExported": "Nachweise exportiert",
-          "expired": "Abgelaufen"
+          "expired": "Abgelaufen",
+          "legalHoldRetentionResumed": "Aufbewahrungsregeln wieder zugelassen"
         },
         "setUpSigning": "Signatur einrichten",
-        "previewFailed": "Diese Datei kann hier nicht angezeigt werden. Lade sie herunter, um sie zu öffnen."
+        "previewFailed": "Diese Datei kann hier nicht angezeigt werden. Lade sie herunter, um sie zu öffnen.",
+        "releasedStillKeepsTitle": "Eine aufgehobene Sperre hält diese Daten weiter fest",
+        "releasedStillKeepsBody": "Die Sperre wurde aufgehoben, bevor die Datenaufbewahrungsregeln wieder greifen konnten. Es wird nichts anonymisiert oder gelöscht, bis du es unten erlaubst.",
+        "holdPlaced": "Gesetzt von {name} am {date}",
+        "holdReleased": "Aufgehoben von {name} am {date}",
+        "holdReleaseReason": "Grund für die Aufhebung: {reason}",
+        "unknownMember": "einem früheren Mitglied",
+        "allowRetention": "Aufbewahrungsregeln wieder zulassen"
       },
       "documentsHub": {
         "title": "Dokumente",
@@ -8801,6 +8815,76 @@
         "submitLabel": "Signierlink senden",
         "sendFallbackError": "Das Dokument konnte nicht gesendet werden.",
         "sent": "Signierlink gesendet"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Rechtliche Sperre aufheben",
+        "resumeTitle": "Aufbewahrungsregeln wieder zulassen",
+        "releaseDescription": "Prüfe vor dem Bestätigen, was das Aufheben dieser Sperre zulässt.",
+        "resumeDescription": "Diese Sperre ist bereits aufgehoben, hält die Daten aber noch fest. Prüfe vor dem Bestätigen, was du damit zulässt.",
+        "holdReason": "Sperre: {reason}",
+        "loading": "Es wird geprüft, was damit zulässig wäre…",
+        "loadError": "Die Folgen konnten nicht geprüft werden. Schließe den Dialog und versuche es erneut.",
+        "irreversibleTitle": "Die Anonymisierung lässt sich nicht rückgängig machen",
+        "irreversibleBody": "Vor dem {date}, also in {hours} Stunden, wird nichts gelöscht. Um einen Fehler zu korrigieren, setze vorher eine neue Sperre. Danach können berechtigte Personen diese Betroffenen auch endgültig löschen.",
+        "retentionOff": "Die automatische Datenaufbewahrung ist in diesem Workspace ausgeschaltet.",
+        "otherHolds": "{count, plural, one {# weitere Sperre auf diesem Dokument bleibt bestehen.} other {# weitere Sperren auf diesem Dokument bleiben bestehen.}}",
+        "nobody": "Dieses Dokument betrifft keine Kandidaten, daher sind keine Kandidatendaten betroffen.",
+        "hidden": "{count, plural, one {Außerdem ist # Person betroffen, die du nicht sehen kannst.} other {Außerdem sind # Personen betroffen, die du nicht sehen kannst.}} Bitte jemanden mit Zugriff auf alle Kandidaten darum.",
+        "whatIsRemoved": "Die Anonymisierung entfernt Profil, Lebensläufe, nicht unterschriebene Dokumente, Nachrichten und Notizen. Erhalten bleiben der Datensatz, Ergebnisse und Daten für Auswertungen, unterschriebene Dokumente und die Dokumente angenommener Angebote.",
+        "periodEnded": "Die Aufbewahrungsfrist ({months, plural, one {# Monat} other {# Monate}}{pool, select, yes {, Talentpool} other {}}) ist am {date} abgelaufen.",
+        "periodEnds": "Die Aufbewahrungsfrist ({months, plural, one {# Monat} other {# Monate}}{pool, select, yes {, Talentpool} other {}}) endet am {date}, gerechnet ab der letzten Änderung.",
+        "couldNow": "Die Daten könnten beim ersten Lauf nach dem {date} anonymisiert werden.",
+        "couldLater": "Noch nicht. Die Daten könnten ab dem {date} anonymisiert werden.",
+        "cleanupCould": "Bereits anonymisiert. Die ausstehende Nachbereinigung könnte nach dem {date} laufen, auch bei ausgeschalteter Aufbewahrung.",
+        "willNot": "Wird nicht anonymisiert:",
+        "reasons": {
+          "alreadyAnonymized": "bereits anonymisiert",
+          "retentionOff": "die automatische Datenaufbewahrung ist ausgeschaltet",
+          "otherHold": "eine andere rechtliche Sperre schützt sie weiterhin",
+          "activeApplication": "eine Bewerbung ist noch aktiv",
+          "hired": "sie wurde eingestellt",
+          "talentConsent": "die Talentpool-Einwilligung gilt bis {date}",
+          "inTrash": "sie liegt im Papierkorb, den die Aufbewahrungsregeln nicht anfassen"
+        },
+        "documents": "Beim Anonymisieren {erased, plural, =0 {würde kein Dokument gelöscht} one {würde # Dokument gelöscht} other {würden # Dokumente gelöscht}} und {kept, plural, =0 {keines würde behalten} one {# würde behalten} other {# würden behalten}}.",
+        "thisDocumentErased": "Dieses Dokument würde gelöscht.",
+        "thisDocumentKept": {
+          "manual_attestation": "Dieses Dokument bleibt: Es ist als handschriftlich unterschrieben markiert.",
+          "signed": "Dieses Dokument bleibt: Es ist unterschrieben.",
+          "partially_signed": "Dieses Dokument bleibt: Jemand hat es unterschrieben.",
+          "accepted_offer": "Dieses Dokument bleibt: Es gehört zu einem angenommenen Angebot.",
+          "kept_earlier": "Dieses Dokument bleibt: Eine frühere Anonymisierung hat es behalten."
+        },
+        "reasonLabel": "Grund für die Aufhebung (erforderlich)",
+        "reasonPlaceholder": "Untersuchung abgeschlossen…",
+        "cancel": "Abbrechen",
+        "saving": "Wird gespeichert…",
+        "release": "Sperre aufheben",
+        "resume": "Regeln zulassen",
+        "released": "Rechtliche Sperre aufgehoben",
+        "resumed": "Die Aufbewahrungsregeln gelten wieder",
+        "otherHoldOn": "Sperre auf: <documents></documents>",
+        "otherHoldHidden": "Es gibt eine Sperre auf einem Dokument, das du nicht sehen kannst.",
+        "deletionRequested": {
+          "automatic": "Eine Löschung dieser Person steht aus und wird von selbst erneut versucht: Läuft sie nach der Frist, wird die Person gelöscht, ohne dass jemand erneut danach fragt.",
+          "manual": "Eine Löschung dieser Person wurde angehalten und muss von Hand neu gestartet werden; nach der Frist kann sie gelingen."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Aufgehobene Sperren, die noch Daten festhalten",
+        "description": "Diese Sperren wurden aufgehoben, bevor die Aufbewahrungsregeln wieder greifen konnten. Es ändert sich nichts, bis du jede einzeln prüfst und freigibst.",
+        "released": "Aufgehoben von {name} am {date}",
+        "unknownPerson": "einem früheren Mitglied",
+        "review": "Prüfen"
+      },
+      "removedHolds": {
+        "title": "Rechtliche Sperren zu Dokumenten, die nicht mehr existieren ({count})",
+        "description": "Die Dokumente wurden gelöscht, nachdem ihre Sperren aufgehoben waren. Hier steht, wer jede gesetzt und aufgehoben hat, wann und warum. Nur Inhaber und Admins sehen das.",
+        "reference": "Ref. {reference}",
+        "placed": "Gesetzt von {name} am {date}",
+        "released": "Aufgehoben von {name} am {date}",
+        "releaseReason": "Grund für die Aufhebung: {reason}",
+        "unknownPerson": "einem früheren Mitglied"
       }
     },
     "emailOutbox": {
@@ -10701,7 +10785,7 @@
         "restricted": "Eingeschränkt",
         "open": "Offen",
         "allowedIps": "Erlaubte IPs / CIDRs",
-        "allowedIpsHint": "Durch Kommas getrennt. Leer bedeutet: beliebige IP.",
+        "allowedIpsHint": "Nur IPv4-Adressen oder CIDR-Blöcke, durch Kommas getrennt. Leer bedeutet: beliebige IP.",
         "allowedDomains": "Erlaubte E-Mail-Domains",
         "allowedDomainsHint": "Wird für die Identität des Arbeitsbereichs und die SSO-Richtlinie verwendet.",
         "reauthWindow": "Zeitfenster für die erneute Authentifizierung (Minuten)",
@@ -18519,7 +18603,10 @@
         "applicationNotFound": "Bewerbung nicht gefunden.",
         "chooseTemplate": "Wähle eine Vorlage.",
         "generateFailed": "Das Dokument konnte nicht erstellt werden. Versuche es erneut.",
-        "invalidStatus": "Ungültiger Dokumentstatus."
+        "invalidStatus": "Ungültiger Dokumentstatus.",
+        "deleteBlockedByLiftedHold": "Eine rechtliche Sperre auf diesem Dokument wurde aufgehoben, erlaubt das Löschen aber noch nicht. Sieh dir das Dokument an.",
+        "legalHoldOthersAffected": "Das betrifft auch Personen, die du nicht sehen kannst. Bitte jemanden mit Zugriff auf alle Kandidaten darum.",
+        "legalHoldChanged": "Seit der Anzeige hat sich etwas geändert. Prüfe es erneut, bevor du bestätigst."
       },
       "nativeSignActions": {
         "permissionSign": "Du hast keine Berechtigung, Dokumente zu unterschreiben.",
@@ -18808,7 +18895,7 @@
       "data": {
         "candidateNotFound": "Kandidat nicht gefunden.",
         "candidateNotFoundInTrash": "Kandidat im Papierkorb nicht gefunden.",
-        "legalHoldBlocksErase": "Für diesen Kandidaten liegen Dokumente unter rechtlicher Aufbewahrungspflicht vor. Er kann noch nicht gelöscht werden.",
+        "legalHoldBlocksErase": "Für diesen Kandidaten liegen Dokumente unter einer rechtlichen Sperre, aktiv oder aufgehoben, aber noch ohne Löschfreigabe. Er kann nicht gelöscht werden.",
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
         "eraseBusy": "Für diese Person läuft noch eine Automatisierung. Versuche es in einigen Minuten erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
@@ -19634,6 +19721,9 @@
         "reauthRequired": "Bestätige deine Identität mit einem registrierten Passkey und versuche es dann erneut.",
         "ownersOnlySetting": "Nur Inhaber:innen können diese Einstellung ändern.",
         "ownersOnlySecurityPolicy": "Nur Inhaber:innen können die Sicherheitsrichtlinie ändern.",
+        "allowlistNoIpv6": "Du bist über IPv6 verbunden, und die IP-Zulassungsliste funktioniert nur mit IPv4: Wenn du sie speicherst, sperrst du dich aus. Verbinde dich über IPv4 oder lass die Liste leer.",
+        "allowlistExcludesYou": "Diese IP-Zulassungsliste enthält nicht die Adresse, von der aus du verbunden bist. Wenn du sie speicherst, sperrst du dich aus. Füge zuerst deine Adresse hinzu.",
+        "domainsExcludeYou": "Diese zugelassenen Domains enthalten nicht deine eigene E-Mail-Adresse. Wenn du sie speicherst, sperrst du dich aus.",
         "failed": "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
         "ownersOnlyOAuth": "Nur Inhaber:innen können OAuth-Anbieter konfigurieren.",
         "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",

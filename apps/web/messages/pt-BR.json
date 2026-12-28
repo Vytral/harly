@@ -1348,6 +1348,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Verificação em duas etapas",
+    "codeHelp": "Digite o código de 6 dígitos do seu aplicativo autenticador.",
+    "backupCodeHelp": "Digite um dos códigos de backup que você salvou. Cada um funciona uma única vez.",
+    "codeLabel": "Código",
+    "backupCodeLabel": "Código de backup",
+    "useBackupCode": "Usar um código de backup",
+    "useAuthenticator": "Usar o aplicativo autenticador",
+    "backToSignIn": "Voltar ao login",
+    "codeRejected": "Esse código está incorreto ou expirou. Tente o atual.",
+    "codeStartAgain": "Para sua segurança, digite sua senha novamente.",
+    "codeThrottled": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+    "codeFailed": "Não foi possível verificar o código. Tente novamente.",
     "invalidCredentials": "E-mail ou senha incorretos.",
     "magicEmailRequired": "Informe seu e-mail antes de solicitar um link de acesso.",
     "magicSendFailed": "Não foi possível enviar o link de acesso. Confira o e-mail e tente novamente.",
@@ -8303,21 +8315,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Aplicar retenção legal",
-        "releaseTitle": "Liberar retenção legal",
-        "placeDescription": "Isto protege o documento contra arquivamento até que todas as retenções ativas sejam liberadas.",
-        "releaseDescription": "Registre o motivo da liberação desta retenção. Outras retenções ativas, se houver, continuam valendo.",
+        "placeDescription": "Enquanto a retenção estiver ativa, o documento não pode ser arquivado nem excluído, e as pessoas envolvidas não são anonimizadas nem apagadas.",
         "reasonLabel": "Motivo",
-        "releaseReasonLabel": "Motivo da liberação",
         "reasonPlaceholder": "Litígio ativo, auditoria ou notificação de preservação…",
-        "releaseReasonPlaceholder": "Investigação encerrada…",
         "referenceLabel": "Referência (opcional)",
         "referencePlaceholder": "Processo, chamado ou número do caso",
         "fallbackError": "Não foi possível atualizar a retenção legal.",
-        "released": "Retenção legal liberada",
         "placed": "Retenção legal aplicada",
         "cancel": "Cancelar",
         "saving": "Salvando…",
-        "release": "Liberar retenção",
         "place": "Aplicar retenção"
       },
       "renameDialog": {
@@ -8456,10 +8462,18 @@
           "legalHoldPlaced": "Retenção legal aplicada",
           "legalHoldReleased": "Retenção legal liberada",
           "evidenceExported": "Evidências exportadas",
-          "expired": "Expirado"
+          "expired": "Expirado",
+          "legalHoldRetentionResumed": "Retenção de dados permitida de novo"
         },
         "setUpSigning": "Configurar assinatura",
-        "previewFailed": "Este arquivo não pode ser exibido aqui. Baixe-o para abrir."
+        "previewFailed": "Este arquivo não pode ser exibido aqui. Baixe-o para abrir.",
+        "releasedStillKeepsTitle": "Uma retenção liberada ainda mantém estes dados",
+        "releasedStillKeepsBody": "Ela foi liberada antes que a retenção de dados pudesse voltar a valer, então nada é anonimizado nem excluído até que você permita abaixo.",
+        "holdPlaced": "Aplicada por {name} em {date}",
+        "holdReleased": "Liberada por {name} em {date}",
+        "holdReleaseReason": "Motivo da liberação: {reason}",
+        "unknownMember": "um ex-membro",
+        "allowRetention": "Permitir a retenção de dados de novo"
       },
       "documentsHub": {
         "title": "Documentos",
@@ -8801,6 +8815,76 @@
         "submitLabel": "Enviar link de assinatura",
         "sendFallbackError": "Não foi possível enviar o documento.",
         "sent": "Link de assinatura enviado"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Liberar retenção legal",
+        "resumeTitle": "Permitir a retenção de dados de novo",
+        "releaseDescription": "Confira o que a liberação desta retenção permite antes de confirmar.",
+        "resumeDescription": "Esta retenção já foi liberada, mas ainda mantém os dados. Confira o que isso permite antes de confirmar.",
+        "holdReason": "Retenção: {reason}",
+        "loading": "Verificando o que isso permitiria…",
+        "loadError": "Não foi possível verificar as consequências. Feche e tente de novo.",
+        "irreversibleTitle": "A anonimização não pode ser desfeita",
+        "irreversibleBody": "Nada é apagado antes de {date}, daqui a {hours} horas. Para corrigir um erro, aplique uma nova retenção antes disso. Depois, quem tiver permissão também poderá excluir essas pessoas definitivamente.",
+        "retentionOff": "A retenção automática de dados está desativada neste espaço de trabalho.",
+        "otherHolds": "{count, plural, one {# outra retenção neste documento continua valendo.} other {# outras retenções neste documento continuam valendo.}}",
+        "nobody": "Este documento não envolve nenhum candidato, então nenhum dado de candidato é afetado.",
+        "hidden": "{count, plural, one {Há mais # pessoa afetada que você não pode ver.} other {Há mais # pessoas afetadas que você não pode ver.}} Peça a alguém com acesso a todos os candidatos.",
+        "whatIsRemoved": "A anonimização remove o perfil, currículos, documentos não assinados, mensagens e notas. Mantém o registro, resultados e datas para relatórios, documentos assinados e os de propostas aceitas.",
+        "periodEnded": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) terminou em {date}.",
+        "periodEnds": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) termina em {date}, contado a partir da última alteração.",
+        "couldNow": "Os dados poderão ser anonimizados na primeira execução depois de {date}.",
+        "couldLater": "Ainda não. Os dados poderão ser anonimizados a partir de {date}.",
+        "cleanupCould": "Já anonimizada. A limpeza restante poderá ser executada depois de {date}, mesmo com a retenção automática desativada.",
+        "willNot": "Não será anonimizada:",
+        "reasons": {
+          "alreadyAnonymized": "já anonimizada",
+          "retentionOff": "a retenção automática de dados está desativada",
+          "otherHold": "outra retenção legal ainda a protege",
+          "activeApplication": "há uma candidatura ativa",
+          "hired": "foi contratada",
+          "talentConsent": "o consentimento para o banco de talentos vale até {date}",
+          "inTrash": "está na lixeira, que a retenção automática não altera"
+        },
+        "documents": "Anonimizar {erased, plural, =0 {não excluiria nenhum documento} one {excluiria # documento} other {excluiria # documentos}} e {kept, plural, =0 {não manteria nenhum} one {manteria #} other {manteria #}}.",
+        "thisDocumentErased": "Este documento seria excluído.",
+        "thisDocumentKept": {
+          "manual_attestation": "Este documento é mantido: está marcado como assinado à mão.",
+          "signed": "Este documento é mantido: está assinado.",
+          "partially_signed": "Este documento é mantido: alguém o assinou.",
+          "accepted_offer": "Este documento é mantido: pertence a uma proposta aceita.",
+          "kept_earlier": "Este documento é mantido: uma anonimização anterior o manteve."
+        },
+        "reasonLabel": "Motivo da liberação (obrigatório)",
+        "reasonPlaceholder": "Investigação encerrada…",
+        "cancel": "Cancelar",
+        "saving": "Salvando…",
+        "release": "Liberar retenção",
+        "resume": "Permitir",
+        "released": "Retenção legal liberada",
+        "resumed": "A retenção de dados voltou a valer",
+        "otherHoldOn": "Retenção em: <documents></documents>",
+        "otherHoldHidden": "Há uma retenção em um documento que você não pode ver.",
+        "deletionRequested": {
+          "automatic": "Há uma exclusão desta pessoa pendente que se repete sozinha: se rodar após o prazo, a pessoa é excluída sem que ninguém peça de novo.",
+          "manual": "Uma exclusão desta pessoa foi interrompida e precisa ser iniciada de novo manualmente; poderá ser concluída após o prazo."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Retenções liberadas que ainda mantêm dados",
+        "description": "Foram liberadas antes que a retenção de dados pudesse voltar a valer. Nada muda até que você revise e autorize cada uma.",
+        "released": "Liberada por {name} em {date}",
+        "unknownPerson": "um ex-membro",
+        "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenções legais de documentos que não existem mais ({count})",
+        "description": "Os documentos foram apagados depois que as retenções foram liberadas. Aqui está quem aplicou e liberou cada uma, quando e por quê. Só proprietários e administradores veem.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} em {date}",
+        "released": "Liberada por {name} em {date}",
+        "releaseReason": "Motivo da liberação: {reason}",
+        "unknownPerson": "um ex-membro"
       }
     },
     "emailOutbox": {
@@ -10701,7 +10785,7 @@
         "restricted": "Restrito",
         "open": "Aberto",
         "allowedIps": "IPs / CIDRs permitidos",
-        "allowedIpsHint": "Separados por vírgula. Vazio significa qualquer IP.",
+        "allowedIpsHint": "Apenas endereços ou blocos CIDR IPv4, separados por vírgula. Vazio significa qualquer IP.",
         "allowedDomains": "Domínios de e-mail permitidos",
         "allowedDomainsHint": "Usado para a identidade do espaço de trabalho e a política de SSO.",
         "reauthWindow": "Janela de nova autenticação (minutos)",
@@ -18519,7 +18603,10 @@
         "applicationNotFound": "Inscrição de candidato não encontrada.",
         "chooseTemplate": "Escolha um modelo.",
         "generateFailed": "Não foi possível gerar o documento. Tente novamente.",
-        "invalidStatus": "Status de documento inválido."
+        "invalidStatus": "Status de documento inválido.",
+        "deleteBlockedByLiftedHold": "Uma retenção legal deste documento foi liberada, mas ainda não permite a exclusão. Veja o documento.",
+        "legalHoldOthersAffected": "Isso também afeta pessoas que você não pode ver. Peça a alguém com acesso a todos os candidatos.",
+        "legalHoldChanged": "Algo mudou desde que isto foi exibido. Confira de novo antes de confirmar."
       },
       "nativeSignActions": {
         "permissionSign": "Você não tem permissão para assinar documentos.",
@@ -18808,7 +18895,7 @@
       "data": {
         "candidateNotFound": "Candidato não encontrado.",
         "candidateNotFoundInTrash": "Candidato não encontrado na lixeira.",
-        "legalHoldBlocksErase": "Este candidato tem documentos sob retenção legal e ainda não pode ser apagado.",
+        "legalHoldBlocksErase": "Este candidato tem documentos sob retenção legal, ativa ou liberada sem permitir ainda a exclusão, e não pode ser apagado.",
         "eraseStorageFailed": "Não foi possível apagar todos os arquivos armazenados do candidato. Tente novamente.",
         "eraseBusy": "Uma automação ainda está em execução para este candidato. Tente novamente em alguns minutos.",
         "signatureProviderUnreachable": "Não foi possível acessar o provedor de assinatura externo. Tente novamente.",
@@ -19634,6 +19721,9 @@
         "reauthRequired": "Confirme sua identidade com uma chave de acesso cadastrada e tente de novo.",
         "ownersOnlySetting": "Somente proprietários podem alterar esta configuração.",
         "ownersOnlySecurityPolicy": "Somente proprietários podem alterar a política de segurança.",
+        "allowlistNoIpv6": "Você está conectado por IPv6, e a lista de IPs permitidos só funciona com IPv4: salvá-la bloquearia o seu acesso. Conecte-se por IPv4 ou deixe a lista vazia.",
+        "allowlistExcludesYou": "Esta lista de IPs permitidos não inclui o endereço pelo qual você está conectado; salvá-la bloquearia o seu acesso. Adicione primeiro o seu endereço.",
+        "domainsExcludeYou": "Estes domínios permitidos não incluem o seu próprio e-mail; salvá-los bloquearia o seu acesso.",
         "failed": "Não foi possível salvar a alteração. Tente de novo.",
         "ownersOnlyOAuth": "Somente proprietários podem configurar provedores OAuth.",
         "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",

@@ -158,6 +158,7 @@ const ACTIVITY_LABEL_KEYS = {
   "document.signature_voided": "signatureVoided",
   "document.legal_hold_placed": "legalHoldPlaced",
   "document.legal_hold_released": "legalHoldReleased",
+  "document.legal_hold_retention_resumed": "legalHoldRetentionResumed",
   "document.evidence_exported": "evidenceExported",
   "document.expired": "expired",
 } as const;

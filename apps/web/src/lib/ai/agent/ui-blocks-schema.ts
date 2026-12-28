@@ -33,6 +33,18 @@ const candidateListBlock = z.object({
   actions: z.array(candidateActionSchema).max(3).optional().describe("Row buttons. 'open' is always available."),
 });
 
+/**
+ * The model chooses this address and may have read it in an email or a resume,
+ * so a task only links to pages of the dashboard. Anything else stays text.
+ */
+export function taskHref(href: string | undefined): string | null {
+  if (!href?.startsWith("/")) return null;
+  const base = "https://harly.invalid";
+  const url = URL.canParse(href, base) ? new URL(href, base) : null;
+  if (url?.origin !== base || !/^\/(dashboard|settings|account)(\/|$)/.test(url.pathname)) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 const taskListBlock = z.object({
   kind: z.literal("task_list"),
   title: text(80).optional(),

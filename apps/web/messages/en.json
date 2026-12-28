@@ -1348,6 +1348,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Two-step verification",
+    "codeHelp": "Enter the 6-digit code from your authenticator app.",
+    "backupCodeHelp": "Enter one of the backup codes you saved. Each one works once.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Backup code",
+    "useBackupCode": "Use a backup code",
+    "useAuthenticator": "Use your authenticator app",
+    "backToSignIn": "Back to sign in",
+    "codeRejected": "That code is wrong or has expired. Try the current one.",
+    "codeStartAgain": "For your security, enter your password again.",
+    "codeThrottled": "Too many attempts. Wait a few minutes and try again.",
+    "codeFailed": "The code could not be checked. Try again.",
     "invalidCredentials": "Invalid email or password.",
     "magicEmailRequired": "Enter your email before requesting a magic link.",
     "magicSendFailed": "Unable to send magic link. Check the email and try again.",
@@ -8459,21 +8471,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Place legal hold",
-        "releaseTitle": "Release legal hold",
-        "placeDescription": "This protects the document from archival until every active hold is released.",
-        "releaseDescription": "Record why this hold is being released. Other active holds, if any, remain in force.",
+        "placeDescription": "While the hold is active the document cannot be archived or deleted, and the people it concerns are neither anonymized nor deleted.",
         "reasonLabel": "Reason",
-        "releaseReasonLabel": "Release reason",
         "reasonPlaceholder": "Active litigation, audit, or preservation notice…",
-        "releaseReasonPlaceholder": "Investigation closed…",
         "referenceLabel": "Reference (optional)",
         "referencePlaceholder": "Matter, ticket, or case reference",
         "fallbackError": "Could not update legal hold.",
-        "released": "Legal hold released",
         "placed": "Legal hold placed",
         "cancel": "Cancel",
         "saving": "Saving…",
-        "release": "Release hold",
         "place": "Place hold"
       },
       "renameDialog": {
@@ -8612,10 +8618,18 @@
           "legalHoldPlaced": "Legal hold placed",
           "legalHoldReleased": "Legal hold released",
           "evidenceExported": "Evidence exported",
-          "expired": "Expired"
+          "expired": "Expired",
+          "legalHoldRetentionResumed": "Data retention allowed again"
         },
         "setUpSigning": "Set up signing",
-        "previewFailed": "This file can't be shown here. Download it to open it."
+        "previewFailed": "This file can't be shown here. Download it to open it.",
+        "releasedStillKeepsTitle": "A released hold still keeps this data",
+        "releasedStillKeepsBody": "It was released before data retention could apply again, so nothing is anonymized or deleted until you allow it below.",
+        "holdPlaced": "Placed by {name} on {date}",
+        "holdReleased": "Released by {name} on {date}",
+        "holdReleaseReason": "Release reason: {reason}",
+        "unknownMember": "a former member",
+        "allowRetention": "Allow data retention again"
       },
       "documentsHub": {
         "title": "Documents",
@@ -8957,6 +8971,76 @@
         "submitLabel": "Send signing link",
         "sendFallbackError": "Could not send the document.",
         "sent": "Native signing link sent"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Release legal hold",
+        "resumeTitle": "Allow data retention again",
+        "releaseDescription": "Check what releasing this hold allows before you confirm.",
+        "resumeDescription": "This hold is already released but still keeps the data. Check what letting it go allows before you confirm.",
+        "holdReason": "Hold: {reason}",
+        "loading": "Checking what this would allow…",
+        "loadError": "Could not check the consequences. Close and try again.",
+        "irreversibleTitle": "Anonymization cannot be undone",
+        "irreversibleBody": "Nothing is erased before {date}, {hours} hours from now. To correct a mistake, place a new hold before then. After that, these people can also be deleted for good by someone with that permission.",
+        "retentionOff": "Automatic data retention is off in this workspace.",
+        "otherHolds": "{count, plural, one {# other hold on this document remains.} other {# other holds on this document remain.}}",
+        "nobody": "This document concerns no candidate, so no candidate data is affected.",
+        "hidden": "{count, plural, one {# more person is affected whom you cannot see.} other {# more people are affected whom you cannot see.}} Ask someone who can see all candidates to do this.",
+        "whatIsRemoved": "Anonymization removes the profile, resumes, unsigned documents, messages and notes. It keeps the record, outcomes and dates for reporting, signed documents and the documents of accepted offers.",
+        "periodEnded": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ended on {date}.",
+        "periodEnds": "Retention period ({months, plural, one {# month} other {# months}}{pool, select, yes {, talent pool} other {}}) ends on {date}, counted from the last change.",
+        "couldNow": "Their data could be anonymized in the first run after {date}.",
+        "couldLater": "Not yet. Their data could be anonymized from {date}.",
+        "cleanupCould": "Already anonymized. The remaining clean-up could run after {date}, also with automatic retention off.",
+        "willNot": "Will not be anonymized:",
+        "reasons": {
+          "alreadyAnonymized": "already anonymized",
+          "retentionOff": "automatic data retention is off",
+          "otherHold": "another legal hold still protects them",
+          "activeApplication": "an application is still active",
+          "hired": "they were hired",
+          "talentConsent": "talent pool consent is valid until {date}",
+          "inTrash": "they are in the trash, which retention leaves alone"
+        },
+        "documents": "Anonymizing them would delete {erased, plural, =0 {no documents} one {# document} other {# documents}} and keep {kept, plural, =0 {none} one {#} other {#}}.",
+        "thisDocumentErased": "This document would be deleted.",
+        "thisDocumentKept": {
+          "manual_attestation": "This document stays: it is marked as signed by hand.",
+          "signed": "This document stays: it is signed.",
+          "partially_signed": "This document stays: someone has signed it.",
+          "accepted_offer": "This document stays: it belongs to an accepted offer.",
+          "kept_earlier": "This document stays: an earlier anonymization kept it."
+        },
+        "reasonLabel": "Release reason (required)",
+        "reasonPlaceholder": "Investigation closed…",
+        "cancel": "Cancel",
+        "saving": "Saving…",
+        "release": "Release hold",
+        "resume": "Allow retention",
+        "released": "Legal hold released",
+        "resumed": "Data retention applies again",
+        "otherHoldOn": "Held on: <documents></documents>",
+        "otherHoldHidden": "There is a hold on a document you cannot see.",
+        "deletionRequested": {
+          "automatic": "A deletion of this person is waiting and retries by itself: if it runs after the delay, they are deleted without anyone asking again.",
+          "manual": "A deletion of this person was stopped and has to be started again by hand; it can succeed after the delay."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Released holds that still keep data",
+        "description": "These were released before data retention could apply again. Nothing changes until you review each one and allow it.",
+        "released": "Released by {name} on {date}",
+        "unknownPerson": "a former member",
+        "review": "Review"
+      },
+      "removedHolds": {
+        "title": "Legal holds on documents that no longer exist ({count})",
+        "description": "The documents were erased after their holds were released. This is who placed and lifted each one, when and why. Only owners and admins see it.",
+        "reference": "Ref {reference}",
+        "placed": "Placed by {name} on {date}",
+        "released": "Released by {name} on {date}",
+        "releaseReason": "Release reason: {reason}",
+        "unknownPerson": "a former member"
       }
     },
     "emailOutbox": {
@@ -10857,7 +10941,7 @@
         "restricted": "Restricted",
         "open": "Open",
         "allowedIps": "Allowed IPs / CIDRs",
-        "allowedIpsHint": "Comma-separated. Empty means any IP.",
+        "allowedIpsHint": "IPv4 addresses or CIDR blocks only, comma-separated. Empty means any IP.",
         "allowedDomains": "Allowed email domains",
         "allowedDomainsHint": "Used for workspace identity and SSO policy.",
         "reauthWindow": "Reauthentication window (minutes)",
@@ -18519,7 +18603,10 @@
         "applicationNotFound": "Candidate application not found.",
         "chooseTemplate": "Choose a template.",
         "generateFailed": "Could not generate the document. Try again.",
-        "invalidStatus": "Invalid document status."
+        "invalidStatus": "Invalid document status.",
+        "deleteBlockedByLiftedHold": "A legal hold on this document was released but does not yet allow deletion. See the document.",
+        "legalHoldOthersAffected": "This also concerns people you cannot see. Ask someone who can see all candidates.",
+        "legalHoldChanged": "Something changed since this was shown. Check it again before you confirm."
       },
       "nativeSignActions": {
         "permissionSign": "You do not have permission to sign documents.",
@@ -18808,7 +18895,7 @@
       "data": {
         "candidateNotFound": "Candidate not found.",
         "candidateNotFoundInTrash": "Candidate not found in trash.",
-        "legalHoldBlocksErase": "This candidate has documents under legal hold and cannot be erased yet.",
+        "legalHoldBlocksErase": "This candidate has documents under a legal hold, or under a released one that does not yet allow deletion, and cannot be erased.",
         "eraseStorageFailed": "Could not erase every stored candidate file. Please retry.",
         "eraseBusy": "An automation is still running for this candidate. Try again in a few minutes.",
         "signatureProviderUnreachable": "Could not reach the external signature provider. Please retry.",
@@ -19634,6 +19721,9 @@
         "reauthRequired": "Confirm your identity with a registered passkey, then try again.",
         "ownersOnlySetting": "Only owners can change this setting.",
         "ownersOnlySecurityPolicy": "Only owners can change the security policy.",
+        "allowlistNoIpv6": "You are connected over IPv6, and the IP allowlist only works with IPv4: saving it would lock you out. Connect over IPv4, or leave the list empty.",
+        "allowlistExcludesYou": "This IP allowlist does not include the address you are connected from, so saving it would lock you out. Add your address first.",
+        "domainsExcludeYou": "These allowed domains do not include your own email address, so saving them would lock you out.",
         "failed": "Could not save the change. Try again.",
         "ownersOnlyOAuth": "Only owners can configure OAuth providers.",
         "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",

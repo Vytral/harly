@@ -26,6 +26,8 @@ import {
   type AuthMethodDescriptor,
   type AuthMethodId,
 } from "../../_components/auth-methods";
+import { ContinueButton } from "./continue-button";
+import { SecondStep } from "./second-step";
 
 async function activateFirstOrganization(
   t: ReturnType<typeof useTranslations>,
@@ -87,6 +89,7 @@ export function LoginForm({
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
   const [isPasskeySupported, setIsPasskeySupported] = useState(false);
+  const [awaitingCode, setAwaitingCode] = useState(false);
 
   const callbackURL = redirect || "/dashboard";
   const isBusy = pending !== null;
@@ -107,6 +110,14 @@ export function LoginForm({
     }
     check();
   }, [methods.passkey]);
+
+  /** After a session exists: pick the workspace, then continue where asked. */
+  async function enterWorkspace(): Promise<string | null> {
+    const organizationError = await activateFirstOrganization(t);
+    if (organizationError) return organizationError;
+    window.location.href = callbackURL;
+    return null;
+  }
 
   async function signInWithEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,13 +145,16 @@ export function LoginForm({
         return;
       }
 
-      const organizationError = await activateFirstOrganization(t);
-      if (organizationError) {
-        setError(organizationError);
+      // Right password, but the account also asks for a code: no session yet.
+      if (result.data && "twoFactorRedirect" in result.data) {
+        setPassword("");
+        setShowPassword(false);
+        setAwaitingCode(true);
         return;
       }
 
-      window.location.href = callbackURL;
+      const workspaceError = await enterWorkspace();
+      if (workspaceError) setError(workspaceError);
     } finally {
       setPending(null);
     }
@@ -347,6 +361,18 @@ export function LoginForm({
     );
   }
 
+  if (awaitingCode) {
+    return (
+      <SecondStep
+        onVerified={enterWorkspace}
+        onBack={(reason) => {
+          setAwaitingCode(false);
+          setError(reason ?? null);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="auth-stagger space-y-7">
       {showPasswordForm ? (
@@ -481,43 +507,6 @@ export function LoginForm({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** Near-ink pill CTA with an inline loading spinner (transitions-dev). */
-function ContinueButton({
-  label,
-  pending,
-  disabled,
-  onClick,
-  type = "submit",
-}: {
-  label?: string;
-  pending: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-  type?: "submit" | "button";
-}) {
-  const t = useTranslations("accessLogin");
-  return (
-    <button
-      type={type}
-      onClick={onClick}
-      // Firefox persists a button's disabled state across loads. Without this,
-      // a reload hydrates `disabled={null}` against the client's `true`.
-      autoComplete="off"
-      disabled={disabled || pending ? true : undefined}
-      className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--pine-strong)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-    >
-      {pending ? (
-        <>
-          <AuthSpinner />
-          <span>{t("signingIn")}</span>
-        </>
-      ) : (
-        <span>{label ?? t("continue")}</span>
-      )}
-    </button>
   );
 }
 

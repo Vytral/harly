@@ -11,6 +11,9 @@ import type { StorageAdapter, StorageConfig } from "../types";
 
 type S3Config = Extract<StorageConfig, { provider: "s3" }>;
 
+// Deletions run inside database transactions that hold a person's row lock.
+const DELETE_TIMEOUT_MS = 15_000;
+
 function trimTrailingSlash(value: string) {
   return value.replace(/\/+$/, "");
 }
@@ -90,12 +93,18 @@ export class S3Adapter implements StorageAdapter {
   }
 
   async delete(key: string) {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: this.config.bucket,
-        Key: key,
-      }),
-    );
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.config.bucket,
+          Key: key,
+        }),
+        { abortSignal: AbortSignal.timeout(this.config.deleteTimeoutMs ?? DELETE_TIMEOUT_MS) },
+      );
+    } catch (error) {
+      // S3 answers success for a missing object; some compatible stores do not.
+      if (!(error instanceof Error && error.name === "NoSuchKey")) throw error;
+    }
   }
 
   async list(prefix: string) {
