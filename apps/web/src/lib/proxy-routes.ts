@@ -190,8 +190,12 @@ export const STAFF_OR_PORTAL_PATHS = ["/api/storage/file"];
  * How the workspace security policy applies to a route handler requested with a
  * staff session cookie. Deny by default: an API route nobody listed gets the
  * full policy. Pages are handled through PROTECTED_PATH_PREFIXES.
+ * "every-workspace": workspace administration names its workspace in the
+ * request, so no membership may be refused.
  */
-export function staffSessionPolicy(pathname: string): "full" | "setup" | "none" {
+export type StaffSessionPolicy = "full" | "setup" | "every-workspace" | "none";
+
+export function staffSessionPolicy(pathname: string): StaffSessionPolicy {
   if (matchesPathPrefix(pathname, "/uploads")) {
     return isPublicUpload(pathname) ? "none" : "full";
   }
@@ -201,13 +205,13 @@ export function staffSessionPolicy(pathname: string): "full" | "setup" | "none" 
 
   if (matchesPathPrefix(pathname, "/api/auth/organization")) {
     const endpoint = pathname.slice("/api/auth/organization/".length);
-    return OPEN_ORGANIZATION_ENDPOINTS.includes(endpoint) ? "none" : "full";
+    return OPEN_ORGANIZATION_ENDPOINTS.includes(endpoint) ? "none" : "every-workspace";
   }
   if (
     matchesPathPrefix(pathname, "/api/auth/sso") &&
     !SSO_SIGN_IN_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix))
   ) {
-    return "full";
+    return "every-workspace";
   }
 
   if (NO_STAFF_SESSION_PATHS.includes(pathname)) return "none";

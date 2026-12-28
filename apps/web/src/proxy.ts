@@ -12,6 +12,7 @@ import {
   requiresSession,
   staffSessionPolicy,
   STAFF_OR_PORTAL_PATHS,
+  type StaffSessionPolicy,
 } from "@/lib/proxy-routes";
 import { storableError } from "@/lib/sanitize-error";
 import {
@@ -133,7 +134,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   const portalMayServe =
     STAFF_OR_PORTAL_PATHS.includes(pathname) && request.cookies.has(PORTAL_SESSION_COOKIE);
   if (apiPolicy !== "none" && !portalMayServe && getSessionCookie(request)) {
-    const refusal = await refuseStaffRequest(request, apiPolicy === "setup");
+    const refusal = await refuseStaffRequest(request, apiPolicy);
     if (refusal) return refusal;
   }
 
@@ -194,7 +195,12 @@ type StaffSession = {
   session: { id: string; activeOrganizationId?: string | null };
 };
 
-function evaluatePolicy(request: NextRequest, session: StaffSession, waiveSetup: boolean) {
+function evaluatePolicy(
+  request: NextRequest,
+  session: StaffSession,
+  waiveSetup: boolean,
+  everyWorkspace = false,
+) {
   return evaluateSessionPolicy({
     userId: session.user.id,
     email: session.user.email,
@@ -202,6 +208,7 @@ function evaluatePolicy(request: NextRequest, session: StaffSession, waiveSetup:
     activeOrganizationId: session.session.activeOrganizationId,
     headers: request.headers,
     waiveSetup,
+    everyWorkspace,
   });
 }
 
@@ -211,7 +218,10 @@ function evaluatePolicy(request: NextRequest, session: StaffSession, waiveSetup:
  * realtime stream, an AI reply) is judged when it starts; a policy change
  * applies to the next request or reconnection.
  */
-async function refuseStaffRequest(request: NextRequest, waiveSetup: boolean): Promise<NextResponse | null> {
+async function refuseStaffRequest(
+  request: NextRequest,
+  policy: Exclude<StaffSessionPolicy, "none">,
+): Promise<NextResponse | null> {
   try {
     const { auth } = await import("@harly/auth");
     const session = await auth.api.getSession({
@@ -220,7 +230,12 @@ async function refuseStaffRequest(request: NextRequest, waiveSetup: boolean): Pr
       query: { disableRefresh: true },
     });
     if (!session?.user) return null;
-    const blocked = await evaluatePolicy(request, session, waiveSetup);
+    const blocked = await evaluatePolicy(
+      request,
+      session,
+      policy === "setup",
+      policy === "every-workspace",
+    );
     if (!blocked) return null;
     const response = NextResponse.json(
       { error: blocked.message, code: blocked.code },

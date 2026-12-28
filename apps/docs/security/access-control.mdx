@@ -176,16 +176,29 @@ download or live update that has already started finishes; the rules apply from
 the next request.
 
 Harly refuses an IP allowlist or a domain list that would exclude the owner who
-is saving it. If an earlier setting already locks every owner out, the operator
-can clear it in the database: set `security_ip_allowlist` and
-`security_allowed_domains` to `[]` in `workspace_settings`.
+is saving it.
 
-<Note>
-  Self-hosted deployments behind an external reverse proxy must set
-  `TRUSTED_PROXY_IPS` for IP allowlists (and per-IP rate limits) to evaluate
-  the original client address instead of the proxy's address. See
-  [proxy modes](/self-hosting/proxy-modes#trust-your-reverse-proxy-for-client-ips).
-</Note>
+### If every owner is locked out
+
+Another owner who still satisfies the rules can change them in **Settings →
+Security**. If the client address Harly sees is wrong, for example because of an
+extra proxy, set `TRUSTED_PROXY_IPS` and restart. Otherwise whoever operates the
+installation can lift the rules in the database:
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+```sql
+UPDATE workspace_settings SET
+  security_ip_allowlist = '[]',
+  security_allowed_domains = '[]',
+  require_2fa = false,
+  security_require_passkey = false;
+```
+
+The change applies from the next request. Sign in, then set the rules again. With
+a database outside Docker, run the same statement with your own client.
 
 ## Audit review
 

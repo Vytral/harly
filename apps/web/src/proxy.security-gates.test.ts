@@ -67,6 +67,7 @@ function setLookups(opts: {
       twoFactorEnabled: opts.hasTwoFactor ?? false,
       mustChangePassword: opts.mustChangePassword ?? false,
       passkeyId: null,
+      status: "active",
       sessionId: "sess-1",
       sessionIp: null,
       sessionUserAgent: null,
@@ -169,6 +170,25 @@ describe("proxy: setup gates on the security pages", () => {
     } finally {
       state.fail = false;
     }
+  });
+
+  it("keeps sign-out and the recovery screens reachable when the lookup errors", async () => {
+    setLookups({});
+    state.fail = true;
+    try {
+      for (const path of ["/api/auth/sign-out", "/setup-2fa", "/change-password", "/login", "/api/health/live"]) {
+        const response = await proxy(request(path, { method: "GET" }));
+        expect(response.headers.get("x-middleware-next"), path).toBe("1");
+      }
+    } finally {
+      state.fail = false;
+    }
+  });
+
+  it.each([{ nope: true }, "10.0.0.0/8", [1]])("fails closed on an unreadable allowlist %j", async (value) => {
+    setLookups({ ipAllowlist: value as never });
+    const response = await proxy(request("/api/notifications"));
+    expect(response.status).toBe(503);
   });
 
   it("fails closed (503) when the policy lookup errors", async () => {

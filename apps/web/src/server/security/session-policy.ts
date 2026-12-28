@@ -8,10 +8,10 @@ import { mustSetUp2fa } from "@/lib/two-factor";
 
 import {
   detectSuspiciousSession,
-  getTrustedClientIp,
   isEmailDomainAllowed,
   isIpAllowed,
 } from "./policy";
+import { resolveClientIp } from "./client-ip";
 
 /** Stable codes of the 403 (401 for `session_ended`) JSON answers. */
 export type PolicyBlockCode =
@@ -19,6 +19,7 @@ export type PolicyBlockCode =
   | "email_domain_not_allowed"
   | "session_ended"
   | "session_suspicious"
+  | "membership_inactive"
   | "password_change_required"
   | "two_factor_required"
   | "passkey_required";
@@ -41,6 +42,7 @@ const MESSAGES: Record<PolicyBlockCode, string> = {
   ip_not_allowed: "Workspace access is restricted by IP policy.",
   email_domain_not_allowed: "Your email domain is not allowed for this workspace.",
   session_ended: "Your session has ended. Please sign in again.",
+  membership_inactive: "Your membership of this workspace is not active.",
   session_suspicious: "Suspicious session activity detected. Please sign in again.",
   password_change_required: "Change your temporary password before continuing.",
   two_factor_required: "Set up two-factor authentication before continuing.",
@@ -59,7 +61,19 @@ export type SessionPolicyInput = {
   activeOrganizationId?: string | null;
   headers: Pick<Headers, "get">;
   waiveSetup: boolean;
+  /**
+   * For requests that can name a workspace other than the active one: every
+   * membership must be active and its policy satisfied.
+   */
+  everyWorkspace?: boolean;
 };
+
+/** A stored list that cannot be read must not count as "no restriction". */
+function readList(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value;
+  throw new Error("The workspace security policy is unreadable.");
+}
 
 /**
  * Returns what keeps this session out of its workspace, or null. A suspicious
@@ -69,8 +83,9 @@ export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<
   const { db, member, organization, passkeys, session, user, workspaceSettings } = await import("@harly/db");
   const { and, asc, desc, eq, sql } = await import("drizzle-orm");
 
-  const [facts] = await db
+  const memberships = db
     .select({
+      status: member.status,
       require2fa: workspaceSettings.require2fa,
       ipAllowlist: workspaceSettings.securityIpAllowlist,
       allowedDomains: workspaceSettings.securityAllowedDomains,
@@ -89,25 +104,52 @@ export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<
     .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, member.organizationId))
     .leftJoin(session, eq(session.id, input.sessionId))
     .leftJoin(passkeys, eq(passkeys.userId, member.userId))
-    .where(and(eq(member.userId, input.userId), eq(member.status, "active")))
+    .where(
+      and(
+        eq(member.userId, input.userId),
+        input.everyWorkspace ? undefined : eq(member.status, "active"),
+      ),
+    )
     .orderBy(
       desc(sql`${member.organizationId} = ${input.activeOrganizationId ?? ""}`),
       asc(organization.name),
-    )
-    .limit(1);
+    );
+  const rows = await (input.everyWorkspace ? memberships : memberships.limit(1));
 
-  // No active membership: there is no workspace to reach.
-  if (!facts) return null;
+  // No membership: there is no workspace to reach.
+  for (const facts of rows) {
+    const blocked = await judge(input, facts);
+    if (blocked) return blocked;
+  }
+  return null;
+}
+
+type Facts = {
+  status: string;
+  require2fa: boolean | null;
+  ipAllowlist: unknown;
+  allowedDomains: unknown;
+  requirePasskey: boolean | null;
+  riskDetectionEnabled: boolean | null;
+  twoFactorEnabled: boolean | null;
+  mustChangePassword: boolean | null;
+  passkeyId: string | null;
+  sessionId: string | null;
+  sessionIp: string | null;
+  sessionUserAgent: string | null;
+};
+
+async function judge(input: SessionPolicyInput, facts: Facts): Promise<PolicyBlock | null> {
+  // Suspension deletes sessions but does not stop the member signing in again.
+  if (input.everyWorkspace && facts.status !== "active") return block("membership_inactive");
 
   // The signed cookie outlives a deleted session by a few minutes.
   if (!facts.sessionId) return block("session_ended");
 
-  const requestIp = getTrustedClientIp(input);
-  const ipAllowlist = Array.isArray(facts.ipAllowlist) ? (facts.ipAllowlist as string[]) : [];
-  if (!isIpAllowed(requestIp, ipAllowlist)) return block("ip_not_allowed");
+  const requestIp = resolveClientIp(input.headers);
+  if (!isIpAllowed(requestIp, readList(facts.ipAllowlist))) return block("ip_not_allowed");
 
-  const allowedDomains = Array.isArray(facts.allowedDomains) ? (facts.allowedDomains as string[]) : [];
-  if (!isEmailDomainAllowed(input.email, allowedDomains)) return block("email_domain_not_allowed");
+  if (!isEmailDomainAllowed(input.email, readList(facts.allowedDomains))) return block("email_domain_not_allowed");
 
   if (
     // Same default as the schema and the settings UI (enabled).
@@ -119,6 +161,8 @@ export async function evaluateSessionPolicy(input: SessionPolicyInput): Promise<
       currentUserAgent: input.headers.get("user-agent"),
     })
   ) {
+    const { db, session } = await import("@harly/db");
+    const { eq } = await import("drizzle-orm");
     await db.delete(session).where(eq(session.id, input.sessionId));
     return block("session_suspicious");
   }
