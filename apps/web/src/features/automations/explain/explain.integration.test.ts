@@ -11,6 +11,7 @@ import {
   auditLogs,
   candidates,
   db,
+  domainEventOutbox,
   emailOutbox,
   interviewFeedbackRequests,
   workflowDefinitions,
@@ -313,11 +314,13 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
       await pause(true);
       // Resumed and nothing audited: only that it started listening again is known.
       expect(await answer(id)).toMatchObject({ answer: "unknown", codes: ["listening_restarted"] });
-      await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA), {
+      const late = await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA), {
         createdAt: new Date(Date.now() - 60_000),
         processed: false,
       });
       expect((await answer(id)).codes).toEqual(["event_before_listening"]);
+      // The later cases read the newest event of the person.
+      await db.delete(domainEventOutbox).where(eq(domainEventOutbox.id, late.id));
       await db.delete(workspaceAutomationPolicies).where(eq(workspaceAutomationPolicies.workspaceId, fx.workspaceId));
     });
 
