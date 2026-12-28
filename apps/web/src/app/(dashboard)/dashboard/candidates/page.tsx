@@ -21,7 +21,10 @@ import {
   listTrashedCandidates,
 } from "@/features/candidates/data";
 import { DirectoryTabs, PageTitleRow } from "@/features/candidates/directory-chrome";
-import { TrashCandidateActions } from "@/features/candidates/TrashCandidateActions";
+import {
+  TrashCandidateActions,
+  TrashDeletionStatus,
+} from "@/features/candidates/TrashCandidateActions";
 import { AddCandidateDrawer } from "@/features/candidates/AddCandidateDrawer";
 import { listEmailTemplates } from "@/features/email-templates/data";
 import { listJobOptions } from "@/features/jobs/data";
@@ -240,10 +243,8 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
         trashed.length > 0 ? (
           <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
             {trashed.map((candidate) => (
-              <div
-                key={candidate.id}
-                className="flex min-h-[60px] items-center justify-between gap-3 px-5 py-3"
-              >
+              <div key={candidate.id}>
+              <div className="flex min-h-[60px] items-center justify-between gap-3 px-5 py-3">
                 <span className="flex min-w-0 items-center gap-3">
                   <UserAvatar
                     name={candidate.fullName}
@@ -264,6 +265,10 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
                   candidateId={candidate.id}
                   candidateName={candidate.fullName}
                 />
+              </div>
+              {candidate.deletion ? (
+                <TrashDeletionStatus candidateId={candidate.id} deletion={candidate.deletion} />
+              ) : null}
               </div>
             ))}
           </Card>

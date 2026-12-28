@@ -6249,7 +6249,27 @@
         "deleted": "Kandidat endgültig gelöscht.",
         "deleteError": "Der Kandidat konnte nicht gelöscht werden.",
         "confirmTitle": "Kandidaten endgültig löschen?",
-        "confirmDescription": "„{name}“ sowie alle zugehörigen Bewerbungen, Notizen, Dateien und Nachrichten werden dauerhaft entfernt. Eine offene Löschanfrage wird als erledigt markiert. Das lässt sich nicht rückgängig machen."
+        "confirmDescription": "„{name}“ sowie alle zugehörigen Bewerbungen, Notizen, Dateien und Nachrichten werden dauerhaft entfernt. Eine offene Löschanfrage wird als erledigt markiert. Das lässt sich nicht rückgängig machen.",
+        "state": {
+          "retrying": "Das Löschen ist nicht abgeschlossen. Harly versucht es weiter.",
+          "blocked": "Das Löschen ist angehalten.",
+          "stopped": "Harly versucht nicht mehr, diese Person zu löschen."
+        },
+        "remaining": "Noch bei anderen Diensten:",
+        "stillConnected": "verbunden",
+        "connectedHint": "Was bei einem verbundenen Dienst liegt, entfernt Harly selbst. Verbindest du einen ausgefallenen nicht neu, trenne ihn zuerst unter Einstellungen > Integrationen.",
+        "tryAgain": "Erneut versuchen",
+        "removedByHand": "Ich habe sie von Hand entfernt",
+        "removedTitle": "Wurden diese von Hand entfernt?",
+        "removedDescription": "Harly kann sie nicht entfernen, weil der Dienst getrennt ist. Prüfe, dass sie weg sind und die Eingeladenen Bescheid wissen. Dein Name und diese Liste werden im Audit-Protokoll festgehalten.",
+        "removalRecorded": "Festgehalten. Du kannst die Person jetzt löschen.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# Nachricht} other {# Nachrichten}}",
@@ -17432,7 +17452,9 @@
         "erasureNotReady": "Diese Löschanfrage ist noch nicht bereit zur Ausführung.",
         "couldNotQueueErasure": "Die Löschung konnte nicht eingeplant werden.",
         "erasureInProgressOrBlocked": "Diese Löschung wird bereits verarbeitet oder ist blockiert.",
-        "erasureInProgress": "Diese Löschung wird bereits verarbeitet."
+        "erasureInProgress": "Diese Löschung wird bereits verarbeitet.",
+        "erasureKeepsTrying": "Harly versucht es im Hintergrund weiter.",
+        "erasureStopped": "Harly versucht es nicht mehr. Sieh dir die Person im Papierkorb an."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
@@ -17859,7 +17881,12 @@
         "bulkEmailNoRecipients": "Niemand in dieser Auswahl kann die E-Mail erhalten: Es sind Beispieldaten, die Person hat sich abgemeldet, oder eine Variable hat für sie keinen Wert.",
         "candidateInTrash": "Ein Kandidat mit dieser E-Mail-Adresse liegt im Papierkorb.",
         "jobNotOpen": "Diese Stelle nimmt keine Bewerbungen an. Veröffentliche sie zuerst oder füge den Kandidaten ohne Stelle hinzu.",
-        "alreadyApplied": "Dieser Kandidat hat bereits eine aktive Bewerbung auf diese Stelle."
+        "alreadyApplied": "Dieser Kandidat hat bereits eine aktive Bewerbung auf diese Stelle.",
+        "deletionKeepsTrying": "Harly versucht es im Hintergrund weiter.",
+        "deletionStopped": "Harly versucht es nicht mehr. Sieh dir die Person im Papierkorb an.",
+        "removalConnected": "Dieser Dienst ist verbunden, also muss Harly es selbst entfernen. Trenne ihn zuerst, wenn er nicht neu verbunden wird.",
+        "removalNotRecorded": "Der Eintrag im Audit-Protokoll ist fehlgeschlagen, daher wurde nichts geändert.",
+        "removalNotFound": "Dieses Meeting oder dieser Termin ist nicht mehr aufgeführt. Lade neu und prüfe erneut."
       },
       "validation": {
         "noteBodyRequired": "Notiztext ist erforderlich.",

@@ -6249,7 +6249,27 @@
         "deleted": "Kandidaat permanent verwijderd.",
         "deleteError": "De kandidaat kon niet worden verwijderd.",
         "confirmTitle": "Kandidaat permanent verwijderen?",
-        "confirmDescription": "“{name}” en alle sollicitaties, notities, bestanden en berichten worden definitief verwijderd. Een openstaand verzoek tot wissing wordt als afgehandeld gemarkeerd. Dit kan niet ongedaan worden gemaakt."
+        "confirmDescription": "“{name}” en alle sollicitaties, notities, bestanden en berichten worden definitief verwijderd. Een openstaand verzoek tot wissing wordt als afgehandeld gemarkeerd. Dit kan niet ongedaan worden gemaakt.",
+        "state": {
+          "retrying": "Het verwijderen is niet voltooid. Harly blijft het proberen.",
+          "blocked": "Het verwijderen staat in de wacht.",
+          "stopped": "Harly probeert deze persoon niet meer te verwijderen."
+        },
+        "remaining": "Nog bij andere diensten:",
+        "stillConnected": "verbonden",
+        "connectedHint": "Wat bij een verbonden dienst staat, verwijdert Harly zelf. Ga je een dienst die niet werkt niet opnieuw koppelen, ontkoppel die dan eerst bij Instellingen > Integraties.",
+        "tryAgain": "Opnieuw proberen",
+        "removedByHand": "Ik heb ze handmatig verwijderd",
+        "removedTitle": "Zijn deze handmatig verwijderd?",
+        "removedDescription": "Harly kan ze niet verwijderen omdat de dienst ontkoppeld is. Controleer dat ze weg zijn en dat de genodigden het weten. Je naam en deze lijst komen in het auditlog.",
+        "removalRecorded": "Vastgelegd. Je kunt de kandidaat nu verwijderen.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# bericht} other {# berichten}}",
@@ -17432,7 +17452,9 @@
         "erasureNotReady": "Dit verwijderingsverzoek is nog niet klaar om uit te voeren.",
         "couldNotQueueErasure": "Het verwijderen kon niet in de wachtrij worden gezet.",
         "erasureInProgressOrBlocked": "Deze verwijdering wordt al verwerkt of is geblokkeerd.",
-        "erasureInProgress": "Deze verwijdering wordt al verwerkt."
+        "erasureInProgress": "Deze verwijdering wordt al verwerkt.",
+        "erasureKeepsTrying": "Harly blijft het op de achtergrond proberen.",
+        "erasureStopped": "Harly is gestopt met proberen. Bekijk de kandidaat in de prullenbak."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
@@ -17859,7 +17881,12 @@
         "bulkEmailNoRecipients": "Niemand in deze selectie kan de e-mail ontvangen: het zijn voorbeeldgegevens, ze hebben zich afgemeld of een variabele heeft voor hen geen waarde.",
         "candidateInTrash": "Een kandidaat met dit e-mailadres zit in de prullenbak.",
         "jobNotOpen": "Die vacature staat niet open voor sollicitaties. Publiceer haar eerst, of voeg de kandidaat toe zonder vacature.",
-        "alreadyApplied": "Deze kandidaat heeft al een actieve sollicitatie voor die vacature."
+        "alreadyApplied": "Deze kandidaat heeft al een actieve sollicitatie voor die vacature.",
+        "deletionKeepsTrying": "Harly blijft het op de achtergrond proberen.",
+        "deletionStopped": "Harly is gestopt met proberen. Bekijk de kandidaat in de prullenbak.",
+        "removalConnected": "Die dienst is verbonden, dus Harly moet het zelf verwijderen. Ontkoppel die eerst als je niet opnieuw koppelt.",
+        "removalNotRecorded": "Dit kon niet in het auditlog worden vastgelegd, dus er is niets gewijzigd.",
+        "removalNotFound": "Die vergadering of afspraak staat niet meer in de lijst. Laad opnieuw en controleer."
       },
       "validation": {
         "noteBodyRequired": "Notitietekst is verplicht.",

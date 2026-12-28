@@ -63,6 +63,7 @@ import {
   type InterviewEmailKind,
 } from "./email-queue";
 import {
+  loadInterviewAttendeeEmails,
   loadInterviewPeople,
   type InterviewPerson,
 } from "./participants";
@@ -892,13 +893,13 @@ export async function runInterviewEffects(
       const source: MeetingSource = input.externalBooking ? "kept" : await syncMeeting(shared, input, row);
       // Providers write their link onto the row; read it back.
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
-      const attendees = [
-        // Cal.com already invited the candidate to its own event. Where names
-        // are hidden, the guest list would give them away: the email has the file.
-        input.externalBooking || namesHidden ? null : context.candidateEmail,
-        ...people.map((person) => person.email),
-      ].filter((email): email is string => Boolean(email));
-      await syncCalendarEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
+      const attendees = await loadInterviewAttendeeEmails({
+        workspaceId: input.workspaceId,
+        interviewId: row.id,
+        candidateEmail: input.externalBooking ? null : context.candidateEmail,
+        database,
+      });
+      await syncCalendarEvent(shared, input, row, source, attendees, timeZone);
       await syncCalBooking(shared, input, row);
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       if (
