@@ -96,6 +96,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The `retention-enforcement` job may take up to two minutes on large workspaces. If you call the scheduled jobs yourself, allow it that long.
 - With "Ask each time" or "Never send", moves through the API or MCP that do not ask for an email send none.
 - The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
 - "Today" on Home and in Tasks follows your own time zone.
@@ -141,6 +142,14 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them. Zoom was never asked, so the deletion was always refused.
+- New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
+- Archiving a stage that holds a rejection not yet sent no longer counts as a move in the funnel and time in stage reports.
+- **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
+- **Data retention, permanent deletion and legal holds now cover the offer letters signed in Harly.** An unsigned letter, with a name and pay inside, stayed after anonymizing or deleting its candidate, and a hold on it did not stop anonymization. Candidates already anonymized are cleaned after the upgrade. Letters left by earlier deletions must be removed by hand; the [privacy guide](https://docs.harly.dev/security/privacy) has the query.
+- **A candidate's download and portal messages never take a team address, or one at your own mail domain, for theirs,** so mail between teammates cannot get out through them.
+- Data retention stays fast with many legal holds, and a run keeps within its time.
+- A voided DocuSeal request that no longer exists there is treated as closed instead of failing for ever.
 - **Resuming the automations of a workspace no longer runs everything that happened during the pause.** Every event was kept and ran at once, although the screen says otherwise. What had already started before the pause still goes on. Runs that an earlier version kept are cancelled on resuming.
 - The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
 - The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
@@ -155,7 +164,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Booking an interview from a second open page at a different time now says that it was already booked.
 - **Cloudflare Workers:** Harly answers again. Since 0.6.0 the sign-in page, the dashboard, the career site and parts of the API failed with error 500, because the code that takes a photo from a resume loads an image library that Workers does not have. That one feature is not available on Workers and its setting says so. Docker is not affected.
 - Moving an interview no longer leaves a second Zoom meeting behind when Zoom made it but its answer was lost.
-- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail the candidate sent or received, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
+- **Privacy: a candidate's own data download no longer includes what your team wrote to each other.** Mail between teammates kept in the candidate's conversation, files your team uploaded and your team's tags were included. The download now holds the mail sent from or to an address known as the candidate's, the files they provided and the resume of each application, and says how many messages and files were left out. A formal access request can cover more than this download: the [privacy guide](https://docs.harly.dev/security/privacy#data-subject-requests-dsars) explains how to answer one. Your team's own exports still include tags.
 - AI provider failures are recorded for every supported provider, so a refused key or an unknown model shows in Settings and on the dashboard, once, until it works again. Before, most providers failed without any notice. Only the status and the provider's error codes are kept.
 - **Privacy: a failed AI call no longer writes candidate data to the server log.** The error held the whole request, which could include a candidate's resume, and sometimes the model's answer. Only the status and the provider's error codes are logged now. **Check your old logs:** [how to find and handle them](https://docs.harly.dev/self-hosting/operations#candidate-data-in-logs-from-0-6-4-and-earlier).
 - Database errors no longer write the values that were being saved to the server log.
@@ -179,6 +188,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- Database errors no longer log the value that PostgreSQL quotes back.
 - More server errors are logged without the values they held. To check logs of 0.6.4 or earlier, do it before upgrading: the upgrade replaces the container and its log.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
 - Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.

@@ -656,6 +656,19 @@ returns `200` and does not create a second workflow event. The trigger payload
 contains `endpointId`, `externalEventId`, and the original JSON under
 `payload`.
 
+## Pausing
+
+You can pause one automation, or all the automations of a workspace. What happens
+during a pause is not kept: no run starts for it, then or when you resume.
+
+- **All automations paused:** runs that had started stop at their next step and go on
+  when you resume. One that was waiting for something goes on if it happened meanwhile.
+- **One automation paused:** its runs that had already started are not stopped. Cancel
+  them from its activity if they must not finish.
+
+In the rare case that Harly stopped in the minute before a pause, an event it had not
+delivered yet is skipped too.
+
 ## Next steps
 
 <CardGroup cols={2}>

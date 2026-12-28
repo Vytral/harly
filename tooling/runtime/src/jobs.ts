@@ -97,6 +97,8 @@ export const baseJobs: Job[] = [
   {
     name: "retention-enforcement",
     path: "/api/cron/retention-enforcement",
+    // A run stops itself around 20 s; reading very large tables once can exceed that.
+    timeoutMs: 120_000,
     intervalMs: 60_000,
   },
   {
