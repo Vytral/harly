@@ -16359,7 +16359,7 @@
           },
           "emailDeliveryFailed": {
             "label": "Email not delivered",
-            "blurb": "An email to them could not be delivered. At most once a day per candidate.",
+            "blurb": "An email to them could not be delivered. Once until mail to them gets through again.",
             "phrase": "an email cannot be delivered"
           }
         },
@@ -19820,7 +19820,8 @@
         "phoneInvalid": "Enter a valid phone number.",
         "urlInvalid": "Enter a valid URL.",
         "urlProtocol": "Use an http or https URL.",
-        "textTooLong": "Use fewer characters."
+        "textTooLong": "Use fewer characters.",
+        "tooManyAttempts": "Too many changes. Wait a minute and try again."
       },
       "admin": {
         "invalidRequest": "Invalid request.",

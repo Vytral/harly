@@ -16359,7 +16359,7 @@
           },
           "emailDeliveryFailed": {
             "label": "E-mail niet afgeleverd",
-            "blurb": "Een e-mail aan de persoon kon niet worden afgeleverd. Hoogstens eenmaal per dag per kandidaat.",
+            "blurb": "Een e-mail aan de persoon kon niet worden afgeleverd. Eenmaal, tot er weer e-mail aankomt.",
             "phrase": "een e-mail niet kan worden afgeleverd"
           }
         },
@@ -19820,7 +19820,8 @@
         "phoneInvalid": "Voer een geldig telefoonnummer in.",
         "urlInvalid": "Voer een geldige URL in.",
         "urlProtocol": "Gebruik een http- of https-URL.",
-        "textTooLong": "Gebruik minder tekens."
+        "textTooLong": "Gebruik minder tekens.",
+        "tooManyAttempts": "Te veel wijzigingen. Wacht een minuut en probeer het opnieuw."
       },
       "admin": {
         "invalidRequest": "Ongeldig verzoek.",

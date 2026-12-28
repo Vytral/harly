@@ -2,7 +2,7 @@ import "server-only";
 
 import { db, domainEventOutbox } from "@harly/db";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import {
   assertDomainEventPayload,
@@ -28,6 +28,8 @@ export type PersistedDomainEvent = {
   actorId?: string;
   payload: Record<string, unknown>;
   occurredAt: string;
+  /** The automation run that caused it; whoever forwards it must pass it on. */
+  automationParentRunId?: string;
 };
 
 function buildDomainEvent(input: DomainEventInput): PersistedDomainEvent {
@@ -46,6 +48,24 @@ function buildDomainEvent(input: DomainEventInput): PersistedDomainEvent {
   };
 }
 
+/** What happens to an invitation an automation sent is that run's doing. */
+async function runThatInvited(tx: DatabaseTransaction, input: DomainEventInput): Promise<string | undefined> {
+  if (!input.name.startsWith("interview_invitation.") || input.name === "interview_invitation.created") return undefined;
+  if (!input.aggregateId) return undefined;
+  const [created] = await tx
+    .select({ runId: domainEventOutbox.automationParentRunId })
+    .from(domainEventOutbox)
+    .where(
+      and(
+        eq(domainEventOutbox.workspaceId, input.workspaceId),
+        eq(domainEventOutbox.aggregateId, input.aggregateId),
+        eq(domainEventOutbox.eventName, "interview_invitation.created"),
+      ),
+    )
+    .limit(1);
+  return created?.runId ?? undefined;
+}
+
 /** Persist the domain event in the caller's transaction. Publishing happens after commit. */
 export async function persistDomainEvent(
   tx: DatabaseTransaction,
@@ -53,6 +73,7 @@ export async function persistDomainEvent(
 ): Promise<PersistedDomainEvent> {
   const event = buildDomainEvent(input);
   const definition = EVENT_REGISTRY[input.name];
+  event.automationParentRunId = input.automationParentRunId ?? (await runThatInvited(tx, input));
 
   if (definition.durable) {
     try {
@@ -66,7 +87,7 @@ export async function persistDomainEvent(
         aggregateId: event.aggregateId ?? null,
         actorId: event.actorId ?? null,
         payload: event.payload,
-        automationParentRunId: input.automationParentRunId ?? null,
+        automationParentRunId: event.automationParentRunId ?? null,
       });
     } catch (error) {
       // Some isolated unit tests intentionally provide a minimal DB mock. A
@@ -121,6 +142,7 @@ async function forwardToWebhooks(event: PersistedDomainEvent, database: typeof d
       skipDomainEvent: true,
       eventId: event.eventId,
       actorId: event.actorId,
+      parentRunId: event.automationParentRunId,
       quiet: true,
       database,
     });

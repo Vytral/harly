@@ -98,7 +98,7 @@ Automations already created from them are not changed.
     | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
     | `candidate.message_received` | The candidate sent a message (automatic replies do not count) | candidate |
     | `task.due` | A task or follow-up fell due | candidate, application |
-    | `email.delivery_failed` | An email could not be delivered; at most once a day per candidate | candidate, application |
+    | `email.delivery_failed` | An email could not be delivered; once until mail to them gets through again | candidate, application |
     | `interview_invitation.booked` | A candidate booked the time they were invited to choose | interview, application, candidate, job |
     | `interview_invitation.expired` | An invitation to book lapsed | application, candidate, job |
     | `interview_invitation.times_needed` | No time suits the candidate, or none is left | application, candidate, job |

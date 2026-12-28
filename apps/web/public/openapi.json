@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Harly API",
-    "version": "0.6.5"
+    "version": "0.6.6"
   },
   "servers": [
     {
@@ -22262,6 +22262,12 @@
                   },
                   "provider": "native",
                   "envelopeId": "envelope_example",
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
                   "status": "pending",
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
                 }
@@ -22374,6 +22380,12 @@
                   },
                   "provider": "native",
                   "envelopeId": "envelope_example",
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
                   "status": "signed",
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"
                 }
@@ -22488,6 +22500,12 @@
                   },
                   "provider": "native",
                   "envelopeId": "envelope_example",
+                  "application": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0001"
+                  },
+                  "candidate": {
+                    "id": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0002"
+                  },
                   "status": "unsigned",
                   "reason": "Sent to the wrong person.",
                   "eventId": "0c0f3b52-1c43-4b0a-9a57-6a3a0a1fffff"

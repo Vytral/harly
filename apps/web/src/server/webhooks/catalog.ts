@@ -132,6 +132,9 @@ const signature = {
   document: { id: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0008" },
   provider: "native",
   envelopeId: "envelope_example",
+  // Present when the document belongs to an application.
+  application: { id: APPLICATION_ID },
+  candidate: { id: CANDIDATE_ID },
 };
 
 const job = { id: JOB_ID, title: "Backend engineer", status: "open", department: "Engineering" };
@@ -347,7 +350,7 @@ export const WEBHOOK_CATALOG: Record<WebhookEvent, CatalogEntry> = {
   "email.delivery_failed": entry(
     "Email",
     "An email could not be delivered.",
-    "When sending gives up, or it bounces or is marked as spam. At most once a day for one candidate, and once a day for all other mail. No address.",
+    "When sending gives up, or it bounces or is marked as spam. Once until mail to the same candidate gets through again (and at least a day apart); all other mail counts as one. No address.",
     { outboxId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0019", kind: "stage_change", problem: "bounced", candidateId: CANDIDATE_ID, applicationId: APPLICATION_ID },
   ),
   "feedback.requested": entry(

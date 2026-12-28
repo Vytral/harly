@@ -1,8 +1,19 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
-import { applications, db, jobs, type WebhookEndpoint } from "@harly/db";
+import {
+  applications,
+  db,
+  importRuns,
+  jobs,
+  offers,
+  tasks,
+  workflowRuns,
+  type WebhookEndpoint,
+} from "@harly/db";
+
+import { JOB_SOURCES, type JobSource } from "./job-sources";
 
 /** NULL, or both lists empty: every job. A job passes when either list names it. */
 export type WebhookFilters = { jobIds?: string[]; departments?: string[] };
@@ -45,37 +56,99 @@ export function jobReference(event: string, data: Json) {
   };
 }
 
-/**
- * The job an event belongs to, for one event and however many endpoints. `none`
- * is an event about no job; `unknown` names one that can no longer be read.
- */
+type Job = { id: string; department: string | null };
+/** `none` is an event about no job; `unknown` belongs to one that cannot be told. */
+type EventJobs = "none" | "unknown" | Job[];
+
+/** The jobs an event belongs to, for one event and however many endpoints. */
 export function jobOfEvent(
   database: FilterDatabase,
   workspaceId: string,
   event: string,
   data: Json,
 ) {
-  let found: Promise<"none" | "unknown" | { id: string; department: string | null }> | null = null;
-  const read = async () => {
-    const reference = jobReference(event, data);
-    let jobId = reference.jobId;
-    if (!jobId && reference.applicationId) {
-      const [application] = await (database as typeof db)
-        .select({ jobId: applications.jobId })
-        .from(applications)
-        .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, reference.applicationId)))
+  const run = database as typeof db;
+  let found: Promise<EventJobs> | null = null;
+  const field = (name: string) => (isObject(data[name]) ? (data[name] as Json) : {});
+
+  /** Job ids, "none", or "unknown" when the record the event names is gone. */
+  const ids = async (): Promise<"none" | "unknown" | string[]> => {
+    const source = (JOB_SOURCES as Record<string, JobSource>)[event] ?? "data";
+    if (source === "none") return "none";
+    if (source === "offer") {
+      const offerId = uuid(field("offer").id);
+      if (!offerId) return "unknown";
+      const [offer] = await run
+        .select({ jobId: offers.jobId })
+        .from(offers)
+        .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offerId)))
         .limit(1);
-      if (!application) return "unknown" as const;
-      jobId = application.jobId;
+      return offer ? [offer.jobId] : "unknown";
     }
-    if (!jobId) return "none" as const;
-    const [job] = await (database as typeof db)
+    if (source === "task") {
+      const taskId = uuid(field("task").id);
+      if (!taskId) return "unknown";
+      const [task] = await run
+        .select({ jobId: tasks.jobId, applicationId: tasks.applicationId })
+        .from(tasks)
+        .where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.id, taskId)))
+        .limit(1);
+      if (!task) return "unknown";
+      if (task.jobId) return [task.jobId];
+      return task.applicationId ? ofApplication(task.applicationId) : "none";
+    }
+    if (source === "import") {
+      const named = (Array.isArray(data.jobIds) ? data.jobIds : []).map(uuid).filter((id): id is string => Boolean(id));
+      if (named.length) return named;
+      const runId = uuid(data.runId);
+      if (!runId) return "unknown";
+      const [imported] = await run
+        .select({ mapping: importRuns.mapping })
+        .from(importRuns)
+        .where(and(eq(importRuns.workspaceId, workspaceId), eq(importRuns.id, runId)))
+        .limit(1);
+      const jobId = uuid((imported?.mapping as { jobId?: unknown } | undefined)?.jobId);
+      return jobId ? [jobId] : "unknown";
+    }
+    if (source === "run") {
+      // A circuit opens on the automation as a whole, not on a run.
+      if (data.runId === undefined) return "none";
+      const runId = uuid(data.runId);
+      if (!runId) return "unknown";
+      const [workflowRun] = await run
+        .select({ applicationId: workflowRuns.applicationId, payload: workflowRuns.triggerPayload })
+        .from(workflowRuns)
+        .where(and(eq(workflowRuns.workspaceId, workspaceId), eq(workflowRuns.id, runId)))
+        .limit(1);
+      if (!workflowRun) return "unknown";
+      const reference = jobReference(event, (workflowRun.payload ?? {}) as Json);
+      if (reference.jobId) return [reference.jobId];
+      const applicationId = workflowRun.applicationId ?? reference.applicationId;
+      return applicationId ? ofApplication(applicationId) : "none";
+    }
+    const reference = jobReference(event, data);
+    if (reference.jobId) return [reference.jobId];
+    return reference.applicationId ? ofApplication(reference.applicationId) : "none";
+  };
+
+  const ofApplication = async (applicationId: string): Promise<"unknown" | string[]> => {
+    const [application] = await run
+      .select({ jobId: applications.jobId })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
+      .limit(1);
+    return application ? [application.jobId] : "unknown";
+  };
+
+  const read = async (): Promise<EventJobs> => {
+    const named = await ids();
+    if (typeof named === "string") return named;
+    const rows = await run
       .select({ id: jobs.id, department: jobs.department })
       .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, jobId)))
-      .limit(1);
+      .where(and(eq(jobs.workspaceId, workspaceId), inArray(jobs.id, named)));
     // A job deleted since is still the job that was chosen by id.
-    return job ?? { id: jobId, department: null };
+    return named.map((id) => rows.find((row) => row.id === id) ?? { id, department: null });
   };
   return () => (found ??= read());
 }
@@ -93,9 +166,9 @@ export async function endpointWants(
   const found = await job();
   if (found === "none") return true;
   if (found === "unknown") return false;
-  return Boolean(
-    filters.jobIds?.includes(found.id) ||
-      (found.department &&
-        filters.departments?.some((d) => sameDepartment(d, found.department!))),
+  return found.some(
+    (job) =>
+      filters.jobIds?.includes(job.id) ||
+      (job.department && filters.departments?.some((d) => sameDepartment(d, job.department!))),
   );
 }

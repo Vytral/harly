@@ -1,6 +1,7 @@
 import "server-only";
 
 import { persistDomainEvent } from "@/server/events/emit";
+import { runBehindThread } from "@/server/events/run-of";
 
 import type { InboundMessageHandler } from "./inbound";
 
@@ -14,7 +15,10 @@ export const messageReceivedEvent: InboundMessageHandler = {
     if (message.receivedAt && Date.now() - message.receivedAt.getTime() > RECENT_MS) return;
     // An out-of-office or a bounce is not them writing, and answering one would loop.
     if (message.automatic) return;
+    // Answering the email of an automation: it must not start that one again.
+    const automationParentRunId = await runBehindThread(message.workspaceId, message.threadId, tx);
     await persistDomainEvent(tx, {
+      automationParentRunId,
       name: "candidate.message_received",
       workspaceId: message.workspaceId,
       aggregateType: "candidate",
