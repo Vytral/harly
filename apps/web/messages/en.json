@@ -11256,7 +11256,9 @@
           "clientSecretRequired": "Client Secret is required for new configurations.",
           "saveFailed": "Could not save the configuration.",
           "deleteFailed": "Could not delete the configuration."
-        }
+        },
+        "removeTitle": "Remove {name} sign-in?",
+        "removeBody": "The saved client ID and secret are deleted, and nobody can sign in with {name} until it is set up again."
       },
       "ssoProviderDrawer": {
         "title": "Configure SSO Provider",
@@ -11332,7 +11334,9 @@
           "dnsRecordGenerated": "DNS verification record generated.",
           "domainVerified": "SSO domain verified.",
           "removed": "SSO provider removed."
-        }
+        },
+        "removeTitle": "Remove single sign-on for {domain}?",
+        "removeBody": "Its configuration is deleted, and people at this domain can no longer sign in through it."
       },
       "twoFactorCard": {
         "title": "Two-factor authentication",
@@ -11894,7 +11898,9 @@
         "responseDaysInvalid": "Enter a whole number of days from 1 to 365.",
         "withdrawTitle": "Withdraw an application",
         "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and your team is told.",
-        "optionsWhenOff": "These options apply once the portal is on."
+        "optionsWhenOff": "These options apply once the portal is on.",
+        "disconnectTitle": "Disconnect {provider}?",
+        "disconnectBody": "The saved client ID and secret are deleted. Candidates cannot sign in with {provider} until it is connected again."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12738,7 +12744,9 @@
         "regions": "Regions",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "All matching jobs",
-        "assignedJobsOnly": "Assigned jobs only"
+        "assignedJobsOnly": "Assigned jobs only",
+        "deleteTitle": "Delete the role {name}?",
+        "deleteBody": "Everyone who has this role becomes a recruiter."
       },
       "signatureSettingsCard": {
         "toggles": {

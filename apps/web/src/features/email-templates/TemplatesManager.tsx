@@ -1,30 +1,21 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { toast } from "@/lib/notification-island/toast";
-import DOMPurify from "dompurify";
 import { useTranslations } from "next-intl";
 
 import {
-  createEmailTemplate,
   deleteEmailTemplate,
   setActiveEmailTemplate,
-  updateEmailTemplate,
 } from "@/features/email-templates/actions";
 import {
   SYSTEM_TEMPLATE_TYPES,
   type EmailTemplateItem,
   type TemplateType,
 } from "@/features/email-templates/shared";
-import {
-  findUnknownVariables,
-  interpolateTemplate,
-  valuesForType,
-  variablesForType,
-} from "@/features/email-templates/interpolate";
 import {
   CaretRightIcon,
   FileTextIcon,
@@ -34,26 +25,12 @@ import {
   StarIcon,
   TrashIcon,
 } from "@/components/ui/icons/phosphor";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
-import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { FilterPill } from "@/components/ui/FilterPill";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -74,25 +51,8 @@ const TYPE_CHIP = "w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold";
 
 /** Types with a matching system auto-email , these can be "activated" to override the default. */
 const ACTIVATABLE_TYPES = new Set<TemplateType>(SYSTEM_TEMPLATE_TYPES);
-const MANUAL_TEMPLATE_TYPES: TemplateType[] = ["general", "screening"];
-
 function isAutomaticTemplateType(type: TemplateType) {
   return ACTIVATABLE_TYPES.has(type);
-}
-
-function typeDescriptionKey(type: TemplateType): "typeDescriptionAutomatic" | "typeDescriptionManual" {
-  return isAutomaticTemplateType(type) ? "typeDescriptionAutomatic" : "typeDescriptionManual";
-}
-
-// Groups for the variable pill picker: only the variables this type of email can fill.
-function variableGroups(type: TemplateType) {
-  return Array.from(
-    variablesForType(type).reduce((map, v) => {
-      if (!map.has(v.group)) map.set(v.group, []);
-      map.get(v.group)!.push(v);
-      return map;
-    }, new Map<string, ReturnType<typeof variablesForType>>()),
-  );
 }
 
 // Starter templates shown when the workspace has no templates yet
@@ -108,114 +68,34 @@ const STARTER_TEMPLATES: Array<{
   { key: "stageUpdate", type: "stage_change" },
 ];
 
-const PREVIEW_URLS = {
-  interview_location: "https://meet.google.com/abc-xyz",
-  offer_url: "https://jobs.acme.com/portal/applications/offer-123",
-  portal_link: "https://jobs.acme.com/portal",
-};
-
-const EMPTY_DRAFT = {
-  name: "",
-  type: "general" as TemplateType,
-  subject: "",
-  body: "",
-};
-
-type TemplateDraft = typeof EMPTY_DRAFT;
-
 // ─── TemplatesManager ─────────────────────────────────────────────────────────
 
 export function TemplatesManager({
   templates,
-  workspaceName,
 }: {
   templates: EmailTemplateItem[];
-  workspaceName: string;
 }) {
   const t = useTranslations("features.emailTemplates.templatesManager");
-  const tLabels = useTranslations("labels.emailTemplates");
   const typeLabel = (type: TemplateType) => t(`typeLabels.${type}`);
-  const tSamples = useTranslations("labels.emailTemplates.samples");
-  const previewValues = {
-    candidate_first_name: "Ava",
-    candidate_last_name: "Thompson",
-    candidate_full_name: "Ava Thompson",
-    job_title: tSamples("jobTitle"),
-    stage_name: tSamples("stageName"),
-    interview_date: tSamples("interviewDate"),
-    interview_time: tSamples("interviewTime"),
-    interview_location: PREVIEW_URLS.interview_location,
-    offer_salary: tSamples("offerSalary"),
-    offer_expiry: tSamples("offerExpiry"),
-    offer_url: PREVIEW_URLS.offer_url,
-    company_name: workspaceName,
-    portal_link: PREVIEW_URLS.portal_link,
-    sender_name: tSamples("senderName"),
-  };
   const router = useRouter();
   const confirm = useConfirm();
   const [isPending, startTransition] = useTransition();
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<EmailTemplateItem | null>(null);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<TemplateType | "all">("all");
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [showStarters, setShowStarters] = useState(false);
-  const [editorKey] = useState(0);
-
-  const [name, setName] = useState(EMPTY_DRAFT.name);
-  const [type, setType] = useState<TemplateType>(EMPTY_DRAFT.type);
-  const [subject, setSubject] = useState(EMPTY_DRAFT.subject);
-  const [body, setBody] = useState(EMPTY_DRAFT.body);
-  const [initialDraft] = useState<TemplateDraft>(EMPTY_DRAFT);
-
-  // Ref handle exposed by RichTextEditor , lets us insert at cursor
-  const editorRef = useRef<{ insertText: (text: string) => void } | null>(null);
-
-  const isDirty =
-    name.trim() !== initialDraft.name ||
-    type !== initialDraft.type ||
-    subject.trim() !== initialDraft.subject ||
-    body !== initialDraft.body;
-
   const filteredTemplates = templates.filter((t) => {
     const matchesSearch = t.name.toLowerCase().includes(search.toLowerCase());
     const matchesType = filterType === "all" || t.type === filterType;
     return matchesSearch && matchesType;
   });
 
-  const unknownVariables = findUnknownVariables(`${subject}\n${body}`);
-
-  function openNew(prefill?: typeof STARTER_TEMPLATES[number]) {
-    void prefill;
+  function openNew() {
     router.push("/dashboard/templates/new" as Route);
     setShowStarters(false);
   }
 
   function openEdit(template: EmailTemplateItem) {
     router.push(`/dashboard/templates/${template.id}` as Route);
-  }
-
-  function closeEditor() {
-    setOpen(false);
-    setEditing(null);
-  }
-
-  function save() {
-    startTransition(async () => {
-      const fields = { name, type, subject, body };
-      const result = editing
-        ? await updateEmailTemplate({ templateId: editing.id, ...fields })
-        : await createEmailTemplate(fields);
-
-      if (!result.success) {
-        toast.error(result.error ?? t("saveFailed"));
-        return;
-      }
-      toast.success(editing ? t("templateUpdated") : t("templateCreated"));
-      closeEditor();
-      router.refresh();
-    });
   }
 
   async function remove(template: EmailTemplateItem) {
@@ -270,7 +150,7 @@ export function TemplatesManager({
       <button
         key={starter.key}
         type="button"
-        onClick={() => openNew(starter)}
+        onClick={() => openNew()}
         className="group flex w-full items-center gap-3 rounded-[var(--radius-inner)] px-3 py-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">

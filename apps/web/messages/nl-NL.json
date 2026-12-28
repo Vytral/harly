@@ -11091,7 +11091,9 @@
           "clientSecretRequired": "Een clientgeheim is verplicht voor nieuwe configuraties.",
           "saveFailed": "De configuratie kon niet worden opgeslagen.",
           "deleteFailed": "De configuratie kon niet worden verwijderd."
-        }
+        },
+        "removeTitle": "Inloggen met {name} verwijderen?",
+        "removeBody": "De opgeslagen client-ID en het secret worden verwijderd. Niemand kan met {name} inloggen totdat het opnieuw is ingesteld."
       },
       "ssoProviderDrawer": {
         "title": "SSO-provider configureren",
@@ -11167,7 +11169,9 @@
           "dnsRecordGenerated": "DNS-verificatierecord gegenereerd.",
           "domainVerified": "SSO-domein geverifieerd.",
           "removed": "SSO-provider verwijderd."
-        }
+        },
+        "removeTitle": "Single sign-on voor {domain} verwijderen?",
+        "removeBody": "De configuratie wordt verwijderd en mensen van dit domein kunnen er niet meer mee inloggen."
       },
       "twoFactorCard": {
         "title": "Tweestapsverificatie",
@@ -11729,7 +11733,9 @@
         "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
         "withdrawTitle": "Een sollicitatie intrekken",
         "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
-        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat.",
+        "disconnectTitle": "{provider} ontkoppelen?",
+        "disconnectBody": "De opgeslagen client-ID en het secret worden verwijderd. Kandidaten kunnen niet met {provider} inloggen totdat je het opnieuw koppelt."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12573,7 +12579,9 @@
         "regions": "Regio’s",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Alle passende vacatures",
-        "assignedJobsOnly": "Alleen toegewezen vacatures"
+        "assignedJobsOnly": "Alleen toegewezen vacatures",
+        "deleteTitle": "De rol {name} verwijderen?",
+        "deleteBody": "Iedereen met deze rol wordt recruiter."
       },
       "signatureSettingsCard": {
         "toggles": {

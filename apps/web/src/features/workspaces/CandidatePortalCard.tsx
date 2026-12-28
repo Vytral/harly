@@ -4,6 +4,8 @@ import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import Link from "next/link";
 import type { Route } from "next";
@@ -95,6 +97,7 @@ function OAuthProviderSection({
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
   const t = useTranslations("features.workspaces.candidatePortalCard");
+  const confirm = useConfirm();
 
   const [dirty, markSaved] = useDirtyState([clientId, clientSecret]);
 
@@ -125,7 +128,14 @@ function OAuthProviderSection({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    const ok = await confirm({
+      tone: "warning",
+      title: t("disconnectTitle", { provider: label }),
+      description: t("disconnectBody", { provider: label }),
+      confirmLabel: t("disconnect"),
+    });
+    if (!ok) return;
     startDisconnect(async () => {
       const result = await disconnectPortalOAuthAction(provider);
       if (!result.ok) {

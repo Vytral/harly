@@ -92,6 +92,8 @@ export function InviteTeammatesSheet({
   const shouldRefresh = refreshOnSuccess ?? true;
   const t = useTranslations("features.workspaces.inviteTeammatesSheet");
   const router = useRouter();
+  // With only a trigger, the panel keeps its own state.
+  const [ownOpen, setOwnOpen] = useState(false);
 
   const [rows, setRows] = useState<InviteRow[]>([newRow(defaultRole)]);
   const [pasteRole, setPasteRole] = useState(defaultRole);
@@ -273,8 +275,8 @@ export function InviteTeammatesSheet({
 
   return (
     <SidePanel
-      open={open}
-      onOpenChange={onOpenChange}
+      open={open ?? ownOpen}
+      onOpenChange={onOpenChange ?? setOwnOpen}
       trigger={trigger}
       title={t("title")}
       description={t("description")}

@@ -4,6 +4,8 @@ import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -193,6 +195,7 @@ export function RoleEditor({
 }) {
   const onDone = () => onOpenChange(false);
   const t = useTranslations("features.workspaces.roleEditor");
+  const confirm = useConfirm();
   const router = useRouter();
   const readOnly = mode === "view";
   const [name, setName] = useState(role?.name ?? "");
@@ -255,8 +258,16 @@ export function RoleEditor({
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!role) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("deleteTitle", { name: role.name }),
+      description: t("deleteBody"),
+      confirmLabel: t("delete"),
+      reversible: false,
+    });
+    if (!ok) return;
     startDelete(async () => {
       const result = await deleteCustomRole({ key: role.key });
       if (!result.ok) {

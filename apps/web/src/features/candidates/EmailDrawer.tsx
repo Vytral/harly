@@ -73,9 +73,7 @@ export function EmailDrawer({
     <SidePanel
       open={open}
       onOpenChange={setOpen}
-      trigger={
-{trigger}
-      }
+      trigger={trigger}
         title={t("title", { name })}
         description={t("description")}
     >

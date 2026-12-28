@@ -112,9 +112,7 @@ export function SummarizeNotesSheet({
     <SidePanel
       open={open}
       onOpenChange={setOpen}
-      trigger={
-{trigger}
-      }
+      trigger={trigger}
       dirty={rawNotes.trim() !== ""}
         title={t("title")}
         description={`${interview.title ?? interviewTypeLabel(interview.type, ilt)} · ${interview.jobTitle}`}

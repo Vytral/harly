@@ -4,6 +4,8 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import {
   ExternalLink,
@@ -65,6 +67,7 @@ export function SsoProviderDrawer({
   const [verificationToken, setVerificationToken] = useState("");
 
   const t = useTranslations("features.security.ssoProviderDrawer");
+  const confirm = useConfirm();
   const tReauth = useTranslations("labels.security.reauth");
   const isEditing = Boolean(existingProvider);
 
@@ -198,8 +201,16 @@ export function SsoProviderDrawer({
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!existingProvider) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("removeTitle", { domain: existingProvider.domain }),
+      description: t("removeBody"),
+      confirmLabel: t("remove"),
+      reversible: false,
+    });
+    if (!ok) return;
     startDelete(async () => {
       const result = await deleteSSOProviderAction(existingProvider.providerId);
       if (!result.ok) {

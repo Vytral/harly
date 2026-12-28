@@ -11091,7 +11091,9 @@
           "clientSecretRequired": "Le Client Secret est obligatoire pour les nouvelles configurations.",
           "saveFailed": "Impossible d’enregistrer la configuration.",
           "deleteFailed": "Impossible de supprimer la configuration."
-        }
+        },
+        "removeTitle": "Retirer la connexion {name} ?",
+        "removeBody": "L’identifiant client et le secret enregistrés sont supprimés, et personne ne peut se connecter avec {name} tant qu’elle n’est pas reconfigurée."
       },
       "ssoProviderDrawer": {
         "title": "Configurer le fournisseur SSO",
@@ -11167,7 +11169,9 @@
           "dnsRecordGenerated": "Enregistrement DNS de vérification généré.",
           "domainVerified": "Domaine SSO vérifié.",
           "removed": "Fournisseur SSO supprimé."
-        }
+        },
+        "removeTitle": "Retirer l’authentification unique pour {domain} ?",
+        "removeBody": "Sa configuration est supprimée et les personnes de ce domaine ne peuvent plus se connecter par ce biais."
       },
       "twoFactorCard": {
         "title": "Double authentification",
@@ -11729,7 +11733,9 @@
         "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365.",
         "withdrawTitle": "Retirer une candidature",
         "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l’offre en cours est close et votre équipe est prévenue.",
-        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé."
+        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé.",
+        "disconnectTitle": "Déconnecter {provider} ?",
+        "disconnectBody": "L’identifiant client et le secret enregistrés sont supprimés. Les candidats ne peuvent plus se connecter avec {provider} tant que vous ne le reconnectez pas."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12573,7 +12579,9 @@
         "regions": "Régions",
         "regionsPlaceholder": "Amérique latine, EMEA",
         "allMatchingJobs": "Tous les postes correspondants",
-        "assignedJobsOnly": "Postes assignés uniquement"
+        "assignedJobsOnly": "Postes assignés uniquement",
+        "deleteTitle": "Supprimer le rôle {name} ?",
+        "deleteBody": "Toutes les personnes ayant ce rôle deviennent recruteurs."
       },
       "signatureSettingsCard": {
         "toggles": {

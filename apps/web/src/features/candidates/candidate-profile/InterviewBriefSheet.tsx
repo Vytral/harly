@@ -49,9 +49,7 @@ export function InterviewBriefSheet({
     <SidePanel
       open={open}
       onOpenChange={setOpen}
-      trigger={
-{trigger}
-      }
+      trigger={trigger}
         title={t("title")}
         description={`${interview.title ?? interviewTypeLabel(interview.type, ilt)} · ${interview.jobTitle}`}
         footer={

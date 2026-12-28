@@ -4,6 +4,8 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import {
   ExternalLink,
@@ -77,6 +79,7 @@ export function SsoConfigDrawer({
   const [enabled, setEnabled] = useState(existingConfig?.enabled ?? true);
 
   const t = useTranslations("features.security.ssoConfigDrawer");
+  const confirm = useConfirm();
   const info = PROVIDERS.find((p) => p.id === provider)!;
   const isEditing = Boolean(existingConfig);
 
@@ -132,8 +135,16 @@ export function SsoConfigDrawer({
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!existingConfig) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("removeTitle", { name: info.name }),
+      description: t("removeBody", { name: info.name }),
+      confirmLabel: t("remove"),
+      reversible: false,
+    });
+    if (!ok) return;
     startDelete(async () => {
       const result = await deleteOAuthProviderAction(existingConfig.id);
       if (!result.ok) {

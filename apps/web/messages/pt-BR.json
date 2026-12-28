@@ -11091,7 +11091,9 @@
           "clientSecretRequired": "O Client Secret é obrigatório para novas configurações.",
           "saveFailed": "Não foi possível salvar a configuração.",
           "deleteFailed": "Não foi possível excluir a configuração."
-        }
+        },
+        "removeTitle": "Remover o login com {name}?",
+        "removeBody": "O ID do cliente e o segredo salvos são excluídos, e ninguém consegue entrar com {name} até configurar de novo."
       },
       "ssoProviderDrawer": {
         "title": "Configurar provedor SSO",
@@ -11167,7 +11169,9 @@
           "dnsRecordGenerated": "Registro DNS de verificação gerado.",
           "domainVerified": "Domínio SSO verificado.",
           "removed": "Provedor SSO removido."
-        }
+        },
+        "removeTitle": "Remover o login único de {domain}?",
+        "removeBody": "A configuração é excluída e as pessoas deste domínio não conseguem mais entrar por ele."
       },
       "twoFactorCard": {
         "title": "Autenticação de dois fatores",
@@ -11729,7 +11733,9 @@
         "responseDaysInvalid": "Informe um número inteiro de dias entre 1 e 365.",
         "withdrawTitle": "Retirar uma candidatura",
         "withdrawDescription": "Os candidatos podem encerrar a própria candidatura pelo portal. Entrevistas marcadas são canceladas, a proposta aberta é encerrada e a sua equipe é avisada.",
-        "optionsWhenOff": "Essas opções valem quando o portal está ativado."
+        "optionsWhenOff": "Essas opções valem quando o portal está ativado.",
+        "disconnectTitle": "Desconectar {provider}?",
+        "disconnectBody": "O ID do cliente e o segredo salvos são excluídos. Os candidatos não conseguem entrar com {provider} até você conectar de novo."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12573,7 +12579,9 @@
         "regions": "Regiões",
         "regionsPlaceholder": "LATAM, EMEA",
         "allMatchingJobs": "Todas as vagas correspondentes",
-        "assignedJobsOnly": "Somente vagas atribuídas"
+        "assignedJobsOnly": "Somente vagas atribuídas",
+        "deleteTitle": "Excluir a função {name}?",
+        "deleteBody": "Todas as pessoas com esta função passam a ser recrutadoras."
       },
       "signatureSettingsCard": {
         "toggles": {
