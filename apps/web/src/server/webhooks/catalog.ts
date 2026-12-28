@@ -292,8 +292,8 @@ export const WEBHOOK_CATALOG: Record<WebhookEvent, CatalogEntry> = {
   ),
   "automation.paused": entry(
     "Automations",
-    "An automation was paused after repeated failures.",
-    "When its failure limit is reached. Pausing by hand sends nothing.",
+    "An automation is held back after repeated failures.",
+    "When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing.",
     { workflowId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0010", runId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0011", errorCode: "repeated_failures" },
   ),
   "automation.run_failed": entry(

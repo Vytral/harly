@@ -23154,8 +23154,8 @@
     },
     "automation.paused": {
       "post": {
-        "summary": "An automation was paused after repeated failures.",
-        "description": "When its failure limit is reached. Pausing by hand sends nothing. Signed with `x-harly-signature-256`.",
+        "summary": "An automation is held back after repeated failures.",
+        "description": "When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing. Signed with `x-harly-signature-256`.",
         "operationId": "webhook.automation.paused",
         "tags": [
           "Webhook events"

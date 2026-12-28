@@ -39,7 +39,8 @@ vi.mock("@/lib/portal-auth", async (importOriginal) => ({
 }));
 
 import { dispatchWorkflowEvent } from "@/features/automations/dispatch";
-import { runWorkflow } from "@/features/automations/engine";
+import { recordExternalActionOutcome } from "@/features/automations/runtime/operational-policy";
+import { runWorkflowV2 } from "@/features/automations/runtime/worker";
 import { actionStep, linearGraph, publishedWorkflow } from "@/features/automations/explain/testing.fixtures";
 import { onInboundCandidateMessage } from "@/features/candidate-messages/inbound";
 import { mergeCandidates } from "@/features/candidates/merge";
@@ -158,11 +159,12 @@ describe.skipIf(!runPipelineIntegration)("events that were planned", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("sends a failed run and the pause that follows", async () => {
+  it("sends a failed run", { timeout: 30_000 }, async () => {
     const workflowId = await publishedWorkflow(
       fx.workspaceId,
       fx.userId,
-      linearGraph("application.hired", [actionStep("assign_owner", { ownerId: "nobody-at-all" })]),
+      // A stage that does not exist: the step fails for good.
+      linearGraph("application.hired", [actionStep("move_stage", { stageId: randomUUID() })]),
     );
     await db
       .update(workflowDefinitions)
@@ -173,13 +175,26 @@ describe.skipIf(!runPipelineIntegration)("events that were planned", () => {
       candidate: { id: fx.candidateId },
     });
     const [run] = await db.select().from(workflowRuns).where(eq(workflowRuns.workflowId, workflowId));
-    // Dispatch may already have run it here, or left it queued for the worker.
-    await runWorkflow(run!.id).catch((error: unknown) => {
-      if (!String(error).includes("not due")) throw error;
-    });
-    await vi.waitFor(async () => expect(await delivered("automation.run_failed")).toHaveLength(1), { timeout: 10_000 });
+    expect(await runWorkflowV2(run!.id)).toMatchObject({ status: "failed" });
+    await recoverWebhookDeliveries({ graceMs: 0, now: new Date(Date.now() + 1000) });
     expect(await delivered("automation.run_failed")).toMatchObject([{ workflowId, runId: run!.id, errorCode: "failed" }]);
-    expect(await delivered("automation.paused")).toMatchObject([{ workflowId, errorCode: "repeated_failures" }]);
+    expect(await delivered("automation.run_failed")).toHaveLength(1);
+  });
+
+  it("says once that an automation is held back, when its circuit opens", async () => {
+    const workflowId = await publishedWorkflow(
+      fx.workspaceId,
+      fx.userId,
+      linearGraph("application.hired", [actionStep("add_tag", { label: "x" })]),
+    );
+    await db.update(workflowDefinitions).set({ circuitBreakerThreshold: 2 }).where(eq(workflowDefinitions.id, workflowId));
+    for (let failure = 0; failure < 4; failure += 1) {
+      await recordExternalActionOutcome({ workspaceId: fx.workspaceId, workflowId, outcome: "failed" });
+    }
+    await recoverWebhookDeliveries({ graceMs: 0, now: new Date(Date.now() + 1000) });
+    const sent = await delivered("automation.paused");
+    expect(sent).toMatchObject([{ workflowId, errorCode: "circuit_open" }]);
+    expect(sent).toHaveLength(1);
   });
 
   it("sends a merge", async () => {

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 
@@ -341,6 +342,7 @@ export async function recordExternalActionOutcome(input: {
   database?: typeof db;
 }): Promise<void> {
   const database = input.database ?? db;
+  const held: PersistedDomainEvent[] = [];
   await database.transaction(async (tx) => {
     if (input.outcome === "succeeded") {
       await tx
@@ -378,6 +380,16 @@ export async function recordExternalActionOutcome(input: {
       });
     const failure = updated?.failures ?? 0;
     if (failure < (updated?.threshold ?? Number.MAX_SAFE_INTEGER)) return;
+    // Once per episode: the count starts again with the next success.
+    if (failure === updated!.threshold) {
+      held.push(await persistDomainEvent(tx, {
+        name: "automation.paused",
+        workspaceId: input.workspaceId,
+        aggregateType: "workflow",
+        aggregateId: input.workflowId,
+        payload: { workflowId: input.workflowId, errorCode: "circuit_open" },
+      }));
+    }
     await tx
       .update(workflowDefinitions)
       .set({
@@ -392,6 +404,7 @@ export async function recordExternalActionOutcome(input: {
         ),
       );
   });
+  await publishPersistedDomainEvents(held);
 }
 
 export type RunAdmissionReservation =

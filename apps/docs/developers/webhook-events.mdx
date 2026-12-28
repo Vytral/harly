@@ -2125,7 +2125,7 @@ The same list is available from `GET /api/v1/webhooks/events`.
 
 | Event | Meaning | Sent |
 | --- | --- | --- |
-| `automation.paused` | An automation was paused after repeated failures. | When its failure limit is reached. Pausing by hand sends nothing. |
+| `automation.paused` | An automation is held back after repeated failures. | When its failure limit is reached and it is paused (`repeated_failures`) or waits out a cooldown (`circuit_open`). Pausing by hand sends nothing. |
 | `automation.run_failed` | A run of an automation failed. | When a run ends as failed or is given up after its retries. |
 
 <AccordionGroup>
