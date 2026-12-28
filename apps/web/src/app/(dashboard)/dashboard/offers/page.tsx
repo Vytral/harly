@@ -65,8 +65,8 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
   const tabs: { key: string; label: string; count: number; to: Route; active: boolean }[] = [
     { key: "all", label: tStatus("all"), count: OFFER_INBOX_STATUSES.reduce((sum, key) => sum + inbox.counts[key], 0), to: href({}), active: !status && !expiringSoon && !toApprove && !withRequests },
     ...(toApprove ? [{ key: "approve", label: tStatus("toApprove"), count: inbox.total, to: href({ view: "approve" as const }), active: true }] : []),
-    ...(withRequests || inbox.counts.requests > 0
-      ? [{ key: "requests", label: tStatus("requests"), count: inbox.counts.requests, to: href({ view: "requests" as const }), active: withRequests }]
+    ...(withRequests || inbox.requests > 0
+      ? [{ key: "requests", label: tStatus("requests"), count: inbox.requests, to: href({ view: "requests" as const }), active: withRequests }]
       : []),
     { key: "expiring", label: tStatus("expiring"), count: inbox.counts.expiringSoon, to: href({ view: "expiring" }), active: expiringSoon },
     ...OFFER_INBOX_STATUSES.map((key) => ({

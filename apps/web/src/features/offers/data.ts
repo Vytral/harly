@@ -13,7 +13,7 @@ import {
 } from "@harly/db";
 
 import { listOfferRequestsByOffer } from "@/features/candidate-requests/staff";
-import { jobScopeSql } from "@/features/search/scope";
+import { actorHasPermission, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can } from "@/features/workspaces/permissions-server";
@@ -106,7 +106,7 @@ export async function listOffersForCandidate(
   const approvals = rows.length
     ? await loadApprovals(workspace.id, rows.map((row) => row.id))
     : new Map<string, ApprovalRow[]>();
-  const requests = canManage
+  const requests = canManage && actorHasPermission(actor, "offers:manage")
     ? await listOfferRequestsByOffer(actor, rows.map((row) => row.id))
     : null;
 

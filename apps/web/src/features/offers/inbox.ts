@@ -81,7 +81,9 @@ export type OfferInbox = {
   page: number;
   pageSize: number;
   /** Offers per view for the current job/owner filters (ignores the status filter). */
-  counts: Record<OfferInboxStatus, number> & { expiringSoon: number; requests: number };
+  counts: Record<OfferInboxStatus, number> & { expiringSoon: number };
+  /** Offers with a candidate request this person can answer. */
+  requests: number;
   jobs: { id: string; title: string }[];
   owners: { id: string; name: string }[];
 };
@@ -389,7 +391,8 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
     total,
     page,
     pageSize,
-    counts: { draft, awaiting_approval: awaiting, sent, accepted, declined, expired, withdrawn, expiringSoon, requests },
+    counts: { draft, awaiting_approval: awaiting, sent, accepted, declined, expired, withdrawn, expiringSoon },
+    requests,
     jobs: [...jobOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, title: label })),
     owners: [...ownerOptions].map(([id, label]) => ({ id, label })).sort(byLabel).map(({ id, label }) => ({ id, name: label })),
   };
