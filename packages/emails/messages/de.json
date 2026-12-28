@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
+      "automation_failing": "Eine Automatisierung schlägt immer wieder fehl",
+      "automation_needs_reconciliation": "Ein Lauf einer Automatisierung muss geprüft werden",
+      "automation_approval_requested": "Eine Automatisierung wartet auf deine Freigabe",
+      "automation_approval_expiring": "Eine Freigabe einer Automatisierung läuft bald ab",
       "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
       "candidate_request": "Anfrage zum Angebot"
     }

@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Calendar feed cannot be read",
       "update": "Update",
       "automation_team_notice": "A notice from an automation",
+      "automation_failing": "An automation keeps failing",
+      "automation_needs_reconciliation": "An automation run needs checking",
+      "automation_approval_requested": "An automation is waiting for your approval",
+      "automation_approval_expiring": "An automation approval expires soon",
       "integration_needs_reconnect": "An integration needs attention",
       "candidate_request": "Asked about their offer"
     }

@@ -51,6 +51,7 @@ import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
+import { evaluationMaterial, retireScores } from "@/features/evaluations/merge-material";
 import { rewriteSearchText } from "@/features/search/search-text";
 import {
   candidateScopeSql,
@@ -706,6 +707,11 @@ export async function mergeCandidates(input: {
       events: tagEvents,
     };
     // Everything the duplicate owns: each domain moves its own tables.
+    // Read before files and profile move, to tell whose scores no longer match.
+    const materialBefore = [
+      { applicationIds: context.survivorApplicationIds, was: await evaluationMaterial(tx, workspaceId, survivorId) },
+      { applicationIds: context.duplicateApplicationIds, was: await evaluationMaterial(tx, workspaceId, duplicateId) },
+    ];
     await mergeDomains(context);
 
     // Profile. The duplicate's identity is wiped first: its email must be free
@@ -772,6 +778,14 @@ export async function mergeCandidates(input: {
       })
       .where(eq(candidates.id, survivorId));
     await rewriteSearchText(tx, workspaceId, [survivorId]);
+
+    const material = await evaluationMaterial(tx, workspaceId, survivorId);
+    const retired = await retireScores(
+      tx,
+      workspaceId,
+      materialBefore.filter((side) => side.was !== material).flatMap((side) => side.applicationIds),
+    );
+    if (retired > 0) context.audit.scoresRetired = retired;
 
     // Anything that merged into the duplicate earlier now points at the survivor.
     await tx

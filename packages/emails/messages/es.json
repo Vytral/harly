@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "No se puede leer el calendario",
       "update": "Novedad",
       "automation_team_notice": "Aviso de una automatización para el equipo",
+      "automation_failing": "Una automatización sigue fallando",
+      "automation_needs_reconciliation": "Hay que revisar una ejecución de una automatización",
+      "automation_approval_requested": "Una automatización espera tu aprobación",
+      "automation_approval_expiring": "Una aprobación de automatización vence pronto",
       "integration_needs_reconnect": "Una integración necesita atención",
       "candidate_request": "Ha preguntado por su oferta"
     }

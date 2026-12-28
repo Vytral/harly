@@ -133,13 +133,17 @@ test.describe("automatic stage emails", () => {
     await test.step("a board move asks nothing and offers the same undo", async () => {
       await page.goto(`/dashboard/pipeline?jobId=${FIXTURE.jobId}&view=board`);
       const handle = page.getByRole("button", { name: "Drag Undo Board to another stage" });
-      // Each key waits for the drag to announce it has caught up, the first
-      // one until the board is interactive.
-      await expect(async () => {
-        await handle.focus();
-        await page.keyboard.press("Space");
-        await expect(page.getByText("Undo Board is over Screening.")).toBeAttached({ timeout: 3_000 });
-      }).toPass({ timeout: 90_000 });
+      // A key sent to a board that is not hydrated yet goes nowhere.
+      await expect
+        .poll(() => handle.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+        .toBe(true);
+      await handle.focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByText("Undo Board is over Screening.")).toBeAttached();
+      // The keyboard sensor starts listening from a timer it sets on pickup,
+      // and the announcement can be on screen before that timer has run. A
+      // timer set now runs after it.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
       await page.keyboard.press("ArrowRight");
       await expect(page.getByText("Undo Board is over Interview.")).toBeAttached();
       await page.keyboard.press("Space");

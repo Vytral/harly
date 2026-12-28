@@ -4813,12 +4813,9 @@
         "title": "Automações",
         "countSummary": "{count, plural, one {# automação} other {# automações}} · quando algo acontece, a Harly pode enviar um e-mail, marcar, criar uma tarefa ou mover um candidato.",
         "startFromScratch": "Começar do zero",
-        "templates": "Modelos",
-        "createdToast": "Automação “{name}” criada.",
         "toggleError": "Não foi possível alterar a automação.",
         "deleteError": "Não foi possível excluir.",
         "deletedToast": "Automação excluída.",
-        "templateError": "Não foi possível criar a partir do modelo.",
         "deleteTitle": "Excluir esta automação?",
         "deleteDescription": "“{name}” vai parar de ser executada e será removida. Essa ação não pode ser desfeita.",
         "cannotBeUndone": "Essa ação não pode ser desfeita.",
@@ -4836,16 +4833,36 @@
         "workflowMeta": "{trigger} · {count, plural, one {# ação} other {# ações}} · <edited>editada</edited>",
         "emptyTitle": "Automatize o trabalho repetitivo da contratação",
         "emptyBody": "Crie uma regra simples: <b>quando</b> um candidato se candidata ou muda de etapa, <b>se</b> ele corresponder a um filtro, <b>então</b> envie um e-mail, crie uma tarefa ou marque o perfil.",
-        "chooseTemplate": "Escolha um modelo",
-        "chooseTemplateHint": "Comece com uma automação pronta e ajuste cada detalhe.",
         "buildOwnHint": "Crie sua própria automação no editor.",
-        "pickTemplateHint": "Escolha uma para começar. Você pode alterar cada detalhe no editor.",
         "starterRecipes": "Automações iniciais",
-        "close": "Fechar",
-        "recipeCount": "{count, plural, one {# automação} other {# automações}}",
-        "noRecipesTitle": "Nenhuma automação ainda",
-        "browseTemplates": "Ver modelos",
-        "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir."
+        "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir.",
+        "newAutomation": "Nova automação",
+        "chooseRecipe": "Começar por uma receita",
+        "chooseRecipeHint": "Responda algumas perguntas e receba um rascunho que funciona."
+      },
+      "RunAs": {
+        "gone": "A pessoa como quem ela é executada saiu ou está suspensa. As execuções vão falhar.",
+        "cannot": "A pessoa como quem ela é executada já não pode fazer algumas etapas. Essas execuções vão falhar.",
+        "runsAs": "Executada como {name}",
+        "runsAsFormer": "Executada como um ex-membro",
+        "change": "Alterar",
+        "title": "Como quem “{name}” é executada",
+        "description": "As etapas têm as permissões e o alcance de função dessa pessoa. Execuções já iniciadas mantêm a anterior.",
+        "member": "Membro",
+        "choose": "Escolha um membro",
+        "cancel": "Cancelar",
+        "confirm": "Alterar",
+        "changed": "Agora ela é executada como a pessoa escolhida.",
+        "failed": "Não foi possível alterar."
+      },
+      "AdvancedLimits": {
+        "title": "Avançado: limites",
+        "maxRunsPerMinute": "Execuções por minuto",
+        "maxExternalActionsPerMinute": "Mensagens e chamadas a outros serviços por minuto",
+        "circuitBreakerThreshold": "Falhas seguidas antes de pausar novas execuções",
+        "circuitBreakerCooldownSeconds": "Segundos que ela então espera",
+        "ceiling": "O workspace permite até {value}.",
+        "loosening": "Afrouxar um limite volta a automação para rascunho até ser aprovada e publicada de novo."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Precisa da sua aprovação",
@@ -4863,7 +4880,9 @@
         "approve": "Aprovar",
         "approvalRecorded": "Aprovação registrada.",
         "workflowRejected": "Automação rejeitada.",
-        "resolveError": "Não foi possível concluir esta aprovação."
+        "resolveError": "Não foi possível concluir esta aprovação.",
+        "pageTitle": "Aprovações",
+        "nothingWaiting": "Nada está esperando sua aprovação."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Adicione um motivo curto para que a equipe saiba o que aconteceu.",
@@ -6298,7 +6317,9 @@
           "leave": "Deixar em branco",
           "unfilled": "{count, plural, one {# etapa ficará incompleta. Complete-a antes de publicar.} other {# etapas ficarão incompletas. Complete-as antes de publicar.}}",
           "create": "Criar rascunho",
-          "done": "“{name}” foi importada como rascunho."
+          "done": "“{name}” foi importada como rascunho.",
+          "limits": "Limites de execução",
+          "limitsHelp": "O arquivo os define e eles valem para o rascunho."
         },
         "history": {
           "title": "Versões",
@@ -6339,6 +6360,119 @@
           "hours": "{count, plural, one {# hora} other {# horas}}",
           "yes": "sim",
           "no": "não"
+        },
+        "choose": "Escolha…"
+      },
+      "recipes": {
+        "title": "Nova automação",
+        "description": "Escolha uma receita ou comece do zero. Nada é executado antes de ser aprovado e publicado.",
+        "loading": "Carregando receitas…",
+        "search": "Buscar receitas",
+        "none": "Nenhuma receita encontrada.",
+        "blank": "Automação em branco",
+        "blankHint": "Monte-a passo a passo no editor.",
+        "categories": {
+          "applications": "Candidaturas",
+          "interviews": "Entrevistas",
+          "offers": "Propostas e contratações"
+        },
+        "questions": {
+          "job": "Qual vaga",
+          "stage": "Qual tipo de etapa",
+          "days": "Quantos dias",
+          "who": "Quem avisar",
+          "pool": "Quem se reveza",
+          "members": "Pessoas",
+          "interviewType": "Tipo de entrevista",
+          "assignee": "Quem recebe a tarefa"
+        },
+        "allJobs": "Todas as vagas",
+        "anyJob": "qualquer vaga",
+        "allStages": "Qualquer etapa",
+        "anyStage": "qualquer",
+        "me": "Eu",
+        "you": "você",
+        "choose": "Escolha…",
+        "noInterviewType": "o tipo de entrevista escolhido",
+        "who": {
+          "jobTeam": "A equipe de contratação da vaga",
+          "owner": "O responsável pela candidatura",
+          "members": "Pessoas que eu escolher",
+          "jobTeamInSentence": "a equipe de contratação da vaga",
+          "ownerInSentence": "o responsável pela candidatura",
+          "nobody": "as pessoas escolhidas"
+        },
+        "whoHint": "Se não houver ninguém, ninguém é avisado. Só é avisado quem pode abrir o registro.",
+        "needs": {
+          "email": "Requer o e-mail configurado",
+          "chat": "Requer Slack ou Discord",
+          "interviewType": "Requer um tipo de entrevista",
+          "permission": "Seu papel não permite a etapa desta receita. Peça a um proprietário ou administrador."
+        },
+        "setUp": "Configurar",
+        "candidateWarning": "Esta automação escreve aos candidatos por e-mail sem que ninguém confirme cada mensagem.",
+        "candidateConfirm": "Entendo que os candidatos receberão esses e-mails.",
+        "back": "Voltar",
+        "close": "Fechar",
+        "createDraft": "Criar rascunho",
+        "createAndTest": "Criar e testar",
+        "created": "Rascunho criado.",
+        "notOnYet": "É um rascunho desativado. O teste não enviou nem alterou nada. Peça aprovação: outra pessoa que gerencia automações aprova, e então ela pode ser publicada.",
+        "askApproval": "Pedir aprovação",
+        "approvalSent": "Aprovação solicitada. Quando outra pessoa aprovar, publique pelo editor.",
+        "approvalFailed": "Não foi possível pedir a aprovação.",
+        "openBuilder": "Abrir no editor",
+        "items": {
+          "assignApplications": {
+            "title": "Distribuir novas candidaturas",
+            "blurb": "Dê um responsável a cada candidatura nova, em rodízio.",
+            "sentence": "Quando alguém se candidatar a {job}, {who} assume em rodízio como responsável, a menos que já haja um."
+          },
+          "announceApplications": {
+            "title": "Anunciar candidaturas no chat",
+            "blurb": "Publique no canal do Slack ou Discord quando alguém se candidatar.",
+            "sentence": "Quando alguém se candidatar a {job}, o Harly publica o nome e a vaga no chat da equipe."
+          },
+          "idleApplications": {
+            "title": "Sinalizar candidaturas paradas",
+            "blurb": "Avise alguém quando uma candidatura fica tempo demais numa etapa.",
+            "sentence": "Quando uma candidatura de {job} ficar {days, plural, one {# dia} other {# dias}} na etapa (tipo: {stage}), o Harly avisa {who}."
+          },
+          "schedulingLink": {
+            "title": "Enviar link de agendamento numa etapa",
+            "blurb": "Envie ao candidato um link para marcar a entrevista.",
+            "sentence": "Quando uma candidatura de {job} chegar a uma etapa do tipo {stage}, o Harly envia ao candidato um link para agendar: {interview}."
+          },
+          "panelFeedback": {
+            "title": "Pedir feedback ao painel",
+            "blurb": "Peça aos entrevistadores quando a entrevista terminar.",
+            "sentence": "Quando uma entrevista de {job} for concluída, o Harly pede feedback ao painel em até {days, plural, one {# dia} other {# dias}}."
+          },
+          "overdueFeedback": {
+            "title": "Cobrar feedback atrasado",
+            "blurb": "Avise alguém quando um feedback passar do prazo.",
+            "sentence": "{days, plural, =0 {Assim que um feedback de {job} atrasar} one {# dia após o prazo de um feedback de {job}} other {# dias após o prazo de um feedback de {job}}}, o Harly avisa {who}."
+          },
+          "noShow": {
+            "title": "Acompanhar uma ausência",
+            "blurb": "Crie uma tarefa quando um candidato não comparecer.",
+            "sentence": "Quando uma entrevista de {job} for marcada como ausência, o Harly cria uma tarefa para {assignee}, com prazo no dia seguinte."
+          },
+          "offerExpiring": {
+            "title": "Avisar antes de uma proposta expirar",
+            "blurb": "Avise alguém enquanto ainda há tempo.",
+            "sentence": "{days, plural, one {# dia} other {# dias}} antes de uma proposta enviada de {job} expirar, o Harly avisa {who}."
+          },
+          "hireNotice": {
+            "title": "Avisar a equipe de uma contratação",
+            "blurb": "Envie um aviso quando alguém for contratado.",
+            "sentence": "Quando alguém for contratado para {job}, o Harly avisa {who}."
+          },
+          "overdueDocuments": {
+            "title": "Acompanhar documentos pendentes",
+            "blurb": "Avise sua equipe, não o candidato, quando documentos atrasarem.",
+            "sentence": "{days, plural, =0 {Assim que um pedido de documentos de {job} atrasar} one {# dia após o prazo de um pedido de documentos de {job}} other {# dias após o prazo de um pedido de documentos de {job}}}, o Harly avisa {who}. Nada é enviado ao candidato."
+          }
         }
       }
     },
@@ -12796,7 +12930,9 @@
           "job": "Página da vaga",
           "form": "Formulário de candidatura",
           "both": "Página da vaga e formulário de candidatura"
-        }
+        },
+        "draftFromSettings": "Redigir a partir das configurações",
+        "draftFailed": "Não foi possível redigir o aviso."
       },
       "notices": {
         "titles": {
@@ -12908,6 +13044,13 @@
           "saved": "Contato salvo",
           "saveFailed": "Não foi possível salvar o contato. Tente novamente."
         }
+      },
+      "aiNotice": {
+        "ai": "{company} usa inteligência artificial, por meio de {provider}, para ajudar a avaliar candidaturas conforme os critérios da vaga.",
+        "software": "{company} pode usar um software para comparar candidaturas com os critérios da vaga. Nenhum serviço de IA externo é usado para isso.",
+        "anonymized": "Seu nome e seus dados de contato são removidos antes de a IA avaliar sua candidatura.",
+        "person": "Uma pontuação ou recomendação automática nunca recusa uma candidatura sem a aprovação de uma pessoa da nossa equipe.",
+        "questions": "Se você tiver alguma dúvida sobre como sua candidatura é avaliada, fale conosco."
       }
     },
     "scheduling": {
@@ -14272,7 +14415,8 @@
         "unsupported": "A citação não sustenta o veredito.",
         "unverifiable": "Não foi possível verificar a citação."
       },
-      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
+      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito.",
+      "materialChanged": "Cadastros unificados após a nota: avalie de novo"
     },
     "evaluationRuns": {
       "title": "Reavaliação",
@@ -16254,7 +16398,8 @@
           "once": "{trigger} (uma vez por candidatura)",
           "stage": "{trigger} (uma vez por passagem em uma etapa)",
           "cooldown": "{trigger} (de novo só após {days, plural, one {# dia} other {# dias}})"
-        }
+        },
+        "toChoose": "a escolher"
       },
       "nodes": {
         "kind": {
@@ -17798,6 +17943,26 @@
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
         "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
       },
+      "automationFailing": {
+        "title": "“{name}” continua falhando",
+        "body": "Veja em Automações o que falhou. Ela continua ativada."
+      },
+      "automationUncertain": {
+        "title": "Confira uma execução de “{name}”",
+        "body": "Uma etapa pode ter acontecido ou não. Confirme o que houve."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” está esperando sua aprovação",
+        "body": "Ela continua assim que você decidir."
+      },
+      "automationApprovalExpiring": {
+        "title": "Uma aprovação de “{name}” vence em breve",
+        "body": "Decida antes que vença."
+      },
+      "automationApprovalStuck": {
+        "title": "Ninguém pode aprovar uma execução de “{name}”",
+        "body": "As pessoas escolhidas saíram ou não podem abrir o registro. Escolha outras."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} está falhando",
         "body": "As últimas tentativas do Harly não funcionaram. Veja em Configurações o que fazer."
@@ -18017,7 +18182,6 @@
         "deleteFailed": "Não foi possível excluir a automação.",
         "dryRunFailed": "Não foi possível executar o teste simulado.",
         "previewFailed": "Não foi possível visualizar o payload.",
-        "createFromTemplateFailed": "Não foi possível criar a automação a partir deste modelo.",
         "automationsDisabled": "As automações estão temporariamente desativadas.",
         "notReadyToPublish": "Esta receita não está pronta para publicação."
       },
@@ -18041,6 +18205,15 @@
         "replayCreateFailed": "Não foi possível criar a reprodução.",
         "replayEvidenceFailed": "Não foi possível copiar as evidências da reprodução.",
         "stepIndexOutOfRange": "Essa etapa não faz parte da definição da automação."
+      },
+      "runAs": {
+        "notFound": "Automação não encontrada.",
+        "notAllowed": "Você precisa de permissão para gerenciar automações.",
+        "notActive": "Escolha um membro ativo deste workspace.",
+        "newOwnerLacks": "Essa pessoa não pode fazer tudo o que esta automação faz ({what}).",
+        "youLack": "Você só pode transferir uma automação cujas etapas você mesmo poderia executar ({what}).",
+        "widerScope": "Essa pessoa vê mais registros do que você, por isso você não pode transferir esta automação para ela.",
+        "publishBeyondYou": "Esta automação é executada como outra pessoa, e ninguém que escreveu, aprovou ou está publicando esta mudança pode fazer o que ela faz. Peça a aprovação de alguém que possa ou mude como quem ela é executada."
       },
       "definitionService": {
         "eraseRetentionRequired": "A exclusão automática de dados de candidatos exige que a retenção de dados do espaço de trabalho esteja ativada nas configurações. Ative a retenção ou use require_approval com uma etapa de aprovação em todos os caminhos.",
@@ -18169,6 +18342,56 @@
           "hiddenCharacters": "O arquivo contém caracteres ocultos que podem fazer um texto parecer outra coisa, por isso foi recusado.",
           "foreignReference": "O arquivo aponta registros por identificador em vez de descrevê-los, por isso foi recusado.",
           "unsafeUrl": "Uma etapa HTTP tem um endereço que não começa com http nem https."
+        }
+      },
+      "recipes": {
+        "failed": "Não funcionou. Tente novamente.",
+        "unknown": "Essa receita não existe.",
+        "incomplete": "Responda todas as perguntas da receita.",
+        "unavailable": "Falta algo de que esta receita precisa.",
+        "items": {
+          "assignApplications": {
+            "name": "Distribuir novas candidaturas"
+          },
+          "announceApplications": {
+            "name": "Anunciar novas candidaturas",
+            "noticeTitle": "Nova candidatura: {candidate} para {job}."
+          },
+          "idleApplications": {
+            "name": "Candidaturas paradas",
+            "noticeTitle": "Sem movimento: {candidate}",
+            "noticeBody": "A candidatura para {job} não avançou. Decida o próximo passo."
+          },
+          "schedulingLink": {
+            "name": "Link para agendar a entrevista"
+          },
+          "panelFeedback": {
+            "name": "Feedback após entrevistas"
+          },
+          "overdueFeedback": {
+            "name": "Feedback atrasado",
+            "noticeTitle": "Feedback atrasado: {candidate}",
+            "noticeBody": "Ainda falta feedback da candidatura para {job}."
+          },
+          "noShow": {
+            "name": "Acompanhamento de ausências",
+            "taskTitle": "Retomar contato após entrevista perdida: {candidate}"
+          },
+          "offerExpiring": {
+            "name": "Proposta prestes a expirar",
+            "noticeTitle": "Uma proposta expira em breve: {candidate}",
+            "noticeBody": "A proposta para {job} ainda não teve resposta."
+          },
+          "hireNotice": {
+            "name": "Nova contratação",
+            "noticeTitle": "Contratação: {candidate}",
+            "noticeBody": "{candidate} foi contratado para {job}."
+          },
+          "overdueDocuments": {
+            "name": "Documentos pendentes",
+            "noticeTitle": "Documentos atrasados: {candidate}",
+            "noticeBody": "Um pedido de documentos para {job} continua aberto."
+          }
         }
       }
     },

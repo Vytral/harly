@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { dispatchWorkflowEvent } from "@/features/automations/dispatch";
 import { receiveWorkflowWebhook } from "@/features/automations/webhook-ingress";
 import { assertNotDemo, DemoActionDisabledError } from "@/features/demo/assert-not-demo";
+import { keepAlive } from "@harly/db/background";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,11 +98,11 @@ export async function POST(
   if (!result.duplicate) {
     // The receipt + domain outbox are already committed. This dispatch is an
     // accelerator only; the domain-events/automations cron can replay it.
-    void Promise.resolve(dispatchWorkflowEvent(result.workspaceId, "webhook.received", result.payload, {
+    keepAlive(Promise.resolve(dispatchWorkflowEvent(result.workspaceId, "webhook.received", result.payload, {
       sourceEventId: result.eventId,
     })).catch(() => {
       // The committed domain outbox remains the durable retry path.
-    });
+    }), "dispatchWorkflowEvent");
   }
 
   return NextResponse.json(

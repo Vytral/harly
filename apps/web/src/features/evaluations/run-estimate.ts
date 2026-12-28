@@ -47,6 +47,7 @@ export function runTargets(input: {
         scope.onlyOutdated
           ? sql`and not exists (select 1 from ai_evaluations e
               where e.workspace_id = a.workspace_id and e.application_id = a.id
+                and e.evaluation_status = 'completed'
                 and e.source = ${aiConfig ? "ai" : "rules"} and e.engine_version = ${current}${onVersion})`
           : sql``
       }`;

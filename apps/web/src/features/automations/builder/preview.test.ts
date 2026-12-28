@@ -16,6 +16,19 @@ const t = makeT("labels.automations");
 
 const trigger = (event: Trigger["event"]): Trigger => ({ event });
 
+describe("preview — what an import could not fill", () => {
+  it("reads as still to be chosen, never as its marker", () => {
+    const leaf: ConditionNode = {
+      type: "leaf",
+      field: { kind: "application", path: "currentStageId" },
+      op: "eq",
+      value: "[[unmatched:stage]]",
+    };
+    expect(describeConditions([leaf], t)).not.toContain("unmatched");
+    expect(describeConditions([leaf], t)).toContain("still to choose");
+  });
+});
+
 describe("preview — describeTrigger", () => {
   it("renders the event label lower-cased", () => {
     expect(describeTrigger(trigger("application.created"), t)).toBe("a candidate applies");
@@ -45,7 +58,7 @@ describe("preview — describeConditions", () => {
       op: "eq",
       value: "Ada",
     };
-    expect(describeConditions([leaf], t)).toBe('candidate.firstName equals "Ada"');
+    expect(describeConditions([leaf], t)).toBe('First name equals "Ada"');
   });
 
   it("renders an AND group", () => {
@@ -56,7 +69,7 @@ describe("preview — describeConditions", () => {
         { type: "leaf", field: { kind: "ai", path: "score" }, op: "lt", value: 40 },
       ],
     };
-    expect(describeConditions([node], t)).toBe('job.seniority equals "junior" and ai.score is less than 40');
+    expect(describeConditions([node], t)).toBe('job.seniority equals "junior" and AI match score is less than 40');
   });
 
   it("renders is_set without a value", () => {
@@ -66,7 +79,7 @@ describe("preview — describeConditions", () => {
       op: "is_set",
       value: null,
     };
-    expect(describeConditions([leaf], t)).toBe("candidate.email is set");
+    expect(describeConditions([leaf], t)).toBe("Email is set");
   });
 
   it("truncates long values with an ellipsis inside the quotes", () => {
@@ -127,7 +140,7 @@ describe("preview — describeWorkflow (full sentence)", () => {
       },
       t,
     );
-    expect(out).toBe('When a candidate applies, if ai.score is at least 80, then add the "vip" tag.');
+    expect(out).toBe('When a candidate applies, if AI match score is at least 80, then add the "vip" tag.');
   });
 
   it("omits the if clause when there are no conditions", () => {

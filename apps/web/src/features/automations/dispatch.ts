@@ -40,6 +40,7 @@ import { targetFromTrigger } from "./catalog/support/runtime";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("automations");
 
@@ -78,18 +79,18 @@ function scheduleWorkflowRun(
   database: typeof db = db,
 ) {
   const task = () => {
-    void (
+    keepAlive((
       engineVersion === 2
         ? runWorkflowV2(runId, { database })
         : runWorkflow(runId)
     ).catch((error) => {
       log.error(error, "[automations] runWorkflow failed", meta);
-    });
+    }), "automation run");
   };
   try {
     after(task);
   } catch {
-    void task();
+    keepAlive(task(), "automation run");
   }
 }
 
