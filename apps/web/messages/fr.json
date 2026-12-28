@@ -16359,7 +16359,7 @@
           },
           "emailDeliveryFailed": {
             "label": "E-mail non remis",
-            "blurb": "Un e-mail à la personne n’a pas pu être remis. Au plus une fois par jour et par candidat.",
+            "blurb": "Un e-mail à la personne n’a pas pu être remis. Une seule fois jusqu’à ce qu’un e-mail lui parvienne à nouveau.",
             "phrase": "un e-mail ne peut pas être remis"
           }
         },
@@ -19824,7 +19824,8 @@
         "phoneInvalid": "Saisissez un numéro de téléphone valide.",
         "urlInvalid": "Saisissez une URL valide.",
         "urlProtocol": "Utilisez une URL http ou https.",
-        "textTooLong": "Utilisez moins de caractères."
+        "textTooLong": "Utilisez moins de caractères.",
+        "tooManyAttempts": "Trop de modifications. Attendez une minute puis réessayez."
       },
       "admin": {
         "invalidRequest": "Demande non valide.",

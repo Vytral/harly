@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => ({
   notifyPrivacyRequest: vi.fn(),
   persist: vi.fn(),
   webhook: vi.fn(),
+  allowed: vi.fn(async () => true),
 }));
+vi.mock("@/lib/portal-rate-limit", () => ({ passesPortalRateLimit: mocks.allowed }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
@@ -48,6 +50,7 @@ vi.mock("@harly/db", () => ({
       const chain: Record<string, unknown> = {};
       chain.from = () => chain;
       chain.where = () => chain;
+      chain.for = async () => mocks.selects.shift() ?? [];
       chain.limit = async () => mocks.selects.shift() ?? [];
       return chain;
     },
@@ -171,6 +174,7 @@ describe("updatePortalProfileAction", () => {
 
   it("announces one candidate.updated for one save", async () => {
     mocks.persist.mockResolvedValue({ eventId: "event-1", payload: { candidate: { id: SESSION.candidateId } } });
+    mocks.selects.push([{ ...profile, id: SESSION.candidateId, firstName: "Before" }]);
     await expect(updatePortalProfileAction(profile as never)).resolves.toEqual({ ok: true });
     expect(mocks.webhook).toHaveBeenCalledTimes(1);
     expect(mocks.webhook).toHaveBeenCalledWith(
@@ -181,11 +185,23 @@ describe("updatePortalProfileAction", () => {
     );
   });
 
+  it("writes and announces nothing when nothing changed", async () => {
+    mocks.selects.push([{ ...profile, id: SESSION.candidateId }]);
+    await expect(updatePortalProfileAction(profile as never)).resolves.toEqual({ ok: true });
+    expect(mocks.set).not.toHaveBeenCalled();
+    expect(mocks.webhook).not.toHaveBeenCalled();
+  });
+
   it("announces nothing when nobody was saved", async () => {
-    mocks.returning.mockResolvedValue([]);
     await expect(updatePortalProfileAction(profile as never)).resolves.toMatchObject({ ok: false });
     expect(mocks.persist).not.toHaveBeenCalled();
     expect(mocks.webhook).not.toHaveBeenCalled();
+  });
+
+  it("refuses a save past the limit", async () => {
+    mocks.allowed.mockResolvedValueOnce(false);
+    await expect(updatePortalProfileAction(profile as never)).resolves.toMatchObject({ ok: false });
+    expect(mocks.set).not.toHaveBeenCalled();
   });
 });
 

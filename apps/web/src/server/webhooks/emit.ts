@@ -38,14 +38,14 @@ type EmitWebhookOptions = {
 
 /** Options for `emitWebhookEvent` after `persistDomainEvent` already ran. */
 export function webhookOptionsAfterPersist(
-  persisted: { eventId: string; actorId?: string },
+  persisted: { eventId: string; actorId?: string; automationParentRunId?: string },
   extra?: { actorId?: string; parentRunId?: string },
 ): EmitWebhookOptions {
   return {
     skipDomainEvent: true,
     eventId: persisted.eventId,
     actorId: extra?.actorId ?? persisted.actorId,
-    parentRunId: extra?.parentRunId,
+    parentRunId: extra?.parentRunId ?? persisted.automationParentRunId,
   };
 }
 

@@ -329,8 +329,10 @@ async function announce(
   name: "interview_invitation.created" | "interview_invitation.revoked",
   row: InterviewInvitation,
   actorId: string,
+  automationParentRunId?: string,
 ): Promise<PersistedDomainEvent> {
   return persistDomainEvent(tx, {
+    automationParentRunId,
     name,
     workspaceId: row.workspaceId,
     actorId,
@@ -355,6 +357,8 @@ const audit = (ctx: SchedulingContext, action: string, id: string) =>
 
 export type CreateInvitationInput = {
   applicationId: string;
+  /** The automation run that invites, so what follows cannot start it again. */
+  automationRunId?: string;
   templateId?: string | null;
   /** Full booking rules; with a template and none given, its rules. */
   rules?: unknown;
@@ -445,7 +449,7 @@ export async function createInvitation(
       })
       .returning();
     if (input.holdSlots && offeredSlots) await holdOfferedSlots(tx, row!, rules, offeredSlots);
-    return { row: row!, event: await announce(tx, "interview_invitation.created", row!, ctx.actorUserId) };
+    return { row: row!, event: await announce(tx, "interview_invitation.created", row!, ctx.actorUserId, input.automationRunId) };
   });
 
   let emailSent: boolean | null = null;

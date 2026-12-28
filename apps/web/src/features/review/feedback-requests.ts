@@ -27,6 +27,7 @@ import {
 } from "@/features/jobs/member-access";
 import { logAuditEvent } from "@/lib/audit-log";
 import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
+import { runOfEffect } from "@/server/events/run-of";
 
 /**
  * "Request feedback": a teammate asks colleagues for their feedback on an
@@ -361,6 +362,7 @@ export async function requestAutomationFeedback(input: {
   const requested: string[] = [];
   const alreadyOpen: string[] = [];
 
+  const events: PersistedDomainEvent[] = [];
   await db.transaction(async (tx) => {
     // One automation at a time per application: the checks below then hold.
     await tx.execute(
@@ -466,7 +468,24 @@ export async function requestAutomationFeedback(input: {
         effectKey: input.effectKey,
       },
     });
+    events.push(
+      await persistDomainEvent(tx, {
+        name: "feedback.requested",
+        workspaceId: input.workspaceId,
+        actorId: input.actorUserId,
+        aggregateType: "application",
+        aggregateId: application.id,
+        automationParentRunId: await runOfEffect(input.workspaceId, input.effectKey, tx),
+        payload: {
+          application: { id: application.id },
+          candidate: { id: application.candidateId },
+          reviewerIds: requested,
+          dueAt: input.dueAt.toISOString(),
+        },
+      }),
+    );
   });
+  await publishPersistedDomainEvents(events);
 
   if (requested.length > 0) {
     await logAuditEvent({

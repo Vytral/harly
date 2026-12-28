@@ -1,13 +1,14 @@
 import "server-only";
 
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
-import { db, domainEventOutbox, emailOutbox, mailMessages, tasks, workflowActionEffects } from "@harly/db";
+import { db, domainEventOutbox, emailOutbox, mailMessages, tasks } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
 
 import { emitDomainEvent, persistDomainEvent, publishPersistedDomainEvents, type DomainEventInput } from "./emit";
 import type { DomainEventName } from "./registry";
+import { runOfEffect } from "./run-of";
 
 /**
  * Events of the product itself that integrators can subscribe to. Ids, codes
@@ -30,7 +31,6 @@ async function announceOnce(
   input: DomainEventInput,
   lock: string,
   same: ReturnType<typeof sql>,
-  since: Date | null = null,
   database: typeof db = db,
 ): Promise<void> {
   try {
@@ -43,7 +43,6 @@ async function announceOnce(
           and(
             eq(domainEventOutbox.workspaceId, input.workspaceId),
             eq(domainEventOutbox.eventName, input.name satisfies DomainEventName),
-            since ? gt(domainEventOutbox.createdAt, since) : undefined,
             same,
           ),
         )
@@ -59,9 +58,10 @@ async function announceOnce(
 const DELIVERY_EPISODE_MS = 24 * 3_600_000;
 
 /**
- * `email.delivery_failed`, at most once a day for one person (and once a day
- * for all mail about nobody), so a mail server that is down, or an automation
- * answering a failure with another email, cannot repeat itself. No address.
+ * `email.delivery_failed`, once per episode for one person (and for all mail
+ * about nobody): again only after mail has got through and a day has passed, so
+ * a mail server that is down, or an automation answering a failure with another
+ * email, cannot repeat itself. No address.
  */
 export async function announceDeliveryFailure(input: {
   workspaceId: string;
@@ -73,7 +73,12 @@ export async function announceDeliveryFailure(input: {
   try {
     const [queued] = input.outboxId
       ? await db
-          .select({ kind: emailOutbox.kind, candidateId: emailOutbox.candidateId, applicationId: emailOutbox.applicationId })
+          .select({
+            kind: emailOutbox.kind,
+            candidateId: emailOutbox.candidateId,
+            applicationId: emailOutbox.applicationId,
+            dedupeKey: emailOutbox.dedupeKey,
+          })
           .from(emailOutbox)
           .where(and(eq(emailOutbox.workspaceId, input.workspaceId), eq(emailOutbox.id, input.outboxId)))
       : [];
@@ -86,10 +91,20 @@ export async function announceDeliveryFailure(input: {
     const about = queued ?? composed;
     if (!about) return;
     const candidateId = about.candidateId ?? undefined;
+    const runId = await runOfEffect(input.workspaceId, queued?.dedupeKey);
+    const theirs = candidateId
+      ? sql`${domainEventOutbox.payload}->>'candidateId' = ${candidateId}`
+      : sql`${domainEventOutbox.payload}->>'candidateId' is null`;
+    const reached = candidateId
+      ? sql`o."candidate_id" = ${candidateId}`
+      : sql`o."candidate_id" is null`;
+    // The episode lasts until mail gets through again, and a day at the least.
+    const sameEpisode = sql`${theirs} and (${domainEventOutbox.createdAt} > ${new Date(Date.now() - DELIVERY_EPISODE_MS).toISOString()}::timestamptz or not exists (select 1 from "email_outbox" o where o."workspace_id" = ${input.workspaceId} and ${reached} and o."status" = 'sent' and o."sent_at" > ${domainEventOutbox.createdAt}))`;
     await announceOnce(
       {
         name: "email.delivery_failed",
         workspaceId: input.workspaceId,
+        automationParentRunId: runId,
         ...(candidateId ? { aggregateType: "candidate", aggregateId: candidateId } : {}),
         payload: {
           outboxId: (input.outboxId ?? input.mailMessageId)!,
@@ -100,10 +115,7 @@ export async function announceDeliveryFailure(input: {
         },
       },
       candidateId ?? "-",
-      candidateId
-        ? sql`${domainEventOutbox.payload}->>'candidateId' = ${candidateId}`
-        : sql`${domainEventOutbox.payload}->>'candidateId' is null`,
-      new Date(Date.now() - DELIVERY_EPISODE_MS),
+      sameEpisode,
     );
   } catch (error) {
     log.error({ error, workspaceId: input.workspaceId }, "delivery failure could not be recorded");
@@ -126,13 +138,7 @@ export async function announceTaskDue(workspaceId: string, taskId: string): Prom
       .where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.id, taskId)));
     if (!task?.dueDate) return;
     // A task an automation made carries its run, so it cannot start that automation again.
-    const [made] = task.effect
-      ? await db
-          .select({ runId: workflowActionEffects.runId })
-          .from(workflowActionEffects)
-          .where(and(eq(workflowActionEffects.workspaceId, workspaceId), eq(workflowActionEffects.effectKey, task.effect)))
-          .limit(1)
-      : [];
+    const runId = await runOfEffect(workspaceId, task.effect);
     const day = task.dueDate.toISOString().slice(0, 10);
     await announceOnce(
       {
@@ -140,7 +146,7 @@ export async function announceTaskDue(workspaceId: string, taskId: string): Prom
         workspaceId,
         aggregateType: "task",
         aggregateId: taskId,
-        automationParentRunId: made?.runId,
+        automationParentRunId: runId,
         payload: {
           task: { id: taskId, kind: task.kind === "follow_up" ? "follow_up" : "task", ownerId: task.ownerId, dueDate: day },
           ...(task.candidateId ? { candidate: { id: task.candidateId } } : {}),

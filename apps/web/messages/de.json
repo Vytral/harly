@@ -16359,7 +16359,7 @@
           },
           "emailDeliveryFailed": {
             "label": "E-Mail nicht zugestellt",
-            "blurb": "Eine E-Mail an die Person konnte nicht zugestellt werden. Höchstens einmal am Tag pro Person.",
+            "blurb": "Eine E-Mail an die Person konnte nicht zugestellt werden. Nur einmal, bis wieder eine E-Mail ankommt.",
             "phrase": "eine E-Mail nicht zugestellt werden kann"
           }
         },
@@ -19824,7 +19824,8 @@
         "phoneInvalid": "Gib eine gültige Telefonnummer ein.",
         "urlInvalid": "Gib eine gültige URL ein.",
         "urlProtocol": "Verwende eine http- oder https-URL.",
-        "textTooLong": "Verwende weniger Zeichen."
+        "textTooLong": "Verwende weniger Zeichen.",
+        "tooManyAttempts": "Zu viele Änderungen. Warte eine Minute und versuche es erneut."
       },
       "admin": {
         "invalidRequest": "Ungültige Anfrage.",
