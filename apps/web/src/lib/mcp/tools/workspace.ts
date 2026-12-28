@@ -71,15 +71,11 @@ const workspaceSearch = defineMcpTool({
   input: z.object({
     query: z.string().trim().min(2).max(200).describe("Text to look for: a person's name or email, a job title, a task title."),
     limitPerGroup: z.number().int().min(1).max(25).default(8).describe("Maximum hits per group (jobs, candidates, applications, tasks, people). Default 8."),
-    deep: z.boolean().default(false).describe("Also match tags, notes, skills and past employers of candidates. Needs notes:read and tags:read."),
+    deep: z.boolean().default(false).describe("Also match tags, notes, skills and past employers of candidates."),
   }),
   async run(input, ctx) {
     const grantedScopes = getMcpActor()?.scopes ?? [];
     const actor = await resolveSearchActor();
-    // Matches in notes and tags say what they hold, so they need those scopes.
-    if (input.deep && !(grantedScopes.includes("notes:read") && grantedScopes.includes("tags:read"))) {
-      throw new McpToolError("A deep search needs the notes:read and tags:read scopes.", "forbidden");
-    }
     const results = await searchWorkspaceForActor(actor, input.query, {
       limitPerGroup: input.limitPerGroup,
       profile: input.deep,

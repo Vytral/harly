@@ -1,10 +1,9 @@
 import { PDFDocument } from "pdf-lib";
 import { expect, test, type Page } from "./test-fixtures";
-import { readFileSync, statSync } from "node:fs";
-import { simpleParser } from "mailparser";
 
-import { E2E_BASE_URL, E2E_SMTP_CAPTURE, FIXTURE } from "./constants";
+import { E2E_BASE_URL, FIXTURE } from "./constants";
 import { readNativeSigningState } from "./db";
+import { captureSize, waitForMailedLink } from "./mail";
 
 test.describe("native document signing", () => {
   test("routes sequential signers through the portal and isolates their fields", async ({
@@ -166,45 +165,11 @@ async function acceptCookieConsent(page: Page) {
     .catch(() => undefined);
 }
 
-function captureSize() {
-  try {
-    return statSync(E2E_SMTP_CAPTURE).size;
-  } catch {
-    return 0;
-  }
-}
-
 function tokenFromLink(link: string) {
   const token = new URL(link).pathname.split("/").at(-1);
   if (!token) throw new Error("The native signing invitation had no token.");
   return token;
 }
 
-async function waitForSigningLink(offset: number, recipient: string) {
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    try {
-      const raw = readFileSync(E2E_SMTP_CAPTURE, "utf8").slice(offset);
-      const messages = raw.split("---HARLY_E2E_MESSAGE---").filter((message) => message.trim());
-      for (const source of messages) {
-        const message = await simpleParser(source.trimStart());
-        const addressGroups = Array.isArray(message.to)
-          ? message.to
-          : message.to
-            ? [message.to]
-            : [];
-        const recipients = addressGroups.flatMap((group) =>
-          group.value.map((entry) => entry.address?.toLowerCase() ?? ""),
-        );
-        if (!recipients.includes(recipient.toLowerCase())) continue;
-        const body = [message.text, message.html].filter(Boolean).join("\n");
-        const link = body.match(/https?:\/\/[^\s"'<>]+\/sign\/[A-Za-z0-9_-]+/)?.[0];
-        if (link) return link.replaceAll("&amp;", "&");
-      }
-    } catch {
-      // The SMTP process may be flushing the current message.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`No native signing invitation was captured for ${recipient}.`);
-}
+const waitForSigningLink = (offset: number, recipient: string) =>
+  waitForMailedLink(offset, recipient, /https?:\/\/[^\s"'<>]+\/sign\/[A-Za-z0-9_-]+/);

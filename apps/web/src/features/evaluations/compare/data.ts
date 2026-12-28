@@ -29,6 +29,7 @@ import { requireJobPermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { criterionChanged } from "@/lib/evaluation/review-model";
 import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 import {
   MAX_COMPARED,
@@ -62,7 +63,7 @@ export async function loadComparison(jobId: string, requested: readonly string[]
   const context = await requireJobPermission("candidates:view", jobId);
   const workspaceId = context.organization.id;
   const actor = await resolveSearchActor();
-  const seesPrivate = actor.permissions.includes("jobs:view");
+  const seesPrivate = seesPrivateCriteria(actor.permissions);
   const asked = [...new Set(requested)].filter((id) => UUID.test(id));
 
   const found = asked.length

@@ -98,7 +98,8 @@ async function open(page: Page, [group, item, path]: Destination, phone: boolean
   } else if (group === "Settings") {
     await page.getByRole("link", { name: "Settings", exact: true }).click();
   } else {
-    await nav.getByRole("link", { name: new RegExp(`^${group}`) }).click();
+    // A pending count is read as part of the name, on a phone before the label.
+    await nav.getByRole("link", { name: new RegExp(`\\b${group}\\b`) }).click();
     if (item) {
       const sections = page.getByRole("navigation", { name: `${group} sections` });
       // A group with one permitted page has no second row.

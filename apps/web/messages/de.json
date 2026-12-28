@@ -3899,7 +3899,8 @@
       "interviewKit": "Interviewleitfaden",
       "automationRun": "Ausführung der Automatisierung",
       "accessExport": "Export für eine Auskunftsanfrage",
-      "jobCompare": "Bewerbungen vergleichen"
+      "jobCompare": "Bewerbungen vergleichen",
+      "evaluationReport": "Bewertungsbericht"
     },
     "portalEmailChange": {
       "page": {
@@ -15985,6 +15986,47 @@
         "not_found": "Diese Bewerbung ist nicht mehr verfügbar.",
         "failed": "Die Entscheidung konnte nicht gespeichert werden. Versuche es noch einmal."
       }
+    },
+    "evaluationMonitoring": {
+      "title": "Wie sich Bewertungen verhalten",
+      "subtitle": "Summen der automatischen Bewertungen einer Stelle, nach Kriterienversion. Zahlen über weniger als {min} Personen werden nicht angezeigt.",
+      "back": "Berichte",
+      "job": "Stelle",
+      "show": "Anzeigen",
+      "emptyTitle": "Noch keine Bewertungen zum Auswerten",
+      "emptyDescription": "Der Bericht füllt sich, sobald Bewerbungen auf eine Stelle bewertet wurden.",
+      "heldBack": "{count, plural, one {# Bewertung bleibt außen vor, bis du dein eigenes Feedback abgegeben hast.} other {# Bewertungen bleiben außen vor, bis du dein eigenes Feedback abgegeben hast.}}",
+      "byVersion": "Nach Kriterienversion",
+      "version": "Version",
+      "versionName": "Version {version}",
+      "unpublished": "Ohne veröffentlichte Kriterien",
+      "evaluated": "Bewertete Personen",
+      "tooFew": "Weniger als {min}",
+      "noScore": "Keine Punktzahl",
+      "coverage": "Durchschnittliche Belegabdeckung",
+      "insufficient": "Nicht genug Belege",
+      "agreement": "Übereinstimmung mit Interviewern",
+      "overridden": "Von einer Person geänderte Urteile",
+      "byRules": "Nach festen Regeln bewertet",
+      "fellBack": "KI-Läufe, die auf Regeln zurückfielen",
+      "scores": "Punktzahlen",
+      "verdictsTitle": "Urteile nach Kriterium",
+      "criterion": "Kriterium",
+      "agreementHint": "Die Übereinstimmung vergleicht erfüllt oder nicht erfüllt mit der durchschnittlichen Einschätzung der Interviewer zum selben Kriterium, über oder unter der Skalenmitte.",
+      "reviewsTitle": "Überprüfungen durch eine Person",
+      "passTitle": "Wie weit die einzelnen Empfehlungen kamen",
+      "recommendation": "Empfehlung",
+      "people": "Personen",
+      "reachedInterview": "Bis zum Interview gekommen",
+      "notShown": "Nicht angezeigt",
+      "disclaimer": "Das sind beschreibende Zahlen, keine Feststellung von Verzerrung oder ihrem Fehlen. Ein Strich bedeutet, dass die Zahl weniger als {min} Personen beträfe oder eine solche errechnen ließe.",
+      "reviewKinds": {
+        "confirmed": "Bestätigt",
+        "raised": "Angehoben",
+        "lowered": "Abgesenkt",
+        "other": "Andere Änderung"
+      },
+      "open": "Wie sich Bewertungen verhalten"
     }
   },
   "labels": {

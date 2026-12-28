@@ -2859,7 +2859,7 @@
     "/api/v1/candidates": {
       "get": {
         "summary": "List candidates",
-        "description": "`email` matches the whole address and `q` any part of the name, email or headline, both ignoring case. `tag` matches a tag label and also needs the `tags:read` scope. With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it. The other parameters filter as the candidate list in Harly does, for the member who created the key: filters on applications also need `applications:read`, `followUp` needs `tasks:read`, `inPool` needs `pool:read`, and `search` (names, contact details, job, tags, notes, skills and employers) needs `notes:read` and `tags:read`. With `tagMode`, `tag` may repeat and matches labels exactly. `sort` changes the order and cannot be combined with `updatedSince`.",
+        "description": "`email` matches the whole address and `q` any part of the name, email or headline, both ignoring case. `tag` matches a tag label and also needs the `tags:read` scope. With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it. The other parameters filter as the candidate list in Harly does, for the member who created the key: filters on applications (and `sort=oldest`, `search`) also need `applications:read`, `followUp` and `stalled` need `tasks:read`, `inPool` needs `pool:read`, and `search` (names, contact details, job, tags, notes, skills and employers) needs `notes:read` and `tags:read`. With `tagMode`, `tag` may repeat and matches labels exactly. `sort` changes the order and cannot be combined with `updatedSince`.",
         "operationId": "listCandidates",
         "tags": [
           "Candidates"
@@ -16606,7 +16606,10 @@
           }
         ],
         "x-harly-required-scopes": [
-          "automations:read"
+          "automations:read",
+          "candidates:read",
+          "tags:read",
+          "scorecards:read"
         ],
         "x-harly-key-types": [
           "secret"
@@ -16783,7 +16786,10 @@
           }
         ],
         "x-harly-required-scopes": [
-          "automations:read"
+          "automations:read",
+          "candidates:read",
+          "tags:read",
+          "scorecards:read"
         ],
         "x-harly-key-types": [
           "secret"
@@ -17088,7 +17094,9 @@
           }
         ],
         "x-harly-required-scopes": [
-          "automations:read"
+          "automations:read",
+          "candidates:read",
+          "scorecards:read"
         ],
         "x-harly-key-types": [
           "secret"

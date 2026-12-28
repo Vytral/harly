@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { PDFDocument } from "pdf-lib";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -59,7 +60,9 @@ import {
 import { documentMagicBytesMatch } from "./file-signature";
 import { safeFetchHttp } from "@/lib/ssrf";
 import { storage } from "@/lib/storage";
-import { activityEvents, db } from "@harly/db";
+import { connectionHas } from "@/features/workspaces/connection-view";
+import { getMcpActor } from "@/lib/mcp/actor";
+import { activityEvents, db, workflowDocumentTemplates } from "@harly/db";
 import { defineMcpTool, McpToolError } from "../../types";
 import { assertOk, assertSuccess } from "./common";
 import {
@@ -213,6 +216,27 @@ const signatureField = z.object({
 });
 
 const TEMPLATE_VARIABLE_HELP = TEMPLATE_VARIABLES.map((v) => `{{${v.key}}}`).join(", ");
+
+/**
+ * A template that quotes the offer writes its terms into the answer or the
+ * file, so it needs the offers scope. Refused rather than left blank: a letter
+ * without its salary would look finished.
+ */
+async function assertMayFillOfferTerms(input: { templateId: string; offerId?: string }) {
+  if (connectionHas("offers:read")) return;
+  const [template] = await db
+    .select({ title: workflowDocumentTemplates.title, body: workflowDocumentTemplates.body })
+    .from(workflowDocumentTemplates)
+    .where(
+      and(
+        eq(workflowDocumentTemplates.workspaceId, getMcpActor()!.workspaceId),
+        eq(workflowDocumentTemplates.id, input.templateId),
+      ),
+    );
+  if (input.offerId || /\{\{\s*offer_/.test(`${template?.title} ${template?.body}`)) {
+    throw new McpToolError("This template quotes the offer, which needs the offers:read scope.", "forbidden");
+  }
+}
 
 export const documentTools = [
   defineMcpTool({
@@ -622,6 +646,7 @@ export const documentTools = [
       offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input) {
+      await assertMayFillOfferTerms(input);
       const res = assertOk(await previewTemplateDocument(input), "Preview failed.");
       return { title: res.title, html: (res.html ?? "").slice(0, 20_000), blankVariables: res.blank ?? [] };
     },
@@ -642,6 +667,7 @@ export const documentTools = [
       offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input, ctx) {
+      await assertMayFillOfferTerms(input);
       const res = assertOk(await generateDocumentFromTemplate(input), "Document could not be generated.");
       return { documentId: res.documentId, url: documentLink(ctx.appOrigin, res.documentId!) };
     },
