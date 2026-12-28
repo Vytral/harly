@@ -22,7 +22,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   placeDocumentLegalHold,
-  releaseDocumentLegalHold,
   renameDocument,
   saveDocumentSignature,
   sendDocumentForSignature,
@@ -259,37 +258,29 @@ export function LegalHoldDialog({
   document,
   open,
   onOpenChange,
-  activeHold,
 }: {
   document: DocumentListItem;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  activeHold: DocumentListItem["legalHolds"][number] | null;
 }) {
   const t = useTranslations("features.documents.legalHoldDialog");
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [reference, setReference] = useState("");
   const [isPending, startTransition] = useTransition();
-  const releasing = Boolean(activeHold);
 
   function submit() {
     startTransition(async () => {
-      const result = releasing
-        ? await releaseDocumentLegalHold({
-            holdId: activeHold!.id,
-            releaseReason: reason,
-          })
-        : await placeDocumentLegalHold({
-            documentId: document.id,
-            reason,
-            reference: reference || null,
-          });
+      const result = await placeDocumentLegalHold({
+        documentId: document.id,
+        reason,
+        reference: reference || null,
+      });
       if (!result.ok) {
         toast.error(result.error ?? t("fallbackError"));
         return;
       }
-      toast.success(releasing ? t("released") : t("placed"));
+      toast.success(t("placed"));
       setReason("");
       setReference("");
       onOpenChange(false);
@@ -301,51 +292,36 @@ export function LegalHoldDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {releasing ? t("releaseTitle") : t("placeTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {releasing ? t("releaseDescription") : t("placeDescription")}
-          </DialogDescription>
+          <DialogTitle>{t("placeTitle")}</DialogTitle>
+          <DialogDescription>{t("placeDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="legal-hold-reason">
-              {releasing ? t("releaseReasonLabel") : t("reasonLabel")}
-            </Label>
+            <Label htmlFor="legal-hold-reason">{t("reasonLabel")}</Label>
             <Textarea
               id="legal-hold-reason"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               rows={4}
-              placeholder={
-                releasing
-                  ? t("releaseReasonPlaceholder")
-                  : t("reasonPlaceholder")
-              }
+              placeholder={t("reasonPlaceholder")}
             />
           </div>
-          {!releasing ? (
-            <div className="space-y-2">
-              <Label htmlFor="legal-hold-reference">{t("referenceLabel")}</Label>
-              <Input
-                id="legal-hold-reference"
-                value={reference}
-                onChange={(event) => setReference(event.target.value)}
-                placeholder={t("referencePlaceholder")}
-              />
-            </div>
-          ) : null}
+          <div className="space-y-2">
+            <Label htmlFor="legal-hold-reference">{t("referenceLabel")}</Label>
+            <Input
+              id="legal-hold-reference"
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+              placeholder={t("referencePlaceholder")}
+            />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button
-            onClick={submit}
-            disabled={isPending || reason.trim().length < 3}
-          >
-            {isPending ? t("saving") : releasing ? t("release") : t("place")}
+          <Button onClick={submit} disabled={isPending || reason.trim().length < 3}>
+            {isPending ? t("saving") : t("place")}
           </Button>
         </DialogFooter>
       </DialogContent>

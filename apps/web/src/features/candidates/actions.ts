@@ -12,6 +12,7 @@ import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/ne
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
+import { recordSkippedBulkEmail } from "@/features/comms/log-skipped";
 import { notify } from "@/features/comms/notify";
 import type { PersistedDomainEvent } from "@/server/events/emit";
 import { persistNoteAddedEvent, persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
@@ -92,6 +93,7 @@ import {
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   permanentlyDeleteCandidate,
   restoreCandidate,
@@ -99,6 +101,7 @@ import {
   trashCandidates,
 } from "./data";
 import { parseCandidateFilter } from "@/features/filters/candidate-filter";
+import { confirmRemovedByHand } from "./external-events";
 import {
   listCandidateDirectory,
   type CandidateDirectoryFilters,
@@ -116,6 +119,7 @@ import { createApplicationInTx } from "@/features/applications/create-applicatio
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 import { createLogger } from "@/lib/logger";
 import {
+  MAX_ATTEMPTS,
   enqueueCandidateDeletionJob,
   markCandidateDeletionBlocked,
   markCandidateDeletionCompleted,
@@ -1164,6 +1168,7 @@ export async function updateCandidateProfile(input: {
       if (!row) {
         return { error: t("candidateNotFound") } as const;
       }
+      await rewriteSearchText(tx, input.workspaceId, [input.candidateId]);
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,
@@ -1772,6 +1777,14 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: loaded.error, queued: 0, sent: 0, failed: 0, skipped: none };
   }
   const { workspace, prepared } = loaded.context;
+  const { user } = await getWorkspaceContext();
+  const batchId = parsed.data.batchId ?? randomUUID();
+  await recordSkippedBulkEmail({
+    workspaceId: workspace.id,
+    actorId: user.id,
+    batchId,
+    skipped: prepared.skippedIds,
+  }).catch((error) => emailLog.error({ err: error, workspaceId: workspace.id }, "skipped bulk email not recorded"));
   if (prepared.recipients.length === 0) {
     return {
       success: false,
@@ -1789,8 +1802,6 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: t("emailNotConfigured"), queued: 0, sent: 0, failed: 0, skipped: prepared.skipped };
   }
 
-  const { user } = await getWorkspaceContext();
-  const batchId = parsed.data.batchId ?? randomUUID();
   const ids: string[] = [];
   let unqueued = 0;
   for (const recipient of prepared.recipients) {
@@ -2334,19 +2345,23 @@ export async function permanentlyDeleteCandidateAction(
   const result = await permanentlyDeleteCandidate(candidateId, user.email);
 
   if (!result.ok) {
-    if ("legalHold" in result && result.legalHold)
+    if ("legalHold" in result && result.legalHold) {
       await markCandidateDeletionBlocked(
         job.id,
         result.error,
         `trash:${user.id}`,
       );
-    else
-      await markCandidateDeletionFailed(
-        job.id,
-        result.error,
-        `trash:${user.id}`,
-      );
-    return { success: false, error: result.error };
+      return { success: false, error: result.error };
+    }
+    await markCandidateDeletionFailed(
+      job.id,
+      result.error,
+      `trash:${user.id}`,
+    );
+    revalidatePath("/dashboard/candidates");
+    // What the worker will do next, said to whoever asked.
+    const next = job.attempts + 1 >= MAX_ATTEMPTS ? t("deletionStopped") : t("deletionKeepsTrying");
+    return { success: false, error: `${result.error} ${next}` };
   }
   await markCandidateDeletionCompleted(
     job.id,
@@ -2560,4 +2575,43 @@ async function getLatestAuthorizedJobForCandidate(
     }
   }
   return null;
+}
+
+const confirmedItemsSchema = z
+  .array(
+    z.object({
+      interviewId: z.string().uuid(),
+      provider: z.enum(["google_calendar", "outlook_calendar", "teams", "zoom", "cal"]),
+    }),
+  )
+  .min(1)
+  .max(100);
+
+/**
+ * "I removed these by hand": for what a disconnected provider keeps Harly from
+ * removing, by someone who may delete this candidate.
+ */
+export async function confirmRemovedByHandAction(
+  candidateId: string,
+  items: unknown,
+): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
+  await requireCandidatePermission("candidates:delete", candidateId);
+  const { organization, user } = await getWorkspaceContext();
+  const parsed = confirmedItemsSchema.safeParse(items);
+  if (!parsed.success) return { success: false, error: t("removalNotFound") };
+  const outcome = await confirmRemovedByHand({
+    workspaceId: organization.id,
+    candidateId,
+    actor: { id: user.id, email: user.email },
+    items: parsed.data,
+  });
+  revalidatePath("/dashboard/candidates");
+  if (outcome === "confirmed") return { success: true };
+  return {
+    success: false,
+    error: t(
+      outcome === "connected" ? "removalConnected" : outcome === "audit_failed" ? "removalNotRecorded" : "removalNotFound",
+    ),
+  };
 }

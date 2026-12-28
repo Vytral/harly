@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
@@ -39,7 +40,6 @@ import {
   documentLegalHolds,
   documents,
   dsarRequests,
-  interviews,
   jobs,
   jobStages,
   mailAttachments,
@@ -102,7 +102,13 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
-import { outlookIsWriter } from "@/lib/calendar/writer";
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
+import { forgetCandidateDeletion, unfinishedDeletions, type UnfinishedDeletion } from "@/features/candidates/deletion-jobs";
+import {
+  linkedInterviewsOf,
+  remainingExternalItems,
+  type ExternalItem,
+} from "@/features/candidates/external-events";
 import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
@@ -111,13 +117,15 @@ import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
-import { storage } from "@/lib/storage";
+import { eraseStoredFiles } from "@/lib/storage-erase";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
 import { addressesWithOwn, candidateDocumentIds } from "./lifecycle/context";
 import { eraseDomains, eraseStorageKeys } from "./lifecycle/registry";
-import { findCandidatePayloads } from "./retention-copies";
+import { detachLiftedHolds, redactHoldRecords } from "./retention-holds";
+import { holdBlocks } from "./retention-rules";
+import { findCandidatePayloads, personOf } from "./retention-copies";
 import { CandidateBusyError } from "./retention-team-text";
 
 export type CandidateApplicationStatus =
@@ -270,6 +278,8 @@ export type CandidateAiEvaluationItem = {
   detail?: EvaluationDetail;
   confidence: number | null;
   requiresHumanReview: boolean;
+  /** The score was retired: the records it was scored on have since been merged. */
+  materialChanged: boolean;
   provider: string;
   modelId: string;
   score: number | null;
@@ -1267,6 +1277,7 @@ export async function getCandidateProfile(candidateId: string) {
       evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      evaluationStatus: aiEvaluations.evaluationStatus,
       provider: aiEvaluations.provider,
       modelId: aiEvaluations.modelId,
       score: aiEvaluations.score,
@@ -2071,6 +2082,7 @@ export async function getCandidateProfile(candidateId: string) {
       detail: evaluationDetails.get(row.applicationId),
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
+      materialChanged: row.evaluationStatus === MATERIAL_CHANGED,
       provider: row.provider,
       modelId: row.modelId,
       score: row.score,
@@ -2152,6 +2164,8 @@ export type TrashedCandidateItem = {
   email: string;
   githubUrl: string | null;
   deletedAt: Date;
+  /** A permanent deletion that was tried and has not finished; only for who may delete. */
+  deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
 /** Candidates moved to the trash (soft-deleted), most recently deleted first. */
@@ -2180,13 +2194,23 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
     )
     .orderBy(desc(candidates.deletedAt));
 
-  return rows.map((row) => ({
-    id: row.id,
-    fullName: `${row.firstName} ${row.lastName}`,
-    email: row.email,
-    githubUrl: row.githubUrl,
-    deletedAt: row.deletedAt as Date,
-  }));
+  const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
+  const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  return Promise.all(
+    rows.map(async (row) => {
+      const state = unfinished.get(row.id);
+      return {
+        id: row.id,
+        fullName: `${row.firstName} ${row.lastName}`,
+        email: row.email,
+        githubUrl: row.githubUrl,
+        deletedAt: row.deletedAt as Date,
+        deletion: state
+          ? { ...state, remaining: await remainingExternalItems(workspace.id, row.id) }
+          : null,
+      };
+    }),
+  );
 }
 
 /**
@@ -2302,9 +2326,30 @@ export async function restoreCandidate(
     )
     .returning({ id: candidates.id });
 
-  return candidate
-    ? ({ ok: true } as const)
-    : ({ ok: false, error: t("candidateNotFound") } as const);
+  if (!candidate) return { ok: false, error: t("candidateNotFound") } as const;
+  await forgetCandidateDeletion(workspace.id, candidateId);
+  return { ok: true } as const;
+}
+
+/** Whether a legal hold still protects any of these documents. */
+async function blockedByHold(
+  executor: Pick<typeof db, "select">,
+  workspaceId: string,
+  documentIds: string[],
+): Promise<boolean> {
+  if (documentIds.length === 0) return false;
+  const [held] = await executor
+    .select({ id: documentLegalHolds.id })
+    .from(documentLegalHolds)
+    .where(
+      and(
+        eq(documentLegalHolds.workspaceId, workspaceId),
+        inArray(documentLegalHolds.documentId, documentIds),
+        holdBlocks('"document_legal_holds"'),
+      ),
+    )
+    .limit(1);
+  return Boolean(held);
 }
 
 /** Permanently delete a trashed candidate and all related records (cascade). */
@@ -2409,15 +2454,7 @@ export async function permanentlyDeleteCandidate(
           )
       : [];
 
-  const [heldDocument] =
-    uniqueDocumentIds.length > 0
-      ? await db
-          .select({ id: documentLegalHolds.id })
-          .from(documentLegalHolds)
-          .where(inArray(documentLegalHolds.documentId, uniqueDocumentIds))
-          .limit(1)
-      : [];
-  if (heldDocument) {
+  if (await blockedByHold(db, workspace.id, uniqueDocumentIds)) {
     return {
       ok: false,
       error: t("legalHoldBlocksErase"),
@@ -2474,43 +2511,9 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Cancel any Google Calendar events for this candidate's interviews before
-  // the cascade delete removes the rows (and we lose the gcalEventId refs).
-  // An Outlook event can exist without a stored id, when the answer to its
-  // create was lost: those are looked for before anything is deleted. The outer
-  // id is spelled out, or the subquery would read its own.
-  const outlookMayHold = sql<boolean>`(${interviews.gcalEventId} is null and ${interviews.outlookEventId} is null and (
-    exists (select 1 from "interview_syncs" s where s."interview_id" = "interviews"."id"
-      and s."provider" = 'outlook_calendar' and s."status" <> 'canceled')
-    ${(await outlookIsWriter(workspace.id)) ? sql`or ${interviews.status} = 'scheduled'` : sql``}
-  ))`;
-  const linkedInterviews = await db
-    .select({
-      outlookMayHold,
-      id: interviews.id,
-      gcalEventId: interviews.gcalEventId,
-      outlookEventId: interviews.outlookEventId,
-      teamsMeetingId: interviews.teamsMeetingId,
-      zoomMeetingId: interviews.zoomMeetingId,
-      jitsiRoom: interviews.jitsiRoom,
-      calBookingUid: interviews.calBookingUid,
-    })
-    .from(interviews)
-    .where(
-      and(
-        eq(interviews.candidateId, candidateId),
-        eq(interviews.workspaceId, workspace.id),
-        or(
-          isNotNull(interviews.gcalEventId),
-          isNotNull(interviews.outlookEventId),
-          outlookMayHold,
-          isNotNull(interviews.teamsMeetingId),
-          isNotNull(interviews.zoomMeetingId),
-          isNotNull(interviews.jitsiRoom),
-          isNotNull(interviews.calBookingUid),
-        ),
-      ),
-    );
+  // Cancel what this candidate's interviews have at the providers before the
+  // cascade delete removes the rows (and we lose the ids).
+  const linkedInterviews = await linkedInterviewsOf(workspace.id, candidateId);
 
   for (const iv of linkedInterviews) {
     const cancellations = [
@@ -2564,21 +2567,11 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Files last of what cannot be undone: everything that can still refuse the
-  // deletion has been asked, so a refusal never leaves a person without them.
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
   const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;
 
   const now = new Date();
+  let held = false;
+  let storageFailed = false;
   const purge = db.transaction(async (tx) => {
     const trashed = and(
       eq(candidates.id, candidateId),
@@ -2588,13 +2581,32 @@ export async function permanentlyDeleteCandidate(
     // Restored or deleted since the checks above: leave everything as it is.
     const [locked] = await tx.select({ id: candidates.id }).from(candidates).where(trashed).for("update");
     if (!locked) return [];
+    // Placing a hold takes the same lock, so one placed since the check above is seen here.
+    const documentIds = await candidateDocumentIds(tx, ref, applicationIds);
+    if (await blockedByHold(tx, workspace.id, documentIds)) {
+      held = true;
+      return [];
+    }
+    await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
+    await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });
-    return tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    const rows = await tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    // Files last of what cannot be undone: everything that can still refuse the
+    // deletion has been asked, so a refusal never leaves a person without them.
+    if (!(await eraseStoredFiles([...storageKeys]))) {
+      storageFailed = true;
+      // Rolls the rows back, so the deletion can be retried.
+      tx.rollback();
+    }
+    return rows;
   });
   const [deleted] = await purge.catch((error: unknown) => {
     if (error instanceof CandidateBusyError) return [null];
+    if (storageFailed) return [];
     throw error;
   });
+  if (storageFailed) return { ok: false, error: t("eraseStorageFailed") } as const;
+  if (held) return { ok: false, error: t("legalHoldBlocksErase"), legalHold: true } as const;
   if (deleted === null) return { ok: false, error: t("eraseBusy") } as const;
 
   if (deleted) {

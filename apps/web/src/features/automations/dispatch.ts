@@ -12,6 +12,7 @@ import {
   isNull,
   lte,
   lt,
+  sql,
 } from "drizzle-orm";
 
 import {
@@ -39,6 +40,7 @@ import { targetFromTrigger } from "./catalog/support/runtime";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("automations");
 
@@ -77,18 +79,18 @@ function scheduleWorkflowRun(
   database: typeof db = db,
 ) {
   const task = () => {
-    void (
+    keepAlive((
       engineVersion === 2
         ? runWorkflowV2(runId, { database })
         : runWorkflow(runId)
     ).catch((error) => {
       log.error(error, "[automations] runWorkflow failed", meta);
-    });
+    }), "automation run");
   };
   try {
     after(task);
   } catch {
-    void task();
+    keepAlive(task(), "automation run");
   }
 }
 
@@ -176,6 +178,7 @@ export async function dispatchWorkflowEvent(
       publishedAt: Date | null;
       createdAt: Date;
       timeActivatedAt: Date | null;
+      firstPublishedAt: string | null;
     }
   >;
   try {
@@ -201,6 +204,7 @@ export async function dispatchWorkflowEvent(
         publishedAt: workflowDefinitions.publishedAt,
         createdAt: workflowDefinitions.createdAt,
         timeActivatedAt: workflowDefinitions.timeActivatedAt,
+        firstPublishedAt: sql<string | null>`(select min(v."published_at") from "workflow_definition_versions" v where v."workflow_id" = "workflow_definitions"."id")`,
         reentryPolicy: workflowDefinitions.reentryPolicy,
       })
       .from(workflowDefinitions)
@@ -222,19 +226,26 @@ export async function dispatchWorkflowEvent(
   }
 
   // A workflow never acts on what happened before it started listening, so
-  // publishing does not replay events still waiting in the outbox.
+  // publishing does not replay events still waiting in the outbox. One published
+  // before 0.7.0 has no activation date: it has listened since its first version.
+  let tooEarly: typeof workflows = [];
   if (occurredAt) {
-    workflows = workflows.filter(
-      (workflow) => occurredAt >= (workflow.timeActivatedAt ?? workflow.publishedAt ?? workflow.createdAt),
-    );
+    const listening = (workflow: (typeof workflows)[number]) =>
+      occurredAt >=
+      (workflow.timeActivatedAt ??
+        (workflow.firstPublishedAt ? new Date(workflow.firstPublishedAt) : workflow.publishedAt ?? workflow.createdAt));
+    tooEarly = workflows.filter((workflow) => !listening(workflow));
+    workflows = workflows.filter(listening);
   }
+  if (tooEarly.length > 0) await logBeforeActivation(database, workspaceId, triggerEvent, data, tooEarly, options.sourceEventId);
   if (workflows.length === 0) return true;
 
   // Paused for the whole workspace: what happens meanwhile is not kept to run
   // later, all at once. A pause that arrives after this check leaves a run
   // waiting, which resuming closes.
+  let paused: boolean;
   try {
-    if (!(await workspaceAutomationsEnabled(workspaceId, database))) return true;
+    paused = !(await workspaceAutomationsEnabled(workspaceId, database));
   } catch (error) {
     log.error(error, "[automations] pause check failed; deferring dispatch", { workspaceId, event });
     return false;
@@ -267,7 +278,7 @@ export async function dispatchWorkflowEvent(
     }
   };
 
-  if (parentLineage && parentLineage.depth >= MAX_LINEAGE_DEPTH) {
+  if (!paused && parentLineage && parentLineage.depth >= MAX_LINEAGE_DEPTH) {
     log.warn(
       { workspaceId, parentRunId: options.parentRunId, event },
       "[automations] lineage depth budget exhausted; event chain stopped",
@@ -292,6 +303,8 @@ export async function dispatchWorkflowEvent(
       ancestors = await loadChainWorkflowIds(workspaceId, options.parentRunId, database);
     }
   } catch (error) {
+    // Nothing is kept of an event during a pause, noted or not.
+    if (paused) return true;
     log.error(error, "[automations] trigger lookup failed; deferring dispatch", {
       workspaceId,
       event,
@@ -304,6 +317,15 @@ export async function dispatchWorkflowEvent(
     (typeof data.eventId === "string" && data.eventId.length > 0
       ? data.eventId
       : null);
+
+  if (paused) {
+    for (const workflow of workflows) {
+      const filter = (workflow.trigger as { filter?: Record<string, unknown> } | null)?.filter;
+      if (mismatchedFilterKey(filter, matchData) === null) skipped(workflow.id, "workspace_paused", records);
+    }
+    await flushSkips();
+    return true;
+  }
 
   for (const workflow of workflows) {
     const trigger = workflow.trigger as {
@@ -483,6 +505,39 @@ export async function dispatchWorkflowEvent(
   }
   await flushSkips();
   return true;
+}
+
+/**
+ * Notes, for every workflow at once, that an event is older than what each
+ * listens from. Explains, never decides: it never fails the event.
+ */
+async function logBeforeActivation(
+  database: typeof db,
+  workspaceId: string,
+  triggerEvent: WorkflowEvent,
+  data: Record<string, unknown>,
+  workflows: readonly { id: string }[],
+  sourceEventId: string | undefined,
+): Promise<void> {
+  try {
+    // Some events only name their records through the trigger's lookup.
+    const found = await TRIGGER_ENTRIES.get(triggerEvent)?.context?.({ workspaceId, payload: data, database });
+    const { applicationId, candidateId } = targetFromTrigger({ ...data, ...found?.payload });
+    await logTriggerSkips(
+      database,
+      workspaceId,
+      workflows.map((workflow) => ({
+        workflowId: workflow.id,
+        triggerEvent,
+        reason: "before_activation" as const,
+        applicationId,
+        candidateId,
+        sourceEventId: sourceEventId ?? null,
+      })),
+    );
+  } catch (error) {
+    log.warn({ error, workspaceId, event: triggerEvent }, "[automations] trigger log write failed");
+  }
 }
 
 async function hasRunForEvent(

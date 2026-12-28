@@ -11,6 +11,7 @@ import type { Locale } from "@/i18n/config";
  */
 const CAREER_PAGE_NAMESPACES = [
   ["features", "careerPage"],
+  ["features", "jobAlerts"],
   ["features", "legal"],
   ["labels", "careerPage"],
   ["labels", "enums"],

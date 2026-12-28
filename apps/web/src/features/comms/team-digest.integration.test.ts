@@ -42,7 +42,7 @@ import { POST as teamDigests } from "@/app/api/cron/team-digests/route";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 
 import { canHoldTeamEmail, teamEmailDeliveryStatus } from "./delivery-status";
-import { flushTeamEmails } from "./digest";
+import { flushTeamEmails as flushEveryWorkspace } from "./digest";
 import { enqueueTeamEmail } from "./enqueue-team-email";
 import { notify } from "./notify";
 
@@ -161,6 +161,17 @@ describe.skipIf(!runPipelineIntegration)("team batches and digests (database)", 
       .orderBy(asc(teamEmailQueue.id));
   const outbox = (workspaceId = fx.workspaceId) =>
     db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, workspaceId));
+  /** The job serves every workspace of the database, other suites' included: only ours count here. */
+  async function flushTeamEmails(input: Parameters<typeof flushEveryWorkspace>[0]) {
+    const result = await flushEveryWorkspace(input);
+    if (result.outboxIds.length === 0) return result;
+    const rows = await db
+      .select({ id: emailOutbox.id, workspaceId: emailOutbox.workspaceId })
+      .from(emailOutbox)
+      .where(inArray(emailOutbox.id, result.outboxIds));
+    const ours = new Set(rows.filter((row) => [fx.workspaceId, other.workspaceId].includes(row.workspaceId)).map((row) => row.id));
+    return { ...result, outboxIds: result.outboxIds.filter((id) => ours.has(id)) };
+  }
   const flush = (ms: number) => flushTeamEmails({ now: new Date(Date.now() + ms) });
 
   /** Flush and deliver; what reached the provider. */

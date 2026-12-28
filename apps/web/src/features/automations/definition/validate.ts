@@ -11,6 +11,7 @@ import { outputPorts as allowedPorts, outputPorts as requiredPorts } from "./por
 import { isWorkflowEvent } from "../schema";
 import { instantOf } from "../runtime/wait-until";
 import { isTimeTrigger } from "../time/events";
+import { incompleteStepIssues } from "../portability/incomplete";
 
 export type { GraphValidationIssue };
 
@@ -258,6 +259,8 @@ export function validateGraph(input: unknown): GraphValidationIssue[] {
       }
     }
   }
+
+  issues.push(...incompleteStepIssues(graph));
 
   const dominators = dominatorsOf(graph);
   for (const node of graph.nodes) {

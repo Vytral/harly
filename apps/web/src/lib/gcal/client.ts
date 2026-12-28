@@ -46,15 +46,35 @@ export class GoogleCalendarFreeBusyError extends Error {
   }
 }
 
+/** A provider that never answers must not hold whoever waits. */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** The token exchange has no way to be aborted: it is only waited for so long. */
+async function accessToken(client: OAuth2Client): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { token } = await Promise.race([
+      client.getAccessToken(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Google token request timed out")), REQUEST_TIMEOUT_MS);
+      }),
+    ]);
+    if (!token) throw new Error("Failed to obtain Google access token");
+    return token;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function gcalFetch<T>(
   client: OAuth2Client,
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const { token } = await client.getAccessToken();
-  if (!token) throw new Error("Failed to obtain Google access token");
+  const token = await accessToken(client);
 
   const res = await fetch(`${CALENDAR_API}${path}`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -211,14 +231,14 @@ export async function deleteEvent(
   calendarId: string,
   eventId: string,
 ): Promise<void> {
-  const { token } = await client.getAccessToken();
-  if (!token) throw new Error("Failed to obtain Google access token");
+  const token = await accessToken(client);
 
   const res = await fetch(
     `${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
   );
 
@@ -283,7 +303,7 @@ export async function getFreeBusyOfMany(
     calendars?: Record<string, { busy?: Array<{ start: string; end: string }>; errors?: unknown[] }>;
   }>(client, "/freeBusy", {
     method: "POST",
-    signal,
+    ...(signal ? { signal } : {}),
     body: JSON.stringify({
       timeMin: timeMin.toISOString(),
       timeMax: timeMax.toISOString(),

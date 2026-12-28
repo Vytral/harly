@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
+      "automation_failing": "Eine Automatisierung schlägt immer wieder fehl",
+      "automation_needs_reconciliation": "Ein Lauf einer Automatisierung muss geprüft werden",
+      "automation_approval_requested": "Eine Automatisierung wartet auf deine Freigabe",
+      "automation_approval_expiring": "Eine Freigabe einer Automatisierung läuft bald ab",
       "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
       "candidate_request": "Anfrage zum Angebot"
     }
@@ -429,5 +433,28 @@
     "note": "{name} hat geschrieben, dass keiner der angebotenen Termine für {job} passt. Die Notiz steht bei der Einladung.",
     "noSlots": "Für {job} gibt es keine Termine mehr, die du {name} anbieten kannst. Erweitere den Zeitraum oder füge Interviewer hinzu.",
     "action": "In Harly öffnen"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Bestätige deine Job-Benachrichtigungen von {company}",
+      "heading": "Bestätige deine Job-Benachrichtigungen",
+      "body": "Jemand möchte, dass diese Adresse eine E-Mail erhält, wenn {company} neue Stellen hat. Bestätige innerhalb von 48 Stunden.",
+      "button": "Bestätigen",
+      "note": "Wenn du das nicht warst, ignoriere diese E-Mail. Es wird nichts weiter gesendet."
+    },
+    "manage": {
+      "subject": "Deine Job-Benachrichtigungen von {company}",
+      "heading": "Du erhältst bereits Job-Benachrichtigungen",
+      "body": "Diese Adresse hat neue Stellen bei {company} bereits abonniert. Du kannst die Auswahl ändern oder dich abmelden.",
+      "button": "Einstellungen ändern",
+      "note": "Wenn du diese E-Mail nicht angefordert hast, ändert sich nichts."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# neue Stelle} other {# neue Stellen}} bei {company}",
+      "heading": "Neue Stellen",
+      "body": "Diese sind seit deiner letzten Benachrichtigung bei {company} dazugekommen.",
+      "manage": "Einstellungen ändern oder abmelden",
+      "more": "{count, plural, one {Und # weitere neue Stelle} other {Und # weitere neue Stellen}}"
+    }
   }
 }

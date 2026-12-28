@@ -151,7 +151,20 @@ export function isGone(error: unknown): boolean {
   return error instanceof GraphError && (error.status === 404 || error.status === 410);
 }
 
-export async function findInterviewEvent(
+/** More calendars than this are not searched, and then nobody can say there is no event. */
+const MAX_CALENDARS = 50;
+
+/** The calendars Harly could have been told to write to. */
+async function writableCalendarIds(accessToken: string): Promise<string[]> {
+  const data = await graph<{ value?: { id: string }[]; "@odata.nextLink"?: string }>(
+    accessToken,
+    `/me/calendars?${new URLSearchParams({ $filter: "canEdit eq true", $select: "id", $top: String(MAX_CALENDARS) })}`,
+  );
+  if (data["@odata.nextLink"]) throw new GraphError(413, "TooManyCalendars", null);
+  return (data.value ?? []).map((calendar) => calendar.id);
+}
+
+async function findIn(
   accessToken: string,
   calendarId: string | null,
   interviewId: string,
@@ -163,6 +176,30 @@ export async function findInterviewEvent(
     `${eventsPath(calendarId)}?${query}`,
   );
   return data.value?.[0] ?? null;
+}
+
+/**
+ * The interview's tagged event: in the chosen calendar, else in every other one
+ * the account can write to, since the choice may have changed since the create.
+ * Null only when all of them answered.
+ */
+export async function findInterviewEvent(
+  accessToken: string,
+  calendarId: string | null,
+  interviewId: string,
+): Promise<GraphEvent | null> {
+  const chosen = await findIn(accessToken, calendarId, interviewId).catch((error: unknown) => {
+    // The chosen calendar itself was deleted.
+    if (calendarId && isGone(error)) return null;
+    throw error;
+  });
+  if (chosen) return chosen;
+  for (const id of await writableCalendarIds(accessToken)) {
+    if (id === calendarId) continue;
+    const found = await findIn(accessToken, id, interviewId);
+    if (found) return found;
+  }
+  return null;
 }
 
 export type OutlookAccountKind = "work" | "personal" | "unknown";

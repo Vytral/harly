@@ -23,6 +23,7 @@ import {
   getWorkspaceAutomationPolicy,
   serializeWorkflow,
 } from "@/features/automations/data";
+import { activeMemberNames, runAsProblems } from "@/features/automations/run-as";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { WorkspaceAutomationControls } from "@/features/automations/WorkspaceAutomationControls";
@@ -77,6 +78,10 @@ export default async function AutomationsPage({
   const workflows = await listWorkflows(workspace.organization.id);
   const policy = await getWorkspaceAutomationPolicy(workspace.organization.id);
   const approvals = await listPendingWorkflowApprovals({ actor });
+  const [members, problems] = await Promise.all([
+    activeMemberNames(workspace.organization.id),
+    runAsProblems(workspace.organization.id, workflows),
+  ]);
 
   const [pausedBy] =
     !policy.enabled && policy.pausedById
@@ -94,6 +99,8 @@ export default async function AutomationsPage({
         initialWorkflows={workflows.map(serializeWorkflow)}
         initialApprovals={approvals}
         stats={stats}
+        members={members}
+        runAsProblems={Object.fromEntries(problems)}
       />
     </AutomationsTabs>
   );

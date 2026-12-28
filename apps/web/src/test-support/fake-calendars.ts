@@ -19,6 +19,7 @@ export type FakeEvent = {
   body: Record<string, unknown>;
   transactionId?: string;
   interviewId?: string;
+  calendarId?: string;
 };
 
 type Block = [Date, Date];
@@ -59,6 +60,8 @@ export function fakeCalendars() {
     /** Runs before a call is answered, for what changes while it is under way. */
     before: null as null | (() => Promise<void>),
     accountKind: "work" as "work" | "personal",
+    /** The Outlook calendars the account can write to. */
+    calendars: ["cal-1"],
   };
   let next = 0;
 
@@ -154,17 +157,24 @@ export function fakeCalendars() {
         ),
       });
     }
+    if (path === "/me/calendars") return json({ value: state.calendars.map((id) => ({ id })) });
     const collection = /^\/me(?:\/calendars\/[^/]+)?\/events$/.test(path);
+    const calendarId = /^\/me\/calendars\/([^/]+)\//.exec(path)?.[1];
     if (collection && method === "GET") {
       if (state.failLookups) return json({ error: { code: "ServiceUnavailable" } }, 503);
       const wanted = /ep\/value eq '([^']+)'/.exec(url.searchParams.get("$filter") ?? "")?.[1];
-      return json({ value: [...outlook.values()].filter((e) => e.interviewId === wanted).map(graphEvent) });
+      return json({
+        value: [...outlook.values()]
+          .filter((e) => e.interviewId === wanted && (!e.calendarId || !calendarId || e.calendarId === calendarId))
+          .map(graphEvent),
+      });
     }
     if (collection) {
       const repeated = [...outlook.values()].find((e) => e.transactionId === body.transactionId);
       if (repeated) return json(graphEvent(repeated), 201);
       const event: FakeEvent = {
         id: `AAMk-${++next}`,
+        calendarId,
         start: at(body.start, "Z"),
         end: at(body.end, "Z"),
         body,
@@ -244,6 +254,7 @@ export function fakeCalendars() {
       state.failLookups = false;
       state.before = null;
       state.accountKind = "work";
+      state.calendars = ["cal-1"];
     },
   };
 }

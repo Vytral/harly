@@ -6,6 +6,7 @@ import { REALTIME_EVENTS } from "@/server/events/registry";
 import { emitRealtimeInvalidation } from "@/server/events/emit";
 
 import type { CommsDatabase } from "./decide";
+import { keepAlive } from "@harly/db/background";
 
 export type NoticeRow = typeof notifications.$inferInsert;
 
@@ -23,10 +24,10 @@ export async function writeNotices(rows: NoticeRow[], database: CommsDatabase = 
     })
     .returning({ id: notifications.id });
   for (const workspaceId of new Set(rows.map((row) => row.workspaceId))) {
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.NOTIFICATIONS_INVALIDATE,
       workspaceId,
-    }).catch(() => undefined);
+    }).catch(() => undefined), "emitRealtimeInvalidation");
   }
   return created.length;
 }

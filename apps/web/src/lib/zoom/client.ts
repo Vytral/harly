@@ -81,7 +81,9 @@ export async function zoomFetch<T>(
       response.status,
       body?.error_code ?? response.status,
     );
-    await recordIntegrationFailure(workspaceId, "zoom", error);
+    // A meeting that is gone says nothing about the connection.
+    const gone = response.status === 404 && /^\/v2\/meetings\/[^/]+/.test(path);
+    if (!gone) await recordIntegrationFailure(workspaceId, "zoom", error);
     throw error;
   }
 

@@ -28,6 +28,10 @@ vi.mock("@/features/automations/data", () => ({
   listPendingWorkflowApprovals,
   serializeWorkflow,
 }));
+vi.mock("@/features/automations/run-as", () => ({
+  activeMemberNames: async () => [],
+  runAsProblems: async () => new Map(),
+}));
 const actor = { workspaceId: "workspace-1", userId: "user-1" };
 vi.mock("@/features/search/workspace-search", () => ({ resolveSearchActor: async () => actor }));
 vi.mock("@/features/automations/activity/data", () => ({

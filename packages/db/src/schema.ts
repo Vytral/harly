@@ -41,6 +41,7 @@ export type NotificationCategoryPreferences = Record<
 export type StageTeamNotice = {
   owner?: boolean;
   team?: boolean;
+  roles?: ("recruiter" | "hiring_manager" | "interviewer")[];
   userIds?: string[];
 };
 
@@ -997,6 +998,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // Read interviewers' busy time through the workspace's Google or Microsoft
   // connection. NULL = nobody has chosen yet, which reads nothing.
   readMemberCalendars: boolean("read_member_calendars"),
+  // Job alerts on the career page. NULL = off.
+  jobAlertsEnabled: boolean("job_alerts_enabled"),
   // Zoom OAuth (per-workspace credentials). Token encrypted at rest (AES-256-GCM).
   zoomClientId: text("zoom_client_id"),
   zoomClientSecretCiphertext: text("zoom_client_secret_ciphertext"),
@@ -2016,6 +2019,18 @@ export const applications = pgTable(
       table.currentStageId,
       table.pipelineOrder,
     ),
+    // A board column in its own order, so equal positions cost no sort.
+    index("applications_job_stage_order_idx").on(
+      table.jobId,
+      table.currentStageId,
+      table.pipelineOrder,
+      table.appliedAt.desc().nullsFirst(),
+      table.id,
+    ),
+    // The next position at the end of a column, read on every move and arrival.
+    index("applications_stage_tail_idx").on(table.currentStageId, table.pipelineOrder),
+    // The API lists applications newest first.
+    index("applications_workspace_created_idx").on(table.workspaceId, table.createdAt, table.id),
     index("applications_applied_at_idx").on(table.workspaceId, table.appliedAt),
     index("applications_workspace_updated_idx").on(table.workspaceId, table.updatedAt, table.id),
     index("applications_workspace_job_applied_idx").on(
@@ -3896,6 +3911,13 @@ export const notifications = pgTable(
       table.userId,
       table.readAt,
       table.createdAt,
+    ),
+    // One person's notices, newest first.
+    index("notifications_user_recent_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.createdAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
     ),
     index("notifications_workspace_idx").on(table.workspaceId),
     uniqueIndex("notifications_workspace_user_dedupe_idx").on(
@@ -6641,6 +6663,11 @@ export const workflowRuns = pgTable(
       table.workspaceId,
       table.id,
     ),
+    index("workflow_runs_workspace_started_idx").on(
+      table.workspaceId,
+      table.startedAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
+    ),
     index("workflow_runs_workspace_workflow_started_idx").on(
       table.workspaceId,
       table.workflowId,
@@ -8218,6 +8245,8 @@ export const jobAlertSubscriptions = pgTable(
       .$type<{ departments?: string[]; locations?: string[] }>()
       .default(sql`'{}'::jsonb`)
       .notNull(),
+    // Never the same job twice to the same person.
+    sentJobIds: jsonb("sent_job_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
     locale: text("locale"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),

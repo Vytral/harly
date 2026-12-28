@@ -94,11 +94,13 @@ import {
   db,
   emailOutbox,
   interviews,
+  jobAlertSubscriptions,
   jobs,
   mailMessages,
   offers,
   organization,
   user,
+  workspaceSettings,
 } from "@harly/db";
 
 import { resolveActorAccess } from "@/features/workspaces/actor-access";
@@ -409,6 +411,20 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach a candida
       linkId: randomUUID(),
       newEmail: "casey.new@example.test",
     });
+
+    // A job alert to the same address: confirmed by the reader, then the weekly list.
+    await db
+      .update(workspaceSettings)
+      .set({ jobAlertsEnabled: true })
+      .where(eq(workspaceSettings.organizationId, world.workspaceId));
+    const [alert] = await db
+      .insert(jobAlertSubscriptions)
+      .values({ workspaceId: world.workspaceId, email: world.email, emailHash: `secrecy-${randomUUID()}` })
+      .returning({ id: jobAlertSubscriptions.id });
+    const subscriber = { subscriptionId: alert!.id, recipientEmail: world.email };
+    await queue("job.alert.confirm", subscriber);
+    await db.update(jobAlertSubscriptions).set({ confirmedAt: new Date() }).where(eq(jobAlertSubscriptions.id, alert!.id));
+    await queue("job.alert.digest", { ...subscriber, jobIds: [world.ids.job] });
 
     // Last: it closes the application.
     await transition(world, {

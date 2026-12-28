@@ -328,6 +328,7 @@ export function AccountSettingsPanel({
   notificationsSlot,
   sessions,
   demoLocked = false,
+  defaultTab = "profile",
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
@@ -339,9 +340,10 @@ export function AccountSettingsPanel({
   notificationsSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
+  defaultTab?: "profile" | "security";
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState("profile");
+  const [tab, setTab] = useState<string>(defaultTab);
   useEffect(() => {
     const followHash = () => {
       if (window.location.hash === "#notifications") setTab("notifications");
@@ -1070,7 +1072,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           {profileDirty ? (
-            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+            <div className="sticky bottom-[calc(1rem+var(--tabbar-offset,0px))] z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
               <p className="text-sm text-muted-foreground">
                 {t("unsavedChanges")}
               </p>

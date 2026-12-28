@@ -14,6 +14,7 @@ import type { WorkflowNode } from "../definition/schema-v2";
 import { actionMeta, triggerMeta, type BuilderT } from "./catalog";
 import { describeConditions, describeTrigger } from "./preview";
 import { RUN_AGAIN_KEY, THRESHOLD_KEY } from "../time/config";
+import { isUnmatched } from "../portability/incomplete";
 
 /** Translation keys (under `labels.automations`) for each node kind label. */
 export const NODE_KIND_KEY: Record<WorkflowNode["type"], string> = {
@@ -152,7 +153,7 @@ export function nodeCaption(node: WorkflowNode, t: BuilderT): string {
       }
       if (node.actionType === "move_stage") {
         const stageBinding = node.input?.toStageName ?? node.input?.toStageId;
-        if (stageBinding && stageBinding.kind === "literal" && stageBinding.value) {
+        if (stageBinding && stageBinding.kind === "literal" && stageBinding.value && !isUnmatched(stageBinding.value)) {
           return t("nodes.caption.toStage", { stage: String(stageBinding.value) });
         }
         return t("nodes.caption.chooseStage");

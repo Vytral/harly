@@ -104,6 +104,10 @@ const TYPES = new Set([
   "task_completed",
   "workflow_alert",
   "automation_team_notice",
+  "automation_failing",
+  "automation_needs_reconciliation",
+  "automation_approval_requested",
+  "automation_approval_expiring",
 ]);
 
 const GROUPS: [RegExp, string][] = [

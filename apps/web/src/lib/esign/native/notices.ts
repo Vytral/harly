@@ -13,6 +13,7 @@ import {
 import { encryptSecret } from "@/lib/crypto";
 
 import type { NativeNoticePayload } from "./notice-content";
+import { outboxSubjectColumns } from "@/lib/email/outbox-subject";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
@@ -63,13 +64,17 @@ export async function insertNativeNotice(
     payload: NativeNoticePayload & { token?: unknown };
   },
 ): Promise<string | null> {
+  const values = {
+    workspaceId: input.workspaceId,
+    kind: NATIVE_NOTICE_KIND,
+    payload: input.payload,
+    dedupeKey: `native-notice:${input.envelopeId}:${input.payload.event}:${input.recipientKey}`,
+  };
   const [row] = await executor
     .insert(emailOutbox)
     .values({
-      workspaceId: input.workspaceId,
-      kind: NATIVE_NOTICE_KIND,
-      payload: input.payload,
-      dedupeKey: `native-notice:${input.envelopeId}:${input.payload.event}:${input.recipientKey}`,
+      ...values,
+      ...(await outboxSubjectColumns(values, executor)),
       actorId: input.actorId ?? null,
     })
     .onConflictDoNothing()

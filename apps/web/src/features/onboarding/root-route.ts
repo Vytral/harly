@@ -22,7 +22,8 @@ export async function resolveSignedInRootRoute(): Promise<SignedInRootRoute | nu
   if (!session) return null;
 
   const [context, [row]] = await Promise.all([
-    getWorkspaceContextOrNull(),
+    // Routing only: the destination applies the security policy.
+    getWorkspaceContextOrNull({ enforcePolicy: false }),
     db
       .select({ onboardingCompletedAt: userTable.onboardingCompletedAt })
       .from(userTable)

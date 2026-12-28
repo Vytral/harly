@@ -29,7 +29,7 @@ function valueOrNull(value: unknown) {
  * offers were sent to for signature, and the ones they signed in to the portal
  * with to download their data.
  */
-async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
+export async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
   const [signers, downloads] = await Promise.all([
     db
       .select({ email: signatureRecipients.email })

@@ -16,6 +16,7 @@ import { dispatchWorkflowEvent } from "@/features/automations/dispatch";
 import { createLogger } from "@/lib/logger";
 import { deriveEventAggregate } from "@/server/events/aggregate";
 import { emitDomainEvent } from "@/server/events/emit";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("webhooks");
 
@@ -130,9 +131,9 @@ export async function emitWebhookEvent(
         // A paused endpoint keeps it queued.
         if (endpoint.pausedAt) continue;
         // Best-effort immediate delivery; the dispatcher is the safety net.
-        void dispatchDueWebhooks(1, [row.id]).catch((err) =>
+        keepAlive(dispatchDueWebhooks(1, [row.id]).catch((err) =>
           log.error(err, "deliverWebhook failed"),
-        );
+        ), "dispatchDueWebhooks");
       }
     }
   } catch (error) {
@@ -142,16 +143,16 @@ export async function emitWebhookEvent(
   if (!options.quiet) {
     // Chat webhooks remain best-effort. OAuth Slack is durably queued before the
     // event returns, and its dispatcher owns retries/dead-lettering.
-    void notifyChatEvent(workspaceId, event, data).catch((err) =>
+    keepAlive(notifyChatEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyChatEvent failed"),
-    );
-    void notifyTelegramEvent(workspaceId, event, data).catch((err) =>
+    ), "notifyChatEvent");
+    keepAlive(notifyTelegramEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyTelegramEvent failed"),
-    );
+    ), "notifyTelegramEvent");
     await notifySlackEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifySlackEvent failed"),
     );
-    void notifyInboxEvent(
+    keepAlive(notifyInboxEvent(
       workspaceId,
       event,
       data,
@@ -159,20 +160,20 @@ export async function emitWebhookEvent(
         (typeof data.actorId === "string" ? data.actorId : undefined),
       options.eventId ??
         (typeof data.eventId === "string" ? data.eventId : undefined),
-    ).catch((err) => log.error(err, "notifyInboxEvent failed"));
-    void notifyOutlookEvent(workspaceId, event, data).catch((err) =>
+    ).catch((err) => log.error(err, "notifyInboxEvent failed")), "notifyInboxEvent");
+    keepAlive(notifyOutlookEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyOutlookEvent failed"),
-    );
-    void notifyZoomEvent(workspaceId, event, data).catch((err) =>
+    ), "notifyOutlookEvent");
+    keepAlive(notifyZoomEvent(workspaceId, event, data).catch((err) =>
       log.error(err, "notifyZoomEvent failed"),
-    );
+    ), "notifyZoomEvent");
   }
 
   // Fire-and-forget: workflow automations. Finds enabled workflows whose
   // trigger matches this event and kicks off a best-effort run per match
   // (decision D3 — same pattern as the chat notify above). The run row is
   // persisted before execution, so a crash leaves it reclaimable by the cron.
-  void dispatchWorkflowEvent(workspaceId, event, data, {
+  keepAlive(dispatchWorkflowEvent(workspaceId, event, data, {
     sourceEventId:
       persistedEventId ??
       (typeof data.eventId === "string" ? data.eventId : undefined),
@@ -180,5 +181,5 @@ export async function emitWebhookEvent(
     database,
   }).catch((err) =>
     log.error(err, "dispatchWorkflowEvent failed"),
-  );
+  ), "dispatchWorkflowEvent");
 }

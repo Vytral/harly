@@ -107,6 +107,8 @@ export const DOWNGRADE_NOTICES = {
   importsCancelled: (v) =>
     `${v.count} unfinished ${plural(v.count, "import is", "imports are")} cancelled. After upgrading again, run ${plural(v.count, "it", "them")} again: nothing is added twice.`,
   receivedEmail: () => "0.6 cannot turn off the application confirmation email: new applicants will receive it again.",
+  teamNotice: (v) =>
+    `0.6 ignores the team rules of ${v.count} pipeline ${plural(v.count, "stage", "stages")}: nobody is told because of them. The rules are kept.`,
   teamSender: () => "0.6 sends candidate email under the member's name, not the team name.",
   preferences: () => "0.6 ignores personal notification preferences: team members may receive email they had turned off.",
   bookingLinks: (v) => `${v.count} open booking ${plural(v.count, "link", "links")} will not work until you upgrade again.`,
@@ -445,6 +447,26 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     });
   }
 
+  // 2b. A held rejection whose previous step was archived since: 0.7 shows the
+  // candidate the step they were moved to, 0.6 only reads the history and would
+  // show none.
+  const moved = await tx`
+    select h.id, s.id as stage_id
+    from activity_events a
+    join applications app on app.id = a.entity_id and app.status = 'rejected'
+    join application_stage_history h on h.workspace_id = a.workspace_id and h.id::text = a.metadata->>'emailEventId'
+    join job_stages s on s.workspace_id = a.workspace_id and s.id::text = a.metadata->>'candidateStageId'
+    left join email_outbox o on o.workspace_id = a.workspace_id and o.dedupe_key = 'pipeline:' || (a.metadata->>'emailEventId')
+    where a.entity_type = 'application' and a.type = 'application.rejected'
+      and h.from_stage_id is distinct from s.id
+      and o.status is distinct from 'sent'
+      and (o.status = 'cancelled' or (a.metadata->>'candidateNoticeAt')::timestamptz > now())`;
+  for (const history of moved) {
+    await change(tx, out, "held_steps_kept", "application_stage_history", "id", history.id, {
+      from_stage_id: history.stage_id,
+    });
+  }
+
   // 3. Queued email 0.6 would mark failed and never send.
   await hold(tx, out, "emails_held", "email_outbox", rowsOf(await tx`
     select to_jsonb(t) as row from email_outbox t
@@ -539,15 +561,22 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
     where data is not null or candidate_email is not null returning id`;
   for (let i = 0; i < staged.length; i += 1) count(out, "import_staged_data_erased");
 
+  // 10. 0.6 anonymises without knowing this column, so the skills and employers
+  //     it copies would stay. Derived: this release writes it again.
+  const searchable = await tx`update candidates set search_text = null where search_text is not null returning id`;
+  count(out, "search_text_erased", searchable.length);
+
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select
     (select count(*) from workspace_settings where application_received_email = false)::int as received_off,
+    (select count(*) from job_stages where team_notice is not null)::int as team_notice,
     (select count(*) from workspace_settings where candidate_sender_mode = 'workspace')::int as team_sender,
     (select count(*) from notification_preferences)::int as preferences,
     (select count(*) from interview_invitations where status = 'open')::int as invitations,
     (select count(*) from candidate_links where used_at is null and revoked_at is null and expires_at > now())::int as links,
     (select count(*) from bulk_operations where status in ('queued', 'running'))::int as bulk`;
   if (gaps!.received_off > 0) notice(out, "receivedEmail");
+  if (gaps!.team_notice > 0) notice(out, "teamNotice", { count: gaps!.team_notice });
   if (gaps!.team_sender > 0) notice(out, "teamSender");
   if (gaps!.preferences > 0) notice(out, "preferences");
   if (gaps!.invitations > 0) notice(out, "bookingLinks", { count: gaps!.invitations });

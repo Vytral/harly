@@ -74,6 +74,7 @@ import { consumeDemoAiDailyBudget, enforceDemoChatIpLimits } from "@/lib/ai/demo
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { isDemoMode } from "@harly/config";
 import { withoutReplayedReasoning } from "@/lib/ai/replay-history";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("ai-chat");
 
@@ -160,6 +161,22 @@ const chatRequestSchema = z.object({
     })
     .optional(),
 });
+
+/** The panel attaches nothing, and a file given by address would have to be fetched. */
+function pointsToFile(message: unknown): boolean {
+  const parts = (message as { parts?: unknown } | null)?.parts;
+  return (
+    Array.isArray(parts) &&
+    parts.some((part: { type?: unknown; url?: unknown } | null) => {
+      // The exact types: a tool may well be called "candidateProfile".
+      if (part?.type === "file" || part?.type === "reasoning-file") {
+        return typeof part.url !== "string" || !/^data:/i.test(part.url);
+      }
+      // A steering message holds parts of its own.
+      return pointsToFile(part);
+    })
+  );
+}
 
 type HarlyChatMessage = UIMessage<
   unknown,
@@ -368,6 +385,9 @@ export async function POST(req: Request) {
         { error: "At least one chat message is required." },
         { status: 400 },
       );
+    }
+    if (body.messages.some(pointsToFile)) {
+      return Response.json({ error: "Invalid request body." }, { status: 400 });
     }
     const sanitized = dropDanglingToolParts(body.messages);
     // Slide the window instead of dying with 413: a long automation
@@ -740,7 +760,7 @@ export async function POST(req: Request) {
 
   // Aggregate all tool-loop steps, not merely the final model call. Attach
   // without blocking streaming and tolerate cancellation/errors.
-  void Promise.resolve(result.usage)
+  keepAlive(Promise.resolve(result.usage)
     .then((usage) => {
       tokenLogger?.info(
         {
@@ -753,7 +773,7 @@ export async function POST(req: Request) {
         "ai prompt usage",
       );
     })
-    .catch(() => {});
+    .catch(() => {}), "result.usage");
 
   const uiStream = toUIMessageStream({
     stream: result.stream,
@@ -797,9 +817,9 @@ export async function POST(req: Request) {
   return createUIMessageStreamResponse({
     stream: uiStream,
     consumeSseStream: ({ stream }) => {
-      void consumeSseStream(stream).catch((error) => {
+      keepAlive(consumeSseStream(stream).catch((error) => {
         log.error({ err: error }, "Failed to consume Harly AI SSE stream");
-      });
+      }), "consumeSseStream");
     },
   });
 }

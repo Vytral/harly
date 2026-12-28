@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Não foi possível ler o feed de agenda",
       "update": "Novidade",
       "automation_team_notice": "Recado de uma automação",
+      "automation_failing": "Uma automação continua falhando",
+      "automation_needs_reconciliation": "Uma execução de automação precisa ser conferida",
+      "automation_approval_requested": "Uma automação está esperando sua aprovação",
+      "automation_approval_expiring": "Uma aprovação de automação vence em breve",
       "integration_needs_reconnect": "Uma integração precisa de atenção",
       "candidate_request": "Perguntou sobre a proposta"
     }
@@ -429,5 +433,28 @@
     "note": "{name} informou que nenhum dos horários oferecidos para {job} funciona. A observação está no convite.",
     "noSlots": "Não há mais horários para oferecer a {name} para {job}. Amplie o período ou adicione entrevistadores.",
     "action": "Abrir no Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Confirme seus alertas de vagas de {company}",
+      "heading": "Confirme seus alertas de vagas",
+      "body": "Alguém pediu que este endereço receba um e-mail quando {company} tiver vagas novas. Confirme em até 48 horas.",
+      "button": "Confirmar",
+      "note": "Se não foi você, ignore este e-mail. Nada mais será enviado."
+    },
+    "manage": {
+      "subject": "Seus alertas de vagas de {company}",
+      "heading": "Você já recebe alertas de vagas",
+      "body": "Este endereço já está inscrito nas vagas novas de {company}. Você pode alterar o que recebe ou cancelar.",
+      "button": "Alterar preferências",
+      "note": "Se você não pediu este e-mail, nada muda."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# vaga nova} other {# vagas novas}} na {company}",
+      "heading": "Vagas novas",
+      "body": "Estas abriram na {company} desde o seu último alerta.",
+      "manage": "Alterar preferências ou cancelar",
+      "more": "{count, plural, one {E mais # vaga nova} other {E mais # vagas novas}}"
+    }
   }
 }

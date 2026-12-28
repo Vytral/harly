@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import {
   activityEvents,
+  candidates,
   db,
   emailOutbox,
   interviews,
@@ -173,6 +174,47 @@ describe.skipIf(!runPipelineIntegration).each(["google", "outlook"] as const)(
       fake.state.failLookups = false;
       await retryInterviewSyncForWorkspace({ workspaceId: fx.workspaceId, syncId: row!.id });
       expect(fake.outlook.size).toBe(0);
+    });
+
+    const guestsSent = () =>
+      fake.requests
+        .filter((r) => r.method !== "GET" && /\/events/.test(r.path) && r.method !== "DELETE")
+        .flatMap((r) => (r.body as { attendees?: unknown[] }).attendees ?? []);
+
+    it("never adds a candidate Cal.com invited, at first, on a retry or on a change", async () => {
+      const { applicationId, candidateId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
+      const candidate = (await db.select().from(candidates).where(eq(candidates.id, candidateId)))[0]!;
+      const at = new Date(soon().getTime() + 96 * HOUR);
+      fake.state.fail = { status: 503 };
+      const { interview } = await createInterview(
+        { workspaceId: fx.workspaceId, actorUserId: null, via: "cal.com" },
+        { applicationId, candidateId, interviewerId: ana, type: "technical", mode: "video", scheduledAt: at, durationMins: 60, location: "https://cal.example.test/room" },
+        { source: "cal.com", calBookingUid: `uid-${provider}`, externalBooking: true, notifyCandidate: false },
+      );
+      fake.state.fail = null;
+      await db.delete(rateLimitBuckets).where(like(rateLimitBuckets.key, "calendar-backoff:%"));
+      fake.requests.length = 0;
+      const [row] = await syncs(interview.id);
+      await retryInterviewSyncForWorkspace({ workspaceId: fx.workspaceId, syncId: row!.id });
+      await updateInterview({ workspaceId: fx.workspaceId, actorUserId: fx.userId, via: "dashboard" }, interview.id, {
+        scheduledAt: new Date(at.getTime() + HOUR),
+      });
+      expect(guestsSent().length).toBeGreaterThanOrEqual(2);
+      expect(JSON.stringify(guestsSent())).not.toContain(candidate.email);
+    });
+
+    it("clears the guests of an event that is left with none", async () => {
+      const { applicationId, candidateId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
+      const at = new Date(soon().getTime() + 120 * HOUR);
+      const interview = await schedule(at, applicationId, candidateId);
+      await db.update(candidates).set({ email: "" }).where(eq(candidates.id, candidateId));
+      await updateInterview({ workspaceId: fx.workspaceId, actorUserId: fx.userId, via: "dashboard" }, interview.id, {
+        interviewerId: null,
+        panelIds: [],
+        scheduledAt: new Date(at.getTime() + HOUR),
+      });
+      const [event] = [...events.values()].slice(-1);
+      expect((event!.body as { attendees: unknown[] }).attendees).toEqual([]);
     });
 
     it("keeps the event, as it is, while the candidate has not been told of a rejection", async () => {

@@ -105,7 +105,10 @@
       "markRead": "Marcar como lida",
       "deleteNotification": "Excluir notificação",
       "delete": "Excluir",
-      "seeAll": "Ver todas"
+      "seeAll": "Ver todas",
+      "loading": "Carregando notificações",
+      "loadFailed": "Não foi possível carregar as notificações.",
+      "retry": "Tentar novamente"
     },
     "settingsNav": {
       "organization": "Organização",
@@ -208,7 +211,53 @@
       "navigateAction": "navegar",
       "select": "selecionar",
       "close": "fechar",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "loadFailed": "Não foi possível abrir a busca. Recarregue a página e tente de novo.",
+      "views": "Ir para a visualização",
+      "back": "Voltar",
+      "actionsFor": "Ações para {name}",
+      "actionsAnnouncement": "{count, plural, one {# ação} other {# ações}} para {name}",
+      "actionUnavailable": "Essa ação não está disponível para {name} agora.",
+      "linkCopied": "Link copiado",
+      "linkNotCopied": "Não foi possível copiar o link.",
+      "poolTitle": "Adicionar {name} ao banco de talentos?",
+      "poolDescription": "A pessoa aparece no banco para toda a equipe. Nenhuma mensagem é enviada a ela.",
+      "poolAdded": "{name} está no banco de talentos",
+      "matchedIn": "Encontrado em: {fields}",
+      "fields": {
+        "email": "e-mail",
+        "phone": "telefone",
+        "headline": "título",
+        "location": "localização",
+        "tag": "uma etiqueta",
+        "note": "uma nota",
+        "profile": "habilidades ou experiência"
+      },
+      "status": {
+        "active": "Ativa",
+        "hired": "Contratado",
+        "rejected": "Rejeitado",
+        "withdrawn": "Desistiu"
+      },
+      "surfaces": {
+        "candidates": "Candidatos",
+        "pipeline": "Pipeline",
+        "tasks": "Tarefas",
+        "pool": "Banco de talentos"
+      },
+      "resultActions": {
+        "open": "Abrir",
+        "copyLink": "Copiar link",
+        "email": "Escrever um e-mail",
+        "note": "Adicionar nota",
+        "schedule": "Agendar entrevista",
+        "followUp": "Definir acompanhamento",
+        "move": "Mover de etapa",
+        "owner": "Atribuir responsável",
+        "addToPool": "Adicionar ao banco de talentos",
+        "assignJob": "Atribuir a uma vaga"
+      },
+      "profileHint": "Candidatos também são encontrados por etiquetas, notas, habilidades e empregadores anteriores."
     },
     "shortcuts": {
       "title": "Atalhos de teclado",
@@ -882,6 +931,14 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
+          },
+          "jobAlerts": {
+            "title": "Alertas de vagas",
+            "keywords": "inscritos, e-mail de vagas novas, página de carreiras, boletim"
+          },
+          "accommodationContact": {
+            "title": "Contato para adaptações",
+            "keywords": "adaptação, ajuste, acessibilidade, deficiência, contato"
           }
         },
         "portal": {
@@ -1291,6 +1348,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Verificação em duas etapas",
+    "codeHelp": "Digite o código de 6 dígitos do seu aplicativo autenticador.",
+    "backupCodeHelp": "Digite um dos códigos de backup que você salvou. Cada um funciona uma única vez.",
+    "codeLabel": "Código",
+    "backupCodeLabel": "Código de backup",
+    "useBackupCode": "Usar um código de backup",
+    "useAuthenticator": "Usar o aplicativo autenticador",
+    "backToSignIn": "Voltar ao login",
+    "codeRejected": "Esse código está incorreto ou expirou. Tente o atual.",
+    "codeStartAgain": "Para sua segurança, digite sua senha novamente.",
+    "codeThrottled": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+    "codeFailed": "Não foi possível verificar o código. Tente novamente.",
     "invalidCredentials": "E-mail ou senha incorretos.",
     "magicEmailRequired": "Informe seu e-mail antes de solicitar um link de acesso.",
     "magicSendFailed": "Não foi possível enviar o link de acesso. Confira o e-mail e tente novamente.",
@@ -1458,7 +1527,9 @@
       "rescheduleSend": "Enviar pedido",
       "cancel": "Cancelar",
       "actionFailed": "Algo deu errado. Tente novamente.",
-      "messageHeading": "Um recado da equipe"
+      "messageHeading": "Um recado da equipe",
+      "prepare": "Preparar",
+      "prepareLabel": "Preparar {title}"
     },
     "profileCompletion": {
       "complete": "Seu perfil está completo.",
@@ -1585,6 +1656,26 @@
       "answerLabel": "Da equipe",
       "expiredAskBody": "O prazo terminou. Você pode pedir um novo à equipe.",
       "sendFailed": "Não foi possível enviar. Tente novamente."
+    },
+    "interviewPrep": {
+      "back": "Voltar para sua candidatura",
+      "companyFallback": "a empresa",
+      "date": "Data e hora",
+      "duration": "Duração",
+      "format": "Formato",
+      "where": "Local",
+      "people": "Com",
+      "zone": "Os horários aparecem no seu fuso horário: {zone}",
+      "noLink": "O link da reunião ainda não está disponível.",
+      "moved": "Esta entrevista foi remarcada. Estes são a nova data e o novo horário.",
+      "whatToExpect": "O que esperar",
+      "states": {
+        "in_progress": "Esta entrevista está acontecendo agora.",
+        "past": "Esta entrevista já passou.",
+        "completed": "Esta entrevista foi concluída.",
+        "canceled": "Esta entrevista foi cancelada.",
+        "no_show": "Esta entrevista foi marcada como não realizada."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3089,7 +3180,8 @@
       "download": "Baixar",
       "resumePreviewFor": "Prévia do currículo de {name}",
       "viewHistory": "Ver histórico",
-      "portalAccessLink": "Link de acesso ao portal"
+      "portalAccessLink": "Link de acesso ao portal",
+      "addNote": "Adicionar nota"
     },
     "editInterview": {
       "title": "Editar entrevista",
@@ -3835,12 +3927,45 @@
         "closedTitle": "Esta vaga não aceita mais candidaturas",
         "closedBody": "Seu rascunho para {job} na {company} nunca foi enviado. Ele será apagado em {date}.",
         "closedSubmit": "Apagar o rascunho agora"
+      },
+      "jobAlert": {
+        "validTitle": "Confirme seus alertas de vagas",
+        "validBody": "Receba um e-mail semanal quando {company} tiver vagas novas.",
+        "validNote": "Se você não pediu isso, feche a página. Nada será enviado.",
+        "submit": "Confirmar",
+        "usedTitle": "Já confirmado",
+        "usedBody": "Seus alertas de vagas de {company} estão ativos.",
+        "manage": "Alterar preferências",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Inscreva-se de novo na página de carreiras para receber outro.",
+        "openBoard": "Ver vagas abertas"
       }
     },
     "notifications": {
       "title": "Notificações",
       "settings": "Escolha o que chega até você",
       "loading": "Carregando notificações"
+    },
+    "jobAlerts": {
+      "title": "Seus alertas de vagas",
+      "intro": "{company} envia e-mail para {email} no máximo uma vez por semana quando há vagas novas.",
+      "pending": "{email} ainda não foi confirmado. Use o botão no e-mail de {company}.",
+      "confirmed": "Inscrição confirmada.",
+      "saved": "Preferências salvas.",
+      "chooseHint": "Não marque nada para saber de todas as vagas novas.",
+      "departments": "Departamentos",
+      "locations": "Locais",
+      "save": "Salvar preferências",
+      "unsubscribeHint": "Ao cancelar, os alertas param na hora e seu endereço é excluído deles.",
+      "unsubscribe": "Cancelar inscrição",
+      "openBoard": "Ver vagas abertas",
+      "goneTitle": "Inscrição cancelada",
+      "goneBody": "Nenhum outro alerta de vaga será enviado para este endereço.",
+      "invalidTitle": "Este link não está ativo",
+      "invalidBody": "Não há nenhum alerta ligado a ele. Você pode se inscrever de novo na página de carreiras."
+    },
+    "portalInterviewPrep": {
+      "title": "Preparação para a entrevista"
     }
   },
   "ui": {
@@ -4641,12 +4766,9 @@
         "title": "Automações",
         "countSummary": "{count, plural, one {# automação} other {# automações}} · quando algo acontece, a Harly pode enviar um e-mail, marcar, criar uma tarefa ou mover um candidato.",
         "startFromScratch": "Começar do zero",
-        "templates": "Modelos",
-        "createdToast": "Automação “{name}” criada.",
         "toggleError": "Não foi possível alterar a automação.",
         "deleteError": "Não foi possível excluir.",
         "deletedToast": "Automação excluída.",
-        "templateError": "Não foi possível criar a partir do modelo.",
         "deleteTitle": "Excluir esta automação?",
         "deleteDescription": "“{name}” vai parar de ser executada e será removida. Essa ação não pode ser desfeita.",
         "cannotBeUndone": "Essa ação não pode ser desfeita.",
@@ -4664,16 +4786,36 @@
         "workflowMeta": "{trigger} · {count, plural, one {# ação} other {# ações}} · <edited>editada</edited>",
         "emptyTitle": "Automatize o trabalho repetitivo da contratação",
         "emptyBody": "Crie uma regra simples: <b>quando</b> um candidato se candidata ou muda de etapa, <b>se</b> ele corresponder a um filtro, <b>então</b> envie um e-mail, crie uma tarefa ou marque o perfil.",
-        "chooseTemplate": "Escolha um modelo",
-        "chooseTemplateHint": "Comece com uma automação pronta e ajuste cada detalhe.",
         "buildOwnHint": "Crie sua própria automação no editor.",
-        "pickTemplateHint": "Escolha uma para começar. Você pode alterar cada detalhe no editor.",
         "starterRecipes": "Automações iniciais",
-        "close": "Fechar",
-        "recipeCount": "{count, plural, one {# automação} other {# automações}}",
-        "noRecipesTitle": "Nenhuma automação ainda",
-        "browseTemplates": "Ver modelos",
-        "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir."
+        "deadCondition": "Tem uma condição que não pode funcionar como está. Abra para corrigir.",
+        "newAutomation": "Nova automação",
+        "chooseRecipe": "Começar por uma receita",
+        "chooseRecipeHint": "Responda algumas perguntas e receba um rascunho que funciona."
+      },
+      "RunAs": {
+        "gone": "A pessoa como quem ela é executada saiu ou está suspensa. As execuções vão falhar.",
+        "cannot": "A pessoa como quem ela é executada já não pode fazer algumas etapas. Essas execuções vão falhar.",
+        "runsAs": "Executada como {name}",
+        "runsAsFormer": "Executada como um ex-membro",
+        "change": "Alterar",
+        "title": "Como quem “{name}” é executada",
+        "description": "As etapas têm as permissões e o alcance de função dessa pessoa. Execuções já iniciadas mantêm a anterior.",
+        "member": "Membro",
+        "choose": "Escolha um membro",
+        "cancel": "Cancelar",
+        "confirm": "Alterar",
+        "changed": "Agora ela é executada como a pessoa escolhida.",
+        "failed": "Não foi possível alterar."
+      },
+      "AdvancedLimits": {
+        "title": "Avançado: limites",
+        "maxRunsPerMinute": "Execuções por minuto",
+        "maxExternalActionsPerMinute": "Mensagens e chamadas a outros serviços por minuto",
+        "circuitBreakerThreshold": "Falhas seguidas antes de pausar novas execuções",
+        "circuitBreakerCooldownSeconds": "Segundos que ela então espera",
+        "ceiling": "O workspace permite até {value}.",
+        "loosening": "Afrouxar um limite volta a automação para rascunho até ser aprovada e publicada de novo."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Precisa da sua aprovação",
@@ -4691,7 +4833,9 @@
         "approve": "Aprovar",
         "approvalRecorded": "Aprovação registrada.",
         "workflowRejected": "Automação rejeitada.",
-        "resolveError": "Não foi possível concluir esta aprovação."
+        "resolveError": "Não foi possível concluir esta aprovação.",
+        "pageTitle": "Aprovações",
+        "nothingWaiting": "Nada está esperando sua aprovação."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Adicione um motivo curto para que a equipe saiba o que aconteceu.",
@@ -4985,10 +5129,7 @@
         "triggerLabel": "Gatilho:",
         "triggerWithFilters": "{label} (com os filtros configurados)",
         "simulationLabel": "Simulação:",
-        "simulationDescription": "Percorre cada passo com dados de candidato de exemplo, sem alterar registros reais. Nenhum e-mail, webhook, tarefa, reunião, documento ou candidato é alterado.",
-        "testingCandidate": "Testando candidato:",
-        "sampleCandidate": "Candidato de exemplo:",
-        "syntheticSample": "Usamos dados de exemplo sintéticos porque o espaço de trabalho não tem candidatos reais.",
+        "simulationDescription": "Mostra o que cada etapa faria e por quê. Nenhum e-mail, webhook, tarefa, reunião, documento ou candidato é alterado.",
         "testCandidate": "Candidato de teste",
         "mostRecentlyUpdated": "Atualizado mais recentemente",
         "scenario": "Cenário",
@@ -5011,25 +5152,11 @@
         "payloadHelp": "Informe um objeto JSON de até 32 KB. O servidor verifica o schema novamente.",
         "viewSchema": "Ver schema do conteúdo do endpoint",
         "outdated": "Os passos do fluxo mudaram depois desta simulação. Execute a simulação novamente para testar as últimas alterações.",
-        "resultsTitle": "Resultados da simulação",
-        "stepsEvaluated": "{count, plural, one {# passo avaliado} other {# passos avaliados}}",
         "errorTitle": "A simulação encontrou um erro",
-        "finished": "Simulação concluída: {terminal}.",
-        "triggerNotMatched": "O evento de exemplo não passou pelo filtro do gatilho.",
-        "completedDescription": "Todos os passos avaliados foram concluídos sem alterar registros reais nem enviar mensagens reais.",
-        "notMatchedDescription": "Os atributos do candidato simulado não correspondem às condições definidas neste gatilho.",
-        "stepStatus": {
-          "simulated": "Simulado",
-          "failed": "Falhou",
-          "uncertain": "Incerto",
-          "skipped": "Ignorado",
-          "needsFixture": "Precisa de dados simulados"
-        },
-        "virtualTime": "Tempo virtual · {time}",
         "advancedSettings": "Configurações avançadas da simulação",
         "advancedSettingsBadge": "Tempo virtual e dados simulados dos passos",
         "virtualStart": "Início virtual",
-        "virtualStartHelp": "Define o relógio usado para tornar previsíveis, no simulador, as esperas com atraso e as esperas em horário local.",
+        "virtualStartHelp": "Deixe vazio para começar no horário do evento ou agora.",
         "stepOutcomes": "Resultados dos passos",
         "stepOutcomesDescription": "Escolha como cada passo simulado responde neste teste. Nenhum e-mail ou mensagem real é enviado.",
         "resetFixtures": "Redefinir dados simulados",
@@ -5053,7 +5180,6 @@
         "providerReferencePlaceholder": "ex.: slack:message:demo-123",
         "evaluatedPayload": "Conteúdo do evento avaliado",
         "dismiss": "Dispensar",
-        "runFailed": "Não foi possível executar o teste.",
         "invalidStart": "Escolha uma data e hora de início virtual válidas.",
         "previewFailed": "Não foi possível visualizar o conteúdo.",
         "resultPayloadInvalid": "O conteúdo do resultado de “{label}” precisa ser um JSON válido.",
@@ -5062,17 +5188,7 @@
         "documentPackage": "Pacote de documentos",
         "eventWait": "Espera por evento",
         "approval": "Aprovação",
-        "wait": "Espera",
-        "terminal": {
-          "succeeded": "sucesso",
-          "completedWithWarnings": "concluída com avisos",
-          "stopped": "interrompida",
-          "failed": "falha",
-          "uncertain": "incerta",
-          "cancelled": "cancelada",
-          "needsFixture": "precisa de resposta simulada",
-          "invalid": "inválida"
-        }
+        "wait": "Espera"
       },
       "triggerPanel": {
         "close": "Fechar",
@@ -5196,7 +5312,8 @@
         "tabs": {
           "editor": "Editor",
           "test": "Teste",
-          "runs": "Execuções"
+          "runs": "Execuções",
+          "versions": "Versões"
         },
         "askHarlyAi": "Pergunte ao Harly AI",
         "closeHarlyAi": "Fechar Harly AI",
@@ -5225,29 +5342,16 @@
           "failed": "Falharam",
           "inProgress": "Em andamento"
         },
-        "versionHistory": {
-          "title": "Histórico de versões",
-          "description": "Definições imutáveis usadas para auditoria e reversão.",
-          "currentVersion": "Versão atual v{version}",
-          "versionLabel": "v{version} · {event}",
-          "published": "Publicada",
-          "draft": "Rascunho",
-          "summary": "{actions, plural, one {# ação} other {# ações}} · {conditions, plural, one {# condição} other {# condições}} · criada em {created}",
-          "differs": "Diferente do rascunho atual",
-          "matches": "Igual ao rascunho atual",
-          "rollBack": "Reverter para a v{version}",
-          "restored": "Versão {version} restaurada.",
-          "couldNotRollBack": "Não foi possível reverter."
-        },
         "runsView": {
           "runHistory": "Histórico de execuções",
           "runHistoryDescription": "O que disparou, qual ação foi executada e se deu certo. Tente de novo ou cancele a partir de uma linha."
         },
         "testView": {
           "title": "Simular execução do fluxo",
-          "description": "Execute este caminho do fluxo com dados de candidato de exemplo. Nenhuma mensagem ou e-mail é enviado e nenhum dado real do candidato é alterado."
+          "description": "Veja o que cada etapa faria e por quê, com um evento passado, um candidato ou dados de exemplo. Nada é enviado nem alterado."
         },
-        "aiSurfaceFallback": "Construtor de automações"
+        "aiSurfaceFallback": "Construtor de automações",
+        "whyNot": "Por que não rodou?"
       },
       "WorkflowEdge": {
         "insertStepTitle": "Inserir passo",
@@ -5626,7 +5730,8 @@
           "filteredEmptyDescription": "Tente um período maior ou outra automação.",
           "clearFilters": "Limpar filtros",
           "loadMore": "Carregar mais",
-          "loading": "Carregando…"
+          "loading": "Carregando…",
+          "whyNot": "Por que uma automação não rodou?"
         },
         "health": {
           "lastRun": "Última execução",
@@ -5769,6 +5874,559 @@
         "bulkLimit": "Escolha entre 1 e {count} execuções.",
         "bulkItemFailed": "Não foi possível repetir esta execução.",
         "requestFailed": "Algo deu errado. Tente novamente."
+      },
+      "explain": {
+        "setup": {
+          "definition": "Qual versão testar",
+          "draft": "Rascunho na tela",
+          "published": "Versão publicada",
+          "subject": "Com o que testar",
+          "event": "Evento passado",
+          "candidate": "Um candidato",
+          "sample": "Dados de exemplo",
+          "sampleHint": "Uma pessoa, uma vaga e uma candidatura inventadas. Nenhum registro do seu workspace é lido."
+        },
+        "events": {
+          "legend": "Escolha um evento",
+          "empty": "Nenhum evento deste tipo que você possa abrir.",
+          "more": "Mostrar eventos anteriores",
+          "kept": "Os eventos são guardados por sete dias. Nos gatilhos por tempo, são listadas as execuções passadas.",
+          "loading": "Carregando eventos",
+          "noRecord": "Evento sem candidato",
+          "choose": "Escolha um evento primeiro."
+        },
+        "result": {
+          "title": "Resultado do teste",
+          "testedPublished": "Versão publicada {version} testada.",
+          "testedDraftDiffers": "Rascunho na tela testado. Ele difere da versão publicada.",
+          "testedDraftSame": "Rascunho na tela testado. Ele é igual à versão publicada.",
+          "testedDraft": "Rascunho na tela testado. Nada foi publicado ainda.",
+          "firstEngine": "Ela foi criada com o primeiro motor de automações.",
+          "withEvent": "Com o evento de {at}: {name}.",
+          "withCandidate": "Com o registro atual de {name}.",
+          "withSample": "Com dados de exemplo.",
+          "withWebhook": "Com o corpo do webhook que você colou.",
+          "nothingDone": "Nada foi enviado, salvo ou descontado, e nenhuma IA foi chamada. Os valores vêm dos seus registros como estão agora.",
+          "noticesTitle": "Antes de confiar no resultado",
+          "invalid": "Esta versão não pode ser executada",
+          "filterMatched": "O filtro do gatilho é atendido.",
+          "filterNotMatched": "O filtro do gatilho não é atendido, então nenhuma execução começaria.",
+          "filter": "Filtro do gatilho",
+          "conditions": "Condições",
+          "until": "Continuaria em {at}.",
+          "recipients": "Pessoas: {names}",
+          "to": "Para: {to}"
+        },
+        "status": {
+          "run": "Seria executado",
+          "skip": "Seria ignorado",
+          "fail": "Falharia",
+          "wait": "Aguardaria",
+          "stop": "Pararia aqui",
+          "matched": "Atendido",
+          "not_matched": "Não atendido",
+          "not_reached": "Não alcançado",
+          "hidden": "Oculto",
+          "needs_fixture": "Sem resultado simulado"
+        },
+        "nodeTypes": {
+          "trigger": "Gatilho",
+          "condition": "Condição",
+          "action": "Ação",
+          "delay": "Espera",
+          "approval": "Aprovação",
+          "wait": "Aguardar um evento",
+          "end": "Fim"
+        },
+        "terminal": {
+          "succeeded": "Terminaria com sucesso.",
+          "completed_with_warnings": "Terminaria com avisos.",
+          "stopped": "Pararia antes do fim.",
+          "failed": "Falharia.",
+          "uncertain": "Uma etapa terminaria sem um resultado claro.",
+          "cancelled": "Seria cancelada.",
+          "needs_fixture": "O teste parou em uma etapa sem resultado simulado.",
+          "invalid": "Não foi possível executar o teste.",
+          "not_started": "Nenhuma execução começaria."
+        },
+        "results": {
+          "yes": "Sim",
+          "no": "Não",
+          "unknown": "Indeterminado",
+          "hidden": "Oculto"
+        },
+        "found": {
+          "label": "Valor encontrado: {value}",
+          "empty": "vazio",
+          "missing_field": "este campo não existe",
+          "no_record": "a execução não tem esse registro",
+          "hidden": "oculto até você enviar sua avaliação",
+          "simulated": "{value} (definido por uma etapa anterior do teste)"
+        },
+        "groups": {
+          "and": "Todas estas",
+          "or": "Qualquer uma destas",
+          "not": "Não isto"
+        },
+        "filterKeys": {
+          "jobId": "Vaga",
+          "toStageId": "Nova etapa",
+          "toStageName": "Nome da nova etapa",
+          "toStageKind": "Tipo da nova etapa",
+          "stageId": "Etapa",
+          "stageName": "Nome da etapa",
+          "stageKind": "Tipo de etapa",
+          "fromStageId": "Etapa anterior",
+          "tagLabel": "Etiqueta",
+          "source": "Origem",
+          "endpointId": "Endpoint do webhook"
+        },
+        "reasons": {
+          "no_application": "O evento não tem candidatura para esta etapa.",
+          "no_candidate": "O evento não tem candidato para esta etapa.",
+          "recipient_not_allowed": "O endereço não é do candidato nem de um membro da equipe.",
+          "no_address": "Não há endereço de e-mail para escrever.",
+          "email_no_address": "Sem e-mail: não há endereço.",
+          "email_policy_never": "Sem e-mail: a regra manda nunca escrever sobre esta etapa.",
+          "email_stage_off": "Sem e-mail: os avisos estão desativados nesta etapa.",
+          "email_not_forward": "Sem e-mail: o movimento não avança.",
+          "email_offer_not_sent": "Sem e-mail: nenhuma proposta foi enviada ainda.",
+          "email_needs_choice": "Sem e-mail: uma pessoa precisa decidir enviar.",
+          "email_caller_skipped": "Sem e-mail: a etapa está configurada para não enviar.",
+          "email_suppressed": "Sem e-mail: o endereço está na lista de supressão.",
+          "email_rejection_not_told": "Sem e-mail: o candidato não deve saber de uma rejeição cujo e-mail foi cancelado.",
+          "email_not_applicable": "Nenhum e-mail se aplica a esta mudança.",
+          "email_held": "O e-mail fica retido até o aviso de rejeição sair.",
+          "stage_email_sent": "O candidato receberia um e-mail.",
+          "chat_not_connected": "Nenhuma integração de chat está conectada.",
+          "chat_would_post": "A mensagem seria publicada no canal do workspace.",
+          "tag_already_there": "O candidato já tem esta etiqueta.",
+          "tag_not_there": "O candidato não tem esta etiqueta.",
+          "stage_not_found": "A etapa de destino não existe nesta vaga.",
+          "stage_ambiguous": "O nome corresponde a mais de uma etapa desta vaga.",
+          "already_in_stage": "A candidatura já está nessa etapa.",
+          "moves_to": "A candidatura passaria para {stage}.",
+          "already_in_status": "A candidatura já tem esse status.",
+          "creator_permission": "A pessoa em nome de quem a automação roda não tem permissão para esta etapa.",
+          "creator_scope": "O papel dessa pessoa não alcança este registro.",
+          "already_owned": "A candidatura já tem responsável.",
+          "no_eligible_member": "Nenhuma pessoa elegível.",
+          "next_in_rotation": "A próxima no rodízio.",
+          "one_of_eligible": "Uma destas pessoas seria escolhida na execução.",
+          "candidate_gone": "O candidato foi excluído ou anonimizado.",
+          "candidate_merged": "O candidato foi mesclado com outro perfil.",
+          "no_recipient": "Não há ninguém para avisar.",
+          "withheld_private": "{count, plural, one {# pessoa não receberia: o texto cita critérios privados ou condições de proposta.} other {# pessoas não receberiam: o texto cita critérios privados ou condições de proposta.}}",
+          "no_access": "Nenhuma delas pode abrir este registro.",
+          "some_without_access": "{count, plural, one {# pessoa ficaria de fora: sem acesso a este registro.} other {# pessoas ficariam de fora: sem acesso a este registro.}}",
+          "recipient_not_member": "O destinatário não é membro deste workspace.",
+          "recipient_no_access": "O destinatário não pode abrir este candidato.",
+          "application_closed": "A candidatura ou a vaga está encerrada.",
+          "interview_panel": "O painel da última entrevista seria consultado.",
+          "template_missing": "O modelo não existe mais.",
+          "email_incomplete": "O e-mail não tem assunto ou corpo.",
+          "cal_not_configured": "O Cal.com não tem um link de agendamento utilizável.",
+          "secret_missing": "Segredos ausentes: {names}.",
+          "secrets_hidden": "Os segredos ({names}) nunca são lidos em um teste.",
+          "interview_type_gone": "O tipo de entrevista não existe mais.",
+          "already_invited": "Já existe um convite aberto.",
+          "candidate_is_told": "O candidato perceberia esta etapa.",
+          "no_interview": "Não há entrevista para esta etapa.",
+          "interview_canceled": "A entrevista já foi cancelada ou não existe.",
+          "document_missing": "O documento não existe mais.",
+          "no_offer": "Não há proposta para esta etapa.",
+          "offer_already_sent": "A proposta já foi enviada.",
+          "erase_needs_approval": "A exclusão aguardaria a aprovação de uma pessoa.",
+          "retention_disabled": "A exclusão automática exige a retenção de dados ativada.",
+          "erase_permanent": "Os dados do candidato seriam apagados definitivamente.",
+          "ai_not_called": "Um teste nunca chama a IA, então não consome o seu limite.",
+          "action_unavailable": "Esta ação ou sua versão não está disponível.",
+          "invalid_input": "A etapa não está configurada corretamente ({field}).",
+          "outside_your_access": "Esta etapa envolve um registro fora do seu acesso.",
+          "target_invalid": "O registro indicado na etapa não está disponível.",
+          "hold_waiting_for_rejection_notice": "A etapa aguardaria até o candidato saber da rejeição.",
+          "hold_rejection_email_cancelled": "Ignorado: o e-mail de rejeição foi cancelado, e nada pode revelar a notícia.",
+          "hold_rejection_withdrawn": "Ignorado: a rejeição que iniciou isto foi desfeita.",
+          "hold_candidate_withdrew": "Ignorado: o candidato retirou a candidatura depois.",
+          "rate_limit_now": "O limite por minuto de ações externas está esgotado agora.",
+          "wait_date_invalid": "A data a aguardar está ausente ou é inválida.",
+          "wait_date_too_far": "A data está a mais de 180 dias.",
+          "wait_passed": "A data já passou, então não aguardaria.",
+          "approval_by": "Aguarda a aprovação de: {names}",
+          "waits_documents": "Aguarda os documentos solicitados.",
+          "waits_event": "Aguarda um evento: {event}",
+          "ends_stopped": "A execução termina aqui como interrompida.",
+          "ends_completed": "A execução termina aqui.",
+          "blind_feedback": "Esta condição lê uma nota automática que você só pode ver depois de enviar sua avaliação, então o teste para aqui.",
+          "simulated_failure": "Falha simulada, escolhida nas configurações do teste.",
+          "workflow_not_published": "Não publicada: nenhum evento real a inicia ainda.",
+          "workflow_paused": "A automação está pausada.",
+          "workspace_paused": "Todas as automações do workspace estão pausadas. O que acontecer enquanto isso não será executado depois.",
+          "circuit_open": "Falhas repetidas: ela aguarda antes de chamar serviços externos de novo.",
+          "creator_gone": "A pessoa em nome de quem ela roda não tem mais acesso ao workspace.",
+          "event_older_than_publication": "Este evento é anterior à publicação ou à última retomada e não iniciaria uma execução.",
+          "already_ran": "A regra de repetição impede: já rodou para esta candidatura.",
+          "ran": "Ela rodou em {at}.",
+          "creator_not_allowed_run": "Uma etapa foi recusada: a pessoa não tinha permissão.",
+          "run_waiting": "A execução está aguardando.",
+          "run_queued": "A execução está na fila e não terminou.",
+          "run_failed": "A execução não terminou com sucesso.",
+          "condition_not_met": "Uma condição não foi atendida, então parou.",
+          "not_created_yet": "A automação só foi criada em {at}.",
+          "never_published": "Ela nunca foi publicada.",
+          "published_later": "Ela só foi publicada em {at}.",
+          "event_before_publication": "O evento de {event} é anterior à publicação de {at}.",
+          "published": "Estava em vigor uma versão publicada em {at}.",
+          "definition_may_have_changed": "Ela foi alterada depois, e a definição anterior não foi guardada.",
+          "workspace_paused_then": "Na época, todas as automações do workspace estavam pausadas.",
+          "workflow_paused_then": "A automação estava pausada na época.",
+          "pause_unknown": "Não há registro de que estivesse pausada na época.",
+          "was_on": "Ela estava ativada.",
+          "moment_not_reached": "O momento que este gatilho aguarda não havia chegado, não valia mais ou passou antes de a automação escutar.",
+          "event_never_happened": "O evento que a inicia não aconteceu para esta pessoa.",
+          "events_not_kept": "Os eventos são guardados por {days} dias, então não dá para saber se ocorreu.",
+          "event_in_history": "O histórico do registro mostra que ocorreu em {at}.",
+          "event_recorded": "O evento ocorreu em {at}.",
+          "event_not_processed": "O evento ainda não foi processado.",
+          "filter_mismatch": "O filtro não foi atendido: {key} era {found} e espera {expected}.",
+          "filter_mismatch_rebuilt": "Pelo histórico, o filtro não foi atendido: {key} era {found} e espera {expected}.",
+          "filter_matches": "O filtro do gatilho foi atendido.",
+          "filter_matches_rebuilt": "O filtro combina com o histórico; os nomes podem ter mudado.",
+          "log_filter_mismatch": "O log indica que o filtro não foi atendido ({key}).",
+          "log_loop_guard": "A proteção contra loops ignorou: o evento veio da própria automação ou cedo demais após uma execução.",
+          "log_depth_limit": "A cadeia de automações por trás do evento era longa demais.",
+          "log_reentry": "A regra de repetição ignorou.",
+          "log_deferred_quota": "Um limite de execuções ou a pausa por falhas a adiou.",
+          "log_action_held": "Uma etapa foi retida por uma rejeição adiada ou desistência.",
+          "circuit_open_then": "Na época, chamadas externas estavam suspensas por falhas repetidas.",
+          "creator_not_allowed_now": "Hoje, a pessoa não tem acesso ou permissão para este registro ou alguma etapa.",
+          "log_expired": "O log de eventos ignorados é guardado por {days} dias, então o motivo não pode mais ser conhecido.",
+          "no_reason_recorded": "Nada registrado explica. Antes da versão 0.7.0 isso não era registrado.",
+          "event_before_listening": "O evento de {event} aconteceu antes de a automação voltar a escutar em {at}, então ela não vai rodar para ele.",
+          "listening_restarted": "A automação voltou a escutar em {at}, depois disto. Se ela ou todas as automações estavam pausadas, ou o evento ainda aguardava, ele foi ignorado. Não dá para saber qual dos casos ocorreu.",
+          "run_closed_workspace_paused": "Havia uma execução aguardando quando todas as automações foram pausadas. Ela foi encerrada na retomada, antes que algo dela rodasse.",
+          "log_workspace_paused": "Todas as automações do workspace estavam pausadas quando o evento foi processado, então nada rodou.",
+          "log_before_activation": "O evento aconteceu antes de a automação começar a escutar (publicação ou retomada), então nada rodou."
+        },
+        "whyNot": {
+          "title": "Por que não rodou?",
+          "description": "Escolha uma automação, uma pessoa e mais ou menos quando você a esperava. O Harly responde com o que registrou e as regras atuais, e diz o que não dá para saber.",
+          "automation": "Automação",
+          "person": "Candidato",
+          "personPlaceholder": "Buscar um candidato",
+          "application": "Candidatura",
+          "moment": "Quando você a esperava?",
+          "momentHelp": "Deixe vazio para o mais recente.",
+          "submit": "Explicar",
+          "checking": "Verificando…",
+          "choose": "Escolha uma automação e um candidato.",
+          "noAutomations": "Ainda não há automações.",
+          "version": "Verificado com a versão {version}.",
+          "todaysData": "Condições avaliadas com os dados de hoje: os valores da época não são guardados.",
+          "openRun": "Abrir a execução"
+        },
+        "answers": {
+          "ran": "Ela rodou, sim.",
+          "blocked": "Foi isto que impediu.",
+          "unknown": "Não é possível saber o motivo com certeza."
+        },
+        "checkStates": {
+          "ok": "Aprovado",
+          "blocked": "Bloqueado",
+          "unknown": "Desconhecido"
+        },
+        "errors": {
+          "workflowNotFound": "Automação não encontrada.",
+          "notPublished": "Ainda não há versão publicada.",
+          "invalidDraft": "O rascunho não é válido.",
+          "noTrigger": "Não há gatilho.",
+          "saveBeforeWebhook": "Salve a automação e escolha antes o endpoint de entrada.",
+          "endpointNotOwned": "Esse endpoint não pertence a esta automação.",
+          "webhookInvalid": "O corpo do webhook não é válido.",
+          "webhookMismatch": "O corpo não segue o esquema do endpoint.",
+          "noCandidateAccess": "Seu papel não permite abrir candidatos. Teste com dados de exemplo.",
+          "eventUnavailable": "Esse evento não está disponível.",
+          "candidateUnavailable": "Esse candidato não está disponível.",
+          "invalidMoment": "Escolha uma data e hora válidas.",
+          "failed": "Não foi possível concluir. Tente de novo."
+        }
+      },
+      "portability": {
+        "actions": "Mais ações para {name}",
+        "cancel": "Cancelar",
+        "missing": "(escolha: {what})",
+        "what": {
+          "member": "Membro da equipe",
+          "stage": "Etapa",
+          "stageName": "Nome da etapa",
+          "job": "Vaga",
+          "emailTemplate": "Modelo de e-mail",
+          "documentTemplate": "Modelo de documento",
+          "document": "Documento",
+          "interviewType": "Tipo de entrevista",
+          "rejectionReason": "Motivo da reprovação",
+          "secret": "Segredo",
+          "email": "Endereço de e-mail",
+          "recipient": "Destinatários",
+          "record": "Um registro do espaço de trabalho original",
+          "person": "Dados pessoais",
+          "offerTerm": "Condições da proposta",
+          "privateText": "Texto de critérios privados",
+          "credential": "Senha ou chave",
+          "phone": "Número de telefone",
+          "url": "Endereço web",
+          "unknown": "Um registro que você não pode ver ou que foi excluído"
+        },
+        "port": {
+          "next": "próximo",
+          "true": "sim",
+          "false": "não",
+          "success": "sucesso",
+          "error": "erro",
+          "elapsed": "tempo decorrido",
+          "approved": "aprovado",
+          "rejected": "recusado",
+          "expired": "expirado",
+          "matched": "atendido",
+          "completed": "concluído",
+          "declined": "recusado",
+          "cancelled": "cancelado"
+        },
+        "setting": {
+          "name": "Nome",
+          "description": "Descrição",
+          "maxRunsPerMinute": "Execuções por minuto",
+          "maxExternalActionsPerMinute": "Ações externas por minuto",
+          "circuitBreakerThreshold": "Falhas antes de parar",
+          "circuitBreakerCooldownSeconds": "Pausa em segundos",
+          "tree": "Regras",
+          "duration": "Tempo de espera",
+          "mode": "Modo de espera",
+          "until": "Data aguardada",
+          "offset": "Tempo antes ou depois dessa data",
+          "localTime": "Hora local",
+          "timeZone": "Fuso horário",
+          "eligibleActorIds": "Quem pode aprovar",
+          "rule": "Aprovações necessárias",
+          "deadlineHours": "Prazo em horas",
+          "kind": "Tipo de espera",
+          "eventName": "Evento",
+          "resourceId": "Registro monitorado",
+          "resourceType": "Tipo monitorado",
+          "result": "Resultado",
+          "failurePolicy": "Em caso de falha",
+          "toolVersion": "Versão da ação",
+          "actionType": "Ação",
+          "event": "Gatilho",
+          "jobId": "Vaga",
+          "tagLabel": "Etiqueta",
+          "stageId": "Etapa",
+          "toStageId": "Etapa de destino",
+          "fromStageId": "Etapa anterior",
+          "stageName": "Nome da etapa",
+          "toStageName": "Nome da etapa de destino",
+          "stageKind": "Tipo de etapa",
+          "toStageKind": "Tipo de etapa de destino",
+          "timeThreshold": "Prazo",
+          "runAgain": "Executar novamente",
+          "source": "Origem",
+          "status": "Status"
+        },
+        "duplicate": {
+          "action": "Duplicar",
+          "title": "Duplicar “{name}”?",
+          "description": "A cópia é um rascunho desativado. Ela copia as etapas como estão salvas agora.",
+          "history": "O histórico de versões e de execuções fica no original.",
+          "approval": "A aprovação não é copiada: a cópia precisa ser revisada antes de ser publicada.",
+          "webhooks": "Os endereços de webhook não são copiados. Crie novos na cópia, se precisar.",
+          "confirm": "Criar cópia",
+          "done": "“{name}” foi criada como rascunho."
+        },
+        "export": {
+          "action": "Exportar",
+          "title": "Exportar “{name}”",
+          "description": "Você recebe um arquivo JSON com o rascunho salvo. O arquivo não contém:",
+          "secrets": "Valores de segredos, senhas ou chaves. Os segredos aparecem só pelo nome.",
+          "people": "Pessoas. Membros da equipe aparecem só pela função; e-mails e telefones são removidos.",
+          "records": "Os modelos, documentos ou vagas em si, apenas os nomes. Candidatos e candidaturas nunca são incluídos.",
+          "history": "Histórico de versões, execuções, aprovações ou endereços de webhook.",
+          "check": "Os textos das mensagens são incluídos. Antes de compartilhar, confira se eles e os endereços web têm nomes ou dados privados.",
+          "confirm": "Baixar arquivo",
+          "done": "Arquivo baixado.",
+          "doneWithheld": "Arquivo baixado. {count, plural, one {# etapa teve configurações omitidas} other {# etapas tiveram configurações omitidas}}."
+        },
+        "import": {
+          "open": "Importar",
+          "title": "Importar uma automação",
+          "description": "Primeiro você vê o que o arquivo faz e o associa ao seu espaço de trabalho. Ele vira um rascunho: nada é publicado nem executado.",
+          "file": "Arquivo de automação",
+          "tooLarge": "O arquivo tem mais de 750 KB.",
+          "steps": "Etapas",
+          "incomplete": "Incompleta",
+          "destinations": "Esta automação envia dados para estes endereços. Importe só se confiar neles.",
+          "match": "Associar ao seu espaço de trabalho",
+          "matchHelp": "Só as correspondências exatas são preenchidas. Escolha o restante ou deixe para depois.",
+          "usedBy": "Usado por: {steps}",
+          "leave": "Deixar em branco",
+          "unfilled": "{count, plural, one {# etapa ficará incompleta. Complete-a antes de publicar.} other {# etapas ficarão incompletas. Complete-as antes de publicar.}}",
+          "create": "Criar rascunho",
+          "done": "“{name}” foi importada como rascunho.",
+          "limits": "Limites de execução",
+          "limitsHelp": "O arquivo os define e eles valem para o rascunho."
+        },
+        "history": {
+          "title": "Versões",
+          "description": "Compare o que mudou ou restaure uma versão anterior como rascunho.",
+          "from": "Comparar",
+          "to": "Com",
+          "draft": "Rascunho salvo",
+          "live": "Publicada (versão {version})",
+          "version": "Versão {version}",
+          "isLive": "Publicada",
+          "compare": "Ver alterações",
+          "savedDraft": "Alterações ainda sendo salvas não entram na comparação.",
+          "restore": "Restaurar como rascunho",
+          "restoreVersion": "Restaurar a versão {version} como rascunho",
+          "restoreTitle": "Restaurar a versão {version} como rascunho?",
+          "restoreDescription": "Ela substitui o rascunho atual. O que está publicado continua rodando até você publicar de novo.",
+          "restored": "Versão {version} restaurada como rascunho.",
+          "restoreFailed": "Não foi possível restaurar a versão.",
+          "cancel": "Cancelar",
+          "none": "Ainda não há versões. A primeira é criada ao publicar."
+        },
+        "diff": {
+          "summary": "Adicionadas: {added}, removidas: {removed}, alteradas: {changed}, movidas: {moved}.",
+          "same": "Nenhuma diferença.",
+          "layoutOnly": "Só a disposição na tela é diferente.",
+          "withheld": "Algumas configurações não são mostradas a você e não foram comparadas.",
+          "settingsHeading": "Configurações da automação",
+          "addedHeading": "Etapas adicionadas",
+          "removedHeading": "Etapas removidas",
+          "changedHeading": "Etapas alteradas",
+          "movedHeading": "Etapas movidas",
+          "layoutHeading": "Apenas disposição",
+          "change": "{field}: antes {before}, agora {after}",
+          "after": "depois de {step} ({port})",
+          "unconnected": "não conectada",
+          "empty": "não definido",
+          "fromData": "dados de {path}",
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "yes": "sim",
+          "no": "não"
+        },
+        "choose": "Escolha…"
+      },
+      "recipes": {
+        "title": "Nova automação",
+        "description": "Escolha uma receita ou comece do zero. Nada é executado antes de ser aprovado e publicado.",
+        "loading": "Carregando receitas…",
+        "search": "Buscar receitas",
+        "none": "Nenhuma receita encontrada.",
+        "blank": "Automação em branco",
+        "blankHint": "Monte-a passo a passo no editor.",
+        "categories": {
+          "applications": "Candidaturas",
+          "interviews": "Entrevistas",
+          "offers": "Propostas e contratações"
+        },
+        "questions": {
+          "job": "Qual vaga",
+          "stage": "Qual tipo de etapa",
+          "days": "Quantos dias",
+          "who": "Quem avisar",
+          "pool": "Quem se reveza",
+          "members": "Pessoas",
+          "interviewType": "Tipo de entrevista",
+          "assignee": "Quem recebe a tarefa"
+        },
+        "allJobs": "Todas as vagas",
+        "anyJob": "qualquer vaga",
+        "allStages": "Qualquer etapa",
+        "anyStage": "qualquer",
+        "me": "Eu",
+        "you": "você",
+        "choose": "Escolha…",
+        "noInterviewType": "o tipo de entrevista escolhido",
+        "who": {
+          "jobTeam": "A equipe de contratação da vaga",
+          "owner": "O responsável pela candidatura",
+          "members": "Pessoas que eu escolher",
+          "jobTeamInSentence": "a equipe de contratação da vaga",
+          "ownerInSentence": "o responsável pela candidatura",
+          "nobody": "as pessoas escolhidas"
+        },
+        "whoHint": "Se não houver ninguém, ninguém é avisado. Só é avisado quem pode abrir o registro.",
+        "needs": {
+          "email": "Requer o e-mail configurado",
+          "chat": "Requer Slack ou Discord",
+          "interviewType": "Requer um tipo de entrevista",
+          "permission": "Seu papel não permite a etapa desta receita. Peça a um proprietário ou administrador."
+        },
+        "setUp": "Configurar",
+        "candidateWarning": "Esta automação escreve aos candidatos por e-mail sem que ninguém confirme cada mensagem.",
+        "candidateConfirm": "Entendo que os candidatos receberão esses e-mails.",
+        "back": "Voltar",
+        "close": "Fechar",
+        "createDraft": "Criar rascunho",
+        "createAndTest": "Criar e testar",
+        "created": "Rascunho criado.",
+        "notOnYet": "É um rascunho desativado. O teste não enviou nem alterou nada. Peça aprovação: outra pessoa que gerencia automações aprova, e então ela pode ser publicada.",
+        "askApproval": "Pedir aprovação",
+        "approvalSent": "Aprovação solicitada. Quando outra pessoa aprovar, publique pelo editor.",
+        "approvalFailed": "Não foi possível pedir a aprovação.",
+        "openBuilder": "Abrir no editor",
+        "items": {
+          "assignApplications": {
+            "title": "Distribuir novas candidaturas",
+            "blurb": "Dê um responsável a cada candidatura nova, em rodízio.",
+            "sentence": "Quando alguém se candidatar a {job}, {who} assume em rodízio como responsável, a menos que já haja um."
+          },
+          "announceApplications": {
+            "title": "Anunciar candidaturas no chat",
+            "blurb": "Publique no canal do Slack ou Discord quando alguém se candidatar.",
+            "sentence": "Quando alguém se candidatar a {job}, o Harly publica o nome e a vaga no chat da equipe."
+          },
+          "idleApplications": {
+            "title": "Sinalizar candidaturas paradas",
+            "blurb": "Avise alguém quando uma candidatura fica tempo demais numa etapa.",
+            "sentence": "Quando uma candidatura de {job} ficar {days, plural, one {# dia} other {# dias}} na etapa (tipo: {stage}), o Harly avisa {who}."
+          },
+          "schedulingLink": {
+            "title": "Enviar link de agendamento numa etapa",
+            "blurb": "Envie ao candidato um link para marcar a entrevista.",
+            "sentence": "Quando uma candidatura de {job} chegar a uma etapa do tipo {stage}, o Harly envia ao candidato um link para agendar: {interview}."
+          },
+          "panelFeedback": {
+            "title": "Pedir feedback ao painel",
+            "blurb": "Peça aos entrevistadores quando a entrevista terminar.",
+            "sentence": "Quando uma entrevista de {job} for concluída, o Harly pede feedback ao painel em até {days, plural, one {# dia} other {# dias}}."
+          },
+          "overdueFeedback": {
+            "title": "Cobrar feedback atrasado",
+            "blurb": "Avise alguém quando um feedback passar do prazo.",
+            "sentence": "{days, plural, =0 {Assim que um feedback de {job} atrasar} one {# dia após o prazo de um feedback de {job}} other {# dias após o prazo de um feedback de {job}}}, o Harly avisa {who}."
+          },
+          "noShow": {
+            "title": "Acompanhar uma ausência",
+            "blurb": "Crie uma tarefa quando um candidato não comparecer.",
+            "sentence": "Quando uma entrevista de {job} for marcada como ausência, o Harly cria uma tarefa para {assignee}, com prazo no dia seguinte."
+          },
+          "offerExpiring": {
+            "title": "Avisar antes de uma proposta expirar",
+            "blurb": "Avise alguém enquanto ainda há tempo.",
+            "sentence": "{days, plural, one {# dia} other {# dias}} antes de uma proposta enviada de {job} expirar, o Harly avisa {who}."
+          },
+          "hireNotice": {
+            "title": "Avisar a equipe de uma contratação",
+            "blurb": "Envie um aviso quando alguém for contratado.",
+            "sentence": "Quando alguém for contratado para {job}, o Harly avisa {who}."
+          },
+          "overdueDocuments": {
+            "title": "Acompanhar documentos pendentes",
+            "blurb": "Avise sua equipe, não o candidato, quando documentos atrasarem.",
+            "sentence": "{days, plural, =0 {Assim que um pedido de documentos de {job} atrasar} one {# dia após o prazo de um pedido de documentos de {job}} other {# dias após o prazo de um pedido de documentos de {job}}}, o Harly avisa {who}. Nada é enviado ao candidato."
+          }
+        }
       }
     },
     "candidates": {
@@ -6249,7 +6907,27 @@
         "deleted": "Candidato excluído permanentemente.",
         "deleteError": "Não foi possível excluir o candidato.",
         "confirmTitle": "Excluir candidato permanentemente?",
-        "confirmDescription": "“{name}” e todas as suas candidaturas, anotações, arquivos e mensagens serão removidos definitivamente. Qualquer solicitação de exclusão pendente será marcada como atendida. Essa ação não pode ser desfeita."
+        "confirmDescription": "“{name}” e todas as suas candidaturas, anotações, arquivos e mensagens serão removidos definitivamente. Qualquer solicitação de exclusão pendente será marcada como atendida. Essa ação não pode ser desfeita.",
+        "state": {
+          "retrying": "A exclusão não terminou. O Harly continua tentando.",
+          "blocked": "A exclusão está em espera.",
+          "stopped": "O Harly parou de tentar excluir esta pessoa."
+        },
+        "remaining": "Ainda em outros serviços:",
+        "stillConnected": "conectado",
+        "connectedHint": "O Harly remove por conta própria o que está em um serviço conectado. Se você não vai reconectar um que está falhando, desconecte-o antes em Configurações > Integrações.",
+        "tryAgain": "Tentar novamente",
+        "removedByHand": "Removi manualmente",
+        "removedTitle": "Eles foram removidos manualmente?",
+        "removedDescription": "O Harly não consegue removê-los porque o serviço está desconectado. Confira se não existem mais e se as pessoas convidadas sabem. Seu nome e esta lista ficam no registro de auditoria.",
+        "removalRecorded": "Registrado. Agora você pode excluir o candidato.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# mensagem} other {# mensagens}}",
@@ -7663,21 +8341,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Aplicar retenção legal",
-        "releaseTitle": "Liberar retenção legal",
-        "placeDescription": "Isto protege o documento contra arquivamento até que todas as retenções ativas sejam liberadas.",
-        "releaseDescription": "Registre o motivo da liberação desta retenção. Outras retenções ativas, se houver, continuam valendo.",
+        "placeDescription": "Enquanto a retenção estiver ativa, o documento não pode ser arquivado nem excluído, e as pessoas envolvidas não são anonimizadas nem apagadas.",
         "reasonLabel": "Motivo",
-        "releaseReasonLabel": "Motivo da liberação",
         "reasonPlaceholder": "Litígio ativo, auditoria ou notificação de preservação…",
-        "releaseReasonPlaceholder": "Investigação encerrada…",
         "referenceLabel": "Referência (opcional)",
         "referencePlaceholder": "Processo, chamado ou número do caso",
         "fallbackError": "Não foi possível atualizar a retenção legal.",
-        "released": "Retenção legal liberada",
         "placed": "Retenção legal aplicada",
         "cancel": "Cancelar",
         "saving": "Salvando…",
-        "release": "Liberar retenção",
         "place": "Aplicar retenção"
       },
       "renameDialog": {
@@ -7816,10 +8488,18 @@
           "legalHoldPlaced": "Retenção legal aplicada",
           "legalHoldReleased": "Retenção legal liberada",
           "evidenceExported": "Evidências exportadas",
-          "expired": "Expirado"
+          "expired": "Expirado",
+          "legalHoldRetentionResumed": "Retenção de dados permitida de novo"
         },
         "setUpSigning": "Configurar assinatura",
-        "previewFailed": "Este arquivo não pode ser exibido aqui. Baixe-o para abrir."
+        "previewFailed": "Este arquivo não pode ser exibido aqui. Baixe-o para abrir.",
+        "releasedStillKeepsTitle": "Uma retenção liberada ainda mantém estes dados",
+        "releasedStillKeepsBody": "Ela foi liberada antes que a retenção de dados pudesse voltar a valer, então nada é anonimizado nem excluído até que você permita abaixo.",
+        "holdPlaced": "Aplicada por {name} em {date}",
+        "holdReleased": "Liberada por {name} em {date}",
+        "holdReleaseReason": "Motivo da liberação: {reason}",
+        "unknownMember": "um ex-membro",
+        "allowRetention": "Permitir a retenção de dados de novo"
       },
       "documentsHub": {
         "title": "Documentos",
@@ -8161,6 +8841,76 @@
         "submitLabel": "Enviar link de assinatura",
         "sendFallbackError": "Não foi possível enviar o documento.",
         "sent": "Link de assinatura enviado"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Liberar retenção legal",
+        "resumeTitle": "Permitir a retenção de dados de novo",
+        "releaseDescription": "Confira o que a liberação desta retenção permite antes de confirmar.",
+        "resumeDescription": "Esta retenção já foi liberada, mas ainda mantém os dados. Confira o que isso permite antes de confirmar.",
+        "holdReason": "Retenção: {reason}",
+        "loading": "Verificando o que isso permitiria…",
+        "loadError": "Não foi possível verificar as consequências. Feche e tente de novo.",
+        "irreversibleTitle": "A anonimização não pode ser desfeita",
+        "irreversibleBody": "Nada é apagado antes de {date}, daqui a {hours} horas. Para corrigir um erro, aplique uma nova retenção antes disso. Depois, quem tiver permissão também poderá excluir essas pessoas definitivamente.",
+        "retentionOff": "A retenção automática de dados está desativada neste espaço de trabalho.",
+        "otherHolds": "{count, plural, one {# outra retenção neste documento continua valendo.} other {# outras retenções neste documento continuam valendo.}}",
+        "nobody": "Este documento não envolve nenhum candidato, então nenhum dado de candidato é afetado.",
+        "hidden": "{count, plural, one {Há mais # pessoa afetada que você não pode ver.} other {Há mais # pessoas afetadas que você não pode ver.}} Peça a alguém com acesso a todos os candidatos.",
+        "whatIsRemoved": "A anonimização remove o perfil, currículos, documentos não assinados, mensagens e notas. Mantém o registro, resultados e datas para relatórios, documentos assinados e os de propostas aceitas.",
+        "periodEnded": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) terminou em {date}.",
+        "periodEnds": "O prazo de retenção ({months, plural, one {# mês} other {# meses}}{pool, select, yes {, banco de talentos} other {}}) termina em {date}, contado a partir da última alteração.",
+        "couldNow": "Os dados poderão ser anonimizados na primeira execução depois de {date}.",
+        "couldLater": "Ainda não. Os dados poderão ser anonimizados a partir de {date}.",
+        "cleanupCould": "Já anonimizada. A limpeza restante poderá ser executada depois de {date}, mesmo com a retenção automática desativada.",
+        "willNot": "Não será anonimizada:",
+        "reasons": {
+          "alreadyAnonymized": "já anonimizada",
+          "retentionOff": "a retenção automática de dados está desativada",
+          "otherHold": "outra retenção legal ainda a protege",
+          "activeApplication": "há uma candidatura ativa",
+          "hired": "foi contratada",
+          "talentConsent": "o consentimento para o banco de talentos vale até {date}",
+          "inTrash": "está na lixeira, que a retenção automática não altera"
+        },
+        "documents": "Anonimizar {erased, plural, =0 {não excluiria nenhum documento} one {excluiria # documento} other {excluiria # documentos}} e {kept, plural, =0 {não manteria nenhum} one {manteria #} other {manteria #}}.",
+        "thisDocumentErased": "Este documento seria excluído.",
+        "thisDocumentKept": {
+          "manual_attestation": "Este documento é mantido: está marcado como assinado à mão.",
+          "signed": "Este documento é mantido: está assinado.",
+          "partially_signed": "Este documento é mantido: alguém o assinou.",
+          "accepted_offer": "Este documento é mantido: pertence a uma proposta aceita.",
+          "kept_earlier": "Este documento é mantido: uma anonimização anterior o manteve."
+        },
+        "reasonLabel": "Motivo da liberação (obrigatório)",
+        "reasonPlaceholder": "Investigação encerrada…",
+        "cancel": "Cancelar",
+        "saving": "Salvando…",
+        "release": "Liberar retenção",
+        "resume": "Permitir",
+        "released": "Retenção legal liberada",
+        "resumed": "A retenção de dados voltou a valer",
+        "otherHoldOn": "Retenção em: <documents></documents>",
+        "otherHoldHidden": "Há uma retenção em um documento que você não pode ver.",
+        "deletionRequested": {
+          "automatic": "Há uma exclusão desta pessoa pendente que se repete sozinha: se rodar após o prazo, a pessoa é excluída sem que ninguém peça de novo.",
+          "manual": "Uma exclusão desta pessoa foi interrompida e precisa ser iniciada de novo manualmente; poderá ser concluída após o prazo."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Retenções liberadas que ainda mantêm dados",
+        "description": "Foram liberadas antes que a retenção de dados pudesse voltar a valer. Nada muda até que você revise e autorize cada uma.",
+        "released": "Liberada por {name} em {date}",
+        "unknownPerson": "um ex-membro",
+        "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenções legais de documentos que não existem mais ({count})",
+        "description": "Os documentos foram apagados depois que as retenções foram liberadas. Aqui está quem aplicou e liberou cada uma, quando e por quê. Só proprietários e administradores veem.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} em {date}",
+        "released": "Liberada por {name} em {date}",
+        "releaseReason": "Motivo da liberação: {reason}",
+        "unknownPerson": "um ex-membro"
       }
     },
     "emailOutbox": {
@@ -10061,7 +10811,7 @@
         "restricted": "Restrito",
         "open": "Aberto",
         "allowedIps": "IPs / CIDRs permitidos",
-        "allowedIpsHint": "Separados por vírgula. Vazio significa qualquer IP.",
+        "allowedIpsHint": "Apenas endereços ou blocos CIDR IPv4, separados por vírgula. Vazio significa qualquer IP.",
         "allowedDomains": "Domínios de e-mail permitidos",
         "allowedDomainsHint": "Usado para a identidade do espaço de trabalho e a política de SSO.",
         "reauthWindow": "Janela de nova autenticação (minutos)",
@@ -10658,6 +11408,7 @@
           "evaluation_jobs_held": "Reavaliações retidas",
           "syncs_held": "Sincronizações de calendário retidas",
           "webhooks_off": "Webhooks desativados",
+          "held_steps_kept": "Rejeições retidas que mantêm a etapa",
           "retention_paused": "Retenção de dados pausada",
           "import_credentials_erased": "Credenciais de importação apagadas",
           "integration_health_held": "Status de integrações retidos"
@@ -10675,7 +11426,8 @@
           "skippedChanged": "{record}: alterado ou removido enquanto se usava a 0.6",
           "skippedErased": "{record}: o candidato foi apagado ou anonimizado",
           "skippedNewer": "{record}: uma linha mais recente ocupou o lugar",
-          "skippedParent": "{record}: o item do qual dependia foi excluído"
+          "skippedParent": "{record}: o item do qual dependia foi excluído",
+          "teamNotice": "A 0.6 ignora as regras de equipe de {count, plural, one {# etapa do pipeline} other {# etapas do pipeline}}: ninguém é avisado por causa delas. As regras são mantidas."
         }
       }
     },
@@ -12133,7 +12885,9 @@
           "job": "Página da vaga",
           "form": "Formulário de candidatura",
           "both": "Página da vaga e formulário de candidatura"
-        }
+        },
+        "draftFromSettings": "Redigir a partir das configurações",
+        "draftFailed": "Não foi possível redigir o aviso."
       },
       "notices": {
         "titles": {
@@ -12220,6 +12974,38 @@
           "disability": "Deficiência",
           "veteranStatus": "Condição de veterano"
         }
+      },
+      "accommodation": {
+        "heading": "Precisa de uma adaptação?",
+        "newTab": "(abre em uma nova guia)",
+        "settings": {
+          "title": "Contato para adaptações",
+          "description": "Onde os candidatos pedem uma adaptação. Aparece na página da entrevista e junto ao aviso de adaptações no formulário de candidatura.",
+          "hint": "A Harly apenas mostra isto. Não recebe pedidos nem guarda nada sobre eles. Deixe vazio para não mostrar nada.",
+          "text": "Texto para os candidatos",
+          "textPlaceholder": "Por exemplo: se você precisar de uma adaptação para a entrevista, fale com a gente.",
+          "channel": "Contato por",
+          "channels": {
+            "none": "Sem link",
+            "email": "E-mail",
+            "phone": "Telefone",
+            "url": "Página da web"
+          },
+          "values": {
+            "email": "Endereço de e-mail",
+            "phone": "Número de telefone",
+            "url": "Endereço da web (https)"
+          },
+          "saved": "Contato salvo",
+          "saveFailed": "Não foi possível salvar o contato. Tente novamente."
+        }
+      },
+      "aiNotice": {
+        "ai": "{company} usa inteligência artificial, por meio de {provider}, para ajudar a avaliar candidaturas conforme os critérios da vaga.",
+        "software": "{company} pode usar um software para comparar candidaturas com os critérios da vaga. Nenhum serviço de IA externo é usado para isso.",
+        "anonymized": "Seu nome e seus dados de contato são removidos antes de a IA avaliar sua candidatura.",
+        "person": "Uma pontuação ou recomendação automática nunca recusa uma candidatura sem a aprovação de uma pessoa da nossa equipe.",
+        "questions": "Se você tiver alguma dúvida sobre como sua candidatura é avaliada, fale conosco."
       }
     },
     "scheduling": {
@@ -13250,6 +14036,11 @@
           "written": "Mensagens escritas por uma pessoa, inclusive e-mail para muitos candidatos.",
           "transactional": "E-mails de entrevistas, propostas e assinaturas, a confirmação da candidatura e os links de acesso ao portal.",
           "workflows": "Etapas “Enviar e-mail” e outras etapas de mensagem dos fluxos."
+        },
+        "received": {
+          "title": "Confirmação de candidatura",
+          "help": "O e-mail que avisa o candidato de que a candidatura chegou. Com o portal do candidato, ele também traz o acesso.",
+          "repeat": "Quem se candidata de novo à mesma vaga continua recebendo o aviso de que a candidatura já está registrada."
         }
       },
       "stageRule": {
@@ -13327,7 +14118,8 @@
           "rejection_not_told": "o e-mail de recusa foi cancelado",
           "status_hidden": "este espaço de trabalho oculta o status dos candidatos",
           "not_applicable": "nada muda para essa pessoa"
-        }
+        },
+        "teamByRule": "{count, plural, one {# delas por causa da regra de equipe desta etapa.} other {# delas por causa da regra de equipe desta etapa.}}"
       },
       "preferences": {
         "category": "Sobre o que é",
@@ -13468,6 +14260,24 @@
             "team": "Você recebe avisos porque está na equipe de contratação."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Avisar também a equipe",
+        "internal": "Interno. O candidato nunca é avisado.",
+        "neverSend": "“Nunca enviar” trata de e-mails a candidatos. Não impede isto.",
+        "owner": "Responsável pela candidatura",
+        "team": "Toda a equipe de contratação",
+        "roles": {
+          "recruiter": "Recrutadores",
+          "hiring_manager": "Gestores da vaga",
+          "interviewer": "Entrevistadores"
+        },
+        "members": "Membros",
+        "loading": "Carregando membros…",
+        "loadFailed": "Não foi possível carregar os membros. Feche e abra de novo.",
+        "delivery": "Cada pessoa recebe um aviso no Harly e, salvo se você tiver escolhido outra coisa, um e-mail. Ao mover muitas pessoas de uma vez, sai um único e-mail com a lista. Só é avisado quem pode ver o candidato, e nunca quem o moveu.",
+        "noScheduler": "A tarefa de e-mails da equipe ainda não foi executada, então por enquanto só chega o aviso no Harly.",
+        "summary": "{count, plural, =0 {Avisar também a equipe: ninguém a mais} one {Avisar também a equipe: # escolha} other {Avisar também a equipe: # escolhas}}"
       }
     },
     "evaluationView": {
@@ -13560,7 +14370,8 @@
         "unsupported": "A citação não sustenta o veredito.",
         "unverifiable": "Não foi possível verificar a citação."
       },
-      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
+      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito.",
+      "materialChanged": "Cadastros unificados após a nota: avalie de novo"
     },
     "evaluationRuns": {
       "title": "Reavaliação",
@@ -14594,6 +15405,129 @@
         "attention": "Precisava de atenção",
         "recovered": "Voltou a funcionar"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Receba alertas de vagas",
+        "body": "Um e-mail por semana quando houver vagas novas. Fora isso, nada.",
+        "email": "E-mail",
+        "submit": "Inscrever-me",
+        "sending": "Enviando…",
+        "choose": "Escolher departamentos ou locais",
+        "chooseHint": "Não marque nada para saber de todas as vagas novas.",
+        "departments": "Departamentos",
+        "locations": "Locais",
+        "sent": "Confira sua caixa de entrada. Se este endereço puder receber alertas, enviamos um e-mail para ele.",
+        "privacy": "Guardamos seu e-mail, suas escolhas e seu idioma apenas para enviar estes alertas. Cancele quando quiser e eles são excluídos.",
+        "privacyLink": "Política de privacidade",
+        "inactive": "Pré-visualização: este formulário está inativo aqui.",
+        "errors": {
+          "invalid": "Digite um e-mail válido.",
+          "captcha": "Conclua a verificação e tente novamente.",
+          "busy": "Muitas solicitações. Tente mais tarde.",
+          "unavailable": "Os alertas de vagas não estão disponíveis agora.",
+          "offline": "Não foi possível enviar. Verifique a conexão e tente novamente."
+        }
+      },
+      "settings": {
+        "title": "Alertas de vagas",
+        "description": "Quem visita sua página de carreiras pode pedir um e-mail semanal sobre vagas novas, depois de confirmar o endereço.",
+        "subscribers": "{count, plural, one {# inscrito confirmado.} other {# inscritos confirmados.}}",
+        "needsEmail": "Configure primeiro um provedor de e-mail. Até lá o formulário não aparece.",
+        "enabled": "Alertas de vagas ativados.",
+        "disabled": "Alertas de vagas desativados. Nenhum será enviado.",
+        "updateFailed": "Não foi possível salvar. Tente novamente."
+      }
+    },
+    "commsLog": {
+      "title": "Registro de comunicações",
+      "description": "Tudo o que foi enviado a esta pessoa, o que ainda será enviado e o que se decidiu não enviar. Só sua equipe vê.",
+      "filter": "Filtrar por candidatura",
+      "allApplications": "Todas as candidaturas",
+      "loading": "Carregando o registro de comunicações…",
+      "empty": "Nada foi enviado a esta pessoa ainda",
+      "emptyDescription": "E-mails, avisos do portal e decisões de não enviar aparecem aqui.",
+      "showOlder": "Ver anteriores",
+      "count": "{count, plural, one {# registro exibido} other {# registros exibidos}}",
+      "linking": "E-mails antigos ainda estão sendo vinculados às pessoas. Alguns podem não aparecer ainda.",
+      "completeSince": "Completo a partir de {date}. E-mails anteriores só aparecem quando o Harly pôde saber com certeza para quem eram.",
+      "heldNotice": "Esta pessoa ainda não sabe de uma recusa. Evite mencioná-la antes de {date}.",
+      "sendsAt": "Envio em {date}",
+      "by": "Por {name}",
+      "openDeliveryLog": "Abrir o registro de entregas",
+      "kind": {
+        "message": "Mensagem",
+        "stage_email": "E-mail de etapa",
+        "portal_notice": "Aviso do portal",
+        "application_received_candidate": "Candidatura recebida",
+        "application_repeated_candidate": "Aviso de candidatura já enviada",
+        "pipeline_stage": "Atualização de etapa",
+        "pipeline_rejected": "Recusa",
+        "offer_extended": "Oferta",
+        "offer_reminder": "Lembrete da oferta",
+        "offer_request_answered": "Resposta sobre a oferta",
+        "offer_withdrawn": "Oferta retirada",
+        "interview_scheduled": "Convite para entrevista",
+        "interview_rescheduled": "Entrevista remarcada",
+        "interview_canceled": "Entrevista cancelada",
+        "interview_reminder": "Lembrete de entrevista",
+        "interview_link_ready": "Link da entrevista",
+        "interview_invitation": "Link de agendamento",
+        "candidate_bulk": "E-mail em massa",
+        "candidate_entry_link": "Link de acesso ao portal",
+        "portal_email_change": "Alteração de e-mail",
+        "privacy_request_received": "Solicitação de privacidade recebida",
+        "automation_email": "E-mail automático",
+        "native_signature_invitation": "Pedido de assinatura",
+        "native_signature_notice": "Aviso de assinatura"
+      },
+      "state": {
+        "queued": "Na fila",
+        "scheduled": "Agendado",
+        "held": "Retido",
+        "sent": "Enviado",
+        "bounced": "Devolvido",
+        "complained": "Marcado como spam",
+        "failed": "Falhou",
+        "cancelled": "Cancelado",
+        "not_sent": "Não enviado"
+      },
+      "reason": {
+        "policy_never": "A regra de e-mails de etapa é nunca enviar.",
+        "stage_off": "As atualizações para candidatos estão desativadas nesta etapa.",
+        "not_forward": "A mudança não avançou no processo.",
+        "offer_not_sent": "Nenhuma oferta tinha sido enviada.",
+        "needs_choice": "Ninguém escolheu enviar.",
+        "caller_skipped": "Quem fez a alteração escolheu não enviar.",
+        "not_applicable": "O Harly não envia e-mail para este tipo de alteração.",
+        "no_address": "Não há endereço de e-mail.",
+        "suppressed": "Este endereço está na lista de bloqueio (cancelamento, devolução ou reclamação).",
+        "consent_ended": "O consentimento para o banco de talentos terminou.",
+        "missing_value": "A mensagem usava um dado que falta para esta pessoa.",
+        "unreachable": "Não foi possível escrever (sem endereço, descadastrado ou recusa pendente).",
+        "rejection_pending": "Uma recusa ainda não tinha chegado, por isso nada mais foi enviado.",
+        "sample": "Dados de exemplo nunca recebem e-mail.",
+        "superseded": "A candidatura mudou de novo antes do envio.",
+        "unknown_outcome": "O servidor de e-mail não confirmou a entrega.",
+        "delivery_failed": "O provedor de e-mail não aceitou."
+      },
+      "sender": {
+        "automation": "uma automação",
+        "api": "a API",
+        "mcp": "um cliente de IA (MCP)",
+        "assistant": "o assistente do Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Portal do candidato"
+      },
+      "open": {
+        "thread": "Abrir a conversa",
+        "application": "Abrir a candidatura",
+        "interview": "Abrir entrevistas",
+        "offer": "Abrir ofertas"
+      }
     }
   },
   "labels": {
@@ -15380,7 +16314,8 @@
           "once": "{trigger} (uma vez por candidatura)",
           "stage": "{trigger} (uma vez por passagem em uma etapa)",
           "cooldown": "{trigger} (de novo só após {days, plural, one {# dia} other {# dias}})"
-        }
+        },
+        "toChoose": "a escolher"
       },
       "nodes": {
         "kind": {
@@ -15640,7 +16575,8 @@
         "conditionOperatorUnsupported": "{field} não pode ser comparado assim. Escolha outro operador.",
         "untilRequired": "Escolha a data que esta etapa aguarda.",
         "untilInvalid": "Informe a data como AAAA-MM-DD ou com data e hora completas.",
-        "literalRequired": "Este campo aceita apenas texto fixo. Remova os dados do evento ou de uma etapa anterior."
+        "literalRequired": "Este campo aceita apenas texto fixo. Remova os dados do evento ou de uma etapa anterior.",
+        "importIncomplete": "Escolha novamente as configurações que não puderam ser preenchidas com o arquivo importado."
       },
       "lifecycle": {
         "stages": {
@@ -16270,7 +17206,9 @@
         "interviewReminder": "Lembrete de entrevista",
         "interviewLinkReady": "Link da entrevista pronto",
         "interviewTimesNeeded": "Novos horários necessários",
-        "offerRequestAnswered": "Resposta sobre uma proposta"
+        "offerRequestAnswered": "Resposta sobre uma proposta",
+        "jobAlertConfirm": "Confirmação de alerta de vagas",
+        "jobAlertDigest": "Alerta de vagas"
       },
       "summary": {
         "applicationFallback": "Candidatura",
@@ -16918,6 +17856,26 @@
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} precisa ser reconectado",
         "body": "O Harly não consegue mais fazer login. Reconecte em Configurações."
       },
+      "automationFailing": {
+        "title": "“{name}” continua falhando",
+        "body": "Veja em Automações o que falhou. Ela continua ativada."
+      },
+      "automationUncertain": {
+        "title": "Confira uma execução de “{name}”",
+        "body": "Uma etapa pode ter acontecido ou não. Confirme o que houve."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” está esperando sua aprovação",
+        "body": "Ela continua assim que você decidir."
+      },
+      "automationApprovalExpiring": {
+        "title": "Uma aprovação de “{name}” vence em breve",
+        "body": "Decida antes que vença."
+      },
+      "automationApprovalStuck": {
+        "title": "Ninguém pode aprovar uma execução de “{name}”",
+        "body": "As pessoas escolhidas saíram ou não podem abrir o registro. Escolha outras."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {Envio de e-mail} mailbox {Caixa de correio} ai {Provedor de IA} captcha {Proteção contra bots} other {{name}}} está falhando",
         "body": "As últimas tentativas do Harly não funcionaram. Veja em Configurações o que fazer."
@@ -16933,7 +17891,8 @@
       "candidateWantsToAccept": {
         "title": "{name} quer aceitar a proposta",
         "body": "Confirme na proposta: {offerTitle}"
-      }
+      },
+      "hiddenName": "[nome oculto]"
     },
     "onboarding": {
       "checklist": {
@@ -17136,7 +18095,6 @@
         "deleteFailed": "Não foi possível excluir a automação.",
         "dryRunFailed": "Não foi possível executar o teste simulado.",
         "previewFailed": "Não foi possível visualizar o payload.",
-        "createFromTemplateFailed": "Não foi possível criar a automação a partir deste modelo.",
         "automationsDisabled": "As automações estão temporariamente desativadas.",
         "notReadyToPublish": "Esta receita não está pronta para publicação."
       },
@@ -17160,6 +18118,15 @@
         "replayCreateFailed": "Não foi possível criar a reprodução.",
         "replayEvidenceFailed": "Não foi possível copiar as evidências da reprodução.",
         "stepIndexOutOfRange": "Essa etapa não faz parte da definição da automação."
+      },
+      "runAs": {
+        "notFound": "Automação não encontrada.",
+        "notAllowed": "Você precisa de permissão para gerenciar automações.",
+        "notActive": "Escolha um membro ativo deste workspace.",
+        "newOwnerLacks": "Essa pessoa não pode fazer tudo o que esta automação faz ({what}).",
+        "youLack": "Você só pode transferir uma automação cujas etapas você mesmo poderia executar ({what}).",
+        "widerScope": "Essa pessoa vê mais registros do que você, por isso você não pode transferir esta automação para ela.",
+        "publishBeyondYou": "Esta automação é executada como outra pessoa, e ninguém que escreveu, aprovou ou está publicando esta mudança pode fazer o que ela faz. Peça a aprovação de alguém que possa ou mude como quem ela é executada."
       },
       "definitionService": {
         "eraseRetentionRequired": "A exclusão automática de dados de candidatos exige que a retenção de dados do espaço de trabalho esteja ativada nas configurações. Ative a retenção ou use require_approval com uma etapa de aprovação em todos os caminhos.",
@@ -17271,6 +18238,74 @@
         "renameInUse": "O nome não pode mudar porque estas automações o usam: {names}.",
         "rateLimited": "Muitas alterações em pouco tempo. Aguarde um minuto e tente novamente.",
         "failed": "Não foi possível alterar o segredo."
+      },
+      "portability": {
+        "copySuffix": "(cópia)",
+        "failed": "Não funcionou. Tente novamente.",
+        "exportTooLarge": "Esta automação é grande demais para um único arquivo (750 KB). Encurte os textos das mensagens.",
+        "problems": {
+          "tooLarge": "O arquivo tem mais de 750 KB.",
+          "tooDeep": "O arquivo tem níveis demais para ser uma automação.",
+          "notJson": "O arquivo não é um JSON válido.",
+          "notAutomation": "Este não é um arquivo de automação do Harly.",
+          "olderFormat": "O arquivo usa um formato antigo que este Harly não lê.",
+          "newerFormat": "O arquivo precisa de um Harly mais recente. Atualize esta instalação para importá-lo.",
+          "needsNewer": "Este Harly não tem “{detail}”, usado pelo arquivo. Atualize-o para importar o arquivo.",
+          "invalid": "O arquivo está danificado ou foi alterado à mão (em “{detail}”).",
+          "hiddenCharacters": "O arquivo contém caracteres ocultos que podem fazer um texto parecer outra coisa, por isso foi recusado.",
+          "foreignReference": "O arquivo aponta registros por identificador em vez de descrevê-los, por isso foi recusado.",
+          "unsafeUrl": "Uma etapa HTTP tem um endereço que não começa com http nem https."
+        }
+      },
+      "recipes": {
+        "failed": "Não funcionou. Tente novamente.",
+        "unknown": "Essa receita não existe.",
+        "incomplete": "Responda todas as perguntas da receita.",
+        "unavailable": "Falta algo de que esta receita precisa.",
+        "items": {
+          "assignApplications": {
+            "name": "Distribuir novas candidaturas"
+          },
+          "announceApplications": {
+            "name": "Anunciar novas candidaturas",
+            "noticeTitle": "Nova candidatura: {candidate} para {job}."
+          },
+          "idleApplications": {
+            "name": "Candidaturas paradas",
+            "noticeTitle": "Sem movimento: {candidate}",
+            "noticeBody": "A candidatura para {job} não avançou. Decida o próximo passo."
+          },
+          "schedulingLink": {
+            "name": "Link para agendar a entrevista"
+          },
+          "panelFeedback": {
+            "name": "Feedback após entrevistas"
+          },
+          "overdueFeedback": {
+            "name": "Feedback atrasado",
+            "noticeTitle": "Feedback atrasado: {candidate}",
+            "noticeBody": "Ainda falta feedback da candidatura para {job}."
+          },
+          "noShow": {
+            "name": "Acompanhamento de ausências",
+            "taskTitle": "Retomar contato após entrevista perdida: {candidate}"
+          },
+          "offerExpiring": {
+            "name": "Proposta prestes a expirar",
+            "noticeTitle": "Uma proposta expira em breve: {candidate}",
+            "noticeBody": "A proposta para {job} ainda não teve resposta."
+          },
+          "hireNotice": {
+            "name": "Nova contratação",
+            "noticeTitle": "Contratação: {candidate}",
+            "noticeBody": "{candidate} foi contratado para {job}."
+          },
+          "overdueDocuments": {
+            "name": "Documentos pendentes",
+            "noticeTitle": "Documentos atrasados: {candidate}",
+            "noticeBody": "Um pedido de documentos para {job} continua aberto."
+          }
+        }
       }
     },
     "workspaces": {
@@ -17436,7 +18471,9 @@
         "erasureNotReady": "Esta solicitação de exclusão não está pronta para ser atendida.",
         "couldNotQueueErasure": "Não foi possível colocar a exclusão na fila.",
         "erasureInProgressOrBlocked": "Esta exclusão já está em processamento ou foi bloqueada.",
-        "erasureInProgress": "Esta exclusão já está em processamento."
+        "erasureInProgress": "Esta exclusão já está em processamento.",
+        "erasureKeepsTrying": "O Harly continuará tentando em segundo plano.",
+        "erasureStopped": "O Harly parou de tentar. Veja o candidato na lixeira."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
@@ -17635,7 +18672,10 @@
         "applicationNotFound": "Inscrição de candidato não encontrada.",
         "chooseTemplate": "Escolha um modelo.",
         "generateFailed": "Não foi possível gerar o documento. Tente novamente.",
-        "invalidStatus": "Status de documento inválido."
+        "invalidStatus": "Status de documento inválido.",
+        "deleteBlockedByLiftedHold": "Uma retenção legal deste documento foi liberada, mas ainda não permite a exclusão. Veja o documento.",
+        "legalHoldOthersAffected": "Isso também afeta pessoas que você não pode ver. Peça a alguém com acesso a todos os candidatos.",
+        "legalHoldChanged": "Algo mudou desde que isto foi exibido. Confira de novo antes de confirmar."
       },
       "nativeSignActions": {
         "permissionSign": "Você não tem permissão para assinar documentos.",
@@ -17863,7 +18903,12 @@
         "bulkEmailNoRecipients": "Ninguém nesta seleção pode receber o e-mail: são dados de exemplo, cancelaram o recebimento ou uma variável não tem valor para eles.",
         "candidateInTrash": "Há um candidato com este e-mail na lixeira.",
         "jobNotOpen": "Essa vaga não está aberta para candidaturas. Publique-a primeiro ou adicione o candidato sem uma vaga.",
-        "alreadyApplied": "Este candidato já tem uma candidatura ativa para essa vaga."
+        "alreadyApplied": "Este candidato já tem uma candidatura ativa para essa vaga.",
+        "deletionKeepsTrying": "O Harly continuará tentando em segundo plano.",
+        "deletionStopped": "O Harly parou de tentar. Veja o candidato na lixeira.",
+        "removalConnected": "Esse serviço está conectado, então o Harly precisa remover. Desconecte-o antes se ele não for reconectado.",
+        "removalNotRecorded": "Não foi possível anotar no registro de auditoria, então nada foi alterado.",
+        "removalNotFound": "Essa reunião ou esse evento não está mais na lista. Recarregue e confira."
       },
       "validation": {
         "noteBodyRequired": "O texto da nota é obrigatório.",
@@ -17919,7 +18964,7 @@
       "data": {
         "candidateNotFound": "Candidato não encontrado.",
         "candidateNotFoundInTrash": "Candidato não encontrado na lixeira.",
-        "legalHoldBlocksErase": "Este candidato tem documentos sob retenção legal e ainda não pode ser apagado.",
+        "legalHoldBlocksErase": "Este candidato tem documentos sob retenção legal, ativa ou liberada sem permitir ainda a exclusão, e não pode ser apagado.",
         "eraseStorageFailed": "Não foi possível apagar todos os arquivos armazenados do candidato. Tente novamente.",
         "eraseBusy": "Uma automação ainda está em execução para este candidato. Tente novamente em alguns minutos.",
         "signatureProviderUnreachable": "Não foi possível acessar o provedor de assinatura externo. Tente novamente.",
@@ -18041,7 +19086,8 @@
       "actions": {
         "searchTooLong": "Esta busca é longa demais. Encurte e tente novamente.",
         "searchFailed": "A busca não carregou. Tente novamente.",
-        "recentSearchesUnavailable": "Não foi possível verificar as buscas recentes."
+        "recentSearchesUnavailable": "Não foi possível verificar as buscas recentes.",
+        "tooManySearches": "Muitas buscas seguidas. Espere um momento e tente de novo."
       }
     },
     "sampleData": {
@@ -18602,7 +19648,8 @@
         "kindChangeHistory": "As candidaturas já passaram por esta etapa, e os relatórios usam esse histórico para registrar contratações e rejeições. Mudar o tipo para um resultado final, ou dele, reescreveria esse histórico. Crie uma nova etapa do tipo desejado e arquive esta.",
         "shapeNoActiveStage": "O pipeline precisa de pelo menos uma etapa ativa que não seja contratação, rejeição ou desistência, para que novos candidatos tenham onde entrar.",
         "shapeEmptyName": "Nomes de etapa não podem ficar vazios.",
-        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo."
+        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo.",
+        "teamNoticeChanged": "Quem é avisado nesta etapa mudou enquanto você editava. Revise e tente de novo."
       }
     },
     "mailbox": {
@@ -18743,6 +19790,9 @@
         "reauthRequired": "Confirme sua identidade com uma chave de acesso cadastrada e tente de novo.",
         "ownersOnlySetting": "Somente proprietários podem alterar esta configuração.",
         "ownersOnlySecurityPolicy": "Somente proprietários podem alterar a política de segurança.",
+        "allowlistNoIpv6": "Você está conectado por IPv6, e a lista de IPs permitidos só funciona com IPv4: salvá-la bloquearia o seu acesso. Conecte-se por IPv4 ou deixe a lista vazia.",
+        "allowlistExcludesYou": "Esta lista de IPs permitidos não inclui o endereço pelo qual você está conectado; salvá-la bloquearia o seu acesso. Adicione primeiro o seu endereço.",
+        "domainsExcludeYou": "Estes domínios permitidos não incluem o seu próprio e-mail; salvá-los bloquearia o seu acesso.",
         "failed": "Não foi possível salvar a alteração. Tente de novo.",
         "ownersOnlyOAuth": "Somente proprietários podem configurar provedores OAuth.",
         "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
@@ -18846,7 +19896,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Verifique as configurações e tente novamente.",
-        "saveFailed": "Não foi possível salvar as configurações. Tente novamente."
+        "saveFailed": "Não foi possível salvar as configurações. Tente novamente.",
+        "accommodation": {
+          "email": "Informe um endereço de e-mail válido.",
+          "phone": "Informe um número de telefone apenas com dígitos, espaços e + ( ) . -",
+          "url": "Informe um endereço que comece com https://."
+        }
       }
     },
     "comms": {

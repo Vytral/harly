@@ -231,3 +231,38 @@ export class WorkspaceSearchController {
     for (const listener of this.listeners) listener();
   }
 }
+
+/**
+ * Server actions run one at a time and cannot be aborted, so a search for every
+ * pause in typing would queue behind a slow one. This keeps one request in
+ * flight and only the newest of those waiting for it; a superseded query is
+ * never sent and its promise stays pending, which the controller already ignores.
+ */
+export function latestOnly(search: WorkspaceSearchFn, timeoutMs = SEARCH_TIMEOUT_MS): WorkspaceSearchFn {
+  let running = false;
+  let waiting: (() => void) | null = null;
+
+  const start: WorkspaceSearchFn = (query) => {
+    running = true;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      clearTimeout(timer);
+      running = false;
+      const next = waiting;
+      waiting = null;
+      next?.();
+    };
+    // A request that never answers must not hold back every later one.
+    const timer = setTimeout(release, timeoutMs);
+    return search(query).finally(release);
+  };
+
+  return (query) => {
+    if (!running) return start(query);
+    return new Promise((resolve, reject) => {
+      waiting = () => void start(query).then(resolve, reject);
+    });
+  };
+}

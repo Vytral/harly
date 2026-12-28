@@ -195,11 +195,11 @@ export async function previewMove(input: {
         workspaceId,
         actorUserId: actor.userId,
         surface: "system" as const,
-        event: inboxTeamEvent("application.stage_changed", {
-          applicationId: row.id,
-          candidateId: undefined,
-          jobId: row.jobId,
-        }),
+        event: inboxTeamEvent(
+          "application.stage_changed",
+          { applicationId: row.id, candidateId: undefined, jobId: row.jobId },
+          stage.id,
+        ),
       })),
     ),
     isApplicationStatusHidden(workspaceId),
@@ -334,7 +334,15 @@ export async function previewMove(input: {
     page,
     pages,
     sample,
-    team: { count: notified.length, names },
+    team: {
+      count: notified.length,
+      names,
+      byRule: new Set(
+        team.flatMap((decision) =>
+          decision.team.flatMap((row) => (row.byRule && row.inApp ? [row.userId] : [])),
+        ),
+      ).size,
+    },
   };
 }
 

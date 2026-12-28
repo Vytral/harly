@@ -9,6 +9,8 @@ import {
 import { resumeInputSchema } from "@/lib/mcp/tools/candidates/resume-input";
 import { maxResumeFileSize } from "@/lib/storage-validation";
 
+import { communicationSchema } from "@/features/comms/log-api";
+
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -190,6 +192,36 @@ export const deleteCandidateContract = defineContract({
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
     409: errorEnvelopeSchema,
+  },
+});
+
+export const listCandidateCommunicationsContract = defineContract({
+  method: "GET",
+  path: "/api/v1/candidates/{id}/communications",
+  operationId: "listCandidateCommunications",
+  summary: "List what was sent to a candidate",
+  description:
+    "Emails, messages and portal notices to the candidate, waiting ones included, and the decisions not to send with their reason. Newest first. Read only. It never returns message bodies or addresses of the candidate, and delivery beyond what the provider reported is unknown.",
+  tags: ["Candidates"],
+  auth: { scopes: ["candidates:read"] },
+  access: {
+    records: "scoped",
+    refs: [{ from: "path", field: "id", resource: "candidate" }],
+  },
+  parameters: {
+    path: candidateIdPath,
+    query: z.object({
+      applicationId: z.string().uuid().optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      cursor: z.string().optional(),
+    }),
+  },
+  responses: {
+    200: successEnvelopeSchema(z.array(communicationSchema)),
+    400: errorEnvelopeSchema,
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
   },
 });
 
@@ -385,6 +417,7 @@ export const candidatesContracts = [
   getCandidateContract,
   updateCandidateContract,
   deleteCandidateContract,
+  listCandidateCommunicationsContract,
   listCandidateNotesContract,
   createCandidateNoteContract,
   listCandidateTagsContract,
