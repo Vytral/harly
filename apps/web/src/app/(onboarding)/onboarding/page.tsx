@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 import { isDemoMode } from "@harly/config";
 import { customRoles, db, passkeys, user as userTable, workspaceSettings } from "@harly/db";
 import { auth } from "@/lib/auth";
-import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
+import { getWorkspaceContext, getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { getWorkspaceSecuritySettings } from "@/features/security/data";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { organizationExists } from "@/lib/self-host";
@@ -75,6 +75,7 @@ export default async function OnboardingPage() {
 
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: true,
+    enforcePolicy: false,
   });
 
   const t = await getTranslations("pages.onboarding.page");
@@ -95,7 +96,10 @@ export default async function OnboardingPage() {
     );
   }
 
-  // Has a membership but hasn't finished setup.
+  // Has a membership but hasn't finished setup. A security rule that still
+  // applies redirects to where the member can satisfy it.
+  await getWorkspaceContext();
+
   if (context.roleKey === "owner" || context.roleKey === "admin") {
     const [branding] = await db
       .select({
