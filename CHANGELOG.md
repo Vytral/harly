@@ -229,6 +229,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Signing in with a password opens the page once. It could start opening before your workspace was chosen, and then load again.
 - An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
 - The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
 - Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
