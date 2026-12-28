@@ -13,6 +13,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-28
+
 This patch protects signed documents and completes the anonymization of candidates by data retention. It also keeps internal mail out of the data candidates download, stops automations from revealing a rejection early, and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**
 
 ### Changed
@@ -1290,7 +1292,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/Vytral/harly/releases/tag/v0.6.5
 [0.6.4]: https://github.com/Vytral/harly/releases/tag/v0.6.4
 [0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3
 [0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
