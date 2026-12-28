@@ -517,13 +517,14 @@ describe.skipIf(!runPipelineIntegration)("lifting a legal hold (database)", { ti
 
     /** Run retention and stop it at its last step, erasing the files, before it commits. */
     async function erasing(person: string) {
-      let finish!: () => void;
+      const pending: Array<() => void> = [];
       let reached!: () => void;
       const started = new Promise<void>((resolve) => (reached = resolve));
-      storageDelete.mockImplementation(() => new Promise<void>((resolve) => ((finish = resolve), reached())));
+      // One call for each file of theirs.
+      storageDelete.mockImplementation(() => new Promise<void>((resolve) => (pending.push(resolve), reached())));
       const run = anonymize(person);
       await started;
-      return { run, finish: () => finish() };
+      return { run, finish: () => pending.forEach((resolve) => resolve()) };
     }
 
     it.each(["erased", "kept"] as const)(
