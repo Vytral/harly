@@ -18517,6 +18517,10 @@
         "title": "Interviewer no longer available for {candidateName}",
         "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
       },
+      "interviewerUnavailableHidden": {
+        "title": "An interviewer is no longer available",
+        "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
+      },
       "humanReviewRequested": {
         "title": "{job}: a candidate asks for a person to review",
         "body": "There is a task for you."

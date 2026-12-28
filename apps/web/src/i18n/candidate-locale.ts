@@ -7,6 +7,7 @@ import { candidates, db, interviewInvitations, jobAlertSubscriptions } from "@ha
 
 import { readCandidateLink } from "@/features/candidate-links/service";
 import { readAlertToken } from "@/features/job-alerts/token";
+import { candidateInvitationState, loadInvitationContext } from "@/features/scheduling/candidate-state";
 import { parseInvitationToken, signatureMatches } from "@/features/scheduling/token";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { matchesPathPrefix } from "@/lib/proxy-routes";
@@ -29,10 +30,16 @@ export type LocaleOwner =
   | { kind: "candidate"; workspaceId: string; candidateId: string }
   | { kind: "job_alert"; workspaceId: string; subscriptionId: string };
 
-export async function localeOwner(pathname: string): Promise<LocaleOwner | null> {
+export async function localeOwner(
+  pathname: string,
+  /** To write, a personal link must still work; an old one only shows the page. */
+  use: "read" | "write" = "read",
+): Promise<LocaleOwner | null> {
   const [, root, token] = pathname.split("/");
   if (token && root === "c") {
-    const link = (await readCandidateLink(token))?.link;
+    const read = await readCandidateLink(token);
+    if (use === "write" && read?.state !== "valid") return null;
+    const link = read?.link;
     if (link?.candidateId) return { kind: "candidate", workspaceId: link.workspaceId, candidateId: link.candidateId };
   }
   if (token && root === "schedule") {
@@ -47,7 +54,13 @@ export async function localeOwner(pathname: string): Promise<LocaleOwner | null>
           .from(interviewInvitations)
           .where(eq(interviewInvitations.id, parsed.invitationId))
       : [];
-    if (row && signatureMatches(parsed!.signature, parsed!.invitationId, row.version)) {
+    const signed = row && signatureMatches(parsed!.signature, parsed!.invitationId, row.version);
+    if (use === "write") {
+      const context = signed ? await loadInvitationContext(parsed!.invitationId) : null;
+      const state = context && candidateInvitationState(context);
+      if (state !== "open" && state !== "booked") return null;
+    }
+    if (signed) {
       return { kind: "candidate", workspaceId: row.workspaceId, candidateId: row.candidateId };
     }
   }
@@ -84,7 +97,7 @@ export async function storedCandidateLocale(pathname: string): Promise<Locale | 
 
 /** Emails to this person follow what they picked. */
 export async function rememberCandidateLocale(pathname: string, locale: Locale): Promise<void> {
-  const owner = await localeOwner(pathname);
+  const owner = await localeOwner(pathname, "write");
   if (owner?.kind === "candidate") {
     await db
       .update(candidates)

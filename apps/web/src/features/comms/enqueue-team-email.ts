@@ -1,7 +1,10 @@
 import "server-only";
 
-import { db } from "@harly/db";
+import { eq } from "drizzle-orm";
 
+import { db, workspaceSettings } from "@harly/db";
+
+import { translatorFor } from "@/i18n/translator";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
 
 import type { CommsDatabase } from "./decide";
@@ -34,6 +37,20 @@ export type TeamEmail = {
 };
 
 /**
+ * "Review without names": the queued row holds no candidate's name either. The
+ * sender writes the recipient's own word for it (`teamEmailMask`).
+ */
+async function storedPayload(email: TeamEmail, database: typeof db) {
+  if (typeof email.payload.candidateName !== "string") return email.payload;
+  const [settings] = await database
+    .select({ masked: workspaceSettings.aiResumeAnonymization })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, email.workspaceId));
+  if (!settings?.masked) return email.payload;
+  return { ...email.payload, candidateName: translatorFor("en", "labels.notifications")("hiddenName") };
+}
+
+/**
  * Every email to a member about hiring goes through here: sent at once, held to
  * the end of their quiet hours, or queued for a batch or digest.
  *
@@ -41,6 +58,7 @@ export type TeamEmail = {
  */
 export async function enqueueTeamEmail(email: TeamEmail): Promise<string | null> {
   const database = (email.database ?? db) as typeof db;
+  const payload = await storedPayload(email, database);
   const now = email.now ?? new Date();
   const { interviewAt, ...about } = email.about;
   const urgent = interviewAt !== undefined && interviewAt.getTime() - now.getTime() < URGENT_MS;
@@ -76,7 +94,7 @@ export async function enqueueTeamEmail(email: TeamEmail): Promise<string | null>
   return enqueueEmailOutbox(
     email.workspaceId,
     email.kind,
-    email.payload,
+    payload,
     email.dedupeKey,
     email.actorId ?? undefined,
     database,

@@ -18517,6 +18517,10 @@
         "title": "Un intervieweur n'est plus disponible pour {candidateName}",
         "body": "Pour {job}. Un membre du jury est parti ou suspendu. Vérifiez l'entretien."
       },
+      "interviewerUnavailableHidden": {
+        "title": "Un intervieweur n'est plus disponible",
+        "body": "Pour {job}. Un membre du jury est parti ou suspendu. Vérifiez l'entretien."
+      },
       "humanReviewRequested": {
         "title": "{job} : une personne demande un examen humain",
         "body": "Une tâche vous attend."
