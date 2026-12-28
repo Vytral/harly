@@ -10,7 +10,7 @@ import { account, createDatabaseClient, member, organization, passkeys, user, wo
 import { E2E_DATABASE_URL, E2E_RUNTIME_URL } from "./constants";
 import { expect, test } from "./test-fixtures";
 
-for (const rule of ["require2fa", "requirePasskey"] as const) test(`a member without a password adds a passkey and continues the onboarding (${rule})`, async ({ page }) => {
+for (const rule of ["require2fa", "securityRequirePasskey"] as const) test(`a member without a password adds a passkey and continues the onboarding (${rule})`, async ({ page }) => {
   const { hashPassword } = await import("better-auth/crypto");
   const id = `e2e-passkey-${randomUUID()}`;
   const email = `${id}@harly-e2e.test`;
@@ -40,9 +40,7 @@ for (const rule of ["require2fa", "requirePasskey"] as const) test(`a member wit
     expect(signedIn.status()).toBe(200);
     await db.delete(account).where(eq(account.userId, id));
 
-    // With the passkey rule alone the onboarding itself opens, and offers the
-    // passkey in its security step: the gate is met on the way into the app.
-    await page.goto(`${E2E_RUNTIME_URL}/${rule === "require2fa" ? "onboarding" : "dashboard"}`);
+    await page.goto(`${E2E_RUNTIME_URL}/onboarding`);
     await expect(page).toHaveURL(/\/setup-2fa$/);
     await expect(page.getByRole("button", { name: "Add passkey" })).toBeVisible();
     // Browsers refuse to create passkeys on an IP address, which is where this
