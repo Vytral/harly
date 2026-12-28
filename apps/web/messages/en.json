@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Interview types",
             "keywords": "interview template, scheduling, duration, panel, self-scheduling"
+          },
+          "accommodationContact": {
+            "title": "Accommodation contact",
+            "keywords": "accommodation, adjustment, accessibility, disability, contact"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Send request",
       "cancel": "Cancel",
       "actionFailed": "Something went wrong. Try again.",
-      "messageHeading": "A note from the team"
+      "messageHeading": "A note from the team",
+      "prepare": "Prepare",
+      "prepareLabel": "Prepare for {title}"
     },
     "profileCompletion": {
       "complete": "Your profile is complete.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "From the team",
       "expiredAskBody": "The deadline has passed. You can ask the team for a new one.",
       "sendFailed": "Your request could not be sent. Try again."
+    },
+    "interviewPrep": {
+      "back": "Back to your application",
+      "companyFallback": "the company",
+      "date": "Date and time",
+      "duration": "Duration",
+      "format": "Format",
+      "where": "Where",
+      "people": "With",
+      "zone": "Times are shown in your time zone: {zone}",
+      "noLink": "The meeting link is not available yet.",
+      "moved": "This interview was moved. These are the new date and time.",
+      "whatToExpect": "What to expect",
+      "states": {
+        "in_progress": "This interview is happening now.",
+        "past": "This interview has passed.",
+        "completed": "This interview is complete.",
+        "canceled": "This interview was canceled.",
+        "no_show": "This interview was marked as missed."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3842,6 +3868,9 @@
       "title": "Notifications",
       "settings": "Choose what reaches you",
       "loading": "Loading notifications"
+    },
+    "portalInterviewPrep": {
+      "title": "Interview preparation"
     }
   },
   "ui": {
@@ -7311,6 +7340,31 @@
           "ethnicity": "Ethnicity",
           "disability": "Disability",
           "veteranStatus": "Veteran status"
+        }
+      },
+      "accommodation": {
+        "heading": "Need an adjustment?",
+        "newTab": "(opens in a new tab)",
+        "settings": {
+          "title": "Accommodation contact",
+          "description": "Where candidates ask for an adjustment. Shown on their interview page and with the accommodation notice on the application form.",
+          "hint": "Harly only shows this. It takes no requests and stores nothing about them. Leave it empty to show nothing.",
+          "text": "Text for candidates",
+          "textPlaceholder": "For example: If you need an adjustment for your interview, contact us.",
+          "channel": "Contact by",
+          "channels": {
+            "none": "No link",
+            "email": "Email",
+            "phone": "Phone",
+            "url": "Web page"
+          },
+          "values": {
+            "email": "Email address",
+            "phone": "Phone number",
+            "url": "Web address (https)"
+          },
+          "saved": "Contact saved",
+          "saveFailed": "Could not save the contact. Try again."
         }
       }
     },
@@ -18998,7 +19052,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Check the settings and try again.",
-        "saveFailed": "Could not save the settings. Try again."
+        "saveFailed": "Could not save the settings. Try again.",
+        "accommodation": {
+          "email": "Enter a valid email address.",
+          "phone": "Enter a phone number with digits, spaces and + ( ) . - only.",
+          "url": "Enter a web address that starts with https://."
+        }
       }
     },
     "comms": {

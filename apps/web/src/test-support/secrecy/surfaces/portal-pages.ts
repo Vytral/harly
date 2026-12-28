@@ -60,6 +60,14 @@ export const portalPageSurfaces: Surface[] = [
     "after",
     (world) => params({ applicationId: world.ids.application }),
   ),
+  // Once the notice is due the self-booking actions close, and the sweep cancels the interview.
+  page(
+    "portal interview preparation",
+    "(portal)/portal/interviews/[interviewId]/page.tsx",
+    () => import("@/app/(portal)/portal/interviews/[interviewId]/page"),
+    "after",
+    (world) => params({ interviewId: world.ids.interview }),
+  ),
   page("portal jobs list", "(portal)/portal/jobs/page.tsx", () => import("@/app/(portal)/portal/jobs/page"), "after"),
   page(
     "portal job detail (apply again)",

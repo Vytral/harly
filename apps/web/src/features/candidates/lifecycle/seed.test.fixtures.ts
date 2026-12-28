@@ -314,7 +314,9 @@ export async function seedCandidate(
     ["columnRun", { triggerPayload: { text }, candidateId, applicationId }],
   ] as const) {
     const wfRunId = id(name);
-    await db.insert(t.workflowRuns).values({ id: wfRunId, workspaceId, workflowId, triggerEvent: "application.rejected", contextSnapshot: json, conditionResult: json, error: text, status: "running", updatedAt: LONG_AGO, ...about });
+    // Not due: a scheduler of another suite on this database would take it, and
+    // a candidate whose run is being executed is not erased until it ends.
+    await db.insert(t.workflowRuns).values({ id: wfRunId, workspaceId, workflowId, triggerEvent: "application.rejected", contextSnapshot: json, conditionResult: json, error: text, status: "running", nextAttemptAt: new Date("2100-01-01"), updatedAt: LONG_AGO, ...about });
     const [execution] = await db.insert(t.workflowNodeExecutions).values({ workspaceId, runId: wfRunId, nodeId: "n", status: "waiting", inputSnapshot: json, output: json, errorDetails: json, effectKey: randomUUID() }).returning();
     await db.insert(t.workflowNodeAttempts).values({ workspaceId, executionId: execution!.id, attemptNo: 1, fenceToken: 1, status: "failed", errorDetails: json });
     await db.insert(t.workflowRunSteps).values({ workspaceId, runId: wfRunId, actionType: "note", actionInput: json, result: json });

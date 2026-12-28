@@ -997,6 +997,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // Read interviewers' busy time through the workspace's Google or Microsoft
   // connection. NULL = nobody has chosen yet, which reads nothing.
   readMemberCalendars: boolean("read_member_calendars"),
+  // Job alerts on the career page. NULL = off.
+  jobAlertsEnabled: boolean("job_alerts_enabled"),
   // Zoom OAuth (per-workspace credentials). Token encrypted at rest (AES-256-GCM).
   zoomClientId: text("zoom_client_id"),
   zoomClientSecretCiphertext: text("zoom_client_secret_ciphertext"),
@@ -8218,6 +8220,8 @@ export const jobAlertSubscriptions = pgTable(
       .$type<{ departments?: string[]; locations?: string[] }>()
       .default(sql`'{}'::jsonb`)
       .notNull(),
+    // Never the same job twice to the same person.
+    sentJobIds: jsonb("sent_job_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
     locale: text("locale"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),

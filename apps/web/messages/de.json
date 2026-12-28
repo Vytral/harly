@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Gesprächsarten",
             "keywords": "Gesprächsvorlage, Terminplanung, Dauer, Panel, Selbstbuchung"
+          },
+          "accommodationContact": {
+            "title": "Kontakt für Anpassungen",
+            "keywords": "Anpassung, Nachteilsausgleich, Barrierefreiheit, Behinderung, Kontakt"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Anfrage senden",
       "cancel": "Abbrechen",
       "actionFailed": "Etwas ist schiefgelaufen. Versuche es erneut.",
-      "messageHeading": "Eine Nachricht vom Team"
+      "messageHeading": "Eine Nachricht vom Team",
+      "prepare": "Vorbereiten",
+      "prepareLabel": "{title} vorbereiten"
     },
     "profileCompletion": {
       "complete": "Dein Profil ist vollständig.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Vom Team",
       "expiredAskBody": "Die Frist ist abgelaufen. Du kannst das Team um eine neue bitten.",
       "sendFailed": "Das Senden ist fehlgeschlagen. Versuche es erneut."
+    },
+    "interviewPrep": {
+      "back": "Zurück zu deiner Bewerbung",
+      "companyFallback": "das Unternehmen",
+      "date": "Datum und Uhrzeit",
+      "duration": "Dauer",
+      "format": "Format",
+      "where": "Ort",
+      "people": "Mit",
+      "zone": "Die Zeiten werden in deiner Zeitzone angezeigt: {zone}",
+      "noLink": "Der Meeting-Link ist noch nicht verfügbar.",
+      "moved": "Dieses Interview wurde verschoben. Dies sind das neue Datum und die neue Uhrzeit.",
+      "whatToExpect": "Was dich erwartet",
+      "states": {
+        "in_progress": "Dieses Interview läuft gerade.",
+        "past": "Dieses Interview liegt in der Vergangenheit.",
+        "completed": "Dieses Interview ist abgeschlossen.",
+        "canceled": "Dieses Interview wurde abgesagt.",
+        "no_show": "Dieses Interview wurde als verpasst markiert."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3842,6 +3868,9 @@
       "title": "Benachrichtigungen",
       "settings": "Wähle, was bei dir ankommt",
       "loading": "Benachrichtigungen werden geladen"
+    },
+    "portalInterviewPrep": {
+      "title": "Interviewvorbereitung"
     }
   },
   "ui": {
@@ -12219,6 +12248,31 @@
           "disability": "Behinderung",
           "veteranStatus": "Veteranenstatus"
         }
+      },
+      "accommodation": {
+        "heading": "Brauchst du eine Anpassung?",
+        "newTab": "(öffnet in einem neuen Tab)",
+        "settings": {
+          "title": "Kontakt für Anpassungen",
+          "description": "Wo Bewerbende um eine Anpassung bitten können. Wird auf ihrer Interviewseite und beim Hinweis zu Anpassungen im Bewerbungsformular angezeigt.",
+          "hint": "Harly zeigt dies nur an. Es nimmt keine Anfragen entgegen und speichert nichts darüber. Leer lassen, um nichts anzuzeigen.",
+          "text": "Text für Bewerbende",
+          "textPlaceholder": "Zum Beispiel: Wenn du für dein Interview eine Anpassung brauchst, melde dich bei uns.",
+          "channel": "Kontakt per",
+          "channels": {
+            "none": "Kein Link",
+            "email": "E-Mail",
+            "phone": "Telefon",
+            "url": "Webseite"
+          },
+          "values": {
+            "email": "E-Mail-Adresse",
+            "phone": "Telefonnummer",
+            "url": "Webadresse (https)"
+          },
+          "saved": "Kontakt gespeichert",
+          "saveFailed": "Der Kontakt konnte nicht gespeichert werden. Versuch es noch einmal."
+        }
       }
     },
     "scheduling": {
@@ -18998,7 +19052,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Prüfe die Einstellungen und versuche es erneut.",
-        "saveFailed": "Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut."
+        "saveFailed": "Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+        "accommodation": {
+          "email": "Gib eine gültige E-Mail-Adresse ein.",
+          "phone": "Gib eine Telefonnummer nur mit Ziffern, Leerzeichen und + ( ) . - ein.",
+          "url": "Gib eine Webadresse ein, die mit https:// beginnt."
+        }
       }
     },
     "comms": {
