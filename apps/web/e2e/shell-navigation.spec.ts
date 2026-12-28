@@ -53,6 +53,10 @@ async function signIn(page: Page, email: string, password: string) {
   await page.locator("input#password").fill(password);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\/|$)/, { timeout: 60_000 });
+  // The dashboard is still streaming when the address changes. A link clicked
+  // then, before hydration, leaves the document half sent, and React reports
+  // the unfinished boundary (#419) on the page being left.
+  await page.waitForLoadState("load");
 }
 const owner = (page: Page) => signIn(page, FIXTURE.recruiterEmail, FIXTURE.recruiterPassword);
 
