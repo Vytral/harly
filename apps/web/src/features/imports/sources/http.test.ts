@@ -17,7 +17,7 @@ describe("provider requests", () => {
     await createProviderHttp("Lever")("https://api.lever.co/v1/opportunities", { headers: { Authorization: "Basic x" } });
     expect(pinned).toHaveBeenCalledTimes(1);
     expect(pinned.mock.calls[0]![1]).toMatchObject({
-      redirect: "error",
+      redirect: "manual",
       headers: { Authorization: "Basic x", "accept-encoding": "identity" },
     });
   });
@@ -47,6 +47,28 @@ describe("provider requests", () => {
     expect(native).not.toHaveBeenCalled();
     expect(pinned).not.toHaveBeenCalled();
   });
+
+  it.each(["0", "1"])("refuse a redirect instead of following it (Workers: %s)", async (workers) => {
+    vi.stubEnv("HARLY_WORKERS_RUNTIME", workers);
+    const redirect = new Response(null, { status: 302, headers: { location: "https://elsewhere.example.com" } });
+    const native = vi.fn().mockResolvedValue(redirect);
+    vi.stubGlobal("fetch", native);
+    pinned.mockResolvedValue(redirect);
+    await expect(createProviderHttp("Ashby")("https://api.ashbyhq.com/candidate.list")).rejects.toThrow("Ashby request failed.");
+    expect(native.mock.calls.length + pinned.mock.calls.length).toBe(1);
+  });
+
+  it.each(["www", "help", "resources", "careers", "api", "apply", "jobs"])(
+    "never send a token to %s.workable.com",
+    async (name) => {
+      vi.stubEnv("HARLY_WORKERS_RUNTIME", "1");
+      const native = vi.fn();
+      vi.stubGlobal("fetch", native);
+      await expect(createProviderHttp("Workable")(`https://${name}.workable.com/spi/v3/jobs`)).rejects.toThrow("Workable request failed.");
+      expect(native).not.toHaveBeenCalled();
+      expect(pinned).not.toHaveBeenCalled();
+    },
+  );
 
   it("stop reading a body that is too large", async () => {
     let sent = 0;

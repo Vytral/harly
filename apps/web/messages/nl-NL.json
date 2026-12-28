@@ -495,7 +495,10 @@
       "needsAttention": "Aandacht nodig",
       "reconnect": "Opnieuw verbinden",
       "accessRevoked": "De toegang is ingetrokken of verlopen. Maak opnieuw verbinding om verder te gaan.",
-      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding."
+      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding.",
+      "providerNotOnWorkers": "De gekozen AI-aanbieder werkt niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "endpointNotOnWorkers": "Eigen AI-endpoints werken niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "review": "Bekijken"
     },
     "hiringPerformance": {
       "title": "Wervingsresultaten",
@@ -11642,7 +11645,9 @@
         "autoScoreRulesDescription": "Beoordeelt elke nieuwe sollicitatie bij binnenkomst, met de ingebouwde regels zolang er geen model aanstaat.",
         "usageTitle": "Verbruik en limieten",
         "usageDescription": "Tokens per maand, vacature en model, de maandlimiet en een modeltest.",
-        "usageOpen": "Verbruik bekijken"
+        "usageOpen": "Verbruik bekijken",
+        "workersNotice": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële eindpunt van elke provider. Azure OpenAI, Ollama, OpenAI-compatibele servers en eigen eindpunten vereisen de installatie met Docker of op een VPS.",
+        "notOnWorkers": "(niet op Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistent opgeslagen",
@@ -19067,7 +19072,11 @@
         "emptyResponse": "Het model gaf een leeg antwoord.",
         "connectionFailed": "Verbinding mislukt.",
         "connectionFailedWithReason": "Verbinding mislukt: {reason}",
-        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}"
+        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}",
+        "refusedRedirect": "De AI-aanbieder antwoordde met een doorverwijzing, die Harly niet volgt.",
+        "refusedAddress": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële endpoint van de gekozen AI-aanbieder.",
+        "workersProviderUnavailable": "{label} kan niet worden gebruikt op Cloudflare Workers. Kies een andere provider of gebruik de installatie met Docker of op een VPS.",
+        "workersEndpointUnavailable": "Eigen eindpunten kunnen niet worden gebruikt op Cloudflare Workers: Harly maakt alleen verbinding met het officiële eindpunt van {label}. Verwijder het eindpunt of gebruik de installatie met Docker of op een VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Voer een geldige URL in.",

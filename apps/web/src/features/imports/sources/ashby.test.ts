@@ -42,7 +42,7 @@ describe("Ashby import", () => {
     expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ limit: 100 });
     expect(JSON.parse(String(fetcher.mock.calls[1]![1].body))).toMatchObject({ cursor: "G8" });
     // A redirect would take the key with it.
-    expect(fetcher.mock.calls[0]![1].redirect).toBe("error");
+    expect(fetcher.mock.calls[0]![1].redirect).toBe("manual");
   });
 
   it.each([

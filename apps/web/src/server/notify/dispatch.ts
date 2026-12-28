@@ -361,6 +361,8 @@ export async function sendChatMessage(
         method: "POST",
         headers: { "Content-Type": "application/json", ...idempotency },
         body: JSON.stringify(config.provider === "slack" ? slackPayload(n) : discordPayload(n)),
+        // The message carries candidate data: a redirect is a failed delivery.
+        redirect: "manual",
         signal,
       });
     }

@@ -23,6 +23,7 @@ import {
   type SetupChecklistModel,
 } from "@/features/onboarding/checklist-model";
 import { readChecklistPreferences } from "@/features/onboarding/checklist-state";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export type SetupChecklist = SetupChecklistModel & {
   /** Most recent open job, with the public link candidates would use. */
@@ -149,7 +150,7 @@ export async function getSetupChecklist(): Promise<SetupChecklist> {
     automationCount: automationsRow[0]?.value ?? 0,
     teammateInvited: (membersRow[0]?.value ?? 0) > 1 || (invitesRow[0]?.value ?? 0) > 0,
     // Same rule the dashboard layout uses to enable the AI assistant.
-    aiConfigured: aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady,
+    aiConfigured: isAiUsable(aiStatus),
   };
 
   const tChecklist = await getTranslations("labels.onboarding.checklist");

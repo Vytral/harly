@@ -495,7 +495,10 @@
       "needsAttention": "À vérifier",
       "reconnect": "Reconnecter",
       "accessRevoked": "L’accès a été révoqué ou a expiré. Reconnectez-vous pour reprendre.",
-      "callsFailing": "Les appels récents échouent. Vérifiez la connexion."
+      "callsFailing": "Les appels récents échouent. Vérifiez la connexion.",
+      "providerNotOnWorkers": "Le fournisseur d’IA choisi ne fonctionne pas sur Cloudflare Workers : les fonctions d’IA sont désactivées.",
+      "endpointNotOnWorkers": "Les points de terminaison d’IA personnalisés ne fonctionnent pas sur Cloudflare Workers : les fonctions d’IA sont désactivées.",
+      "review": "Vérifier"
     },
     "hiringPerformance": {
       "title": "Performance du recrutement",
@@ -11642,7 +11645,9 @@
         "autoScoreRulesDescription": "Note chaque candidature à son arrivée, avec les règles intégrées tant qu’aucun modèle n’est actif.",
         "usageTitle": "Utilisation et limites",
         "usageDescription": "Jetons par mois, offre et modèle, limite mensuelle et test du modèle.",
-        "usageOpen": "Voir l’utilisation"
+        "usageOpen": "Voir l’utilisation",
+        "workersNotice": "Sur Cloudflare Workers, Harly se connecte uniquement à l'adresse officielle de chaque fournisseur. Azure OpenAI, Ollama, les serveurs compatibles OpenAI et les adresses personnalisées nécessitent l'installation Docker ou sur un VPS.",
+        "notOnWorkers": "(pas sur Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant enregistré",
@@ -19067,7 +19072,11 @@
         "emptyResponse": "Le modèle a renvoyé une réponse vide.",
         "connectionFailed": "Échec de la connexion.",
         "connectionFailedWithReason": "Échec de la connexion : {reason}",
-        "structuredOutputFailed": "Connecté, mais la sortie structurée a échoué : des fonctions comme l’analyse de CV et la notation ne fonctionneront pas : {reason}"
+        "structuredOutputFailed": "Connecté, mais la sortie structurée a échoué : des fonctions comme l’analyse de CV et la notation ne fonctionneront pas : {reason}",
+        "refusedRedirect": "Le fournisseur d’IA a répondu par une redirection, que Harly ne suit pas.",
+        "refusedAddress": "Sur Cloudflare Workers, Harly ne se connecte qu’au point de terminaison officiel du fournisseur d’IA choisi.",
+        "workersProviderUnavailable": "{label} ne peut pas être utilisé sur Cloudflare Workers. Choisissez un autre fournisseur ou utilisez l'installation Docker ou sur un VPS.",
+        "workersEndpointUnavailable": "Les adresses personnalisées ne peuvent pas être utilisées sur Cloudflare Workers : Harly se connecte uniquement à l'adresse officielle de {label}. Supprimez l'adresse ou utilisez l'installation Docker ou sur un VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Saisissez une URL valide.",

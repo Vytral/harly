@@ -59,6 +59,7 @@ import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import type { Metadata } from "next";
 import { recordTitle } from "@/lib/page-title";
 import { getCandidateTitleName } from "@/features/candidates/page-title";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -225,7 +226,7 @@ export default async function CandidateDetailPage({
   });
 
   const aiConfigured =
-    aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady;
+    isAiUsable(aiStatus);
   const serializedActivity = activity.map((event) => ({
     ...event,
     createdAt: event.createdAt.toISOString(),

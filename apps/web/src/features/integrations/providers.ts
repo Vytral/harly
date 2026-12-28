@@ -31,6 +31,7 @@ import { zoomFetch } from "@/lib/zoom/client";
 import { SAMPLE_CRITERIA, SAMPLE_INPUT } from "@/features/ai-usage/sample";
 
 import type { IntegrationKey } from "./catalog";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 /**
  * The server half of every manifest in `catalog.ts`: what the settings say
@@ -142,7 +143,7 @@ export const INTEGRATION_PROVIDERS: Record<IntegrationKey, IntegrationProvider> 
   },
   ai: {
     describe: ({ ai }) => ({
-      configured: ai.enabled && ai.hasApiKey && ai.encryptionReady,
+      configured: isAiUsable(ai),
       account: ai.provider && ai.modelId ? `${ai.provider} / ${ai.modelId}` : ai.provider,
     }),
     // A made-up person against made-up criteria: no record of the workspace is read.

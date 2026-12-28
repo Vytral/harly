@@ -56,6 +56,10 @@ describe("Workable import", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["www", "api", "Help", "careers"])("refuses %s as an account: it is Workable's own site", (subdomain) => {
+    expect(() => workableSource.credentials({ subdomain, apiToken: "a".repeat(32) })).toThrow(/subdomain/);
+  });
+
   it("refuses a subdomain that is not one", () => {
     expect(() => workableSource.credentials({ subdomain: "demo.evil.example/x", apiToken: "a".repeat(32) })).toThrow(/subdomain/);
   });

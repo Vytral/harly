@@ -495,7 +495,10 @@
       "needsAttention": "Requiere atención",
       "reconnect": "Reconectar",
       "accessRevoked": "Se revocó o venció el acceso. Reconecta para reanudar.",
-      "callsFailing": "Las llamadas recientes están fallando. Revisa la conexión."
+      "callsFailing": "Las llamadas recientes están fallando. Revisa la conexión.",
+      "providerNotOnWorkers": "El proveedor de IA elegido no funciona en Cloudflare Workers, así que las funciones de IA están desactivadas.",
+      "endpointNotOnWorkers": "Los endpoints de IA personalizados no funcionan en Cloudflare Workers, así que las funciones de IA están desactivadas.",
+      "review": "Revisar"
     },
     "hiringPerformance": {
       "title": "Rendimiento de contratación",
@@ -11642,7 +11645,9 @@
         "autoScoreRulesDescription": "Puntúa cada candidatura al llegar, con las reglas integradas mientras no haya un modelo activo.",
         "usageTitle": "Uso y límites",
         "usageDescription": "Tokens por mes, vacante y modelo, el límite mensual y una prueba del modelo.",
-        "usageOpen": "Ver uso"
+        "usageOpen": "Ver uso",
+        "workersNotice": "En Cloudflare Workers, Harly solo se conecta a la dirección oficial de cada proveedor. Azure OpenAI, Ollama, los servidores compatibles con OpenAI y las direcciones propias necesitan la instalación con Docker o en un VPS.",
+        "notOnWorkers": "(no en Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Asistente guardado",
@@ -19067,7 +19072,11 @@
         "emptyResponse": "El modelo devolvió una respuesta vacía.",
         "connectionFailed": "La conexión falló.",
         "connectionFailedWithReason": "La conexión falló: {reason}",
-        "structuredOutputFailed": "Conectado, pero la salida estructurada falló, así que funciones como el análisis de CV y la puntuación no funcionarán: {reason}"
+        "structuredOutputFailed": "Conectado, pero la salida estructurada falló, así que funciones como el análisis de CV y la puntuación no funcionarán: {reason}",
+        "refusedRedirect": "El proveedor de IA respondió con una redirección, que Harly no sigue.",
+        "refusedAddress": "En Cloudflare Workers, Harly solo se conecta al endpoint oficial del proveedor de IA elegido.",
+        "workersProviderUnavailable": "{label} no se puede usar en Cloudflare Workers. Elige otro proveedor o usa la instalación con Docker o en un VPS.",
+        "workersEndpointUnavailable": "En Cloudflare Workers no se pueden usar direcciones propias: Harly solo se conecta a la dirección oficial de {label}. Quita la dirección o usa la instalación con Docker o en un VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Escribe una URL válida.",
