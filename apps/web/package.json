@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/build-reader.mjs && next build --webpack && node scripts/check-standalone.mjs",
+    "check:build-memory": "node scripts/check-build-memory.mjs",
     "build:workers": "sh cloudflare/build.sh",
     "check:workers": "sh cloudflare/check-package.sh",
     "check:workers:baseline": "HARLY_WORKERS_BASELINE=1 sh cloudflare/check-package.sh",

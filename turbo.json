@@ -48,7 +48,9 @@
     "SAML_SP_PRIVATE_KEY",
     "RATE_LIMIT_STORE",
     "MCP_ALLOWED_ORIGINS",
-    "LOG_LEVEL"
+    "LOG_LEVEL",
+    "HARLY_DISABLE_WEBPACK_BUILD_WORKER",
+    "HARLY_WORKERS_BUILD"
   ],
   "tasks": {
     "dev": {

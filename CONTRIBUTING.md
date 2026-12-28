@@ -149,6 +149,24 @@ npx tsc -p tsconfig.build.json --incremental false --generateTrace /tmp/trace
 - Import large data as `unknown` or through a small declaration (see
   `apps/web/messages/*.d.json.ts`) instead of letting TypeScript infer it.
 
+### Build memory
+
+The image runs `next build` with 4096 MB of heap (`Dockerfile`). The
+**Production web build** job runs the same build and reads how full the heap got
+(`pnpm --filter web check:build-memory`): for the compile it warns with less
+than 1024 MB to spare and fails with less than 512 MB. It also prints the type
+check's heap, which [`pnpm typecheck`](#type-check-cost) holds to its own
+budget. Make the build need less rather than raising the limit:
+
+- Webpack's cache on disk is off for production builds (`next.config.ts`): it
+  held about a gigabyte of heap during the server compile.
+- A large data file imported as a module is compiled into every server layer
+  that reaches it. Read it from disk instead, as `src/i18n/catalogs.ts` does, and
+  list it in `outputFileTracingIncludes`.
+- A library that only runs on the server belongs in `serverExternalPackages`
+  in `apps/web/next.config.ts`. It must be a direct dependency of `apps/web`, or
+  Next bundles it anyway.
+
 ## Database changes
 
 Keep migrations append-only and review the generated SQL before committing.

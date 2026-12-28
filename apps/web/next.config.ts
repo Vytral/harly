@@ -49,8 +49,13 @@ const nextConfig: NextConfig = {
     // Native signing embeds this font in offer letters and signed PDFs; it is
     // read from disk at runtime (src/lib/esign/native/unicode-font-node.ts).
     // The reader is started from disk (src/lib/reader/run.ts), so a standalone
-    // server needs it next to the server, in Docker or not.
-    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf", "./reader/reader.mjs"],
+    // server needs it next to the server, in Docker or not. The message
+    // catalogues are read from disk too (src/i18n/catalogs.ts).
+    "/*": [
+      "./src/lib/esign/native/fonts/NotoSans-Variable.ttf",
+      "./reader/reader.mjs",
+      "./messages/*.json",
+    ],
   },
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping
@@ -99,11 +104,15 @@ const nextConfig: NextConfig = {
     "postgres", "unpdf",
     ...(workersBuild ? ["@pdf-lib/fontkit", "pdf-lib", "imapflow", "mailparser", "nodemailer", "mammoth"] : []),
   ],
-  typescript: { tsconfigPath: "tsconfig.build.json" },
-  ...(workersBuild && {
-    // Check types in a separate process so Webpack can release its heap first.
-    typescript: { ignoreBuildErrors: true },
-    webpack(config, { isServer, webpack }) {
+  // A Workers build checks types in a separate process, so Webpack can release
+  // its heap first.
+  typescript: workersBuild ? { ignoreBuildErrors: true } : { tsconfigPath: "tsconfig.build.json" },
+  webpack(config, { dev, isServer, webpack }) {
+    // Webpack's cache on disk held another gigabyte of heap during the server
+    // compile, and the image build (4096 MB) ran out. A cold compile is no
+    // slower without it. See "Build memory" in CONTRIBUTING.md.
+    if (!dev) config.cache = false;
+    if (workersBuild) {
       if (isServer) {
         // Only ever run in a browser (canvas, PDF viewer, automation layout), so
         // the Worker bundle does without them.
@@ -122,9 +131,9 @@ const nextConfig: NextConfig = {
           path.join(process.cwd(), "src/lib/image-processor-workers.ts"),
         ));
       }
-      return config;
-    },
-  }),
+    }
+    return config;
+  },
   async headers() {
     return [
       {
