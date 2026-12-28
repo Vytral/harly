@@ -1,6 +1,8 @@
 import { createElement, type ReactElement } from "react";
 import { z } from "zod";
 
+import type { db } from "@harly/db";
+
 import { resolveEmailLocale } from "@harly/config/email-locale";
 import {
   CandidateRejected,
@@ -14,6 +16,8 @@ import {
   renderActiveEmailTemplate,
   renderRejectionTemplateById,
 } from "@/features/email-templates/data";
+import { effectiveStageMode } from "@/features/comms/policy";
+import { readCommsSettings } from "@/features/comms/settings";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import { translatorFor } from "@/i18n/translator";
@@ -176,6 +180,25 @@ export async function composePipelineEmail(input: {
   return { subject, react };
 }
 
+async function stageEmailsAreOff(
+  workspaceId: string,
+  stageId: string | null,
+  database: typeof db,
+) {
+  const settings = await readCommsSettings(
+    { workspaceId, stageIds: stageId ? [stageId] : [], userIds: [], candidateIds: [], jobIds: [] },
+    database,
+  );
+  const stage = stageId ? settings.stageModes.get(stageId) : undefined;
+  return (
+    effectiveStageMode({
+      stage: stage?.stage,
+      job: stage?.job,
+      workspace: settings.stageEmailPolicy,
+    }) === "never"
+  );
+}
+
 /** `payload.type`, not the kind, decides which of the two emails is written. */
 export function definePipelineKind(
   kind: "pipeline.stage" | "pipeline.rejected",
@@ -242,7 +265,7 @@ export function definePipelineKind(
       return { data: { application } };
     },
     async deliver(
-      { row, send, markSent, fail, candidateOptions },
+      { row, database, send, markSent, fail, cancel, candidateOptions },
       payload,
       { application },
     ) {
@@ -261,6 +284,20 @@ export function definePipelineKind(
           applicationId: payload.applicationId,
         })),
       };
+      // Asked here, the last moment before the provider: a rule set to "never"
+      // while the email waited, or while it was being written, keeps it back.
+      // The stage it announces decides, whatever became of the application.
+      if (
+        payload.type === "stage" &&
+        (await stageEmailsAreOff(
+          row.workspaceId,
+          payload.stageId ?? application?.stageId ?? null,
+          database,
+        ))
+      ) {
+        return cancel("Not sent: stage update emails are set to never send.");
+      }
+
       let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
       try {
         delivered = await send({ ...sendOptions, react }, row.actorId);

@@ -37,13 +37,51 @@ export type EmailVerdict =
   | { send: true; askUser: false }
   | { send: false; reason: SkipReason; askUser: boolean };
 
-export function effectiveStageMode(input: {
-  stage: StageEmailSetting | null;
-  job: StageEmailSetting | null;
+type StageRules = {
+  stage?: StageEmailSetting | null;
+  job?: StageEmailSetting | null;
   workspace: StageEmailSetting | null;
-}): StageEmailMode {
-  return input.stage ?? input.job ?? input.workspace ?? "legacy";
+};
+
+export type RuleSource = "stage" | "job" | "workspace";
+
+/**
+ * The rule in force and the level it comes from. The most specific one wins,
+ * except that "never" is a ceiling: nothing below a level that never sends can
+ * send. "ask" is not one, so a job or stage may still send automatically under
+ * it: that is how a workspace that asks automates one step.
+ */
+export function stageRuleInForce({ stage, job, workspace }: StageRules): {
+  mode: StageEmailMode;
+  source: RuleSource;
+} {
+  if (workspace === "never") return { mode: "never", source: "workspace" };
+  if (job === "never") return { mode: "never", source: "job" };
+  if (stage) return { mode: stage, source: "stage" };
+  if (job) return { mode: job, source: "job" };
+  return { mode: workspace ?? "legacy", source: "workspace" };
 }
+
+export const effectiveStageMode = (rules: StageRules): StageEmailMode =>
+  stageRuleInForce(rules).mode;
+
+/**
+ * The level above a job's or a stage's own rule that never sends, if any. Under
+ * it only "never" (or inheriting) can be chosen, and a stored looser rule has no
+ * effect until that level changes.
+ */
+export function neverSendsAbove(
+  level: "job" | "stage",
+  rules: Pick<StageRules, "job" | "workspace">,
+): "workspace" | "job" | null {
+  if (rules.workspace === "never") return "workspace";
+  return level === "stage" && rules.job === "never" ? "job" : null;
+}
+
+export const isRuleInEffect = (
+  rule: StageEmailSetting | null | undefined,
+  above: "workspace" | "job" | null,
+): boolean => !rule || !above || rule === "never";
 
 const no = (reason: SkipReason, askUser = false): EmailVerdict => ({
   send: false,

@@ -177,8 +177,18 @@ describe.skipIf(!runPipelineIntegration)("comms decide and notify (database)", (
       portal: false,
     });
 
+    // A workspace that never sends cannot be loosened below.
     overrides.value = {
       stageEmailPolicy: "never",
+      stageModes: new Map([[to, { stage: "automatic", job: "automatic" }]]),
+    };
+    expect(await decide(move(applicationId))).toMatchObject({
+      mode: "never",
+      candidate: { send: false, reason: "policy_never" },
+    });
+
+    overrides.value = {
+      stageEmailPolicy: "ask",
       stageModes: new Map([[to, { stage: null, job: "automatic" }]]),
       stageEmailDelayMinutes: 0,
     };

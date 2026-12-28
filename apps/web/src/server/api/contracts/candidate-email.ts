@@ -44,6 +44,7 @@ export const jobEmailPolicySchema = z.object({
   jobId: z.string().uuid(),
   workspaceRule: rule,
   jobRule: rule,
+  jobRuleInEffect: z.boolean(),
   effective,
   delayMinutes: z.number().int(),
   statusHidden: z.boolean(),
@@ -53,6 +54,7 @@ export const jobEmailPolicySchema = z.object({
       name: z.string(),
       kind: z.string(),
       rule,
+      ruleInEffect: z.boolean(),
       candidateUpdatesEnabled: z.boolean(),
       effective: effective.nullable(),
       emailsByDefault: z.boolean(),
@@ -65,7 +67,7 @@ export const emailRuleWriteSchema = z.object({ rule }).strict();
 export const cancelCandidateEmailSchema = z.object({ emailId: z.uuid().optional() });
 
 const RULES =
-  "The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.";
+  "The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.";
 
 export const getJobEmailPolicyContract = defineContract({
   method: "GET",
