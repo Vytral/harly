@@ -23,7 +23,7 @@ async function observe(world: World) {
   return host.mailbox
     .slice(before)
     .filter((mail) => mail.workspaceId === world.workspaceId)
-    .map((mail) => mail.options.subject)
+    .map((mail) => String(mail.options.subject))
     .filter((subject) => subject.startsWith("How did your application"));
 }
 
