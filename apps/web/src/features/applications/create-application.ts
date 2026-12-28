@@ -55,6 +55,7 @@ import {
 } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { resolveDefaultApplicationOwner } from "./default-owner";
+import { keepAlive } from "@harly/db/background";
 
 /**
  * The one way an application comes into existence. The hosted form, the public
@@ -299,7 +300,7 @@ function runAfterResponse(work: () => Promise<void>) {
     after(guarded);
   } catch {
     // No request scope (a script or a test): run it detached.
-    void guarded();
+    keepAlive(guarded());
   }
 }
 

@@ -28,6 +28,7 @@ import {
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { createLogger } from "@/lib/logger";
+import { keepAlive } from "@harly/db/background";
 
 export type PublicApplicationResult =
   | { ok: true; applicationId: string; candidateId: string }
@@ -248,7 +249,7 @@ function noticeAfterResponse(input: { workspaceId: string; jobId: string; email:
     after(work);
   } catch {
     // No request scope (a script or a test): run it detached.
-    void work();
+    keepAlive(work());
   }
 }
 

@@ -165,6 +165,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Cloudflare Workers:** in-app notices and their emails, chat and calendar posts and automation triggers are no longer lost when they are still running as the page or API answer is sent.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
 - Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
 - Removing every guest of an interview clears the guest list in Google Calendar.

@@ -23,6 +23,7 @@ import {
   type WebhookDeliveryStatus,
 } from "./data";
 import { WebhookRefusal } from "./webhook-refusal";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("developers");
 
@@ -214,9 +215,9 @@ export async function replayWebhookDelivery(input: {
   // Sent now rather than at the next scheduled run, which is the safety net. A
   // paused endpoint keeps it queued.
   if (queued) {
-    void dispatchDueWebhooks(1, [replay.id]).catch((err) =>
+    keepAlive(dispatchDueWebhooks(1, [replay.id]).catch((err) =>
       log.error({ err, deliveryId: replay.id }, "replayWebhookDelivery: immediate dispatch failed"),
-    );
+    ));
   }
   return replay;
 }
@@ -339,9 +340,9 @@ export async function replayFailedWebhookDeliveries(input: {
   }
 
   if (queuedIds.length > 0 && !endpoint.pausedAt) {
-    void dispatchDueWebhooks(10, queuedIds.slice(0, 10)).catch((err) =>
+    keepAlive(dispatchDueWebhooks(10, queuedIds.slice(0, 10)).catch((err) =>
       log.error({ err, endpointId: endpoint.id }, "bulk replay: immediate dispatch failed"),
-    );
+    ));
   }
   return { queued: queuedIds.length, skipped, hasMore };
 }

@@ -18,6 +18,7 @@ import {
   type FollowUp,
   type FollowUpState,
 } from "./follow-up";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("follow-ups");
 
@@ -49,11 +50,11 @@ async function caller() {
 
 function refresh(workspaceId: string) {
   revalidatePath("/dashboard", "layout");
-  void emitRealtimeInvalidation({
+  keepAlive(emitRealtimeInvalidation({
     eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
     workspaceId,
     payload: { area: "tasks" },
-  }).catch(() => undefined);
+  }).catch(() => undefined));
 }
 
 export async function getFollowUpStateAction(

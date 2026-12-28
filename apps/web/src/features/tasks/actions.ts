@@ -30,6 +30,7 @@ import {
 } from "@/server/events/emit";
 import { REALTIME_EVENTS } from "@/server/events/registry";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("tasks");
 
@@ -266,11 +267,11 @@ export async function createTask(input: CreateTaskInput): Promise<{
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: task.id },
-    }).catch(() => undefined);
+    }).catch(() => undefined));
     return {
       success: true,
       taskId: task.id,
@@ -489,11 +490,11 @@ export async function updateTask(
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: updated.id },
-    }).catch(() => undefined);
+    }).catch(() => undefined));
     return { success: true };
   } catch (error) {
     log.error(error, "updateTask failed");
@@ -590,11 +591,11 @@ export async function completeMyOpenTasks(): Promise<{
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
     if (updated.length > 0) {
-      void emitRealtimeInvalidation({
+      keepAlive(emitRealtimeInvalidation({
         eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
         workspaceId: workspace.id,
         payload: { area: "tasks", count: updated.length },
-      }).catch(() => undefined);
+      }).catch(() => undefined));
     }
     return { success: true, updatedCount: updated.length };
   } catch (error) {
@@ -675,11 +676,11 @@ export async function deleteTask(
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: deleted[0].id },
-    }).catch(() => undefined);
+    }).catch(() => undefined));
     return { success: true };
   } catch (error) {
     log.error(error, "deleteTask failed");

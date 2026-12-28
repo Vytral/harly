@@ -13,6 +13,7 @@ import {
   type ApiScope,
 } from "@harly/api";
 import { db, apiKeys } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 import { API_SCOPE_PERMISSION } from "@/features/developers/api-key-permissions";
 import {
   resolveActorAccess,
@@ -211,11 +212,11 @@ export async function authenticateApiKey(
     !row.lastUsedAt ||
     Date.now() - row.lastUsedAt.getTime() > LAST_USED_THROTTLE_MS
   ) {
-    void db
+    keepAlive(db
       .update(apiKeys)
       .set({ lastUsedAt: new Date() })
       .where(eq(apiKeys.id, row.id))
-      .catch(() => undefined);
+      .catch(() => undefined));
   }
 
   return {

@@ -28,6 +28,7 @@ import { dispatchDueSlack } from "@/server/notify/slack";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { getTranslations } from "@/i18n/server";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("workspace-slack-settings");
 
@@ -397,9 +398,9 @@ export async function replaySlackDeliveryAction(
     })
     .returning({ id: slackDeliveries.id });
   if (replay) {
-    void dispatchDueSlack(1, [replay.id]).catch((error) =>
+    keepAlive(dispatchDueSlack(1, [replay.id]).catch((error) =>
       log.error(error, "Slack replay dispatch failed"),
-    );
+    ));
   }
 
   await logAuditEvent({

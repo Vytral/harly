@@ -24,6 +24,7 @@ import { createLogger } from "@/lib/logger";
 import { recordSlackDelivery } from "@/server/observability/metrics";
 import { inTurns } from "@/server/queue-turns";
 import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("slack-notifications");
 const APP_URL = getHarlyPublicOrigin();
@@ -200,9 +201,9 @@ export async function notifySlackEvent(
       .returning({ id: slackDeliveries.id });
 
     if (delivery) {
-      void dispatchDueSlack(1, [delivery.id], database).catch((error) =>
+      keepAlive(dispatchDueSlack(1, [delivery.id], database).catch((error) =>
         log.error({ workspaceId, deliveryId: delivery.id, error }, "Slack immediate dispatch failed"),
-      );
+      ));
     }
     // A deduplicated insert is already a durable success. This matters for a
     // retry that reaches the queue after the first worker committed the row.

@@ -74,6 +74,8 @@ type DatabaseScope = {
   database?: DatabaseClient;
   lockClients: Partial<Record<AdvisoryLockScope, LockClient>>;
   closed: boolean;
+  /** What `keepAlive` was given: waited for before the connections close. */
+  work: Set<PromiseLike<unknown>>;
 };
 
 declare global {
@@ -105,6 +107,33 @@ function currentDatabase(): DatabaseClient {
 }
 
 /**
+ * How long a scope waits for background work. Cloudflare ends what `waitUntil`
+ * holds 30 seconds after the response, so stop first and say so.
+ */
+export const BACKGROUND_WORK_LIMIT_MS = 25_000;
+
+/** Waits for the work kept alive, and what that work starts in turn. */
+async function settle(scope: DatabaseScope, limitMs: number) {
+  if (scope.work.size === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), limitMs);
+  });
+  const drain = async () => {
+    while (scope.work.size > 0) {
+      const batch = [...scope.work];
+      await Promise.allSettled(batch);
+      for (const work of batch) scope.work.delete(work);
+    }
+    return true;
+  };
+  if (!(await Promise.race([drain(), limit]))) {
+    console.warn(`Harly closed a database scope with ${scope.work.size} background task(s) unfinished after ${limitMs} ms.`);
+  }
+  clearTimeout(timer);
+}
+
+/**
  * Worker TCP connections belong to a single invocation. Keep independent
  * bounded pools so a cron lock and nested mailbox lock can coexist with the
  * queries they protect. The caller owns the lifetime of any deferred work.
@@ -112,15 +141,17 @@ function currentDatabase(): DatabaseClient {
 export async function withDatabaseScope<T>(
   connectionString: string,
   run: () => T | Promise<T>,
+  { backgroundLimitMs = BACKGROUND_WORK_LIMIT_MS }: { backgroundLimitMs?: number } = {},
 ): Promise<T> {
   if (!connectionString.trim()) throw new Error("A database connection URL is required.");
   if (activeScope()?.connectionString === connectionString) return run();
 
-  const scope: DatabaseScope = { connectionString, lockClients: {}, closed: false };
+  const scope: DatabaseScope = { connectionString, lockClients: {}, closed: false, work: new Set() };
   return databaseScope.run(scope, async () => {
     try {
       return await run();
     } finally {
+      await settle(scope, backgroundLimitMs);
       scope.closed = true;
       const clients = Object.values(scope.lockClients);
       if (scope.database) clients.push(scope.database.sql);
