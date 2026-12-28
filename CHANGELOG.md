@@ -132,6 +132,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System. "Company & brand" is now **General**, "Harly Signature" is **Signatures**, "Developers & API" is **API & webhooks** and "Legal & Compliance" is **Privacy & legal**. The careers site and templates are listed too. Page addresses are unchanged.
+- **The delivery log and the suppression list have their own page**, `/settings/email/log`, and the team notification defaults are under **Settings → Notifications**. Hiring notices and self-identification moved to **Privacy & legal**. Old links to these cards are forwarded.
+- **People who manage interviews can set up interview types** without permission to edit settings. They now see **Settings** in the sidebar, which includes the built-in coordinator role.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.

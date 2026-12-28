@@ -104,6 +104,10 @@ describe("the real settings index", () => {
     expect(ids(BUILTIN_ROLE_PERMISSIONS.admin).filter((id) => id.startsWith("updates."))).toEqual([]);
     expect(ids(["members:read"])).toEqual(["members.list"]);
     expect(ids(["mcp:use"])).toEqual(["agents.connect", "agents.apps"]);
+    // The hiring page admits them for this one card.
+    expect(ids(["interviews:manage"])).toEqual(["hiring.interviewTypes"]);
+    expect(ids(["templates:manage"])).toEqual(["hiring.templates"]);
+    expect(ids(["settings:edit"])).not.toContain("hiring.interviewTypes");
     expect(ids(["mcp:manage"], false, true)).toEqual([]);
     expect(ids(["settings:edit"]).some((id) => id.startsWith("integrations."))).toBe(false);
   });

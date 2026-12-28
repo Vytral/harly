@@ -620,10 +620,17 @@ export const SETTINGS_SECTION_PERMISSION: Record<
 > = {
   "/settings": "settings:edit",
   "/settings/members": "members:read",
-  "/settings/hiring": "settings:edit",
+  // Interview types are for whoever manages interviews; the rest of the page
+  // needs `settings:edit` and is hidden without it.
+  "/settings/hiring": ["settings:edit", "interviews:manage"],
   "/settings/roles": "roles:manage",
   "/settings/ai": "settings:edit",
   "/settings/email": "settings:edit",
+  "/settings/email/log": "settings:edit",
+  "/settings/notifications": "settings:edit",
+  // Listed in the settings menu, though they open outside it.
+  "/dashboard/career-page": "settings:edit",
+  "/dashboard/templates": "templates:manage",
   "/settings/integrations": "integrations:manage",
   "/settings/developers": "integrations:manage",
   "/settings/ai-agents": ["mcp:use", "mcp:manage"],

@@ -80,7 +80,7 @@ test.describe("settings never lose what was typed", () => {
   test("leaving a dirty form asks first, for links and for the back button", async ({ page }) => {
     await signIn(page);
     await page.goto("/settings/members");
-    await page.getByRole("link", { name: "Company & brand" }).click();
+    await page.getByRole("link", { name: "General" }).click();
     await expect(companyName(page)).toBeVisible();
     const typed = `Unsaved ${randomUUID().slice(0, 8)}`;
     await companyName(page).fill(typed);

@@ -11,15 +11,15 @@ import { getDefaultHours } from "@/features/scheduling/availability";
 import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
 import { InterviewTypesSettings } from "@/features/scheduling/InterviewTypesSettings";
 import { AccommodationContactSettingsCard } from "@/features/compliance/AccommodationContactSettingsCard";
-import { getAccommodationContact, getWorkspaceHiringCompliance } from "@/features/compliance/data";
+import { getAccommodationContact } from "@/features/compliance/data";
 import { JobAlertSettingsCard } from "@/features/job-alerts/JobAlertSettingsCard";
 import { countSubscribers, jobAlertsEnabled } from "@/features/job-alerts/service";
 import { getWorkspaceEmailSender } from "@/lib/email";
-import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
-import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
-import { getMemberPermissions } from "@/features/workspaces/member-permissions";
-import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import { MovedAnchors, MovedRow } from "@/features/settings/Moved";
+import { getWorkspaceContext } from "@/features/workspaces/context";
+import { can, requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
 
@@ -30,39 +30,41 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Hiring policies: how feedback is shared, why candidates are rejected,
- * candidate photos, voluntary self-identification and hiring notices.
+ * The hiring process: how feedback is shared, why candidates are rejected,
+ * candidate photos and interviews. Each card keeps its own permission.
  */
 export default async function HiringSettingsPage() {
-  await requirePagePermission("settings:edit");
-  const { context, branding } = await getWorkspaceSettingsData();
-  const [
-    rejectionReasons,
-    compliance,
-    reviewHoldMinutes,
-    defaultHours,
-    accommodationContact,
-    alertsOn,
-    subscribers,
-    sender,
-  ] = await Promise.all([
-    listRejectionReasons(context.organization.id, { includeArchived: true }),
-    getWorkspaceHiringCompliance(context.organization.id),
-    getReviewHoldSetting(context.organization.id),
-    getDefaultHours({ workspaceId: context.organization.id, actorUserId: context.user.id }),
-    getAccommodationContact(context.organization.id),
-    jobAlertsEnabled(context.organization.id),
-    countSubscribers(context.organization.id),
-    getWorkspaceEmailSender(context.organization.id),
+  await requireAnyPagePermission(["settings:edit", "interviews:manage"]);
+  const [canEdit, mayManageInterviews, context] = await Promise.all([
+    can("settings:edit"),
+    can("interviews:manage"),
+    getWorkspaceContext(),
   ]);
-
   const viewer = { workspaceId: context.organization.id, actorUserId: context.user.id };
-  const mayManageInterviews = (
-    await getMemberPermissions(viewer.workspaceId, viewer.actorUserId)
-  ).includes("interviews:manage");
+  const interviewTypes = mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null;
+  if (!canEdit) return <div className="space-y-6">{interviewTypes}</div>;
+
+  const { branding } = await getWorkspaceSettingsData();
+  const [rejectionReasons, reviewHoldMinutes, defaultHours, accommodationContact, alertsOn, subscribers, sender, t] =
+    await Promise.all([
+      listRejectionReasons(context.organization.id, { includeArchived: true }),
+      getReviewHoldSetting(context.organization.id),
+      getDefaultHours(viewer),
+      getAccommodationContact(context.organization.id),
+      jobAlertsEnabled(context.organization.id),
+      countSubscribers(context.organization.id),
+      getWorkspaceEmailSender(context.organization.id),
+      getTranslations("pages.settingsMoved"),
+    ]);
 
   return (
     <div className="space-y-6">
+      <MovedAnchors
+        moved={{
+          "self-identification": "/settings/legal#self-identification",
+          "hiring-notices": "/settings/legal#hiring-notices",
+        }}
+      />
       <BlindFeedbackSettingsCard
         mode={blindFeedbackMode({
           enabled: branding.blindFeedbackEnabled,
@@ -74,11 +76,11 @@ export default async function HiringSettingsPage() {
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} available={resumePhotosSupported()} />
       <DefaultHoursCard initial={defaultHours} />
-      {mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null}
+      {interviewTypes}
       <JobAlertSettingsCard enabled={alertsOn} subscribers={subscribers} canEmail={sender !== null} />
-      <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
-      <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
       <AccommodationContactSettingsCard contact={accommodationContact} />
+      {/* For one minor release, for whoever looks where these used to be. */}
+      <MovedRow href="/settings/legal#hiring-notices">{t("hiringToLegal")}</MovedRow>
     </div>
   );
 }

@@ -176,7 +176,7 @@ that end in a crash or a stall:
 
 - A failed attempt is retried with a growing delay (1, 2, 3, then 4 minutes).
 - After five attempts the row ends `failed` with its last error. It is **not**
-  retried again automatically. It stays in **Settings → Email → Delivery log**,
+  retried again automatically. It stays in **Settings → Delivery log**,
   where an operator can *Retry* it (one new attempt, now) or *Cancel* it.
 - A row whose worker stalls is reclaimed while attempts remain. If the fifth
   attempt also stalls, the row ends `failed` with an explanatory error instead

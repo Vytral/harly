@@ -111,20 +111,16 @@
       "retry": "Réessayer"
     },
     "settingsNav": {
-      "organization": "Organisation",
       "candidatesGroup": "Candidats",
-      "automationGroup": "Automatisation et IA",
-      "securityGroup": "Sécurité et conformité",
-      "installation": "Installation",
-      "company": "Entreprise et marque",
+      "company": "Général",
       "companyHint": "Logo, nom, couleur de marque et liens utilisés dans Harly et sur votre page carrière.",
       "members": "Membres et rôles",
       "membersHint": "Équipe, autorisations et contrôle des accès.",
       "portal": "Portail candidat",
       "portalHint": "Portail permettant aux candidats de consulter leurs candidatures et de modifier leur profil.",
       "email": "E-mail",
-      "emailHint": "Envoi des e-mails et acheminement des réponses.",
-      "signature": "Harly Signature",
+      "emailHint": "Envoi, e-mails aux candidats et réponses.",
+      "signature": "Signatures",
       "signatureHint": "Signature native, liens à distance, sécurité OTP et preuves.",
       "ai": "IA",
       "aiHint": "Modèles d’analyse et de rédaction, fonctions d’IA et utilisation.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Connectez vos outils et automatisez votre travail.",
       "agents": "Agents IA (MCP)",
       "agentsHint": "Connectez Claude, ChatGPT, Cursor et d’autres applications d’IA avec vos autorisations.",
-      "developers": "Développeurs et API",
+      "developers": "API et webhooks",
       "developersHint": "Clés API, webhooks et outils de développement.",
       "security": "Sécurité",
       "securityHint": "2FA, SSO, clés d’accès et journaux d’audit.",
-      "legal": "Juridique et conformité",
-      "legalHint": "Entité juridique, conservation, confidentialité et conditions.",
+      "legal": "Confidentialité et mentions légales",
+      "legalHint": "Entité juridique, conservation, mentions de recrutement, auto-identification et demandes de données.",
       "updates": "Mises à jour",
       "updatesHint": "Version de Harly et mises à jour automatiques ou en un clic.",
       "allSettings": "Tous les paramètres",
       "settings": "Paramètres",
-      "hiring": "Recrutement",
-      "hiringHint": "Avis à l’aveugle, motifs de refus et photos de profil des candidats."
+      "hiring": "Processus de recrutement",
+      "hiringHint": "Feedback à l'aveugle, motifs de refus, photos des candidats et entretiens.",
+      "workspaceGroup": "Espace de travail",
+      "hiringGroup": "Recrutement",
+      "communicationGroup": "Communication",
+      "connectionsGroup": "Connexions",
+      "systemGroup": "Système",
+      "careers": "Site carrières",
+      "careersHint": "La page publique où les candidats postulent.",
+      "templates": "Modèles",
+      "templatesHint": "Modèles d'e-mails et de fiches d'évaluation.",
+      "emailLog": "Journal d'envoi",
+      "emailLogHint": "Ce qui a été envoyé et les adresses auxquelles on n'écrit plus.",
+      "notifications": "Notifications",
+      "notificationsHint": "Ce que l'équipe reçoit par défaut."
     },
     "nav": {
       "home": "Accueil",
@@ -939,6 +948,10 @@
           "accommodationContact": {
             "title": "Contact pour les aménagements",
             "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
+          },
+          "templates": {
+            "title": "Modèles",
+            "keywords": "modèles d'e-mails, fiches d'évaluation, textes"
           }
         },
         "portal": {
@@ -1176,7 +1189,7 @@
         "developers": {
           "apiKeys": {
             "title": "Clés API",
-            "keywords": "jeton, API REST, clé secrète, clé publique, identifiants"
+            "keywords": "jeton, API REST, clé secrète, clé publique, identifiants, développeurs et api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1260,7 +1273,7 @@
         "company": {
           "identity": {
             "title": "Nom et logo de l’entreprise",
-            "keywords": "nom de la société, nom de l’espace de travail, organisation, téléverser le logo, renommer"
+            "keywords": "nom de la société, nom de l’espace de travail, organisation, téléverser le logo, renommer, entreprise et marque"
           },
           "timezone": {
             "title": "Fuseau horaire des rapports",
@@ -1277,6 +1290,10 @@
           "harlyBranding": {
             "title": "Retirer la mention Harly",
             "keywords": "propulsé par Harly, marque blanche, masquer le logo Harly, filigrane"
+          },
+          "careers": {
+            "title": "Site carrières",
+            "keywords": "page emploi, page carrières, offres, postuler"
           }
         },
         "members": {
@@ -2593,7 +2610,7 @@
       "coverLetter": "Lettre de motivation",
       "customContent": "Contenu personnalisé du formulaire",
       "compliance": "Égalité des chances et mentions légales",
-      "complianceDescription": "L’auto-identification volontaire et les mentions de recrutement suivent les paramètres définis dans Paramètres > Recrutement, sauf si vous les modifiez pour ce poste."
+      "complianceDescription": "L’auto-identification volontaire et les mentions de recrutement suivent les paramètres définis dans Paramètres > Confidentialité et mentions légales, sauf si tu les modifies pour ce poste."
     },
     "review": {
       "remote": "À distance",
@@ -4015,6 +4032,13 @@
     },
     "portalInterviewPrep": {
       "title": "Préparation de l’entretien"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Journal d'envoi et liste de suppression",
+      "notifications": "Notifications de l'équipe par défaut",
+      "ownNotifications": "Tes propres notifications sont dans ton compte",
+      "hiringToLegal": "Les mentions de recrutement et l'auto-identification sont désormais dans Confidentialité et mentions légales",
+      "externalSigning": "Fournisseurs externes de signature électronique"
     }
   },
   "ui": {
@@ -7645,7 +7669,7 @@
         "platform": "Plateforme",
         "socialsEmpty": "Ajoutez votre LinkedIn, X, GitHub ou site web.",
         "legalPages": "Pages légales",
-        "noLegalPages": "Aucune page légale pour le moment. Rédigez-les dans Paramètres → Juridique, puis ajoutez-les ici.",
+        "noLegalPages": "Aucune page légale pour le moment. Rédige-les dans Paramètres → Confidentialité et mentions légales, puis ajoute-les ici.",
         "legal": {
           "privacyPolicy": "Politique de confidentialité",
           "termsOfService": "Conditions d’utilisation",
@@ -7741,7 +7765,7 @@
         "buttonPlaceholder": "Nous contacter",
         "buttonLink": "Lien du bouton",
         "buttonLinkHint": "Si le champ est vide, le lien pointe vers votre site web, ou vers le portail candidat si aucun site n’est renseigné.",
-        "ctaWebsiteMissing": "Le bouton renvoie vers le site de votre entreprise, qui n’est pas encore renseigné. Ajoutez-le dans Paramètres → Image de marque, sinon le bouton reste masqué.",
+        "ctaWebsiteMissing": "Le bouton renvoie vers le site de ton entreprise, qui n’est pas encore renseigné. Ajoute-le dans Paramètres → Général, sinon le bouton reste masqué.",
         "ctaWebsiteWithUrl": "Le bouton renvoie vers le site de votre entreprise ({url}).",
         "ctaWebsite": "Le bouton renvoie vers le site de votre entreprise.",
         "colour": "Couleur",
@@ -12900,12 +12924,12 @@
         "inherit": "Suivre le paramètre de l’espace de travail",
         "inheritOff": "Paramètre de l’espace de travail (désactivé)",
         "inheritOn": "Paramètre de l’espace de travail (activé)",
-        "noticeNotWritten": "Pas encore rédigée : ajoutez d’abord le texte dans Paramètres > Recrutement.",
+        "noticeNotWritten": "Pas encore rédigée : ajoute d’abord le texte dans Paramètres > Confidentialité et mentions légales.",
         "off": "Désactivé pour ce poste",
         "on": "Activé pour ce poste",
         "selfId": "Auto-identification volontaire",
         "selfIdHint": "Questions facultatives sur l’égalité des chances à la fin du formulaire.",
-        "settingsLink": "Les questions et les textes des mentions se définissent dans <link>Paramètres > Recrutement</link>."
+        "settingsLink": "Les questions et les textes des mentions se définissent dans <link>Paramètres > Confidentialité et mentions légales</link>."
       },
       "noticeSettings": {
         "hints": {
@@ -19925,7 +19949,7 @@
         "scheduledEmailGone": "Cet e-mail ne peut plus être annulé : il est en cours d’envoi, ou a déjà été envoyé ou annulé."
       },
       "emails": {
-        "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoyez-le manuellement ou consultez Paramètres → E-mail → Journal de livraison.",
+        "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoie-le manuellement ou consulte Paramètres → Journal d'envoi.",
         "slow": "L’e-mail au candidat est en file d’attente. La livraison prend plus de temps que d’habitude, mais elle se poursuit en arrière-plan.",
         "unconfirmed": "L’e-mail au candidat est en file d’attente, mais nous n’avons pas pu confirmer sa livraison. Il sera renvoyé automatiquement. S’il n’arrive pas, consultez le journal de livraison."
       },
@@ -20004,7 +20028,7 @@
       "sendFailure": {
         "sampleRecipient": "Il s'agit d'une adresse de données d'exemple, qui ne peut pas recevoir d'e-mails.",
         "generic": "Envoi impossible. Veuillez réessayer.",
-        "suppressed": "Cette adresse a généré un rebond ou s’est désabonnée auparavant ; Harly ne lui écrira donc pas. Un administrateur peut lever le blocage dans Paramètres, E-mail."
+        "suppressed": "Cette adresse a généré un rebond ou s’est désabonnée auparavant ; Harly ne lui écrira donc pas. Un administrateur peut lever le blocage dans Paramètres, Journal d'envoi."
       },
       "portalReply": {
         "noAttachments": "Les conversations du portail n’acceptent pas de pièces jointes. Envoyez le message sans elles ou demandez des documents depuis le profil du candidat.",
@@ -20063,7 +20087,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "Le {label} n’a pas pu être envoyé et ne sera pas renvoyé automatiquement. Consultez-le dans Paramètres → E-mail → Journal de livraison.",
+      "notSentFinal": "Le {label} n’a pas pu être envoyé et ne sera pas renvoyé automatiquement. Consulte-le dans Paramètres → Journal d'envoi.",
       "notSentRetrying": "Le {label} n’a pas pu être envoyé pour le moment. Il sera renvoyé automatiquement.",
       "offerAlreadySent": "Cette offre a déjà été envoyée au candidat.",
       "offerRetryQueued": "L’e-mail de l’offre a échoué. Il a été mis en file d’attente pour une nouvelle tentative.",

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 
+import { PageHeader } from "@/components/ui/PageHeader";
 import { AiLimitsCard } from "@/features/ai-usage/AiLimitsCard";
 import { getAiUsageReport } from "@/features/ai-usage/data";
 import { UsageReport } from "@/features/ai-usage/UsageReport";
@@ -33,13 +32,11 @@ export default async function AiUsagePage({
   ]);
   return (
     <div className="space-y-5">
-      <div className="min-w-0">
-        <Link href={"/settings/ai" as Route} className="text-[13px] font-medium text-soft-ink underline underline-offset-2">
-          {t("back")}
-        </Link>
-        <h2 className="mt-1 break-words text-[17px] font-semibold text-near-ink">{t("title")}</h2>
-        <p className="mt-1 max-w-prose text-sm text-muted-foreground">{t("intro", { timeZone: report.timeZone })}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/settings/ai", label: t("back") }}
+        title={t("title")}
+        description={t("intro", { timeZone: report.timeZone })}
+      />
       <AiLimitsCard limit={report.limit} concurrency={report.concurrency} warningPercent={WARNING_PERCENT} />
       <UsageReport report={report} t={t} locale={locale} />
     </div>

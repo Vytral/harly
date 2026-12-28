@@ -95,7 +95,7 @@ export async function saveHiringComplianceSettingsAction(
     },
   });
 
-  revalidatePath("/settings/hiring");
+  revalidatePath("/settings/legal");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };
 }
@@ -142,7 +142,7 @@ export async function saveAccommodationContactAction(
     severity: "info",
     metadata: { text: Boolean(text), channel },
   });
-  revalidatePath("/settings/hiring");
+  revalidatePath("/settings/legal");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };
 }

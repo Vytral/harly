@@ -111,20 +111,16 @@
       "retry": "Opnieuw proberen"
     },
     "settingsNav": {
-      "organization": "Organisatie",
       "candidatesGroup": "Kandidaten",
-      "automationGroup": "Automatisering en AI",
-      "securityGroup": "Beveiliging en compliance",
-      "installation": "Installatie",
-      "company": "Bedrijf en merk",
+      "company": "Algemeen",
       "companyHint": "Logo, naam, merkkleur en links die in heel Harly en op je carrièrepagina worden gebruikt.",
       "members": "Leden en rollen",
       "membersHint": "Teamleden, rechten en toegangsbeheer.",
       "portal": "Kandidatenportaal",
       "portalHint": "Portaal waar kandidaten sollicitaties bekijken en hun profiel bijwerken.",
       "email": "E-mail",
-      "emailHint": "E-mailbezorging en routering van antwoorden.",
-      "signature": "Harly Handtekening",
+      "emailHint": "Verzenden, e-mails aan kandidaten en antwoorden.",
+      "signature": "Handtekeningen",
       "signatureHint": "Ingebouwde ondertekening, links op afstand, OTP-beveiliging en bewijsstukken.",
       "ai": "AI",
       "aiHint": "Modellen voor analyse en concepten, AI-functies en gebruik.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Koppel je tools en automatiseer je werk.",
       "agents": "AI-agenten (MCP)",
       "agentsHint": "Koppel Claude, ChatGPT, Cursor en andere AI-apps met je eigen rechten.",
-      "developers": "Ontwikkelaars en API",
+      "developers": "API en webhooks",
       "developersHint": "API-sleutels, webhooks en ontwikkelaarstools.",
       "security": "Beveiliging",
       "securityHint": "2FA, SSO, passkeys en toegangslogboeken.",
-      "legal": "Juridisch en compliance",
-      "legalHint": "Rechtspersoon, bewaarbeleid, privacy en voorwaarden.",
+      "legal": "Privacy en juridisch",
+      "legalHint": "Juridische entiteit, bewaartermijnen, sollicitatieberichten, zelfidentificatie en gegevensverzoeken.",
       "updates": "Updates",
       "updatesHint": "Harly-versie en automatische updates of updates met één klik.",
       "allSettings": "Alle instellingen",
       "settings": "Instellingen",
-      "hiring": "Werving",
-      "hiringHint": "Blinde feedback, afwijzingsredenen en profielfoto's van kandidaten."
+      "hiring": "Wervingsproces",
+      "hiringHint": "Blinde feedback, afwijsredenen, kandidaatfoto's en gesprekken.",
+      "workspaceGroup": "Werkruimte",
+      "hiringGroup": "Werving",
+      "communicationGroup": "Communicatie",
+      "connectionsGroup": "Koppelingen",
+      "systemGroup": "Systeem",
+      "careers": "Vacaturesite",
+      "careersHint": "De openbare pagina waarop kandidaten solliciteren.",
+      "templates": "Sjablonen",
+      "templatesHint": "E-mail- en beoordelingssjablonen.",
+      "emailLog": "Verzendlogboek",
+      "emailLogHint": "Wat is verzonden en welke adressen niet meer worden gemaild.",
+      "notifications": "Meldingen",
+      "notificationsHint": "Wat het team standaard te horen krijgt."
     },
     "nav": {
       "home": "Start",
@@ -939,6 +948,10 @@
           "accommodationContact": {
             "title": "Contact voor aanpassingen",
             "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
+          },
+          "templates": {
+            "title": "Sjablonen",
+            "keywords": "e-mailsjablonen, beoordelingssjablonen, teksten"
           }
         },
         "portal": {
@@ -1000,7 +1013,7 @@
         "signature": {
           "settings": {
             "title": "Harly Signature",
-            "keywords": "elektronische handtekening, documenten ondertekenen, aanbiedingen, bewijs"
+            "keywords": "elektronische handtekening, documenten ondertekenen, aanbiedingen, bewijs, harly handtekening"
           },
           "otp": {
             "title": "E-mailcode (OTP) verplicht voor ondertekenen op afstand",
@@ -1176,7 +1189,7 @@
         "developers": {
           "apiKeys": {
             "title": "API-sleutels",
-            "keywords": "token, REST-API, geheime sleutel, publieke sleutel, inloggegevens"
+            "keywords": "token, REST-API, geheime sleutel, publieke sleutel, inloggegevens, ontwikkelaars en api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1260,7 +1273,7 @@
         "company": {
           "identity": {
             "title": "Bedrijfsnaam en logo",
-            "keywords": "naam van het bedrijf, naam van de werkruimte, organisatie, logo uploaden, hernoemen"
+            "keywords": "naam van het bedrijf, naam van de werkruimte, organisatie, logo uploaden, hernoemen, bedrijf en merk"
           },
           "timezone": {
             "title": "Tijdzone voor rapportages",
@@ -1277,6 +1290,10 @@
           "harlyBranding": {
             "title": "Harly-branding verwijderen",
             "keywords": "mogelijk gemaakt door Harly, white label, Harly-logo verbergen, watermerk"
+          },
+          "careers": {
+            "title": "Vacaturesite",
+            "keywords": "carrièrepagina, vacaturepagina, vacatures, solliciteren"
           }
         },
         "members": {
@@ -2593,7 +2610,7 @@
       "coverLetter": "Motivatiebrief",
       "customContent": "Aangepaste formulierinhoud",
       "compliance": "Gelijke kansen en mededelingen",
-      "complianceDescription": "Vrijwillige zelfidentificatie en wervingsmededelingen volgen Instellingen > Werving, tenzij je ze voor deze vacature aanpast."
+      "complianceDescription": "Vrijwillige zelfidentificatie en wervingsmededelingen volgen Instellingen > Privacy en juridisch, tenzij je ze voor deze vacature aanpast."
     },
     "review": {
       "remote": "Op afstand",
@@ -4015,6 +4032,13 @@
     },
     "portalInterviewPrep": {
       "title": "Voorbereiding op het gesprek"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Verzendlogboek en onderdrukkingslijst",
+      "notifications": "Standaardmeldingen voor het team",
+      "ownNotifications": "Je eigen meldingen staan in je account",
+      "hiringToLegal": "Sollicitatieberichten en zelfidentificatie staan nu onder Privacy en juridisch",
+      "externalSigning": "Externe aanbieders van elektronische handtekeningen"
     }
   },
   "ui": {
@@ -7645,7 +7669,7 @@
         "platform": "Platform",
         "socialsEmpty": "Koppel je LinkedIn, X, GitHub of website.",
         "legalPages": "Juridische pagina's",
-        "noLegalPages": "Nog geen juridische pagina's. Schrijf ze in Instellingen → Juridisch en koppel ze hier.",
+        "noLegalPages": "Nog geen juridische pagina's. Schrijf ze in Instellingen → Privacy en juridisch en koppel ze hier.",
         "legal": {
           "privacyPolicy": "Privacybeleid",
           "termsOfService": "Algemene voorwaarden",
@@ -7741,7 +7765,7 @@
         "buttonPlaceholder": "Neem contact op",
         "buttonLink": "Knoplink",
         "buttonLinkHint": "Leeg linkt naar je website, of naar het kandidatenportaal als er geen website is ingesteld.",
-        "ctaWebsiteMissing": "De knop linkt naar de website van je bedrijf, maar die is nog niet ingesteld. Voeg hem toe onder Instellingen → Branding, anders wordt de knop verborgen.",
+        "ctaWebsiteMissing": "De knop linkt naar de website van je bedrijf, maar die is nog niet ingesteld. Voeg hem toe onder Instellingen → Algemeen, anders wordt de knop verborgen.",
         "ctaWebsiteWithUrl": "De knop linkt naar de website van je bedrijf ({url}).",
         "ctaWebsite": "De knop linkt naar de website van je bedrijf.",
         "colour": "Kleur",
@@ -12900,12 +12924,12 @@
         "inherit": "Instelling van de werkruimte volgen",
         "inheritOff": "Instelling van de werkruimte (uit)",
         "inheritOn": "Instelling van de werkruimte (aan)",
-        "noticeNotWritten": "Nog niet geschreven: voeg eerst de tekst toe in Instellingen > Werving.",
+        "noticeNotWritten": "Nog niet geschreven: voeg eerst de tekst toe in Instellingen > Privacy en juridisch.",
         "off": "Uit voor deze vacature",
         "on": "Aan voor deze vacature",
         "selfId": "Vrijwillige zelfidentificatie",
         "selfIdHint": "Optionele vragen over gelijke kansen aan het einde van het formulier.",
-        "settingsLink": "De vragen en mededelingen stel je in via <link>Instellingen > Werving</link>."
+        "settingsLink": "De vragen en mededelingen stel je in via <link>Instellingen > Privacy en juridisch</link>."
       },
       "noticeSettings": {
         "hints": {
@@ -19925,7 +19949,7 @@
         "scheduledEmailGone": "Die e-mail kan niet meer worden geannuleerd: hij wordt verzonden, of is al verzonden of geannuleerd."
       },
       "emails": {
-        "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer het bezorglogboek onder Instellingen → E-mail.",
+        "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer Instellingen → Verzendlogboek.",
         "slow": "De e-mail naar de kandidaat staat in de wachtrij. Bezorging duurt langer dan gebruikelijk en loopt op de achtergrond door.",
         "unconfirmed": "De e-mail naar de kandidaat staat in de wachtrij, maar we konden de bezorging niet bevestigen. Er wordt automatisch opnieuw geprobeerd. Kijk in het bezorglogboek als hij niet aankomt."
       },
@@ -20004,7 +20028,7 @@
       "sendFailure": {
         "sampleRecipient": "Dit is een voorbeeldadres en kan geen e-mail ontvangen.",
         "generic": "Versturen mislukt. Probeer het opnieuw.",
-        "suppressed": "Dit adres is eerder gebounced of afgemeld, dus Harly stuurt er geen e-mail naartoe. Een beheerder kan de blokkade opheffen in Instellingen, E-mail."
+        "suppressed": "Dit adres is eerder gebounced of afgemeld, dus Harly stuurt er geen e-mail naartoe. Een beheerder kan de blokkade opheffen in Instellingen, Verzendlogboek."
       },
       "portalReply": {
         "noAttachments": "Portaalgesprekken ondersteunen geen bijlagen. Verstuur het bericht zonder bijlagen of vraag documenten op via het kandidaatprofiel.",
@@ -20063,7 +20087,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "De {label} kon niet worden verstuurd en wordt niet automatisch opnieuw geprobeerd. Bekijk dit in Instellingen → E-mail → Bezorglogboek.",
+      "notSentFinal": "De {label} kon niet worden verstuurd en wordt niet automatisch opnieuw geprobeerd. Bekijk dit in Instellingen → Verzendlogboek.",
       "notSentRetrying": "De {label} kon nu niet worden verstuurd. Er wordt automatisch opnieuw geprobeerd.",
       "offerAlreadySent": "Dit aanbod is al naar de kandidaat verstuurd.",
       "offerRetryQueued": "De e-mail met het aanbod is mislukt. Hij staat in de wachtrij voor een nieuwe poging.",

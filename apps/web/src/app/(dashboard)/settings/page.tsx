@@ -13,10 +13,11 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SettingsPage() {
-  // DSAR reviewers can enter Settings from the app sidebar, but should land on
-  // their scoped Legal & Compliance surface rather than company settings.
+  // DSAR reviewers and interview managers can enter Settings from the app
+  // sidebar, but should land on the one surface that is theirs.
   if (!(await can("settings:edit"))) {
     if (await can("dsar:manage")) redirect("/settings/legal");
+    if (await can("interviews:manage")) redirect("/settings/hiring");
   }
   await requirePagePermission("settings:edit");
   const { context, branding } = await getWorkspaceSettingsData();

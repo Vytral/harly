@@ -38,6 +38,10 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<string, string>> = {
   "/settings/hiring": "hiring",
   "/settings/portal": "portal",
   "/settings/email": "email",
+  "/settings/email/log": "emailLog",
+  "/settings/notifications": "notifications",
+  "/dashboard/career-page": "careers",
+  "/dashboard/templates": "templates",
   "/settings/signature": "signature",
   "/settings/ai": "ai",
   "/settings/integrations": "integrations",
@@ -66,6 +70,9 @@ function entry(section: string, href: string, id: string, gate: Gate = {}): Sett
   };
 }
 
+/** Listed in the settings menu, but a page of their own outside it. */
+export const SETTINGS_LINKS: readonly string[] = ["/dashboard/career-page", "/dashboard/templates"];
+
 /** An integration has a page of its own. */
 function integration(slug: string): SettingsEntry {
   const section = "/settings/integrations";
@@ -83,22 +90,23 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings", "company-brand", "company.brand"),
   card("/settings", "branding-hide-harly", "company.harlyBranding"),
 
+  entry("/dashboard/career-page", "/dashboard/career-page", "company.careers"),
+
   card("/settings/members", "members", "members.list"),
   card("/settings/members", "member-invite", "members.invite", { permission: "members:invite" }),
   card("/settings/members", "member-invite", "members.inviteLink", { permission: "invite_links:manage" }),
   card("/settings/members", "roles", "members.roles", { permission: "roles:manage" }),
 
-  card("/settings/hiring", "blind-feedback", "hiring.blindFeedback"),
-  card("/settings/hiring", "rejection-reasons", "hiring.rejectionReasons"),
-  card("/settings/hiring", "review-hold", "hiring.reviewHold"),
-  card("/settings/hiring", "job-alerts", "hiring.jobAlerts"),
-  card("/settings/hiring", "gravatar", "hiring.gravatar"),
-  card("/settings/hiring", "resume-photo", "hiring.resumePhoto"),
-  card("/settings/hiring", "scheduling-default-hours", "hiring.defaultInterviewHours"),
+  card("/settings/hiring", "blind-feedback", "hiring.blindFeedback", editsSettings),
+  card("/settings/hiring", "rejection-reasons", "hiring.rejectionReasons", editsSettings),
+  card("/settings/hiring", "review-hold", "hiring.reviewHold", editsSettings),
+  card("/settings/hiring", "job-alerts", "hiring.jobAlerts", editsSettings),
+  card("/settings/hiring", "gravatar", "hiring.gravatar", editsSettings),
+  card("/settings/hiring", "resume-photo", "hiring.resumePhoto", editsSettings),
+  card("/settings/hiring", "scheduling-default-hours", "hiring.defaultInterviewHours", editsSettings),
   card("/settings/hiring", "interview-types", "hiring.interviewTypes", { permission: "interviews:manage" }),
-  card("/settings/hiring", "self-identification", "hiring.selfIdentification"),
-  card("/settings/hiring", "hiring-notices", "hiring.notices"),
-  card("/settings/hiring", "accommodation-contact", "hiring.accommodationContact"),
+  card("/settings/hiring", "accommodation-contact", "hiring.accommodationContact", editsSettings),
+  entry("/dashboard/templates", "/dashboard/templates", "hiring.templates"),
 
   card("/settings/portal", "candidate-portal", "portal.enable"),
   card("/settings/portal", "portal-sign-in", "portal.signIn"),
@@ -110,10 +118,10 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
 
   card("/settings/email", "email-delivery", "email.delivery"),
   card("/settings/email", "candidate-emails", "email.candidateEmails"),
-  card("/settings/email", "team-notifications", "email.teamNotifications"),
+  card("/settings/notifications", "team-notifications", "email.teamNotifications"),
   card("/settings/email", "email-replies", "email.replies"),
-  card("/settings/email", "email-log", "email.log"),
-  card("/settings/email", "email-suppressions", "email.suppressions"),
+  card("/settings/email/log", "email-log", "email.log"),
+  card("/settings/email/log", "email-suppressions", "email.suppressions"),
 
   card("/settings/signature", "signature", "signature.settings"),
   card("/settings/signature", "signature-otp", "signature.otp"),
@@ -166,6 +174,8 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/legal", "legal-consent", "legal.consent", editsSettings),
   card("/settings/legal", "legal-pages", "legal.pages", editsSettings),
   card("/settings/legal", "candidate-follow-up", "legal.followUp", editsSettings),
+  card("/settings/legal", "self-identification", "hiring.selfIdentification", editsSettings),
+  card("/settings/legal", "hiring-notices", "hiring.notices", editsSettings),
   card("/settings/legal", "dsar-requests", "legal.dsar", { permission: "dsar:manage" }),
 
   card("/settings/updates", "harly-version", "updates.version", owner),
