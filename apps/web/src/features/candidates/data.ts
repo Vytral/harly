@@ -39,7 +39,6 @@ import {
   documentLegalHolds,
   documents,
   dsarRequests,
-  interviews,
   jobs,
   jobStages,
   mailAttachments,
