@@ -9,10 +9,12 @@ import { and, eq, like, sql } from "drizzle-orm";
 
 import { encodeCursor, generateApiKey } from "@harly/api";
 import {
+  activityEvents,
   apiKeys,
   applications,
   bulkOperationItems,
   bulkOperations,
+  candidateMessages,
   candidates,
   db,
   dsarRequests,
@@ -23,6 +25,7 @@ import {
   offers,
   rateLimitBuckets,
   signatureEnvelopes,
+  user,
 } from "@harly/db";
 
 import {
@@ -189,8 +192,10 @@ describe.skipIf(!runPipelineIntegration)("communications log", () => {
         applicationId: elsewhere!.id,
       })
       .returning({ id: mailThreads.id });
+    const to = [await emailOf(candidateId)];
     const message = (messageId: string, subject: string) =>
       db.insert(mailMessages).values({
+        toEmails: to,
         workspaceId: fx.workspaceId,
         threadId: thread!.id,
         candidateId,
@@ -212,7 +217,7 @@ describe.skipIf(!runPipelineIntegration)("communications log", () => {
     });
 
     const reader = assignedOnly();
-    const { jobHiringTeam, user } = await import("@harly/db");
+    const { jobHiringTeam } = await import("@harly/db");
     await db.insert(user).values({ id: reader.userId, name: "R", email: `${reader.userId}@company.test`, createdAt: new Date(), updatedAt: new Date() });
     await db.insert(jobHiringTeam).values({ workspaceId: fx.workspaceId, jobId: fx.jobId, userId: reader.userId });
     const seen = await log(candidateId, reader);
@@ -232,6 +237,100 @@ describe.skipIf(!runPipelineIntegration)("communications log", () => {
     expect(filtered).toEqual([]);
     expect(await listCandidateCommunications(reader, candidateId, { limit: 10, applicationId: elsewhere!.id })).toEqual([]);
     await db.delete(user).where(eq(user.id, reader.userId));
+  });
+
+  async function mailbox(candidateId: string) {
+    const [thread] = await db
+      .insert(mailThreads)
+      .values({ workspaceId: fx.workspaceId, source: "provider", subject: "s", normalizedSubject: "s", candidateId })
+      .returning({ id: mailThreads.id });
+    return async (input: {
+      to: string[];
+      from?: string;
+      direction?: "inbound" | "outbound";
+      subject: string;
+      messageId?: string;
+      receivedAt?: Date;
+    }) => {
+      await db.insert(mailMessages).values({
+        workspaceId: fx.workspaceId,
+        threadId: thread!.id,
+        candidateId,
+        messageId: input.messageId ?? `<${randomUUID()}@company.test>`,
+        direction: input.direction ?? "outbound",
+        fromEmail: input.from ?? "team@company.test",
+        toEmails: input.to,
+        subject: input.subject,
+        textBody: "body",
+        receivedAt: input.receivedAt ?? new Date(),
+      });
+    };
+  }
+  const subjects = async (candidateId: string) => (await log(candidateId)).map((item) => item.subject).sort();
+
+  it("lists only mail addressed to the candidate, however it was imported", async () => {
+    const { candidateId } = await person();
+    const address = await emailOf(candidateId);
+    const earlier = `earlier-${randomUUID()}@example.test`;
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      entityType: "candidate",
+      entityId: candidateId,
+      type: "candidate.email_changed",
+      metadata: { previousEmail: earlier },
+    });
+    const send = await mailbox(candidateId);
+
+    await send({ to: ["colleague@company.test"], subject: "forwarded to a colleague" });
+    await send({ to: ["colleague@company.test"], direction: "inbound", from: "other@company.test", subject: "colleague answers" });
+    await send({ to: ["team@company.test"], direction: "inbound", from: address, subject: "the candidate wrote" });
+    await send({ to: [address], from: address, direction: "inbound", subject: "the candidate wrote to themselves" });
+    await send({ to: [address], messageId: `<portal.${randomUUID()}.x@company.test>`, subject: "the candidate wrote in the portal" });
+    // From a recruiter's own mailbox, the shared inbox in copy.
+    await send({ to: [`Robin <${address.toUpperCase()}>`], direction: "inbound", from: "own@elsewhere.test", subject: "own mailbox" });
+    await send({ to: [earlier], subject: "earlier address" });
+    await send({ to: ["gone@example.test"], messageId: `<portal-reply.${randomUUID()}.x@company.test>`, subject: "portal reply" });
+
+    const legacy = (toEmail: string, subject: string) =>
+      db.insert(candidateMessages).values({
+        workspaceId: fx.workspaceId,
+        candidateId,
+        toEmail,
+        fromEmail: "team@company.test",
+        subject,
+        body: "body",
+      });
+    await legacy(address, "old message");
+    await legacy("colleague@company.test", "old forward");
+
+    expect(await subjects(candidateId)).toEqual(["earlier address", "old message", "own mailbox", "portal reply"]);
+  });
+
+  it("counts nothing sent to a profile address that is a teammate's", async () => {
+    const { candidateId } = await person();
+    const teammate = (await db.select({ email: user.email }).from(user).where(eq(user.id, fx.userId)))[0]!.email;
+    await db.update(candidates).set({ email: teammate }).where(eq(candidates.id, candidateId));
+    const send = await mailbox(candidateId);
+    await send({ to: [teammate], subject: "between teammates" });
+    expect(await subjects(candidateId)).toEqual([]);
+  });
+
+  it("fills a page past any amount of internal mail", async () => {
+    const { candidateId } = await person();
+    const address = await emailOf(candidateId);
+    const send = await mailbox(candidateId);
+    const at = (minute: number) => new Date(Date.UTC(2027, 0, 1, 0, minute));
+    for (let i = 0; i < 3; i += 1) await send({ to: [address], subject: `theirs ${i}`, receivedAt: at(i * 20) });
+    for (let i = 1; i < 60; i += 1) {
+      if (i % 20) await send({ to: ["colleague@company.test"], subject: "internal", receivedAt: at(i) });
+    }
+    const first = await log(candidateId, owner(), 2);
+    expect(first.map((item) => item.subject)).toEqual(["theirs 2", "theirs 1", "theirs 0"]);
+    const rest = (await listCandidateCommunications(owner(), candidateId, {
+      limit: 2,
+      cursor: { createdAt: first[1]!.at, id: first[1]!.id },
+    }))!;
+    expect(rest.map((item) => item.subject)).toEqual(["theirs 0"]);
   });
 
   it("refuses without permission, outside job scope, in another workspace and for a trashed candidate", async () => {

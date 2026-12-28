@@ -11,8 +11,12 @@ import {
 } from "@harly/db";
 
 import { isPortalMessageId } from "@/features/candidate-messages/portal-thread";
+import { addressesWithOwn } from "@/features/candidates/lifecycle/context";
 import { mailThreadScopeSql } from "@/features/mailbox/data";
+import { previousEmails } from "@/features/portal/email-history";
+import { candidateMailAddresses } from "@/features/portal/own-addresses";
 import { pendingRejectionNotices, portalNotificationIsVisible } from "@/features/portal/rejection-visibility";
+import { earlierAddresses } from "@/features/privacy/candidate-export";
 import {
   actorHasPermission,
   candidateScopeSql,
@@ -20,6 +24,7 @@ import {
   jobScopeSql,
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
+import { messageIdDomain } from "@/lib/email/message-id";
 import { CANDIDATE_EMAIL_KINDS } from "@/lib/email/outbox-subject";
 import { suppressionNote } from "@/lib/email/suppression";
 import { SAMPLE_RECIPIENT_NOTE, UNKNOWN_OUTCOME_PREFIX } from "@/lib/email/outbox-processor";
@@ -125,7 +130,7 @@ export async function listCandidateCommunications(
   if (!actorHasPermission(actor, "candidates:view")) return null;
   const { workspaceId } = actor;
   const [candidate] = await db
-    .select({ id: candidates.id })
+    .select({ email: candidates.email })
     .from(candidates)
     .where(
       and(
@@ -137,6 +142,23 @@ export async function listCandidateCommunications(
     )
     .limit(1);
   if (!candidate) return null;
+
+  const ref = { workspaceId, candidateId };
+  const { mail: addresses } = await candidateMailAddresses({
+    workspaceId,
+    profile: candidate.email,
+    others: (
+      await Promise.all([addressesWithOwn(db, ref), previousEmails(workspaceId, candidateId), earlierAddresses(ref)])
+    ).flat(),
+  });
+  /** `isMailOfCandidate`'s address rule over one address, `Name <a@b>` included. */
+  const isTheirs = (value: SQL) =>
+    addresses.size === 0
+      ? sql`false`
+      : sql`lower(btrim(coalesce(substring(${value} from '<([^<>[:space:]]+)>'), ${value}))) in (${sql.join(
+          [...addresses].map((address) => sql`${address}`),
+          sql`, `,
+        )})`;
 
   const restricted = !isUnrestrictedScope(actor.scope);
   const visible = await db
@@ -190,7 +212,8 @@ export async function listCandidateCommunications(
           (${threadVisible}) as visible
         from mail_messages join mail_threads on mail_threads.id = mail_messages.thread_id
         where mail_messages.workspace_id = ${workspaceId} and mail_messages.candidate_id = ${candidateId}
-          and mail_messages.message_id like '<' || o.id::text || '@%'
+          -- Equality, so the unique index finds it however long the thread is.
+          and mail_messages.message_id = '<' || o.id::text || ${`@${messageIdDomain()}>`}
         limit 1
       ) copy on true
       left join lateral (
@@ -219,12 +242,27 @@ export async function listCandidateCommunications(
         mail_messages.delivery_status as "deliveryStatus", (${threadVisible}) as visible
       from mail_messages join mail_threads on mail_threads.id = mail_messages.thread_id
       where mail_messages.workspace_id = ${workspaceId} and mail_messages.candidate_id = ${candidateId}
-        and mail_messages.direction = 'outbound'
+        -- Sent to them and not written by them, whichever way it was imported: their
+        -- threads also hold mail between teammates. A reply written in Harly is to
+        -- them whatever their address is now; what they wrote there never counts.
+        and (
+          coalesce(mail_messages.message_id, '') like '<portal-reply.%'
+          or (
+            coalesce(mail_messages.message_id, '') not like '<portal.%'
+            and not ${isTheirs(sql`mail_messages.from_email`)}
+            and exists (
+              select 1 from jsonb_array_elements_text(
+                case when jsonb_typeof(mail_messages.to_emails) = 'array' then mail_messages.to_emails else '[]'::jsonb end
+              ) as recipient(address)
+              where ${isTheirs(sql`recipient.address`)}
+            )
+          )
+        )
         -- An email the outbox sent is listed once, as the outbox row.
-        and not exists (
-          select 1 from email_outbox o
-          where o.workspace_id = ${workspaceId} and o.candidate_id = ${candidateId}
-            and o.kind in (${kinds}) and mail_messages.message_id like '<' || o.id::text || '@%'
+        -- Uncorrelated, so it is read once and hashed.
+        and coalesce(substring(mail_messages.message_id from '^<([0-9a-f-]{36})@'), '') not in (
+          select o.id::text from email_outbox o
+          where o.workspace_id = ${workspaceId} and o.candidate_id = ${candidateId} and o.kind in (${kinds})
         )
         and ${inApplications(sql`mail_messages.application_id`)}
         and ${before(sql`mail_messages.received_at`, sql`mail_messages.id`)}
@@ -233,7 +271,8 @@ export async function listCandidateCommunications(
       select m.id, ${exact(column("m.created_at"))} as at, m.application_id as "applicationId", m.subject,
         m.status, u.name as "authorName"
       from candidate_messages m left join "user" u on u.id = m.author_id
-      where m.workspace_id = ${workspaceId} and m.candidate_id = ${candidateId} and m.direction = 'outbound'
+      where m.workspace_id = ${workspaceId} and m.candidate_id = ${candidateId}
+        and ${isTheirs(sql`m.to_email`)} and not ${isTheirs(sql`coalesce(m.from_email, '')`)}
         and not exists (
           select 1 from mail_unification_migrations x
           where x.workspace_id = m.workspace_id and x.candidate_message_id = m.id
