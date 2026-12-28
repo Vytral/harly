@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Types d’entretien",
             "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
+          },
+          "accommodationContact": {
+            "title": "Contact pour les aménagements",
+            "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Envoyer la demande",
       "cancel": "Annuler",
       "actionFailed": "Une erreur s’est produite. Réessayez.",
-      "messageHeading": "Un message de l’équipe"
+      "messageHeading": "Un message de l’équipe",
+      "prepare": "Se préparer",
+      "prepareLabel": "Se préparer : {title}"
     },
     "profileCompletion": {
       "complete": "Votre profil est complet.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "De l’équipe",
       "expiredAskBody": "La date limite est passée. Vous pouvez en demander une nouvelle à l’équipe.",
       "sendFailed": "L’envoi a échoué. Réessayez."
+    },
+    "interviewPrep": {
+      "back": "Retour à votre candidature",
+      "companyFallback": "l’entreprise",
+      "date": "Date et heure",
+      "duration": "Durée",
+      "format": "Format",
+      "where": "Lieu",
+      "people": "Avec",
+      "zone": "Les heures sont affichées dans votre fuseau horaire : {zone}",
+      "noLink": "Le lien de la réunion n’est pas encore disponible.",
+      "moved": "Cet entretien a été déplacé. Voici la nouvelle date et la nouvelle heure.",
+      "whatToExpect": "À quoi vous attendre",
+      "states": {
+        "in_progress": "Cet entretien est en cours.",
+        "past": "Cet entretien est passé.",
+        "completed": "Cet entretien est terminé.",
+        "canceled": "Cet entretien a été annulé.",
+        "no_show": "Cet entretien a été marqué comme manqué."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3841,6 +3867,9 @@
       "title": "Notifications",
       "settings": "Choisir ce que vous recevez",
       "loading": "Chargement des notifications"
+    },
+    "portalInterviewPrep": {
+      "title": "Préparation de l’entretien"
     }
   },
   "ui": {
@@ -12219,6 +12248,31 @@
           "disability": "Handicap",
           "veteranStatus": "Statut d’ancien combattant"
         }
+      },
+      "accommodation": {
+        "heading": "Besoin d’un aménagement ?",
+        "newTab": "(s’ouvre dans un nouvel onglet)",
+        "settings": {
+          "title": "Contact pour les aménagements",
+          "description": "Où les candidats demandent un aménagement. Affiché sur la page de leur entretien et avec la mention sur les aménagements du formulaire de candidature.",
+          "hint": "Harly se contente de l’afficher. Il ne reçoit aucune demande et n’en conserve rien. Laissez vide pour ne rien afficher.",
+          "text": "Texte pour les candidats",
+          "textPlaceholder": "Par exemple : si vous avez besoin d’un aménagement pour votre entretien, contactez-nous.",
+          "channel": "Contact par",
+          "channels": {
+            "none": "Aucun lien",
+            "email": "E-mail",
+            "phone": "Téléphone",
+            "url": "Page web"
+          },
+          "values": {
+            "email": "Adresse e-mail",
+            "phone": "Numéro de téléphone",
+            "url": "Adresse web (https)"
+          },
+          "saved": "Contact enregistré",
+          "saveFailed": "Impossible d’enregistrer le contact. Réessayez."
+        }
       }
     },
     "scheduling": {
@@ -18868,7 +18922,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Vérifiez les paramètres et réessayez.",
-        "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez."
+        "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez.",
+        "accommodation": {
+          "email": "Saisissez une adresse e-mail valide.",
+          "phone": "Saisissez un numéro avec uniquement des chiffres, des espaces et + ( ) . -",
+          "url": "Saisissez une adresse web commençant par https://."
+        }
       }
     },
     "comms": {
