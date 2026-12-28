@@ -22,6 +22,17 @@ import { dispatchDueWorkflowRuns, dispatchWorkflowEvent, dispatchWorkflowEventsF
 vi.mock("server-only", () => ({}));
 vi.mock("@/i18n/server", () => ({ getTranslations: async () => (key: string) => key }));
 
+// The database is shared: this suite's scheduler must not start other suites' runs.
+const mine = vi.hoisted(() => ({ workspaceId: "" }));
+vi.mock("./runtime/due-runs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./runtime/due-runs")>();
+  return {
+    ...actual,
+    findDueWorkflowRuns: async () =>
+      (await actual.findDueWorkflowRuns(undefined, 1_000)).filter((run) => run.workspaceId === mine.workspaceId),
+  };
+});
+
 const later = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 // Nothing that happened during a pause runs when it ends, as the screen says.
@@ -31,6 +42,7 @@ describe.skipIf(!runPipelineIntegration).each([1, 2])("resuming automations (dat
 
   beforeEach(async () => {
     fx = await createPipelineFixture();
+    mine.workspaceId = fx.workspaceId;
     await db.insert(member).values({
       id: `member-${fx.userId}`,
       organizationId: fx.workspaceId,

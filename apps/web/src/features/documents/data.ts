@@ -536,8 +536,8 @@ export async function getDocumentHubData(
   }
   const legalHoldsByDocument = new Map<string, DocumentListItem["legalHolds"]>();
   for (const row of legalHoldRows) {
-    const documentId = row.documentId!;
-    const current = legalHoldsByDocument.get(documentId) ?? [];
+    if (!row.documentId) continue;
+    const current = legalHoldsByDocument.get(row.documentId) ?? [];
     current.push({
       id: row.id,
       reason: row.reason,
@@ -549,7 +549,7 @@ export async function getDocumentHubData(
       placedByName: row.placedByName,
       releasedByName: row.releasedByName,
     });
-    legalHoldsByDocument.set(documentId, current);
+    legalHoldsByDocument.set(row.documentId, current);
   }
   const visible = rows.map((row): DocumentListItem | null => {
     const memberRules = accessMembersByDocument.get(row.id) ?? [];

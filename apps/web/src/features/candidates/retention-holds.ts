@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, not, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 
 import { db, documentLegalHolds } from "@harly/db";
 
@@ -56,8 +56,10 @@ export async function redactHoldRecords(
 }
 
 /**
- * Let go of documents about to be deleted. A hold that still blocks keeps its
- * document, so the database refuses that deletion.
+ * Let go of documents about to be deleted. The only place a hold loses its
+ * document: the column allows it for any row, so the condition here is what
+ * keeps it from an active hold. A hold that still blocks keeps its document,
+ * and the foreign key then refuses the deletion.
  */
 export async function detachLiftedHolds(
   tx: Tx,
@@ -68,5 +70,11 @@ export async function detachLiftedHolds(
   await tx
     .update(documentLegalHolds)
     .set({ documentId: null, updatedAt: sql`${documentLegalHolds.updatedAt}` })
-    .where(and(ofDocuments(workspaceId, documentIds), not(holdBlocks('"document_legal_holds"'))));
+    .where(
+      and(
+        ofDocuments(workspaceId, documentIds),
+        isNotNull(documentLegalHolds.releasedAt),
+        not(holdBlocks('"document_legal_holds"')),
+      ),
+    );
 }

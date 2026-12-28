@@ -2602,10 +2602,10 @@ export const documentLegalHolds = pgTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
+    // Keep the hold record authoritative: a physical deletion must be
+    // explicitly reconciled instead of cascading through the hold. Null only on
+    // a released one, whose document retention has erased since.
     documentId: uuid("document_id")
-      .notNull()
-      // Keep the hold record authoritative: a future physical deletion must
-      // be explicitly reconciled instead of cascading through the hold.
       .references(() => documents.id, { onDelete: "restrict" }),
     reason: text("reason").notNull(),
     reference: text("reference"),
@@ -2620,6 +2620,13 @@ export const documentLegalHolds = pgTable(
     }),
     releasedAt: timestamp("released_at", { withTimezone: true }),
     releaseReason: text("release_reason"),
+    // From when normal retention applies again. A released hold without it (from
+    // before 0.7, or released on 0.6) keeps blocking until somebody confirms.
+    retentionResumedAt: timestamp("retention_resumed_at", { withTimezone: true }),
+    retentionResumedById: text("retention_resumed_by_id").references(
+      () => user.id,
+      { onDelete: "set null" },
+    ),
     ...timestamps(),
   },
   (table) => [
@@ -8451,6 +8458,8 @@ export const workflowTriggerLog = pgTable(
         | "reentry"
         | "deferred_quota"
         | "action_held"
+          | "workspace_paused"
+          | "before_activation"
       >()
       .notNull(),
     filterKey: text("filter_key"),
@@ -8465,7 +8474,7 @@ export const workflowTriggerLog = pgTable(
   (table) => [
     check(
       "workflow_trigger_log_reason_check",
-      sql`${table.reason} in ('filter_mismatch', 'loop_guard', 'depth_limit', 'reentry', 'deferred_quota', 'action_held')`,
+      sql`${table.reason} in ('filter_mismatch', 'loop_guard', 'depth_limit', 'reentry', 'deferred_quota', 'action_held', 'workspace_paused', 'before_activation')`,
     ),
     // One row per workflow, record, reason and day.
     uniqueIndex("workflow_trigger_log_daily_uidx").on(

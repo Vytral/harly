@@ -535,16 +535,17 @@ async function liftableHold(t: ActionT, holdId: string) {
         )
         .limit(1)
     : [];
-  if (!hold?.documentId) return { error: t("activeHoldNotFound") };
+  const documentId = hold?.documentId;
+  if (!documentId) return { error: t("activeHoldNotFound") };
   const access = await resolveDocumentAccessInScope({
-    documentId: hold.documentId,
+    documentId,
     workspaceId: context.organization.id,
     userId: context.user.id,
     roleKey: context.roleKey,
   });
   if (!access || access.level !== "manage") return { error: t("cannotReleaseLegalHold") };
   const actor = { workspaceId: context.organization.id, userId: context.user.id, roleKey: context.roleKey };
-  return { context, actor, hold: { id: hold.id, documentId: hold.documentId, released: hold.releasedAt !== null } };
+  return { context, actor, hold: { id: hold.id, documentId, released: hold.releasedAt !== null } };
 }
 
 /** What lifting a hold would let happen, to show before it is confirmed. */
