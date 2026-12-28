@@ -12,12 +12,12 @@ import { eq, sql } from "drizzle-orm";
 import { db, rateLimitBuckets } from "@harly/db";
 
 /** Reading the reader did not finish; one of them may be a restart of the app. */
-const MAX_ATTEMPTS = 2;
+export const MAX_ATTEMPTS = 2;
 const KEPT_UNTIL = new Date("2999-01-01T00:00:00Z");
 
 export type ReadingMark = {
-  /** Writes the attempt down. False when the file has had its attempts. */
-  begin(): Promise<boolean>;
+  /** Writes the attempt down and says which one it is. */
+  begin(): Promise<number>;
   /** The reader ended by itself: nothing to remember. */
   clear(): Promise<void>;
   /** The reader was stopped on this file: never again. */
@@ -36,7 +36,7 @@ export function readingMark(task: string, buffer: Buffer): ReadingMark {
           set: { count: sql`${rateLimitBuckets.count} + 1`, updatedAt: new Date() },
         })
         .returning({ count: rateLimitBuckets.count });
-      return row!.count <= MAX_ATTEMPTS;
+      return row!.count;
     },
     async clear() {
       await db.delete(rateLimitBuckets).where(eq(rateLimitBuckets.key, key));

@@ -17,7 +17,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
 - The AI assistant handles the content of messages more strictly.
-- Resumes and incoming mail are processed within stricter limits, so one file or message cannot stall the server. A resume beyond the limits is kept and can be downloaded, but its text is not read: this affects documents far larger than a resume.
+- A resume or an email can no longer stall or stop the server. PDF and Word files are opened in a separate process that is stopped when it needs too much memory or time, and text from outside is processed within fixed limits. This limits resources only: it is not a protection against the content of a file.
+- What you may notice: a file that exceeds the limits is kept and can be downloaded, and its candidate page says it could not be read. This also happens to Word files with an unusually large amount of text or formatting. Resumes in the old `.doc` format are accepted but their text is not read, as in earlier versions: ask for PDF or `.docx` if you need it. Resumes left unread by a restart or a burst of uploads are read later by the scheduler, for up to seven days.
 
 ### Fixed
 

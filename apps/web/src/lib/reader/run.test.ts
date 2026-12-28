@@ -8,12 +8,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 const marks = vi.hoisted(() => new Map<string, number>());
 
 vi.mock("@/lib/reader/marks", () => ({
+  MAX_ATTEMPTS: 2,
   readingMark: (task: string, buffer: Buffer) => {
     const key = `${task}:${buffer.length}:${buffer.subarray(-64).toString("hex")}`;
     return {
       begin: async () => {
         marks.set(key, (marks.get(key) ?? 0) + 1);
-        return marks.get(key)! <= 2;
+        return marks.get(key)!;
       },
       clear: async () => void marks.delete(key),
       condemn: async () => void marks.set(key, 2),
@@ -97,13 +98,20 @@ describe("the reader process", () => {
     expect(performance.now() - started).toBeLessThan(100);
   });
 
-  it("stops a reading that takes too long, and one that dies", { timeout: 30_000 }, async () => {
+  it("gives a reading that ran out of time one more try", { timeout: 30_000 }, async () => {
     READER_LIMITS.timeMs = 500;
     READER_LIMITS.script = script("for (;;) {}");
-    await expect(readInReader("pdf-text", Buffer.from("slow"))).rejects.toThrow("memory and time");
+    const file = Buffer.from("slow");
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: true });
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: false });
+    await expect(readInReader("pdf-text", file)).rejects.toMatchObject({ retryLater: false });
+    expect([...marks.values()]).toEqual([3]);
+  });
+
+  it("does not try again a file the reader died on", { timeout: 30_000 }, async () => {
     READER_LIMITS.script = script("process.abort();");
-    await expect(readInReader("pdf-text", Buffer.from("dies"))).rejects.toThrow("memory and time");
-    expect([...marks.values()]).toEqual([2, 2]);
+    await expect(readInReader("pdf-text", Buffer.from("dies"))).rejects.toMatchObject({ retryLater: false });
+    expect([...marks.values()]).toEqual([2]);
   });
 
   it("gives the process none of the app's environment", async () => {
@@ -125,7 +133,7 @@ describe("the reader process", () => {
     );
     const spans = results.flatMap((r) => (r.status === "fulfilled" ? [r.value as unknown as number[]] : []));
     expect(spans).toHaveLength(3);
-    expect(results[3]!.status).toBe("rejected");
+    expect(results[3]).toMatchObject({ status: "rejected", reason: { retryLater: true } });
     spans.sort((a, b) => a[0]! - b[0]!);
     expect(spans[1]![0]).toBeGreaterThanOrEqual(spans[0]![1]!);
     expect(spans[2]![0]).toBeGreaterThanOrEqual(spans[1]![1]!);

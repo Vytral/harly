@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { recordReading } from "@/lib/resume/reading-status";
 import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/next-steps";
 import { getTranslations } from "@/i18n/server";
 
@@ -1368,6 +1369,7 @@ export async function attachCandidateFile(input: {
       },
     });
     const parsedAt = hasParsedResumeDetails(parsedDetails) ? new Date() : null;
+    let storedId: string | null = null;
 
     const result = await db.transaction(async (tx) => {
       const [candidate] = await tx
@@ -1434,6 +1436,7 @@ export async function attachCandidateFile(input: {
       if (!file) {
         throw new Error("File could not be saved.");
       }
+      storedId = file.id;
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,
@@ -1460,6 +1463,7 @@ export async function attachCandidateFile(input: {
         },
       };
     });
+    if (storedId) await recordReading(storedId, parsedDetails.unread);
 
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);

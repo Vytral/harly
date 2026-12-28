@@ -1,0 +1,69 @@
+import "server-only";
+
+import { and, desc, eq, gt, isNull, lt, notExists } from "drizzle-orm";
+
+import { candidateFiles, candidates, db, rateLimitBuckets } from "@harly/db";
+
+import { parseStoredResume } from "@/features/applications/auto-resume-parse";
+import { createLogger } from "@/lib/logger";
+import { readingKeyOfFile } from "@/lib/resume/reading-status";
+
+const log = createLogger("resume-parse-retry");
+
+/** Older files are left as they are. */
+const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+/** Younger ones may still be being read by the request that stored them. */
+const MIN_AGE_MS = 10 * 60_000;
+const PER_RUN = 5;
+/** No file is started after this long; the scheduler waits 30 s. */
+const BUDGET_MS = 10_000;
+
+/** Reads resumes that were stored but never tried, newest first. */
+export async function retryUnreadResumes(now = Date.now()): Promise<number> {
+  const files = await db
+    .select({
+      id: candidateFiles.id,
+      workspaceId: candidateFiles.workspaceId,
+      fileName: candidateFiles.fileName,
+      fileUrl: candidateFiles.fileUrl,
+      fileType: candidateFiles.fileType,
+      fileSize: candidateFiles.fileSize,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+    })
+    .from(candidateFiles)
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.id, candidateFiles.candidateId),
+        eq(candidates.workspaceId, candidateFiles.workspaceId),
+        isNull(candidates.deletedAt),
+        isNull(candidates.anonymizedAt),
+      ),
+    )
+    .where(
+      and(
+        isNull(candidateFiles.parsedAt),
+        gt(candidateFiles.createdAt, new Date(now - MAX_AGE_MS)),
+        lt(candidateFiles.createdAt, new Date(now - MIN_AGE_MS)),
+        notExists(
+          db.select({ key: rateLimitBuckets.key }).from(rateLimitBuckets).where(eq(rateLimitBuckets.key, readingKeyOfFile)),
+        ),
+      ),
+    )
+    .orderBy(desc(candidateFiles.createdAt))
+    .limit(PER_RUN);
+
+  const started = Date.now();
+  let taken = 0;
+  for (const file of files) {
+    if (Date.now() - started > BUDGET_MS) break;
+    taken += 1;
+    try {
+      await parseStoredResume(file, { firstName: file.firstName, lastName: file.lastName });
+    } catch (error) {
+      log.error({ err: error, fileId: file.id }, "could not read a stored resume");
+    }
+  }
+  return taken;
+}

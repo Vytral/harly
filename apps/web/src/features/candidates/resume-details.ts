@@ -1,3 +1,4 @@
+import type { Unread } from "@/lib/resume/reading-status";
 import { createLogger } from "@/lib/logger";
 import "server-only";
 
@@ -60,7 +61,7 @@ export async function parseCandidateFileDetails(input: {
   fileSize: number;
   /** The candidate's name, so the AI profile can strip it when anonymization is on. */
   identity: { firstName: string | null; lastName: string | null };
-}): Promise<ParsedResumeDetails> {
+}): Promise<ParsedResumeDetails & { unread?: Unread }> {
   const empty = {
     summary: null,
     skills: [],
@@ -121,7 +122,7 @@ export async function parseCandidateFileDetails(input: {
       return details;
     }
 
-    const { text, diagnostics } = await extractResumeText({
+    const { text, diagnostics, unread } = await extractResumeText({
       buffer,
       fileName: input.fileName,
       mimeType: input.fileType,
@@ -129,7 +130,7 @@ export async function parseCandidateFileDetails(input: {
     if (diagnostics.length > 0) {
       log.warn({ diagnostics }, "Resume extraction notes");
     }
-    if (!text.trim()) return empty;
+    if (!text.trim()) return { ...empty, unread };
 
     // Prefer the AI structured parse (summary + skills + experience timeline +
     // education) when the workspace has AI configured; fall back to the heuristic
@@ -178,7 +179,8 @@ export async function parseCandidateFileDetails(input: {
     };
   } catch (error) {
     log.error({ err: error }, "Failed to parse candidate resume details");
-    return empty;
+    // Storage or the database, not the file.
+    return { ...empty, unread: "later" };
   }
 }
 

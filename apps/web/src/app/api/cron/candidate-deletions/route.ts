@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { db, dsarRequests } from "@harly/db";
 import { and, eq } from "drizzle-orm";
+import { retryUnreadResumes } from "@/features/applications/retry-resume-parse";
+import { createLogger } from "@/lib/logger";
 import { permanentlyDeleteCandidate } from "@/features/candidates/data";
 import {
   claimDueCandidateDeletionJobs,
@@ -19,6 +21,7 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "candidate-deletions";
 const BATCH_SIZE = 25;
+const log = createLogger(CRON_KEY);
 
 /** Retries candidate erasures that outlived the original request/process. */
 export async function POST(request: NextRequest) {
@@ -79,7 +82,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const counters = { claimed: claimed.length, succeeded, failed, blocked };
+    // Also the resumes nobody has read yet (a restart, or a full queue). Never
+    // a reason for this job to fail.
+    const resumesRead = await retryUnreadResumes().catch((error) => {
+      log.error({ err: error }, "could not retry unread resumes");
+      return 0;
+    });
+
+    const counters = { claimed: claimed.length, succeeded, failed, blocked, resumesRead };
     await run.finish(failed > 0 ? "failed" : "succeeded", counters);
     return NextResponse.json({ ok: true, ...counters });
   } catch (error) {
