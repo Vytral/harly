@@ -831,6 +831,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Zweistufige Bestätigung",
+    "codeHelp": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+    "backupCodeHelp": "Gib einen deiner gespeicherten Backup-Codes ein. Jeder funktioniert nur einmal.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Backup-Code",
+    "useBackupCode": "Backup-Code verwenden",
+    "useAuthenticator": "Authenticator-App verwenden",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "codeRejected": "Der Code ist falsch oder abgelaufen. Versuche es mit dem aktuellen.",
+    "codeStartAgain": "Gib zu deiner Sicherheit dein Passwort noch einmal ein.",
+    "codeThrottled": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
+    "codeFailed": "Der Code konnte nicht geprüft werden. Versuche es erneut.",
     "invalidCredentials": "E-Mail-Adresse oder Passwort falsch.",
     "magicEmailRequired": "Gib deine E-Mail-Adresse ein, bevor du einen Anmeldelink anforderst.",
     "magicSendFailed": "Der Anmeldelink konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und versuche es erneut.",

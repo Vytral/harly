@@ -831,6 +831,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Vérification en deux étapes",
+    "codeHelp": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+    "backupCodeHelp": "Saisissez l’un des codes de secours que vous avez enregistrés. Chacun ne fonctionne qu’une fois.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Code de secours",
+    "useBackupCode": "Utiliser un code de secours",
+    "useAuthenticator": "Utiliser votre application d’authentification",
+    "backToSignIn": "Retour à la connexion",
+    "codeRejected": "Ce code est incorrect ou a expiré. Essayez le code actuel.",
+    "codeStartAgain": "Pour votre sécurité, saisissez à nouveau votre mot de passe.",
+    "codeThrottled": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+    "codeFailed": "Le code n’a pas pu être vérifié. Réessayez.",
     "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.",
     "magicEmailRequired": "Saisissez votre adresse e-mail avant de demander un lien de connexion.",
     "magicSendFailed": "Impossible d'envoyer le lien de connexion. Vérifiez l'adresse et réessayez.",
