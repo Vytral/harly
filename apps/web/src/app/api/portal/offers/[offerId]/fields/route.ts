@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
 
 import { db, documentAssociations, documents, offers } from "@harly/db";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 import { offerHasExpired } from "@/features/offers/core";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { isNativeOfferSubmission } from "@/lib/esign/native/offer-signing";
@@ -67,7 +68,7 @@ export async function GET(
       .where(
         and(
           eq(documentAssociations.workspaceId, session.workspaceId),
-          eq(documentAssociations.targetType, "offer_letter"),
+          eq(documentAssociations.targetType, OFFER_LETTER_TARGET_TYPE),
           eq(documentAssociations.targetId, offer.id),
         ),
       )

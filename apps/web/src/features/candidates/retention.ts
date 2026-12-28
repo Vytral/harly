@@ -13,6 +13,7 @@ import {
   db,
   evaluationJobs,
 } from "@harly/db";
+import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
@@ -23,7 +24,12 @@ import {
   clearCandidateCopies,
   findCandidatePayloads,
 } from "./retention-copies";
-import { applyDocumentRetention, candidateDocuments, retentionSummary } from "./retention-documents";
+import {
+  applyDocumentRetention,
+  candidateDocuments,
+  retentionSummary,
+  targetTypes,
+} from "./retention-documents";
 import { CandidateBusyError, type PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
@@ -34,7 +40,7 @@ const log = createLogger("candidate-retention");
  * anonymized under an older version are cleaned again, once, by the next runs.
  * Entries without a version predate this and only covered the profile.
  */
-const REDACTION_VERSION = 4;
+const REDACTION_VERSION = 5;
 
 /** How long after anonymizing the second pass runs. */
 const SETTLE_MINUTES = 10;
@@ -64,6 +70,7 @@ export async function findDueCandidatesForRetention(
   limit: number,
 ): Promise<DueCandidate[]> {
   const rows = (await db.execute(sql`
+    with held_candidates as materialized (${heldCandidateIds()})
     select c."id" as "id", c."workspace_id" as "workspace_id",
       case
         when exists (
@@ -78,7 +85,7 @@ export async function findDueCandidatesForRetention(
       and c."deleted_at" is null
       and c."anonymized_at" is null
       -- Never anonymized, so left in they would fill every run's batch for good.
-      and not ${underLegalHold(sql`c."id"`)}
+      and not exists (select 1 from held_candidates h where h.id = c."id")
       and not exists (
         select 1 from "applications" a2
         where a2."candidate_id" = c."id" and a2."status" in ('active', 'hired')
@@ -106,21 +113,29 @@ export async function findDueCandidatesForRetention(
   }));
 }
 
-/** A document of theirs, or of an application or offer of theirs, was ever held. */
-function underLegalHold(candidateId: SQL): SQL {
-  return sql`exists (
-    select 1 from "document_legal_holds" h
-    inner join "document_associations" da
-      on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
-    where (da."target_type" = 'candidate' and da."target_id" = ${candidateId})
-      or (da."target_type" = 'application' and da."target_id" in (
-        select a."id" from "applications" a where a."candidate_id" = ${candidateId}
-      ))
-      or (da."target_type" = 'offer' and da."target_id" in (
-        select o."id" from "offers" o where o."candidate_id" = ${candidateId}
-      ))
-  )`;
+/**
+ * Everybody with a document that was ever held: one of theirs, or of an
+ * application or offer of theirs. A set to compare against, computed once: a
+ * check per candidate reads every hold for each of them.
+ */
+function heldCandidateIds(): SQL {
+  return sql`
+    with held as materialized (
+      select da."target_type" as type, da."target_id" as id from "document_legal_holds" h
+      inner join "document_associations" da
+        on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
+      where da."target_id" is not null
+    )
+    select id from held where type = 'candidate'
+    union all
+    select a."candidate_id" from held inner join "applications" a on a."id" = held.id
+      where held.type = 'application'
+    union all
+    select o."candidate_id" from held inner join "offers" o on o."id" = held.id
+      where held.type in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)})`;
 }
+
+const underLegalHold = (candidateId: SQL) => sql`${candidateId} in (${heldCandidateIds()})`;
 
 const openOrHired = (candidateId: SQL) => sql`exists (
   select 1 from "applications" a where a."candidate_id" = ${candidateId} and a."status" in ('active', 'hired')

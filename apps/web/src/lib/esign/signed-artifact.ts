@@ -451,7 +451,7 @@ async function persistSignedDocumentForDocumentEnvelope(
             eq(documentAssociations.documentId, original.id),
           ),
         )
-    : [{ targetType: "candidate", targetId: candidateId }];
+    : [{ targetType: "candidate" as const, targetId: candidateId }];
 
   try {
     return await db.transaction(async (tx) => {
@@ -516,7 +516,7 @@ async function persistSignedDocumentForDocumentEnvelope(
 
     const associations = (sourceAssociationRows.length > 0
       ? sourceAssociationRows
-      : [{ targetType: "workspace", targetId: null }]
+      : [{ targetType: "workspace" as const, targetId: null }]
     ).map((row) => ({
       workspaceId,
       documentId: created.id,

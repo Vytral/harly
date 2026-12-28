@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { customRoles, db, documentAccessRoles, documentAssociations, documents } from "@harly/db";
+import type { DocumentTargetType } from "@harly/db/document-targets";
 
 import {
   createAuthorizationFixture,
@@ -49,7 +50,7 @@ describe.skipIf(!runPipelineIntegration)("documents respect candidate and job sc
     label: string,
     options: {
       ownerId?: string;
-      associations?: Array<{ targetType: string; targetId: string | null }>;
+      associations?: Array<{ targetType: DocumentTargetType; targetId: string | null }>;
       aclRoleKey?: string;
     } = {},
   ) {

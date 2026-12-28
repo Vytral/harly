@@ -20,6 +20,8 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { getTranslations } from "@/i18n/server";
 import { db, effectiveStageKind } from "@harly/db";
+import { candidateOwnedIds } from "./retention-copies";
+import { candidateDocumentIds } from "./retention-documents";
 import {
   activityEvents,
   aiEvaluations,
@@ -33,7 +35,6 @@ import {
   candidateTags,
   candidateMessages,
   candidatePortalMagicLinks,
-  documentAssociations,
   documentLegalHolds,
   documentRequests,
   documentVersions,
@@ -2234,26 +2235,9 @@ export async function permanentlyDeleteCandidate(
     candidateFileRows,
     candidateSignatureRows,
   ] = await Promise.all([
-    db
-      .select({ documentId: documentAssociations.documentId })
-      .from(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspace.id),
-          or(
-            and(
-              eq(documentAssociations.targetType, "candidate"),
-              eq(documentAssociations.targetId, candidateId),
-            ),
-            applicationIds.length > 0
-              ? and(
-                  eq(documentAssociations.targetType, "application"),
-                  inArray(documentAssociations.targetId, applicationIds),
-                )
-              : undefined,
-          ),
-        ),
-      ),
+    candidateOwnedIds(db, { workspaceId: workspace.id, candidateId }).then((owned) =>
+      candidateDocumentIds(db, { workspaceId: workspace.id, candidateId }, owned),
+    ),
     db
       .select({ documentId: documentRequests.documentId })
       .from(documentRequests)
@@ -2354,7 +2338,7 @@ export async function permanentlyDeleteCandidate(
   ]);
 
   const documentIds = [
-    ...associatedDocuments.map((row) => row.documentId),
+    ...associatedDocuments,
     ...requestedDocuments.map((row) => row.documentId),
   ].filter((id): id is string => Boolean(id));
   const legacyCandidateFileIds = candidateFileRows.map((row) => row.id);
