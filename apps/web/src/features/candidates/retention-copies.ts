@@ -41,6 +41,7 @@ import {
   type PayloadMatches,
 } from "./retention-team-text";
 import type { ChatPerson } from "./retention-chats";
+import { redactHoldRecords } from "./retention-holds";
 
 /**
  * Personal data of a candidate that lives outside the `candidates` row: what
@@ -81,6 +82,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "fromStageId",
   "hiredApplicationId",
   "hiredJobId",
+  "holdId",
   "interviewId",
   "jobId",
   "jobTitle",
@@ -594,6 +596,7 @@ export async function clearCandidateCopies(
         ),
       ),
     );
+  await redactHoldRecords(tx, workspaceId, documentIds, person);
   await clearAssessmentText(tx, ref, applicationIds, records.interviewIds);
   await clearExtendedCandidateData(
     tx,

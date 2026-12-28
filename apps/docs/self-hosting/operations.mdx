@@ -362,6 +362,10 @@ Paused or job-filtered webhook endpoints are turned off while on 0.6, which woul
 events that happen meanwhile are not queued for them. An endpoint in the middle of a secret rotation signs with the old
 secret until you upgrade again.
 
+A legal hold released on 0.7 protects again on 0.6 for as long as its document exists: 0.6 does not anonymise or
+delete the people behind it. 0.6 also cannot delete a document that ever had a legal hold: deleting it, alone or with
+others, fails with an error and nothing is removed. Delete it after upgrading again.
+
 Interview booking links do not work on 0.6: the candidate gets a page not found. Interviews already booked through them
 stay as ordinary interviews, and invitation emails still in the queue are held with the rest. After upgrading again the
 links work as before, unless they expired meanwhile. Tell candidates with an open invitation, or schedule by hand.

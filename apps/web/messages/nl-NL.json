@@ -8195,21 +8195,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Juridische blokkade plaatsen",
-        "releaseTitle": "Juridische blokkade opheffen",
-        "placeDescription": "Dit beschermt het document tegen archivering totdat elke actieve blokkade is opgeheven.",
-        "releaseDescription": "Leg vast waarom deze blokkade wordt opgeheven. Andere actieve blokkades blijven van kracht.",
+        "placeDescription": "Zolang de blokkade actief is, kan het document niet worden gearchiveerd of verwijderd en worden de betrokken personen niet geanonimiseerd of gewist.",
         "reasonLabel": "Reden",
-        "releaseReasonLabel": "Reden voor opheffen",
         "reasonPlaceholder": "Actieve rechtszaak, audit of bewaarplicht…",
-        "releaseReasonPlaceholder": "Onderzoek afgesloten…",
         "referenceLabel": "Referentie (optioneel)",
         "referencePlaceholder": "Zaak-, ticket- of dossierreferentie",
         "fallbackError": "Kon de juridische blokkade niet bijwerken.",
-        "released": "Juridische blokkade opgeheven",
         "placed": "Juridische blokkade geplaatst",
         "cancel": "Annuleren",
         "saving": "Opslaan…",
-        "release": "Blokkade opheffen",
         "place": "Blokkade plaatsen"
       },
       "renameDialog": {
@@ -8348,10 +8342,18 @@
           "legalHoldPlaced": "Juridische bewaring geplaatst",
           "legalHoldReleased": "Juridische bewaring opgeheven",
           "evidenceExported": "Bewijs geëxporteerd",
-          "expired": "Verlopen"
+          "expired": "Verlopen",
+          "legalHoldRetentionResumed": "Bewaarbeleid weer toegestaan"
         },
         "setUpSigning": "Ondertekenen instellen",
-        "previewFailed": "Dit bestand kan hier niet worden getoond. Download het om het te openen."
+        "previewFailed": "Dit bestand kan hier niet worden getoond. Download het om het te openen.",
+        "releasedStillKeepsTitle": "Een opgeheven blokkade houdt deze gegevens nog vast",
+        "releasedStillKeepsBody": "Hij is opgeheven voordat het bewaarbeleid weer kon gelden, dus er wordt niets geanonimiseerd of verwijderd totdat je dat hieronder toestaat.",
+        "holdPlaced": "Geplaatst door {name} op {date}",
+        "holdReleased": "Opgeheven door {name} op {date}",
+        "holdReleaseReason": "Reden voor opheffen: {reason}",
+        "unknownMember": "een voormalig lid",
+        "allowRetention": "Bewaarbeleid weer toestaan"
       },
       "documentsHub": {
         "title": "Documenten",
@@ -8693,6 +8695,76 @@
         "submitLabel": "Ondertekeningslink verzenden",
         "sendFallbackError": "Het document kon niet worden verzonden.",
         "sent": "Ondertekeningslink verzonden"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Juridische blokkade opheffen",
+        "resumeTitle": "Bewaarbeleid weer toestaan",
+        "releaseDescription": "Controleer vóór het bevestigen wat het opheffen van deze blokkade toestaat.",
+        "resumeDescription": "Deze blokkade is al opgeheven maar houdt de gegevens nog vast. Controleer vóór het bevestigen wat je toestaat.",
+        "holdReason": "Blokkade: {reason}",
+        "loading": "Controleren wat dit toestaat…",
+        "loadError": "Kon de gevolgen niet controleren. Sluit en probeer het opnieuw.",
+        "irreversibleTitle": "Anonimisering kan niet ongedaan worden gemaakt",
+        "irreversibleBody": "Er wordt niets gewist vóór {date}, over {hours} uur. Plaats vóór die tijd een nieuwe blokkade om een fout te herstellen. Daarna kan iemand met dat recht deze personen ook definitief verwijderen.",
+        "retentionOff": "Automatisch bewaarbeleid staat uit in deze werkruimte.",
+        "otherHolds": "{count, plural, one {Er blijft # andere blokkade op dit document.} other {Er blijven # andere blokkades op dit document.}}",
+        "nobody": "Dit document betreft geen kandidaat, dus er worden geen kandidaatgegevens geraakt.",
+        "hidden": "{count, plural, one {Er is nog # persoon betrokken die je niet kunt zien.} other {Er zijn nog # personen betrokken die je niet kunt zien.}} Vraag iemand die alle kandidaten kan zien.",
+        "whatIsRemoved": "Anonimisering verwijdert het profiel, cv’s, niet-ondertekende documenten, berichten en notities. Het dossier, de uitkomsten en datums voor rapportages, ondertekende documenten en documenten van geaccepteerde aanbiedingen blijven.",
+        "periodEnded": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) is verlopen op {date}.",
+        "periodEnds": "De bewaartermijn ({months, plural, one {# maand} other {# maanden}}{pool, select, yes {, talentpool} other {}}) verloopt op {date}, gerekend vanaf de laatste wijziging.",
+        "couldNow": "De gegevens kunnen bij de eerste uitvoering na {date} worden geanonimiseerd.",
+        "couldLater": "Nog niet. De gegevens kunnen vanaf {date} worden geanonimiseerd.",
+        "cleanupCould": "Al geanonimiseerd. De resterende opschoning kan na {date} draaien, ook als het automatische bewaarbeleid uit staat.",
+        "willNot": "Wordt niet geanonimiseerd:",
+        "reasons": {
+          "alreadyAnonymized": "al geanonimiseerd",
+          "retentionOff": "het automatische bewaarbeleid staat uit",
+          "otherHold": "een andere juridische blokkade beschermt deze persoon nog",
+          "activeApplication": "er loopt nog een sollicitatie",
+          "hired": "deze persoon is aangenomen",
+          "talentConsent": "de toestemming voor de talentpool geldt tot {date}",
+          "inTrash": "deze persoon staat in de prullenbak, die het bewaarbeleid overslaat"
+        },
+        "documents": "Anonimiseren {erased, plural, =0 {verwijdert geen documenten} one {verwijdert # document} other {verwijdert # documenten}} en {kept, plural, =0 {bewaart er geen} one {bewaart er #} other {bewaart er #}}.",
+        "thisDocumentErased": "Dit document wordt dan verwijderd.",
+        "thisDocumentKept": {
+          "manual_attestation": "Dit document blijft: het is gemarkeerd als handmatig ondertekend.",
+          "signed": "Dit document blijft: het is ondertekend.",
+          "partially_signed": "Dit document blijft: iemand heeft het ondertekend.",
+          "accepted_offer": "Dit document blijft: het hoort bij een geaccepteerde aanbieding.",
+          "kept_earlier": "Dit document blijft: een eerdere anonimisering heeft het bewaard."
+        },
+        "reasonLabel": "Reden voor opheffen (verplicht)",
+        "reasonPlaceholder": "Onderzoek afgesloten…",
+        "cancel": "Annuleren",
+        "saving": "Opslaan…",
+        "release": "Blokkade opheffen",
+        "resume": "Toestaan",
+        "released": "Juridische blokkade opgeheven",
+        "resumed": "Het bewaarbeleid geldt weer",
+        "otherHoldOn": "Blokkade op: <documents></documents>",
+        "otherHoldHidden": "Er is een blokkade op een document dat je niet kunt zien.",
+        "deletionRequested": {
+          "automatic": "Er wacht een verwijdering van deze persoon die vanzelf opnieuw wordt geprobeerd: draait die na de wachttijd, dan wordt de persoon verwijderd zonder dat iemand het opnieuw vraagt.",
+          "manual": "Een verwijdering van deze persoon is gestopt en moet met de hand opnieuw worden gestart; na de wachttijd kan die slagen."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Opgeheven blokkades die nog gegevens vasthouden",
+        "description": "Ze zijn opgeheven voordat het bewaarbeleid weer kon gelden. Er verandert niets totdat je ze één voor één bekijkt en toestaat.",
+        "released": "Opgeheven door {name} op {date}",
+        "unknownPerson": "een voormalig lid",
+        "review": "Bekijken"
+      },
+      "removedHolds": {
+        "title": "Juridische blokkades op documenten die niet meer bestaan ({count})",
+        "description": "De documenten zijn gewist nadat hun blokkades waren opgeheven. Hier staat wie elke blokkade plaatste en ophief, wanneer en waarom. Alleen eigenaren en beheerders zien dit.",
+        "reference": "Ref. {reference}",
+        "placed": "Geplaatst door {name} op {date}",
+        "released": "Opgeheven door {name} op {date}",
+        "releaseReason": "Reden voor opheffen: {reason}",
+        "unknownPerson": "een voormalig lid"
       }
     },
     "emailOutbox": {
@@ -18361,7 +18433,10 @@
         "applicationNotFound": "Sollicitatie van de kandidaat niet gevonden.",
         "chooseTemplate": "Kies een sjabloon.",
         "generateFailed": "Het document kon niet worden gegenereerd. Probeer het opnieuw.",
-        "invalidStatus": "Ongeldige documentstatus."
+        "invalidStatus": "Ongeldige documentstatus.",
+        "deleteBlockedByLiftedHold": "Een juridische blokkade op dit document is opgeheven, maar staat verwijderen nog niet toe. Bekijk het document.",
+        "legalHoldOthersAffected": "Dit raakt ook personen die je niet kunt zien. Vraag iemand die alle kandidaten kan zien.",
+        "legalHoldChanged": "Er is iets veranderd sinds dit werd getoond. Controleer het opnieuw voordat je bevestigt."
       },
       "nativeSignActions": {
         "permissionSign": "Je hebt geen toestemming om documenten te ondertekenen.",
@@ -18650,7 +18725,7 @@
       "data": {
         "candidateNotFound": "Kandidaat niet gevonden.",
         "candidateNotFoundInTrash": "Kandidaat niet gevonden in de prullenbak.",
-        "legalHoldBlocksErase": "Deze kandidaat heeft documenten onder juridische bewaarplicht en kan nog niet worden gewist.",
+        "legalHoldBlocksErase": "Deze kandidaat heeft documenten onder een juridische blokkade, actief of opgeheven zonder dat wissen al mag, en kan niet worden gewist.",
         "eraseStorageFailed": "Niet alle opgeslagen kandidaatbestanden konden worden gewist. Probeer het opnieuw.",
         "eraseBusy": "Er loopt nog een automatisering voor deze kandidaat. Probeer het over een paar minuten opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",

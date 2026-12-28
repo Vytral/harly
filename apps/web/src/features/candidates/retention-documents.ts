@@ -20,6 +20,8 @@ import {
 import { VOIDED_PARTIAL_KIND } from "@/lib/esign/native/void";
 import { WORKING_DOCUMENT_KIND } from "@/lib/esign/native/working-pdf";
 
+import { detachLiftedHolds } from "./retention-holds";
+
 /**
  * Which of a candidate's documents retention erases. A document somebody
  * signed, and the document of an accepted offer, is evidence of an agreement:
@@ -309,7 +311,10 @@ export async function applyDocumentRetention(
   const kept = found.keep.map((row) => row.id);
   if (kept.length > 0) await linkKeptEnvelopes(tx, ref, kept);
   await closeOpenSignatures(tx, ref, all, offerIds);
-  if (found.erase.length > 0) await tx.delete(documents).where(inArray(documents.id, found.erase));
+  if (found.erase.length > 0) {
+    await detachLiftedHolds(tx, ref.workspaceId, found.erase);
+    await tx.delete(documents).where(inArray(documents.id, found.erase));
+  }
   if (kept.length > 0) {
     await tx
       .update(documents)

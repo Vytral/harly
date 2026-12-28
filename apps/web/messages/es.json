@@ -8195,21 +8195,15 @@
       },
       "legalHoldDialog": {
         "placeTitle": "Aplicar retención legal",
-        "releaseTitle": "Levantar retención legal",
-        "placeDescription": "Esto protege el documento contra el archivado hasta que se levanten todas las retenciones activas.",
-        "releaseDescription": "Registra el motivo por el que se levanta esta retención. Las demás retenciones activas, si las hay, siguen vigentes.",
+        "placeDescription": "Mientras la retención esté activa, el documento no se puede archivar ni eliminar, y las personas a las que afecta no se anonimizan ni se borran.",
         "reasonLabel": "Motivo",
-        "releaseReasonLabel": "Motivo para levantarla",
         "reasonPlaceholder": "Litigio activo, auditoría o aviso de conservación…",
-        "releaseReasonPlaceholder": "Investigación cerrada…",
         "referenceLabel": "Referencia (opcional)",
         "referencePlaceholder": "Asunto, ticket o referencia del caso",
         "fallbackError": "No se pudo actualizar la retención legal.",
-        "released": "Retención legal levantada",
         "placed": "Retención legal aplicada",
         "cancel": "Cancelar",
         "saving": "Guardando…",
-        "release": "Levantar retención",
         "place": "Aplicar retención"
       },
       "renameDialog": {
@@ -8348,10 +8342,18 @@
           "legalHoldPlaced": "Retención legal aplicada",
           "legalHoldReleased": "Retención legal liberada",
           "evidenceExported": "Evidencias exportadas",
-          "expired": "Caducado"
+          "expired": "Caducado",
+          "legalHoldRetentionResumed": "Conservación de datos permitida de nuevo"
         },
         "setUpSigning": "Configurar firma",
-        "previewFailed": "Este archivo no se puede mostrar aquí. Descárgalo para abrirlo."
+        "previewFailed": "Este archivo no se puede mostrar aquí. Descárgalo para abrirlo.",
+        "releasedStillKeepsTitle": "Una retención levantada sigue conservando estos datos",
+        "releasedStillKeepsBody": "Se levantó antes de que la conservación de datos pudiera volver a aplicarse, así que no se anonimiza ni se borra nada hasta que lo permitas más abajo.",
+        "holdPlaced": "Aplicada por {name} el {date}",
+        "holdReleased": "Levantada por {name} el {date}",
+        "holdReleaseReason": "Motivo para levantarla: {reason}",
+        "unknownMember": "un antiguo miembro",
+        "allowRetention": "Volver a permitir la conservación de datos"
       },
       "documentsHub": {
         "title": "Documentos",
@@ -8693,6 +8695,76 @@
         "submitLabel": "Enviar enlace de firma",
         "sendFallbackError": "No se pudo enviar el documento.",
         "sent": "Enlace de firma enviado"
+      },
+      "legalHoldLift": {
+        "releaseTitle": "Levantar retención legal",
+        "resumeTitle": "Volver a permitir la conservación de datos",
+        "releaseDescription": "Comprueba qué permite levantar esta retención antes de confirmar.",
+        "resumeDescription": "Esta retención ya está levantada pero sigue conservando los datos. Comprueba qué se permite al dejarlos ir antes de confirmar.",
+        "holdReason": "Retención: {reason}",
+        "loading": "Comprobando lo que se permitiría…",
+        "loadError": "No se pudieron comprobar las consecuencias. Cierra e inténtalo de nuevo.",
+        "irreversibleTitle": "La anonimización no se puede deshacer",
+        "irreversibleBody": "No se borra nada antes del {date}, dentro de {hours} horas. Para corregir un error, aplica una nueva retención antes. Después, quien tenga permiso también podrá eliminar definitivamente a estas personas.",
+        "retentionOff": "La conservación automática de datos está desactivada en este espacio de trabajo.",
+        "otherHolds": "{count, plural, one {Sigue vigente # retención más sobre este documento.} other {Siguen vigentes # retenciones más sobre este documento.}}",
+        "nobody": "Este documento no afecta a ningún candidato, así que no se ven afectados datos de candidatos.",
+        "hidden": "{count, plural, one {Afecta además a # persona que no puedes ver.} other {Afecta además a # personas que no puedes ver.}} Pídeselo a alguien que pueda ver a todos los candidatos.",
+        "whatIsRemoved": "La anonimización elimina el perfil, los currículums, los documentos sin firmar, los mensajes y las notas. Conserva el registro, los resultados y las fechas para informes, los documentos firmados y los de ofertas aceptadas.",
+        "periodEnded": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) terminó el {date}.",
+        "periodEnds": "El plazo de conservación ({months, plural, one {# mes} other {# meses}}{pool, select, yes {, bolsa de talento} other {}}) termina el {date}, contado desde el último cambio.",
+        "couldNow": "Sus datos podrían anonimizarse en la primera ejecución después del {date}.",
+        "couldLater": "Todavía no. Sus datos podrían anonimizarse a partir del {date}.",
+        "cleanupCould": "Ya está anonimizada. La limpieza pendiente podría ejecutarse después del {date}, incluso con la conservación automática desactivada.",
+        "willNot": "No se anonimizará:",
+        "reasons": {
+          "alreadyAnonymized": "ya está anonimizada",
+          "retentionOff": "la conservación automática de datos está desactivada",
+          "otherHold": "otra retención legal sigue protegiéndola",
+          "activeApplication": "tiene una candidatura activa",
+          "hired": "fue contratada",
+          "talentConsent": "el consentimiento para la bolsa de talento vale hasta el {date}",
+          "inTrash": "está en la papelera, que la conservación automática no toca"
+        },
+        "documents": "Al anonimizarla, {erased, plural, =0 {no se eliminaría ningún documento} one {se eliminaría # documento} other {se eliminarían # documentos}} y {kept, plural, =0 {no se conservaría ninguno} one {se conservaría #} other {se conservarían #}}.",
+        "thisDocumentErased": "Este documento se eliminaría.",
+        "thisDocumentKept": {
+          "manual_attestation": "Este documento se conserva: está marcado como firmado a mano.",
+          "signed": "Este documento se conserva: está firmado.",
+          "partially_signed": "Este documento se conserva: alguien lo ha firmado.",
+          "accepted_offer": "Este documento se conserva: pertenece a una oferta aceptada.",
+          "kept_earlier": "Este documento se conserva: una anonimización anterior lo mantuvo."
+        },
+        "reasonLabel": "Motivo para levantarla (obligatorio)",
+        "reasonPlaceholder": "Investigación cerrada…",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "release": "Levantar retención",
+        "resume": "Permitir la conservación",
+        "released": "Retención legal levantada",
+        "resumed": "La conservación de datos vuelve a aplicarse",
+        "otherHoldOn": "Retención sobre: <documents></documents>",
+        "otherHoldHidden": "Hay una retención sobre un documento que no puedes ver.",
+        "deletionRequested": {
+          "automatic": "Hay una eliminación pendiente de esta persona que se reintenta sola: si se ejecuta tras el plazo, se eliminará sin que nadie vuelva a pedirlo.",
+          "manual": "Una eliminación de esta persona se detuvo y hay que volver a iniciarla a mano; podrá completarse tras el plazo."
+        }
+      },
+      "holdsAwaiting": {
+        "title": "Retenciones levantadas que aún conservan datos",
+        "description": "Se levantaron antes de que la conservación de datos pudiera volver a aplicarse. No cambia nada hasta que revises y autorices cada una.",
+        "released": "Levantada por {name} el {date}",
+        "unknownPerson": "un antiguo miembro",
+        "review": "Revisar"
+      },
+      "removedHolds": {
+        "title": "Retenciones legales de documentos que ya no existen ({count})",
+        "description": "Los documentos se borraron después de levantar sus retenciones. Aquí queda quién aplicó y levantó cada una, cuándo y por qué. Solo lo ven propietarios y administradores.",
+        "reference": "Ref. {reference}",
+        "placed": "Aplicada por {name} el {date}",
+        "released": "Levantada por {name} el {date}",
+        "releaseReason": "Motivo para levantarla: {reason}",
+        "unknownPerson": "un antiguo miembro"
       }
     },
     "emailOutbox": {
@@ -18361,7 +18433,10 @@
         "applicationNotFound": "No se encontró la postulación.",
         "chooseTemplate": "Elige una plantilla.",
         "generateFailed": "No se pudo generar el documento. Inténtalo de nuevo.",
-        "invalidStatus": "Estado de documento no válido."
+        "invalidStatus": "Estado de documento no válido.",
+        "deleteBlockedByLiftedHold": "Una retención legal de este documento se levantó pero todavía no permite eliminarlo. Revisa el documento.",
+        "legalHoldOthersAffected": "Esto también afecta a personas que no puedes ver. Pídeselo a alguien que pueda ver a todos los candidatos.",
+        "legalHoldChanged": "Algo cambió desde que se mostró. Revísalo de nuevo antes de confirmar."
       },
       "nativeSignActions": {
         "permissionSign": "No tienes permiso para firmar documentos.",
@@ -18650,7 +18725,7 @@
       "data": {
         "candidateNotFound": "No se encontró el candidato.",
         "candidateNotFoundInTrash": "No se encontró el candidato en la papelera.",
-        "legalHoldBlocksErase": "Este candidato tiene documentos bajo retención legal y todavía no se pueden borrar.",
+        "legalHoldBlocksErase": "Este candidato tiene documentos con una retención legal, activa o levantada sin permitir aún el borrado, y no se puede borrar.",
         "eraseStorageFailed": "No se pudieron borrar todos los archivos almacenados del candidato. Inténtalo de nuevo.",
         "eraseBusy": "Todavía se está ejecutando una automatización sobre este candidato. Vuelve a intentarlo en unos minutos.",
         "signatureProviderUnreachable": "No se pudo conectar con el proveedor de firma externo. Inténtalo de nuevo.",

@@ -247,6 +247,11 @@ export type DocumentListItem = {
     reference: string | null;
     placedAt: string;
     releasedAt: string | null;
+    releaseReason: string | null;
+    /** Null on a release that does not let retention apply. */
+    retentionResumedAt: string | null;
+    placedByName: string | null;
+    releasedByName: string | null;
   }>;
   updatedAt: string;
   createdAt: string;
@@ -292,3 +297,52 @@ export function slugifyDocumentCategory(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "category";
 }
+
+export type LegalHoldBlocker =
+  | "alreadyAnonymized"
+  | "retentionOff"
+  | "otherHold"
+  | "activeApplication"
+  | "hired"
+  | "talentConsent"
+  | "inTrash";
+
+/** What lifting a hold would let happen to one person. */
+export type LegalHoldPerson = {
+  candidateId: string;
+  name: string;
+  /** Nothing stops retention once the delay has passed and the period is over. */
+  willHappen: boolean;
+  /** Already anonymized: only the remaining clean-up would run. */
+  cleanupOnly: boolean;
+  reasons: LegalHoldBlocker[];
+  pastPeriod: boolean;
+  periodEndsAt: string;
+  months: number;
+  inTalentPool: boolean;
+  consentUntil: string | null;
+  documentsErased: number;
+  documentsKept: number;
+  retainedReasons: Partial<Record<"manual_attestation" | "signed" | "partially_signed" | "accepted_offer" | "kept_earlier", number>>;
+  thisDocument: "erased" | "kept" | "untouched";
+  thisDocumentReason: "manual_attestation" | "signed" | "partially_signed" | "accepted_offer" | "kept_earlier" | null;
+  /** A deletion waiting for them: it retries by itself, or was stopped. */
+  deletionRequested: "automatic" | "manual" | null;
+  /** The documents whose holds still protect them, as far as the caller may see them. */
+  otherHoldDocuments: Array<{ id: string; name: string }>;
+  otherHoldHidden: boolean;
+};
+
+export type LegalHoldConsequences = {
+  holdId: string;
+  retentionEnabled: boolean;
+  graceHours: number;
+  /** The soonest anything can be erased if confirmed now. */
+  earliestAt: string;
+  otherHoldsOnDocument: number;
+  people: LegalHoldPerson[];
+  /** People the document concerns whom the caller may not see. */
+  hiddenPeople: number;
+  canConfirm: boolean;
+  token: string;
+};
