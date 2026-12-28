@@ -52,15 +52,24 @@ To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/c
 
 ## What does not work on Workers
 
-Use the Docker or VPS deployment if you need any of these.
+Use the Docker or VPS deployment if you need any of these. "Tried" means we ran it in the local Workers runtime and it failed. "From the code" means the code refuses it on Workers and we did not try it.
 
-- **AI providers.** Every AI request goes through a connection pinned to a checked address, which Workers cannot do, so the assistant and every other AI feature fail with "Custom outbound URLs require the Node.js deployment." The rest of Harly works without a provider.
-- **Other outbound connections that use that protection:** outgoing webhooks, HTTP and webhook steps in automations, DocuSeal, Cal.com, the Jitsi server check, a workspace logo or a resume given as a URL, and MCP clients that identify themselves with a metadata URL. Clients that register themselves work.
-- **Inbound automation webhooks.** Creating one fails, because validating its payload schema needs code generation, which Workers forbids.
-- **Photos taken from resumes.** The image library they use does not load on Workers. Candidates keep their initials or a photo you upload, and the setting says so.
+| What | How we know |
+| --- | --- |
+| Every AI feature, with any provider: the assistant, scoring, resume reading, drafting, suggestions and the connection test. Workers cannot pin a connection to a checked address, so each request fails with "Custom outbound URLs require the Node.js deployment." | From the code |
+| Outgoing webhooks, and webhook and HTTP request steps in automations | From the code |
+| DocuSeal signatures. Harly's own signing works | From the code. Harly signing: tried and working |
+| Cal.com | From the code |
+| The Jitsi server check | From the code |
+| A workspace logo given as an address, and a resume given as an address to an AI agent | From the code |
+| AI agents (MCP clients) that identify themselves with a metadata address. Agents that register themselves work | From the code. Registration and sign-in: tried and working |
+| Importing candidates from a file at an address | From the code |
+| Private calendar feeds used to check availability | From the code |
+| Inbound automation webhooks: creating one fails, because checking its payload schema needs code generation, which Workers forbids | Tried |
+| Photos taken from resumes: the image library they use does not load. Candidates keep their initials or a photo you upload, and the setting says so | Tried |
 
 ## What has not been verified on Cloudflare
 
-Harly's Worker build is tested in the local Workers runtime (`wrangler dev`) with a local PostgreSQL database and a stand-in for object storage. It has not been verified on Cloudflare itself: TLS to a managed database, Cloudflare Images, R2, the Durable Object scheduler over long periods, CPU and startup limits under real traffic, and email delivery through your provider. Check them in staging.
+The Worker build is tested in the local Workers runtime (`wrangler dev`) with a local PostgreSQL database and a stand-in for object storage. It has not been verified on Cloudflare itself: TLS to a managed database, Cloudflare Images, R2, the Durable Object scheduler over long periods, CPU and startup limits under real traffic, and email delivery through your provider. Check them in staging.
 
 For an existing installation, rehearse on a separate database and object store first. Back up PostgreSQL and uploads, preserve the existing application and encryption secrets, and plan a write freeze and rollback before changing the public hostname. Keep your existing deployment available until you have verified your workflows on Workers. See [the portable backup guide](/operations/backups).
