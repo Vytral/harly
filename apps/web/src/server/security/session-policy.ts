@@ -28,7 +28,7 @@ export type PolicyBlock = {
   code: PolicyBlockCode;
   message: string;
   /** The page where the member can satisfy the policy, when there is one. */
-  gate?: "/change-password" | "/setup-2fa" | "/account";
+  gate?: "/change-password" | "/setup-2fa" | "/account" | "/no-workspace";
 };
 
 /**

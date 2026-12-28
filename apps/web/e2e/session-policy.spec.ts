@@ -69,10 +69,10 @@ let allowed: Person;
 let excluded: Person;
 let suspended: Person;
 
-async function withDatabase<T>(use: (db: ReturnType<typeof createDatabaseClient>["db"]) => Promise<T>) {
+async function withDatabase<T>(work: (db: ReturnType<typeof createDatabaseClient>["db"]) => Promise<T>) {
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
   try {
-    return await use(db);
+    return await work(db);
   } finally {
     await sql.end({ timeout: 1 });
   }
@@ -101,7 +101,8 @@ async function adminOf(organizationId: string): Promise<Person> {
   const signedIn = await send("POST", "/api/auth/sign-in/email", {}, JSON.stringify({ email, password: PASSWORD }));
   expect(signedIn.status).toBe(200);
   const value = (answer: Answer, name: string) =>
-    answer.cookies.map((line) => line.split(";")[0]!).find((pair) => pair.startsWith(`${name}=`))!.slice(name.length + 1);
+    // The last one set is the one a browser keeps.
+    answer.cookies.map((line) => line.split(";")[0]!).findLast((pair) => pair.startsWith(`${name}=`))!.slice(name.length + 1);
   const token = value(signedIn, "better-auth.session_token");
   const active = await send(
     "POST",
@@ -146,8 +147,8 @@ function variants({ token, data }: Person): Record<string, Record<string, string
 function requests(person: Person): Array<[string, string, string?]> {
   const org = person.organizationId;
   return [
-    ["GET", "/api/auth/organization/list-members"],
-    ["GET", "/api/auth/organization/get-full-organization"],
+    ["GET", `/api/auth/organization/list-members?organizationId=${org}`],
+    ["GET", `/api/auth/organization/get-full-organization?organizationId=${org}`],
     ["POST", "/api/auth/organization/invite-member", JSON.stringify({ email: `new-${run}@harly-e2e.test`, role: "admin", organizationId: org })],
     ["GET", "/api/auth/sso/providers"],
     ["POST", "/api/auth/change-email", JSON.stringify({ newEmail: `moved-${run}@harly-e2e.test` })],
@@ -193,7 +194,7 @@ test.describe("workspace security policy over HTTP", () => {
   test("serves a member the policy allows, however the cookie is repeated", async () => {
     const cases = variants(allowed);
     for (const label of ["as a browser sends it", "empty repeat after", "empty __Secure- after"]) {
-      for (const path of ["/api/auth/organization/list-members", "/api/notifications"]) {
+      for (const path of [`/api/auth/organization/list-members?organizationId=${allowed.organizationId}`, "/api/notifications"]) {
         expect((await send("GET", path, cases[label])).status, `${label} ${path}`).toBe(200);
       }
     }
