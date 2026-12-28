@@ -209,6 +209,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- **Webhook endpoints limited to some jobs or departments** no longer receive offer, task and import events of other jobs.
 - A candidate who edits their profile in the portal now notifies integrations and automations.
 - A rejection the candidate has not been told about can no longer be inferred from missing reminders, cancelled interviews, portal dates or an archived stage, and archiving that stage no longer counts as a move in reports.
 - An evaluation that finishes after two records were merged stays with the person kept. Deleting a candidate also removes their copies in automations, AI chats, the API and queued email.
