@@ -1659,6 +1659,16 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "application.human_review_requested") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("humanReviewRequested"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "file.uploaded") {
       return {
         id: event.id,

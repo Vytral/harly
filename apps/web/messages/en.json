@@ -10688,6 +10688,16 @@
         "done": "Your email is now {email}. Sign in with it.",
         "signIn": "Sign in",
         "used": "Already done. Sign in to {company} with your new email."
+      },
+      "PortalReview": {
+        "title": "How your application is reviewed",
+        "whenApplied": "What this said when you applied",
+        "criteria": "What the job is assessed on",
+        "ask": "Ask for a person to review my application",
+        "message": "Anything you want them to know (optional)",
+        "send": "Send request",
+        "cancel": "Cancel",
+        "requested": "You asked for this on {date}. The team has been told."
       }
     },
     "publicJob": {
@@ -16889,7 +16899,8 @@
         "interviewMovedFromTo": "{from} to {to}",
         "interviewEffectsFailed": "Booking could not be completed",
         "offerRequestCreated": "Candidate asked about the offer",
-        "offerRequestAnswered": "Offer request answered"
+        "offerRequestAnswered": "Offer request answered",
+        "humanReviewRequested": "Asked for a person to review their application"
       },
       "origin": {
         "review": "Review queue",
@@ -17958,7 +17969,11 @@
         "title": "{name} wants to accept the offer",
         "body": "Confirm it on the offer: {offerTitle}"
       },
-      "hiddenName": "[name hidden]"
+      "hiddenName": "[name hidden]",
+      "humanReviewRequested": {
+        "title": "{job}: a candidate asks for a person to review",
+        "body": "There is a task for you."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19310,7 +19325,9 @@
         "email_rate_limited": "Too many attempts. Try again later.",
         "confirm_invalid": "This link is no longer valid.",
         "confirm_unavailable": "This address cannot be used for your account.",
-        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again."
+        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again.",
+        "reviewUnavailable": "This request is not available for this application.",
+        "reviewRateLimited": "Too many requests today. Try again tomorrow."
       },
       "offerRequests": {
         "sessionExpired": "Your session has ended. Sign in again.",

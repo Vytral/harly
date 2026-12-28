@@ -10523,6 +10523,16 @@
         "done": "Votre adresse est désormais {email}. Connectez-vous avec elle.",
         "signIn": "Se connecter",
         "used": "C'est déjà fait. Connectez-vous à {company} avec votre nouvelle adresse."
+      },
+      "PortalReview": {
+        "title": "Comment votre candidature est examinée",
+        "whenApplied": "Ce qui était indiqué lors de votre candidature",
+        "criteria": "Critères d'évaluation du poste",
+        "ask": "Demander qu'une personne examine ma candidature",
+        "message": "Ce que vous souhaitez leur dire (facultatif)",
+        "send": "Envoyer la demande",
+        "cancel": "Annuler",
+        "requested": "Vous l'avez demandé le {date}. L'équipe est prévenue."
       }
     },
     "publicJob": {
@@ -16889,7 +16899,8 @@
         "interviewMovedFromTo": "{from} vers {to}",
         "interviewEffectsFailed": "La réservation n’a pas pu être finalisée",
         "offerRequestCreated": "Demande du candidat sur l’offre",
-        "offerRequestAnswered": "Demande sur l’offre traitée"
+        "offerRequestAnswered": "Demande sur l’offre traitée",
+        "humanReviewRequested": "A demandé qu'une personne examine sa candidature"
       },
       "origin": {
         "review": "File de révision",
@@ -17958,7 +17969,11 @@
         "title": "{name} souhaite accepter l’offre",
         "body": "Confirmez-le sur l’offre : {offerTitle}"
       },
-      "hiddenName": "[nom masqué]"
+      "hiddenName": "[nom masqué]",
+      "humanReviewRequested": {
+        "title": "{job} : une personne demande un examen humain",
+        "body": "Une tâche vous attend."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19310,7 +19325,9 @@
         "email_rate_limited": "Trop de tentatives. Réessayez plus tard.",
         "confirm_invalid": "Ce lien n'est plus valide.",
         "confirm_unavailable": "Cette adresse ne peut pas être utilisée pour votre compte.",
-        "confirm_signature_pending": "Un document attend votre signature. Signez-le puis confirmez à nouveau."
+        "confirm_signature_pending": "Un document attend votre signature. Signez-le puis confirmez à nouveau.",
+        "reviewUnavailable": "Cette demande n'est pas possible pour cette candidature.",
+        "reviewRateLimited": "Trop de demandes aujourd'hui. Réessayez demain."
       },
       "offerRequests": {
         "sessionExpired": "Votre session a expiré. Reconnectez-vous.",

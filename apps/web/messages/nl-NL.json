@@ -10523,6 +10523,16 @@
         "done": "Je e-mailadres is nu {email}. Log daarmee in.",
         "signIn": "Inloggen",
         "used": "Al gedaan. Log bij {company} in met je nieuwe e-mailadres."
+      },
+      "PortalReview": {
+        "title": "Hoe je sollicitatie wordt beoordeeld",
+        "whenApplied": "Wat hier stond toen je solliciteerde",
+        "criteria": "Waarop de functie wordt beoordeeld",
+        "ask": "Vragen of een persoon mijn sollicitatie bekijkt",
+        "message": "Wat ze moeten weten (optioneel)",
+        "send": "Verzoek versturen",
+        "cancel": "Annuleren",
+        "requested": "Je hebt dit op {date} gevraagd. Het team is op de hoogte."
       }
     },
     "publicJob": {
@@ -16889,7 +16899,8 @@
         "interviewMovedFromTo": "Van {from} naar {to}",
         "interviewEffectsFailed": "Boeking kon niet worden afgerond",
         "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
-        "offerRequestAnswered": "Verzoek over het aanbod beantwoord"
+        "offerRequestAnswered": "Verzoek over het aanbod beantwoord",
+        "humanReviewRequested": "Vroeg om beoordeling door een persoon"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -17958,7 +17969,11 @@
         "title": "{name} wil het aanbod accepteren",
         "body": "Bevestig dit bij het aanbod: {offerTitle}"
       },
-      "hiddenName": "[naam verborgen]"
+      "hiddenName": "[naam verborgen]",
+      "humanReviewRequested": {
+        "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
+        "body": "Er staat een taak voor je klaar."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19310,7 +19325,9 @@
         "email_rate_limited": "Te veel pogingen. Probeer het later opnieuw.",
         "confirm_invalid": "Deze link is niet meer geldig.",
         "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
-        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
+        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw.",
+        "reviewUnavailable": "Dit verzoek is niet mogelijk voor deze sollicitatie.",
+        "reviewRateLimited": "Vandaag te veel verzoeken. Probeer het morgen opnieuw."
       },
       "offerRequests": {
         "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",

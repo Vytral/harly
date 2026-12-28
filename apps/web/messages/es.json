@@ -10523,6 +10523,16 @@
         "done": "Tu correo ahora es {email}. Inicia sesión con él.",
         "signIn": "Iniciar sesión",
         "used": "Ya está hecho. Inicia sesión en {company} con tu nuevo correo."
+      },
+      "PortalReview": {
+        "title": "Cómo se revisa tu candidatura",
+        "whenApplied": "Qué decía cuando te postulaste",
+        "criteria": "Qué se valora en este puesto",
+        "ask": "Pedir que una persona revise mi candidatura",
+        "message": "Lo que quieras que sepan (opcional)",
+        "send": "Enviar solicitud",
+        "cancel": "Cancelar",
+        "requested": "Lo pediste el {date}. El equipo ya está avisado."
       }
     },
     "publicJob": {
@@ -16889,7 +16899,8 @@
         "interviewMovedFromTo": "De {from} a {to}",
         "interviewEffectsFailed": "No se pudo completar la reserva",
         "offerRequestCreated": "El candidato preguntó por la oferta",
-        "offerRequestAnswered": "Solicitud sobre la oferta respondida"
+        "offerRequestAnswered": "Solicitud sobre la oferta respondida",
+        "humanReviewRequested": "Pidió que una persona revise su candidatura"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -17958,7 +17969,11 @@
         "title": "{name} quiere aceptar la oferta",
         "body": "Confírmalo en la oferta: {offerTitle}"
       },
-      "hiddenName": "[nombre oculto]"
+      "hiddenName": "[nombre oculto]",
+      "humanReviewRequested": {
+        "title": "{job}: una persona candidata pide revisión humana",
+        "body": "Tienes una tarea."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19310,7 +19325,9 @@
         "email_rate_limited": "Demasiados intentos. Inténtalo más tarde.",
         "confirm_invalid": "Este enlace ya no es válido.",
         "confirm_unavailable": "Esta dirección no se puede usar en tu cuenta.",
-        "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar."
+        "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar.",
+        "reviewUnavailable": "Esta solicitud no está disponible para esta candidatura.",
+        "reviewRateLimited": "Demasiadas solicitudes hoy. Inténtalo mañana."
       },
       "offerRequests": {
         "sessionExpired": "Tu sesión ha terminado. Vuelve a iniciar sesión.",

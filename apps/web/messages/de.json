@@ -10523,6 +10523,16 @@
         "done": "Deine E-Mail-Adresse ist jetzt {email}. Melde dich damit an.",
         "signIn": "Anmelden",
         "used": "Bereits erledigt. Melde dich bei {company} mit deiner neuen Adresse an."
+      },
+      "PortalReview": {
+        "title": "Wie deine Bewerbung geprüft wird",
+        "whenApplied": "Was hier stand, als du dich beworben hast",
+        "criteria": "Worauf es bei dieser Stelle ankommt",
+        "ask": "Um Prüfung meiner Bewerbung durch eine Person bitten",
+        "message": "Was das Team wissen sollte (optional)",
+        "send": "Anfrage senden",
+        "cancel": "Abbrechen",
+        "requested": "Du hast am {date} darum gebeten. Das Team wurde informiert."
       }
     },
     "publicJob": {
@@ -16889,7 +16899,8 @@
         "interviewMovedFromTo": "{from} auf {to}",
         "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden",
         "offerRequestCreated": "Anfrage zum Angebot erhalten",
-        "offerRequestAnswered": "Anfrage zum Angebot beantwortet"
+        "offerRequestAnswered": "Anfrage zum Angebot beantwortet",
+        "humanReviewRequested": "Hat um Prüfung durch eine Person gebeten"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -17958,7 +17969,11 @@
         "title": "{name} möchte das Angebot annehmen",
         "body": "Bestätige es beim Angebot: {offerTitle}"
       },
-      "hiddenName": "[Name ausgeblendet]"
+      "hiddenName": "[Name ausgeblendet]",
+      "humanReviewRequested": {
+        "title": "{job}: Bitte um Prüfung durch eine Person",
+        "body": "Du hast eine Aufgabe dazu."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19310,7 +19325,9 @@
         "email_rate_limited": "Zu viele Versuche. Versuche es später erneut.",
         "confirm_invalid": "Dieser Link ist nicht mehr gültig.",
         "confirm_unavailable": "Diese Adresse kann für dein Konto nicht verwendet werden.",
-        "confirm_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe und bestätige dann erneut."
+        "confirm_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe und bestätige dann erneut.",
+        "reviewUnavailable": "Diese Anfrage ist für diese Bewerbung nicht möglich.",
+        "reviewRateLimited": "Heute zu viele Anfragen. Versuche es morgen noch einmal."
       },
       "offerRequests": {
         "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
