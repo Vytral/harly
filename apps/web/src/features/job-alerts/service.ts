@@ -29,11 +29,12 @@ type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
  * The workspace switch. It lives beside the career page config under its own
  * key, outside the builder's draft, and is off unless set.
  */
-export const jobAlertsOn = sql<boolean>`coalesce(${workspaceSettings.careerPageConfig} #>> '{jobAlerts,enabled}', 'false') = 'true'`;
+export const jobAlertsOn = () =>
+  sql<boolean>`coalesce(${workspaceSettings.careerPageConfig} #>> '{jobAlerts,enabled}', 'false') = 'true'`;
 
 export async function jobAlertsEnabled(workspaceId: string, executor: Executor = db): Promise<boolean> {
   const [row] = await executor
-    .select({ on: jobAlertsOn })
+    .select({ on: jobAlertsOn() })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
     .limit(1);

@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "plantilla de entrevista, programación, duración, panel, autoagenda"
+          },
+          "jobAlerts": {
+            "title": "Alertas de empleo",
+            "keywords": "suscriptores, correo de vacantes nuevas, boletín de empleo, página de empleo"
           }
         },
         "portal": {

@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Gesprächsarten",
             "keywords": "Gesprächsvorlage, Terminplanung, Dauer, Panel, Selbstbuchung"
+          },
+          "jobAlerts": {
+            "title": "Job-Benachrichtigungen",
+            "keywords": "Abonnenten, E-Mail zu neuen Stellen, Karriereseite, Newsletter"
           }
         },
         "portal": {

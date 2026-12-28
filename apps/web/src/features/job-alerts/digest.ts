@@ -21,7 +21,7 @@ async function sendingWorkspaces(): Promise<string[]> {
   const rows = await db
     .select({ id: workspaceSettings.organizationId })
     .from(workspaceSettings)
-    .where(jobAlertsOn);
+    .where(jobAlertsOn());
   const able = [];
   for (const { id } of rows) if (await getWorkspaceEmailSender(id)) able.push(id);
   return able;

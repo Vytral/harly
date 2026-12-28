@@ -59,7 +59,6 @@ import {
   emailSuppressions,
   jobAlertSubscriptions,
   jobs,
-  workspaceSettings,
 } from "@harly/db";
 
 import { redeemCandidateLink } from "@/features/candidate-links/redeem";

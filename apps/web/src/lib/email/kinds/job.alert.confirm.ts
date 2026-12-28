@@ -101,8 +101,6 @@ export default defineOutboxKind({
   },
 });
 
-function withoutUnsubscribe(headers: Record<string, string> | undefined) {
-  if (!headers) return headers;
-  const { "List-Unsubscribe": _list, "List-Unsubscribe-Post": _post, ...rest } = headers;
-  return rest;
-}
+const withoutUnsubscribe = (headers: Record<string, string> | undefined) =>
+  headers &&
+  Object.fromEntries(Object.entries(headers).filter(([name]) => !name.startsWith("List-Unsubscribe")));

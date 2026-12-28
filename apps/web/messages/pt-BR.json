@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
+          },
+          "jobAlerts": {
+            "title": "Alertas de vagas",
+            "keywords": "inscritos, e-mail de vagas novas, página de carreiras, boletim"
           }
         },
         "portal": {

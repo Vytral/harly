@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Types d’entretien",
             "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
+          },
+          "jobAlerts": {
+            "title": "Alertes emploi",
+            "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
           }
         },
         "portal": {

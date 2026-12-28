@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Interview types",
             "keywords": "interview template, scheduling, duration, panel, self-scheduling"
+          },
+          "jobAlerts": {
+            "title": "Job alerts",
+            "keywords": "subscribers, new roles email, career page newsletter, weekly jobs"
           }
         },
         "portal": {

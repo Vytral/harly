@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Gesprekstypen",
             "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
+          },
+          "jobAlerts": {
+            "title": "Vacaturemeldingen",
+            "keywords": "abonnees, e-mail over nieuwe vacatures, carrièrepagina, nieuwsbrief"
           }
         },
         "portal": {
