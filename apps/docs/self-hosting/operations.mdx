@@ -144,6 +144,7 @@ work:
 
 | `team-digests` | 5 minutes (sends the team's [batched and digest email](/product/team-email)) |
 | `mailbox-sync` | 2 minutes |
+| `candidate-care` | 1 hour; warns about passed response dates, deletes old candidate links, expired application drafts and [job alerts](/product/career-page#job-alerts) left unconfirmed for 48 hours, and queues the weekly job alert emails (at most 200 subscriptions checked a run, about 33,000 a week) |
 | `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
@@ -234,7 +235,9 @@ pending -> processing -> completed
   duplicate job is created.
 - Blocked, failed, and dead-letter jobs can be replayed from the application
   after the underlying hold, storage, database, or provider problem is fixed.
-  Replay resets the retry budget and stays auditable.
+  They are shown with their reason in **Candidates → Trash**; asking to delete
+  again resets the retry budget. For a provider that was disconnected, see
+  [when a meeting or event cannot be removed](/security/privacy#when-a-meeting-or-event-cannot-be-removed).
 - `candidate-reconciliation` is report-only by default: it lists soft-deleted
   candidates with remaining relations and unreferenced storage keys. A request
   with `{ "dryRun": false }` queues purge jobs (the deletion worker does that

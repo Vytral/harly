@@ -22,6 +22,7 @@ vi.mock("@/features/onboarding/root-route", () => ({ resolveSignedInRootRoute })
 vi.mock("@/lib/public-workspace", () => ({ getPublicWorkspaceSlug }));
 vi.mock("@/features/career-page/data", () => ({ getCareerPageData }));
 vi.mock("@/lib/portal-auth", () => ({ isPortalEnabled }));
+vi.mock("@/features/job-alerts/form-data", () => ({ getJobAlertForm: async () => null }));
 vi.mock("@/features/career-page/PublicCareerPage", () => ({
   PublicCareerPage: () => null,
 }));

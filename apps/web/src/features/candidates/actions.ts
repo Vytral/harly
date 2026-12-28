@@ -100,6 +100,7 @@ import {
   trashCandidates,
 } from "./data";
 import { parseCandidateFilter } from "@/features/filters/candidate-filter";
+import { confirmRemovedByHand } from "./external-events";
 import {
   listCandidateDirectory,
   type CandidateDirectoryFilters,
@@ -117,6 +118,7 @@ import { createApplicationInTx } from "@/features/applications/create-applicatio
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 import { createLogger } from "@/lib/logger";
 import {
+  MAX_ATTEMPTS,
   enqueueCandidateDeletionJob,
   markCandidateDeletionBlocked,
   markCandidateDeletionCompleted,
@@ -2341,19 +2343,23 @@ export async function permanentlyDeleteCandidateAction(
   const result = await permanentlyDeleteCandidate(candidateId, user.email);
 
   if (!result.ok) {
-    if ("legalHold" in result && result.legalHold)
+    if ("legalHold" in result && result.legalHold) {
       await markCandidateDeletionBlocked(
         job.id,
         result.error,
         `trash:${user.id}`,
       );
-    else
-      await markCandidateDeletionFailed(
-        job.id,
-        result.error,
-        `trash:${user.id}`,
-      );
-    return { success: false, error: result.error };
+      return { success: false, error: result.error };
+    }
+    await markCandidateDeletionFailed(
+      job.id,
+      result.error,
+      `trash:${user.id}`,
+    );
+    revalidatePath("/dashboard/candidates");
+    // What the worker will do next, said to whoever asked.
+    const next = job.attempts + 1 >= MAX_ATTEMPTS ? t("deletionStopped") : t("deletionKeepsTrying");
+    return { success: false, error: `${result.error} ${next}` };
   }
   await markCandidateDeletionCompleted(
     job.id,
@@ -2567,4 +2573,43 @@ async function getLatestAuthorizedJobForCandidate(
     }
   }
   return null;
+}
+
+const confirmedItemsSchema = z
+  .array(
+    z.object({
+      interviewId: z.string().uuid(),
+      provider: z.enum(["google_calendar", "outlook_calendar", "teams", "zoom", "cal"]),
+    }),
+  )
+  .min(1)
+  .max(100);
+
+/**
+ * "I removed these by hand": for what a disconnected provider keeps Harly from
+ * removing, by someone who may delete this candidate.
+ */
+export async function confirmRemovedByHandAction(
+  candidateId: string,
+  items: unknown,
+): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
+  await requireCandidatePermission("candidates:delete", candidateId);
+  const { organization, user } = await getWorkspaceContext();
+  const parsed = confirmedItemsSchema.safeParse(items);
+  if (!parsed.success) return { success: false, error: t("removalNotFound") };
+  const outcome = await confirmRemovedByHand({
+    workspaceId: organization.id,
+    candidateId,
+    actor: { id: user.id, email: user.email },
+    items: parsed.data,
+  });
+  revalidatePath("/dashboard/candidates");
+  if (outcome === "confirmed") return { success: true };
+  return {
+    success: false,
+    error: t(
+      outcome === "connected" ? "removalConnected" : outcome === "audit_failed" ? "removalNotRecorded" : "removalNotFound",
+    ),
+  };
 }

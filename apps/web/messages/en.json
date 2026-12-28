@@ -883,6 +883,10 @@
             "title": "Interview types",
             "keywords": "interview template, scheduling, duration, panel, self-scheduling"
           },
+          "jobAlerts": {
+            "title": "Job alerts",
+            "keywords": "subscribers, new roles email, career page newsletter, weekly jobs"
+          },
           "accommodationContact": {
             "title": "Accommodation contact",
             "keywords": "accommodation, adjustment, accessibility, disability, contact"
@@ -3862,12 +3866,42 @@
         "closedTitle": "This job no longer accepts applications",
         "closedBody": "Your draft for {job} at {company} was never sent. It will be deleted on {date}.",
         "closedSubmit": "Delete the draft now"
+      },
+      "jobAlert": {
+        "validTitle": "Confirm your job alerts",
+        "validBody": "Get a weekly email when {company} has new roles.",
+        "validNote": "If you did not ask for this, close the page. Nothing will be sent.",
+        "submit": "Confirm",
+        "usedTitle": "Already confirmed",
+        "usedBody": "Your job alerts from {company} are on.",
+        "manage": "Change preferences",
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Subscribe again on the career page to get a new one.",
+        "openBoard": "See open roles"
       }
     },
     "notifications": {
       "title": "Notifications",
       "settings": "Choose what reaches you",
       "loading": "Loading notifications"
+    },
+    "jobAlerts": {
+      "title": "Your job alerts",
+      "intro": "{company} emails {email} at most once a week when there are new roles.",
+      "pending": "{email} is not confirmed yet. Use the button in the email from {company}.",
+      "confirmed": "Subscription confirmed.",
+      "saved": "Preferences saved.",
+      "chooseHint": "Choose nothing to hear about every new role.",
+      "departments": "Departments",
+      "locations": "Locations",
+      "save": "Save preferences",
+      "unsubscribeHint": "Unsubscribing stops the alerts at once and deletes your address from them.",
+      "unsubscribe": "Unsubscribe",
+      "openBoard": "See open roles",
+      "goneTitle": "You are unsubscribed",
+      "goneBody": "No more job alerts will be sent to this address.",
+      "invalidTitle": "This link is not active",
+      "invalidBody": "There is no job alert behind it. You can subscribe again on the career page."
     },
     "portalInterviewPrep": {
       "title": "Interview preparation"
@@ -6279,7 +6313,27 @@
         "deleted": "Candidate deleted permanently.",
         "deleteError": "Could not delete the candidate.",
         "confirmTitle": "Delete candidate permanently?",
-        "confirmDescription": "“{name}” and all their applications, notes, files, and messages will be removed for good. Any pending erasure request will be marked fulfilled. This can't be undone."
+        "confirmDescription": "“{name}” and all their applications, notes, files, and messages will be removed for good. Any pending erasure request will be marked fulfilled. This can't be undone.",
+        "state": {
+          "retrying": "Deletion has not finished. Harly keeps trying.",
+          "blocked": "Deletion is on hold.",
+          "stopped": "Harly has stopped trying to delete this person."
+        },
+        "remaining": "Still at other services:",
+        "stillConnected": "connected",
+        "connectedHint": "Harly removes what is at a connected service itself. If you will not reconnect one that fails, disconnect it in Settings > Integrations first.",
+        "tryAgain": "Try again",
+        "removedByHand": "I removed these by hand",
+        "removedTitle": "Were these removed by hand?",
+        "removedDescription": "Harly cannot remove them because the service is disconnected. Check that they are gone and that the people invited know. Your name and this list are recorded in the audit log.",
+        "removalRecorded": "Recorded. You can delete the candidate now.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# message} other {# messages}}",
@@ -14828,6 +14882,39 @@
         "recovered": "Working again"
       }
     },
+    "jobAlerts": {
+      "form": {
+        "title": "Get job alerts",
+        "body": "A weekly email when there are new roles. Nothing otherwise.",
+        "email": "Email",
+        "submit": "Subscribe",
+        "sending": "Sending…",
+        "choose": "Choose departments or locations",
+        "chooseHint": "Choose nothing to hear about every new role.",
+        "departments": "Departments",
+        "locations": "Locations",
+        "sent": "Check your inbox. If this address can receive alerts, we have sent an email to it.",
+        "privacy": "We keep your email, your choices and your language only to send these alerts. Unsubscribe at any time and they are deleted.",
+        "privacyLink": "Privacy policy",
+        "inactive": "Preview: this form is inactive here.",
+        "errors": {
+          "invalid": "Enter a valid email address.",
+          "captcha": "Complete the verification and try again.",
+          "busy": "Too many requests. Try again later.",
+          "unavailable": "Job alerts are not available right now.",
+          "offline": "Could not send. Check your connection and try again."
+        }
+      },
+      "settings": {
+        "title": "Job alerts",
+        "description": "Visitors of your career page can ask for a weekly email about new roles, after confirming their address.",
+        "subscribers": "{count, plural, one {# confirmed subscriber.} other {# confirmed subscribers.}}",
+        "needsEmail": "Set up an email provider first. Until then the form is not shown.",
+        "enabled": "Job alerts are on.",
+        "disabled": "Job alerts are off. No alert email will be sent.",
+        "updateFailed": "Could not save. Try again."
+      }
+    },
     "commsLog": {
       "title": "Communication log",
       "description": "Everything sent to this candidate, waiting to be sent, or deliberately not sent. Only your team sees it.",
@@ -16593,7 +16680,9 @@
         "interviewReminder": "Interview reminder",
         "interviewLinkReady": "Interview link ready",
         "interviewTimesNeeded": "Other times needed",
-        "offerRequestAnswered": "Answer about an offer"
+        "offerRequestAnswered": "Answer about an offer",
+        "jobAlertConfirm": "Job alert confirmation",
+        "jobAlertDigest": "Job alert"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -17757,7 +17846,9 @@
         "erasureNotReady": "This erasure request is not ready for fulfillment.",
         "couldNotQueueErasure": "Could not queue erasure.",
         "erasureInProgressOrBlocked": "This erasure is already being processed or blocked.",
-        "erasureInProgress": "This erasure is already being processed."
+        "erasureInProgress": "This erasure is already being processed.",
+        "erasureKeepsTrying": "Harly will keep trying in the background.",
+        "erasureStopped": "Harly has stopped trying. See the candidate in the trash."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
@@ -18184,7 +18275,12 @@
         "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them.",
         "candidateInTrash": "A candidate with this email is in the trash.",
         "jobNotOpen": "That job is not open for applications. Publish it first, or add the candidate without a job.",
-        "alreadyApplied": "This candidate already has an active application to that job."
+        "alreadyApplied": "This candidate already has an active application to that job.",
+        "deletionKeepsTrying": "Harly will keep trying in the background.",
+        "deletionStopped": "Harly has stopped trying. See the candidate in the trash.",
+        "removalConnected": "That service is connected, so Harly has to remove it itself. Disconnect it first if it will not be reconnected.",
+        "removalNotRecorded": "Could not record this in the audit log, so nothing was changed.",
+        "removalNotFound": "That meeting or event is no longer listed. Reload and check again."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",

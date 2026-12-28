@@ -271,6 +271,7 @@ export const selfServiceLifecycle: CandidateLifecycle = {
         : db
             .select({
               filters: jobAlertSubscriptions.filters,
+              sentJobIds: jobAlertSubscriptions.sentJobIds,
               locale: jobAlertSubscriptions.locale,
               createdAt: jobAlertSubscriptions.createdAt,
               confirmedAt: jobAlertSubscriptions.confirmedAt,

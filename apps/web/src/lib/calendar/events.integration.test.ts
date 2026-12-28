@@ -5,6 +5,7 @@ import {
   db,
   interviews,
   interviewSyncs,
+  workspaceSettings,
   rateLimitBuckets,
 } from "@harly/db";
 
@@ -285,6 +286,26 @@ describe.skipIf(!runPipelineIntegration)("calendar port, Outlook only", () => {
     expect((await cancel()).ok).toBe(false);
     expect(fake.outlook.size).toBe(1);
     fake.state.failLookups = false;
+    expect(await cancel()).toEqual({ ok: true });
+    expect(fake.outlook.size).toBe(0);
+  });
+
+  it("finds an unconfirmed event after the chosen calendar changed", async () => {
+    const row = await interview();
+    fake.state.calendars = ["cal-1", "cal-2"];
+    fake.state.loseNextCreate = true;
+    expect((await upsert(row.id)).ok).toBe(false);
+    expect([...fake.outlook.values()][0]!.calendarId).toBe("cal-1");
+    await db
+      .update(workspaceSettings)
+      .set({ outlookCalendarId: "cal-2" })
+      .where(eq(workspaceSettings.organizationId, fx.workspaceId));
+    const cancel = () =>
+      cancelCalendarEvent({
+        workspaceId: fx.workspaceId,
+        interviewId: row.id,
+        ref: { provider: "outlook_calendar", eventId: "" },
+      });
     expect(await cancel()).toEqual({ ok: true });
     expect(fake.outlook.size).toBe(0);
   });

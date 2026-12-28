@@ -429,5 +429,28 @@
     "note": "{name} wrote that none of the times offered for {job} work. Their note is on the invitation.",
     "noSlots": "There are no times left to offer {name} for {job}. Widen the window or add interviewers.",
     "action": "Open in Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Confirm your job alerts from {company}",
+      "heading": "Confirm your job alerts",
+      "body": "Someone asked for this address to get an email when {company} has new roles. Confirm within 48 hours.",
+      "button": "Confirm",
+      "note": "If it was not you, ignore this email. Nothing else will be sent."
+    },
+    "manage": {
+      "subject": "Your job alerts from {company}",
+      "heading": "You already get job alerts",
+      "body": "This address is already subscribed to new roles at {company}. You can change what you get, or unsubscribe.",
+      "button": "Change preferences",
+      "note": "If you did not ask for this email, nothing changes."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# new role} other {# new roles}} at {company}",
+      "heading": "New roles",
+      "body": "These opened at {company} since your last alert.",
+      "manage": "Change preferences or unsubscribe",
+      "more": "{count, plural, one {And # more new role} other {And # more new roles}}"
+    }
   }
 }

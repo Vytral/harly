@@ -429,5 +429,28 @@
     "note": "{name} heeft laten weten dat geen van de aangeboden tijden voor {job} past. De notitie staat bij de uitnodiging.",
     "noSlots": "Er zijn geen tijden meer om {name} aan te bieden voor {job}. Verruim de periode of voeg interviewers toe.",
     "action": "Openen in Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Bevestig je vacaturemeldingen van {company}",
+      "heading": "Bevestig je vacaturemeldingen",
+      "body": "Iemand wil dat dit adres een e-mail krijgt als {company} nieuwe vacatures heeft. Bevestig binnen 48 uur.",
+      "button": "Bevestigen",
+      "note": "Was jij het niet, negeer dan deze e-mail. Er wordt verder niets verstuurd."
+    },
+    "manage": {
+      "subject": "Je vacaturemeldingen van {company}",
+      "heading": "Je ontvangt al vacaturemeldingen",
+      "body": "Dit adres is al aangemeld voor nieuwe vacatures bij {company}. Je kunt je keuzes wijzigen of je afmelden.",
+      "button": "Voorkeuren wijzigen",
+      "note": "Heb je niet om deze e-mail gevraagd, dan verandert er niets."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# nieuwe vacature} other {# nieuwe vacatures}} bij {company}",
+      "heading": "Nieuwe vacatures",
+      "body": "Deze zijn sinds je vorige melding bij {company} geopend.",
+      "manage": "Voorkeuren wijzigen of afmelden",
+      "more": "{count, plural, one {En nog # nieuwe vacature} other {En nog # nieuwe vacatures}}"
+    }
   }
 }

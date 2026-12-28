@@ -223,7 +223,9 @@ export async function updateInterviewGCalEvent(opts: {
     return true;
   } catch (err) {
     log.error({ err: safeErrorFields(err) }, "[gcal-sync] Failed to update event");
-    const reconnect = await recordGCalCallFailure(opts.workspaceId, err);
+    // One event that is gone says nothing about the connection.
+    const gone = /Google Calendar API (404|410)\b/.test(err instanceof Error ? err.message : "");
+    const reconnect = gone ? false : await recordGCalCallFailure(opts.workspaceId, err);
     opts.onResult?.({ ok: false, reason: failureOf(err, reconnect) });
     return false;
   }

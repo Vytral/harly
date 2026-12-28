@@ -883,6 +883,10 @@
             "title": "Types d’entretien",
             "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
           },
+          "jobAlerts": {
+            "title": "Alertes emploi",
+            "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
+          },
           "accommodationContact": {
             "title": "Contact pour les aménagements",
             "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
@@ -3862,12 +3866,42 @@
         "closedTitle": "Cette offre n’accepte plus de candidatures",
         "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
         "closedSubmit": "Supprimer le brouillon maintenant"
+      },
+      "jobAlert": {
+        "validTitle": "Confirmez vos alertes emploi",
+        "validBody": "Recevez un e-mail hebdomadaire quand {company} a de nouveaux postes.",
+        "validNote": "Si vous n’avez rien demandé, fermez la page. Rien ne sera envoyé.",
+        "submit": "Confirmer",
+        "usedTitle": "Déjà confirmé",
+        "usedBody": "Vos alertes emploi de {company} sont activées.",
+        "manage": "Modifier les préférences",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Réabonnez-vous sur la page carrière pour en recevoir un nouveau.",
+        "openBoard": "Voir les postes ouverts"
       }
     },
     "notifications": {
       "title": "Notifications",
       "settings": "Choisir ce que vous recevez",
       "loading": "Chargement des notifications"
+    },
+    "jobAlerts": {
+      "title": "Vos alertes emploi",
+      "intro": "{company} écrit à {email} au plus une fois par semaine quand il y a de nouveaux postes.",
+      "pending": "{email} n’est pas encore confirmée. Utilisez le bouton dans l’e-mail de {company}.",
+      "confirmed": "Abonnement confirmé.",
+      "saved": "Préférences enregistrées.",
+      "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+      "departments": "Services",
+      "locations": "Lieux",
+      "save": "Enregistrer les préférences",
+      "unsubscribeHint": "En vous désabonnant, les alertes s’arrêtent aussitôt et votre adresse en est supprimée.",
+      "unsubscribe": "Me désabonner",
+      "openBoard": "Voir les postes ouverts",
+      "goneTitle": "Vous êtes désabonné",
+      "goneBody": "Plus aucune alerte emploi ne sera envoyée à cette adresse.",
+      "invalidTitle": "Ce lien n’est pas actif",
+      "invalidBody": "Aucune alerte n’y est associée. Vous pouvez vous réabonner sur la page carrière."
     },
     "portalInterviewPrep": {
       "title": "Préparation de l’entretien"
@@ -6279,7 +6313,27 @@
         "deleted": "Candidat supprimé définitivement.",
         "deleteError": "Impossible de supprimer le candidat.",
         "confirmTitle": "Supprimer définitivement le candidat ?",
-        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible."
+        "confirmDescription": "“{name}” et toutes ses candidatures, notes, fichiers et messages seront supprimés pour de bon. Toute demande d’effacement en attente sera marquée comme traitée. Cette action est irréversible.",
+        "state": {
+          "retrying": "La suppression n’est pas terminée. Harly continue d’essayer.",
+          "blocked": "La suppression est en attente.",
+          "stopped": "Harly a cessé d’essayer de supprimer cette personne."
+        },
+        "remaining": "Encore présents dans d’autres services :",
+        "stillConnected": "connecté",
+        "connectedHint": "Harly supprime lui-même ce qui se trouve dans un service connecté. Si vous ne comptez pas reconnecter un service en panne, déconnectez-le d’abord dans Réglages > Intégrations.",
+        "tryAgain": "Réessayer",
+        "removedByHand": "Je les ai supprimés à la main",
+        "removedTitle": "Ont-ils été supprimés à la main ?",
+        "removedDescription": "Harly ne peut pas les supprimer car le service est déconnecté. Vérifiez qu’ils ont disparu et que les personnes invitées sont prévenues. Votre nom et cette liste sont inscrits dans le journal d’audit.",
+        "removalRecorded": "Enregistré. Vous pouvez maintenant supprimer le candidat.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# message} other {# messages}}",
@@ -14828,6 +14882,39 @@
         "recovered": "Fonctionne à nouveau"
       }
     },
+    "jobAlerts": {
+      "form": {
+        "title": "Recevoir des alertes emploi",
+        "body": "Un e-mail par semaine quand il y a de nouveaux postes. Rien sinon.",
+        "email": "E-mail",
+        "submit": "M’abonner",
+        "sending": "Envoi…",
+        "choose": "Choisir des services ou des lieux",
+        "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+        "departments": "Services",
+        "locations": "Lieux",
+        "sent": "Consultez votre boîte de réception. Si cette adresse peut recevoir des alertes, nous lui avons envoyé un e-mail.",
+        "privacy": "Nous conservons votre e-mail, vos choix et votre langue uniquement pour envoyer ces alertes. Désabonnez-vous à tout moment et ils sont supprimés.",
+        "privacyLink": "Politique de confidentialité",
+        "inactive": "Aperçu : ce formulaire est inactif ici.",
+        "errors": {
+          "invalid": "Saisissez une adresse e-mail valide.",
+          "captcha": "Terminez la vérification et réessayez.",
+          "busy": "Trop de demandes. Réessayez plus tard.",
+          "unavailable": "Les alertes emploi ne sont pas disponibles pour le moment.",
+          "offline": "Envoi impossible. Vérifiez votre connexion et réessayez."
+        }
+      },
+      "settings": {
+        "title": "Alertes emploi",
+        "description": "Les visiteurs de votre page carrière peuvent demander un e-mail hebdomadaire sur les nouveaux postes, après avoir confirmé leur adresse.",
+        "subscribers": "{count, plural, one {# abonné confirmé.} other {# abonnés confirmés.}}",
+        "needsEmail": "Configurez d’abord un fournisseur d’e-mail. En attendant, le formulaire n’est pas affiché.",
+        "enabled": "Alertes emploi activées.",
+        "disabled": "Alertes emploi désactivées. Aucune ne sera envoyée.",
+        "updateFailed": "Enregistrement impossible. Réessayez."
+      }
+    },
     "commsLog": {
       "title": "Journal des communications",
       "description": "Tout ce qui a été envoyé à cette personne, ce qui attend l’envoi et ce qu’on a choisi de ne pas envoyer. Seule votre équipe le voit.",
@@ -16593,7 +16680,9 @@
         "interviewReminder": "Rappel d’entretien",
         "interviewLinkReady": "Lien d’entretien prêt",
         "interviewTimesNeeded": "Nouveaux créneaux nécessaires",
-        "offerRequestAnswered": "Réponse à propos d’une offre"
+        "offerRequestAnswered": "Réponse à propos d’une offre",
+        "jobAlertConfirm": "Confirmation d’alerte emploi",
+        "jobAlertDigest": "Alerte emploi"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -17757,7 +17846,9 @@
         "erasureNotReady": "Cette demande d’effacement n’est pas prête à être traitée.",
         "couldNotQueueErasure": "Impossible de mettre l’effacement en file d’attente.",
         "erasureInProgressOrBlocked": "Cet effacement est déjà en cours de traitement ou bloqué.",
-        "erasureInProgress": "Cet effacement est déjà en cours de traitement."
+        "erasureInProgress": "Cet effacement est déjà en cours de traitement.",
+        "erasureKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "erasureStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "Le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez AI_ENCRYPTION_KEY, ou définissez BETTER_AUTH_SECRET.",
@@ -18184,7 +18275,12 @@
         "bulkEmailNoRecipients": "Personne dans cette sélection ne peut recevoir l’e-mail : ce sont des données d’exemple, des désabonnés, ou une variable n’a pas de valeur pour eux.",
         "candidateInTrash": "Un candidat avec cet e-mail se trouve dans la corbeille.",
         "jobNotOpen": "Ce poste n’est pas ouvert aux candidatures. Publiez-le d’abord, ou ajoutez le candidat sans poste.",
-        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste."
+        "alreadyApplied": "Ce candidat a déjà une candidature active pour ce poste.",
+        "deletionKeepsTrying": "Harly continuera d’essayer en arrière-plan.",
+        "deletionStopped": "Harly a cessé d’essayer. Consultez le candidat dans la corbeille.",
+        "removalConnected": "Ce service est connecté, Harly doit donc supprimer lui-même. Déconnectez-le d’abord s’il ne sera pas reconnecté.",
+        "removalNotRecorded": "Impossible de l’inscrire dans le journal d’audit, rien n’a donc été modifié.",
+        "removalNotFound": "Cette réunion ou cet événement ne figure plus dans la liste. Rechargez et vérifiez."
       },
       "validation": {
         "noteBodyRequired": "Le contenu de la note est obligatoire.",

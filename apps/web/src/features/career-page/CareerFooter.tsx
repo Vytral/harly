@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { CookiePreferencesButton } from "@/components/CookiePreferencesButton";
+import { JobAlertSlot } from "@/features/job-alerts/slot";
 
 import { SocialIcon, socialLabel } from "./social-icons";
 import type { CareerPageConfig } from "./config";
@@ -41,6 +42,7 @@ export function CareerFooter({
 
   return (
     <div className={`mx-auto ${maxWidth} px-6`}>
+      <JobAlertSlot legalBasePath={legalBasePath} />
       {/* Top tier: brand + socials. Without the Harly credit the socials sit
           on the right; with neither, the tier is not rendered. */}
       {showTopTier ? (
