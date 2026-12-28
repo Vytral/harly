@@ -14,7 +14,8 @@
 
 import type { Action, ConditionNode, FieldRef, Operator, Trigger, WorkflowEvent } from "../schema";
 import type { WorkflowGraphV2, WorkflowNode } from "../definition/schema-v2";
-import { fieldDefinition } from "../condition-fields";
+import { fieldDefinition, fieldId } from "../condition-fields";
+import { isUnmatched } from "../portability/incomplete";
 import { actionMeta, camelCase, operatorMeta, triggerMeta, type BuilderT } from "./catalog";
 import { CATALOG } from "../catalog/generated/client";
 import { parseRunAgain, parseThreshold, RUN_AGAIN_KEY, THRESHOLD_KEY } from "../time/config";
@@ -44,6 +45,7 @@ function joinOr(items: string[], t: BuilderT): string {
 
 function describeValue(value: unknown, t: BuilderT): string {
   if (value === null || value === undefined) return t("preview.nothing");
+  if (isUnmatched(value)) return t("preview.toChoose");
   if (typeof value === "string") return quote(value);
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) {
@@ -56,7 +58,9 @@ function describeValue(value: unknown, t: BuilderT): string {
 
 function describeField(field: FieldRef, t: BuilderT): string {
   if (field.kind === "literal") return describeValue(field.value, t);
-  return `${field.kind}.${field.path}`;
+  // A custom field has no name of its own.
+  const label = `catalog.fields.${camelCase(fieldId(field))}`;
+  return t.has(label) ? t(label) : fieldId(field);
 }
 
 function describeLeaf(
@@ -71,7 +75,7 @@ function describeLeaf(
   }
   // A stored id means nothing to a reader; the inspector shows the name.
   const value =
-    fieldDefinition(leaf.field)?.type === "id" && leaf.value
+    fieldDefinition(leaf.field)?.type === "id" && leaf.value && !isUnmatched(JSON.stringify(leaf.value))
       ? t("preview.chosen")
       : describeValue(leaf.value, t);
   return t("preview.leafWithValue", { field, operator: op.label, value });

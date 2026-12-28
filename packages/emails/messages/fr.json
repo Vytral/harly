@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Flux d’agenda illisible",
       "update": "Nouveauté",
       "automation_team_notice": "Message d’une automatisation",
+      "automation_failing": "Une automatisation échoue sans arrêt",
+      "automation_needs_reconciliation": "Une exécution d'automatisation est à vérifier",
+      "automation_approval_requested": "Une automatisation attend ton approbation",
+      "automation_approval_expiring": "Une approbation d'automatisation expire bientôt",
       "integration_needs_reconnect": "Une intégration demande votre attention",
       "candidate_request": "Demande à propos de son offre"
     }

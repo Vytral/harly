@@ -39,6 +39,7 @@ import {
 } from "../publish-validation";
 import { listAutomaticEraseNodeIds } from "../erase-policy";
 import { assertMayAimSecrets } from "../secrets/guard";
+import { assertMayPublishAs } from "../run-as";
 import { parseRunAgain, RUN_AGAIN_KEY } from "../time/config";
 import { TIME_TRIGGER_SOURCES } from "../time/sources";
 
@@ -802,6 +803,16 @@ export async function publishDraft(input: {
         t("notReadyToPublish"),
         issues,
       );
+    }
+    const live = await loadLiveGraph(tx, def);
+    // Publishing what already runs gives nobody anything new.
+    if (!live || semanticGraphHash(live) !== semanticGraphHash(graph)) {
+      await assertMayPublishAs(tx as unknown as typeof db, {
+        workspaceId: input.workspaceId,
+        runnerId: def.createdById,
+        participantIds: [def.approvalRequestedById, def.approvedById, input.publisherId],
+        graph,
+      });
     }
     await assertAiProposalPublishGate(tx, {
       workspaceId: input.workspaceId,

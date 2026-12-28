@@ -20,6 +20,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Compare two versions of an automation, or the draft with what is published, step by step.
 - **Search finds people by more than their name.** ⌘K and the candidate list also match tags, notes, skills, employers and job titles, and ⌘K says why each person matched.
 - Act on a search result without opening it: email, note, schedule, follow-up, move, owner, talent pool or assign to a job. Saved views open from ⌘K too.
+- **Automations tell you when they need somebody.** One notice when runs keep failing, one for a run whose outcome is unknown, and notices to approvers when a step waits for them and before it expires.
+- **Approvers no longer need permission to manage automations.** Anyone listed on an approval step who can open the record decides it under `/dashboard/approvals`.
+- **Change who an automation runs as,** with a warning when that member has left, is suspended or can no longer do its steps. Also in MCP (`automations_transfer_owner`).
+- The limits of each automation can be edited in the builder under **Advanced**.
 - **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
 - **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
 - **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
@@ -119,6 +123,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
 - **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
 - The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
+- Publishing a change to an automation that runs as another member is refused unless the author, the approver or the publisher can do what its steps do. Before, the change took that member's permissions whoever wrote it.
+- A suspended member, or one whose role cannot open the record, can no longer decide an approval.
 - **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
 - The dashboard appears without waiting for counts and notifications, and they never hold up a page.
 - Events skipped because automations were paused or had not started listening are recorded with their reason.
@@ -181,8 +187,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
 - Pressing Enter after changing a search opens the first result, not an item of the previous search.
+- Two people approving the same step at once no longer lose one of the votes, and the first of several required approvals is no longer answered with an error.
 - Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
 - Messages, save bars and bulk action bars no longer cover the navigation on phones.
+- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
 - Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
 - Removing every guest of an interview clears the guest list in Google Calendar.
@@ -227,6 +235,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
 - Failed automation steps no longer store query values or email addresses in their error text.
+- Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
+- The AI assistant handles the content of messages more strictly.
 
 ## [0.6.5] - 2026-12-28
 

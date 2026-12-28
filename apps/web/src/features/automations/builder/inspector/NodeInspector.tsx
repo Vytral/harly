@@ -17,6 +17,7 @@ import { NODE_KIND_KEY, getNodeVisualMeta, nodeCaption, nodeTitle } from "../nod
 import { explainConnect, sourcePorts } from "../state/commands";
 import type { EditorState } from "../state/editor-reducer";
 import { asLiteral, literalValue } from "./bindings";
+import { isUnmatched } from "../../portability/incomplete";
 import { BindingPicker } from "./BindingPicker";
 import { BuilderSelect } from "./BuilderSelect";
 import { ScopedSearchSelect } from "./ScopedSearchSelect";
@@ -1552,6 +1553,7 @@ function ApprovalFields({
   onChangeNode: (node: WorkflowNode) => void;
 }) {
   const t = useTranslations("features.automations.NodeInspector.approval");
+  const tp = useTranslations("features.automations.portability");
   return (
     <>
       <div>
@@ -1577,7 +1579,7 @@ function ApprovalFields({
               const member = builderData.members.find((item) => item.id === id);
               return (
                 <li key={id} className="flex items-center justify-between text-xs">
-                  <span>{member?.name ?? id}</span>
+                  <span>{member?.name ?? (isUnmatched(id) ? tp("choose") : id)}</span>
                   <button
                     type="button"
                     className="text-soft-ink hover:text-danger-rust"

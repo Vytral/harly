@@ -1348,6 +1348,18 @@
     }
   },
   "accessLogin": {
+    "codeTitle": "Verificatie in twee stappen",
+    "codeHelp": "Voer de 6-cijferige code uit je authenticator-app in.",
+    "backupCodeHelp": "Voer een van je bewaarde back-upcodes in. Elke code werkt maar één keer.",
+    "codeLabel": "Code",
+    "backupCodeLabel": "Back-upcode",
+    "useBackupCode": "Een back-upcode gebruiken",
+    "useAuthenticator": "Je authenticator-app gebruiken",
+    "backToSignIn": "Terug naar inloggen",
+    "codeRejected": "Die code is onjuist of verlopen. Probeer de huidige code.",
+    "codeStartAgain": "Voer voor je veiligheid je wachtwoord opnieuw in.",
+    "codeThrottled": "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
+    "codeFailed": "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
     "invalidCredentials": "Onjuist e-mailadres of wachtwoord.",
     "magicEmailRequired": "Vul je e-mailadres in voordat je een inloglink aanvraagt.",
     "magicSendFailed": "De inloglink kon niet worden verzonden. Controleer het e-mailadres en probeer het opnieuw.",
@@ -4754,12 +4766,9 @@
         "title": "Automatiseringen",
         "countSummary": "{count, plural, one {# recept} other {# recepten}} · wanneer er iets gebeurt, kan Harly een kandidaat e-mailen, taggen, een taak aanmaken of verplaatsen.",
         "startFromScratch": "Vanaf nul beginnen",
-        "templates": "Sjablonen",
-        "createdToast": "“{name}” aangemaakt.",
         "toggleError": "De automatisering kon niet worden in- of uitgeschakeld.",
         "deleteError": "Verwijderen mislukt.",
         "deletedToast": "Automatisering verwijderd.",
-        "templateError": "Kon niet worden aangemaakt op basis van het sjabloon.",
         "deleteTitle": "Deze automatisering verwijderen?",
         "deleteDescription": "“{name}” stopt met draaien en wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
         "cannotBeUndone": "Dit kan niet ongedaan worden gemaakt.",
@@ -4777,16 +4786,36 @@
         "workflowMeta": "{trigger} · {count, plural, one {# actie} other {# acties}} · <edited>bewerkt</edited>",
         "emptyTitle": "Automatiseer het repetitieve wervingswerk",
         "emptyBody": "Schrijf een eenvoudig recept: <b>Wanneer</b> een kandidaat solliciteert of van fase wisselt, <b>als</b> die aan een filter voldoet, <b>dan</b> een e-mail versturen, een taak aanmaken of het profiel taggen.",
-        "chooseTemplate": "Kies een sjabloon",
-        "chooseTemplateHint": "Begin met een kant-en-klaar recept en pas elk detail aan.",
         "buildOwnHint": "Bouw je eigen recept in de editor.",
-        "pickTemplateHint": "Kies er een om te beginnen. Je kunt elk detail aanpassen in de editor.",
         "starterRecipes": "Startrecepten",
-        "close": "Sluiten",
-        "recipeCount": "{count, plural, one {# recept} other {# recepten}}",
-        "noRecipesTitle": "Nog geen automatiseringen",
-        "browseTemplates": "Sjablonen bekijken",
-        "deadCondition": "Bevat een voorwaarde die zo nooit kan werken. Open om dit te herstellen."
+        "deadCondition": "Bevat een voorwaarde die zo nooit kan werken. Open om dit te herstellen.",
+        "newAutomation": "Nieuwe automatisering",
+        "chooseRecipe": "Begin met een recept",
+        "chooseRecipeHint": "Beantwoord een paar vragen en krijg een werkend concept."
+      },
+      "RunAs": {
+        "gone": "Het lid als wie hij draait is weg of geschorst. De runs zullen mislukken.",
+        "cannot": "Het lid als wie hij draait mag sommige stappen niet meer uitvoeren. Die runs zullen mislukken.",
+        "runsAs": "Draait als {name}",
+        "runsAsFormer": "Draait als een voormalig lid",
+        "change": "Wijzigen",
+        "title": "Als wie “{name}” draait",
+        "description": "De stappen krijgen de rechten en het rolbereik van dit lid. Al gestarte runs houden het vorige lid.",
+        "member": "Lid",
+        "choose": "Kies een lid",
+        "cancel": "Annuleren",
+        "confirm": "Wijzigen",
+        "changed": "Hij draait nu als het gekozen lid.",
+        "failed": "Wijzigen is niet gelukt."
+      },
+      "AdvancedLimits": {
+        "title": "Geavanceerd: limieten",
+        "maxRunsPerMinute": "Runs per minuut",
+        "maxExternalActionsPerMinute": "Berichten en aanroepen van andere diensten per minuut",
+        "circuitBreakerThreshold": "Fouten op rij voordat nieuwe runs pauzeren",
+        "circuitBreakerCooldownSeconds": "Seconden die hij dan wacht",
+        "ceiling": "De werkruimte staat maximaal {value} toe.",
+        "loosening": "Een limiet versoepelen maakt de automatisering weer een concept tot ze opnieuw is goedgekeurd en gepubliceerd."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Wacht op jouw goedkeuring",
@@ -4804,7 +4833,9 @@
         "approve": "Goedkeuren",
         "approvalRecorded": "Goedkeuring vastgelegd.",
         "workflowRejected": "Workflow afgewezen.",
-        "resolveError": "Deze goedkeuring kon niet worden verwerkt."
+        "resolveError": "Deze goedkeuring kon niet worden verwerkt.",
+        "pageTitle": "Goedkeuringen",
+        "nothingWaiting": "Er wacht niets op je goedkeuring."
       },
       "WorkspaceAutomationControls": {
         "reasonRequired": "Voeg een korte reden toe, zodat het team weet waarom.",
@@ -6239,7 +6270,9 @@
           "leave": "Leeg laten",
           "unfilled": "{count, plural, one {# stap blijft onvolledig. Vul die aan vóór publicatie.} other {# stappen blijven onvolledig. Vul die aan vóór publicatie.}}",
           "create": "Concept maken",
-          "done": "“{name}” is als concept geïmporteerd."
+          "done": "“{name}” is als concept geïmporteerd.",
+          "limits": "Uitvoeringslimieten",
+          "limitsHelp": "Het bestand stelt ze in; ze gelden voor het concept."
         },
         "history": {
           "title": "Versies",
@@ -6280,6 +6313,119 @@
           "hours": "{count, plural, other {# uur}}",
           "yes": "ja",
           "no": "nee"
+        },
+        "choose": "Kies…"
+      },
+      "recipes": {
+        "title": "Nieuwe automatisering",
+        "description": "Kies een recept of begin leeg. Er draait niets voordat het is goedgekeurd en gepubliceerd.",
+        "loading": "Recepten laden…",
+        "search": "Recepten zoeken",
+        "none": "Geen passend recept.",
+        "blank": "Lege automatisering",
+        "blankHint": "Bouw haar stap voor stap in de editor.",
+        "categories": {
+          "applications": "Sollicitaties",
+          "interviews": "Gesprekken",
+          "offers": "Aanbiedingen en aanstellingen"
+        },
+        "questions": {
+          "job": "Welke vacature",
+          "stage": "Welk type fase",
+          "days": "Hoeveel dagen",
+          "who": "Wie informeren",
+          "pool": "Wie wisselt af",
+          "members": "Personen",
+          "interviewType": "Type gesprek",
+          "assignee": "Wie krijgt de taak"
+        },
+        "allJobs": "Alle vacatures",
+        "anyJob": "een willekeurige vacature",
+        "allStages": "Elke fase",
+        "anyStage": "willekeurig",
+        "me": "Ik",
+        "you": "jou",
+        "choose": "Kies…",
+        "noInterviewType": "het gekozen type gesprek",
+        "who": {
+          "jobTeam": "Het aannameteam van de vacature",
+          "owner": "De eigenaar van de sollicitatie",
+          "members": "Personen die ik kies",
+          "jobTeamInSentence": "het aannameteam van de vacature",
+          "ownerInSentence": "de eigenaar van de sollicitatie",
+          "nobody": "de gekozen personen"
+        },
+        "whoHint": "Staat daar niemand, dan hoort niemand iets. Alleen wie het dossier kan openen, krijgt bericht.",
+        "needs": {
+          "email": "E-mail moet zijn ingesteld",
+          "chat": "Heeft Slack of Discord nodig",
+          "interviewType": "Heeft een type gesprek nodig",
+          "permission": "Je rol staat de stap van dit recept niet toe. Vraag een eigenaar of beheerder."
+        },
+        "setUp": "Instellen",
+        "candidateWarning": "Deze automatisering mailt kandidaten zonder dat iemand elk bericht bevestigt.",
+        "candidateConfirm": "Ik begrijp dat kandidaten deze e-mails ontvangen.",
+        "back": "Terug",
+        "close": "Sluiten",
+        "createDraft": "Concept maken",
+        "createAndTest": "Maken en testen",
+        "created": "Concept gemaakt.",
+        "notOnYet": "Het is een uitgeschakeld concept. De test heeft niets verzonden of gewijzigd. Vraag goedkeuring: iemand anders die automatiseringen beheert keurt het goed, daarna kan het worden gepubliceerd.",
+        "askApproval": "Goedkeuring vragen",
+        "approvalSent": "Goedkeuring gevraagd. Zodra iemand anders akkoord is, publiceer je haar vanuit de editor.",
+        "approvalFailed": "Goedkeuring kon niet worden gevraagd.",
+        "openBuilder": "Openen in de editor",
+        "items": {
+          "assignApplications": {
+            "title": "Nieuwe sollicitaties verdelen",
+            "blurb": "Geef elke nieuwe sollicitatie om de beurt een eigenaar.",
+            "sentence": "Als iemand solliciteert op {job}, wordt {who} om de beurt eigenaar, tenzij er al een is."
+          },
+          "announceApplications": {
+            "title": "Nieuwe sollicitaties in de chat melden",
+            "blurb": "Plaats een bericht in je Slack- of Discord-kanaal bij elke sollicitatie.",
+            "sentence": "Als iemand solliciteert op {job}, plaatst Harly naam en vacature in de teamchat."
+          },
+          "idleApplications": {
+            "title": "Stilstaande sollicitaties signaleren",
+            "blurb": "Informeer iemand als een sollicitatie te lang in een fase staat.",
+            "sentence": "Staat een sollicitatie voor {job} {days, plural, one {# dag} other {# dagen}} in haar fase (type: {stage}), dan informeert Harly {who}."
+          },
+          "schedulingLink": {
+            "title": "Boekingslink sturen bij een fase",
+            "blurb": "Mail de kandidaat een link om het gesprek te boeken.",
+            "sentence": "Bereikt een sollicitatie voor {job} een fase van het type {stage}, dan mailt Harly de kandidaat een boekingslink: {interview}."
+          },
+          "panelFeedback": {
+            "title": "Feedback aan het panel vragen",
+            "blurb": "Vraag de interviewers zodra het gesprek is geweest.",
+            "sentence": "Is een gesprek voor {job} afgerond, dan vraagt Harly het panel om feedback binnen {days, plural, one {# dag} other {# dagen}}."
+          },
+          "overdueFeedback": {
+            "title": "Te late feedback najagen",
+            "blurb": "Informeer iemand als feedback te laat is.",
+            "sentence": "{days, plural, =0 {Zodra feedback over {job} te laat is} one {# dag nadat feedback over {job} klaar moest zijn} other {# dagen nadat feedback over {job} klaar moest zijn}}, informeert Harly {who}."
+          },
+          "noShow": {
+            "title": "Opvolgen na niet verschijnen",
+            "blurb": "Maak een taak als een kandidaat niet komt opdagen.",
+            "sentence": "Wordt een gesprek voor {job} als niet verschenen gemarkeerd, dan maakt Harly een taak voor {assignee}, voor de volgende dag."
+          },
+          "offerExpiring": {
+            "title": "Waarschuwen voordat een aanbod verloopt",
+            "blurb": "Informeer iemand zolang er nog tijd is.",
+            "sentence": "{days, plural, one {# dag} other {# dagen}} voordat een verzonden aanbod voor {job} verloopt, informeert Harly {who}."
+          },
+          "hireNotice": {
+            "title": "Het team over een aanstelling informeren",
+            "blurb": "Stuur een melding als iemand is aangenomen.",
+            "sentence": "Wordt iemand aangenomen voor {job}, dan informeert Harly {who}."
+          },
+          "overdueDocuments": {
+            "title": "Openstaande documentverzoeken opvolgen",
+            "blurb": "Informeer je team, niet de kandidaat, als documenten te laat zijn.",
+            "sentence": "{days, plural, =0 {Zodra een documentverzoek voor {job} te laat is} one {# dag nadat een documentverzoek voor {job} klaar moest zijn} other {# dagen nadat een documentverzoek voor {job} klaar moest zijn}}, informeert Harly {who}. De kandidaat krijgt niets."
+          }
         }
       }
     },
@@ -10665,7 +10811,7 @@
         "restricted": "Beperkt",
         "open": "Open",
         "allowedIps": "Toegestane IP's / CIDR's",
-        "allowedIpsHint": "Gescheiden door komma's. Leeg betekent elk IP-adres.",
+        "allowedIpsHint": "Alleen IPv4-adressen of CIDR-blokken, gescheiden door komma's. Leeg betekent elk IP-adres.",
         "allowedDomains": "Toegestane e-maildomeinen",
         "allowedDomainsHint": "Gebruikt voor de identiteit van de werkruimte en het SSO-beleid.",
         "reauthWindow": "Tijdvenster voor opnieuw verifiëren (minuten)",
@@ -16156,7 +16302,8 @@
           "once": "{trigger} (één keer per sollicitatie)",
           "stage": "{trigger} (één keer per verblijf in een fase)",
           "cooldown": "{trigger} (pas opnieuw na {days, plural, one {# dag} other {# dagen}})"
-        }
+        },
+        "toChoose": "nog te kiezen"
       },
       "nodes": {
         "kind": {
@@ -17697,6 +17844,26 @@
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} opnieuw verbinden",
         "body": "Harly kan niet meer inloggen. Verbind het opnieuw in Instellingen."
       },
+      "automationFailing": {
+        "title": "“{name}” blijft mislukken",
+        "body": "Kijk bij Automatiseringen wat er misging. Hij staat nog aan."
+      },
+      "automationUncertain": {
+        "title": "Controleer een run van “{name}”",
+        "body": "Een stap is misschien wel of niet uitgevoerd. Bevestig wat er gebeurde."
+      },
+      "automationApprovalRequested": {
+        "title": "“{name}” wacht op je goedkeuring",
+        "body": "Hij gaat verder zodra je beslist."
+      },
+      "automationApprovalExpiring": {
+        "title": "Een goedkeuring van “{name}” verloopt bijna",
+        "body": "Beslis voordat die verloopt."
+      },
+      "automationApprovalStuck": {
+        "title": "Niemand kan een run van “{name}” goedkeuren",
+        "body": "De gekozen personen zijn weg of kunnen het record niet openen. Kies anderen."
+      },
       "integrationFailing": {
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
         "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
@@ -17916,7 +18083,6 @@
         "deleteFailed": "De automatisering kon niet worden verwijderd.",
         "dryRunFailed": "De proefrun kon niet worden uitgevoerd.",
         "previewFailed": "De voorbeeldweergave van de payload is mislukt.",
-        "createFromTemplateFailed": "De automatisering kon niet op basis van deze sjabloon worden aangemaakt.",
         "automationsDisabled": "Automatiseringen zijn tijdelijk uitgeschakeld.",
         "notReadyToPublish": "Dit recept is nog niet klaar om te publiceren."
       },
@@ -17940,6 +18106,15 @@
         "replayCreateFailed": "Het opnieuw afspelen kon niet worden aangemaakt.",
         "replayEvidenceFailed": "Het bewijsmateriaal van het opnieuw afspelen kon niet worden gekopieerd.",
         "stepIndexOutOfRange": "Die stap hoort niet bij de workflowdefinitie."
+      },
+      "runAs": {
+        "notFound": "Automatisering niet gevonden.",
+        "notAllowed": "Je hebt rechten nodig om automatiseringen te beheren.",
+        "notActive": "Kies een actief lid van deze werkruimte.",
+        "newOwnerLacks": "Dat lid mag niet alles wat deze automatisering doet ({what}).",
+        "youLack": "Je kunt alleen een automatisering overdragen waarvan je de stappen zelf zou mogen uitvoeren ({what}).",
+        "widerScope": "Dat lid ziet meer records dan jij, dus je kunt deze automatisering niet aan hem of haar overdragen.",
+        "publishBeyondYou": "Deze automatisering draait als een ander lid, en niemand die deze wijziging schreef, goedkeurde of publiceert mag wat ze doet. Laat iemand die dat wel mag haar goedkeuren, of wijzig als wie ze draait."
       },
       "definitionService": {
         "eraseRetentionRequired": "Automatisch wissen van kandidaatgegevens vereist dat bewaring van werkruimtegegevens is ingeschakeld in de instellingen. Schakel bewaring in, of gebruik require_approval met een goedkeuringsstap op elk pad.",
@@ -18068,6 +18243,56 @@
           "hiddenCharacters": "Het bestand bevat verborgen tekens die tekst anders kunnen laten lijken en is daarom geweigerd.",
           "foreignReference": "Het bestand verwijst met ID’s naar gegevens in plaats van ze te beschrijven en is daarom geweigerd.",
           "unsafeUrl": "Een HTTP-stap heeft een adres dat niet met http of https begint."
+        }
+      },
+      "recipes": {
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "unknown": "Dat recept bestaat niet.",
+        "incomplete": "Beantwoord alle vragen van het recept.",
+        "unavailable": "Er ontbreekt iets dat dit recept nodig heeft.",
+        "items": {
+          "assignApplications": {
+            "name": "Nieuwe sollicitaties verdelen"
+          },
+          "announceApplications": {
+            "name": "Nieuwe sollicitaties melden",
+            "noticeTitle": "Nieuwe sollicitatie: {candidate} voor {job}."
+          },
+          "idleApplications": {
+            "name": "Stilstaande sollicitaties",
+            "noticeTitle": "Geen beweging: {candidate}",
+            "noticeBody": "De sollicitatie voor {job} is niet verder gegaan. Bepaal de volgende stap."
+          },
+          "schedulingLink": {
+            "name": "Boekingslink voor het gesprek"
+          },
+          "panelFeedback": {
+            "name": "Feedback na gesprekken"
+          },
+          "overdueFeedback": {
+            "name": "Te late feedback",
+            "noticeTitle": "Feedback te laat: {candidate}",
+            "noticeBody": "Feedback over de sollicitatie voor {job} ontbreekt nog."
+          },
+          "noShow": {
+            "name": "Opvolging niet verschenen",
+            "taskTitle": "Opvolgen na gemist gesprek: {candidate}"
+          },
+          "offerExpiring": {
+            "name": "Aanbod verloopt bijna",
+            "noticeTitle": "Een aanbod verloopt binnenkort: {candidate}",
+            "noticeBody": "Het aanbod voor {job} is nog niet beantwoord."
+          },
+          "hireNotice": {
+            "name": "Nieuwe aanstelling",
+            "noticeTitle": "Aangenomen: {candidate}",
+            "noticeBody": "{candidate} is aangenomen voor {job}."
+          },
+          "overdueDocuments": {
+            "name": "Openstaande documenten",
+            "noticeTitle": "Documenten te laat: {candidate}",
+            "noticeBody": "Een documentverzoek voor {job} staat nog open."
+          }
         }
       }
     },
@@ -19551,6 +19776,9 @@
         "reauthRequired": "Bevestig je identiteit met een geregistreerde passkey en probeer het opnieuw.",
         "ownersOnlySetting": "Alleen eigenaren kunnen deze instelling wijzigen.",
         "ownersOnlySecurityPolicy": "Alleen eigenaren kunnen het beveiligingsbeleid wijzigen.",
+        "allowlistNoIpv6": "Je bent verbonden via IPv6 en de lijst met toegestane IP-adressen werkt alleen met IPv4: als je die opslaat, sluit je jezelf buiten. Maak verbinding via IPv4 of laat de lijst leeg.",
+        "allowlistExcludesYou": "Deze lijst met toegestane IP-adressen bevat niet het adres waarmee je verbonden bent, dus als je die opslaat sluit je jezelf buiten. Voeg eerst je adres toe.",
+        "domainsExcludeYou": "Deze toegestane domeinen bevatten je eigen e-mailadres niet, dus als je ze opslaat sluit je jezelf buiten.",
         "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
         "ownersOnlyOAuth": "Alleen eigenaren kunnen OAuth-providers configureren.",
         "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",

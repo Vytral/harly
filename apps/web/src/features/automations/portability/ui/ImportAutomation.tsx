@@ -121,6 +121,20 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
                 ))}
               </ol>
             </section>
+            {Object.keys(preview.limits).length ? (
+              <section>
+                <h3 className="font-semibold">{t("import.limits")}</h3>
+                <p className="text-soft-ink">{t("import.limitsHelp")}</p>
+                <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3">
+                  {Object.entries(preview.limits).map(([key, value]) => (
+                    <div key={key} className="contents">
+                      <dt>{t(`setting.${key}`)}</dt>
+                      <dd className="text-right tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
             {preview.destinations.length ? (
               <Callout tone="warning">
                 {t("import.destinations")}

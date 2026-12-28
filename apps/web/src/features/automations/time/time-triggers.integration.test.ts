@@ -239,9 +239,11 @@ describe.skipIf(!runPipelineIntegration)("time triggers (database)", () => {
     await dispatchDueWorkflowRuns(50);
     const bucket = await db.select().from(workflowRunBuckets).where(eq(workflowRunBuckets.workflowId, workflowId));
     expect(Math.max(...bucket.map((row) => row.reserved))).toBe(20);
+    // Buckets are clock minutes: a drain that crosses into the next one gets its allowance too.
+    const allowed = bucket.reduce((sum, row) => sum + row.reserved, 0);
     const runs = await runsOf(workflowId);
-    expect(runs.filter((run) => run.logicalStatus === "succeeded")).toHaveLength(20);
-    expect(runs.filter((run) => run.logicalStatus === "queued")).toHaveLength(980);
+    expect(runs.filter((run) => run.logicalStatus === "succeeded")).toHaveLength(allowed);
+    expect(runs.filter((run) => run.logicalStatus === "queued")).toHaveLength(1000 - allowed);
     const deferred = runs.filter((run) => run.logicalStatus === "queued" && run.nextAttemptAt > now);
     const log = await db.select().from(workflowTriggerLog).where(and(eq(workflowTriggerLog.workflowId, workflowId), eq(workflowTriggerLog.reason, "deferred_quota")));
     expect(deferred.length).toBeGreaterThan(0);

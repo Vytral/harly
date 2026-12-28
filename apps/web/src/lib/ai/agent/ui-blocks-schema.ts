@@ -55,7 +55,7 @@ const taskListBlock = z.object({
         title: text(160),
         due: text(40).optional().describe("Human date, e.g. 'Today 10:00'."),
         done: z.boolean().optional(),
-        href: text(200).optional().describe("Only a path of the dashboard, e.g. '/dashboard/tasks'."),
+        href: text(200).optional(),
       }),
     )
     .min(1)
