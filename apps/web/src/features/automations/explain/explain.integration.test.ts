@@ -23,6 +23,7 @@ import {
 import { createAuthorizationFixture, type AuthorizationFixture } from "@/test-support/authorization-fixture";
 import { runPipelineIntegration } from "@/test-support/pipeline-fixture";
 
+import { setWorkspaceAutomationEnabled } from "../data";
 import { workspaceDay } from "../trigger-log";
 import { testWorkflow, TestRefused } from "./dry-run";
 import { listPastEvents } from "./events";
@@ -297,6 +298,34 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
       await db.update(workflowDefinitions).set({ status: "paused", enabled: false }).where(eq(workflowDefinitions.id, other));
       expect((await answer(other)).codes).toContain("pause_unknown");
       await db.delete(workspaceAutomationPolicies).where(eq(workspaceAutomationPolicies.workspaceId, fx.workspaceId));
+    });
+
+    it("skipped by a workspace pause: known from the audit log, uncertain without it", async () => {
+      const id = await published();
+      const pause = (enabled: boolean) =>
+        setWorkspaceAutomationEnabled({ workspaceId: fx.workspaceId, actorId: owner, enabled, reason: enabled ? "" : "Holiday" });
+
+      await pause(false);
+      await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA));
+      // Still paused: the pause itself says since when.
+      expect((await answer(id)).codes).toEqual(["workspace_paused_then"]);
+      await pause(true);
+      // Resumed and nothing audited: only that it started listening again is known.
+      expect(await answer(id)).toMatchObject({ answer: "unknown", codes: ["listening_restarted"] });
+      await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA), {
+        createdAt: new Date(Date.now() - 1000),
+        processed: false,
+      });
+      expect((await answer(id)).codes).toEqual(["event_before_listening"]);
+      await db.delete(workspaceAutomationPolicies).where(eq(workspaceAutomationPolicies.workspaceId, fx.workspaceId));
+    });
+
+    it("a run closed on resuming is not reported as having run", async () => {
+      const id = await published();
+      await db.insert(workflowRuns).values({ workspaceId: fx.workspaceId, workflowId: id, triggerEvent: "application.created", applicationId: appA, candidateId: fx.candidateA, status: "cancelled", logicalStatus: "cancelled", error: "WORKSPACE_PAUSED" });
+      const result = await answer(id);
+      expect(result).toMatchObject({ answer: "blocked", codes: ["run_closed_workspace_paused"] });
+      expect(result.run).toBeDefined();
     });
 
     it("the event never happened, or can no longer be known", async () => {

@@ -5884,10 +5884,10 @@
           "simulated_failure": "Fallo simulado, elegido en los ajustes de la prueba.",
           "workflow_not_published": "Sin publicar: ningún evento real la inicia todavía.",
           "workflow_paused": "La automatización está en pausa.",
-          "workspace_paused": "Todas las automatizaciones del espacio de trabajo están en pausa.",
+          "workspace_paused": "Todas las automatizaciones del espacio de trabajo están en pausa. Lo que ocurra mientras tanto no se ejecutará después.",
           "circuit_open": "Fallos repetidos: espera antes de volver a llamar a servicios externos.",
           "creator_gone": "La persona con cuyos permisos se ejecuta ya no tiene acceso al espacio de trabajo.",
-          "event_older_than_publication": "Este evento es anterior a la publicación, así que no iniciaría una ejecución.",
+          "event_older_than_publication": "Este evento es anterior a la publicación o a la última reanudación, así que no iniciaría una ejecución.",
           "already_ran": "La regla de repetición lo impide: ya se ejecutó para esta candidatura.",
           "ran": "Se ejecutó el {at}.",
           "creator_not_allowed_run": "Se rechazó un paso: la persona con cuyos permisos se ejecuta no tenía permiso.",
@@ -5905,7 +5905,7 @@
           "workflow_paused_then": "Entonces la automatización estaba en pausa.",
           "pause_unknown": "No consta si entonces estaba en pausa.",
           "was_on": "Estaba activada.",
-          "moment_not_reached": "El momento que espera este disparador no había llegado o ya no se cumplía.",
+          "moment_not_reached": "El momento que espera este disparador no había llegado, ya no se cumplía o pasó antes de que la automatización escuchara.",
           "event_never_happened": "El evento que la inicia no ocurrió para esta persona.",
           "events_not_kept": "Los eventos se guardan {days} días, así que no se puede saber si ocurrió.",
           "event_in_history": "El historial del registro muestra que ocurrió el {at}.",
@@ -5924,7 +5924,10 @@
           "circuit_open_then": "Entonces las llamadas externas estaban en pausa por fallos repetidos.",
           "creator_not_allowed_now": "Hoy, la persona con cuyos permisos se ejecuta no tiene acceso o permiso para este registro o algún paso.",
           "log_expired": "El registro de eventos omitidos se guarda {days} días, así que ya no se puede saber el motivo.",
-          "no_reason_recorded": "Nada de lo registrado lo explica. La actividad anterior a la versión 0.7.0 no se registraba."
+          "no_reason_recorded": "Nada de lo registrado lo explica. La actividad anterior a la versión 0.7.0 no se registraba.",
+          "event_before_listening": "El evento del {event} es anterior a que la automatización volviera a escuchar el {at}, así que no se ejecutará para él.",
+          "listening_restarted": "La automatización volvió a escuchar el {at}, después de esto. Si ella o todas las automatizaciones estaban en pausa, o el evento aún esperaba, se omitió. No se puede saber cuál de estas cosas ocurrió.",
+          "run_closed_workspace_paused": "Había una ejecución esperando cuando se pausaron todas las automatizaciones. Se cerró al reanudar, sin que nada de ella se ejecutara."
         },
         "whyNot": {
           "title": "¿Por qué no se ejecutó?",

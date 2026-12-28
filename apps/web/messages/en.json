@@ -5884,10 +5884,10 @@
           "simulated_failure": "Simulated failure, chosen in the test settings.",
           "workflow_not_published": "Not published: no real event starts it yet.",
           "workflow_paused": "The automation is paused.",
-          "workspace_paused": "All automations of the workspace are paused.",
+          "workspace_paused": "All automations of the workspace are paused. What happens meanwhile is not run later.",
           "circuit_open": "Repeated failures: it is waiting before it calls outside services again.",
           "creator_gone": "The person it runs as no longer has access to the workspace.",
-          "event_older_than_publication": "This event is older than the publication, so it would not start a run.",
+          "event_older_than_publication": "This event is older than the automation’s publication or last resumption, so it would not start a run.",
           "already_ran": "The \"run again\" rule blocks it: it already ran for this application.",
           "ran": "It ran on {at}.",
           "creator_not_allowed_run": "A step was refused: the person it runs as was not allowed.",
@@ -5905,7 +5905,7 @@
           "workflow_paused_then": "The automation was paused then.",
           "pause_unknown": "Whether it was paused then is not recorded.",
           "was_on": "It was switched on.",
-          "moment_not_reached": "The moment this time trigger waits for had not come, or no longer applied.",
+          "moment_not_reached": "The moment this time trigger waits for had not come, no longer applied, or had passed before the automation was listening.",
           "event_never_happened": "The event that starts it did not happen for this person.",
           "events_not_kept": "Events are kept for {days} days, so it cannot be known whether it happened.",
           "event_in_history": "The record’s history shows it happened on {at}.",
@@ -5924,7 +5924,10 @@
           "circuit_open_then": "Repeated failures had paused outside calls then.",
           "creator_not_allowed_now": "Today, the person it runs as lacks access or permission for this record or a step.",
           "log_expired": "The log of skipped events is kept for {days} days, so the reason can no longer be known.",
-          "no_reason_recorded": "Nothing recorded explains it. Activity from before 0.7.0 was not logged."
+          "no_reason_recorded": "Nothing recorded explains it. Activity from before 0.7.0 was not logged.",
+          "event_before_listening": "The event of {event} happened before the automation started listening again on {at}, so it will not run for it.",
+          "listening_restarted": "The automation started listening again on {at}, after this. If it or all automations were paused then, or the event was still waiting, it was skipped. Which of these happened cannot be known.",
+          "run_closed_workspace_paused": "A run was waiting when all automations were paused. It was closed on resuming, before anything of it ran."
         },
         "whyNot": {
           "title": "Why didn’t it run?",

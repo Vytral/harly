@@ -5884,10 +5884,10 @@
           "simulated_failure": "Échec simulé, choisi dans les réglages du test.",
           "workflow_not_published": "Non publiée : aucun événement réel ne la déclenche encore.",
           "workflow_paused": "L’automatisation est en pause.",
-          "workspace_paused": "Toutes les automatisations de l’espace de travail sont en pause.",
+          "workspace_paused": "Toutes les automatisations de l’espace de travail sont en pause. Ce qui se passe entre-temps ne sera pas exécuté plus tard.",
           "circuit_open": "Échecs répétés : elle attend avant de rappeler des services externes.",
           "creator_gone": "La personne au nom de laquelle elle s’exécute n’a plus accès à l’espace de travail.",
-          "event_older_than_publication": "Cet événement précède la publication : il ne démarrerait aucune exécution.",
+          "event_older_than_publication": "Cet événement précède la publication ou la dernière reprise : il ne démarrerait aucune exécution.",
           "already_ran": "La règle de répétition l’empêche : elle s’est déjà exécutée pour cette candidature.",
           "ran": "Elle s’est exécutée le {at}.",
           "creator_not_allowed_run": "Une étape a été refusée : la personne n’y était pas autorisée.",
@@ -5905,7 +5905,7 @@
           "workflow_paused_then": "L’automatisation était alors en pause.",
           "pause_unknown": "Rien n’indique si elle était alors en pause.",
           "was_on": "Elle était activée.",
-          "moment_not_reached": "Le moment attendu par ce déclencheur n’était pas arrivé ou ne s’appliquait plus.",
+          "moment_not_reached": "Le moment attendu n’était pas arrivé, ne s’appliquait plus ou était passé avant que l’automatisation n’écoute.",
           "event_never_happened": "L’événement déclencheur ne s’est pas produit pour cette personne.",
           "events_not_kept": "Les événements sont conservés {days} jours : impossible de savoir s’il a eu lieu.",
           "event_in_history": "L’historique montre qu’il a eu lieu le {at}.",
@@ -5924,7 +5924,10 @@
           "circuit_open_then": "Les appels externes étaient alors suspendus après des échecs répétés.",
           "creator_not_allowed_now": "Aujourd’hui, cette personne n’a pas l’accès ou le droit requis pour cet élément ou une étape.",
           "log_expired": "Le journal des événements ignorés est conservé {days} jours : la raison n’est plus connue.",
-          "no_reason_recorded": "Rien d’enregistré ne l’explique. Avant la version 0.7.0, ce n’était pas journalisé."
+          "no_reason_recorded": "Rien d’enregistré ne l’explique. Avant la version 0.7.0, ce n’était pas journalisé.",
+          "event_before_listening": "L’événement du {event} précède la reprise de l’écoute le {at} : elle ne s’exécutera pas pour lui.",
+          "listening_restarted": "L’automatisation a repris l’écoute le {at}, après ceci. Si elle ou toutes les automatisations étaient en pause, ou si l’événement attendait encore, il a été ignoré. Impossible de savoir lequel de ces cas s’est produit.",
+          "run_closed_workspace_paused": "Une exécution attendait lorsque toutes les automatisations ont été mises en pause. Elle a été close à la reprise, sans que rien ne s’exécute."
         },
         "whyNot": {
           "title": "Pourquoi ne s’est-elle pas exécutée ?",

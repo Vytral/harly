@@ -5884,10 +5884,10 @@
           "simulated_failure": "Simulierter Fehler aus den Testeinstellungen.",
           "workflow_not_published": "Nicht veröffentlicht: Noch startet sie kein echtes Ereignis.",
           "workflow_paused": "Die Automatisierung ist pausiert.",
-          "workspace_paused": "Alle Automatisierungen des Workspace sind pausiert.",
+          "workspace_paused": "Alle Automatisierungen des Workspace sind pausiert. Was jetzt passiert, wird nicht nachgeholt.",
           "circuit_open": "Wiederholte Fehler: Vor dem nächsten externen Aufruf wird gewartet.",
           "creator_gone": "Die Person, unter der sie läuft, hat keinen Zugriff mehr auf den Workspace.",
-          "event_older_than_publication": "Dieses Ereignis ist älter als die Veröffentlichung und würde keinen Lauf starten.",
+          "event_older_than_publication": "Dieses Ereignis ist älter als die Veröffentlichung oder das letzte Fortsetzen und würde keinen Lauf starten.",
           "already_ran": "Die Wiederholungsregel verhindert es: Für diese Bewerbung lief sie bereits.",
           "ran": "Die Automatisierung lief am {at}.",
           "creator_not_allowed_run": "Ein Schritt wurde abgelehnt: Die ausführende Person durfte das nicht.",
@@ -5905,7 +5905,7 @@
           "workflow_paused_then": "Die Automatisierung war damals pausiert.",
           "pause_unknown": "Ob sie damals pausiert war, ist nicht festgehalten.",
           "was_on": "Die Automatisierung war eingeschaltet.",
-          "moment_not_reached": "Der Zeitpunkt dieses Auslösers war nicht erreicht oder galt nicht mehr.",
+          "moment_not_reached": "Der Zeitpunkt dieses Auslösers war noch nicht erreicht, galt nicht mehr oder lag vor dem Zuhören der Automatisierung.",
           "event_never_happened": "Das auslösende Ereignis ist für diese Person nicht eingetreten.",
           "events_not_kept": "Ereignisse werden {days} Tage aufbewahrt, ob es eintrat, lässt sich nicht mehr feststellen.",
           "event_in_history": "Der Verlauf des Datensatzes zeigt, dass es am {at} geschah.",
@@ -5924,7 +5924,10 @@
           "circuit_open_then": "Damals waren externe Aufrufe wegen wiederholter Fehler pausiert.",
           "creator_not_allowed_now": "Heute fehlt der ausführenden Person Zugriff oder Recht für diesen Datensatz oder einen Schritt.",
           "log_expired": "Das Protokoll übersprungener Ereignisse wird {days} Tage aufbewahrt, der Grund ist nicht mehr feststellbar.",
-          "no_reason_recorded": "Nichts Protokolliertes erklärt es. Vor Version 0.7.0 wurde nicht protokolliert."
+          "no_reason_recorded": "Nichts Protokolliertes erklärt es. Vor Version 0.7.0 wurde nicht protokolliert.",
+          "event_before_listening": "Das Ereignis vom {event} lag vor dem {at}, seit dem die Automatisierung wieder zuhört. Dafür wird sie nicht laufen.",
+          "listening_restarted": "Die Automatisierung hört seit dem {at} wieder zu, also erst danach. War sie oder waren alle Automatisierungen pausiert oder wartete das Ereignis noch, wurde es übersprungen. Was davon zutraf, lässt sich nicht feststellen.",
+          "run_closed_workspace_paused": "Ein Lauf wartete, als alle Automatisierungen pausiert wurden. Er wurde beim Fortsetzen geschlossen, bevor etwas davon ausgeführt wurde."
         },
         "whyNot": {
           "title": "Warum lief sie nicht?",

@@ -382,6 +382,11 @@ and whether a limit, the loop protection, the "how often" rule or a permission
 stopped it. When a run exists it links to it and, if a condition stopped it,
 shows the conditions with today's data.
 
+Nothing that happens while all automations are paused runs later, and resuming
+makes every automation listen from that moment. The skip log has no entry for
+this, so Harly reads it from the pause still running, the audit log and that
+moment; when none of them settles it, it says so.
+
 It also says what can no longer be known. Events are kept for seven days and the
 log of skipped events for 30. Only application and candidate creation and stage
 moves can still be confirmed later from the record's history. Permissions are

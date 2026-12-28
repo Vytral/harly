@@ -5884,10 +5884,10 @@
           "simulated_failure": "Falha simulada, escolhida nas configurações do teste.",
           "workflow_not_published": "Não publicada: nenhum evento real a inicia ainda.",
           "workflow_paused": "A automação está pausada.",
-          "workspace_paused": "Todas as automações do workspace estão pausadas.",
+          "workspace_paused": "Todas as automações do workspace estão pausadas. O que acontecer enquanto isso não será executado depois.",
           "circuit_open": "Falhas repetidas: ela aguarda antes de chamar serviços externos de novo.",
           "creator_gone": "A pessoa em nome de quem ela roda não tem mais acesso ao workspace.",
-          "event_older_than_publication": "Este evento é anterior à publicação e não iniciaria uma execução.",
+          "event_older_than_publication": "Este evento é anterior à publicação ou à última retomada e não iniciaria uma execução.",
           "already_ran": "A regra de repetição impede: já rodou para esta candidatura.",
           "ran": "Ela rodou em {at}.",
           "creator_not_allowed_run": "Uma etapa foi recusada: a pessoa não tinha permissão.",
@@ -5905,7 +5905,7 @@
           "workflow_paused_then": "A automação estava pausada na época.",
           "pause_unknown": "Não há registro de que estivesse pausada na época.",
           "was_on": "Ela estava ativada.",
-          "moment_not_reached": "O momento que este gatilho aguarda não havia chegado ou não valia mais.",
+          "moment_not_reached": "O momento que este gatilho aguarda não havia chegado, não valia mais ou passou antes de a automação escutar.",
           "event_never_happened": "O evento que a inicia não aconteceu para esta pessoa.",
           "events_not_kept": "Os eventos são guardados por {days} dias, então não dá para saber se ocorreu.",
           "event_in_history": "O histórico do registro mostra que ocorreu em {at}.",
@@ -5924,7 +5924,10 @@
           "circuit_open_then": "Na época, chamadas externas estavam suspensas por falhas repetidas.",
           "creator_not_allowed_now": "Hoje, a pessoa não tem acesso ou permissão para este registro ou alguma etapa.",
           "log_expired": "O log de eventos ignorados é guardado por {days} dias, então o motivo não pode mais ser conhecido.",
-          "no_reason_recorded": "Nada registrado explica. Antes da versão 0.7.0 isso não era registrado."
+          "no_reason_recorded": "Nada registrado explica. Antes da versão 0.7.0 isso não era registrado.",
+          "event_before_listening": "O evento de {event} aconteceu antes de a automação voltar a escutar em {at}, então ela não vai rodar para ele.",
+          "listening_restarted": "A automação voltou a escutar em {at}, depois disto. Se ela ou todas as automações estavam pausadas, ou o evento ainda aguardava, ele foi ignorado. Não dá para saber qual dos casos ocorreu.",
+          "run_closed_workspace_paused": "Havia uma execução aguardando quando todas as automações foram pausadas. Ela foi encerrada na retomada, antes que algo dela rodasse."
         },
         "whyNot": {
           "title": "Por que não rodou?",

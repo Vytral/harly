@@ -364,6 +364,11 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
             (row.output as { matched?: boolean } | null)?.matched === false,
         )
       : undefined;
+    // Closed by resuming the workspace before anything of it had run.
+    if (run.error === "WORKSPACE_PAUSED") {
+      check("on", "blocked", "run_closed_workspace_paused");
+      return answer("blocked", { run: summary });
+    }
     const denied = executions.find((row) => row.errorCode === "ACTOR_NOT_AUTHORIZED");
     if (denied) check("permission", "blocked", "creator_not_allowed_run");
     if (run.error && /REJECTION|WITHDREW/.test(run.error)) check("held", "blocked", `hold_${run.error.toLowerCase()}`);
@@ -394,17 +399,19 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   if (version === legacy && def.updatedAt > moment) check("definition", "unknown", "definition_may_have_changed");
 
   const [policy] = await db
-    .select({ enabled: workspaceAutomationPolicies.enabled })
+    .select({ enabled: workspaceAutomationPolicies.enabled, pausedAt: workspaceAutomationPolicies.pausedAt })
     .from(workspaceAutomationPolicies)
     .where(eq(workspaceAutomationPolicies.workspaceId, workspaceId));
-  const workspaceOff = await pausedAt(
+  // A pause still running says since when; an ended one only the audit log.
+  const pausedSince = policy?.enabled === false && policy.pausedAt !== null && policy.pausedAt <= moment;
+  const workspaceOff = pausedSince || (await pausedAt(
     workspaceId,
     { type: "workspace_automation_policy", id: workspaceId },
     ["automation.workspace_paused"],
     ["automation.workspace_resumed"],
     moment,
     policy?.enabled === false,
-  );
+  ));
   const off = await pausedAt(
     workspaceId,
     { type: "workflow", id: def.id },
@@ -424,9 +431,13 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   if (workspaceOff === null || off === null) check("on", "unknown", "pause_unknown");
   else check("on", "ok", "was_on");
 
+  // Publishing something new and resuming both move this line. It says that the
+  // automation started listening again, not which of the two did it.
+  const listening = def.timeActivatedAt;
   const eventsKept = now.getTime() - moment.getTime() < EVENT_DAYS * DAY_MS;
   if (!evidence) {
     if (TRIGGER_ENTRIES.get(event)?.schedule) {
+      if (listening && moment < listening) check("listening", "unknown", "listening_restarted", { at: iso(listening) });
       check("event", "blocked", "moment_not_reached");
       return answer("blocked");
     }
@@ -438,16 +449,19 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   check("event", "ok", evidence.rebuilt ? "event_in_history" : "event_recorded", { at: iso(evidence.at) });
 
   // A workflow never acts on what happened before it started listening.
-  const current = version.number === versions.at(-1)?.number || version === legacy;
-  const listening = current ? def.timeActivatedAt : null;
-  if (listening && evidence.at < listening && !versions.some((entry) => entry.publishedAt! <= evidence.at && entry.event === event)) {
+  const restarted = listening !== null && evidence.at < listening;
+  const listenedThen =
+    version === legacy || versions.some((entry) => entry.publishedAt! <= evidence.at && entry.event === event);
+  if (restarted && !listenedThen) {
     check("listening", "blocked", "event_before_publication", { event: iso(evidence.at), at: iso(listening) });
     return answer("blocked");
   }
   if (!evidence.processed) {
-    check("processed", "blocked", "event_not_processed");
+    if (restarted) check("listening", "blocked", "event_before_listening", { event: iso(evidence.at), at: iso(listening) });
+    else check("processed", "blocked", "event_not_processed");
     return answer("blocked");
   }
+  if (restarted) check("listening", "unknown", "listening_restarted", { at: iso(listening) });
 
   const lookup = TRIGGER_ENTRIES.get(event)?.context;
   const extra = lookup ? await lookup({ workspaceId, payload: evidence.payload, database: db }) : {};
@@ -518,6 +532,6 @@ export async function explainNotRun(actor: WorkspaceSearchActor, input: WhyNotIn
   if (!allowed) check("permission", "blocked", "creator_not_allowed_now");
 
   if (!logKept) check("log", "unknown", "log_expired", { days: TRIGGER_LOG_DAYS });
-  else if (allowed) check("log", "unknown", "no_reason_recorded");
+  else if (allowed && !restarted) check("log", "unknown", "no_reason_recorded");
   return answer(allowed ? "unknown" : "blocked");
 }
