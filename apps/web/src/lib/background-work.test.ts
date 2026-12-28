@@ -20,15 +20,17 @@ const allowed = [
   "features/automations/runtime/operational-policy.ts: running.catch",
   "lib/calendar/accounts.ts: work.then",
   "server/webhooks/dispatch.ts: work.then",
-  "lib/resume/extract-text.ts: work.catch",
+  "lib/reader/run.ts: work.catch",
+  // Watches the reader process, which Workers does not have.
+  "lib/reader/run.ts: watch",
   "lib/resume/extract-photo.ts: work.catch",
   // A Set and a list, not promises.
   "features/candidates/retention-chats.ts: remove.add",
   "features/automations/explain/actions.ts: out.reasons.push",
   // Closes a document; no database.
   "server/api/contracts/core.ts: reader.cancel()",
-  "lib/resume/extract-photo.ts: pdf.loadingTask.destroy()",
-  "lib/resume/extract-text.ts: pdf.loadingTask.destroy()",
+  "lib/resume/photo-candidates.ts: pdf.loadingTask.destroy()",
+  "lib/reader/tasks.ts: pdf.loadingTask.destroy()",
   // Browser code in files without "use client".
   "features/comms/move-email-toast.ts: ",
   "features/pipeline/board-write-queue.ts: ",

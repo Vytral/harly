@@ -8,6 +8,10 @@ import {
   hasParsedResumeDetails,
   type ParsedResumeDetails,
 } from "@/features/candidates/resume-details";
+import { createLogger } from "@/lib/logger";
+import { recordReading, type Unread } from "@/lib/resume/reading-status";
+
+const log = createLogger("candidate-files");
 
 /**
  * The write behind a candidate file upload, shared by the dashboard action (and
@@ -68,10 +72,10 @@ export async function recordCandidateFile(input: {
     fileSize: number;
     contentHash?: string | null;
   };
-  details: ParsedResumeDetails;
+  details: ParsedResumeDetails & { unread?: Unread };
 }) {
   const { workspaceId, candidateId, file, details } = input;
-  return db.transaction(async (tx) => {
+  const recorded = await db.transaction(async (tx) => {
     const [candidate] = await tx
       .select({ id: candidates.id })
       .from(candidates)
@@ -128,4 +132,11 @@ export async function recordCandidateFile(input: {
 
     return { created: true, file: created };
   });
+  // Not read now: no count, and the scheduled job takes it.
+  if (recorded?.created && details.unread !== "busy") {
+    await recordReading(recorded.file.id, details.unread).catch((error) =>
+      log.error({ err: error }, "could not record a resume reading"),
+    );
+  }
+  return recorded;
 }

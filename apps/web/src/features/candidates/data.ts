@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
 import { importSystemName, shownSourceSql } from "@/features/applications/imported";
 import { resumeChangedSince } from "@/features/evaluations/resume-changed";
 import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
@@ -35,6 +36,7 @@ import {
   applicationQuestions,
   candidates,
   candidateFiles,
+  rateLimitBuckets,
   candidateNotes,
   candidateReferrals,
   candidateTags,
@@ -1213,11 +1215,13 @@ export async function getCandidateProfile(candidateId: string) {
       parsedEducationItems: candidateFiles.parsedEducationItems,
       parsedAt: candidateFiles.parsedAt,
       createdAt: candidateFiles.createdAt,
+      readingStatus: rateLimitBuckets.count,
       uploadedByName: authUsers.name,
       uploadedByEmail: authUsers.email,
     })
     .from(candidateFiles)
     .leftJoin(authUsers, eq(authUsers.id, candidateFiles.uploadedById))
+    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, unreadableKeyOfFile))
     .where(
       and(
         eq(candidateFiles.workspaceId, workspace.id),
@@ -2617,6 +2621,14 @@ export async function permanentlyDeleteCandidate(
       held = true;
       return [];
     }
+    // The rows cascade with the candidate; what was recorded about reading them does not.
+    await forgetReadings(
+      await tx
+        .select({ id: candidateFiles.id, contentHash: candidateFiles.contentHash })
+        .from(candidateFiles)
+        .where(and(eq(candidateFiles.workspaceId, workspace.id), eq(candidateFiles.candidateId, candidateId))),
+      tx,
+    );
     await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
     await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });

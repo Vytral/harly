@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 
 import { candidateFiles, candidates, db, importItems, type ImportItem } from "@harly/db";
 
+import { recordReading } from "@/lib/resume/reading-status";
 import { verifyResumeUpload } from "@/features/applications/resume-upload";
 import { findCandidateFileByHash } from "@/features/candidates/record-file";
 import { storage } from "@/lib/storage";
@@ -46,6 +47,7 @@ export async function importResume(input: {
     const key = createResumeStorageKey(workspaceId, ref.fileName);
     await storage.put(key, bytes, "application/octet-stream");
     let kept = false;
+    let createdId: string | null = null;
     try {
       const verified = await verifyResumeUpload({ workspaceId, key, fileName: ref.fileName });
       if (!verified) throw new FileRefused("file_unsupported");
@@ -73,6 +75,7 @@ export async function importResume(input: {
               })
               .returning({ id: candidateFiles.id });
             file = { state: "done", fileId: created!.id };
+            createdId = created!.id;
             kept = true;
           }
         }
@@ -81,8 +84,11 @@ export async function importResume(input: {
           .set({ decision: { ...item.decision, file: file.state, ...(file.fileId ? { fileId: file.fileId } : {}) } })
           .where(eq(importItems.id, item.id));
       });
+      // Recorded as taken care of, so that the scheduled reading leaves it: an
+      // import parses nothing and sends nothing to a model.
+      if (createdId) await recordReading(createdId, undefined);
     } catch (error) {
-      kept = false;
+      if (!createdId) kept = false;
       throw error;
     } finally {
       if (!kept) await storage.delete(key).catch(() => {});

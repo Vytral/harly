@@ -1,8 +1,8 @@
 import "server-only";
 
+import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { createHash } from "node:crypto";
 
-import { PDFDocument } from "pdf-lib";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -192,8 +192,8 @@ async function pdfPageCountOf(documentId: string): Promise<number> {
   if (document.mimeType !== "application/pdf") {
     throw new McpToolError("Only PDF documents can be signed remotely.", "invalid_input");
   }
-  const pdf = await PDFDocument.load(await storage.read(document.storageKey), { ignoreEncryption: true });
-  return pdf.getPageCount();
+  const pageCount = await assertPdfCanBeOpened(await storage.read(document.storageKey));
+  return pageCount;
 }
 
 const fileInput = {

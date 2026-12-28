@@ -1,3 +1,4 @@
+import { rateLimitBuckets } from "@harly/db";
 import { randomUUID } from "node:crypto";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -559,6 +560,9 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
     const stored = await db.select().from(t.candidateFiles).where(eq(t.candidateFiles.workspaceId, fx.workspaceId));
     expect(stored).toMatchObject([{ fileName: "cv.pdf", fileType: "application/pdf" }]);
     expect(files.size).toBe(1);
+    // An import reads nothing: the scheduled reading is told to leave the file.
+    const [left] = await db.select().from(rateLimitBuckets).where(eq(rateLimitBuckets.key, `resume-tried:${stored[0]!.id}`));
+    expect(left?.count).toBe(2);
 
     const again = await fromAshby({ includeResumes: true });
     await drain(again);

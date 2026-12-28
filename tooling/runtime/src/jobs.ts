@@ -113,6 +113,14 @@ export const baseJobs: Job[] = [
     intervalMs: 60_000,
   },
   {
+    // Resumes stored and not read: a restart, a full queue. Apart from erasures,
+    // which a slow AI provider must not delay.
+    name: "resume-reading",
+    path: "/api/cron/resume-reading",
+    intervalMs: 60_000,
+    timeoutMs: 120_000,
+  },
+  {
     name: "candidate-reconciliation",
     path: "/api/cron/candidate-reconciliation",
     intervalMs: 24 * 60 * 60_000,

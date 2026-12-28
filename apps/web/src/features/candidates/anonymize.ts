@@ -17,6 +17,13 @@
  * stays free of server-only imports.
  */
 
+import {
+  addressSpans,
+  replaceSpans,
+  spelledAddressSpans,
+  UNICODE_ADDRESS,
+} from "@/lib/text/email-spans";
+
 export type CandidateIdentity = {
   firstName?: string | null;
   lastName?: string | null;
@@ -28,10 +35,6 @@ export const REDACTED_PLACEHOLDER = "•••••••••";
 
 // ── Emails, links, handles, addresses, phones ──────────────────────────────
 
-const EMAIL_RE = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu;
-// "ada [at] example [dot] com" and "ada (at) example.com" style obfuscation.
-const OBFUSCATED_EMAIL_RE =
-  /[\p{L}\p{N}._%+-]+\s*(?:\[at\]|\(at\))\s*[\p{L}\p{N}-]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b|\.)\s*[\p{L}\p{N}-]+)+/giu;
 // Full URLs and scheme-less links (linkedin.com/in/x, github.com/x, ada.dev).
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`)\]]+/giu;
 const BARE_DOMAIN_RE =
@@ -301,9 +304,9 @@ export function redactText(
   identity: CandidateIdentity,
 ): string | null {
   if (!text) return text ?? null;
-  const generic = text
-    .replace(EMAIL_RE, REDACTED_PLACEHOLDER)
-    .replace(OBFUSCATED_EMAIL_RE, REDACTED_PLACEHOLDER)
+  const addressed = replaceSpans(text, addressSpans(text, UNICODE_ADDRESS), REDACTED_PLACEHOLDER);
+  // "ada [at] example [dot] com" and "ada (at) example.com" style obfuscation.
+  const generic = replaceSpans(addressed, spelledAddressSpans(addressed), REDACTED_PLACEHOLDER)
     .replace(URL_RE, REDACTED_PLACEHOLDER)
     .replace(BARE_DOMAIN_RE, REDACTED_PLACEHOLDER)
     .replace(HANDLE_RE, REDACTED_PLACEHOLDER)

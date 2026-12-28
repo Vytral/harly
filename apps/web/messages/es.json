@@ -6594,6 +6594,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# copia} other {# copias}}",
+        "couldNotBeRead": "No se pudo leer",
         "unknownSize": "Tamaño desconocido",
         "download": "Descargar",
         "previewFor": "Vista previa de {file}",
