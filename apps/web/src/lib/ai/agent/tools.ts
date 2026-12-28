@@ -3,6 +3,8 @@ import "server-only";
 
 import { HIDDEN_EVALUATION_NOTE, hiddenScoreApplicationIds } from "@/features/evaluations/blind";
 import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { assistantVerdicts } from "@/features/evaluations/assistant-view";
+import { loadEvaluationDetails } from "@/features/evaluations/view";
 import { coverageFields } from "@/lib/evaluation/score-facts";
 
 import { tool } from "ai";
@@ -2328,7 +2330,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     getCandidateScore: tool({
       strict: true,
       description:
-        "Latest AI fit evaluation for one applicationId: score, evidence coverage (separate; report both), recommendation, summary, strengths, gaps. Null score: not enough information, not 0.",
+        "Latest AI fit evaluation for one applicationId: score, evidence coverage (separate; report both), recommendation, summary, strengths, gaps, verdicts. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationId: z.string().describe("The application id."),
       }),
@@ -2368,7 +2370,10 @@ function buildReadTools(ctx: HarlyToolContext) {
         });
 
         if (!row) return { scored: false as const };
+        const permissions = ctx.permissions ?? (await getCurrentPermissions());
+        const details = await loadEvaluationDetails(ctx.workspaceId, [applicationId], { permissions });
         return {
+          ...assistantVerdicts(details.get(applicationId)),
           scored: true as const,
           score: row.score,
           ...coverageFields(facts),
@@ -2668,7 +2673,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     compareCandidates: tool({
       strict: true,
       description:
-        "Compare two or more applications by AI fit score; report evidence coverage (separate) with each. Only evaluated ones. Null score: not enough information, not 0.",
+        "Evaluated applications side by side, criterion by criterion, never ranked or picked. Report evidence coverage (separate) with each score. Null score: not enough information, not 0.",
       inputSchema: z.object({
         applicationIds: z
           .array(z.string())
@@ -2700,9 +2705,10 @@ function buildReadTools(ctx: HarlyToolContext) {
           .from(aiEvaluations)
           .where(eq(aiEvaluations.workspaceId, ctx.workspaceId))
           .orderBy(desc(aiEvaluations.updatedAt));
-        const rows = await shareableEvaluationText(stored, {
-          permissions: ctx.permissions ?? (await getCurrentPermissions()),
-        });
+        const permissions = ctx.permissions ?? (await getCurrentPermissions());
+        const rows = await shareableEvaluationText(stored, { permissions });
+        // Only ids read above from this workspace.
+        const details = await loadEvaluationDetails(ctx.workspaceId, applicationIds, { permissions });
 
         const byApp = new Map<string, (typeof rows)[number]>();
         for (const r of rows) {
@@ -2723,6 +2729,7 @@ function buildReadTools(ctx: HarlyToolContext) {
             ...coverageFields(facts.get(r.applicationId)),
             recommendation: r.recommendation,
             summary: clip(r.summary, 300),
+            ...assistantVerdicts(details.get(r.applicationId)),
           }));
         const missing = applicationIds.filter((id) => !byApp.has(id));
         return {

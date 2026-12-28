@@ -8,6 +8,7 @@ import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { getWorkspaceTelegramConfig } from "@/lib/telegram/config";
 import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { withoutCandidateNames } from "./names";
 import { postTeams, teamsPayload } from "./teams";
 import {
   recordIntegrationFailure,
@@ -55,8 +56,6 @@ type ChatBranding = {
   primaryColor: string;
   websiteUrl: string | null;
   hideHarlyBranding: boolean;
-  /** Review without names is on. */
-  hideNames?: boolean;
 };
 
 type Normalized = {
@@ -165,7 +164,6 @@ async function getWorkspaceChatBranding(workspaceId: string, database: typeof db
       primaryColor: workspaceSettings.primaryColor,
       websiteUrl: workspaceSettings.websiteUrl,
       hideHarlyBranding: workspaceSettings.hideHarlyBranding,
-      hideNames: workspaceSettings.aiResumeAnonymization,
     })
     .from(organization)
     .leftJoin(
@@ -185,7 +183,6 @@ async function getWorkspaceChatBranding(workspaceId: string, database: typeof db
     primaryColor: row?.primaryColor ?? DEFAULT_BRANDING.primaryColor,
     websiteUrl: row?.websiteUrl ?? null,
     hideHarlyBranding: row?.hideHarlyBranding ?? false,
-    hideNames: row?.hideNames ?? false,
   };
 }
 
@@ -309,22 +306,8 @@ function discordPayload(n: Normalized): unknown {
   };
 }
 
-/** Interview and task titles are free text that often names the candidate. */
-function withoutNames(data: Record<string, unknown>): Record<string, unknown> {
-  const candidate = data.candidate as Record<string, unknown> | undefined;
-  const application = data.application as Record<string, unknown> | undefined;
-  const interview = data.interview as Record<string, unknown> | undefined;
-  return {
-    ...data,
-    candidate: candidate && { ...candidate, name: undefined },
-    application: application && { ...application, candidateName: undefined },
-    interview: interview && { ...interview, title: undefined },
-    task: undefined,
-  };
-}
-
 function teamsMessage(event: WebhookEvent, data: Record<string, unknown>, branding: ChatBranding) {
-  const n = normalize(event, branding.hideNames ? withoutNames(data) : data, branding);
+  const n = normalize(event, data, branding);
   return teamsPayload({
     title: `${n.emoji} ${n.title}`,
     detail: n.detail,
@@ -448,7 +431,8 @@ export async function notifyChatEvent(
       enrichChatData(workspaceId, data),
       getWorkspaceChatBranding(workspaceId),
     ]);
-    const result = await sendChatMessage(config, event, enrichedData, branding, {
+    const posted = await withoutCandidateNames(workspaceId, enrichedData);
+    const result = await sendChatMessage(config, event, posted, branding, {
       idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
     });
     await reportChatDelivery(workspaceId, config.provider, result);
@@ -501,7 +485,8 @@ export async function sendWorkflowChatMessage(
     enrichChatData(workspaceId, data, database),
     getWorkspaceChatBranding(workspaceId, database),
   ]);
-  const result = await sendChatMessage(config, event, enrichedData, branding, {
+  const posted = await withoutCandidateNames(workspaceId, enrichedData, database);
+  const result = await sendChatMessage(config, event, posted, branding, {
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
@@ -537,12 +522,13 @@ export async function sendWorkflowTelegramMessage(
   if (isDemoMode()) {
     return { provider: "telegram" };
   }
-  const config = await getWorkspaceTelegramConfig(workspaceId, options.database ?? db);
+  const database = options.database ?? db;
+  const config = await getWorkspaceTelegramConfig(workspaceId, database);
   if (!config) throw new Error("No Telegram integration is configured");
   await sendTelegramMessage({
     botToken: config.botToken,
     chatId: config.chatId,
-    text: telegramText(event, data),
+    text: telegramText(event, await withoutCandidateNames(workspaceId, data, database)),
     signal: options.signal,
     workspaceId,
   });
@@ -568,7 +554,8 @@ export async function sendWorkflowDiscordMessage(
     enrichChatData(workspaceId, data, database),
     getWorkspaceChatBranding(workspaceId, database),
   ]);
-  const result = await sendChatMessage(config, event, enrichedData, branding, {
+  const posted = await withoutCandidateNames(workspaceId, enrichedData, database);
+  const result = await sendChatMessage(config, event, posted, branding, {
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
@@ -593,7 +580,7 @@ export async function notifyTelegramEvent(
     await sendTelegramMessage({
       botToken: config.botToken,
       chatId: config.chatId,
-      text: telegramText(event, data),
+      text: telegramText(event, await withoutCandidateNames(workspaceId, data)),
       workspaceId,
     });
   } catch (error) {

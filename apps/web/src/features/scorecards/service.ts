@@ -42,6 +42,7 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { stableJson } from "@/lib/evaluation/snapshot";
 import { interviewFeedbackBlock } from "@/features/applications/next-steps";
 import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 
 /** Workspace-scoped scorecard service for REST API. Never reads session state. */
 
@@ -353,7 +354,7 @@ export async function createScorecardForApi(input: {
     interviewId: interview?.id ?? null,
   };
   const seesPrivate = application
-    ? (await getMemberPermissions(input.workspaceId, actor.userId)).includes("jobs:view")
+    ? seesPrivateCriteria(await getMemberPermissions(input.workspaceId, actor.userId))
     : false;
 
   let resubmitted = false;

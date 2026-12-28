@@ -18,9 +18,10 @@ export const test = base.extend({
     page.goto = async (url, options) => {
       const response = await goto(url, options);
       // React swaps streamed sections in after `load`. Until it has, a section
-      // is also in a hidden copy, and a locator finds every field twice.
+      // is also in a hidden copy, and a locator finds every field twice. A not
+      // found page leaves an empty one behind for good, which doubles nothing.
       if (options?.waitUntil !== "commit") {
-        await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'));
+        await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"] > :not(template)'));
       }
       return response;
     };

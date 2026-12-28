@@ -17,9 +17,16 @@ The installer asks which proxy mode to use. The selected mode is stored in `harl
 | --- | --- | --- | --- |
 | `caddy` | `proxy` | 80/443 | You want Harly to manage TLS automatically |
 | `external` | (none) | `127.0.0.1:$HARLY_PORT` only | Nginx, Apache, or Traefik already owns 80/443 |
-| `local` | (none) | Same loopback port, `http://` URL, no TLS | Local development or an internal-only installation |
+| `local` | (none) | Same loopback port, no public DNS check | An internal-only installation where you terminate TLS yourself |
 
 Caddy is never started in `external` or `local` mode.
+
+Every mode needs an `https://` `HARLY_URL` that is not `localhost` or a
+loopback address, because the production image refuses to start otherwise (see
+[`HARLY_URL` validation](/deployment/configuration#harly_url-validation)). In
+`local` mode the address may be an internal name or a private IP, with TLS from
+your own certificate authority. To develop Harly on your machine, run `pnpm dev`
+from the source repository instead.
 
 ## Using an external reverse proxy
 

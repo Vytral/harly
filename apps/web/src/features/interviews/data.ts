@@ -124,6 +124,8 @@ async function selectRows(
       order === "asc"
         ? asc(interviews.scheduledAt)
         : desc(interviews.scheduledAt),
+      asc(interviews.createdAt),
+      asc(interviews.id),
     ) as unknown as Promise<Row[]>;
 }
 

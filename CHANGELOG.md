@@ -18,6 +18,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The confirmation email and the message after applying say how soon to expect an answer, where you set a response time.
 - **Withdraw from the confirmation email.** Where candidate withdrawal is on, the email that confirms an application links to a page to withdraw it, with or without the portal.
 - **Candidates can choose their language** in the portal and on the pages opened from a personal link. Emails to them follow the choice; the dashboard language is not affected.
+- **How evaluations behave,** a report under Reports: coverage, verdicts without enough evidence, agreement with interviewers and corrections by people, per job and criteria version. Figures about fewer than five people are hidden, and it is not a finding of bias or its absence.
+- MCP can compare applications by criterion and record the decision you state.
 - **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
 - The API lists outstanding interview feedback, sends its reminders and reads recorded hiring decisions. MCP has more candidate filters, a tool for outstanding feedback and an optional deeper search.
 - **Greenhouse import (beta)** with Harvest v3 OAuth credentials: profiles, work experience, education and, if you want, resumes, into one job. It has not been tried with a real account yet; stages, history and notes are not imported.
@@ -142,6 +144,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
 - The cookie notice is compact: one line on wide screens and two on phones, with the same choices. Its heading and icon are gone.
+- **API keys and assistant connections see only what their scopes cover.** Some answers about automations, generated documents, the dashboard summary and the candidate timeline now need the scope of the data inside them, such as `offers:read` for a salary. If a client loses something it needs, create a key or reconnect it with that scope.
+- The assistant explains a score by its criteria and compares candidates without ranking them or advising whom to reject. `candidates_compare` in MCP returns applications in the order asked.
+- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
@@ -218,6 +223,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
   instead of the browser's.
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
+- Disconnecting an integration now asks first and says what stops working.
+- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
+- Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
+- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
 
 ### Removed
 
@@ -225,6 +234,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Signing in with a password opens the page once. It could start opening before your workspace was chosen, and then load again.
 - An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
 - The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
 - Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
@@ -272,9 +282,13 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The legal hold notice on a document says that it also prevents deletion and
   anonymization, not only archiving.
 - The candidate survey card on Reports lines up with the other cards.
+- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
+- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
+- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
 
 ### Security
 
+- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
 - Import requests go only to the addresses of each provider, and the size of an answer is limited.
 - The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.

@@ -43,8 +43,12 @@ export function directoryFilter(
     sort: query.sort,
   };
   if (query.tag || byTags) requireScope(auth, "tags:read");
-  if (hasApplicationFilters(filter) || filter.reason) requireScope(auth, "applications:read");
-  if (filter.followUp) requireScope(auth, "tasks:read");
+  // The order by oldest application and the text search read applications too.
+  if (hasApplicationFilters(filter) || filter.reason || filter.q || filter.sort === "oldest") {
+    requireScope(auth, "applications:read");
+  }
+  // "Stalled" leaves out who has a follow-up ahead.
+  if (filter.followUp || filter.stalled) requireScope(auth, "tasks:read");
   if (filter.inPool) requireScope(auth, "pool:read");
   if (filter.q) {
     requireScope(auth, "notes:read");

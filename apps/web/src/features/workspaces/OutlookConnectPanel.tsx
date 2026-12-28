@@ -6,6 +6,7 @@ import { providerStatusLabel, providerStatusTone } from "@/features/integrations
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -77,6 +78,7 @@ export function OutlookConnectPanel({
   const [open, setOpen] = useState(isConnected || !status.hasCredentials);
   const [togglePending, startToggle] = useSafeToggle();
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -111,7 +113,8 @@ export function OutlookConnectPanel({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("microsoft"))) return;
     startDisconnect(async () => {
       const result = await disconnectOutlookAction();
       if (!result.ok) {
