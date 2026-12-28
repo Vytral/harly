@@ -2510,13 +2510,6 @@ export async function permanentlyDeleteCandidate(
             ref: { provider: "google_calendar", eventId: iv.gcalEventId },
           }).then((result) => result.ok)
         : Promise.resolve(true),
-      iv.outlookEventId
-        ? cancelCalendarEvent({
-            workspaceId: workspace.id,
-            interviewId: iv.id,
-            ref: { provider: "outlook_calendar", eventId: iv.outlookEventId },
-          }).then((result) => result.ok)
-        : Promise.resolve(true),
       iv.teamsMeetingId
         ? cancelInterviewTeamsMeeting({
             workspaceId: workspace.id,
@@ -2541,6 +2534,13 @@ export async function permanentlyDeleteCandidate(
         ? getWorkspaceCalConfig(workspace.id).then((config) =>
             config ? cancelCalBooking(config, iv.calBookingUid!) : false,
           )
+        : Promise.resolve(true),
+      iv.outlookEventId
+        ? cancelCalendarEvent({
+            workspaceId: workspace.id,
+            interviewId: iv.id,
+            ref: { provider: "outlook_calendar", eventId: iv.outlookEventId },
+          }).then((result) => result.ok)
         : Promise.resolve(true),
     ];
     const results = await Promise.all(cancellations);
