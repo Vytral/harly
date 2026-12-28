@@ -18,6 +18,7 @@ import {
   workspaceSecrets,
 } from "@harly/db";
 
+import { DEFAULT_REJECTION_REASONS } from "@/features/rejection-reasons/shared";
 import { actorHasPermission, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 
 import type { Directory, Entry } from "./directory";
@@ -93,9 +94,9 @@ export async function loadDirectory(actor: WorkspaceSearchActor): Promise<Direct
       .from(interviewTemplates)
       .where(and(eq(interviewTemplates.workspaceId, workspaceId), isNull(interviewTemplates.archivedAt))),
     db
-      .select({ id: rejectionReasons.code, label: rejectionReasons.label })
+      .select({ id: rejectionReasons.code, label: rejectionReasons.label, archivedAt: rejectionReasons.archivedAt })
       .from(rejectionReasons)
-      .where(and(eq(rejectionReasons.workspaceId, workspaceId), isNull(rejectionReasons.archivedAt))),
+      .where(eq(rejectionReasons.workspaceId, workspaceId)),
     actorHasPermission(actor, "integrations:manage")
       ? db
           .select({ name: workspaceSecrets.name })
@@ -131,7 +132,13 @@ export async function loadDirectory(actor: WorkspaceSearchActor): Promise<Direct
     ),
     document: byName(files),
     interviewType: byName(interviewTypes),
-    rejectionReason: byName(reasons),
+    // The default reasons are only stored once a workspace first opens them.
+    rejectionReason: byName([
+      ...reasons.filter((reason) => !reason.archivedAt).map(({ id, label }) => ({ id, label })),
+      ...DEFAULT_REJECTION_REASONS.filter((entry) => !reasons.some((reason) => reason.id === entry.code)).map(
+        (entry) => ({ id: entry.code, label: entry.label }),
+      ),
+    ]),
     secret: byName(secrets.map(({ name }) => ({ id: name, label: name }))),
   };
 }

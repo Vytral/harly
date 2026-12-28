@@ -83,6 +83,7 @@ describe("a hostile automation file", () => {
     ["an extra condition key", conditionNode([{ type: "and", children: [], extra: 1 }]), "invalid"],
     ["prototype pollution", changed(() => undefined).replace('"name":', '"__proto__":{"admin":true},"name":'), "invalid"],
     ["a constructor key", changed((f) => (f.graph.nodes[1].input.constructor_ = 1)).replace("constructor_", "constructor"), "invalid"],
+    ["a constructor filter", changed((f) => (f.graph.nodes[0].filter = { constructor: "x" })), "invalid"],
     ["a node called prototype", changed((f) => (f.graph.nodes[2].id = "prototype")), "invalid"],
     ["duplicate step ids", changed((f) => (f.graph.nodes[2].id = "note")), "invalid"],
     ["a cycle", changed((f) => f.graph.edges.push({ id: "c", source: "note", port: "error", target: "note" })), "invalid"],

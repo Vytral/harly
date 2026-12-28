@@ -65,7 +65,10 @@ describe.skipIf(!runPipelineIntegration)("automation portability (database)", ()
           actionType: "move_stage",
           toolVersion: 1,
           failurePolicy: "stop",
-          input: { toStageId: { kind: "literal", value: stageId } },
+          input: {
+            toStageId: { kind: "literal", value: stageId },
+            rejectionReasonCode: { kind: "literal", value: "other" },
+          },
         },
         {
           id: "mail",
@@ -212,7 +215,8 @@ describe.skipIf(!runPipelineIntegration)("automation portability (database)", ()
     const exported = await exportWorkflow(await asOwner(), flow.id);
     for (const id of [fx.workspaceId, fx.jobA, stageId, templateId, owner]) expect(exported.content).not.toContain(id);
     const preview = await previewImport(await asOwner(), exported.content);
-    expect(preview.refs.map((ref) => ref.certain).sort()).toEqual([fx.jobA, stageId, templateId].sort());
+    // "other" is a default reason this workspace never stored.
+    expect(preview.refs.map((ref) => ref.certain).sort()).toEqual([fx.jobA, stageId, templateId, "other"].sort());
     const before = await count(fx.workspaceId);
     const imported = await importWorkflow(await asOwner(), exported.content);
     expect(await count(fx.workspaceId)).toBe(before + 1);
@@ -229,7 +233,7 @@ describe.skipIf(!runPipelineIntegration)("automation portability (database)", ()
     const { content } = await exportWorkflow(await asOwner(), flow.id);
     const foreign = await asStranger();
     const preview = await previewImport(foreign, content);
-    expect(preview.refs.every((ref) => ref.certain === null)).toBe(true);
+    expect(preview.refs.filter((ref) => ref.certain !== null).map((ref) => ref.resource)).toEqual(["rejectionReason"]);
     const offered = preview.refs.flatMap((ref) => ref.options.map((option) => option.id));
     for (const id of [fx.jobA, stageId, templateId]) expect(offered).not.toContain(id);
     // A choice taken from the other workspace is refused, and nothing is written.
