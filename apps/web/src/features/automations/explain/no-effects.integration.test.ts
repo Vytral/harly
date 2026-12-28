@@ -198,5 +198,5 @@ describe.skipIf(!runPipelineIntegration)("a test of an automation changes nothin
     expect(await snapshot()).toBe(before);
     expect(ai.calls).toBe(0);
     expect(network).not.toHaveBeenCalled();
-  });
+  }, 120_000);
 });

@@ -109,7 +109,6 @@ export async function storedEvent(
   payload: Record<string, unknown>,
   options: { createdAt?: Date; processed?: boolean } = {},
 ) {
-  const createdAt = options.createdAt ?? new Date();
   const [row] = await db
     .insert(domainEventOutbox)
     .values({
@@ -118,9 +117,11 @@ export async function storedEvent(
       eventVersion: 1,
       schemaVersion: 1,
       payload,
-      createdAt,
-      publishedAt: createdAt,
-      automationsDispatchedAt: options.processed === false ? null : createdAt,
+      // Dated by the database unless a case needs the past, like a real event:
+      // pauses and resumes are stamped with that clock.
+      createdAt: options.createdAt,
+      publishedAt: options.createdAt ?? new Date(),
+      automationsDispatchedAt: options.processed === false ? null : (options.createdAt ?? new Date()),
     })
     .returning();
   return row!;

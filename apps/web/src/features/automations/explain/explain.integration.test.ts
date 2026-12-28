@@ -313,7 +313,7 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
       // Resumed and nothing audited: only that it started listening again is known.
       expect(await answer(id)).toMatchObject({ answer: "unknown", codes: ["listening_restarted"] });
       await storedEvent(fx.workspaceId, "application.created", payload(appA, fx.candidateA, fx.jobA), {
-        createdAt: new Date(Date.now() - 1000),
+        createdAt: new Date(Date.now() - 60_000),
         processed: false,
       });
       expect((await answer(id)).codes).toEqual(["event_before_listening"]);
