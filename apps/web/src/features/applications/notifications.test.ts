@@ -18,6 +18,12 @@ vi.mock("@/lib/email/outbox-processor", () => ({
   processEmailOutbox: mocks.processEmailOutbox,
 }));
 
+// The workspace never chose anything about the confirmation, so it is sent.
+vi.mock("@harly/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@harly/db")>()),
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) },
+}));
+
 import { sendApplicationReceivedEmails } from "./notifications";
 
 const EMAIL = {

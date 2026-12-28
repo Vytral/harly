@@ -192,28 +192,55 @@ WCAG contrast ratios:
 If a color fails, a warning appears under the field with a **Use readable
 shade** button. Click it to apply the nearest shade that passes.
 
-### Publish your changes
+### Save, preview, and publish
 
-Saving publishes. The top bar shows the page's state:
+Editing does not change the public page. You work on a draft until you publish
+it. The top bar shows where you are:
 
 | State | Meaning |
 | --- | --- |
 | Not published yet | The page has never been published. Candidates see the default board. |
-| Unpublished changes | You have edits that aren't live. |
+| Unsaved changes | You have edits that are only in this window. |
+| Draft has changes | A saved draft differs from the live page. |
 | Live | The public page matches the builder. |
 
-Click **Publish changes**, or press <kbd>Cmd</kbd>+<kbd>S</kbd> on macOS or
-<kbd>Ctrl</kbd>+<kbd>S</kbd> on Windows and Linux. Click **View live** to open
-the public page in a new tab.
+- **Save draft** (<kbd>Cmd</kbd>+<kbd>S</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>S</kbd>
+  on Windows and Linux) stores the draft. Everyone with access to the builder
+  sees the same draft.
+- **Publish** makes what you see in the builder the live page and removes the
+  draft. The audit log records who published and when.
+- **Discard draft** goes back to the live page.
+- **Preview** saves the draft if needed and opens it in a new tab.
+- **View live** opens the public page.
 
-Harly validates every field before publishing, using the same rules as the
-server. If a field fails, such as text over its character limit or a button link that
-isn't a full `http(s)` URL, Harly opens the
-section, scrolls to the first invalid field, and shows a count of fields to fix
-next to each affected section in the rail. Errors then update live as you edit.
+Candidates, search engines, the sitemap, the embeddable widget, the API, and MCP
+only ever read the published page.
 
-If you click **Exit** or leave the page with unpublished changes, Harly asks
-you to confirm before discarding them.
+#### Preview links
+
+A preview link shows the draft, with your open jobs, to anyone who has the
+address, without signing in. It is signed, is never indexed or cached, and stops
+working after 24 hours, or earlier when the draft is published or discarded.
+Share it only with people who may see the draft. Links from the preview to jobs
+open the live job pages.
+
+#### Two people editing
+
+If someone else saved, published, or discarded since you opened the builder,
+Harly stores nothing and asks what to do: load their version, replace it with
+yours, or keep editing.
+
+Harly validates every field before saving or publishing, using the same rules as
+the server. If a field fails, such as text over its character limit or a button
+link that isn't a full `http(s)` URL, Harly opens the section, scrolls to the
+first invalid field, and shows a count of fields to fix next to each affected
+section in the rail. Errors then update live as you edit.
+
+If you click **Exit** or leave the page with unsaved changes, Harly asks you to
+confirm before discarding them. A saved draft stays.
+
+Company settings used by the page, such as the logo and brand colors in
+**Settings → Company & brand**, are not part of the draft and apply at once.
 
 ### Motion and accessibility
 
@@ -322,7 +349,7 @@ Before announcing the career page to candidates, submit a test application:
 | No jobs listed | Jobs are in draft or closed state | Publish at least one job |
 | Logo missing | Logo not set in Settings → Workspace | Upload logo file |
 | Google shows the sign-in page for your domain | The page was indexed before Harly marked it `noindex` | Wait for a recrawl, or request removal in Google Search Console |
-| Edits not visible to candidates | Builder shows **Unpublished changes** | Click **Publish changes** or press Cmd+S |
+| Edits not visible to candidates | Builder shows **Unsaved changes** or **Draft has changes** | Click **Publish** |
 | Section missing on the public page | Section is off, empty, or unsupported by the template | Turn it on, add content, or switch to a template that supports it |
 | Publish blocked | A field fails validation | Fix the fields counted in the section rail |
 | Confirmation email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |

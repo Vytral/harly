@@ -15,6 +15,13 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
+- A switch for the email that confirms an application, under Settings → Email. On, as before, unless you turn it off. The notice for a repeated application is still sent.
+- **A preparation page for each interview in the candidate portal:** date and time in the candidate's time zone, format, link or directions, what to expect, add to calendar, confirm, and move or cancel. Interview notices in the portal open it, including those already sent.
+- **A contact for people who need an adjustment,** under Settings → Hiring: a text and one email address, phone number or web address. It appears on the preparation page and beside the accommodation notice of the application form. Empty by default. Harly takes no requests and stores nothing about who needs what.
+- **Outlook Calendar.** Interview events can be written to Outlook instead of Google, once somebody chooses it in Settings → Integrations. Beta: not checked against a real Microsoft tenant.
+- **Interviewers' own calendars when offering times.** Harly can leave out the times when an interviewer is busy in Google or Outlook. It reads only when they are busy, never titles or guests. Nothing is read after upgrading until somebody turns it on; a workspace's first calendar connection turns it on and says so. Each member can refuse on their availability page.
+- **Drafts for the career page.** Save changes without touching the live page, look at them through a private link that expires after 24 hours, then publish or discard them. Two people editing at once are warned instead of overwriting each other. Company and brand settings, such as the logo and colours, still apply at once.
 - **Candidates can ask about an offer from the portal.** They can ask a question, ask for more time and, for offers without an electronic signature, say that they want to accept. The team answers on the offer or under Offers → Candidate requests, and the candidate gets a portal notice and an email in their language. An intent to accept is not a signature: the offer is accepted, and the candidate hired, only when somebody who may record offer decisions confirms it.
 - REST endpoints and MCP tools to list and answer candidate requests about offers.
 **Candidates**
@@ -98,6 +105,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- With review without names on, notices about moves into a stage that names team members do not say who the candidate is.
+- **"Never send" for stage emails is an upper limit.** When the workspace never sends, no job or stage can, from the dashboard, the API, MCP or automations; a job that never sends limits its stages in the same way. Looser rules already saved have no effect while the limit is there, and settings and the stage editor say so. A stage email that is still waiting is not sent if the rule has become "Never send". Rejections, messages your team writes, and interview, offer and sign-in emails have their own controls and are not affected.
+- The REST API and MCP refuse a job or stage rule looser than the limit above it, with the code `stage_email_rule_not_allowed`.
+- Preparing a downgrade to 0.6 also switches off the stage emails that "Never send" was stopping.
+- In the career page builder, Cmd/Ctrl+S saves a draft. **Publish** is a separate button.
 - The jobs list keeps its search, filters and sort in the address, so a filtered list can be shared, and loads 50 jobs at a time. It stays fast with thousands of jobs.
 - People, team members and the email delivery log use the same table as candidates, with a layout for phones.
 - Each integration page has a single **Test** under its title. Test messages and emails are labelled as such and limited to five per ten minutes. The Microsoft Teams test no longer sends an email.
@@ -149,8 +161,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Outlook notification emails are sent to the connected account. They were addressed to a calendar id and never arrived, so workspaces that already have them set up start receiving them.
 - Cancelling "Assign to job" in the talent pool keeps the selection.
 - Role selectors on the members page have accessible names, and long lists fit narrow screens.
+- **Cloudflare Workers:** the Worker fits under Cloudflare's 64 MiB upload limit again, whatever folder it is built in. 0.6.4 exceeded it from almost any folder, so it could not be uploaded. Build with `pnpm --filter web build:workers`, which now rewrites the bundle as its last step; no setting or feature changes. Docker is not affected.
 - **A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them.** Zoom was never asked, so the deletion was always refused. If Zoom does not answer or its connection has expired, nothing of the candidate is deleted and Harly says what to check; trying again continues where it stopped. A meeting that no longer exists in Zoom does not stop it. If Zoom was disconnected, reconnect it to delete.
 - A Zoom request that gets no answer ends after 15 seconds, and a meeting created while its candidate was being moved to the trash is not left behind in Zoom.
 - New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.

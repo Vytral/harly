@@ -34,6 +34,8 @@ const ADDED_OPERATIONS = new Set<string>([
   "updateJobEmailPolicy",
   "updateStageEmailPolicy",
   "cancelCandidateEmail",
+  "getJobTeamNotices",
+  "updateStageTeamNotice",
 ]);
 
 /** The optional candidate email choice and its answer, on operations that already existed. */

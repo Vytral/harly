@@ -32021,7 +32021,7 @@
     "/api/v1/jobs/{id}/email-policy": {
       "get": {
         "summary": "Get a job's candidate email rules",
-        "description": "The stage email rule in force for the job and each of its stages, and where it comes from. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "The stage email rule in force for the job and each of its stages, and where it comes from. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "getJobEmailPolicy",
         "tags": [
           "Jobs"
@@ -32083,6 +32083,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
                         },
                         "effective": {
                           "type": "object",
@@ -32151,6 +32154,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -32201,6 +32207,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -32214,6 +32221,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",
@@ -32373,7 +32381,7 @@
       },
       "patch": {
         "summary": "Set a job's candidate email rule",
-        "description": "Sets the job's own rule; `null` follows the workspace. The workspace rule is set in Settings. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "Sets the job's own rule; `null` follows the workspace. The workspace rule is set in Settings. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "updateJobEmailPolicy",
         "tags": [
           "Jobs"
@@ -32435,6 +32443,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
                         },
                         "effective": {
                           "type": "object",
@@ -32503,6 +32514,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -32553,6 +32567,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -32566,6 +32581,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",
@@ -32824,7 +32840,7 @@
     "/api/v1/jobs/{id}/stages/{stageId}/email-policy": {
       "patch": {
         "summary": "Set a stage's candidate email rule",
-        "description": "Sets the stage's own rule; `null` follows the job. Hired, rejected and withdrawn stages take no rule (422 `stage_has_no_stage_email`). The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "Sets the stage's own rule; `null` follows the job. Hired, rejected and withdrawn stages take no rule (422 `stage_has_no_stage_email`). The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "updateStageEmailPolicy",
         "tags": [
           "Jobs"
@@ -32897,6 +32913,9 @@
                             }
                           ]
                         },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
+                        },
                         "effective": {
                           "type": "object",
                           "properties": {
@@ -32964,6 +32983,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -33014,6 +33036,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -33027,6 +33050,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",
@@ -33500,6 +33524,658 @@
         ],
         "x-harly-required-scopes": [
           "applications:write"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
+      }
+    },
+    "/api/v1/jobs/{id}/team-notices": {
+      "get": {
+        "summary": "Get a job's team rules",
+        "description": "A stage's team rule says who of the team is told when an application moves into it: the application's owner, the hiring team, hiring team roles and named members (`userIds`, from `/members`). It is internal: the candidate is never told, and stage email rules, `never` included, do not govern it. Only members who may see the candidate are told.",
+        "operationId": "getJobTeamNotices",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "stageId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "teamNotice": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "owner": {
+                                        "type": "boolean"
+                                      },
+                                      "team": {
+                                        "type": "boolean"
+                                      },
+                                      "roles": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "recruiter",
+                                            "hiring_manager",
+                                            "interviewer"
+                                          ]
+                                        }
+                                      },
+                                      "userIds": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "stageId",
+                              "name",
+                              "kind",
+                              "teamNotice"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "jobId",
+                        "stages"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "jobs:read"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
+      }
+    },
+    "/api/v1/jobs/{id}/stages/{stageId}/team-notice": {
+      "patch": {
+        "summary": "Set a stage's team rule",
+        "description": "Replaces the stage's rule; `null` clears it. Naming someone who is not an active member fails with 422 `unknown_member`. A stage's team rule says who of the team is told when an application moves into it: the application's owner, the hiring team, hiring team roles and named members (`userIds`, from `/members`). It is internal: the candidate is never told, and stage email rules, `never` included, do not govern it. Only members who may see the candidate are told.",
+        "operationId": "updateStageTeamNotice",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "stageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "stageId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "teamNotice": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "owner": {
+                                        "type": "boolean"
+                                      },
+                                      "team": {
+                                        "type": "boolean"
+                                      },
+                                      "roles": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "recruiter",
+                                            "hiring_manager",
+                                            "interviewer"
+                                          ]
+                                        }
+                                      },
+                                      "userIds": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "stageId",
+                              "name",
+                              "kind",
+                              "teamNotice"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "jobId",
+                        "stages"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamNotice": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "owner": {
+                            "type": "boolean"
+                          },
+                          "team": {
+                            "type": "boolean"
+                          },
+                          "roles": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "recruiter",
+                                "hiring_manager",
+                                "interviewer"
+                              ]
+                            }
+                          },
+                          "userIds": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "teamNotice"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "stages:write"
         ],
         "x-harly-key-types": [
           "secret"

@@ -69,6 +69,7 @@ export function MoveSummary({
           ))
         : null}
       <p>{t("team", { count: preview.team.count })}</p>
+      {preview.team.byRule > 0 ? <p>{t("teamByRule", { count: preview.team.byRule })}</p> : null}
       {preview.noProvider ? <p>{t("noProvider")}</p> : null}
     </div>
   );

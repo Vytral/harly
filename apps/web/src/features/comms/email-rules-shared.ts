@@ -2,7 +2,14 @@ import { z } from "zod";
 
 import { supportedEmailLocales } from "@harly/config/email-locale";
 
-import type { StageEmailMode, StageEmailSetting } from "./policy";
+import {
+  stageRuleInForce,
+  type RuleSource,
+  type StageEmailMode,
+  type StageEmailSetting,
+} from "./policy";
+
+export type { RuleSource } from "./policy";
 
 export const STAGE_EMAIL_SETTINGS = ["ask", "automatic", "never"] as const satisfies readonly StageEmailSetting[];
 /** The waits offered in `automatic` mode; a stored value outside them is shown too. */
@@ -23,6 +30,7 @@ const change = <From extends z.ZodType, To extends z.ZodType>(from: From, to: To
 export const candidateEmailChangesSchema = z
   .object({
     policy: change(setting.nullable(), setting),
+    receivedEmail: change(z.boolean().nullable(), z.boolean()),
     delayMinutes: change(z.number().int().nullable(), z.number().int().min(0).max(1440)),
     senderMode: change(senderMode.nullable(), senderMode),
     senderName: change(z.string().nullable(), z.string().trim().max(SENDER_NAME_MAX).nullable()),
@@ -34,6 +42,8 @@ export type CandidateEmailChanges = z.infer<typeof candidateEmailChangesSchema>;
 /** The stored columns: NULL was never chosen. */
 export type CandidateEmailSettings = {
   policy: StageEmailSetting | null;
+  /** NULL: the confirmation is sent. */
+  receivedEmail: boolean | null;
   delayMinutes: number | null;
   senderMode: "member" | "workspace" | null;
   senderName: string | null;
@@ -49,19 +59,23 @@ export const stageEmailRuleChangeSchema = z.object({ from: setting.nullable(), t
 
 export const previewLocaleSchema = z.enum(supportedEmailLocales);
 
-export type StageEmailRules = { workspace: StageEmailSetting | null; job: StageEmailSetting | null };
-
-export type RuleSource = "stage" | "job" | "workspace";
+export type StageEmailRules = {
+  workspace: StageEmailSetting | null;
+  job: StageEmailSetting | null;
+  /** The viewer may open the workspace setting, so it is worth linking to. */
+  canChangeWorkspace?: boolean;
+};
 
 /** The rule in force and the level it comes from; `legacy` when nobody chose one. */
 export function ruleInForce(rules: StageEmailRules & { stage?: StageEmailSetting | null }): {
   mode: StageEmailMode;
   source: RuleSource;
 } {
-  if (rules.stage) return { mode: rules.stage, source: "stage" };
-  if (rules.job) return { mode: rules.job, source: "job" };
-  return { mode: rules.workspace ?? "legacy", source: "workspace" };
+  return stageRuleInForce(rules);
 }
+
+/** The stable code of a refusal to set a rule looser than the level above. */
+export const RULE_NOT_ALLOWED_CODE = "stage_email_rule_not_allowed";
 
 export type StageEmailOverrides = {
   jobCount: number;

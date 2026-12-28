@@ -449,7 +449,7 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       });
       const { applicationId, candidateId } = await add();
       const shown = (await preview([applicationId]))!;
-      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"] });
+      expect(shown.team).toEqual({ count: 2, names: ["Outsider Admin", "Team Mate"], byRule: 0 });
 
       await notifyInboxEvent(
         fx.workspaceId,
@@ -465,7 +465,7 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       expect(new Set(told.map((row) => row.userId))).toEqual(new Set([teammate, outsider]));
 
       const without = actor({ permissions: PERMISSIONS.filter((p) => p !== "members:read") });
-      expect((await preview([applicationId], { actor: without }))!.team).toEqual({ count: 2, names: null });
+      expect((await preview([applicationId], { actor: without }))!.team).toEqual({ count: 2, names: null, byRule: 0 });
       await db.delete(jobHiringTeam).where(eq(jobHiringTeam.userId, teammate));
       await db.delete(user).where(inArray(user.id, [teammate, outsider]));
     });
@@ -602,7 +602,8 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
     expect((await preview([applicationId], to))!.ruleHref).toBe(`/dashboard/pipeline?jobId=${job.jobId}`);
     const noEdit = actor({ permissions: PERMISSIONS.filter((p) => p !== "jobs:edit") });
     expect((await preview([applicationId], { ...to, actor: noEdit }))!.ruleHref).toBeNull();
+    // A stage cannot loosen a job that never sends.
     await db.update(jobStages).set({ emailMode: "ask" }).where(eq(jobStages.id, job.stages.interview!.id));
-    expect((await preview([applicationId], to))!.mode).toBe("ask");
+    expect((await preview([applicationId], to))!.mode).toBe("never");
   });
 });

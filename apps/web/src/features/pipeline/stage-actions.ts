@@ -14,6 +14,7 @@ import {
 } from "@harly/validators";
 
 import { logAuditEvent } from "@/lib/audit-log";
+import { sameTeamNotice, teamNoticeAudit } from "@/features/comms/team-notice";
 import { createLogger } from "@/lib/logger";
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 
@@ -97,6 +98,10 @@ const STAGE_API_MESSAGE_KEYS = new Map<string, string>([
   ],
   ["Stage names cannot be empty.", "shapeEmptyName"],
   ["The stage email rule changed while you were editing. Review it and try again.", "emailRuleChanged"],
+  [
+    "Who is told at this stage changed while you were editing. Review it and try again.",
+    "teamNoticeChanged",
+  ],
 ]);
 
 async function translatedApiMessage(message: string): Promise<string> {
@@ -239,6 +244,18 @@ export async function updateJobStageAction(input: {
         resourceId: values.stageId,
         severity: "info",
         metadata: { jobId: scope.jobId, from: rule.from ?? "inherit", to: rule.to ?? "inherit" },
+      });
+    }
+    const told = settings.teamNotice;
+    if (told && !sameTeamNotice(told.from, told.to)) {
+      await logAuditEvent({
+        workspaceId: scope.workspaceId,
+        actorId: scope.actorUserId,
+        action: "job.stage_team_notice_updated",
+        resourceType: "job_stage",
+        resourceId: values.stageId,
+        severity: "info",
+        metadata: { jobId: scope.jobId, ...teamNoticeAudit(told.to) },
       });
     }
     return { stage };

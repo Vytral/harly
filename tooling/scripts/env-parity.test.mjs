@@ -22,7 +22,7 @@ const root = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const ALLOWLIST = new Map([
   // Set by the OS, shell, package manager or hosting platform.
   ...[
-    "APPDATA", "CI", "COLORTERM", "NEXT_PHASE", "NEXT_RUNTIME",
+    "APPDATA", "CI", "COLORTERM", "GITHUB_ACTIONS", "NEXT_PHASE", "NEXT_RUNTIME",
     "NO_UPDATE_NOTIFIER", "PATH", "PORT", "SHELL", "SUDO_USER", "TERM",
     "XDG_CONFIG_HOME",
   ].map((name) => [name, "platform or tool variable"]),
@@ -42,6 +42,8 @@ const ALLOWLIST = new Map([
     .map((name) => [name, "Cloudflare runtime binding rather than a dotenv setting"]),
   // Build-time, test-only or developer-tooling variables.
   ["HARLY_DISABLE_WEBPACK_BUILD_WORKER", "build-only"],
+  ["HARLY_WORKERS_BASELINE", "Worker size check only"],
+  ["HARLY_WORKERS_MIN_HEADROOM_KIB", "Worker size check only, set by CI"],
   ["NEXT_PUBLIC_HARLY_VERSION", "build-time fallback; HARLY_VERSION is the runtime setting"],
   ["HARLY_E2E", "test-only"],
   ["HARLY_TEST_APP", "test-only"],

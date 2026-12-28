@@ -885,6 +885,10 @@
           "interviewTypes": {
             "title": "Interview types",
             "keywords": "interview template, scheduling, duration, panel, self-scheduling"
+          },
+          "accommodationContact": {
+            "title": "Accommodation contact",
+            "keywords": "accommodation, adjustment, accessibility, disability, contact"
           }
         },
         "portal": {
@@ -1461,7 +1465,9 @@
       "rescheduleSend": "Send request",
       "cancel": "Cancel",
       "actionFailed": "Something went wrong. Try again.",
-      "messageHeading": "A note from the team"
+      "messageHeading": "A note from the team",
+      "prepare": "Prepare",
+      "prepareLabel": "Prepare for {title}"
     },
     "profileCompletion": {
       "complete": "Your profile is complete.",
@@ -1588,6 +1594,26 @@
       "answerLabel": "From the team",
       "expiredAskBody": "The deadline has passed. You can ask the team for a new one.",
       "sendFailed": "Your request could not be sent. Try again."
+    },
+    "interviewPrep": {
+      "back": "Back to your application",
+      "companyFallback": "the company",
+      "date": "Date and time",
+      "duration": "Duration",
+      "format": "Format",
+      "where": "Where",
+      "people": "With",
+      "zone": "Times are shown in your time zone: {zone}",
+      "noLink": "The meeting link is not available yet.",
+      "moved": "This interview was moved. These are the new date and time.",
+      "whatToExpect": "What to expect",
+      "states": {
+        "in_progress": "This interview is happening now.",
+        "past": "This interview has passed.",
+        "completed": "This interview is complete.",
+        "canceled": "This interview was canceled.",
+        "no_show": "This interview was marked as missed."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3137,7 +3163,7 @@
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
       "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again.",
-      "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
+      "feedUnchecked": "{count, plural, one {The calendar of # interviewer could not be read, so their time is not checked.} other {The calendars of # interviewers could not be read, so their time is not checked.}}"
     },
     "duplicates": {
       "tab": "Duplicates",
@@ -3844,6 +3870,9 @@
       "title": "Notifications",
       "settings": "Choose what reaches you",
       "loading": "Loading notifications"
+    },
+    "portalInterviewPrep": {
+      "title": "Interview preparation"
     }
   },
   "ui": {
@@ -6170,7 +6199,7 @@
         "sectionPeople": "Interviewers",
         "sectionWhere": "Where",
         "sectionMessages": "Messages",
-        "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
+        "feedUnchecked": "{count, plural, one {The calendar of # interviewer could not be read, so their time is not checked.} other {The calendars of # interviewers could not be read, so their time is not checked.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -6751,17 +6780,25 @@
         "title": "Career page",
         "exit": "Exit",
         "viewLive": "View live",
-        "publish": "Publish changes",
+        "publish": "Publish",
         "publishing": "Publishing…",
-        "published": "Published",
-        "publishShortcutTitle": "Publish changes ({shortcut})",
         "publishedJustNow": "Published just now",
         "status": {
           "never": "Not published yet",
-          "dirty": "Unpublished changes",
+          "dirty": "Unsaved changes",
+          "draft": "Draft has changes",
+          "saving": "Saving…",
           "publishing": "Publishing…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Save draft",
+        "saveShort": "Save",
+        "savingDraft": "Saving…",
+        "saveShortcutTitle": "Save draft ({shortcut})",
+        "discard": "Discard draft",
+        "preview": "Preview",
+        "previewTitle": "Open the draft in a new tab. The link expires in 24 hours.",
+        "savedJustNow": "Draft saved"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6771,7 +6808,7 @@
         },
         "devicePreview": "{device} preview",
         "deviceWidth": "{device} · {width}px",
-        "fixFields": "Fix {count, plural, one {# field} other {# fields}} to publish",
+        "fixFields": "Fix {count, plural, one {# field} other {# fields}} first",
         "published": "Published. Your page is live.",
         "publishFailed": "Could not publish. Try again.",
         "linkInactive": "Links don't navigate in the preview",
@@ -6782,7 +6819,20 @@
         "previewMeta": "· {width}px wide · links are inactive",
         "viewLabel": "View",
         "edit": "Edit",
-        "previewSize": "Preview size"
+        "previewSize": "Preview size",
+        "draftSaved": "Draft saved. The live page has not changed.",
+        "draftDiscarded": "Draft discarded. You are editing the live page.",
+        "saveFailed": "Could not save. Try again.",
+        "popupBlocked": "Your browser blocked the preview tab. Allow pop-ups for Harly and try again.",
+        "discardTitle": "Discard the draft?",
+        "discardDescription": "The builder goes back to the live page. Preview links for this draft stop working.",
+        "discardConfirm": "Discard draft",
+        "keepEditing": "Keep editing",
+        "conflictTitle": "This page changed while you were editing",
+        "conflictDraftBy": "{name} saved a draft on {date}. Nothing of yours was saved.",
+        "conflictOther": "Someone else published or discarded changes. Nothing of yours was saved.",
+        "conflictOverwrite": "Replace with mine",
+        "conflictLoad": "Load their version"
       },
       "ContrastNotice": {
         "useReadableShade": "Use readable shade {color}"
@@ -7292,6 +7342,31 @@
           "ethnicity": "Ethnicity",
           "disability": "Disability",
           "veteranStatus": "Veteran status"
+        }
+      },
+      "accommodation": {
+        "heading": "Need an adjustment?",
+        "newTab": "(opens in a new tab)",
+        "settings": {
+          "title": "Accommodation contact",
+          "description": "Where candidates ask for an adjustment. Shown on their interview page and with the accommodation notice on the application form.",
+          "hint": "Harly only shows this. It takes no requests and stores nothing about them. Leave it empty to show nothing.",
+          "text": "Text for candidates",
+          "textPlaceholder": "For example: If you need an adjustment for your interview, contact us.",
+          "channel": "Contact by",
+          "channels": {
+            "none": "No link",
+            "email": "Email",
+            "phone": "Phone",
+            "url": "Web page"
+          },
+          "values": {
+            "email": "Email address",
+            "phone": "Phone number",
+            "url": "Web address (https)"
+          },
+          "saved": "Contact saved",
+          "saveFailed": "Could not save the contact. Try again."
         }
       }
     },
@@ -10788,7 +10863,8 @@
           "skippedChanged": "{record}: changed or removed while on 0.6",
           "skippedErased": "{record}: the candidate was erased or anonymised",
           "skippedNewer": "{record}: a newer row took its place",
-          "skippedParent": "{record}: its parent was deleted"
+          "skippedParent": "{record}: its parent was deleted",
+          "teamNotice": "0.6 ignores the team rules of {count, plural, one {# pipeline stage} other {# pipeline stages}}: nobody is told because of them. The rules are kept."
         }
       }
     },
@@ -11259,7 +11335,8 @@
         "account": "Account",
         "calendar": "Calendar",
         "primaryCalendar": "Primary calendar",
-        "notSelected": "Not selected"
+        "notSelected": "Not selected",
+        "outlookWrites": "New interview events are written to Outlook Calendar, as chosen in the Outlook settings. Google Calendar is still read for busy time."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Could not load calendars.",
@@ -11707,7 +11784,12 @@
           "enableTitle": "Enable",
           "enableDescription": "When off, no notifications are sent.",
           "disconnect": "Disconnect",
-          "sendTest": "Send a test email"
+          "sendTest": "Send a test email",
+          "writeTitle": "Write interview events to this calendar",
+          "writeDescription": "Harly creates, moves and removes the event of each interview here, and Outlook invites the attendees.",
+          "writeInsteadOfGoogle": "Google Calendar is also connected. While this is on, new interview events are written here and not to Google. Events already in Google stay there.",
+          "personalAccount": "This is a personal Microsoft account. It cannot read colleagues' free/busy (only its own) and cannot create Teams meetings. Connect a work or school account for both.",
+          "accountUnknown": "Harly could not tell whether this is a work or a personal account. Colleagues' free/busy and Teams meetings need a work or school account."
         }
       },
       "portalAuthMethodsSection": {
@@ -12108,6 +12190,19 @@
           "save_failed": "The OpenRouter key could not be saved. Please try again.",
           "encryption": "The server has no usable encryption key."
         }
+      },
+      "memberCalendars": {
+        "title": "Check interviewers' calendars when offering times",
+        "what": "Harly reads only when someone is busy (start and end), never titles or attendees. It asks about the active interviewers, by the email address of their Harly account, and each of them can refuse.",
+        "who": {
+          "gcal": "Readable: colleagues whose free/busy the connected Google account may see.",
+          "outlook": "Readable: colleagues in your Microsoft organization who share free/busy. A personal account reads only its own calendar."
+        },
+        "onConnect": "On from the start for a workspace's first calendar connection.",
+        "turnOn": "Turn on",
+        "turnedOn": "Calendars are now checked.",
+        "turnedOff": "Calendars are no longer checked, and what was read is deleted.",
+        "failed": "Could not save."
       }
     },
     "search": {
@@ -12264,8 +12359,26 @@
         },
         "calendar": {
           "not_connected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
-          "feed": "Times that are busy in the connected calendar feed are not offered.",
-          "feed_unreadable": "The connected calendar feed could not be read, so it counts as not checked."
+          "status": {
+            "ok": "{source}: busy times are not offered.",
+            "stale": "{source}: not read recently; the last busy times are used.",
+            "unreadable": "{source}: could not be read, so that time is not checked."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Outlook Calendar",
+            "ics_feed": "Calendar feed"
+          },
+          "fix": {
+            "account": "Share your free/busy with the account your workspace connected, or add a private calendar feed below.",
+            "feed": "Open the calendar feed below and test the address."
+          }
+        },
+        "share": {
+          "label": "Let Harly check when I am busy in my Google or Outlook calendar",
+          "hint": "Only start and end times are read. Turned off, Harly uses no calendar of yours when offering times to candidates, your private calendar feed included. Colleagues scheduling you by hand are still warned from your feed.",
+          "workspaceOff": "Your workspace is not checking calendars through its connection at the moment.",
+          "notShared": "{name} does not share their calendar."
         }
       },
       "public": {
@@ -12347,7 +12460,7 @@
         "everyone": "Everyone of these attends",
         "oneOf": "Plus one of these",
         "noTemplate": "No interview type",
-        "calendarUnknown": "Busy time outside Harly is not known: no external calendar is read. Times come from interview hours and Harly interviews.",
+        "calendarNote": "Busy time comes from each person's calendar when the workspace connection can read it or they added a calendar feed. Otherwise times come from interview hours and Harly interviews only.",
         "checkTimes": "Check available times",
         "previewCount": "{count, plural, one {# time available for the candidate} other {# times available for the candidate}}",
         "previewNone": "No times available. Widen the window, add interviewers or reduce the notice. You can still send it.",
@@ -12428,7 +12541,15 @@
         "offeredOnly": "{count, plural, one {# time offered} other {# times offered}}",
         "peopleGone": "No longer on the team or suspended: {names}. Change or revoke the invitation.",
         "onHoldNote": "A rejection has not been sent yet. The link keeps working until the candidate is told.",
-        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released."
+        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released.",
+        "calendarUse": {
+          "calendar": "calendar checked",
+          "stale_calendar": "calendar not read recently",
+          "harly_only_not_connected": "no calendar checked: ask them to add a calendar feed in their account",
+          "harly_only_unreadable": "calendar not readable: ask them to share free/busy with the connected account or add a calendar feed",
+          "held_back": "no times offered until the calendar can be read again"
+        },
+        "calendarNotShared": "does not share their calendar"
       },
       "dialog": {
         "tabsLabel": "How to schedule",
@@ -13075,7 +13196,7 @@
           "legacy": "It depends on where the move is made. This is how your workspace works today.",
           "ask": "An update is sent only when someone chooses to send it.",
           "automatic": "Moves send the update after a short wait.",
-          "never": "No stage update is sent."
+          "never": "No stage update is sent, and no job or stage can send one."
         },
         "legacyNotice": "No rule has been chosen for this workspace. Nothing changes until you pick one and save. After that you cannot go back to “As before”.",
         "delayLabel": "Wait before sending",
@@ -13110,7 +13231,7 @@
           "single": "Nothing is sent and no screen offers the email. It says why, with a link for those who can change the rule.",
           "bulk": "Nothing is sent. The confirmation says why and offers no email.",
           "automations": "Moves send nothing, and a move step cannot override this.",
-          "api": "Moves send nothing. A request to email the update is refused."
+          "api": "Moves send nothing. A request to email the update, or to set a job or stage to send it, is refused."
         },
         "always": {
           "forwardOnly": "Moving a candidate backwards sends nothing.",
@@ -13119,7 +13240,7 @@
           "reopen": "Reopening an application sends nothing unless someone chooses it.",
           "assistant": "Moves made by the built-in assistant send nothing by themselves.",
           "sendStep": "A “Send email” step in a workflow is a separate message: this rule does not stop it.",
-          "scheduled": "An update that is already waiting to be sent still goes out if you change the rule."
+          "scheduled": "An update that is already waiting still goes out if you change the rule, unless you change it to “Never send”: then it is not sent."
         },
         "rejections": {
           "title": "Rejections",
@@ -13127,14 +13248,19 @@
           "hold": "A rejection email can be delayed. Until it is due, the candidate's portal shows the application as before and emails from workflows about it wait too. Reopening the application in that time cancels the rejection email.",
           "review": "{minutes, plural, =0 {Rejection emails from a review session are sent at once.} one {Rejection emails from a review session are held for # minute.} other {Rejection emails from a review session are held for # minutes.}}",
           "notHeld": "Messages a person writes, and interview, offer and signature emails, are not held. Webhooks and chat notifications to your team are not delayed.",
-          "reviewLink": "Change the review session wait"
+          "reviewLink": "Change the review session wait",
+          "defaults": "Over the API and in workflows, rejecting an application sends the email unless told not to. Moving it into a rejected stage sends none unless told to."
         },
         "overrides": {
           "title": "Jobs and stages with their own rule",
           "summary": "{stages, plural, =0 {No stages} one {# stage} other {# stages}} and {jobs, plural, =0 {no jobs} one {# job} other {# jobs}} use their own rule.",
-          "precedence": "A stage's rule wins over its job's, and a job's over this one, also when this one is “Never send”. Set them in the job's pipeline stages.",
+          "precedence": "A stage's rule wins over its job's, and a job's over this one, except “Never send”: where this rule or a job's says it, nothing below can send. Set them in the job's pipeline stages.",
           "job": "Whole job: {rule}",
-          "stage": "Stage {stage}: {rule}"
+          "stage": "Stage {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Not in effect because your workspace never sends.",
+            "job": "Not in effect because this job never sends."
+          }
         },
         "sender": {
           "title": "Who candidate emails come from",
@@ -13168,12 +13294,24 @@
           "title": "Use “{rule}” from now on?",
           "ask": "Moves by the API, MCP and automations will stop emailing candidates. You cannot go back to “As before”.",
           "automatic": "Board drags will start emailing candidates without asking, and confirmations will start with the email switched on. Moves by the API, MCP and automations will send after the wait. You cannot go back to “As before”.",
-          "never": "No stage update will be sent from anywhere unless a job or stage has its own rule. You cannot go back to “As before”.",
+          "never": "No stage update will be sent from anywhere, not even by jobs and stages with their own rule. You cannot go back to “As before”.",
           "confirm": "Change the rule"
         },
         "saved": "Candidate email settings saved.",
         "conflict": "Someone else changed these settings. The current values are shown; make your change again.",
-        "invalid": "Check the values and try again."
+        "invalid": "Check the values and try again.",
+        "notCovered": {
+          "title": "What “Never send” does not stop",
+          "rejections": "Rejection emails, which are decided with each rejection.",
+          "written": "Messages a person writes, including email to many candidates.",
+          "transactional": "Emails about interviews, offers and signatures, the application confirmation and portal sign-in links.",
+          "workflows": "“Send email” and other message steps in workflows."
+        },
+        "received": {
+          "title": "Application confirmation",
+          "help": "The email that tells a candidate their application arrived. With the candidate portal it also carries their way in.",
+          "repeat": "Someone who applies again for the same job is still emailed that their application is already on file."
+        }
       },
       "stageRule": {
         "jobLabel": "Stage emails for this job",
@@ -13192,7 +13330,16 @@
           "load": "The stage email rules could not be loaded.",
           "save": "The rule could not be saved. Try again.",
           "conflict": "Someone else changed this rule. The current one is shown."
-        }
+        },
+        "notInEffect": {
+          "workspace": "“{rule}” is not in effect because your workspace never sends.",
+          "job": "“{rule}” is not in effect because this job never sends."
+        },
+        "limit": {
+          "workspace": "Your workspace never sends, so nothing here can.",
+          "job": "This job never sends, so nothing here can."
+        },
+        "workspaceLink": "Open the workspace setting"
       },
       "movePreview": {
         "checking": "Checking who will be told…",
@@ -13241,7 +13388,8 @@
           "rejection_not_told": "their rejection email was cancelled",
           "status_hidden": "this workspace hides application status from candidates",
           "not_applicable": "nothing changes for them"
-        }
+        },
+        "teamByRule": "{count, plural, one {# of them because of this stage's team rule.} other {# of them because of this stage's team rule.}}"
       },
       "preferences": {
         "category": "What it is about",
@@ -13382,6 +13530,24 @@
             "team": "You hear about them because you are on the hiring team."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Also tell the team",
+        "internal": "Internal. The candidate is never told.",
+        "neverSend": "“Never send” is about emails to candidates. It does not stop this.",
+        "owner": "Application owner",
+        "team": "Whole hiring team",
+        "roles": {
+          "recruiter": "Recruiters",
+          "hiring_manager": "Hiring managers",
+          "interviewer": "Interviewers"
+        },
+        "members": "Members",
+        "loading": "Loading members…",
+        "loadFailed": "The members could not be loaded. Close and open this again.",
+        "delivery": "Each person gets one notice in Harly and, unless they chose otherwise, an email. Moving many people at once sends one email listing them. Only those who may see the candidate are told, never the person who moved them.",
+        "noScheduler": "The team email job has not run yet, so only the notice in Harly is delivered for now.",
+        "summary": "{count, plural, =0 {Also tell the team: nobody extra} one {Also tell the team: # choice} other {Also tell the team: # choices}}"
       }
     },
     "evaluationView": {
@@ -16824,6 +16990,10 @@
         "title": "Harly cannot read your calendar feed",
         "body": "Your times count as not checked until it can. Open your account to test the address."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly cannot read your calendar",
+        "body": "Your times count as not checked until it can. Share your free/busy with the connected account, or add a calendar feed in your account."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} needs reconnecting",
         "body": "Harly can no longer sign in. Reconnect it in Settings."
@@ -18180,7 +18350,9 @@
         "noPermission": "You do not have permission to edit settings.",
         "demoDisabled": "This action is disabled in the demo.",
         "invalidFields": "Some fields are invalid. Check and retry.",
-        "saveFailed": "Could not save. Try again."
+        "saveFailed": "Could not save. Try again.",
+        "noDraft": "There is no draft to preview.",
+        "previewFailed": "Could not create the preview. Try again."
       },
       "seo": {
         "boardTitleFallback": "Careers",
@@ -18247,7 +18419,11 @@
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
         "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
         "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
-        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved.",
+        "outlookNeedsReconnect": "Outlook Calendar needs to be reconnected. The interview was saved without a calendar event.",
+        "outlookNotConnected": "Outlook Calendar isn't connected. The interview was saved without a calendar event.",
+        "outlookUpdateFailed": "Outlook Calendar couldn't be updated. The interview was saved and can be synced later.",
+        "meetNeedsGoogleCalendar": "Google Meet needs interview events in Google Calendar, and they are written to Outlook. The interview was saved without a video link."
       },
       "apiSideEffects": {
         "notifications": {
@@ -18505,7 +18681,8 @@
         "kindChangeHistory": "Applications have already moved through this stage, and reports use that history to date hires and rejections. Changing its kind to or from an outcome would rewrite it. Create a new stage of the kind you want and archive this one instead.",
         "shapeNoActiveStage": "The pipeline needs at least one active stage that is not hired, rejected or withdrawn, so new applicants have somewhere to enter.",
         "shapeEmptyName": "Stage names can't be empty.",
-        "emailRuleChanged": "The stage email rule changed while you were editing. Review it and try again."
+        "emailRuleChanged": "The stage email rule changed while you were editing. Review it and try again.",
+        "teamNoticeChanged": "Who is told at this stage changed while you were editing. Review it and try again."
       }
     },
     "mailbox": {
@@ -18749,7 +18926,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Check the settings and try again.",
-        "saveFailed": "Could not save the settings. Try again."
+        "saveFailed": "Could not save the settings. Try again.",
+        "accommodation": {
+          "email": "Enter a valid email address.",
+          "phone": "Enter a phone number with digits, spaces and + ( ) . - only.",
+          "url": "Enter a web address that starts with https://."
+        }
       }
     },
     "comms": {

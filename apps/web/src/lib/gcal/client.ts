@@ -3,6 +3,7 @@ import "server-only";
 import type { OAuth2Client } from "google-auth-library";
 
 import { providerHttpError } from "@/features/integrations/health/model";
+import { retryAfterSeconds } from "@/lib/outlook/calendar";
 
 const CALENDAR_API = "https://www.googleapis.com/calendar/v3";
 
@@ -63,7 +64,9 @@ async function gcalFetch<T>(
   });
 
   if (!res.ok) {
-    throw providerHttpError("Google Calendar API", res.status, await res.text());
+    throw Object.assign(providerHttpError("Google Calendar API", res.status, await res.text()), {
+      retryAfterSec: retryAfterSeconds(res.headers?.get("retry-after") ?? null),
+    });
   }
 
   return res.json() as Promise<T>;
@@ -260,4 +263,43 @@ export async function getFreeBusy(
   const firstError = calendar.errors?.[0];
   if (firstError) throw new GoogleCalendarFreeBusyError(firstError.reason ?? "unknown");
   return calendar.busy ?? [];
+}
+
+/** At most this many calendars go in one free/busy request. */
+export const FREE_BUSY_BATCH = 50;
+
+/**
+ * Busy intervals of several calendars in one request. A calendar Google reports
+ * an error for, or leaves out, is `unreadable`, never free.
+ */
+export async function getFreeBusyOfMany(
+  client: OAuth2Client,
+  calendarIds: string[],
+  timeMin: Date,
+  timeMax: Date,
+  signal?: AbortSignal,
+): Promise<Map<string, { busy: Array<{ start: string; end: string }> } | { unreadable: true }>> {
+  const data = await gcalFetch<{
+    calendars?: Record<string, { busy?: Array<{ start: string; end: string }>; errors?: unknown[] }>;
+  }>(client, "/freeBusy", {
+    method: "POST",
+    signal,
+    body: JSON.stringify({
+      timeMin: timeMin.toISOString(),
+      timeMax: timeMax.toISOString(),
+      calendarExpansionMax: FREE_BUSY_BATCH,
+      items: calendarIds.map((id) => ({ id })),
+    }),
+  });
+  return new Map(
+    calendarIds.map((id) => {
+      const calendar = data.calendars?.[id];
+      return [
+        id,
+        !calendar || calendar.errors?.length
+          ? { unreadable: true as const }
+          : { busy: calendar.busy ?? [] },
+      ];
+    }),
+  );
 }

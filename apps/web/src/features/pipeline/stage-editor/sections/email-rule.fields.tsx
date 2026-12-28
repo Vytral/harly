@@ -6,7 +6,12 @@ import { isTerminalStageKind } from "@harly/db/stage-kind";
 
 import { Label } from "@/components/ui/label";
 import { ruleInForce } from "@/features/comms/email-rules-shared";
-import { StageEmailRuleSelect, useStageEmailRules } from "@/features/comms/StageEmailRules";
+import { neverSendsAbove } from "@/features/comms/policy";
+import {
+  NeverAboveNote,
+  StageEmailRuleSelect,
+  useStageEmailRules,
+} from "@/features/comms/StageEmailRules";
 
 import { emailRuleSetting } from "./email-rule";
 import type { StageSection, StageSectionProps } from "./fields-types";
@@ -20,6 +25,7 @@ function EmailRuleFields({ stage, busy, onSave }: StageSectionProps) {
   const id = `stage-email-rule-${stage.id}`;
   const enabled = stage.emailConfig.candidateUpdatesEnabled;
   const { mode, source } = ruleInForce({ ...inherited, stage: stage.emailMode });
+  const above = neverSendsAbove("stage", inherited);
 
   return (
     <div className="mt-2 space-y-1 pl-[4.5rem]">
@@ -33,6 +39,7 @@ function EmailRuleFields({ stage, busy, onSave }: StageSectionProps) {
           value={stage.emailMode}
           inherited={rules(ruleInForce(inherited).mode)}
           inheritLabel="inheritJob"
+          above={above}
           disabled={busy}
           describedBy={`${id}-effective`}
           onChange={(to) => onSave({ emailMode: { from: stage.emailMode, to } })}
@@ -42,6 +49,11 @@ function EmailRuleFields({ stage, busy, onSave }: StageSectionProps) {
         {enabled ? t("inForce", { rule: rules(mode), source: t(`source.${source}`) }) : t("switchedOff")}
         {enabled && stage.kind === "offer" && mode !== "never" ? ` ${t("offerNote")}` : ""}
       </p>
+      <NeverAboveNote
+        above={above}
+        value={stage.emailMode}
+        canChangeWorkspace={inherited.canChangeWorkspace}
+      />
     </div>
   );
 }

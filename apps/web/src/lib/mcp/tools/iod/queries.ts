@@ -60,6 +60,7 @@ const interviewColumns = {
   meetLink: interviews.meetLink,
   notes: interviews.notes,
   gcalEventId: interviews.gcalEventId,
+  outlookEventId: interviews.outlookEventId,
   teamsMeetingId: interviews.teamsMeetingId,
   zoomMeetingId: interviews.zoomMeetingId,
   jitsiRoom: interviews.jitsiRoom,
@@ -86,6 +87,7 @@ type RawInterview = {
   meetLink: string | null;
   notes: string | null;
   gcalEventId: string | null;
+  outlookEventId: string | null;
   teamsMeetingId: string | null;
   zoomMeetingId: string | null;
   jitsiRoom: string | null;
