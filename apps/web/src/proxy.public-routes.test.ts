@@ -63,7 +63,7 @@ describe("proxy for anonymous visitors", () => {
   });
 
   it("serves token links to anyone, never indexed, cached or sent as a referrer", async () => {
-    for (const path of ["/schedule/tok.en-1", "/c/tok-2", "/c/tok-2?lang=es", "/schedule", "/preview/career/abc.def-1"]) {
+    for (const path of ["/schedule/tok.en-1", "/c/tok-2", "/c/tok-2?lang=es", "/schedule", "/preview/career/abc.def-1", "/job-alerts/abc.def-1"]) {
       const response = await get(path);
       expect(passesThrough(response), path).toBe(true);
       expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");

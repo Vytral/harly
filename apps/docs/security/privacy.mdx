@@ -38,6 +38,23 @@ days by the `candidate-care` job, or when the application is sent. It is keyed b
 email address: deleting or anonymizing a candidate with that address removes it,
 and a candidate data export includes it. Your team has no other view of drafts.
 
+### Job alerts
+
+A [job alert](/product/career-page#job-alerts) stores the email address, the
+chosen departments and locations, the language, when it was confirmed and last
+checked, and which jobs were already sent. It is used only to send the alerts.
+A subscriber is not a candidate: no candidate record is created.
+
+- Unconfirmed addresses are deleted after 48 hours.
+- Unsubscribing deletes the row and its confirmation links at once. The audit
+  log keeps that a subscription was confirmed and removed, with a random
+  identifier and the time, and no address. Emails already sent stay in the
+  delivery queue like any other email.
+- Anonymizing or permanently deleting a candidate also deletes the job alerts of
+  their email addresses, and a data export for that candidate includes them.
+- A confirmed subscription has no expiry: it stays until the person
+  unsubscribes, or you anonymize their address.
+
 ### What anonymization removes
 
 Automatic enforcement anonymizes the candidate instead of deleting the record.

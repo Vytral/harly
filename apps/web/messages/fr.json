@@ -883,6 +883,10 @@
             "title": "Types d’entretien",
             "keywords": "modèle d’entretien, planification, durée, panel, auto-réservation"
           },
+          "jobAlerts": {
+            "title": "Alertes emploi",
+            "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
+          },
           "accommodationContact": {
             "title": "Contact pour les aménagements",
             "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
@@ -3861,12 +3865,42 @@
         "closedTitle": "Cette offre n’accepte plus de candidatures",
         "closedBody": "Votre brouillon pour {job} chez {company} n’a jamais été envoyé. Il sera supprimé le {date}.",
         "closedSubmit": "Supprimer le brouillon maintenant"
+      },
+      "jobAlert": {
+        "validTitle": "Confirmez vos alertes emploi",
+        "validBody": "Recevez un e-mail hebdomadaire quand {company} a de nouveaux postes.",
+        "validNote": "Si vous n’avez rien demandé, fermez la page. Rien ne sera envoyé.",
+        "submit": "Confirmer",
+        "usedTitle": "Déjà confirmé",
+        "usedBody": "Vos alertes emploi de {company} sont activées.",
+        "manage": "Modifier les préférences",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Réabonnez-vous sur la page carrière pour en recevoir un nouveau.",
+        "openBoard": "Voir les postes ouverts"
       }
     },
     "notifications": {
       "title": "Notifications",
       "settings": "Choisir ce que vous recevez",
       "loading": "Chargement des notifications"
+    },
+    "jobAlerts": {
+      "title": "Vos alertes emploi",
+      "intro": "{company} écrit à {email} au plus une fois par semaine quand il y a de nouveaux postes.",
+      "pending": "{email} n’est pas encore confirmée. Utilisez le bouton dans l’e-mail de {company}.",
+      "confirmed": "Abonnement confirmé.",
+      "saved": "Préférences enregistrées.",
+      "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+      "departments": "Services",
+      "locations": "Lieux",
+      "save": "Enregistrer les préférences",
+      "unsubscribeHint": "En vous désabonnant, les alertes s’arrêtent aussitôt et votre adresse en est supprimée.",
+      "unsubscribe": "Me désabonner",
+      "openBoard": "Voir les postes ouverts",
+      "goneTitle": "Vous êtes désabonné",
+      "goneBody": "Plus aucune alerte emploi ne sera envoyée à cette adresse.",
+      "invalidTitle": "Ce lien n’est pas actif",
+      "invalidBody": "Aucune alerte n’y est associée. Vous pouvez vous réabonner sur la page carrière."
     },
     "portalInterviewPrep": {
       "title": "Préparation de l’entretien"
@@ -14672,6 +14706,39 @@
         "recovered": "Fonctionne à nouveau"
       }
     },
+    "jobAlerts": {
+      "form": {
+        "title": "Recevoir des alertes emploi",
+        "body": "Un e-mail par semaine quand il y a de nouveaux postes. Rien sinon.",
+        "email": "E-mail",
+        "submit": "M’abonner",
+        "sending": "Envoi…",
+        "choose": "Choisir des services ou des lieux",
+        "chooseHint": "Ne cochez rien pour être informé de tous les nouveaux postes.",
+        "departments": "Services",
+        "locations": "Lieux",
+        "sent": "Consultez votre boîte de réception. Si cette adresse peut recevoir des alertes, nous lui avons envoyé un e-mail.",
+        "privacy": "Nous conservons votre e-mail, vos choix et votre langue uniquement pour envoyer ces alertes. Désabonnez-vous à tout moment et ils sont supprimés.",
+        "privacyLink": "Politique de confidentialité",
+        "inactive": "Aperçu : ce formulaire est inactif ici.",
+        "errors": {
+          "invalid": "Saisissez une adresse e-mail valide.",
+          "captcha": "Terminez la vérification et réessayez.",
+          "busy": "Trop de demandes. Réessayez plus tard.",
+          "unavailable": "Les alertes emploi ne sont pas disponibles pour le moment.",
+          "offline": "Envoi impossible. Vérifiez votre connexion et réessayez."
+        }
+      },
+      "settings": {
+        "title": "Alertes emploi",
+        "description": "Les visiteurs de votre page carrière peuvent demander un e-mail hebdomadaire sur les nouveaux postes, après avoir confirmé leur adresse.",
+        "subscribers": "{count, plural, one {# abonné confirmé.} other {# abonnés confirmés.}}",
+        "needsEmail": "Configurez d’abord un fournisseur d’e-mail. En attendant, le formulaire n’est pas affiché.",
+        "enabled": "Alertes emploi activées.",
+        "disabled": "Alertes emploi désactivées. Aucune ne sera envoyée.",
+        "updateFailed": "Enregistrement impossible. Réessayez."
+      }
+    },
     "commsLog": {
       "title": "Journal des communications",
       "description": "Tout ce qui a été envoyé à cette personne, ce qui attend l’envoi et ce qu’on a choisi de ne pas envoyer. Seule votre équipe le voit.",
@@ -16437,7 +16504,9 @@
         "interviewReminder": "Rappel d’entretien",
         "interviewLinkReady": "Lien d’entretien prêt",
         "interviewTimesNeeded": "Nouveaux créneaux nécessaires",
-        "offerRequestAnswered": "Réponse à propos d’une offre"
+        "offerRequestAnswered": "Réponse à propos d’une offre",
+        "jobAlertConfirm": "Confirmation d’alerte emploi",
+        "jobAlertDigest": "Alerte emploi"
       },
       "summary": {
         "applicationFallback": "Candidature",

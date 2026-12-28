@@ -429,5 +429,28 @@
     "note": "{name} ha indicado que ninguno de los horarios ofrecidos para {job} le sirve. Su nota está en la invitación.",
     "noSlots": "No quedan horarios que ofrecer a {name} para {job}. Amplía el plazo o añade entrevistadores.",
     "action": "Abrir en Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Confirma tus alertas de empleo de {company}",
+      "heading": "Confirma tus alertas de empleo",
+      "body": "Alguien ha pedido que esta dirección reciba un correo cuando {company} tenga vacantes nuevas. Confírmalo en 48 horas.",
+      "button": "Confirmar",
+      "note": "Si no has sido tú, ignora este correo. No se enviará nada más."
+    },
+    "manage": {
+      "subject": "Tus alertas de empleo de {company}",
+      "heading": "Ya recibes alertas de empleo",
+      "body": "Esta dirección ya está suscrita a las vacantes nuevas de {company}. Puedes cambiar lo que recibes o darte de baja.",
+      "button": "Cambiar preferencias",
+      "note": "Si no has pedido este correo, no cambia nada."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# vacante nueva} other {# vacantes nuevas}} en {company}",
+      "heading": "Vacantes nuevas",
+      "body": "Se han abierto en {company} desde tu última alerta.",
+      "manage": "Cambiar preferencias o darte de baja",
+      "more": "{count, plural, one {Y # vacante nueva más} other {Y # vacantes nuevas más}}"
+    }
   }
 }

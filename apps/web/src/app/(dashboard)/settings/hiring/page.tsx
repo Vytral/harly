@@ -12,6 +12,9 @@ import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
 import { InterviewTypesSettings } from "@/features/scheduling/InterviewTypesSettings";
 import { AccommodationContactSettingsCard } from "@/features/compliance/AccommodationContactSettingsCard";
 import { getAccommodationContact, getWorkspaceHiringCompliance } from "@/features/compliance/data";
+import { JobAlertSettingsCard } from "@/features/job-alerts/JobAlertSettingsCard";
+import { countSubscribers, jobAlertsEnabled } from "@/features/job-alerts/service";
+import { getWorkspaceEmailSender } from "@/lib/email";
 import { HiringNoticesSettingsCard } from "@/features/compliance/HiringNoticesSettingsCard";
 import { SelfIdentificationSettingsCard } from "@/features/compliance/SelfIdentificationSettingsCard";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
@@ -33,12 +36,24 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function HiringSettingsPage() {
   await requirePagePermission("settings:edit");
   const { context, branding } = await getWorkspaceSettingsData();
-  const [rejectionReasons, compliance, reviewHoldMinutes, defaultHours, accommodationContact] = await Promise.all([
+  const [
+    rejectionReasons,
+    compliance,
+    reviewHoldMinutes,
+    defaultHours,
+    accommodationContact,
+    alertsOn,
+    subscribers,
+    sender,
+  ] = await Promise.all([
     listRejectionReasons(context.organization.id, { includeArchived: true }),
     getWorkspaceHiringCompliance(context.organization.id),
     getReviewHoldSetting(context.organization.id),
     getDefaultHours({ workspaceId: context.organization.id, actorUserId: context.user.id }),
     getAccommodationContact(context.organization.id),
+    jobAlertsEnabled(context.organization.id),
+    countSubscribers(context.organization.id),
+    getWorkspaceEmailSender(context.organization.id),
   ]);
 
   const viewer = { workspaceId: context.organization.id, actorUserId: context.user.id };
@@ -60,6 +75,7 @@ export default async function HiringSettingsPage() {
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} available={resumePhotosSupported()} />
       <DefaultHoursCard initial={defaultHours} />
       {mayManageInterviews ? <InterviewTypesSettings ctx={viewer} /> : null}
+      <JobAlertSettingsCard enabled={alertsOn} subscribers={subscribers} canEmail={sender !== null} />
       <SelfIdentificationSettingsCard settings={compliance.selfIdentification} />
       <HiringNoticesSettingsCard notices={compliance.notices} companyName={context.organization.name} />
       <AccommodationContactSettingsCard contact={accommodationContact} />

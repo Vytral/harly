@@ -21,6 +21,8 @@ export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person"
   "candidate.bulk": "person",
   "candidate.entry.link": "automated",
   "interview.canceled": "automated",
+  "job.alert.confirm": "automated",
+  "job.alert.digest": "automated",
   "interview.interviewer": "staff",
   "interview.reminder": "automated",
   "interview.invitation": "automated",

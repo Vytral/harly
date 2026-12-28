@@ -883,6 +883,10 @@
             "title": "Gesprekstypen",
             "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
           },
+          "jobAlerts": {
+            "title": "Vacaturemeldingen",
+            "keywords": "abonnees, e-mail over nieuwe vacatures, carrièrepagina, nieuwsbrief"
+          },
           "accommodationContact": {
             "title": "Contact voor aanpassingen",
             "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
@@ -3861,12 +3865,42 @@
         "closedTitle": "Voor deze vacature kun je niet meer solliciteren",
         "closedBody": "Je concept voor {job} bij {company} is nooit verstuurd. Het wordt op {date} verwijderd.",
         "closedSubmit": "Concept nu verwijderen"
+      },
+      "jobAlert": {
+        "validTitle": "Bevestig je vacaturemeldingen",
+        "validBody": "Ontvang een wekelijkse e-mail als {company} nieuwe vacatures heeft.",
+        "validNote": "Heb je hier niet om gevraagd, sluit dan de pagina. Er wordt niets verstuurd.",
+        "submit": "Bevestigen",
+        "usedTitle": "Al bevestigd",
+        "usedBody": "Je vacaturemeldingen van {company} staan aan.",
+        "manage": "Voorkeuren wijzigen",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Meld je opnieuw aan op de carrièrepagina voor een nieuwe.",
+        "openBoard": "Bekijk openstaande vacatures"
       }
     },
     "notifications": {
       "title": "Meldingen",
       "settings": "Kies wat je ontvangt",
       "loading": "Meldingen laden"
+    },
+    "jobAlerts": {
+      "title": "Je vacaturemeldingen",
+      "intro": "{company} mailt {email} hoogstens één keer per week als er nieuwe vacatures zijn.",
+      "pending": "{email} is nog niet bevestigd. Gebruik de knop in de e-mail van {company}.",
+      "confirmed": "Aanmelding bevestigd.",
+      "saved": "Voorkeuren opgeslagen.",
+      "chooseHint": "Kies niets om over elke nieuwe vacature te horen.",
+      "departments": "Afdelingen",
+      "locations": "Locaties",
+      "save": "Voorkeuren opslaan",
+      "unsubscribeHint": "Als je je afmeldt, stoppen de meldingen meteen en wordt je adres eruit verwijderd.",
+      "unsubscribe": "Afmelden",
+      "openBoard": "Bekijk openstaande vacatures",
+      "goneTitle": "Je bent afgemeld",
+      "goneBody": "Er worden geen vacaturemeldingen meer naar dit adres gestuurd.",
+      "invalidTitle": "Deze link is niet actief",
+      "invalidBody": "Er zit geen melding achter. Je kunt je opnieuw aanmelden op de carrièrepagina."
     },
     "portalInterviewPrep": {
       "title": "Voorbereiding op het gesprek"
@@ -14672,6 +14706,39 @@
         "recovered": "Werkt weer"
       }
     },
+    "jobAlerts": {
+      "form": {
+        "title": "Ontvang vacaturemeldingen",
+        "body": "Eén e-mail per week als er nieuwe vacatures zijn. Anders niets.",
+        "email": "E-mail",
+        "submit": "Aanmelden",
+        "sending": "Verzenden…",
+        "choose": "Kies afdelingen of locaties",
+        "chooseHint": "Kies niets om over elke nieuwe vacature te horen.",
+        "departments": "Afdelingen",
+        "locations": "Locaties",
+        "sent": "Kijk in je inbox. Als dit adres meldingen kan ontvangen, hebben we er een e-mail naartoe gestuurd.",
+        "privacy": "We bewaren je e-mailadres, je keuzes en je taal alleen om deze meldingen te sturen. Meld je op elk moment af en ze worden verwijderd.",
+        "privacyLink": "Privacybeleid",
+        "inactive": "Voorbeeld: dit formulier werkt hier niet.",
+        "errors": {
+          "invalid": "Vul een geldig e-mailadres in.",
+          "captcha": "Rond de controle af en probeer het opnieuw.",
+          "busy": "Te veel aanvragen. Probeer het later opnieuw.",
+          "unavailable": "Vacaturemeldingen zijn nu niet beschikbaar.",
+          "offline": "Verzenden mislukt. Controleer je verbinding en probeer het opnieuw."
+        }
+      },
+      "settings": {
+        "title": "Vacaturemeldingen",
+        "description": "Bezoekers van je carrièrepagina kunnen na bevestiging van hun adres een wekelijkse e-mail over nieuwe vacatures krijgen.",
+        "subscribers": "{count, plural, one {# bevestigde abonnee.} other {# bevestigde abonnees.}}",
+        "needsEmail": "Stel eerst een e-mailprovider in. Tot die tijd wordt het formulier niet getoond.",
+        "enabled": "Vacaturemeldingen staan aan.",
+        "disabled": "Vacaturemeldingen staan uit. Er wordt er geen verstuurd.",
+        "updateFailed": "Opslaan is niet gelukt. Probeer het opnieuw."
+      }
+    },
     "commsLog": {
       "title": "Communicatielogboek",
       "description": "Alles wat aan deze kandidaat is verzonden, nog wordt verzonden of bewust niet is verzonden. Alleen je team ziet dit.",
@@ -16437,7 +16504,9 @@
         "interviewReminder": "Gespreksherinnering",
         "interviewLinkReady": "Gesprekslink klaar",
         "interviewTimesNeeded": "Nieuwe tijden nodig",
-        "offerRequestAnswered": "Antwoord over een aanbod"
+        "offerRequestAnswered": "Antwoord over een aanbod",
+        "jobAlertConfirm": "Bevestiging van vacaturemelding",
+        "jobAlertDigest": "Vacaturemelding"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",

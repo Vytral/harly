@@ -319,6 +319,49 @@ AI is off.
 
 The public API and the embed widget do not keep drafts.
 
+## Job alerts
+
+Visitors can ask for an email when there are new roles, without applying and
+without an account. Switch it on in **Settings → Hiring → Job alerts**, where
+you also see how many addresses have confirmed. The form appears in the footer
+of the career page once the workspace can send email.
+
+It is off for workspaces that existed before 0.7.0 and on for new ones. The
+switch is separate from your [stage email rules](/product/team-email): setting
+stage emails to **Never send** does not stop job alerts. It takes effect at once
+and is not part of the career page draft. The preview shows the form, inactive.
+
+### How it works
+
+- The visitor enters an email address and, if they wish, departments and
+  locations taken from your open jobs.
+- Harly sends one email asking to confirm. Nothing counts as subscribed until
+  the person presses **Confirm** on the page it opens, so a mail scanner that
+  follows the link subscribes nobody. Unconfirmed addresses are deleted after 48
+  hours.
+- At most once a week, a subscriber gets the open jobs first published since
+  the last weekly check that match their choice. The email lists up to 20 and
+  links to the career page for the rest. No new jobs, no email.
+- A job is announced once. Closing and reopening it does not announce it again,
+  and a job closed before the email leaves is left out. A job that opened and
+  closed between two checks, or that you edit later so that it matches, is not
+  announced. With locations chosen, jobs without a location are not sent.
+- Every email links to a page where they change their choice or unsubscribe.
+  Mail apps can unsubscribe in one click (`List-Unsubscribe`).
+
+An address on the [suppression list](/product/inbox-and-email) gets nothing,
+including the confirmation. Somebody who unsubscribed from your bulk email
+cannot subscribe to alerts until you remove them from that list.
+
+### Abuse limits
+
+The form answers the same for a new, pending, subscribed or suppressed address,
+so it cannot be used to find out who is subscribed. It uses your CAPTCHA if you
+have one, allows 10 requests an hour per network address and 200 per workspace,
+and sends an address at most 3 of these emails a day. Someone who types a
+subscriber's address changes nothing; the subscriber receives a link to their
+preferences.
+
 ## Test the candidate experience
 
 Before announcing the career page to candidates, submit a test application:
